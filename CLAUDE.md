@@ -20,7 +20,7 @@ Status: the repo currently holds the specification and SQL/API package under `do
 - `00_README_...`, `01_...`, `02_...`, `03_...`: business information model, KPI and financial calculation dictionary, canonical synthetic enterprise and scenario catalogue (16 properties, 11,000 beds, 9 campuses, 4 regions). Read the KPI dictionary before touching any metric.
 - `Campus_Apartments_Enterprise_PWA_*`: vision, requirements, traceability, POC and technical architecture specs.
 - `CampusInsights_*` and `implementation/`: SQL scripts (`Provisioning_And_Seed.sql` is the recommended first run), OpenAPI 3.1 contract, API reference, persona wireframes (PNGs in `implementation/PNG`), and the engineering runbook.
-- Company-specific processes and definitions in the docs are assumptions, and every property, university, figure and user is synthetic. Never present them as Campus Apartments facts.
+- Company-specific processes and definitions in the docs are assumptions, and every property, university, figure and user is synthetic. Never present them as facts about any real company.
 
 ## Non-negotiable conventions
 
