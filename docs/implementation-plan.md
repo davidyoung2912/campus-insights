@@ -1,25 +1,39 @@
 # Campus Insights: implementation plan
 
-Status: **Draft for review. No phase started.** Written 2026-12-06. Each phase ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase N of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
+Status: **Revised 2026-12-06 after review; decisions in section 8 answered. No phase started.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
-| 0 | Bootstrap and decisions | Repo scaffold, tooling, ADRs, CI gates | Not started |
-| 1 | Database baseline | The shipped SQL run, verified and reorganised | Not started |
-| 2 | API foundation | Auth, scope, envelopes, identity and reference endpoints | Not started |
-| 3 | Semantic layer: leasing and occupancy | Certified KPIs behind the API, fixture tests | Not started |
-| 4 | PWA shell and design system | Sign-in, shell, context bar, shared widgets, generated API client | Not started |
-| 5 | Vertical slice: analyst, regional, property | First end to end journey (release R3) | Not started |
-| 6 | PWA hardening and demo release | Offline policy, a11y, performance, demo reset (release v0.1) | Not started |
-| 7 | Property manager cockpit, exceptions, actions | P06 mobile workspace, action lifecycle | Not started |
+| 0 | Bootstrap, decisions, document scrub | Repo scaffold, tooling, ADRs, CI gates, standalone docs | Not started |
+| 1 | Database baseline | The shipped SQL reorganised, with check scripts and a hand-run guide | Not started |
+| 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Not started |
+| 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Not started |
+| 3a | Metric registry and occupancy KPIs | Registry, status model, inventory and occupancy metrics, fixtures | Not started |
+| 3b | Leasing KPIs and endpoints | Pace, funnel, cancellations, prior-year delta, endpoints | Not started |
+| 4a | Front-end foundation | Scaffold styling, generated client, sign-in, shell, context bar | Not started |
+| 4b | Shared widgets | KPI, chart, table, trust badge, state components, widget gallery | Not started |
+| 5a | Slice APIs | Composite leasing, regional and property dashboards | Not started |
+| 5b | Analyst workspace | Leasing analyst screens | Not started |
+| 5c | Regional manager and property detail | Regional and property screens, scenario switcher, release gate R3 | Not started |
+| 6a | PWA and offline policy | Manifest, service worker, data classification, online/stale UI | Not started |
+| 6b | Accessibility, performance, demo release | A11y pass, budgets, reset, demo script (v0.1) | Not started |
+| 7a | Exceptions and actions API | Rules, lifecycle, assignment, audit, notifications | Not started |
+| 7b | Property manager cockpit | P06 mobile workspace over the action APIs | Not started |
 | 8 | Persona workspace framework: executive, COO | Server-driven workspaces, two cockpits | Not started |
-| 9 | Finance | P&L, budget, NOI bridge, finance workspace | Not started |
-| 10 | Operations and facilities | Work orders, turns, readiness, marketing | Not started |
-| 11 | Reporting and exports | Saved views, CSV, print, report jobs | Not started |
-| 12 | Asset, development, partnerships, investor | Restricted-scope workspaces | Not started |
-| 13 | Forecasting and scenarios | Versioned forecasts, scenario workbench | Not started |
-| 14 | Governed AI | Tool-mediated assistant, no model-to-SQL | Not started |
-| 15 | Data operations and production hardening | Admin workspace, observability, resilience | Not started |
+| 9a | Finance KPIs and API | Mapping, P&L, budget, NOI bridge | Not started |
+| 9b | Finance workspace | CFO workspace and drill-down | Not started |
+| 10a | Operations and facilities | Work orders, turns, readiness | Not started |
+| 10b | Marketing and regional completion | Channels, cost funnel, remaining P05 screens | Not started |
+| 11a | Saved views and exports | Saved views, CSV, print | Not started |
+| 11b | Report jobs and schedules | Worker, jobs, schedules | Not started |
+| 12a | Asset and development | Asset watchlist, capital projects | Not started |
+| 12b | Partnerships, investor, legal | Restricted scopes, approvals | Not started |
+| 13a | Forecast versions and baselines | Lifecycle, leasing and occupancy forecasts | Not started |
+| 13b | Scenarios and accuracy | Scenario workbench, accuracy report | Not started |
+| 14a | AI tools and guardrails | Tool catalogue, orchestration, budgets, prohibitions | Not started |
+| 14b | AI experience and evaluation | Assistant UI, grounding, evaluation set | Not started |
+| 15a | Data operations workspace | Data health, refresh, quality, certification | Not started |
+| 15b | Production hardening | Load, recovery, runbooks, readiness review | Not started |
 
 ## 1. Summary
 
@@ -50,13 +64,13 @@ The repo has no code. `docs/` holds about 2 MB of specification, delivered earli
 
 ### 2.1 Problems and inconsistencies I found in the documents
 
-1. **Naming.** The earlier docs say "Campus Apartments Enterprise PWA" and use `Northstar.*` project names; the newer API and SQL docs say "Campus Insights" and `CampusInsights.*`. **Decision: the product, solution, database and UI are "Campus Insights".** "Northstar Student Living" survives only as the name of the fictional company inside the synthetic data. Every doc that says "Campus Apartments" is describing the real-world context and carries the disclaimer; the UI never uses that name or implies real data.
+1. **Naming.** Earlier docs name a real operator in their titles and disclaimers and use `Northstar.*` project names; the newer API and SQL docs say "Campus Insights" and `CampusInsights.*`. **Decision: the product, solution, database and UI are "Campus Insights", standalone.** Nothing in the repo or UI refers to any real company. "Northstar Student Living" survives only as the name of the fictional company inside the synthetic data. Phase 0 scrubs the existing docs.
 2. **SQL has never run.** Expect fixes in Phase 1.
 3. **Stack versions are stated as December 2026 facts** (React 19.3, TypeScript 6.0, .NET 10, SQL Server 2025) with a note to reconfirm. Phase 0 reconfirms against the registries before pinning; I will not trust them from memory.
-4. **Authentication conflicts with the peer project.** The docs require an external OIDC provider with Authorization Code + PKCE and forbid a homemade JWT issuer. `princess` rolled its own email/password JWT. See decision D2.
+4. **Authentication.** The docs require an external OIDC provider with Authorization Code + PKCE. You chose to follow `princess` instead (D2), so the docs' auth sections are superseded by an ADR and the OpenAPI security scheme stays bearer JWT.
 5. **Data access.** The architecture says EF Core for app writes and Dapper for reads; `princess` is Dapper only with hand-written SQL. See D3.
-6. **Tooling gap.** `dotnet` is not installed here, and `sqlcmd` is not on the path. Docker exists on the Windows side. See D1 and D4.
-7. **`CLAUDE.md` conflict.** I copied "never run a full `dotnet test`; verify with npm only" from `princess`. This project needs backend tests as a release gate, so that rule needs relaxing. See open decision O1.
+6. **Tooling.** `dotnet` is not installed in this WSL environment and I will not run it: you run all .NET builds and tests, and you deploy and test the SQL scripts by hand (see O1). Everything I write for the backend therefore needs to be small enough for you to build and run per part.
+7. **Duplicate files.** `docs/implementation/` holds byte-identical copies of the SQL, OpenAPI, API guide and wireframe files that also sit in `docs/`. Phase 0 keeps one copy of each (SQL moves to `db/`, the contract stays in `docs/`).
 8. **`README.md` is UTF-16.** Convert it to UTF-8 in Phase 0 (it only contains the title).
 9. **Scope drift risk.** The documents describe 16 personas, 79 endpoints and 19 epics. This plan deliberately defers most of it behind a demonstrable first release; the later phases are sketched, not committed.
 
@@ -64,11 +78,11 @@ The repo has no code. `docs/` holds about 2 MB of specification, delivered earli
 
 | ID | Topic | Proposal | Reason |
 | --- | --- | --- | --- |
-| D1 | Runtime | .NET 10 LTS (docs' baseline), installed in WSL before Phase 2 | Peer used 9; docs say 10 LTS. Check the latest LTS when installing. |
-| D2 | Identity | **Local OIDC provider in Docker (Keycloak realm with the 16 demo users imported from a JSON file in git), Authorization Code + PKCE in the SPA, JWT validation in the API.** The API's validation code is identical to production's; only the issuer URL changes. | Follows the docs (no homemade issuer) and keeps the BIGINT/GUID, scope and token tests honest. Fallback if Docker on Windows is awkward: a dev-only "DemoIdp" project that speaks standard OIDC discovery and JWKS; still a separate process, never part of the API. |
-| D3 | Data access | **Dapper with hand-written parameterized SQL**, plus SQL scripts as the schema source of truth, like `princess`. No EF Core. | One mechanism. The docs' EF suggestion is for write-heavy app tables; those (actions, comments, saved views) are small and Dapper handles them. Revisit if app writes grow. |
-| D4 | SQL Server | SQL Server 2022 Developer in Docker for local and CI, compatibility level set explicitly; no cloud dependency | Reproducible; matches docs' 2022-compatible floor. |
-| D5 | Front end | Vite + React 19 + TypeScript, plain CSS with design tokens, React Router, TanStack Query, `openapi-typescript` for generated types, ECharts or Recharts for charts (spike in Phase 4, decide on bundle size and accessibility), React Hook Form + Zod for the few forms | Docs' baseline, adjusted to the plain-CSS peer convention. |
+| D1 | Runtime | .NET 10 LTS (docs' baseline); `princess` uses 9, so confirm the SDK you have when you first build | You install and run it; I write the code. |
+| D2 | Identity | **Follow `princess` exactly:** an in-repo sign-in inside the API (`Auth/`: `AuthService`, `TokenService`, `PasswordHasher`, `ConfigureJwtBearer`, `CurrentUser`), email and password, PBKDF2-HMAC-SHA512 hashes, 15-minute JWT access token, rotating refresh token stored hashed with a family id and sent as an httpOnly cookie, lockout and rate limit, 16 seeded demo users sharing a demo password. The API still validates tokens through the standard JWT bearer path (issuer, audience, lifetime, signature) and takes only `sub` and role claims from the token; scope grants are always read from the database. | Your decision. This supersedes the docs' external OIDC + PKCE requirement (ADR in Phase 0). Keeping validation behind `ConfigureJwtBearer` means a real identity provider later changes configuration, not code. It is a demonstration sign-in, and the UI says so. |
+| D3 | Data access | **Dapper with hand-written parameterized SQL only. No EF Core.** SQL scripts are the schema source of truth. | Your decision, same as `princess`. |
+| D4 | SQL Server | Your existing SQL Server instance. Connection string in user-secrets or `ConnectionStrings__Default`, never in git. You run the provisioning and seed scripts by hand; I supply the scripts, the run order and the checks. | Your decision. |
+| D5 | Front end | Vite + React 19 + TypeScript, plain CSS with design tokens, React Router, TanStack Query, `openapi-typescript` for generated types, a chart library chosen by a Phase 4b spike, React Hook Form + Zod for the few forms. **Look and feel follows `princess`:** Figtree via `@fontsource`, `tokens.css` and `themes.css` (light, dark, high contrast), pill buttons, calm surfaces, text-size setting, `useDialog` focus handling, `applySettings()` on `<html>`, inline boot splash, error boundary, build-only CSP. | Your decision. For colour and tone I will look once at the public student-housing site you pointed me to and record only the derived palette in `docs/design-language.md`; no logos, imagery, copy or names are taken from it. |
 | D6 | Repo layout | Single repo: `src/` (PWA), `server/CampusInsights.sln` with `Api`, `Application`, `Domain`, `Infrastructure`, `Semantics` and tests, `db/`, `docs/`, `scripts/` | Matches `princess` with the docs' module boundaries. Worker project added only in Phase 11. |
 | D7 | Modularity | One ASP.NET Core API, modular monolith, controllers or minimal endpoints chosen once in Phase 2 (I recommend minimal endpoints grouped per module, as in `princess`) | Docs and peer agree on a monolith. |
 | D8 | Offline | App shell only. No business data in the service worker, IndexedDB or localStorage (`TA` section 10.7). Online/offline indicator and "data as of" always visible. | Financial and partner data. |
@@ -88,45 +102,46 @@ Taken from the documents and from `CLAUDE.md`; each phase's exit gate re-checks 
 5. **Thin client.** No local data store, no in-browser mock API; only display settings, the session and caches stay local. Query cache keys include scope, filters and role; cleared on sign-out.
 6. **Accessibility from the first screen:** WCAG 2.2 AA, keyboard use, focus-trapped dialogs that close on Escape, reduced motion, non-colour status, contrast report script.
 7. **Docs travel with code.** A change to an endpoint, table or KPI updates the OpenAPI file, the API guide, the SQL, the KPI dictionary and the tests in the same commit.
-8. **Verification per phase** is listed in each phase. Backend phases add scoped `dotnet build` and `dotnet test --filter` runs (see O1). No browser or Playwright testing.
+8. **Verification split.** I do not run `dotnet` or the SQL scripts. For each backend part I deliver the code, tests and a short "run this" list (the exact `dotnet build` and `dotnet test` commands, and the SQL scripts in order); you run them and tell me the result before the part is marked done. I do run the npm checks (`test`, `lint`, `npx tsc -b`, `build`) and the repo's `scripts/check-*` that need no database. No browser or Playwright testing.
 
 ## 5. Phases
 
 Sizes are rough: S is one sitting, M is a long one, L may be split into a/b parts (as `princess` did). A phase that turns out too big gets split rather than rushed.
 
-### Phase 0: Bootstrap and decisions (S)
+### Phase 0: Bootstrap, decisions and document scrub (S)
 
 - Convert `README.md` to UTF-8 and write a real one (what it is, the synthetic-data disclaimer, how to run, doc map).
 - Reconfirm and pin versions (Node, React, TypeScript, Vite, vite-plugin-pwa, Oxlint, Vitest, .NET, SQL Server image) from the registries; record in ADR-001.
 - Scaffold the Vite app to the `princess` layout: `src/app`, `features`, `shared`, `domain`, `gates`, `testing`, `assets`, `styles`; `viewport-fit=cover`; `.editorconfig`, `.nvmrc`, `.oxlintrc.json`, `.env.example`, `run_ui.bat`.
-- `docs/adr/` with a template and ADRs for: BIGINT/GUID, OIDC + JWT (D2), Dapper (D3), modular monolith, semantic-layer ownership, synthetic data only, offline policy, English only.
+- `docs/adr/` with a template and ADRs for: BIGINT/GUID, `princess`-style sign-in with JWT bearer validation (D2, supersedes the docs' external OIDC requirement), Dapper only (D3), modular monolith, semantic-layer ownership, synthetic data only, offline policy, English only, standalone product (no real-company references).
 - Scripts: `npm run lint`, `test`, `build`, plus empty homes for `db:check`, `api:check`, `bundle:check`, `contrast`.
 - GitHub Actions `ci.yml` running lint, `tsc -b`, test, build (copy the shape of `princess/.github/workflows/ci.yml`). Add secret scanning.
-- Update `CLAUDE.md` if any decision above changes it.
+- **Document scrub.** Remove every reference to the real operator from the repo, including file names (the `*_Enterprise_PWA_*` files become `CampusInsights_*`) and the "not authorized by ..." disclaimers, which become one standalone "fictional demonstration data" statement; rename `Northstar.*` project names to `CampusInsights.*`. Do it with a reviewed script and a mechanical diff, then check with a case-insensitive grep for the operator name (it must return nothing, including in the SQL seed text). Remove the duplicate copies in `docs/implementation/` (SQL moves to `db/` in Phase 1).
+- Update `CLAUDE.md`: no real-company wording, the verification split in principle 8, Dapper only, `princess`-style auth.
 
 Exit: a clean clone runs `npm ci && npm run lint && npx tsc -b && npm run test && npm run build`; CI is green; no secret is needed.
 
 ### Phase 1: Database baseline (M)
 
-- Install or start SQL Server 2022 (Docker compose file in `db/`), with `db/README.md` and a `reset-db` script (PowerShell and bash).
+- `db/README.md` with the run order and `reset-db.ps1` (as in `princess`), written for your existing SQL Server instance. No Docker.
 - Reorganise the shipped SQL into the peer layout without changing behaviour: `db/00-drop-all.sql`, `01-schema.sql`, `seed/reference/`, `seed/demo/`. Keep the all-in-one script working as a convenience, but make the split files the source.
-- **Run it for the first time.** Fix compatibility and ordering errors. Record every fix in the phase notes.
+- **You run it for the first time, by hand.** I make my best static review first (ordering, `QUOTED_IDENTIFIER`, batch separators, compatibility level), then hand you the run order; you report errors and I fix them in small commits recorded in the phase notes.
 - Add `scripts/check-schema` (parse the SQL: every PK/FK is `BIGINT`, every API entity has a unique `PublicId`) and `scripts/check-seed` (16 properties, 11,000 beds, region totals 2,760 / 2,820 / 2,460 / 2,960, academic years 2023-24 to 2027-28).
 - Compare seeded data to `03_...Catalogue` sections 2 to 5; list gaps (for example the three historical leasing cycles the slice needs).
 - Decide the migration mechanism for changes after the baseline (numbered scripts as in the peer, or DbUp); write it in an ADR. Production-style SQL principals (app, ETL, migration) created here, least privilege.
 
-Exit: an empty database becomes the full demo database with two commands, twice in a row; the post-flight checks in the script return the expected counts and zero rows for type violations.
+Exit (confirmed by you): an empty database becomes the full demo database by running the scripts in order, twice in a row; the post-flight checks in the script return the expected counts and zero rows for type violations.
 
-### Phase 2: API foundation (L, likely 2a and 2b)
+### Phase 2: API foundation (two parts)
 
-2a, platform:
+**Part 2a, platform and sign-in:**
 - `server/CampusInsights.sln`: `Api`, `Application`, `Domain`, `Infrastructure`, `Semantics`, and test projects. Warnings as errors on the domain projects.
 - Config: connection string and any secrets only via user-secrets or environment variables. The API refuses to start with missing required config.
-- JWT bearer validation against the OIDC provider (issuer, audience, lifetime, signature, scope claims); Keycloak realm import for the 16 demo users with the roles from catalogue section 7.
+- Sign-in and tokens as in D2, ported from `princess/server/Princess.Api/Auth/` (`AuthService`, `TokenService`, `PasswordHasher`, `RefreshCookie`, `ConfigureJwtBearer`, `CurrentUser`): login, refresh with rotation and family revocation, logout, lockout. Validation checks signature, issuer, audience and lifetime; the 16 demo users from catalogue section 7 are seeded with a shared demo password and their roles. Tokens carry `sub` and role only, never a BIGINT.
 - Response envelopes (`data` + `meta`), RFC 9457 Problem Details with stable error codes and correlation ID, health probes (`/health/live`, `/health/ready`, unauthenticated, no secrets), Swagger from the contract, rate limits, CORS.
 - Correlation ID and structured logging that never writes secrets, tokens or full parameter values.
 
-2b, identity and reference:
+**Part 2b, identity, scope and reference:**
 - Server-side scope service: `app.UserScopeGrant` to an allowed set of regions, properties, vehicles, partners and projects; GUID to internal key resolution only here; scope applied in SQL.
 - Endpoints: `/me`, `/workspace`, `/navigation`, `/filters/context`, `/me/preferences`, `/me/dashboard-layouts/{personaCode}`, `/regions`, `/markets`, `/universities`, `/campuses`, `/properties` (+ detail and `/inventory`), `/academic-years`, `/academic-terms`, `/metric-definitions` (+ detail).
 - DTO mapping explicit (no entities returned). Contract tests: OpenAPI validates, `operationId`s are unique, every path ID is `format: uuid`, no numeric surrogate IDs, every protected route declares bearer security and a permission.
@@ -134,7 +149,9 @@ Exit: an empty database becomes the full demo database with two commands, twice 
 
 Exit (matches WP-05 exit): invalid JWT rejected; an out-of-scope GUID reveals nothing; no BIGINT in any response or error; all of that proven by tests that run without a browser.
 
-### Phase 3: Semantic layer, leasing and occupancy (L)
+### Phase 3: Semantic layer, leasing and occupancy (two parts)
+
+**Part 3a:** registry, status model and the OCC metrics, with their fixtures. **Part 3b:** the LEA metrics and all leasing and occupancy endpoints. The bullets below are divided accordingly; the fixture and hand-calculation rule applies to both.
 
 - Metric registry in code and in `ops.MetricDefinition`; status model (`CURRENT`, `PROVISIONAL`, `PARTIAL`, `STALE`, `FAILED`, `SYNTHETIC`) and certification flag per `02_KPI` section 1.
 - Implement and certify: OCC-001..007 (rentable, offline, leased and physical occupancy, preleasing, available beds), LEA-006..012 and LEA-015 (executed leases, gross and net leased beds, pace, target attainment, prior-year delta at matched academic milestone, cancellation rate), plus the funnel metrics needed by the analyst view (LEA-001..005, LEA-013).
@@ -145,22 +162,24 @@ Exit (matches WP-05 exit): invalid JWT rejected; an out-of-scope GUID reveals no
 
 Exit (matches WP-03 and WP-04): every slice KPI equals its independently calculated value; portfolio percentages are weighted correctly.
 
-### Phase 4: PWA shell and design system (L, likely 4a and 4b)
+### Phase 4: PWA shell and design system (two parts)
 
-4a, foundation:
+**Part 4a, foundation:**
 - Generated API types from the OpenAPI file (`npm run api:gen`; CI fails if the generated file is stale). `httpClient` with bearer token, Problem Details mapping and correlation ID. TanStack Query provider; query keys include scope, term, filters and role; cache cleared on sign-out.
-- OIDC sign-in with Authorization Code + PKCE through a supported client library; token kept in memory or session handling per the library's SPA guidance, never long-lived in `localStorage`.
+- Sign-in screen and session handling modelled on `princess/src/shared/auth` (`provider.ts`, `httpProvider.ts`, demo accounts picker for the 16 personas): access token kept in memory, refresh through the httpOnly cookie, nothing long-lived in `localStorage`, silent refresh on expiry, sign-out clears the query cache.
 - App shell from `Persona_UX` and `Phase2_Wireframes` sections 2: top bar (persona switcher, search, notifications, profile), context bar (region/property, academic year and term, period, comparison, freshness), left navigation on desktop, bottom navigation on phone, route guards as UX only, error boundary, lazy `screen()` loading.
-- Design tokens (colour, type, spacing, status colours with non-colour cues), light and dark, `contrast` script wired in.
+- Visual foundation ported from `princess`: `@fontsource/figtree` (400, 500, 600, 700), `tokens.css`, `themes.css` (light, dark, high contrast), `base.css`, `layout.css`, `components.css`, `motion.css`, `print.css`; `useDialog`, `applySettings()`, text-size setting, boot splash, error boundary, build-only CSP. Write `docs/design-language.md` (palette derived from a one-time look at the external site you named, plus the shell wireframes), with status colours that carry a non-colour cue, and wire the `contrast` script in.
 
-4b, shared widgets (each with Loading, Empty, Error, Stale, Partial, Unauthorized and Illustrative states, per API guide section 5.7):
+**Part 4b, shared widgets** (each with Loading, Empty, Error, Stale, Partial, Unauthorized and Illustrative states, per API guide section 5.7):
 - `KpiCard`, `KpiStrip`, `ChartWidget` (line, area, bar, stacked bar, funnel; null renders as a gap, not zero; text alternative), `DataTable` (cards on phone), `RankingList`, `TrustBadge`, `MetricDefinitionPopover`, `ExceptionList`, `ActionQueue`, `DemoBanner`, `WidgetRenderer` that maps a `DashboardData` payload to widgets.
 - Chart library spike with a bundle-size and accessibility comparison; decision recorded as an ADR.
 - Pure logic (formatting, favourability display, filter model, query-key builders) as framework-free modules with node-environment tests.
 
 Exit: a signed-in user sees the shell with a real `/me` and `/workspace`, the context bar driven by `/filters/context`, and a widget gallery route (dev only) that renders every state from fixtures.
 
-### Phase 5: Vertical slice, analyst, regional manager, property detail (L)
+### Phase 5: Vertical slice, analyst, regional manager, property detail (three parts)
+
+**Part 5a:** the composite dashboard endpoints and their tests. **Part 5b:** the leasing analyst workspace. **Part 5c:** regional manager and property detail screens, the scenario switcher and the release gate below.
 
 Release R3. Implements Epic E10 (`E10-S02..S09`).
 
@@ -171,7 +190,9 @@ Release R3. Implements Epic E10 (`E10-S02..S09`).
 
 Exit (the backlog's 15.3 gate): clean environment provisions from documented scripts; KPIs match fixtures; JWT and scope tests pass; no BIGINT in any client-visible artifact; works at phone, tablet and desktop widths; every state demonstrated; P95 measured under a defined demo load and any miss documented; the journey runs without manual database edits.
 
-### Phase 6: PWA hardening and demo release (M)
+### Phase 6: PWA hardening and demo release (two parts)
+
+**Part 6a:** manifest, service worker, data classification, offline and stale UI. **Part 6b:** accessibility pass, budgets, observability baseline, demo reset and script.
 
 Release v0.1. Epic E18 and WP-07.
 
@@ -183,7 +204,9 @@ Release v0.1. Epic E18 and WP-07.
 
 Exit: the demo journey completes from a reset database; install works on phone and desktop; offline shows the shell with a clear "live data unavailable" state.
 
-### Phase 7: Property manager cockpit, exceptions, actions (L)
+### Phase 7: Property manager cockpit, exceptions, actions (two parts)
+
+**Part 7a:** rules, lifecycle, assignment, audit, notifications API and tests. **Part 7b:** the mobile-first property manager workspace.
 
 Epics E13 and E11-S06; screens `P06-S01..S07`.
 
@@ -202,7 +225,9 @@ Exit: SCN-004 style story works end to end across two users; audit rows exist; a
 
 Exit: adding a persona dashboard is a configuration change plus any new widget payloads, demonstrated by P01 and P02.
 
-### Phase 9: Finance (L)
+### Phase 9: Finance (two parts)
+
+**Part 9a:** mapping, KPIs, endpoints, reconciliation tests. **Part 9b:** the finance workspace and drill-down.
 
 Epic E12, and the CFO workspace.
 
@@ -213,29 +238,41 @@ Epic E12, and the CFO workspace.
 
 Exit: totals reconcile to transaction facts; bridge has no double counting; every finance number shows basis, period, currency and certification state.
 
-### Phase 10: Operations, facilities, marketing (M)
+### Phase 10: Operations, facilities, marketing (two parts)
+
+**Part 10a:** work orders, turns and readiness (facilities API and screens). **Part 10b:** marketing channels and the remaining regional manager screens.
 
 - Work-order backlog and SLA (distinct work orders, not event rows), unit-turn readiness and days to ready, future availability exposure; marketing channel spend and cost-per-lead/application/lease with attribution caveats.
 - `/analytics/facilities/*`, `/analytics/marketing/channels`, `/dashboards/facilities`, `/dashboards/marketing`; regional manager screens that were deferred (P05-S04 to S06).
 - Scenarios SCN-004, SCN-014.
 
-### Phase 11: Reporting and exports (M)
+### Phase 11: Reporting and exports (two parts)
+
+**Part 11a:** saved views, CSV export, print report. **Part 11b:** the Worker project, report jobs and internal schedules.
 
 Epic E14. Saved views (owner and scope controlled), filtered CSV export (formula-injection safe, metadata with as-of and the fictional notice, scope re-checked at run and at download), print-friendly report, report definitions and a durable job record with `/jobs/{id}`. Add the `Worker` project here for asynchronous jobs and schedules (internal audiences only; external send needs the approval work in Phase 12).
 
-### Phase 12: Asset, development, partnerships, investor, legal (L, likely split)
+### Phase 12: Asset, development, partnerships, investor, legal (two parts)
+
+**Part 12a:** asset watchlist and capital projects. **Part 12b:** partnerships, investor and legal restricted scopes with report approval.
 
 Epics E11-S05, S09, S10, S11 and E15. Restricted scopes (ownership vehicle, partner agreement, project) that are **separate grants, not inherited portfolio access**. Asset watchlist and NOI drivers; capital projects (budget, change orders, commitments, forecast at completion); P3 obligation tracker (SCN-007); investor report centre with approval before distribution (E14-S06); legal obligation metadata. The schema gaps listed in the API guide section 15.1 (POs and invoices, investor structures, utility meters) are scoped here, not assumed.
 
-### Phase 13: Forecasting and scenarios (M)
+### Phase 13: Forecasting and scenarios (two parts)
+
+**Part 13a:** forecast version lifecycle and the leasing and occupancy baselines. **Part 13b:** scenario workbench and the accuracy report.
 
 Epic E16. Forecast version lifecycle (draft, reviewed, published, immutable), leasing-pace and occupancy baselines with backtests and confidence bands, scenario workbench clearly labelled hypothetical, forecast accuracy report. Forecast numbers are certified like any KPI.
 
-### Phase 14: Governed AI (M)
+### Phase 14: Governed AI (two parts)
+
+**Part 14a:** use cases, tools, orchestration, budgets, prohibitions. **Part 14b:** assistant UI, grounding display and the evaluation set.
 
 Epic E17. Use case catalogue and risk ratings, server-side orchestration with the user's own scope, curated tools only (metric lookup, variance contributors, property comparison, exception summary), grounded answers that cite period, scope, as-of and metric, token and cost budgets, a fixed evaluation set over the synthetic scenarios. **A test asserts no SQL-generation or unrestricted data tool exists.** Use `claude-api` skill guidance and the current Claude model IDs; keys only in user-secrets or environment.
 
-### Phase 15: Data operations and production hardening (M)
+### Phase 15: Data operations and production hardening (two parts)
+
+**Part 15a:** the data operations workspace. **Part 15b:** load test, recovery drill, runbooks, readiness review.
 
 Admin and data workspace (`/ops/data-health`, refresh history, data-quality results, metric certification, SCN-010 stale/partial feed and recovery), dependency and secret scanning, load testing against the query budgets, backup and restore drill, runbooks, accessibility audit of every workspace, and a written production-readiness review against `TA` section 23. Production hosting, real identity provider and real source integration remain **out of scope** until authorized discovery (documents' own boundary).
 
@@ -247,7 +284,7 @@ Admin and data workspace (`/ops/data-health`, refresh history, data-quality resu
 | Components | Widgets in each state, keyboard and focus behaviour | Vitest + Testing Library |
 | Guards | No internal keys in the front end, no cached API responses in the service worker config, no direct storage access outside `deviceStorage.ts`, bundle and contrast budgets | `src/gates/`, `scripts/check-*` |
 | Contract | OpenAPI validity, UUID path IDs, no numeric surrogate IDs, bearer security declared, generated client up to date | CI script plus .NET tests |
-| API | Full HTTP pipeline against a test database (or in-memory stores as `princess` does for pipeline tests), per-user allow and deny matrix, token rejection cases | xUnit |
+| API | The whole HTTP pipeline over in-memory stores (as `princess` does) plus a smaller set against your SQL instance; per-user allow and deny matrix; token rejection cases | xUnit, run by you |
 | Data | Schema conventions, seed counts, reconciliation (leases versus beds, snapshots versus events) | `scripts/check-*`, SQL post-flight checks |
 | KPI | Hand-calculated fixtures, SQL = API = fixture | `docs/kpi-fixtures.md` + xUnit |
 
@@ -259,21 +296,29 @@ No Playwright or other browser testing, matching the peer convention. Responsive
 | --- | --- | --- |
 | The shipped SQL has never been run | Phase 1 expands | It is Phase 1's whole job; keep the all-in-one script working; fix in small commits. |
 | Seed data does not reproduce catalogue scenarios | Demo stories fail | `check-seed` against the catalogue; fixtures are separate, small and hand-calculated, so tests do not depend on the large seed. |
-| OIDC provider setup eats time | Phase 2 stalls | Keycloak realm as one importable JSON; fallback is the DemoIdp project (D2). |
+| Sign-in is a demo scheme, not a production identity provider | A real deployment would need one | The seam is `ConfigureJwtBearer`; the UI and docs state it is a demonstration sign-in; an ADR records the swap path. |
 | KPI definitions are ambiguous | Wrong numbers look right | Change-request rule: a clarification updates `02_KPI` in the same commit; every KPI has a fixture. |
 | Scope creep from 16 personas and 79 endpoints | The vertical slice never ships | Phases 7 onward are sketches; each is re-planned (in its own `docs/*-plan.md`) when reached. |
 | Offline cache leaks business data | Security finding | Gate test on the Workbox config; classification doc; D8. |
 | Chart library cost or accessibility | Bundle size, a11y | Phase 4b spike with budgets before committing. |
 | Version assumptions in the docs are wrong | Build breakage | Phase 0 reconfirms versions from registries before pinning. |
-| The `CLAUDE.md` rules block backend verification | Cannot meet gates | Resolve O1 before Phase 2. |
+| Backend and SQL are verified only by you | I can write code that has never been compiled or run | Small parts (every backend phase is split), each ending with an explicit "run this" list; I do not mark a part done until you report the result; npm-side checks I run myself. |
 
-## 8. Open decisions for you
+## 8. Decisions answered (2026-12-06)
 
-- **O1. `dotnet test` rule.** Allow scoped backend verification (`dotnet build`, and `dotnet test --filter` or per-project) from Phase 2? I recommend yes, and I would update `CLAUDE.md`. Without it the API gates in this plan cannot be proven.
-- **O2. Identity (D2).** Keycloak in Docker, or the lighter dev-only DemoIdp? Is Docker Desktop usable from WSL for you?
-- **O3. SQL Server.** Docker container (recommended), an instance you already run, or Azure SQL?
-- **O4. Data access (D3).** Dapper only (recommended, like `princess`), or EF Core for app tables as the docs suggest?
-- **O5. Phase size.** Several phases (2, 4, 5, 9, 12) are marked L. Do you want them pre-split into a/b/c as in `princess`, or split when I get there?
-- **O6. First release scope.** Is "analyst plus regional manager plus property detail" the right v0.1, or would you rather lead with the executive cockpit for visual impact (it is faster to show but depends on more of the data and exception work)?
-- **O7. Branding and look.** Any colour, logo or visual direction? I will otherwise design tokens from the persona PNGs and the shell wireframes, and write `docs/design-language.md` in Phase 4a.
-- **O8. Real-company boundary.** Confirm the UI and docs should never say "Campus Apartments" except in the disclaimer, and that the fictional operator stays "Northstar Student Living".
+| ID | Question | Answer | Where it landed |
+| --- | --- | --- | --- |
+| O1 | Backend verification | You run every `dotnet` build and test, and hand-run the SQL provisioning and seeding scripts. I do not. | Principle 8, risks, `CLAUDE.md` |
+| O2 | Identity | Lighter dev-only sign-in; follow `princess`. | D2, Phase 2a, Phase 4a |
+| O3 | SQL Server | Your existing instance. | D4, Phase 1 |
+| O4 | Data access | Dapper only, no EF. | D3 |
+| O5 | Phase size | Pre-split into parts for visibility. | Status table, section 5 |
+| O6 | v0.1 scope | Analyst, regional manager and property detail. | Phase 5 |
+| O7 | Look and feel | `princess` for fonts, styling, auth and overall structure; the external site you named only for some colour and tone. | D5, Phase 4a |
+| O8 | Real-company references | None anywhere; standalone. | Findings 1, Phase 0 scrub |
+
+Open items I still need from you before the phase named:
+
+- **Before Phase 1:** the SQL Server version and edition of your instance (so I set the compatibility level and avoid unsupported features), and whether it is acceptable that the scripts create a database named `CampusInsights`.
+- **Before Phase 2a:** the .NET SDK version you have installed (D1).
+- **Before Phase 4a:** any hard brand constraints (colour or logo) beyond "derive from `princess` and the site you named".

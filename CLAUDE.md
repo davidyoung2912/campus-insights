@@ -1,14 +1,15 @@
 # Campus Insights
 
-A student-housing enterprise analytics PWA (mobile-first, responsive, installable like the peer projects `princess` and `eclipse-court`). It is an independent technical demonstration over entirely fictional synthetic data: not supplied, authorized or validated by Campus Apartments, and it must never be connected to a company system or loaded with real tenant, employee, resident or financial data.
+A student-housing enterprise analytics PWA (mobile-first, responsive, installable like the peer projects `princess` and `eclipse-court`). It is a standalone demonstration over entirely fictional synthetic data. Never reference any real company, and never connect it to a company system or load real tenant, employee, resident or financial data. (Some older files in `docs/` still name a real operator; a Phase 0 scrub removes them. Do not copy that wording.)
 
-Status: the repo currently holds the specification and SQL/API package under `docs/`; no application code exists yet. Treat the docs as the source of truth until code lands, and update this file as the real layout appears.
+Status: the repo currently holds the specification and SQL/API package under `docs/`; no application code exists yet. The build order is `docs/implementation-plan.md` (phases and parts). Treat the docs as the source of truth until code lands, and update this file as the real layout appears.
 
 ## Stack
 
 - Front end: Vite + React + TypeScript, plain CSS (no CSS framework), React Router, React Hook Form + Zod. `vite-plugin-pwa` for offline/installable support; `viewport-fit=cover` in `index.html` for notched phones.
-- Back end: C# ASP.NET Core REST API (.NET 10 LTS, controllers or minimal APIs with OpenAPI; EF Core for app writes, Dapper or parameterized ADO.NET for analytic reads), JWT bearer auth over an OIDC provider (Authorization Code + PKCE in the SPA).
-- Data: SQL Server 2019+ database `CampusInsights`, schemas `ref`, `stg`, `dw`, `sem`, `app`, `ops`, `audit`. API route root `/api/v1`.
+- Back end: C# ASP.NET Core REST API (.NET 10 LTS, minimal endpoints with OpenAPI), **Dapper with hand-written parameterized SQL only, no EF Core**. Auth follows `princess` (in-API sign-in, PBKDF2, short-lived JWT access token, rotating refresh token in an httpOnly cookie, validated through `ConfigureJwtBearer`), not an external OIDC provider.
+- Look and feel follows `princess`: Figtree via `@fontsource`, `tokens.css`/`themes.css` (light, dark, high contrast), `useDialog`, `applySettings()`.
+- Data: the user's existing SQL Server instance, database `CampusInsights`, schemas `ref`, `stg`, `dw`, `sem`, `app`, `ops`, `audit`. API route root `/api/v1`.
 - Oxlint for linting (react, typescript, oxc and jsx-a11y plugins), Vitest for tests.
 - Framework-free logic belongs in plain TypeScript modules separate from React components, so it can be unit tested in a node environment. React does presentation only: KPI and financial calculations live in the SQL semantic layer and C# services, never in the client.
 - English only: do not add non-English strings or worry about translation coverage.
@@ -51,8 +52,8 @@ Before editing a file run `git ls-files --eol <file>` and keep its endings. Pref
 
 ## Working rules (apply to every code request)
 
-- Do not do Playwright testing or any browser testing. Verify with `npm run test`, `npm run lint`, `npx tsc -b` and `npm run build` only (once the app exists).
-- Never run a full `dotnet test` for any change; verify with the npm checks only.
+- Do not do Playwright testing or any browser testing. Verify front-end changes with `npm run test`, `npm run lint`, `npx tsc -b` and `npm run build` (once the app exists).
+- Never run `dotnet` (build or test) and never run the SQL scripts: the user does all .NET builds and tests and deploys and tests the provisioning and seed scripts by hand. For backend work, finish with a short "run this" list (exact `dotnet` commands, SQL scripts in order) and wait for the result before calling the part done.
 - Plans in `docs/*-plan.md` follow one format: status table, summary, what the code does today (with file:line), proposals, phases, risks, open decisions. Record what shipped and what changed from the plan.
 - Work in phases. One commit per phase, named "Phase N: ...", then stop so the user can `/clear`. Do not start the next phase until asked.
 - Only commit or push when asked.
