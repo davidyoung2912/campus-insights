@@ -56,3 +56,4 @@ Before editing a file run `git ls-files --eol <file>` and keep its endings. Pref
 - Plans in `docs/*-plan.md` follow one format: status table, summary, what the code does today (with file:line), proposals, phases, risks, open decisions. Record what shipped and what changed from the plan.
 - Work in phases. One commit per phase, named "Phase N: ...", then stop so the user can `/clear`. Do not start the next phase until asked.
 - Only commit or push when asked.
+- `main` is the main branch (remote `origin`, over SSH). Branch from it and open PRs against it; do not recreate `master`.
