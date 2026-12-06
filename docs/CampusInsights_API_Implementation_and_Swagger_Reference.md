@@ -1,0 +1,1488 @@
+# Campus Insights
+## API Implementation Guide & Swagger Reference
+
+**Document ID:** CAI-API-001  
+**Version:** 1.0 — UX-oriented API contract baseline  
+**Prepared:** December 6, 2026  
+**Status:** Proposed implementation specification; not an existing or approved Campus Apartments API  
+**Companion machine-readable contract:** `CampusInsights_API_OpenAPI_3.1.yaml`  
+**Related SQL artifacts:** `CampusInsights_Provisioning_And_Seed.sql`, `CampusInsights_Provisioning.sql`, `CampusInsights_Synthetic_Seed.sql`  
+**Product name:** Campus Insights  
+**API base path:** `/api/v1`  
+**Primary stack:** ASP.NET Core / C# / SQL Server / React + TypeScript / JWT bearer tokens from OIDC provider
+
+> **Important boundary:** This is a proposed API contract for the independent Campus Insights synthetic demonstration product. It is not an API specification supplied by Campus Apartments. All names, entities, example IDs, values and data are fictional. No Campus Apartments internal systems or data are connected.
+
+---
+
+# 1. Purpose and design goals
+
+This document describes the API as though it were an existing, documented service. It is intended to let backend implementation and frontend UX development proceed in parallel. The YAML OpenAPI 3.1 file is the machine-readable source of truth for routes, operations, request/response schemas, authentication declaration and common errors. This guide explains the design decisions, UX composition rules, data dependencies, permissions, error states and implementation conventions.
+
+The API is deliberately designed to support rapid construction of the React/TypeScript PWA:
+
+1. **Page-ready composite dashboard endpoints** return the widgets, KPI cards, charts, tables, action queues, exceptions, filter context and drill-down routes needed to paint a persona page with a small number of requests.
+2. **Reusable domain analytics endpoints** power filters, tabs, deeper drill-downs, saved views, exports and independent feature areas.
+3. **Consistent response envelopes** make freshness, certification, scope, as-of date, warnings and request correlation visible without bespoke handling for every page.
+4. **Stable public GUID references** allow client navigation and state persistence without exposing internal database identifiers.
+5. **Server-side permission enforcement** ensures that dashboard composition, analytics, drill-down, exports, saved views and AI tools all use the same authorized scope.
+6. **A deterministic semantic layer** computes financial and operational measures once. The browser formats and visualizes values but does not recreate business calculations.
+7. **Synthetic seed coverage** enables the UI to be developed immediately against the local `CampusInsights` database.
+
+## 1.1 What the API is—and is not
+
+The API is the trust and composition layer between the PWA and SQL data platform. It is responsible for authentication validation, authorization, input validation, business rules, semantic calculations, filtering, pagination, response shaping, auditing and freshness metadata.
+
+The API is not a generic SQL proxy, a query language that accepts user-supplied SQL, or an alternate path into upstream source systems. No frontend component, AI model or external client may connect directly to SQL Server.
+
+## 1.2 Recommended implementation shape
+
+Start with a **modular monolith** in one ASP.NET Core application. Organize by domain modules and keep clear interfaces between modules. Use one shared authorization and response-metadata pipeline. A separate .NET Worker can process exports, scheduled reports, imports and heavier forecast jobs. Do not split every domain into a separately deployed microservice at the beginning.
+
+Suggested modules:
+
+- Identity & Workspace
+- Portfolio & Reference Data
+- Dashboard Composition
+- Leasing
+- Inventory & Occupancy
+- Renewals
+- Finance & Revenue
+- Expense & Procurement
+- Facilities & Readiness
+- Marketing & Market Context
+- Asset & Investment
+- Development
+- University Partnerships
+- Exceptions & Actions
+- Saved Views & Reporting
+- Notifications
+- AI Orchestration
+- Administration & Data Operations
+
+---
+
+# 2. Non-negotiable identity and key conventions
+
+## 2.1 BIGINT internal / GUID public contract
+
+All SQL table primary keys and foreign keys are `BIGINT`. API-addressable records carry a separate `UNIQUEIDENTIFIER` public identifier (normally `PublicId`). C# entities represent internal database keys as `long` / `long?` and public identifiers as `Guid`.
+
+**No internal SQL numeric key may cross the API/client boundary.** This rule applies to:
+
+- URL path values and query parameters.
+- JSON request and response properties.
+- Pagination cursors (must be opaque and protected, not a raw key).
+- JWT claims.
+- Browser state, local/session storage and service-worker caches.
+- CSV, XLSX, PDF and other exports.
+- Notifications, deep links and AI tool inputs/outputs.
+- Client-visible errors and product telemetry.
+
+Numeric business measures such as `bedCount`, `totalCount`, `amount`, `days` or `pageSize` are valid. The prohibition applies to internal database identifiers, not numeric measurements.
+
+## 2.2 Public reference rules
+
+- Use UUID strings in canonical hyphenated format for all public IDs.
+- Do not expose a database identity value under another name such as `key`, `rowId`, `internalId` or `sequenceId`.
+- Do not rely on UUID secrecy for authorization. A GUID is a reference, not a capability token.
+- Resolve GUIDs to internal `BIGINT` keys inside a repository/query handler after checking user context and scope.
+- Use business codes only when they are intentionally human-readable and stable (e.g. property code `E-001`, metric code `LEA-010`). Business codes supplement, not replace, public UUID references.
+- For API-addressable parent/child relations, return the parent's public GUID, never its BIGINT FK.
+
+## 2.3 Automated enforcement
+
+CI must scan:
+
+1. API JSON response bodies and route values for internal key field names (`PropertyKey`, `RegionKey`, `LeaseKey`, etc.).
+2. Generated TypeScript API types for `int64` ID definitions.
+3. Export files and AI tool schemas for numeric surrogate identifiers.
+4. JWT claims for internal database IDs.
+5. Application logs and user-visible telemetry for ID leakage.
+
+The OpenAPI contract uses UUID formats for public references. Its `PageInfo.totalCount` is an `int64` *count*, not an identifier, and is acceptable.
+
+---
+
+# 3. Authentication, identity and authorization
+
+## 3.1 JWT bearer authentication
+
+Use JWT bearer access tokens issued by an established OpenID Connect / OAuth 2.0 provider. The PWA is a public browser client and contains no client secret. Recommended sign-in flow is Authorization Code with PKCE.
+
+The API validates at minimum:
+
+- Signature against trusted issuer signing keys / JWKS.
+- Exact configured issuer (`iss`).
+- API audience (`aud`).
+- Token lifetime (`exp`, `nbf`) with small allowed clock skew.
+- Expected scopes / roles and token usage.
+- Tenant/issuer context where relevant.
+
+The API does not validate a password or issue its own production JWT. Development may use an isolated local OIDC provider or test tenant; use the same protocol and token validation path as the eventual deployment.
+
+## 3.2 Token claims
+
+Use the identity provider's stable `sub` (external subject) to map to `app.AppUser`. Use only the minimal claims needed by the application. Do not place SQL `BIGINT` keys in claims. Roles and coarse API scopes may be represented by IdP claims, but property/region/owner/fund/project/partnership data scope should be resolved from server-side application grants, not trusted from a client-modifiable payload.
+
+Illustrative token claims:
+
+```json
+{
+  "iss": "https://login.example.invalid/tenant/v2.0",
+  "aud": "campus-insights-api",
+  "sub": "opaque-identity-provider-subject",
+  "scp": "campusinsights.api.read campusinsights.api.write",
+  "roles": ["Analyst"],
+  "exp": 1796559300
+}
+```
+
+## 3.3 Authorization model: role + data scope + operation
+
+Authorization is a three-part decision:
+
+- **Role/persona:** e.g. executive, leasing analyst, property manager, finance, asset, legal, investor reporting.
+- **Data scope:** portfolio, region, property, legal entity, ownership vehicle, project, partnership agreement or vendor domain.
+- **Operation permission:** view, export, create action, update action, manage thresholds, certify metric, approve report, administer scope.
+
+Each request must derive the user from the validated token, load active role and scope grants, resolve requested GUIDs to internal keys, enforce scope in the query itself and authorize the operation. Client-supplied `propertyId`/`regionId` filters are requested context—not proof of entitlement.
+
+Re-check authorization when an export runs and when its download is requested. Re-check saved views and scheduled reports at execution time, not just creation time. AI tools must execute under the same user context.
+
+## 3.4 Permission codes used by the current contract
+
+| Permission | Purpose |
+|---|---|
+| `PORTFOLIO.READ` | Read approved enterprise context, workspace, property/reference metadata, general dashboards and actions in granted scope. |
+| `LEASING.READ` | Read leasing funnel, pace, rent realization, cancellations and renewals. |
+| `FINANCE.READ` | Read financial actuals, budgets, forecasts, NOI, account detail, receivables and vendor financial metrics. |
+| `OPERATIONS.READ` | Read maintenance, unit turns, readiness and facilities metrics. |
+| `PARTNER.READ` | Read authorized university/P3 partnership summaries and obligations. |
+| `ACTIONS.WRITE` | Create/update exceptions and action records; still subject to resource and role rules. |
+| `REPORTS.EXPORT` | Create report definitions, exports, schedules and retrieve export jobs. |
+| `ADMIN.DATA` | Read restricted pipeline, dataset refresh, data quality and metric certification status. |
+
+These are permission codes in the proposed product. The eventual Campus Apartments permission names, role-to-permission mapping and approval process must be validated. The SQL seed creates synthetic roles and grants for demo purposes only.
+
+## 3.5 HTTP security behavior
+
+- `401 Unauthorized`: missing, expired, malformed or invalid bearer token.
+- `403 Forbidden`: authenticated user lacks the required operation or scope. For resources whose existence must be concealed, return `404` instead.
+- `404 Not Found`: unknown or intentionally concealed resource.
+- `429 Too Many Requests`: rate or AI budget limit; include `Retry-After` where meaningful.
+
+---
+
+# 4. API-wide conventions
+
+## 4.1 Base URLs
+
+| Environment | Base URL |
+|---|---|
+| Local API | `https://localhost:7143` (adjust to launch profile) |
+| Local route prefix | `https://localhost:7143/api/v1` |
+| Demo / hosted | Environment-specific host; never hard-code in the frontend build |
+
+The OpenAPI `servers` section includes a local example. Frontend configuration should use an environment variable such as `VITE_API_BASE_URL`.
+
+## 4.2 Content types and headers
+
+- Requests: `Accept: application/json`; JSON bodies use `Content-Type: application/json`.
+- Success responses: `application/json`.
+- Errors: `application/problem+json`.
+- Authentication: `Authorization: Bearer <access-token>`.
+- Correlation: optional `X-Correlation-Id: <uuid>`; server creates one if absent and returns it in metadata.
+- Idempotent create/export operations: use `Idempotency-Key` where operation contract declares it.
+- Conditional updates: use `If-Match` / ETag where optimistic concurrency is supported by the implementation.
+
+## 4.3 Standard success envelope
+
+All non-file success responses use a consistent envelope:
+
+```json
+{
+  "data": {
+    "example": "domain-specific response model"
+  },
+  "meta": {
+    "requestId": "21b2f8a5-40d6-40a9-b5be-346e6dc7e21d",
+    "generatedAtUtc": "2026-12-06T15:00:00Z",
+    "asOfUtc": "2026-12-06T14:55:00Z",
+    "dataStatus": "ILLUSTRATIVE",
+    "freshness": {
+      "status": "CURRENT",
+      "lastSuccessfulRefreshUtc": "2026-12-06T14:55:00Z"
+    },
+    "scope": {
+      "regionId": "cf394200-60c0-44ca-83e4-9fce95bb1801",
+      "academicTermId": "b22c1bea-0775-41dc-9d94-148ecf3a0b32"
+    },
+    "metricDefinitionVersion": "1.0",
+    "warnings": ["Synthetic Campus Insights demonstration data."],
+    "correlationId": "21b2f8a5-40d6-40a9-b5be-346e6dc7e21d",
+    "processingMs": 42
+  }
+}
+```
+
+`dataStatus` describes the overall trust state of the response:
+
+- `CURRENT`: source feeds are within configured freshness thresholds.
+- `STALE`: one or more critical dependencies exceed their threshold.
+- `PARTIAL`: some data is available but a required domain/partition is missing.
+- `UNCERTIFIED`: data is present but reconciliation/definition approval is incomplete.
+- `UNAVAILABLE`: required source or calculation could not be produced.
+- `ILLUSTRATIVE`: synthetic demonstration dataset; never confuse it with company actuals.
+
+`freshness.status` uses `CURRENT`, `STALE`, `PARTIAL`, `UNCERTIFIED` or `UNAVAILABLE`. A response can be returned with HTTP 200 and a `STALE`/`PARTIAL` state when the UI can still display usable data with an explicit warning. Use 503 only when no meaningful response can be provided.
+
+## 4.4 Paged response envelope
+
+Paged endpoints return:
+
+```json
+{
+  "data": {
+    "items": [],
+    "page": {
+      "pageSize": 25,
+      "nextCursor": "opaque-signed-cursor-token",
+      "hasMore": true,
+      "totalCount": 147
+    }
+  },
+  "meta": {
+    "requestId": "21b2f8a5-40d6-40a9-b5be-346e6dc7e21d",
+    "generatedAtUtc": "2026-12-06T15:00:00Z",
+    "dataStatus": "ILLUSTRATIVE",
+    "freshness": {"status":"CURRENT"},
+    "correlationId": "21b2f8a5-40d6-40a9-b5be-346e6dc7e21d"
+  }
+}
+```
+
+Use cursor pagination for large tables. Cursor contents must be opaque and tamper-protected; never return a raw BIGINT sort key. `totalCount` may be omitted when expensive or unavailable, or supplied as a count. Page sizes are capped server-side.
+
+## 4.5 Error envelope (RFC 9457-style problem detail)
+
+```json
+{
+  "type": "https://campus-insights.example.invalid/problems/validation-error",
+  "title": "The request could not be processed.",
+  "status": 400,
+  "detail": "The selected academic term is not valid for this property.",
+  "code": "INVALID_FILTER",
+  "correlationId": "21b2f8a5-40d6-40a9-b5be-346e6dc7e21d",
+  "errors": {
+    "academicTermId": ["Select an available term for the selected campus."]
+  }
+}
+```
+
+Never return SQL messages, stack traces, table names, connection strings, secret values, internal key values or raw source payloads.
+
+## 4.6 Filtering and context semantics
+
+Common filters use public UUIDs where the reference is an entity, date values for date parameters, and codes for enumerated comparison modes. The OpenAPI contract defines reusable query parameters including:
+
+- `regionId`, `propertyId`, `academicYearId`, `academicTermId` (UUIDs).
+- `fromDate`, `toDate`, `asOfDate` (ISO `YYYY-MM-DD`).
+- `comparison` (e.g. prior year, budget, prior period—allowed values defined in YAML).
+- `daysBeforeTermStart` (integer count, not an identifier).
+- `pageSize`, `cursor`, `status`, `severity` for lists.
+
+Rules:
+
+1. A property filter must be inside the user's allowed scope.
+2. A region filter cannot broaden the user's grant.
+3. If property and region filters conflict, return 422 with a clear validation code.
+4. Academic term and academic year must be compatible.
+5. If neither an as-of date nor a period is supplied, the API may apply a documented persona default from `GET /filters/context`; return the resolved values in `meta.scope`.
+6. Every metric response includes its date basis and comparison basis either in the data object or metadata.
+7. Unknown, inactive or inaccessible GUIDs must not be silently ignored.
+
+---
+
+# 5. UX composition contract: page-first, drill-down second
+
+## 5.1 Why composite endpoints matter
+
+The PWA should not request one API endpoint for every KPI tile and chart. A dashboard page commonly needs a user context, filter context, KPI strip, 3–6 charts/tables, exception queue and action queue. Returning this as one composite page response improves initial rendering, simplifies loading/error handling and allows the server to enforce a coherent scope and data-as-of context.
+
+Use a dashboard endpoint for initial page render; use dedicated analytics endpoints for tab changes, detail panels and deeper exploration. It is still acceptable for a dashboard endpoint to compose the same internal application services used by standalone endpoints. Avoid duplicate calculations.
+
+## 5.2 Dashboard response shape
+
+`DashboardData` contains:
+
+- `dashboardCode`, `personaCode`, `title`, `subtitle`.
+- `context` — selected authorized region/property/academic term/date/period/comparison context.
+- `availableFilters` — filter definitions and available choices.
+- `kpis` — standard `KpiCard` objects.
+- `widgets` — ordered widgets (`KPI_STRIP`, `LINE`, `AREA`, `BAR`, `STACKED_BAR`, `FUNNEL`, `TABLE`, `EXCEPTION_LIST`, `ACTION_QUEUE`, `NARRATIVE`, `RANKING`).
+- `priorityExceptions` — current relevant issues, impact, owner and deep link.
+- `actionQueue` — assigned/upcoming/overdue actions.
+- `quickActions` — permitted user actions / route links.
+
+Each widget has a stable `key`, type, title, explanatory text, priority, visibility flag and one relevant payload (`kpis`, `chart`, `table`, `items` or narrative `text`). `route` is a frontend-deep-link suggestion, not an authorization shortcut.
+
+## 5.3 KPI card contract
+
+A `KpiCard` includes:
+
+- Stable widget/card `key`.
+- Display `title` and optional subtitle.
+- `metric` with code, label, value, unit, formatted display value, target, prior, variance, trend, favorability, certification status and definition version.
+- `freshness` / certification state.
+- `route` or `drilldownRoute` to the supporting detail.
+
+The API should supply formatted text for quick display, but the frontend may also localize values based on currency/locale. Do not infer favorability solely from whether a number is higher or lower; use the metric's domain-specific favorable direction.
+
+## 5.4 Chart contract
+
+The reusable `ChartWidget` model supports:
+
+- `chartType`, `title`, `xAxis`, `yAxis` / units, series and data points.
+- Each series has stable key/name, unit, optional color token and data points.
+- Data points include x value/label, numeric y, optional comparison values, target and annotations.
+- Null/missing values are represented as null, not zero.
+- Chart metadata may include `isInterpolated`, `isForecast`, source/definition references and drill-down.
+
+The front end should be able to render line, area, bar, stacked bar and funnel from the same normalized chart component library. Keep chart colors and typography in design tokens rather than hard-coded into data contracts unless a semantic color is required.
+
+## 5.5 Table contract
+
+`DataTableWidget` provides stable column keys, labels, types, sorting/filtering flags, alignment, unit/format metadata and row values. Row records use GUID public identifiers for links/actions. Column definitions should state whether the field is sortable/filterable and which public route the row opens. Avoid returning dynamic arbitrary SQL column names.
+
+## 5.6 Persona dashboard mapping
+
+The twelve current dashboard routes are shared page templates, not one route per every job title. Role assignments decide which dashboard route is shown and which widgets/data are included.
+
+| Persona | Default dashboard | Typical first-screen focus |
+|---|---|---|
+| Executive leadership | `/dashboards/executive` | Portfolio scorecard, NOI, leasing/occupancy, exceptions, forecast exposure |
+| COO / portfolio operations | `/dashboards/operations` | Operating exceptions, service/turn readiness, property performance, actions |
+| CFO / Controller / FP&A | `/dashboards/finance` | Actual vs budget/forecast, P&L, NOI bridge, close and receivables (restricted) |
+| Asset / investment manager | `/dashboards/asset` | Asset-plan performance, NOI drivers, underwriting comparison, capex/scenario |
+| Regional manager | `/dashboards/regional` | Assigned property ranking, leasing pace, occupancy, finance, action queue |
+| Property manager | `/dashboards/property` | Daily property cockpit, beds, turns, leads, upcoming expirations, urgent tasks |
+| Leasing operations manager | `/dashboards/leasing` | Funnel, pace, renewals, rent and concessions |
+| Leasing / business data analyst | `/dashboards/leasing` | Filterable leasing metrics, comparison trends, funnel, property ranking |
+| Marketing analyst | `/dashboards/marketing` | Campaign/channel spend, cost per lead/application/lease, conversion |
+| University partnership / P3 manager | `/dashboards/partnerships` | Obligations, milestone status, report due dates, approved partner measures |
+| Facilities / maintenance leader | `/dashboards/facilities` | Work-order backlog, SLA, turns, ready-by-date risk |
+| Procurement / vendor manager | `/dashboards/operations` initially | Spend/commitments/vendor performance as widgets become enabled |
+| Development / capital projects | `/dashboards/development` | Project schedule, cost-to-complete, approved changes, risk |
+| Investor / ownership reporting | `/dashboards/investor` | Authorized vehicle-level report status and performance summaries only |
+| CIO / data/platform administrator | Dedicated admin views; `/ops/data-health` APIs | Refresh, quality, lineage, API/platform health and access administration |
+| Legal / risk / compliance | `/dashboards/partnerships` or restricted admin view | Obligation, agreement, audit and compliance metadata by scope |
+
+The role-to-dashboard mapping is configurable. UI route selection is not the security boundary; the API enforces the effective role/scope.
+
+## 5.7 UX loading, empty, stale and error states
+
+Every page and widget should support the following state contract:
+
+| State | API representation | UX behavior |
+|---|---|---|
+| Initial loading | Request pending | Skeletons shaped like expected widgets; avoid layout shift. |
+| Current with data | HTTP 200, `dataStatus=CURRENT` | Display values normally with as-of timestamp / freshness detail. |
+| Illustrative synthetic data | HTTP 200, `dataStatus=ILLUSTRATIVE` | Persistent demo banner; never imply real company performance. |
+| Stale but usable | HTTP 200, `dataStatus=STALE` | Show stale warning, last refresh time and affected metrics. |
+| Partial | HTTP 200, `dataStatus=PARTIAL` | Show available data with missing domain/metric warnings; disable comparisons that are invalid. |
+| Uncertified | HTTP 200, `dataStatus=UNCERTIFIED` | Show provisional/unverified label; prevent official report publishing if certification required. |
+| Empty but valid | HTTP 200, empty arrays with current metadata | Show explanatory empty state, not an error. |
+| Invalid filter | HTTP 400/422 ProblemDetails | Inline field/filter error; retain previous good page if possible. |
+| Not authorized | HTTP 403 or concealed 404 | Show access message; do not keep sensitive data in screen/cache. |
+| Dependency unavailable | HTTP 503 or widget-specific unavailable metadata | Show retry/fallback; other page widgets can remain usable if independently valid. |
+| Rate limited | HTTP 429 with optional Retry-After | Debounce or ask user to retry; do not auto-loop. |
+
+A composite dashboard may return per-widget `UNAVAILABLE` states when one optional domain fails, while the page envelope remains 200 if the rest is usable. The UI must not interpret missing metrics as numeric zero.
+
+---
+
+# 6. Reference and workspace endpoints
+
+The routes in this section support application bootstrapping, navigation and universal filter controls.
+
+### 6.1 `GET /api/v1/me`
+
+Returns the current user context: public user ID (UUID), display name, status, effective persona/roles, granted scope summaries, preference/feature information. Never returns IdP access tokens, internal AppUserKey or sensitive HR details.
+
+### 6.2 `GET /api/v1/workspace`
+
+Returns the initial workspace composition: active persona, title, navigation, default dashboard route, default property/region/term context, feature flags and saved layout metadata. The frontend should call this once after authentication and cache it for the session, invalidating it after role/scope changes.
+
+### 6.3 `GET /api/v1/navigation`
+
+Returns the authorized navigation tree with route, label, icon key, badge/count hints and required permission. It is a UX convenience only; every route request still requires authorization.
+
+### 6.4 `GET /api/v1/filters/context`
+
+Returns allowed regions, properties, markets, academic years and terms plus default selections. This prevents the PWA from constructing a universal list that the user cannot access. It should include property/term pairing information to prevent invalid filter combinations.
+
+### 6.5 User preferences and dashboard layouts
+
+`GET/PUT /api/v1/me/preferences` stores user-level options such as locale, timezone, default date/term, density and landing persona. `GET/PUT /api/v1/me/dashboard-layouts/{personaCode}` stores visible widgets/order/width/selected defaults. Validate submitted layout against server-approved widget keys and permissions; the client cannot enable a hidden widget the user is not allowed to access.
+
+### 6.6 Reference data
+
+Reference endpoints expose authorized regions, markets, universities, campuses, properties, academic years, academic terms and metric definitions. They use GUIDs for every addressable resource. List endpoints are pageable where size warrants; filter options may be cached with an appropriate short TTL and invalidated after administrative changes.
+
+---
+
+# 7. Dashboard endpoints and UX payload requirements
+
+The OpenAPI contract defines twelve composite dashboard routes. Each should be assembled from shared services rather than hard-coded duplicated calculations.
+
+| Dashboard route | Primary roles | Recommended first response composition |
+|---|---|---|
+| `GET /api/v1/dashboards/executive` | P01 | 6–8 portfolio KPIs, region ranking, NOI trend, leasing/occupancy trend, material exceptions, forecast exposure and action summary. |
+| `GET /api/v1/dashboards/operations` | P02, P12 | Property exception ranking, maintenance/turn risk, open actions, spend warnings and service trends. |
+| `GET /api/v1/dashboards/leasing` | P07, P08 | Lease pace, target attainment, funnel, stage aging, cancellation, renewal and rent/concession summary. |
+| `GET /api/v1/dashboards/regional` | P05 | Region KPIs, comparable-property table, property trend charts, leasing/occupancy/financial exceptions and actions. |
+| `GET /api/v1/dashboards/property` | P06 | Property summary, rent/bed/occupancy, leasing pipeline, upcoming availability, turn queue, open work orders, budget-to-date. |
+| `GET /api/v1/dashboards/finance` | P03 | Revenue, expense, NOI, actual vs budget/forecast, variance contributors, close/certification status and receivables if allowed. |
+| `GET /api/v1/dashboards/asset` | P04 | Asset portfolio ranking, same-store NOI, business-plan/underwriting variance, capex, scenario exposure. |
+| `GET /api/v1/dashboards/marketing` | P09 | Channel spend, lead/application/lease funnel, cost-per outcomes, source quality and attribution caveat. |
+| `GET /api/v1/dashboards/facilities` | P11 | Work-order backlog/aging, SLA, turns, ready-by-date and cost. |
+| `GET /api/v1/dashboards/development` | P13 | Active project list, cost/schedule variance, milestones due, approved/pending change exposure. |
+| `GET /api/v1/dashboards/partnerships` | P10, P16 | Partner agreement summaries, obligations due, evidence completion, report status and restricted access hints. |
+| `GET /api/v1/dashboards/investor` | P14 | Authorized ownership-vehicle performance summary, report status and approved historical trend. No cross-vehicle data. |
+
+Query parameters share the common filter context (`regionId`, `propertyId`, academic year/term, date range, as-of date, comparison). The server validates the user's allowed scope and returns the resolved context in the response.
+
+## 7.1 Dashboard composition performance
+
+- Return enough for first paint, not every possible drill-down row.
+- Use top-N rows for rankings and exception lists, with a detail endpoint for the full list.
+- Avoid returning raw transaction detail in dashboard responses.
+- Execute independent widget queries in parallel where database load permits.
+- Attach per-widget key/status/warnings so the client can render partial success.
+- Keep chart series bounded (e.g. 24–60 points depending on context); paginate tables independently.
+- Return route keys with public GUIDs for drill-down (never internal numeric IDs).
+
+---
+
+# 8. Analytics endpoints and data dependencies
+
+The tables below describe the intended service behavior. Physical object names reference the local CampusInsights SQL bootstrap. If a semantic view is added or changed, update both SQL tests and this API contract.
+
+## 8.1 Leasing analytics
+
+| Endpoint | Intended data / calculation | UX use | Important rule |
+|---|---|---|---|
+| `GET /analytics/leasing/summary` | `FactLeasingPaceSnapshot`, `FactProspect`, `FactApplication`, `FactLeaseAgreement` and semantic leasing measures | KPI strip and portfolio/property comparison | Distinguish gross leases, net leased beds and unique prospect/application counts. |
+| `GET /analytics/leasing/pace` | `FactLeasingPaceSnapshot`, `DimAcademicTerm`, `DimProperty` | Historical pace chart by days before term start | Compare matched academic milestones; mark interpolated points. |
+| `GET /analytics/leasing/funnel` | `FactProspect`, `FactLeadEvent`, `FactApplication`, `FactApplicationStageEvent`, `FactLeaseAgreement` | Funnel chart and stage conversion table | Specify cohort attribution, unique prospect vs event grain and matured cohort. |
+| `GET /analytics/leasing/stage-aging` | `FactApplicationStageEvent`, `DimLeaseStage` | Stage aging bar/table and bottleneck diagnosis | Use entered/exited timestamps; open stages measured as of requested time. |
+| `GET /analytics/leasing/cancellations` | `FactLeaseEvent`, `FactLeaseAgreement`, space allocations | Cancellation trend, reason and time-to-cancel | Count cancellation once; separate lease agreement count and allocated bed count. |
+| `GET /analytics/leasing/rent-realization` | `FactLeaseChargeSchedule`, lease agreements, concession components | Contractual/effective rent and concessions | Do not equate lease charge schedule with GL-recognized rent. |
+
+## 8.2 Occupancy and inventory
+
+| Endpoint | Intended data / calculation | UX use | Important rule |
+|---|---|---|---|
+| `GET /analytics/occupancy/summary` | `FactPropertyOperatingSnapshot` / `sem.vwLatestPropertyOccupancy` | Physical/leased/preleasing KPI cards and inventory bars | Physical occupancy requires move-in/occupancy facts; future leases are not occupied. |
+| `GET /analytics/occupancy/trend` | `FactPropertyOperatingSnapshot` snapshots | Occupancy trend and history | Snapshot measures are semi-additive; require date/period selection. |
+| `GET /analytics/occupancy/availability` | Current property inventory plus future lease events and unit turns | Future available inventory calendar | Initial schema supports simplified readiness; richer status-event history is a later extension. |
+
+## 8.3 Renewal analytics
+
+| Endpoint | Intended data / calculation | UX use | Important rule |
+|---|---|---|---|
+| `GET /analytics/renewals/summary` | `FactRenewalEvent`, lease and academic-term cohorts | Renewal funnel, offer coverage and conversion | Eligible/offer/accepted/executed are separate states; cohort maturity applies. |
+
+## 8.4 Finance, receivables and cash
+
+| Endpoint | Intended data / calculation | UX use | Important rule |
+|---|---|---|---|
+| `GET /analytics/finance/summary` | `FactFinancialTransaction`, `DimAccount`, budget and forecast lines | Finance KPI strip | Use approved account mapping, selected currency and close status. |
+| `GET /analytics/finance/profit-and-loss` | Financial transactions grouped by statement line/account/property/entity | P&L table with period columns | Match accounting basis, fiscal period and plan version. |
+| `GET /analytics/finance/variance-bridge` | Actual vs budget/forecast and account/category contributors | Waterfall/bridge chart | Favorability depends on revenue/expense sign rules. |
+| `GET /analytics/finance/noi` | Net operating revenue less mapped operating expenses | NOI bridge and trend | Concessions must reduce rental revenue where the approved definition says so; NOI basis remains configurable. |
+| `GET /analytics/finance/account-detail` | Authorized financial transaction drill-down | Account transaction table | Restricted financial scope; transactions are not available to every persona. |
+| `GET /analytics/finance/forecast` | Versioned `FactForecastLine` and actuals | Forecast line chart and scenarios | Forecast version/as-of date is mandatory. |
+| `GET /analytics/receivables/aging` | `FactReceivableSnapshot` | Aging buckets and delinquency trend | Resident-level detail excluded by default; aggregate and scope-filtered. |
+| `GET /analytics/finance/cash-applications` | `FactCashApplication` | Collections / cash application table and trend | Treat `REVERSAL` application type as negative in net applied calculations; avoid double-counting receipts and allocations. |
+
+## 8.5 Expense, vendor and facilities
+
+| Endpoint | Intended data / calculation | UX use | Important rule |
+|---|---|---|---|
+| `GET /analytics/expenses/summary` | Expense transactions by account/category, property and period | Expense composition and variance | Keep capex and operating expense separate. |
+| `GET /analytics/vendors/performance` | Vendor reference and operational service data; extended vendor/PO/invoice ingestion | Vendor ranking, spend and SLA | Current local seed is illustrative; full procurement invoice/PO domain needs later schema/source extension before production-grade vendor spend. |
+| `GET /analytics/facilities/work-orders` | `FactWorkOrder`, `FactWorkOrderEvent`, property/unit dimensions | Backlog, aging, priority and category table | Count unique work orders, not events. |
+| `GET /analytics/facilities/turns` | `FactUnitTurn` and related work-order/inventory context | Turn time, cost and ready-by-date | Distinguish normal turns from renovations/capex projects. |
+| `GET /analytics/facilities/maintenance-sla` | Work-order event timestamps, priority/category targets | SLA compliance chart/table | Include overdue open tasks as exposure; don't report completed-only denominator as total backlog. |
+
+## 8.6 Marketing, asset and extended enterprise
+
+| Endpoint | Intended data / calculation | UX use | Important rule |
+|---|---|---|---|
+| `GET /analytics/marketing/channels` | `FactMarketingSpend`, lead source and leasing funnel facts | Spend versus lead/application/lease outcome | Label attribution methodology; descriptive attribution is not causal ROI. |
+| `GET /assets/{propertyId}/performance` | Financial, occupancy, leasing, capex and plan measures | Asset scorecard | `propertyId` is a GUID public reference; enforce asset/ownership access. |
+| `GET /assets/{propertyId}/scenarios` | `DimScenario`, scenario facts/assumptions | Scenario list and selection | Scenario values never overwrite actual/approved forecast. |
+| `POST /assets/{propertyId}/scenarios` | Create hypothetical scenario | Scenario authoring form | Scenario is non-binding and requires separate approval to become plan/forecast. |
+| `GET /development/projects` and `GET /development/projects/{projectId}` | `DimProject`, `FactProjectMilestone`, `FactCapitalProjectCost` | Project list and detail timeline | Separate approved baseline, pending change, committed spend and forecast-at-completion. |
+| `GET /partnerships` and `GET /partnerships/{agreementId}/obligations` | `FactPartnershipAgreement`, `FactPartnershipObligation` | Agreement/obligation view | Agreement-specific access, disclosure and contract terms must be validated. |
+
+---
+
+# 9. Actions, exceptions, saved views and reporting
+
+## 9.1 Exceptions and actions
+
+`app.Exception`, `app.ActionItem` and `app.ActionComment` back the first workflow layer.
+
+- Exception = a detected condition with metric/entity context, severity, impact, status and evidence.
+- Action = assigned work intended to investigate or respond to an exception (or a manual management task).
+- Comment = append-only note / activity evidence; updates should not overwrite prior comments.
+
+The API supports list/create/get exceptions; list/create/get/update actions; and append comments. Updates must validate state transitions, assignee scope and operation permissions. Store an audit event for each state/owner/due-date change.
+
+Action creation should support `Idempotency-Key` so retrying a request does not create duplicates. Use optimistic concurrency (`ETag` or row-version) to prevent lost updates when multiple users update the same action.
+
+## 9.2 Saved views
+
+A saved view stores a named set of module/filter configuration. It must not store a frozen permission grant. When the view is reopened, the API re-evaluates current user entitlements and filters the underlying query accordingly. Shared views can be shared only to a known approved audience/scope; avoid arbitrary public links.
+
+## 9.3 Reports and exports
+
+Report definition, report run, export job and scheduled report are separate concepts:
+
+1. Report definition captures the template, modules, filters, columns, period basis and audience.
+2. Export request creates a job (CSV/XLSX/PDF).
+3. Worker generates output using the caller's current authorization, data certification/freshness and saved definition.
+4. User polls job status using a public GUID.
+5. Download re-checks authorization and expiry; use a short-lived server-controlled download URL/stream.
+
+Do not synchronously export large datasets from an interactive request. Apply row limits, watermark/demo labels, formula-injection protection for CSV/XLSX, and audit export creation/download. Revalidate all permissions at job execution and download time.
+
+## 9.4 Notifications
+
+Notifications are user-scoped, lightweight activity signals (e.g. action assigned, exception escalated, report complete, data issue). They should link to a public GUID-backed route. Don't put sensitive report contents or internal numeric IDs into notification text. A richer push/email integration is optional and needs channel consent/policy.
+
+---
+
+# 10. AI business-intelligence endpoint
+
+`POST /api/v1/ai/ask` is intentionally a single controlled conversational entry point, not an unrestricted query system.
+
+### Request example
+
+```json
+{
+  "question": "Which properties in my region are behind leasing pace, and what appears to be driving the gap?",
+  "conversationId": "0d101c6c-6c5b-49dc-b4fc-c68c916e4c41",
+  "context": {
+    "regionId": "cf394200-60c0-44ca-83e4-9fce95bb1801",
+    "academicTermId": "b22c1bea-0775-41dc-9d94-148ecf3a0b32",
+    "comparison": "PRIOR_YEAR"
+  },
+  "responseStyle": "CONCISE",
+  "maxToolCalls": 4
+}
+```
+
+### Expected response behavior
+
+The server resolves the user's scope and validates every provided GUID. The orchestrator chooses from a fixed tool catalogue (leasing pace, funnel, property scorecard, NOI bridge, top variance contributors, exceptions, actions and metric definition). Tools execute through normal domain services with the same user authorization. The model receives compact aggregate results, not raw SQL or unfiltered tables.
+
+A grounded answer should include:
+
+- Summary statement.
+- Facts with metric code, selected property/region/term, period/as-of and value.
+- Interpretation clearly labeled as explanation, not measured fact.
+- Candidate hypotheses clearly labeled as hypotheses.
+- Suggested investigative actions for a human, never autonomous approval.
+- Links to supporting PWA views.
+- Freshness/certification warning when applicable.
+
+Never expose prompts, secrets, token contents or internal database keys. Enforce token, tool-call, time and spending budgets. Core dashboards must remain usable if the LLM is disabled or over budget.
+
+---
+
+# 11. Route and operation catalogue (complete OpenAPI inventory)
+
+The following endpoint list is generated from the companion OpenAPI 3.1 file. It is the complete proposed route inventory for this baseline. Each `{...Id}` value is a GUID public identifier unless it is a descriptive business code. The OpenAPI file contains the full request and response schemas and common error responses.
+
+### System
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/health/live|getLiveness|None (health only)|—|HealthEnvelope|
+|GET|/health/ready|getReadiness|None (health only)|—|HealthEnvelope|
+
+### Identity & Workspace
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/me|getCurrentUser|PORTFOLIO.READ|—|UserContextEnvelope|
+|GET|/api/v1/workspace|getWorkspace|PORTFOLIO.READ|—|WorkspaceEnvelope|
+|GET|/api/v1/navigation|getNavigation|PORTFOLIO.READ|—|WorkspaceEnvelope|
+|GET|/api/v1/filters/context|getFilterContext|PORTFOLIO.READ|—|FilterContextEnvelope|
+|GET|/api/v1/me/preferences|getUserPreferences|PORTFOLIO.READ|—|WorkspaceEnvelope|
+|PUT|/api/v1/me/preferences|updateUserPreferences|PORTFOLIO.READ|UserPreferenceRequest|WorkspaceEnvelope|
+|GET|/api/v1/me/dashboard-layouts/{personaCode}|getDashboardLayout|PORTFOLIO.READ|—|WorkspaceEnvelope|
+|PUT|/api/v1/me/dashboard-layouts/{personaCode}|saveDashboardLayout|PORTFOLIO.READ|DashboardLayoutRequest|WorkspaceEnvelope|
+
+### Reference Data
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/regions|listRegions|PORTFOLIO.READ|—|RegionListEnvelope|
+|GET|/api/v1/markets|listMarkets|PORTFOLIO.READ|—|MarketListEnvelope|
+|GET|/api/v1/universities|listUniversities|PORTFOLIO.READ|—|UniversityListEnvelope|
+|GET|/api/v1/campuses|listCampuses|PORTFOLIO.READ|—|CampusListEnvelope|
+|GET|/api/v1/properties|listProperties|PORTFOLIO.READ|—|PropertyListEnvelope|
+|GET|/api/v1/properties/{propertyId}|getProperty|PORTFOLIO.READ|—|PropertyDetailEnvelope|
+|GET|/api/v1/properties/{propertyId}/inventory|getPropertyInventory|PORTFOLIO.READ|—|InventoryEnvelope|
+|GET|/api/v1/academic-years|listAcademicYears|PORTFOLIO.READ|—|AcademicYearListEnvelope|
+|GET|/api/v1/academic-terms|listAcademicTerms|PORTFOLIO.READ|—|AcademicTermListEnvelope|
+|GET|/api/v1/metric-definitions|listMetricDefinitions|PORTFOLIO.READ|—|MetricDefinitionListEnvelope|
+|GET|/api/v1/metric-definitions/{metricCode}|getMetricDefinition|PORTFOLIO.READ|—|MetricDefinitionEnvelope|
+
+### Dashboards
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/dashboards/executive|getExecutiveDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/operations|getOperationsDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/leasing|getLeasingDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/regional|getRegionalDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/property|getPropertyDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/finance|getFinanceDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/asset|getAssetDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/marketing|getMarketingDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/facilities|getFacilitiesDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/development|getDevelopmentDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/partnerships|getPartnershipsDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/investor|getInvestorDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+
+### Leasing Analytics
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/analytics/leasing/summary|getLeasingSummary|LEASING.READ|—|LeasingSummaryEnvelope|
+|GET|/api/v1/analytics/leasing/pace|getLeasingPace|LEASING.READ|—|LeasingPaceEnvelope|
+|GET|/api/v1/analytics/leasing/funnel|getLeasingFunnel|LEASING.READ|—|LeasingFunnelEnvelope|
+|GET|/api/v1/analytics/leasing/stage-aging|getLeasingStageAging|LEASING.READ|—|StageAgingEnvelope|
+|GET|/api/v1/analytics/leasing/cancellations|getLeaseCancellations|LEASING.READ|—|CancellationEnvelope|
+|GET|/api/v1/analytics/leasing/rent-realization|getRentRealization|LEASING.READ|—|RentRealizationEnvelope|
+
+### Occupancy Analytics
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/analytics/occupancy/summary|getOccupancySummary|PORTFOLIO.READ|—|OccupancySummaryEnvelope|
+|GET|/api/v1/analytics/occupancy/trend|getOccupancyTrend|PORTFOLIO.READ|—|OccupancyTrendEnvelope|
+|GET|/api/v1/analytics/occupancy/availability|getAvailability|PORTFOLIO.READ|—|AvailabilityEnvelope|
+
+### Renewal Analytics
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/analytics/renewals/summary|getRenewalSummary|LEASING.READ|—|RenewalSummaryEnvelope|
+
+### Financial Analytics
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/analytics/finance/summary|getFinancialSummary|FINANCE.READ|—|FinancialSummaryEnvelope|
+|GET|/api/v1/analytics/finance/profit-and-loss|getProfitAndLoss|FINANCE.READ|—|ProfitAndLossEnvelope|
+|GET|/api/v1/analytics/finance/variance-bridge|getVarianceBridge|FINANCE.READ|—|VarianceBridgeEnvelope|
+|GET|/api/v1/analytics/finance/noi|getNoiAnalysis|FINANCE.READ|—|NoiEnvelope|
+|GET|/api/v1/analytics/finance/account-detail|getAccountDetail|FINANCE.READ|—|AccountDetailEnvelope|
+|GET|/api/v1/analytics/finance/forecast|getFinancialForecast|FINANCE.READ|—|ForecastEnvelope|
+|GET|/api/v1/analytics/receivables/aging|getReceivablesAging|FINANCE.READ|—|ReceivablesEnvelope|
+|GET|/api/v1/analytics/finance/cash-applications|getCashApplications|FINANCE.READ|—|CashFlowEnvelope|
+
+### Operations Analytics
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/analytics/expenses/summary|getExpenseSummary|FINANCE.READ|—|ExpenseSummaryEnvelope|
+|GET|/api/v1/analytics/vendors/performance|getVendorPerformance|FINANCE.READ|—|VendorPerformanceEnvelope|
+|GET|/api/v1/analytics/facilities/work-orders|getWorkOrders|OPERATIONS.READ|—|WorkOrderEnvelope|
+|GET|/api/v1/analytics/facilities/turns|getUnitTurns|OPERATIONS.READ|—|TurnEnvelope|
+|GET|/api/v1/analytics/facilities/maintenance-sla|getMaintenanceSla|OPERATIONS.READ|—|MaintenanceSlaEnvelope|
+
+### Marketing Analytics
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/analytics/marketing/channels|getMarketingChannels|LEASING.READ|—|MarketingChannelEnvelope|
+
+### Asset & Development
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/assets/{propertyId}/performance|getAssetPerformance|FINANCE.READ|—|AssetPerformanceEnvelope|
+|GET|/api/v1/assets/{propertyId}/scenarios|listAssetScenarios|FINANCE.READ|—|ScenarioEnvelope|
+|POST|/api/v1/assets/{propertyId}/scenarios|createAssetScenario|FINANCE.READ|ScenarioCreateRequest|ScenarioEnvelope|
+|GET|/api/v1/development/projects|listDevelopmentProjects|PORTFOLIO.READ|—|ProjectPageEnvelope|
+|GET|/api/v1/development/projects/{projectId}|getDevelopmentProject|PORTFOLIO.READ|—|ProjectEnvelope|
+
+### Partnerships
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/partnerships|listPartnerships|PARTNER.READ|—|PartnershipPageEnvelope|
+|GET|/api/v1/partnerships/{agreementId}/obligations|listPartnershipObligations|PARTNER.READ|—|ObligationEnvelope|
+
+### Exceptions & Actions
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/exceptions|listExceptions|PORTFOLIO.READ|—|ExceptionPageEnvelope|
+|POST|/api/v1/exceptions|createException|ACTIONS.WRITE|ExceptionCreateRequest|ExceptionEnvelope|
+|GET|/api/v1/exceptions/{exceptionId}|getException|PORTFOLIO.READ|—|ExceptionEnvelope|
+|GET|/api/v1/actions|listActions|PORTFOLIO.READ|—|ActionPageEnvelope|
+|POST|/api/v1/actions|createAction|ACTIONS.WRITE|ActionCreateRequest|ActionEnvelope|
+|GET|/api/v1/actions/{actionId}|getAction|PORTFOLIO.READ|—|ActionEnvelope|
+|PATCH|/api/v1/actions/{actionId}|updateAction|ACTIONS.WRITE|ActionUpdateRequest|ActionEnvelope|
+|POST|/api/v1/actions/{actionId}/comments|addActionComment|ACTIONS.WRITE|ActionCommentRequest|ActionCommentEnvelope|
+
+### Saved Views & Reports
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/saved-views|listSavedViews|PORTFOLIO.READ|—|SavedViewPageEnvelope|
+|POST|/api/v1/saved-views|createSavedView|PORTFOLIO.READ|SavedViewRequest|SavedViewEnvelope|
+|GET|/api/v1/saved-views/{viewId}|getSavedView|PORTFOLIO.READ|—|SavedViewEnvelope|
+|PATCH|/api/v1/saved-views/{viewId}|updateSavedView|PORTFOLIO.READ|SavedViewRequest|SavedViewEnvelope|
+|DELETE|/api/v1/saved-views/{viewId}|deleteSavedView|PORTFOLIO.READ|—| no body|
+|GET|/api/v1/reports|listReports|PORTFOLIO.READ|—|ReportPageEnvelope|
+|POST|/api/v1/reports|createReport|REPORTS.EXPORT|ReportCreateRequest|ReportEnvelope|
+|GET|/api/v1/reports/{reportId}|getReport|PORTFOLIO.READ|—|ReportEnvelope|
+|PATCH|/api/v1/reports/{reportId}|updateReport|REPORTS.EXPORT|ReportUpdateRequest|ReportEnvelope|
+|POST|/api/v1/reports/{reportId}/exports|createReportExport|REPORTS.EXPORT|ExportCreateRequest|ExportJobEnvelope|
+|PUT|/api/v1/reports/{reportId}/schedule|saveReportSchedule|REPORTS.EXPORT|ReportScheduleRequest|ReportEnvelope|
+|GET|/api/v1/jobs/{jobId}|getJob|REPORTS.EXPORT|—|ExportJobEnvelope|
+|GET|/api/v1/jobs/{jobId}/download|downloadJob|REPORTS.EXPORT|—|ExportJobEnvelope|
+
+### Notifications
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/notifications|listNotifications|PORTFOLIO.READ|—|NotificationPageEnvelope|
+|POST|/api/v1/notifications/{notificationId}/read|markNotificationRead|PORTFOLIO.READ|—|NotificationEnvelope|
+
+### AI Business Intelligence
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|POST|/api/v1/ai/ask|askBusinessIntelligence|PORTFOLIO.READ|AiAskRequest|AiAnswerEnvelope|
+
+### Administration & Data Operations
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/ops/data-health|getDataHealth|ADMIN.DATA|—|DataHealthEnvelope|
+|GET|/api/v1/ops/dataset-refreshes|listDatasetRefreshes|ADMIN.DATA|—|DatasetRefreshPageEnvelope|
+|GET|/api/v1/ops/data-quality-results|listDataQualityResults|ADMIN.DATA|—|DataQualityPageEnvelope|
+|GET|/api/v1/ops/metric-definitions/{metricCode}/certification|getMetricCertification|ADMIN.DATA|—|MetricDefinitionEnvelope|
+
+**Contract inventory:** 81 paths, 92 operations, 169 named component schemas. The complete YAML—not this summary table—is authoritative for exact optionality, formats, constraints and response schemas.
+
+---
+
+# 12. Request and response schema catalogue
+
+The OpenAPI file defines the exact JSON Schema structures. This index groups the principal UX-facing model families. For field-level contracts, inspect the matching `components.schemas` section in the YAML or import it into Swagger UI / Scalar.
+
+### Common envelopes and infrastructure
+
+- `ApiEnvelope`
+- `PagedEnvelope`
+- `ResponseMeta`
+- `DataFreshness`
+- `ScopeContext`
+- `PageInfo`
+- `ProblemDetails`
+- `HealthData`
+- `HealthEnvelope`
+
+### Identity, role and workspace
+
+- `UserContext`
+- `WorkspaceData`
+- `WorkspaceEnvelope`
+- `NavigationItem`
+- `FilterContextData`
+- `FilterContextEnvelope`
+- `UserContextEnvelope`
+- `UserPreferenceRequest`
+- `DashboardLayoutRequest`
+
+### Dashboard composition
+
+- `DashboardData`
+- `DashboardEnvelope`
+- `Widget`
+- `KpiCard`
+- `MetricValue`
+- `MetricFreshness`
+- `ChartWidget`
+- `ChartSeries`
+- `ChartPoint`
+- `DataTableWidget`
+
+### Reference and portfolio
+
+- `RegionListEnvelope`
+- `MarketListEnvelope`
+- `UniversityListEnvelope`
+- `CampusListEnvelope`
+- `PropertyListEnvelope`
+- `PropertyDetailEnvelope`
+- `InventoryEnvelope`
+- `AcademicYearListEnvelope`
+- `AcademicTermListEnvelope`
+- `MetricDefinitionListEnvelope`
+- `MetricDefinitionEnvelope`
+
+### Leasing, occupancy and renewal
+
+- `LeasingSummaryData`
+- `LeasingSummaryEnvelope`
+- `LeasingPaceData`
+- `LeasingPaceEnvelope`
+- `LeasingFunnelData`
+- `LeasingFunnelEnvelope`
+- `StageAgingData`
+- `StageAgingEnvelope`
+- `CancellationData`
+- `CancellationEnvelope`
+- `RentRealizationData`
+- `RentRealizationEnvelope`
+- `OccupancySummaryData`
+- `OccupancySummaryEnvelope`
+- `OccupancyTrendData`
+- `OccupancyTrendEnvelope`
+- `AvailabilityData`
+- `AvailabilityEnvelope`
+- `RenewalSummaryData`
+- `RenewalSummaryEnvelope`
+
+### Finance and operations
+
+- `FinancialSummaryData`
+- `FinancialSummaryEnvelope`
+- `ProfitAndLossData`
+- `ProfitAndLossEnvelope`
+- `VarianceBridgeData`
+- `VarianceBridgeEnvelope`
+- `NoiAnalysisData`
+- `NoiEnvelope`
+- `AccountDetailData`
+- `AccountDetailEnvelope`
+- `ForecastData`
+- `ForecastEnvelope`
+- `ReceivablesData`
+- `ReceivablesEnvelope`
+- `CashFlowData`
+- `CashFlowEnvelope`
+- `ExpenseSummaryData`
+- `ExpenseSummaryEnvelope`
+- `VendorPerformanceData`
+- `VendorPerformanceEnvelope`
+- `WorkOrderData`
+- `WorkOrderEnvelope`
+- `TurnData`
+- `TurnEnvelope`
+- `MaintenanceSlaData`
+- `MaintenanceSlaEnvelope`
+- `MarketingChannelData`
+- `MarketingChannelEnvelope`
+
+### Asset, development and partnership
+
+- `AssetPerformanceData`
+- `AssetPerformanceEnvelope`
+- `ScenarioData`
+- `ScenarioEnvelope`
+- `ProjectEnvelope`
+- `PartnershipAgreementEnvelope`
+- `ObligationEnvelope`
+
+### Exceptions, actions, saved views, reports and jobs
+
+- `ExceptionEnvelope`
+- `ExceptionPageEnvelope`
+- `ExceptionCreateRequest`
+- `ActionEnvelope`
+- `ActionPageEnvelope`
+- `ActionCreateRequest`
+- `ActionUpdateRequest`
+- `ActionCommentRequest`
+- `ActionCommentEnvelope`
+- `SavedViewEnvelope`
+- `SavedViewPageEnvelope`
+- `SavedViewRequest`
+- `ReportEnvelope`
+- `ReportPageEnvelope`
+- `ReportCreateRequest`
+- `ReportUpdateRequest`
+- `ReportScheduleRequest`
+- `ExportCreateRequest`
+- `ExportJobEnvelope`
+- `NotificationEnvelope`
+- `NotificationPageEnvelope`
+
+### AI and administration
+
+- `AiAskRequest`
+- `AiAnswerEnvelope`
+- `DataHealthData`
+- `DataHealthEnvelope`
+- `DatasetRefreshEnvelope`
+- `DatasetRefreshPageEnvelope`
+- `DataQualityEnvelope`
+- `DataQualityPageEnvelope`
+
+There are {len(schemas)} named component schemas in the current contract. Many are domain-specific response envelopes (for example `LeasingPaceEnvelope`) that wrap a domain `data` schema and shared `ResponseMeta`. The OpenAPI schema definition is the source of exact field types and required fields.
+
+---
+
+# 13. Frontend rapid-development integration pattern
+
+## 13.1 Generate TypeScript types from OpenAPI
+
+Recommended workflow:
+
+1. Keep `CampusInsights_API_OpenAPI_3.1.yaml` under source control.
+2. Add a CI validation job that parses the YAML and validates the OpenAPI 3.1 document.
+3. Generate TypeScript types/client functions using `openapi-typescript` or an equivalent maintained generator.
+4. Do not hand-maintain duplicate request/response interfaces where the API schema already exists.
+5. Regenerate on every contract change and fail CI when generated types are out of date.
+
+Suggested package scripts (illustrative):
+
+```json
+{
+  "scripts": {
+    "api:types": "openapi-typescript ../../docs/api/CampusInsights_API_OpenAPI_3.1.yaml -o src/api/generated/schema.d.ts",
+    "api:check": "npm run api:types && git diff --exit-code -- src/api/generated/schema.d.ts"
+  }
+}
+```
+
+## 13.2 Suggested frontend API client layout
+
+```text
+src/
+  api/
+    generated/
+      schema.d.ts
+    httpClient.ts
+    authProvider.ts
+    queryKeys.ts
+    endpoints/
+      workspace.ts
+      referenceData.ts
+      dashboards.ts
+      leasing.ts
+      occupancy.ts
+      finance.ts
+      operations.ts
+      actions.ts
+      reports.ts
+      ai.ts
+  features/
+    executive/
+    leasing/
+    regional/
+    property/
+    finance/
+    asset/
+    operations/
+    marketing/
+    facilities/
+    development/
+    partnerships/
+    investor/
+    administration/
+  components/
+    dashboard/
+    kpi/
+    charts/
+    tables/
+    filters/
+    freshness/
+    exceptions/
+    actions/
+```
+
+## 13.3 Query caching and invalidation
+
+Use TanStack Query (or equivalent) with keys that include endpoint, authorized user/session scope, filter context, academic term, date/comparison and data version. Clear all user-scoped cache on logout/account switch and refresh after role/scope changes. Never share cached responses between users unless the cache layer proves identical authorization scope and data version.
+
+Suggested hooks:
+
+- `useWorkspace()` → `/workspace`.
+- `useFilterContext()` → `/filters/context`.
+- `useLeasingDashboard(filters)` → `/dashboards/leasing`.
+- `useLeasingPace(filters)` → `/analytics/leasing/pace`.
+- `useOccupancySummary(filters)` → `/analytics/occupancy/summary`.
+- `useFinancialSummary(filters)` → `/analytics/finance/summary`.
+- `useActionQueue(filters)` → `/actions`.
+
+## 13.4 Page rendering strategy
+
+For each persona route:
+
+1. Load workspace context and default role.
+2. Load the composite dashboard endpoint using resolved filter values.
+3. Render skeleton layout using stable widget keys.
+4. Render each widget according to type and certification/freshness.
+5. Lazy-load detail data only when a user opens a tab/panel/drill-down.
+6. Preserve filters in URL query state using GUID refs and dates only.
+7. Use route values and drill-down routes supplied by server, but do not trust them for access.
+8. Show `ILLUSTRATIVE` banner persistently in the synthetic demo.
+
+## 13.5 Responsive behavior
+
+Dashboard composition is semantic, not tied to fixed desktop coordinates. `priority` and widget type support responsive reflow. Typical behavior:
+
+- Desktop: multi-column KPI strip, charts side by side, dense sortable tables.
+- Tablet: 2-column cards/charts, stacked tables or horizontally scrollable data grid.
+- Phone: single-column priority KPI cards, short trend charts, prioritized exceptions/actions, compact filters and drill-down to detailed tables.
+
+The API should not return a separate dataset per screen width. The client chooses presentation and may use `DashboardLayout` preferences to personalize arrangement.
+
+---
+
+# 14. C# implementation guidance
+
+## 14.1 Project structure
+
+Recommended solution modules:
+
+```text
+src/
+  CampusInsights.Api/
+  CampusInsights.Application/
+  CampusInsights.Domain/
+  CampusInsights.Infrastructure/
+  CampusInsights.Semantics/
+  CampusInsights.Worker/
+  CampusInsights.SyntheticData/
+```
+
+Keep the initial deployment as a single API plus worker, but enforce module ownership. Controllers/endpoints should be thin and delegate to application handlers.
+
+## 14.2 Internal entity versus public DTO
+
+```csharp
+public sealed class PropertyEntity
+{
+    public long PropertyKey { get; set; }       // SQL BIGINT; internal only
+    public Guid PublicId { get; set; }         // public UUID
+    public string PropertyCode { get; set; } = string.Empty;
+    public string PropertyName { get; set; } = string.Empty;
+    public long RegionKey { get; set; }        // SQL BIGINT FK; internal only
+}
+
+public sealed record PropertyDto(
+    Guid PropertyId,
+    string PropertyCode,
+    string PropertyName,
+    Guid RegionId);
+```
+
+Mapping must be explicit. Do not return EF entities or anonymous objects containing internal key fields. Repository method signatures can accept resolved internal `long` IDs; handlers receive public GUIDs and obtain access-scoped internal key mappings from a service.
+
+## 14.3 Data access
+
+- EF Core can manage transactional application tables such as actions, comments, report definitions, preferences and notifications.
+- Dapper/ADO.NET or carefully tuned EF projections can serve warehouse analytics.
+- Use parameterized SQL and approved query builders.
+- `sem` views are a stable shared starting point, but complex queries may use parameterized stored procedures/query objects.
+- Keep query filters scope-aware. Do not fetch broad data and filter it in C# after the fact.
+- Use `AsNoTracking` for read-only EF projections.
+- Return projections/DTOs, never tracked entities.
+- Log SQL timing and query IDs, not full sensitive parameter values.
+
+## 14.4 Validation and error handling
+
+Use typed request models, server-side validation and consistent exception mapping. Invalid field constraints return 400 with `errors`; semantically incompatible filters return 422; stale/partial data can still return 200 plus warnings; concurrency returns 409; missing/inaccessible resource returns 404 or 403 depending disclosure policy.
+
+## 14.5 Background jobs
+
+Exports, scheduled report generation, data ingestion, metric refresh and longer forecast runs use durable job records. The HTTP request returns a public job GUID; the client polls or subscribes for job status. Worker execution re-checks permissions and data freshness. Retries must be bounded, logged and idempotent.
+
+---
+
+# 15. SQL endpoint mapping and current schema coverage
+
+The local SQL bootstrap creates schemas `ref`, `stg`, `dw`, `sem`, `app`, `ops` and `audit`. It provides a coherent development baseline, not a full real-world source-system replacement.
+
+| API area | Primary SQL tables / views |
+|---|---|
+| Workspace / role / scope | `app.AppUser`, `app.Role`, `app.Permission`, `app.UserRole`, `app.RolePermission`, `app.UserScopeGrant`, `app.UserPreference`, `app.DashboardLayout` |
+| Reference / property | `dw.DimRegion`, `dw.DimMarket`, `dw.DimUniversity`, `dw.DimCampus`, `dw.DimProperty`, `dw.BridgePropertyCampus`, `dw.BridgePropertyOwnership`, `dw.BridgePropertyManagement` |
+| Inventory | `dw.DimBuilding`, `dw.DimFloorPlan`, `dw.DimUnit`, `dw.DimRoom`, `dw.DimBed` |
+| Calendar | `dw.DimDate`, `dw.DimAcademicYear`, `dw.DimAcademicTerm` |
+| Leasing | `dw.FactProspect`, `dw.FactLeadEvent`, `dw.FactApplication`, `dw.FactApplicationStageEvent`, `dw.FactLeaseAgreement`, `dw.BridgeLeaseSpaceAllocation`, `dw.FactLeaseEvent`, `dw.FactLeaseChargeSchedule`, `dw.FactLeasingPaceSnapshot`, `dw.FactRenewalEvent` |
+| Occupancy / readiness | `dw.FactPropertyOperatingSnapshot`, `dw.FactUnitTurn`, `dw.FactWorkOrder`, `dw.FactWorkOrderEvent` |
+| Finance | `dw.DimAccount`, `dw.FactFinancialTransaction`, `dw.FactBudgetLine`, `dw.FactForecastLine`, `dw.FactReceivableSnapshot`, `dw.FactCashApplication` |
+| Marketing | `dw.DimLeadSource`, `dw.FactMarketingSpend`, lead/application facts |
+| Asset / development | `dw.DimOwnershipVehicle`, `dw.DimLegalEntity`, `dw.DimProject`, `dw.FactProjectMilestone`, `dw.FactCapitalProjectCost`, `dw.DimScenario` |
+| Partnerships | `dw.FactPartnershipAgreement`, `dw.FactPartnershipObligation` |
+| Actions / reports | `app.Exception`, `app.ActionItem`, `app.ActionComment`, `app.SavedView`, `app.ReportDefinition`, `app.ReportSchedule`, `app.ExportJob`, `app.AppNotification` |
+| Pipeline/data quality | `stg.IngestionBatch`, `stg.InboundRecord`, `stg.RejectRecord`, `ops.PipelineRun`, `ops.DatasetRefresh`, `ops.DataQualityRule`, `ops.DataQualityResult`, `ops.MetricDefinition` |
+| Audit | `audit.AuditEvent` |
+
+## 15.1 Coverage gaps to close before production
+
+The synthetic database intentionally prioritizes the first vertical slice and core demonstrator. Some long-term API routes require schema expansion or real source integrations before they can be production-grade:
+
+- Vendor purchase orders, invoices, contract line items and vendor parent hierarchy.
+- Detailed source-native inventory status event ledger and richer availability/hold history.
+- Resident/lease receivable detail if a future approved use case truly requires it (not needed for aggregate aging demo).
+- Explicit cash receipt header + allocations + reversal semantics if required beyond the synthetic `FactCashApplication` fact.
+- Ownership fund/investor commitments, distributions, equity contributions and partner reporting package approval history.
+- Legal contract repository and obligation evidence attachments.
+- Utility meter reads, tariffs, estimated read flags and weather normalization.
+- Detailed staffing capacity and payroll inputs; avoid personal HR records unless approved.
+- Report approval history, distribution recipient registry and external portal entitlements.
+
+These are planned extensions, not reasons to block the initial leasing/occupancy vertical slice.
+
+---
+
+# 16. Testing and release gates
+
+## 16.1 OpenAPI contract tests
+
+- YAML parses and validates as OpenAPI 3.1 in CI.
+- Every `operationId` is unique.
+- Every route parameter is declared and matches the path placeholder.
+- Every `$ref` resolves.
+- Every resource path ID is `format: uuid`.
+- No public request/response schema contains numeric surrogate identifiers.
+- Every protected endpoint declares bearer security and required permission metadata.
+- Liveness/readiness probes are explicitly unauthenticated and reveal no secrets.
+- All success bodies conform to declared response envelopes.
+- All error responses conform to `ProblemDetails`.
+
+## 16.2 API/SQL integration tests
+
+- Seeded property count is 16, bed count is 11,000 and regions reconcile.
+- Leasing pace API equals SQL semantic result for same scope/as-of/term.
+- Occupancy summary follows ratio-of-sums and never treats future lease as physical occupancy.
+- Portfolio P&L reconciles to transaction facts and approved account mapping.
+- NOI bridge nets concessions correctly per illustrative management basis.
+- Cash application reversal types reduce net applied amount.
+- Work-order count counts distinct work orders, not event rows.
+- API filters cannot expand beyond authorized scope.
+- Out-of-scope public GUIDs return the configured concealment behavior.
+- Action and saved-view ownership/assignment rules are enforced.
+- Export generation and download re-check permissions.
+- Stale/partial data produces the correct metadata and UX state.
+
+## 16.3 User-experience tests
+
+- Dashboard first render uses one composite request plus reference/workspace context.
+- Filters persist in the URL using GUIDs/dates/codes only.
+- Mobile first-screen shows key actions without requiring wide tables.
+- Empty values are not shown as zero unless the API returned an actual zero.
+- Charts contain accessible titles, labels, units and tabular fallback.
+- Every KPI card has metric definition, comparison basis and freshness access.
+- Drill-down routes preserve selected scope and period.
+- Logout/account switch clears sensitive client cache.
+- Network loss shows a clear reconnect state; stale private data is not retained beyond policy.
+
+---
+
+# 17. Build sequence for the API
+
+Recommended implementation order, aligned to the SQL bootstrap and engineering backlog:
+
+1. **API foundation:** host, health probes, OpenAPI, ProblemDetails, correlation, JWT validation and CORS.
+2. **Identity/workspace:** `/me`, `/workspace`, `/navigation`, `/filters/context`, user preferences and layouts.
+3. **Reference APIs:** property, region, campus, academic year/term and metric definitions.
+4. **First analytics services:** leasing summary/pace, occupancy summary/trend, property directory.
+5. **First dashboard composite:** leasing or regional dashboard using shared semantic services.
+6. **Drill-down endpoints:** funnel, stage aging, cancellations, availability and renewals.
+7. **Finance APIs:** summary, P&L, variance bridge, NOI and forecast.
+8. **Actions/exceptions:** action queue, assignment, comments, audit.
+9. **Reporting/export jobs:** saved views, reports, async jobs and downloads.
+10. **Extended domains:** facilities, marketing, vendor, asset, development, partnership and investor APIs.
+11. **AI orchestration:** add only after deterministic services, permissions, freshness and usage controls are tested.
+12. **UX hardening:** response-time tuning, paging, caching, stale/error states, responsive E2E and accessibility.
+
+## 17.1 First API vertical slice
+
+The first slice is complete when:
+
+- A test user signs in through OIDC and receives a valid API access token.
+- `GET /me` and `GET /workspace` return the expected persona and GUID-only references.
+- `GET /filters/context` returns authorized property/term options.
+- `GET /dashboards/leasing` or `/dashboards/regional` returns KPI cards + chart + property ranking + freshness.
+- `GET /analytics/leasing/pace` supports the dashboard chart drill-down.
+- A property details link resolves using GUID and checks scope.
+- SQL results reconcile to deterministic test fixtures.
+- The same request with a user lacking property scope is denied/concealed.
+- Response bodies, route values, exports and JWT claims contain no internal numeric database keys.
+- A responsive React page displays loading/current/illustrative/stale/empty/error states correctly.
+
+---
+
+# 18. Swagger / OpenAPI usage
+
+## 18.1 Import into tooling
+
+Use `CampusInsights_API_OpenAPI_3.1.yaml` as the contract file.
+
+- **ASP.NET Core Swagger UI:** expose generated OpenAPI from the API once endpoint DTOs are implemented; keep the committed YAML as the reviewed external contract.
+- **Scalar:** import the file into a local Scalar API Reference instance for interactive browsing.
+- **Postman / Insomnia:** import OpenAPI 3.1 to generate request collections, then configure local environment and bearer token.
+- **TypeScript:** use `openapi-typescript` or generated client tooling to create strongly typed frontend contracts.
+- **CI:** run OpenAPI parser and schema validation, uniqueness checks and a contract diff on each pull request.
+
+The local server URL shown in the document is a suggested development profile; update it to the actual launch URL. The YAML does not contain a live authenticated endpoint and is a contract, not a running service.
+
+## 18.2 OpenAPI tooling validation status
+
+The YAML has been parsed and structurally inspected: all `$ref` references resolve; route parameters align with declared placeholders; operation IDs are unique; and public entity ID properties use UUID format. A full OpenAPI schema validator / code-generation compile test should be added to the local CI pipeline before implementation is considered contract-complete.
+
+---
+
+# 19. Implementation decisions that must be reviewed before production
+
+1. Identity provider and exact issuer/audience/scope/claim mapping.
+2. User provisioning lifecycle and authoritative employee identity source.
+3. Actual role, scope and separation-of-duties model.
+4. Whether external investor/partner users are in the same identity tenant or separate tenant.
+5. Approved financial and NOI definitions/account mapping.
+6. Academic calendar authority and term matching rules.
+7. Source refresh frequency and stale thresholds per dataset.
+8. Which metrics can be certified and by which business steward.
+9. Export approval, recipient and retention rules.
+10. Data classification, privacy, retention and legal hold.
+11. Whether BFF/cookie pattern is required instead of direct SPA token handling.
+12. Hosting/network, key vault, database availability and disaster-recovery objectives.
+13. Licensed source/market data rights.
+14. AI provider, data retention/training policy, region, token budget and model monitoring.
+15. Production data volumes and performance SLAs.
+
+Until these are validated, use synthetic data, demo identities and read-only analytics.
+
+---
+
+# 20. Document control
+
+| Attribute | Value |
+|---|---|
+| Document ID | CAI-API-001 |
+| Version | 1.0 |
+| Status | Proposed API implementation baseline |
+| OpenAPI | `CampusInsights_API_OpenAPI_3.1.yaml` |
+| SQL database | `CampusInsights` |
+| API route version | `/api/v1` |
+| Authentication | OIDC-issued JWT bearer access tokens |
+| Internal identifiers | SQL BIGINT PK/FK only |
+| Public identifiers | GUID / UUID |
+| Primary UX objective | Composite page responses + reusable drill-down APIs |
+| Data context | Synthetic Campus Insights demonstration portfolio only |
+| Next implementation artifact | C# API project and generated client/contract tests |
+
+---
+
+## Appendix A — Route count by tag
+
+|tag|operations|
+|---|---|
+|System|2|
+|Identity & Workspace|8|
+|Reference Data|11|
+|Dashboards|12|
+|Leasing Analytics|6|
+|Occupancy Analytics|3|
+|Renewal Analytics|1|
+|Financial Analytics|8|
+|Operations Analytics|5|
+|Marketing Analytics|1|
+|Asset & Development|5|
+|Partnerships|2|
+|Exceptions & Actions|8|
+|Saved Views & Reports|13|
+|Notifications|2|
+|AI Business Intelligence|1|
+|Administration & Data Operations|4|
+
+## Appendix B — Complete named schema count
+
+- `DataFreshness`
+- `ScopeContext`
+- `ResponseMeta`
+- `ApiEnvelope`
+- `PageInfo`
+- `PagedEnvelope`
+- `ProblemDetails`
+- `MetricFreshness`
+- `MetricValue`
+- `KpiCard`
+- `ChartPoint`
+- `ChartSeries`
+- `ChartWidget`
+- `TableColumn`
+- `DataTableWidget`
+- `Widget`
+- `DashboardData`
+- `RoleSummary`
+- `ScopeGrantSummary`
+- `UserContext`
+- `NavigationItem`
+- `WorkspaceData`
+- `FilterContextData`
+- `Region`
+- `Market`
+- `University`
+- `Campus`
+- `PropertySummary`
+- `PropertyDetail`
+- `InventorySummary`
+- `AcademicYear`
+- `AcademicTerm`
+- `MetricDefinition`
+- `PropertyRankingRow`
+- `ExceptionSummary`
+- `ActionSummary`
+- `QuickAction`
+- `LeasingSummaryData`
+- `PacePoint`
+- `LeasingPaceData`
+- `FunnelStage`
+- `LeasingFunnelData`
+- `StageAgingRow`
+- `StageAgingData`
+- `CancellationData`
+- `RentRealizationData`
+- `OccupancySummaryData`
+- `OccupancyTrendPoint`
+- `OccupancyTrendData`
+- `AvailabilityRow`
+- `AvailabilityData`
+- `RenewalSummaryData`
+- `FinancialSummaryData`
+- `PnlLine`
+- `ProfitAndLossData`
+- `VarianceContributor`
+- `VarianceBridgeData`
+- `NoiAnalysisData`
+- `AccountDetailRow`
+- `AccountDetailData`
+- `ForecastData`
+- `ReceivablesData`
+- `CashFlowData`
+- `ExpenseSummaryData`
+- `VendorPerformanceData`
+- `WorkOrderRow`
+- `WorkOrderData`
+- `UnitTurnRow`
+- `TurnData`
+- `MaintenanceSlaData`
+- `MarketingChannelData`
+- `AssetPerformanceData`
+- `ScenarioData`
+- `DevelopmentProject`
+- `PartnershipAgreement`
+- `PartnershipObligation`
+- `ActionItem`
+- `ActionComment`
+- `ExceptionDetail`
+- `SavedView`
+- `ReportDefinition`
+- `ExportJob`
+- `Notification`
+- `DataHealthData`
+- `DatasetRefresh`
+- `DataQualityResult`
+- `AiSourceReference`
+- `AiAnswer`
+- `ActionCreateRequest`
+- `ActionUpdateRequest`
+- `ActionCommentRequest`
+- `ExceptionCreateRequest`
+- `SavedViewRequest`
+- `ReportCreateRequest`
+- `ReportUpdateRequest`
+- `ExportCreateRequest`
+- `ScenarioCreateRequest`
+- `AiAskRequest`
+- `UserPreferenceRequest`
+- `DashboardLayoutRequest`
+- `ReportScheduleRequest`
+- `UserContextEnvelope`
+- `WorkspaceEnvelope`
+- `FilterContextEnvelope`
+- `RegionListEnvelope`
+- `MarketListEnvelope`
+- `UniversityListEnvelope`
+- `CampusListEnvelope`
+- `PropertyListEnvelope`
+- `PropertyDetailEnvelope`
+- `InventoryEnvelope`
+- `AcademicYearListEnvelope`
+- `AcademicTermListEnvelope`
+- `MetricDefinitionListEnvelope`
+- `MetricDefinitionEnvelope`
+- `DashboardEnvelope`
+- `LeasingSummaryEnvelope`
+- `LeasingPaceEnvelope`
+- `LeasingFunnelEnvelope`
+- `StageAgingEnvelope`
+- `CancellationEnvelope`
+- `RentRealizationEnvelope`
+- `OccupancySummaryEnvelope`
+- `OccupancyTrendEnvelope`
+- `AvailabilityEnvelope`
+- `RenewalSummaryEnvelope`
+- `FinancialSummaryEnvelope`
+- `ProfitAndLossEnvelope`
+- `VarianceBridgeEnvelope`
+- `NoiEnvelope`
+- `AccountDetailEnvelope`
+- `ForecastEnvelope`
+- `ReceivablesEnvelope`
+- `CashFlowEnvelope`
+- `ExpenseSummaryEnvelope`
+- `VendorPerformanceEnvelope`
+- `WorkOrderEnvelope`
+- `TurnEnvelope`
+- `MaintenanceSlaEnvelope`
+- `MarketingChannelEnvelope`
+- `AssetPerformanceEnvelope`
+- `ScenarioEnvelope`
+- `ProjectEnvelope`
+- `PartnershipAgreementEnvelope`
+- `ObligationEnvelope`
+- `ExceptionEnvelope`
+- `ActionEnvelope`
+- `ActionCommentEnvelope`
+- `SavedViewEnvelope`
+- `ReportEnvelope`
+- `ExportJobEnvelope`
+- `NotificationEnvelope`
+- `DataHealthEnvelope`
+- `DatasetRefreshEnvelope`
+- `DataQualityEnvelope`
+- `AiAnswerEnvelope`
+- `PropertyPageEnvelope`
+- `ActionPageEnvelope`
+- `ExceptionPageEnvelope`
+- `NotificationPageEnvelope`
+- `WorkOrderPageEnvelope`
+- `ProjectPageEnvelope`
+- `SavedViewPageEnvelope`
+- `ReportPageEnvelope`
+- `DatasetRefreshPageEnvelope`
+- `DataQualityPageEnvelope`
+- `PartnershipPageEnvelope`
+- `HealthData`
+- `HealthEnvelope`

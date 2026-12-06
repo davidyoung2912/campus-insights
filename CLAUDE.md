@@ -1,0 +1,58 @@
+# Campus Insights
+
+A student-housing enterprise analytics PWA (mobile-first, responsive, installable like the peer projects `princess` and `eclipse-court`). It is an independent technical demonstration over entirely fictional synthetic data: not supplied, authorized or validated by Campus Apartments, and it must never be connected to a company system or loaded with real tenant, employee, resident or financial data.
+
+Status: the repo currently holds the specification and SQL/API package under `docs/`; no application code exists yet. Treat the docs as the source of truth until code lands, and update this file as the real layout appears.
+
+## Stack
+
+- Front end: Vite + React + TypeScript, plain CSS (no CSS framework), React Router, React Hook Form + Zod. `vite-plugin-pwa` for offline/installable support; `viewport-fit=cover` in `index.html` for notched phones.
+- Back end: C# ASP.NET Core REST API (.NET 10 LTS, controllers or minimal APIs with OpenAPI; EF Core for app writes, Dapper or parameterized ADO.NET for analytic reads), JWT bearer auth over an OIDC provider (Authorization Code + PKCE in the SPA).
+- Data: SQL Server 2019+ database `CampusInsights`, schemas `ref`, `stg`, `dw`, `sem`, `app`, `ops`, `audit`. API route root `/api/v1`.
+- Oxlint for linting (react, typescript, oxc and jsx-a11y plugins), Vitest for tests.
+- Framework-free logic belongs in plain TypeScript modules separate from React components, so it can be unit tested in a node environment. React does presentation only: KPI and financial calculations live in the SQL semantic layer and C# services, never in the client.
+- English only: do not add non-English strings or worry about translation coverage.
+- Aim for WCAG 2.2 AA accessibility (keyboard use, focus-trapping dialogs that close on Escape, reduced-motion support, contrast checks).
+
+## Docs (`docs/`)
+
+- `00_README_...`, `01_...`, `02_...`, `03_...`: business information model, KPI and financial calculation dictionary, canonical synthetic enterprise and scenario catalogue (16 properties, 11,000 beds, 9 campuses, 4 regions). Read the KPI dictionary before touching any metric.
+- `Campus_Apartments_Enterprise_PWA_*`: vision, requirements, traceability, POC and technical architecture specs.
+- `CampusInsights_*` and `implementation/`: SQL scripts (`Provisioning_And_Seed.sql` is the recommended first run), OpenAPI 3.1 contract, API reference, persona wireframes (PNGs in `implementation/PNG`), and the engineering runbook.
+- Company-specific processes and definitions in the docs are assumptions, and every property, university, figure and user is synthetic. Never present them as Campus Apartments facts.
+
+## Non-negotiable conventions
+
+- Every relational table PK and FK is `BIGINT`. API-addressable entities also have a distinct `UNIQUEIDENTIFIER` public ID (usually `PublicId`).
+- Resolve public GUIDs to internal BIGINT keys only inside the trusted data-access layer after authorization. Never serialize internal BIGINTs in routes, JSON, query strings, exports, notifications, JWT claims, browser state, errors, telemetry or AI tools. (Business measures such as counts and amounts are fine.)
+- SQL scripts are never to drop an existing database automatically; keep DDL conditional and the seed guarded (it runs only when `dw.DimProperty` is empty).
+- AI services get governed, parameterized tools only: no raw SQL from users or models.
+- Route guards in the client are UX only; authorization is enforced server-side.
+- Secrets (connection string, signing key) go in user-secrets or environment variables, never git.
+
+## Source layout (planned, `src/`)
+
+- `app/`: shell (`main.tsx`, `App.tsx`, error boundary, route tables, API wiring, lazy `screen()` loading).
+- `features/<name>/`: one folder per feature or persona, with `ui/` (React) and `domain/` or `logic/` (framework-free TypeScript), sometimes `hooks/`.
+- `shared/`: `ui/` primitives, `hooks/`, `api/` (generated or typed client from the OpenAPI contract), `auth/`, `data/` (including `deviceStorage.ts`, the only way to reach browser storage), `settings/`, `diagnostics/`, `design/`.
+- `domain/`: shared framework-free rules no single feature owns.
+- `gates/`: guard tests that read the whole source tree (security, ID exposure, perf, wording). `testing/`: fixtures.
+- Features import `shared/` and `domain/`; `shared/` must not import a feature.
+- The front end is a thin client: it talks to the server through the typed API client and keeps no data store of its own. Only per-device display settings, the session token, diagnostics and caches stay local. Do not build an in-browser mock API.
+
+## Keep in step
+
+- When an endpoint, schema or KPI changes, update the OpenAPI YAML, the API reference, the SQL scripts and the KPI dictionary in the same commit.
+- Numbers that are starting values must be named constants and be flagged as untuned in the relevant doc.
+
+## Line endings
+
+Before editing a file run `git ls-files --eol <file>` and keep its endings. Prefer small in-place edits over full-file rewrites, and check `git diff --stat` afterwards: a small edit showing hundreds of changed lines means the endings were flipped. New files are LF. (`README.md` is currently UTF-16; leave it alone unless asked.)
+
+## Working rules (apply to every code request)
+
+- Do not do Playwright testing or any browser testing. Verify with `npm run test`, `npm run lint`, `npx tsc -b` and `npm run build` only (once the app exists).
+- Never run a full `dotnet test` for any change; verify with the npm checks only.
+- Plans in `docs/*-plan.md` follow one format: status table, summary, what the code does today (with file:line), proposals, phases, risks, open decisions. Record what shipped and what changed from the plan.
+- Work in phases. One commit per phase, named "Phase N: ...", then stop so the user can `/clear`. Do not start the next phase until asked.
+- Only commit or push when asked.

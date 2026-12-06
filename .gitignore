@@ -1,0 +1,44 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sw?
+
+# Windows download metadata
+*:Zone.Identifier
+
+# Environment files (keep .env.example); secrets never go in git
+.env
+.env.*
+!.env.example
+appsettings.*.local.json
+secrets.json
+
+# .NET
+bin/
+obj/
+*.user
+.vs/
+
+# Local test run output
+test-results*.txt
+server/TestResults/
+coverage
