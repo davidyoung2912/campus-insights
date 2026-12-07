@@ -49,8 +49,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     [
         new(AiToolNames.MetricLookup, "Look up one approved occupancy or finance metric for the person's scope: the value, what is behind it, its status and the as-of date. Finance metrics need finance access.",
             "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"required\":[\"metric\"],\"additionalProperties\":false}"),
-        new(AiToolNames.VarianceContributors, "Rank the properties that moved leased occupancy most between an earlier date and the as-of date. The ranking is computed by the API.",
-            "{\"type\":\"object\",\"properties\":{\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
+        new(AiToolNames.VarianceContributors, "Rank what moved a measure most. For leased_occupancy: the properties that moved it between an earlier date and the as-of date. For noi_vs_budget: the NOI bridge categories that explain actual NOI against budget (finance access needed). The ranking is computed by the API.",
+            "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.PropertyComparison, "List properties by leased occupancy, highest or lowest first.",
             "{\"type\":\"object\",\"properties\":{\"order\":{\"type\":\"string\",\"enum\":[\"highest\",\"lowest\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"},\"regionId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false}"),
         new(AiToolNames.ExceptionSummary, "Summarise the person's open exceptions (up to a fixed number), as the exceptions list returns them.",
@@ -76,6 +76,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         {
             AiToolNames.MetricLookup when FinanceMetrics.Contains((StrArg(input, "metric") ?? "").ToLowerInvariant()) => await FinanceMetricAsync(user.Id, StrArg(input, "metric")!, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup => await MetricAsync(user.Id, StrArg(input, "metric"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
+            AiToolNames.VarianceContributors when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiBridgeAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.VarianceContributors => await VarianceAsync(user.Id, IntArg(input, "days") ?? 30, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.PropertyComparison => await ComparisonAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
             _ => await ExceptionsAsync(user, StrArg(input, "severity"), property, region, ct),
@@ -138,6 +139,29 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var json = JsonSerializer.Serialize(new { metricCode = value.MetricCode, label, value = value.Value, numerator = value.Numerator, denominator = value.Denominator, currency = r.CurrencyCode,
             unavailableReason = value.Reason?.ToString(), period = span, status = r.Status.ToString(), propertiesInScope = r.PropertiesInScope, propertiesWithData = r.PropertiesWithData, warnings = r.Warnings }, Json);
         return new AiToolOutput(json, [fact], new AiSource("METRIC", label, value.MetricCode, FinanceRoute, span));
+    }
+
+    /// <summary>The NOI bridge for the year to date of the last complete month: each category's effect on NOI against budget, largest first. The API's own bridge, whose parts add up to the total.</summary>
+    private async Task<AiToolOutput> NoiBridgeAsync(long userKey, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    {
+        if (!(await access.PermissionsAsync(ct)).Contains(PermissionCodes.FinanceRead)) return Fail("Your role does not include finance figures.");
+        var period = finance.ResolvePeriod(date, null, null);
+        var r = await finance.FinanceAsync(userKey, date, period, filter, ct);
+        if (filter.PropertyId is not null && r.PropertiesInScope == 0) return Fail("That property was not found in your scope.");
+        Note(r.AsOf, r.Status);
+        var span = $"{period.FromMonth:yyyy-MM} to {period.ToMonth:yyyy-MM}";
+        var b = r.Bridge;
+        var source = new AiSource("METRIC", "NOI against budget", MetricRegistry.Noi, FinanceRoute, span);
+        if (b.Variance is null) return new AiToolOutput(JsonSerializer.Serialize(new { available = false, reason = "There is no approved budget for this scope and period, so NOI cannot be compared." }, Json),
+            [$"NOI cannot be compared with budget for {span}: there is no approved budget for this scope."], null);
+
+        var steps = b.Steps.OrderByDescending(s => Math.Abs(s.NoiImpact)).Take(AiLimits.ListLimit).ToList();
+        string Money(decimal v) => v.ToString("+#,##0;-#,##0;0", System.Globalization.CultureInfo.InvariantCulture) + " " + r.CurrencyCode;
+        var facts = new List<string> { $"NOI was {Money(b.Variance.Value)} against budget for {span} (actual {AiFormat.Count(b.Ending ?? 0)}, budget {AiFormat.Count(b.Starting ?? 0)} {r.CurrencyCode}; status {r.Status})." };
+        facts.AddRange(steps.Take(3).Select(s => $"{s.Label} changed NOI by {Money(s.NoiImpact)}."));
+        var json = JsonSerializer.Serialize(new { period = span, currency = r.CurrencyCode, actualNoi = b.Ending, budgetNoi = b.Starting, variance = b.Variance, reconciles = b.Reconciles, unexplained = b.Unexplained,
+            status = r.Status.ToString(), steps = steps.Select(s => new { s.Label, s.Section, s.Actual, s.Budget, noiImpact = s.NoiImpact }) }, Json);
+        return new AiToolOutput(json, facts, source);
     }
 
     private async Task<AiToolOutput> VarianceAsync(long userKey, int days, DateOnly date, OccupancyFilter filter, CancellationToken ct)

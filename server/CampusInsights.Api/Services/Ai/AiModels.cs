@@ -190,6 +190,12 @@ public sealed class OfflineAiModel : IAiModel
         if (finance is not null)
         {
             // Finance can be read as a value only. Why or which-property questions have no finance tool yet, so they get the out-of-scope text rather than an occupancy answer.
+            // Why is answered for NOI against budget only (the bridge). Other finance why or which-property questions have no tool yet.
+            if (finance == "noi" && Has("why", "driver", "behind", "contribut", "explain") && !Has("properties", "property", "compare", "rank", "best", "worst", "highest", "lowest", "top", "bottom"))
+            {
+                plan.Add((AiToolNames.VarianceContributors, D("measure", "noi_vs_budget")));
+                return plan;
+            }
             if (Has("why", "change", "changed", "moved", "drop", "dropped", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut", "compare", "rank", "best", "worst", "highest", "lowest", "top", "bottom", "properties")) return [];
             plan.Add((AiToolNames.MetricLookup, D("metric", finance)));
             return plan;
