@@ -4,14 +4,16 @@ import { PageLoading } from '../../ui/Skeleton'
 import { TrustBadge } from './TrustBadge'
 import { WidgetFrame } from './WidgetFrame'
 import { WidgetRenderer } from './WidgetRenderer'
+import { ExportBar } from './ExportBar'
+import type { DashboardPage } from '../../api/endpoints'
 import { applyComparison } from '../logic/dashboardQuery'
 import type { DashboardData } from '../../api/types'
 import type { useDashboard } from '../hooks/useDashboard'
 
 /** The states and content of one composite dashboard page: loading, failure (an out-of-scope property reads as "not available to you"), then the widgets. */
 /** `arrange` lets a screen choose and order the widgets (a persona's configured set) after the comparison choice is applied. */
-export function DashboardBody({ result, label, arrange }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData }) {
-  const { query, selection, errorCode, reference } = result
+export function DashboardBody({ result, label, arrange, exportPage }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData; exportPage?: DashboardPage }) {
+  const { query, selection, errorCode, reference, filters } = result
   const envelope = query.data
   const dashboard = useMemo(() => {
     if (!envelope || !selection) return undefined
@@ -29,6 +31,7 @@ export function DashboardBody({ result, label, arrange }: { result: ReturnType<t
       <p className="meta-line">
         <TrustBadge status={envelope.meta.dataStatus} /> <span className="muted">{freshnessLabel(envelope.meta.dataStatus, envelope.meta.asOfUtc)}</span>
       </p>
+      {exportPage && filters && <ExportBar page={exportPage} widgets={dashboard.widgets} filters={filters} asOf={(envelope.meta.asOfUtc ?? '').slice(0, 10)} />}
       <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} />
     </>
   )

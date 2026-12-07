@@ -17,7 +17,7 @@ export default function MarketingScreen() {
     <>
       <PageHeader title="Marketing" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Megaphone} />
       <div className="page">
-        <DashboardBody result={result} label="the marketing workspace" />
+        <DashboardBody exportPage="marketing" result={result} label="the marketing workspace" />
       </div>
     </>
   )

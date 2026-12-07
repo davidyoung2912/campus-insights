@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  FilterContextData, Notification, Page, UserContext, WorkspaceData,
+  FilterContextData, Notification, Page, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -34,3 +34,12 @@ export const updateException = (id: string, body: ExceptionUpdateRequest) => htt
 export const listNotifications = (q: { unreadOnly?: boolean; pageSize?: number }, signal?: AbortSignal) =>
   http.get<Envelope<Page<Notification>>>('/notifications', { query: q, signal })
 export const markNotificationRead = (id: string) => http.post<Envelope<Notification>>(`/notifications/${id}/read`)
+
+/** One dashboard table as a CSV file, built by the server under the caller's permissions and scope. */
+export const downloadTableCsv = (dashboard: string, widget: string, filters: Record<string, string>, signal?: AbortSignal) =>
+  http.getBlob('/exports/table', { query: { dashboard, widget, ...filters }, signal })
+
+/** Saved views hold filters only. A shared view belongs to its owner (`isOwner`); others may read it. */
+export const listSavedViews = (moduleCode?: string, signal?: AbortSignal) => http.get<Envelope<Page<SavedView>>>('/saved-views', { query: { moduleCode }, signal })
+export const createSavedView = (body: { viewName: string; moduleCode: string; filter: Record<string, string>; isShared?: boolean }) => http.post<Envelope<SavedView>>('/saved-views', body)
+export const deleteSavedView = (id: string) => http.delete<void>(`/saved-views/${id}`)

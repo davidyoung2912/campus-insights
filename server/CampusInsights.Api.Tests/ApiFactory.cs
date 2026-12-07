@@ -28,6 +28,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FixtureFinanceStore Finance { get; } = new();
     public FixtureFacilitiesStore Facilities { get; } = new();
     public FixtureMarketingStore Marketing { get; } = new();
+    public InMemorySavedViewStore SavedViews { get; } = new();
+    public InMemoryReportStore Reports { get; } = new();
 
     public ApiFactory()
     {
@@ -46,6 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("ConnectionStrings:Default", "Server=unused;Database=unused");
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.UseSetting("Auth:LoginAttemptsPerMinute", "1000");
+        builder.UseSetting("Jobs:RunnerEnabled", "false");
         builder.UseSetting("RateLimit:RequestsPerMinute", "100000");
         builder.ConfigureServices(services =>
         {
@@ -64,6 +67,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IMarketingStore>();
             services.AddSingleton<IFacilitiesStore>(Facilities);
             services.AddSingleton<IMarketingStore>(Marketing);
+            services.RemoveAll<ISavedViewStore>();
+            services.RemoveAll<IReportStore>();
+            services.AddSingleton<ISavedViewStore>(SavedViews);
+            services.AddSingleton<IReportStore>(Reports);
             services.AddSingleton<IActionStore>(Actions);
             services.AddSingleton<IIdentityStore>(Identity);
             services.AddSingleton<IReferenceStore>(Reference);

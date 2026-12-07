@@ -1581,9 +1581,29 @@ export interface paths {
         };
         /**
          * Download completed export
-         * @description Returns a short-lived redirect or streams the file after re-validating user and resource authorization.
+         * @description Streams the CSV after re-validating the owner's permissions and scope (the job stores the request, never the data). 409 while not ready, 410 once expired.
          */
         get: operations["downloadJob"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/exports/table": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download one dashboard table as CSV
+         * @description One table widget of a dashboard as CSV, with metadata comment lines (as-of, scope, filters, status, synthetic-data notice). Formula-like text cells are neutralised. Needs REPORTS.EXPORT and the dashboard's own permission; scope is enforced exactly as on the dashboard.
+         */
+        get: operations["downloadTableCsv"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3104,6 +3124,7 @@ export interface components {
                 [key: string]: unknown;
             };
             isShared?: boolean;
+            isOwner: boolean;
             /** Format: date-time */
             createdAtUtc?: string;
             /** Format: date-time */
@@ -13044,7 +13065,7 @@ export interface operations {
         };
         responses: {
             /** @description Successful response. */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13359,13 +13380,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful response. */
+            /** @description The CSV file. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ExportJobEnvelope"];
+                    "text/csv": string;
                 };
             };
             /** @description Validation or filter error. */
@@ -13442,6 +13463,92 @@ export interface operations {
             };
             /** @description Required dependency is unavailable. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    downloadTableCsv: {
+        parameters: {
+            query: {
+                dashboard: "leasing" | "regional" | "finance" | "facilities" | "marketing";
+                widget: string;
+                regionId?: string;
+                marketId?: string;
+                campusId?: string;
+                propertyId?: string;
+                academicYearId?: string;
+                termType?: string;
+                fromDate?: string;
+                toDate?: string;
+                asOfDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The CSV file. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

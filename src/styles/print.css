@@ -1,6 +1,6 @@
 /* Print: content only, in black on white. The shell, tabs and dialogs are hidden. */
 @media print {
-  .shell__top, .tabs, .skip-link, .shell__notes, .btn, .page-header__back, .dialog-backdrop { display: none !important; }
+  .shell__top, .tabs, .skip-link, .shell__notes, .btn, .page-header__back, .dialog-backdrop, .no-print { display: none !important; }
   .shell { display: block; }
   .shell__main { padding: 0; }
   body, .page, .card { background: #fff !important; color: #000 !important; box-shadow: none !important; }

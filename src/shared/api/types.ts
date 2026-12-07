@@ -52,3 +52,6 @@ export interface Page<T> {
   items: T[]
   page: PageInfo
 }
+
+export type SavedView = S['SavedView']
+export type ExportJob = S['ExportJob']

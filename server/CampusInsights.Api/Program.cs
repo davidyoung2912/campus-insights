@@ -53,6 +53,10 @@ services.AddScoped<IFacilitiesService, FacilitiesService>();
 services.AddScoped<IMarketingStore, DapperMarketingStore>();
 services.AddScoped<IMarketingService, MarketingService>();
 services.AddScoped<IFacilitiesDashboardService, FacilitiesDashboardService>();
+services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
+services.AddScoped<IReportStore, DapperReportStore>();
+services.AddScoped<IExportService, ExportService>();
+if (builder.Configuration.GetValue("Jobs:RunnerEnabled", true)) services.AddHostedService<ExportJobRunner>();
 services.AddScoped<IActionStore, DapperActionStore>();
 services.AddScoped<IActionService, ActionService>();
 services.AddScoped<IAccessService, AccessService>();
@@ -147,6 +151,7 @@ v1.MapAnalyticsEndpoints();
 v1.MapDashboardEndpoints();
 v1.MapFinanceEndpoints();
 v1.MapFacilitiesEndpoints();
+v1.MapReportEndpoints();
 v1.MapOpsEndpoints();
 v1.MapActionEndpoints();
 

@@ -14,5 +14,5 @@ export function useDashboard(page: DashboardPage, override: Record<string, strin
     queryFn: ({ signal }) => getDashboard(page, filters ?? {}, signal),
     enabled: filters !== null,
   })
-  return { query, selection, errorCode: isApiError(query.error) ? query.error.code : query.error ? 'server' : undefined, reference: isApiError(query.error) ? query.error.reference : undefined }
+  return { query, selection, filters, errorCode: isApiError(query.error) ? query.error.code : query.error ? 'server' : undefined, reference: isApiError(query.error) ? query.error.reference : undefined }
 }

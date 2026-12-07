@@ -116,3 +116,7 @@
 :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card):is(:hover, :focus-within) { box-shadow: 0 0 0 1px var(--accent, var(--sec, var(--primary))), var(--elev-3); transform: translateY(-4px); }
 @media (prefers-reduced-motion: reduce) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card):is(:hover, :focus-within) { transform: none; } }
 :root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card):is(:hover, :focus-within) { transform: none; }
+
+/* Print and CSV export bar above a dashboard's widgets. */
+.export-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.export-bar select { min-height: 2.75rem; max-width: 100%; }

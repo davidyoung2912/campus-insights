@@ -18,7 +18,7 @@ export default function FinanceScreen() {
     <>
       <PageHeader title="Finance" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
-        <DashboardBody result={result} label="the finance workspace" />
+        <DashboardBody exportPage="finance" result={result} label="the finance workspace" />
       </div>
     </>
   )

@@ -2784,7 +2784,7 @@ paths:
       description: Creates an asynchronous export. The generated content is re-authorized at job execution and download
         time. The response includes a GUID job reference.
       responses:
-        '200':
+        '202':
           description: Successful response.
           content:
             application/json:
@@ -2876,14 +2876,14 @@ paths:
       operationId: downloadJob
       tags:
       - Saved Views & Reports
-      description: Returns a short-lived redirect or streams the file after re-validating user and resource authorization.
+      description: Streams the CSV after re-validating the owner's permissions and scope (the job stores the request, never the data). 409 while not ready, 410 once expired.
       responses:
         '200':
-          description: Successful response.
+          description: The CSV file.
           content:
-            application/json:
+            text/csv:
               schema:
-                $ref: '#/components/schemas/ExportJobEnvelope'
+                type: string
         '400': *id003
         '401': *id004
         '403': *id005
@@ -2897,6 +2897,68 @@ paths:
       - REPORTS.EXPORT
       parameters:
       - $ref: '#/components/parameters/jobId'
+  /api/v1/exports/table:
+    get:
+      summary: Download one dashboard table as CSV
+      operationId: downloadTableCsv
+      tags:
+      - Exports
+      description: One table widget of a dashboard as CSV, with metadata comment lines (as-of, scope, filters, status, synthetic-data notice). Formula-like text cells are neutralised. Needs
+        REPORTS.EXPORT and the dashboard's own permission; scope is enforced exactly as on the dashboard.
+      responses:
+        '200':
+          description: The CSV file.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '429': *id009
+        '500': *id001
+      x-required-permissions:
+      - REPORTS.EXPORT
+      parameters:
+      - name: dashboard
+        in: query
+        required: true
+        schema:
+          type: string
+          enum: [leasing, regional, finance, facilities, marketing]
+      - name: widget
+        in: query
+        required: true
+        schema:
+          type: string
+      - name: regionId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: marketId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: campusId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: propertyId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: academicYearId
+        in: query
+        schema: {type: string, format: uuid}
+      - name: termType
+        in: query
+        schema: {type: string}
+      - name: fromDate
+        in: query
+        schema: {type: string, format: date}
+      - name: toDate
+        in: query
+        schema: {type: string, format: date}
+      - name: asOfDate
+        in: query
+        schema: {type: string, format: date}
   /api/v1/notifications:
     get:
       summary: List in-app notifications
@@ -6578,6 +6640,8 @@ components:
           additionalProperties: true
         isShared:
           type: boolean
+        isOwner:
+          type: boolean
         createdAtUtc:
           type: string
           format: date-time
@@ -6589,6 +6653,7 @@ components:
       - viewName
       - moduleCode
       - filter
+      - isOwner
       additionalProperties: false
     ReportDefinition:
       type: object

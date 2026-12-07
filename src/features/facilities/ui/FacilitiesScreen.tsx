@@ -17,7 +17,7 @@ export default function FacilitiesScreen() {
     <>
       <PageHeader title="Facilities" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Wrench} />
       <div className="page">
-        <DashboardBody result={result} label="the facilities workspace" />
+        <DashboardBody exportPage="facilities" result={result} label="the facilities workspace" />
       </div>
     </>
   )

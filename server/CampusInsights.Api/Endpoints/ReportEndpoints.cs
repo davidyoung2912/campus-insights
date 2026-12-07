@@ -1,0 +1,210 @@
+using System.Text;
+using System.Text.Json;
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Services;
+
+namespace CampusInsights.Api.Endpoints;
+
+/// <summary>The query of the table export: a dashboard and one of its table widgets, with the same filters as the dashboard.</summary>
+public sealed record TableExportQuery(string? Dashboard, string? Widget, Guid? RegionId, Guid? MarketId, Guid? CampusId, Guid? PropertyId, Guid? AcademicYearId, string? TermType, DateOnly? FromDate,
+    DateOnly? ToDate, DateOnly? AsOfDate);
+
+/// <summary>
+/// Saved views, CSV export, report definitions and export jobs (Phase 11). Saved views need <c>PORTFOLIO.READ</c> and belong to their owner (a shared view is readable by others, changed only
+/// by its owner). Every export needs <c>REPORTS.EXPORT</c> plus the permissions of the dashboard it comes from, and is checked again on every run and every download. A report or view
+/// that is not the caller's is a 404 that reveals nothing.
+/// </summary>
+public static class ReportEndpoints
+{
+    public const int DefaultPageSize = 25;
+    public const int MaxPageSize = 100;
+
+    public static RouteGroupBuilder MapReportEndpoints(this RouteGroupBuilder v1)
+    {
+        const string viewTag = "Saved Views & Reports";
+
+        v1.MapGet("/saved-views", async (string? moduleCode, int? pageSize, HttpContext http, ICurrentUser current, ISavedViewStore store, IClock clock, CancellationToken ct) =>
+        {
+            if (moduleCode is not null && SavedViewRules.ValidateModule(moduleCode) is { } problem) throw ApiException.Invalid(problem);
+            var take = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+            var user = await current.LoadAsync(ct);
+            var rows = await store.ListAsync(user.Id, moduleCode, take + 1, ct);
+            var page = new PagedData<SavedViewData>(rows.Take(take).Select(x => ReportMapper.Map(x)).ToList(), new PageInfo(take, rows.Count > take));
+            return Results.Ok(Envelope.Of(http, clock, page, DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("listSavedViews").WithTags(viewTag);
+
+        v1.MapPost("/saved-views", async (SavedViewRequest body, HttpContext http, ICurrentUser current, ISavedViewStore store, IAuditLog audit, IClock clock, CancellationToken ct) =>
+        {
+            var errors = new Dictionary<string, string[]>();
+            if (SavedViewRules.ValidateName(body.ViewName) is { } n) errors["viewName"] = [n];
+            if (SavedViewRules.ValidateModule(body.ModuleCode) is { } m) errors["moduleCode"] = [m];
+            var (filters, filterProblem) = Filters(body.Filter);
+            if (filterProblem is not null) errors["filter"] = [filterProblem];
+            if (errors.Count > 0) throw ApiException.Invalid("The saved view is not valid.", errors);
+            var user = await current.LoadAsync(ct);
+            var row = await store.CreateAsync(user.Id, body.ViewName!.Trim(), body.ModuleCode!, FilterRules.ToJson(filters!), body.IsShared == true, ct);
+            await audit.WriteAsync(user.ExternalSubject, "SAVED_VIEW_CREATED", "SAVED_VIEW", row.SavedViewId, AuditOutcome.Success, new { module = row.ModuleCode, shared = row.IsShared }, ct);
+            return Results.Created($"/api/v1/saved-views/{row.SavedViewId:D}", Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("createSavedView").WithTags(viewTag);
+
+        v1.MapGet("/saved-views/{viewId:guid}", async (Guid viewId, HttpContext http, ICurrentUser current, ISavedViewStore store, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var row = await store.GetAsync(user.Id, viewId, ct) ?? throw ApiException.NotFound();
+            return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getSavedView").WithTags(viewTag);
+
+        v1.MapPatch("/saved-views/{viewId:guid}", async (Guid viewId, SavedViewRequest body, HttpContext http, ICurrentUser current, ISavedViewStore store, IAuditLog audit, IClock clock, CancellationToken ct) =>
+        {
+            var errors = new Dictionary<string, string[]>();
+            if (body.ViewName is not null && SavedViewRules.ValidateName(body.ViewName) is { } n) errors["viewName"] = [n];
+            IReadOnlyDictionary<string, string>? filters = null;
+            if (body.Filter is not null)
+            {
+                var (f, problem) = Filters(body.Filter);
+                if (problem is not null) errors["filter"] = [problem]; else filters = f;
+            }
+            if (errors.Count > 0) throw ApiException.Invalid("The saved view is not valid.", errors);
+            var user = await current.LoadAsync(ct);
+            var row = await store.UpdateAsync(user.Id, viewId, body.ViewName?.Trim(), filters is null ? null : FilterRules.ToJson(filters), body.IsShared, ct) ?? throw ApiException.NotFound();
+            await audit.WriteAsync(user.ExternalSubject, "SAVED_VIEW_UPDATED", "SAVED_VIEW", row.SavedViewId, AuditOutcome.Success, new { module = row.ModuleCode, shared = row.IsShared }, ct);
+            return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("updateSavedView").WithTags(viewTag);
+
+        v1.MapDelete("/saved-views/{viewId:guid}", async (Guid viewId, ICurrentUser current, ISavedViewStore store, IAuditLog audit, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            if (!await store.DeleteAsync(user.Id, viewId, ct)) throw ApiException.NotFound();
+            await audit.WriteAsync(user.ExternalSubject, "SAVED_VIEW_DELETED", "SAVED_VIEW", viewId, AuditOutcome.Success, null, ct);
+            return Results.NoContent();
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("deleteSavedView").WithTags(viewTag);
+
+        v1.MapGet("/exports/table", async ([AsParameters] TableExportQuery q, ICurrentUser current, IAccessService access, IExportService exports, IAuditLog audit, HttpContext http, CancellationToken ct) =>
+        {
+            var spec = SpecOf(q);
+            var user = await current.LoadAsync(ct);
+            var file = await exports.CsvAsync(user, await access.PermissionsAsync(ct), spec, ct);
+            await audit.WriteAsync(user.ExternalSubject, "EXPORT_DOWNLOADED", "EXPORT", null, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget, rows = file.Rows }, ct);
+            return Csv(http, file);
+        }).RequirePermission(PermissionCodes.ReportsExport).WithName("downloadTableCsv").WithTags("Exports");
+
+        v1.MapGet("/reports", async (int? pageSize, HttpContext http, ICurrentUser current, IReportStore store, IClock clock, CancellationToken ct) =>
+        {
+            var take = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+            var user = await current.LoadAsync(ct);
+            var rows = await store.ListReportsAsync(user.Id, take + 1, ct);
+            return Results.Ok(Envelope.Of(http, clock, new PagedData<ReportData>(rows.Take(take).Select(x => ReportMapper.Map(x)).ToList(), new PageInfo(take, rows.Count > take)), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("listReports").WithTags(viewTag);
+
+        v1.MapPost("/reports", async (ReportCreateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IAuditLog audit, IClock clock, CancellationToken ct) =>
+        {
+            var errors = new Dictionary<string, string[]>();
+            if (SavedViewRules.ValidateName(body.ReportName) is { } n) errors["reportName"] = [n];
+            if (SavedViewRules.ValidateModule(body.ModuleCode) is { } m) errors["moduleCode"] = [m];
+            if (body.AudienceCode is not null and not "INTERNAL") errors["audienceCode"] = ["Only INTERNAL reports can be created; partner and investor audiences need the approval work of a later phase."];
+            ExportSpec? spec = null;
+            if (body.Definition is null) errors["definition"] = ["The report needs a definition."];
+            else if (ExportSpec.Parse(body.Definition.Value) is var (parsed, problem)) { spec = parsed; if (problem is not null) errors["definition"] = [problem]; }
+            if (errors.Count > 0) throw ApiException.Invalid("The report is not valid.", errors);
+            // A report can only be defined over a dashboard the author may export.
+            if (!ExportCatalog.Required(spec!.Dashboard).All((await access.PermissionsAsync(ct)).Contains)) throw ApiException.Forbidden();
+            var user = await current.LoadAsync(ct);
+            var row = await store.CreateReportAsync(user.Id, body.ReportName!.Trim(), body.ModuleCode!, spec.ToJson(), "INTERNAL", ct);
+            await audit.WriteAsync(user.ExternalSubject, "REPORT_CREATED", "REPORT", row.ReportId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget }, ct);
+            return Results.Created($"/api/v1/reports/{row.ReportId:D}", Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.ReportsExport).WithName("createReport").WithTags(viewTag);
+
+        v1.MapGet("/reports/{reportId:guid}", async (Guid reportId, HttpContext http, ICurrentUser current, IReportStore store, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var row = await store.GetReportAsync(user.Id, reportId, ct) ?? throw ApiException.NotFound();
+            return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getReport").WithTags(viewTag);
+
+        v1.MapPost("/reports/{reportId:guid}/exports", async (Guid reportId, ExportCreateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IAuditLog audit,
+            IClock clock, CancellationToken ct) =>
+        {
+            if (!string.Equals(body.Format, "CSV", StringComparison.Ordinal)) throw ApiException.Invalid("Only CSV exports are built.", new Dictionary<string, string[]> { ["format"] = ["Use CSV."] });
+            var user = await current.LoadAsync(ct);
+            var report = await store.GetReportAsync(user.Id, reportId, ct) ?? throw ApiException.NotFound();
+            IReadOnlyDictionary<string, string>? overrides = null;
+            if (body.Filters is not null)
+            {
+                var (f, problem) = Filters(body.Filters);
+                if (problem is not null) throw ApiException.Invalid("The filters are not valid.", new Dictionary<string, string[]> { ["filters"] = [problem] });
+                overrides = f;
+            }
+            using var def = JsonDocument.Parse(report.DefinitionJson);
+            var (spec, specProblem) = ExportSpec.Parse(def.RootElement, overrides);
+            if (spec is null) throw ApiException.Invalid(specProblem!);
+            if (!ExportCatalog.Required(spec.Dashboard).All((await access.PermissionsAsync(ct)).Contains)) throw ApiException.Forbidden();
+            var job = await store.CreateJobAsync(user.Id, reportId, "CSV", spec.ToJson(), ct) ?? throw ApiException.NotFound();
+            await audit.WriteAsync(user.ExternalSubject, "EXPORT_QUEUED", "EXPORT_JOB", job.JobId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget }, ct);
+            return Results.Accepted($"/api/v1/jobs/{job.JobId:D}", Envelope.Of(http, clock, ReportMapper.Map(job, clock.UtcNow), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.ReportsExport).WithName("createReportExport").WithTags(viewTag);
+
+        v1.MapGet("/jobs/{jobId:guid}", async (Guid jobId, HttpContext http, ICurrentUser current, IReportStore store, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var job = await store.GetJobAsync(user.Id, jobId, ct) ?? throw ApiException.NotFound();
+            return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(job, clock.UtcNow), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.ReportsExport).WithName("getJob").WithTags(viewTag);
+
+        v1.MapGet("/jobs/{jobId:guid}/download", async (Guid jobId, ICurrentUser current, IAccessService access, IReportStore store, IExportService exports, IAuditLog audit, IClock clock, HttpContext http,
+            CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var job = await store.GetJobAsync(user.Id, jobId, ct) ?? throw ApiException.NotFound();
+            switch (ReportMapper.StatusOf(job, clock.UtcNow))
+            {
+                case "SUCCEEDED": break;
+                case "EXPIRED": throw new ApiException("expired", "This export has expired. Run it again.", StatusCodes.Status410Gone);
+                default: throw ApiException.Conflict("This export is not ready.");
+            }
+            using var doc = JsonDocument.Parse(job.RequestJson);
+            var (spec, problem) = ExportSpec.Parse(doc.RootElement);
+            if (spec is null) throw ApiException.Invalid(problem!);
+            // Scope and permissions are checked again here, not trusted from the run: a person whose access ended since gets nothing.
+            var file = await exports.CsvAsync(user, await access.PermissionsAsync(ct), spec, ct);
+            await audit.WriteAsync(user.ExternalSubject, "EXPORT_DOWNLOADED", "EXPORT_JOB", jobId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget, rows = file.Rows }, ct);
+            return Csv(http, file);
+        }).RequirePermission(PermissionCodes.ReportsExport).WithName("downloadJob").WithTags(viewTag);
+
+        return v1;
+    }
+
+    private static (IReadOnlyDictionary<string, string>? Filters, string? Problem) Filters(JsonElement? filter)
+    {
+        if (filter is null) return (new Dictionary<string, string>(), null);
+        if (filter.Value.ValueKind != JsonValueKind.Object) return (null, "The filter must be an object.");
+        return FilterRules.Normalize(filter.Value.EnumerateObject().Select(p => KeyValuePair.Create(p.Name, p.Value)));
+    }
+
+    private static ExportSpec SpecOf(TableExportQuery q)
+    {
+        if (q.Dashboard is null || !ExportCatalog.Dashboards.ContainsKey(q.Dashboard)) throw ApiException.Invalid("dashboard must be one of: " + string.Join(", ", ExportCatalog.Dashboards.Keys) + ".");
+        if (!ExportCatalog.IsWidgetKey(q.Widget)) throw ApiException.Invalid("widget must be a widget key (lower-case letters, digits and hyphens).");
+        var filters = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        void Add(string key, object? value) { if (value is not null) filters[key] = value switch { Guid g => g.ToString("D"), DateOnly d => d.ToString("yyyy-MM-dd"), _ => value.ToString()! }; }
+        Add("regionId", q.RegionId); Add("marketId", q.MarketId); Add("campusId", q.CampusId); Add("propertyId", q.PropertyId); Add("academicYearId", q.AcademicYearId);
+        Add("fromDate", q.FromDate); Add("toDate", q.ToDate); Add("asOfDate", q.AsOfDate);
+        if (q.TermType is not null)
+        {
+            var (checkedFilters, problem) = FilterRules.Normalize([KeyValuePair.Create("termType", JsonSerializer.SerializeToElement(q.TermType))]);
+            if (problem is not null) throw ApiException.Invalid(problem);
+            foreach (var kv in checkedFilters!) filters[kv.Key] = kv.Value;
+        }
+        return new ExportSpec(q.Dashboard, q.Widget!, filters);
+    }
+
+    /// <summary>The CSV as a download: UTF-8 with a byte-order mark so a spreadsheet reads it correctly, never cached.</summary>
+    private static IResult Csv(HttpContext http, ExportFile file)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        var bytes = new UTF8Encoding(true).GetPreamble().Concat(Encoding.UTF8.GetBytes(file.Content)).ToArray();
+        return Results.File(bytes, "text/csv; charset=utf-8", file.FileName);
+    }
+}

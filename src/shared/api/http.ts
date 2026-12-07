@@ -25,6 +25,8 @@ export interface RequestOptions {
   anonymous?: boolean
   /** Extra request headers (the sign-in calls ask for the refresh cookie this way). */
   headers?: Record<string, string>
+  /** Return the body as a Blob (a file) instead of parsing JSON. */
+  asBlob?: boolean
 }
 
 export interface Http {
@@ -33,6 +35,8 @@ export interface Http {
   put<T>(path: string, body?: unknown, o?: RequestOptions): Promise<T>
   patch<T>(path: string, body?: unknown, o?: RequestOptions): Promise<T>
   delete<T>(path: string, o?: RequestOptions): Promise<T>
+  /** A file (a CSV export): same token, refresh and error handling as the JSON calls. */
+  getBlob(path: string, o?: RequestOptions): Promise<Blob>
 }
 
 /** The correlation header the API sets on every response (also in the problem body). */
@@ -51,7 +55,7 @@ export function createHttp(opts: HttpOptions): Http {
     if (!online()) throw new ApiError('offline')
     const query = o.query ? Object.entries(o.query).filter(([, v]) => v !== undefined).map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(String(v))}`).join('&') : ''
     const url = `${opts.baseUrl}${path}${query ? `?${query}` : ''}`
-    const headers: Record<string, string> = { accept: 'application/json' }
+    const headers: Record<string, string> = { accept: o.asBlob ? 'text/csv' : 'application/json' }
     if (o.body !== undefined) headers['content-type'] = 'application/json'
     if (o.headers) Object.assign(headers, o.headers)
     const token = o.anonymous ? null : opts.token()
@@ -79,6 +83,7 @@ export function createHttp(opts: HttpOptions): Http {
         throw new ApiError('unauthenticated', { status: 401, message: 'signedOut' })
       }
     }
+    if (res.ok && o.asBlob) return (await res.blob()) as T
     const text = res.status === 204 ? '' : await res.text().catch(() => '')
     let parsed: unknown
     if (text) {
@@ -94,5 +99,6 @@ export function createHttp(opts: HttpOptions): Http {
     put: (path, body, o) => request('PUT', path, { ...o, body }),
     patch: (path, body, o) => request('PATCH', path, { ...o, body }),
     delete: (path, o) => request('DELETE', path, o),
+    getBlob: (path, o) => request('GET', path, { ...o, asBlob: true }),
   }
 }
