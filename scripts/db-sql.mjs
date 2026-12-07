@@ -78,3 +78,8 @@ export function parseIndexNames(sqlText) {
 export function parseSchemas(sqlText) {
   return [...stripComments(sqlText).matchAll(/CREATE SCHEMA (\w+)/gi)].map((m) => m[1])
 }
+
+/** Table-valued and scalar functions the script creates (CREATE [OR ALTER] FUNCTION schema.name). */
+export function parseFunctions(sqlText) {
+  return [...stripComments(sqlText).matchAll(/CREATE\s+(?:OR\s+ALTER\s+)?FUNCTION\s+(\w+\.\w+)/gi)].map((m) => m[1])
+}

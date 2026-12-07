@@ -18,14 +18,20 @@ const fail = (message) => errors.push(message)
 /** The only tables with a PublicId: the entities the API names in a route, a filter or a response id. Everything else (facts, bridges, most dimensions,
  *  reference and audit tables) is reached through one of these or by code, and gets no GUID column or index. Adding a table here is a decision (ADR-002, ADR-011). */
 const PUBLIC_ID = new Set([
-  'dw.DimRegion', 'dw.DimMarket', 'dw.DimCampus', 'dw.DimProperty', 'dw.DimAcademicTerm', 'dw.DimProject', 'dw.FactPartnershipAgreement', 'dw.FactWorkOrder',
-  'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification',
+  'dw.DimRegion', 'dw.DimMarket', 'dw.DimUniversity', 'dw.DimCampus', 'dw.DimProperty', 'dw.DimAcademicYear', 'dw.DimAcademicTerm', 'dw.DimOrganization',
+  'dw.DimOwnershipVehicle', 'dw.DimProject', 'dw.FactPartnershipAgreement', 'dw.FactWorkOrder',
+  'app.Role', 'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification',
 ])
 
 const schemaSql = read('db/01-schema.sql')
 const tables = parseSchema(schemaSql)
 const byName = new Map(tables.map((t) => [t.full, t]))
 if (tables.length === 0) fail('no tables parsed from db/01-schema.sql')
+for (const file of ['db/01-schema.sql', 'db/02-verify.sql', 'db/seed/01-synthetic-seed.sql']) {
+  read(file).split('\n').forEach((line, i) => {
+    if (/^\s*GO\b/i.test(line) && !/^\s*GO\s*$/i.test(line)) fail(`${file}:${i + 1}: GO must be alone on its line (sqlcmd batch separator)`)
+  })
+}
 
 const position = new Map(tables.map((t, i) => [t.full, i]))
 const constraintNames = new Map()

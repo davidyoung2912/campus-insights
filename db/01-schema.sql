@@ -99,7 +99,8 @@ IF OBJECT_ID(N'dw.DimMarket',N'U') IS NULL CREATE TABLE dw.DimMarket(
  CONSTRAINT FK_DimMarket_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey));
 GO
 IF OBJECT_ID(N'dw.DimUniversity',N'U') IS NULL CREATE TABLE dw.DimUniversity(
- UniversityKey BIGINT IDENTITY PRIMARY KEY, UniversityCode NVARCHAR(30) NOT NULL, UniversityName NVARCHAR(160) NOT NULL, IsSynthetic BIT NOT NULL DEFAULT(1),
+ UniversityKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), UniversityCode NVARCHAR(30) NOT NULL, UniversityName NVARCHAR(160) NOT NULL, IsSynthetic BIT NOT NULL DEFAULT(1),
+ CONSTRAINT UQ_DimUniversity_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_DimUniversity_Code UNIQUE(UniversityCode));
 GO
 IF OBJECT_ID(N'dw.DimCampus',N'U') IS NULL CREATE TABLE dw.DimCampus(
@@ -110,8 +111,9 @@ IF OBJECT_ID(N'dw.DimCampus',N'U') IS NULL CREATE TABLE dw.DimCampus(
  CONSTRAINT FK_DimCampus_Market FOREIGN KEY(MarketKey) REFERENCES dw.DimMarket(MarketKey));
 GO
 IF OBJECT_ID(N'dw.DimOrganization',N'U') IS NULL CREATE TABLE dw.DimOrganization(
- OrganizationKey BIGINT IDENTITY PRIMARY KEY, OrganizationCode NVARCHAR(40) NOT NULL,
+ OrganizationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OrganizationCode NVARCHAR(40) NOT NULL,
  OrganizationName NVARCHAR(160) NOT NULL, OrganizationTypeCode NVARCHAR(40) NOT NULL,
+ CONSTRAINT UQ_DimOrganization_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_DimOrganization_Code UNIQUE(OrganizationCode));
 GO
 IF OBJECT_ID(N'dw.DimLegalEntity',N'U') IS NULL CREATE TABLE dw.DimLegalEntity(
@@ -121,8 +123,9 @@ IF OBJECT_ID(N'dw.DimLegalEntity',N'U') IS NULL CREATE TABLE dw.DimLegalEntity(
  CONSTRAINT FK_DimLegalEntity_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId));
 GO
 IF OBJECT_ID(N'dw.DimOwnershipVehicle',N'U') IS NULL CREATE TABLE dw.DimOwnershipVehicle(
- OwnershipVehicleKey BIGINT IDENTITY PRIMARY KEY, VehicleCode NVARCHAR(40) NOT NULL,
+ OwnershipVehicleKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), VehicleCode NVARCHAR(40) NOT NULL,
  VehicleName NVARCHAR(160) NOT NULL, VehicleTypeCode NVARCHAR(40) NOT NULL, IsConfidential BIT NOT NULL DEFAULT(1),
+ CONSTRAINT UQ_DimOwnershipVehicle_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_DimOwnershipVehicle_Code UNIQUE(VehicleCode));
 GO
 IF OBJECT_ID(N'dw.DimProperty',N'U') IS NULL CREATE TABLE dw.DimProperty(
@@ -200,8 +203,9 @@ IF OBJECT_ID(N'dw.DimBed',N'U') IS NULL CREATE TABLE dw.DimBed(
  CONSTRAINT CK_DimBed_Class CHECK(InventoryClassCode IN(N'RENTABLE',N'OFFLINE',N'MODEL',N'STAFF',N'EXCLUDED')));
 GO
 IF OBJECT_ID(N'dw.DimAcademicYear',N'U') IS NULL CREATE TABLE dw.DimAcademicYear(
- AcademicYearKey BIGINT IDENTITY PRIMARY KEY, AcademicYearCode NVARCHAR(20) NOT NULL,
+ AcademicYearKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AcademicYearCode NVARCHAR(20) NOT NULL,
  AcademicYearName NVARCHAR(60) NOT NULL, StartDate DATE NOT NULL, EndDate DATE NOT NULL,
+ CONSTRAINT UQ_DimAcademicYear_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_DimAcademicYear_Code UNIQUE(AcademicYearCode),
  CONSTRAINT CK_DimAcademicYear_Dates CHECK(EndDate>StartDate));
 GO
@@ -519,12 +523,25 @@ IF OBJECT_ID(N'app.AppUser',N'U') IS NULL CREATE TABLE app.AppUser(
  AppUserKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(),
  ExternalSubject NVARCHAR(200) NOT NULL, DisplayName NVARCHAR(120) NOT NULL, EmailAddress NVARCHAR(200) NOT NULL,
  UserStatusCode NVARCHAR(30) NOT NULL DEFAULT N'ACTIVE', IsSynthetic BIT NOT NULL DEFAULT(1), CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ PasswordHash NVARCHAR(300) NULL, FailedLoginCount INT NOT NULL DEFAULT(0), LockedUntilUtc DATETIME2(3) NULL, LastLoginAtUtc DATETIME2(3) NULL,
+ SessionsValidFromUtc DATETIME2(3) NULL,
  CONSTRAINT UQ_AppUser_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AppUser_Subject UNIQUE(ExternalSubject), CONSTRAINT UQ_AppUser_Email UNIQUE(EmailAddress),
  CONSTRAINT CK_AppUser_Status CHECK(UserStatusCode IN(N'ACTIVE',N'DISABLED',N'LOCKED')));
 GO
+/* Sign-in sessions (ADR-003). One row per issued refresh token; only a SHA-256 hash is stored. A token is used once: refreshing marks it used and issues the next
+   in the same family. A used or revoked token coming back ends the whole family. */
+IF OBJECT_ID(N'app.RefreshToken',N'U') IS NULL CREATE TABLE app.RefreshToken(
+ RefreshTokenKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, FamilyPublicId UNIQUEIDENTIFIER NOT NULL,
+ TokenHash VARBINARY(32) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL,
+ UsedAtUtc DATETIME2(3) NULL, RevokedAtUtc DATETIME2(3) NULL, DeviceLabel NVARCHAR(120) NULL,
+ CONSTRAINT UQ_RefreshToken_Hash UNIQUE(TokenHash),
+ CONSTRAINT FK_RefreshToken_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+
 IF OBJECT_ID(N'app.Role',N'U') IS NULL CREATE TABLE app.Role(
- RoleKey BIGINT IDENTITY PRIMARY KEY, RoleCode NVARCHAR(50) NOT NULL,
+ RoleKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RoleCode NVARCHAR(50) NOT NULL,
  RoleName NVARCHAR(120) NOT NULL, PersonaCode NVARCHAR(20) NULL, IsSystemRole BIT NOT NULL DEFAULT(1),
+ CONSTRAINT UQ_AppRole_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_AppRole_Code UNIQUE(RoleCode));
 GO
 IF OBJECT_ID(N'app.Permission',N'U') IS NULL CREATE TABLE app.Permission(
@@ -722,8 +739,33 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Receivable_PropertySnaps
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CashApplication_PropertyDate' AND object_id=OBJECT_ID(N'dw.FactCashApplication')) CREATE INDEX IX_CashApplication_PropertyDate ON dw.FactCashApplication(PropertyKey,ApplicationDateKey) INCLUDE(AppliedAmount,ApplicationTypeCode);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AppNotification_UserReadDate' AND object_id=OBJECT_ID(N'app.AppNotification')) CREATE INDEX IX_AppNotification_UserReadDate ON app.AppNotification(AppUserKey,IsRead,CreatedAtUtc DESC);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_StgInbound_BatchStatus' AND object_id=OBJECT_ID(N'stg.InboundRecord')) CREATE INDEX IX_StgInbound_BatchStatus ON stg.InboundRecord(IngestionBatchKey,ValidationStatusCode);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_RefreshToken_UserFamily' AND object_id=OBJECT_ID(N'app.RefreshToken')) CREATE INDEX IX_RefreshToken_UserFamily ON app.RefreshToken(AppUserKey,FamilyPublicId) INCLUDE(UsedAtUtc,RevokedAtUtc,ExpiresAtUtc);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_User' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_User ON app.UserScopeGrant(AppUserKey,GrantTypeCode,ScopeTypeCode) INCLUDE(OrganizationKey,RegionKey,PropertyKey,OwnershipVehicleKey,ProjectKey,PartnershipAgreementKey,EffectiveStartUtc,EffectiveEndUtc);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DatasetRefresh_Status' AND object_id=OBJECT_ID(N'ops.DatasetRefresh')) CREATE INDEX IX_DatasetRefresh_Status ON ops.DatasetRefresh(DataStatusCode,LastRefreshAtUtc DESC);
+GO
+
+/* THE scope definition (ADR-005). Every scoped query joins this function with the signed-in user's internal key, so scope is applied in the WHERE of the
+   query itself, never by fetching broadly and filtering in C#. A property is allowed when an ALLOW grant in effect at @AsOfUtc reaches it: directly, through
+   its region, through the organization that manages it, through an ownership vehicle that owns it, or through a project or partnership agreement attached to
+   it; and no DENY grant (region or property) in effect reaches it. */
+CREATE OR ALTER FUNCTION app.fnAllowedProperty(@AppUserKey BIGINT, @AsOfUtc DATETIME2(3))
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey
+FROM dw.DimProperty p
+WHERE EXISTS(
+   SELECT 1 FROM app.UserScopeGrant g
+   WHERE g.AppUserKey=@AppUserKey AND g.GrantTypeCode=N'ALLOW' AND g.EffectiveStartUtc<=@AsOfUtc AND (g.EffectiveEndUtc IS NULL OR g.EffectiveEndUtc>@AsOfUtc)
+     AND (g.RegionKey=p.RegionKey OR g.PropertyKey=p.PropertyKey
+       OR EXISTS(SELECT 1 FROM dw.BridgePropertyManagement m WHERE m.PropertyKey=p.PropertyKey AND m.OrganizationKey=g.OrganizationKey
+                 AND m.EffectiveStartDate<=CAST(@AsOfUtc AS DATE) AND (m.EffectiveEndDate IS NULL OR m.EffectiveEndDate>CAST(@AsOfUtc AS DATE)))
+       OR EXISTS(SELECT 1 FROM dw.BridgePropertyOwnership o WHERE o.PropertyKey=p.PropertyKey AND o.OwnershipVehicleKey=g.OwnershipVehicleKey
+                 AND o.EffectiveStartDate<=CAST(@AsOfUtc AS DATE) AND (o.EffectiveEndDate IS NULL OR o.EffectiveEndDate>CAST(@AsOfUtc AS DATE)))
+       OR EXISTS(SELECT 1 FROM dw.DimProject pr WHERE pr.PropertyKey=p.PropertyKey AND pr.ProjectKey=g.ProjectKey)
+       OR EXISTS(SELECT 1 FROM dw.FactPartnershipAgreement a WHERE a.PropertyKey=p.PropertyKey AND a.PartnershipAgreementKey=g.PartnershipAgreementKey)))
+  AND NOT EXISTS(
+   SELECT 1 FROM app.UserScopeGrant d
+   WHERE d.AppUserKey=@AppUserKey AND d.GrantTypeCode=N'DENY' AND d.EffectiveStartUtc<=@AsOfUtc AND (d.EffectiveEndUtc IS NULL OR d.EffectiveEndUtc>@AsOfUtc)
+     AND (d.RegionKey=p.RegionKey OR d.PropertyKey=p.PropertyKey));
 GO
 
 /* UX-FRIENDLY SEMANTIC VIEWS. These are internal query surfaces; do not expose

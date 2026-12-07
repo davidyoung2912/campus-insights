@@ -1,12 +1,13 @@
 // Regenerates db/00-drop-all.sql from db/01-schema.sql: every table (children first), every view, then the schemas the script creates.
 // Objects are listed by name, so anything else in the database is left alone. `npm run db:gen`; `npm run db:check` fails if the file is stale.
 import { writeFileSync } from 'node:fs'
-import { parseSchema, parseSchemas, parseViews, read } from './db-sql.mjs'
+import { parseFunctions, parseSchema, parseSchemas, parseViews, read } from './db-sql.mjs'
 
 export function buildDropAll() {
   const schemaSql = read('db/01-schema.sql')
   const tables = parseSchema(schemaSql)
   const views = parseViews(schemaSql)
+  const functions = parseFunctions(schemaSql)
   const schemas = parseSchemas(schemaSql)
   const lines = [
     '/*',
@@ -25,8 +26,9 @@ export function buildDropAll() {
     'END',
     'GO',
     '',
-    '/* Views */',
+    '/* Views and functions */',
     ...views.map((v) => `DROP VIEW IF EXISTS ${v};`),
+    ...functions.map((f) => `DROP FUNCTION IF EXISTS ${f};`),
     'GO',
     '',
     '/* Tables, children before the tables they reference */',

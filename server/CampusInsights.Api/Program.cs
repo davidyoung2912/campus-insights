@@ -1,0 +1,132 @@
+using System.Threading.RateLimiting;
+using CampusInsights.Api;
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Endpoints;
+using CampusInsights.Api.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
+using Microsoft.OpenApi;
+
+var builder = WebApplication.CreateBuilder(args);
+var services = builder.Services;
+
+// Required configuration: the API refuses to start without it. Secrets come from user-secrets or environment variables, never a tracked file.
+var connectionString = builder.Configuration.GetConnectionString("Default");
+if (string.IsNullOrWhiteSpace(connectionString))
+    throw new InvalidOperationException("ConnectionStrings:Default is not set. Use: dotnet user-secrets set \"ConnectionStrings:Default\" \"<connection string>\" --project server/CampusInsights.Api");
+
+services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+services.AddOptions<AuthOptions>().BindConfiguration(AuthOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+
+DapperSetup.Register();
+
+services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
+
+services.AddHttpContextAccessor();
+services.AddSingleton<IClock, SystemClock>();
+services.AddSingleton<IDbConnectionFactory>(new SqlConnectionFactory(connectionString));
+services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+services.AddSingleton<ITokenService, TokenService>();
+services.AddScoped<IUserStore, DapperUserStore>();
+services.AddScoped<IRefreshTokenStore, DapperRefreshTokenStore>();
+services.AddScoped<IAuditLog, DapperAuditLog>();
+services.AddScoped<ICurrentUser, CurrentUser>();
+services.AddScoped<IAuthService, AuthService>();
+services.AddScoped<IIdentityStore, DapperIdentityStore>();
+services.AddScoped<IReferenceStore, DapperReferenceStore>();
+services.AddScoped<IAccessService, AccessService>();
+services.AddScoped<IWorkspaceService, WorkspaceService>();
+
+services.AddExceptionHandler<ApiExceptionHandler>();
+services.AddProblemDetails(o => o.CustomizeProblemDetails = ctx => Problems.Normalise(ctx.HttpContext, ctx.ProblemDetails));
+
+services.ConfigureOptions<ConfigureJwtBearer>();
+services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+// Secure by default: every endpoint needs a signed-in user unless it says AllowAnonymous. Route guards in the client are only UX.
+services.AddAuthorizationBuilder().SetFallbackPolicy(new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
+
+services.AddRateLimiter(o =>
+{
+    o.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    o.OnRejected = (ctx, _) => new ValueTask(Problems.Write(ctx.HttpContext, ErrorCodes.RateLimited, "Too many requests. Try again shortly.", StatusCodes.Status429TooManyRequests));
+});
+services.AddOptions<RateLimiterOptions>().Configure<IOptions<AuthOptions>>((o, auth) =>
+{
+    o.AddPolicy(AuthEndpoints.LoginLimiter, http =>
+        RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = auth.Value.LoginAttemptsPerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
+});
+services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
+{
+    var perMinute = config.GetValue("RateLimit:RequestsPerMinute", 300);
+    o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
+        http.Request.Path.StartsWithSegments("/health")
+            ? RateLimitPartition.GetNoLimiter("health")
+            : RateLimitPartition.GetFixedWindowLimiter(http.User.FindFirst(Claims.Subject)?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = perMinute,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0,
+            }));
+});
+
+builder.WebHost.ConfigureKestrel(k =>
+{
+    k.AddServerHeader = false;
+    k.Limits.MaxRequestBodySize = builder.Configuration.GetValue("Limits:MaxRequestBodyBytes", 1_048_576L);
+    k.Limits.MaxRequestHeadersTotalSize = 32 * 1024;
+    k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(15);
+});
+
+var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders(Correlation.Header)));
+
+services.AddEndpointsApiExplorer();
+services.AddSwaggerGen(o =>
+{
+    o.SwaggerDoc("v1", new OpenApiInfo { Title = "Campus Insights API", Version = "v1" });
+    o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Type = SecuritySchemeType.Http,
+        Scheme = "bearer",
+        BearerFormat = "JWT",
+        Description = "Paste the accessToken from POST /api/v1/auth/login.",
+    });
+    o.AddSecurityRequirement(doc => new OpenApiSecurityRequirement { [new OpenApiSecuritySchemeReference("Bearer", doc)] = [] });
+});
+
+var app = builder.Build();
+
+app.UseMiddleware<CorrelationMiddleware>();
+app.UseApiSecurityHeaders();
+if (!app.Environment.IsDevelopment()) app.UseHsts();
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+if (app.Configuration.GetValue("Swagger:Enabled", false))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Campus Insights API v1"));
+}
+app.UseCors();
+app.UseAuthentication();
+app.UseRateLimiter();
+app.UseAuthorization();
+
+app.MapHealthEndpoints();
+var v1 = app.MapGroup("/api/v1");
+v1.MapAuthEndpoints();
+v1.MapIdentityEndpoints();
+v1.MapReferenceEndpoints();
+
+app.Run();
+
+/// <summary>Makes the entry point visible to the integration tests.</summary>
+public partial class Program;

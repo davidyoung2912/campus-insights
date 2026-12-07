@@ -1,0 +1,142 @@
+using System.Data.Common;
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Data;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace CampusInsights.Api.Tests;
+
+/// <summary>Runs the real API pipeline (auth, problem details, rate limits, routing) over in-memory stores, so no SQL Server is needed.</summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>
+{
+    public const string DemoPassword = "CampusInsights-Demo-2026";
+    public const string SigningKey = "test-signing-key-test-signing-key-0123456789-abcdef";
+    public const string Issuer = "campus-insights-api";
+    public const string Audience = "campus-insights-web";
+
+    private static readonly string DemoHash = new Pbkdf2PasswordHasher().Hash(DemoPassword);
+
+    public InMemoryUserStore Users { get; } = new();
+    public InMemoryRefreshTokenStore RefreshTokens { get; } = new();
+    public FakeIdentityStore Identity { get; }
+    public FakeReferenceStore Reference { get; } = new();
+
+    public ApiFactory()
+    {
+        Identity = new FakeIdentityStore(Users);
+        Users.Add(Guid.Parse("11111111-1111-1111-1111-111111111111"), "demo.analyst", "Demo Business Analyst", "demo.analyst@campusinsights.local", DemoHash, "ANALYST");
+        Users.Add(Guid.Parse("22222222-2222-2222-2222-222222222222"), "demo.coo", "Demo COO", "demo.coo@campusinsights.local", DemoHash, "COO");
+        Users.Add(Guid.Parse("33333333-3333-3333-3333-333333333333"), "demo.cfo", "Demo Finance", "demo.cfo@campusinsights.local", DemoHash, "CFO");
+        Users.Add(Guid.Parse("44444444-4444-4444-4444-444444444444"), "demo.dataadmin", "Demo Data Administrator", "demo.dataadmin@campusinsights.local", DemoHash, "DATA_ADMIN");
+    }
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("ConnectionStrings:Default", "Server=unused;Database=unused");
+        builder.UseSetting("Jwt:SigningKey", SigningKey);
+        builder.UseSetting("Auth:LoginAttemptsPerMinute", "1000");
+        builder.UseSetting("RateLimit:RequestsPerMinute", "100000");
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IUserStore>();
+            services.RemoveAll<IRefreshTokenStore>();
+            services.RemoveAll<IAuditLog>();
+            services.RemoveAll<IDbConnectionFactory>();
+            services.RemoveAll<IIdentityStore>();
+            services.RemoveAll<IReferenceStore>();
+            services.AddSingleton<IIdentityStore>(Identity);
+            services.AddSingleton<IReferenceStore>(Reference);
+            services.AddSingleton<IUserStore>(Users);
+            services.AddSingleton<IRefreshTokenStore>(RefreshTokens);
+            services.AddSingleton<IAuditLog, NoAudit>();
+            services.AddSingleton<IDbConnectionFactory, UnavailableDatabase>();
+        });
+    }
+}
+
+public sealed class NoAudit : IAuditLog
+{
+    public Task WriteAsync(string actorSubject, string eventType, string resourceType, Guid? resourcePublicId, string outcome, object? metadata, CancellationToken ct) => Task.CompletedTask;
+}
+
+public sealed class UnavailableDatabase : IDbConnectionFactory
+{
+    public Task<DbConnection> OpenAsync(CancellationToken ct = default) => throw new InvalidOperationException("no database in tests; secret detail that must not leak");
+}
+
+public sealed class InMemoryUserStore : IUserStore
+{
+    private readonly List<UserRecord> _users = [];
+    private readonly Dictionary<long, string[]> _roles = [];
+    private long _next = 100;
+
+    public void Add(Guid publicId, string subject, string name, string email, string hash, params string[] roles)
+    {
+        var id = _next++;
+        _users.Add(new UserRecord { Id = id, PublicId = publicId, ExternalSubject = subject, DisplayName = name, EmailAddress = email, UserStatusCode = "ACTIVE", PasswordHash = hash });
+        _roles[id] = roles;
+    }
+
+    public UserRecord Get(string subject) => _users.Single(u => u.ExternalSubject == subject);
+
+    public Task<UserRecord?> FindByIdentifierAsync(string identifier, CancellationToken ct)
+        => Task.FromResult(_users.SingleOrDefault(u => u.EmailAddress == identifier || u.ExternalSubject == identifier));
+    public Task<UserRecord?> FindByPublicIdAsync(Guid publicId, CancellationToken ct) => Task.FromResult(_users.SingleOrDefault(u => u.PublicId == publicId));
+    public Task<UserRecord?> FindByIdAsync(long id, CancellationToken ct) => Task.FromResult(_users.SingleOrDefault(u => u.Id == id));
+    public Task<string[]> RolesAsync(long userId, DateTime now, CancellationToken ct) => Task.FromResult(_roles.GetValueOrDefault(userId) ?? []);
+
+    public Task RecordLoginFailureAsync(long userId, int maxFailures, DateTime lockedUntilUtc, CancellationToken ct)
+    {
+        var u = _users.Single(x => x.Id == userId);
+        if (u.FailedLoginCount + 1 >= maxFailures) { u.LockedUntilUtc = lockedUntilUtc; u.FailedLoginCount = 0; }
+        else u.FailedLoginCount++;
+        return Task.CompletedTask;
+    }
+
+    public Task RecordLoginSuccessAsync(long userId, DateTime now, CancellationToken ct)
+    {
+        var u = _users.Single(x => x.Id == userId);
+        u.FailedLoginCount = 0;
+        u.LockedUntilUtc = null;
+        u.LastLoginAtUtc = now;
+        return Task.CompletedTask;
+    }
+}
+
+public sealed class InMemoryRefreshTokenStore : IRefreshTokenStore
+{
+    private readonly List<(RefreshTokenRecord Record, string Hash)> _rows = [];
+    private long _next = 1;
+    private readonly object _gate = new();
+
+    public Task AddAsync(long userId, Guid familyId, byte[] tokenHash, DateTime now, DateTime expiresAtUtc, string? deviceLabel, CancellationToken ct)
+    {
+        lock (_gate) _rows.Add((new RefreshTokenRecord { Id = _next++, UserId = userId, FamilyPublicId = familyId, ExpiresAtUtc = expiresAtUtc }, Convert.ToHexString(tokenHash)));
+        return Task.CompletedTask;
+    }
+
+    public Task<RefreshTokenRecord?> FindByHashAsync(byte[] tokenHash, CancellationToken ct)
+    {
+        lock (_gate) return Task.FromResult(_rows.Where(r => r.Hash == Convert.ToHexString(tokenHash)).Select(r => r.Record).SingleOrDefault());
+    }
+
+    public Task<bool> TryMarkUsedAsync(long id, DateTime now, CancellationToken ct)
+    {
+        lock (_gate)
+        {
+            var r = _rows.Single(x => x.Record.Id == id).Record;
+            if (r.UsedAtUtc is not null || r.RevokedAtUtc is not null) return Task.FromResult(false);
+            r.UsedAtUtc = now;
+            return Task.FromResult(true);
+        }
+    }
+
+    public Task RevokeFamilyAsync(long userId, Guid familyId, DateTime now, CancellationToken ct)
+    {
+        lock (_gate) foreach (var r in _rows.Select(x => x.Record).Where(x => x.UserId == userId && x.FamilyPublicId == familyId && x.RevokedAtUtc is null)) r.RevokedAtUtc = now;
+        return Task.CompletedTask;
+    }
+}

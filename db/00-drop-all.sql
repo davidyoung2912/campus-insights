@@ -14,13 +14,14 @@ BEGIN
 END
 GO
 
-/* Views */
+/* Views and functions */
 DROP VIEW IF EXISTS sem.vwPropertyDirectory;
 DROP VIEW IF EXISTS sem.vwLatestPropertyOccupancy;
 DROP VIEW IF EXISTS sem.vwLeasingPace;
 DROP VIEW IF EXISTS sem.vwFinancialMonthly;
 DROP VIEW IF EXISTS sem.vwPortfolioPnlMonthly;
 DROP VIEW IF EXISTS sem.vwOpenWorkOrders;
+DROP FUNCTION IF EXISTS app.fnAllowedProperty;
 GO
 
 /* Tables, children before the tables they reference */
@@ -45,6 +46,7 @@ DROP TABLE IF EXISTS app.RolePermission;
 DROP TABLE IF EXISTS app.UserRole;
 DROP TABLE IF EXISTS app.Permission;
 DROP TABLE IF EXISTS app.Role;
+DROP TABLE IF EXISTS app.RefreshToken;
 DROP TABLE IF EXISTS app.AppUser;
 DROP TABLE IF EXISTS dw.FactPartnershipObligation;
 DROP TABLE IF EXISTS dw.FactPartnershipAgreement;

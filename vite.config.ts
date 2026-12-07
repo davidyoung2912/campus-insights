@@ -42,7 +42,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   return {
     server: {
-      proxy: { '/api': { target: env.VITE_API_PROXY || 'http://localhost:5182', changeOrigin: true } },
+      proxy: { '/api': { target: env.VITE_API_PROXY || 'https://localhost:7143', changeOrigin: true, secure: false } },
     },
     build: {
       rolldownOptions: {

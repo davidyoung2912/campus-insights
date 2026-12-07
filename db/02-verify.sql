@@ -60,5 +60,17 @@ SELECT TOP(50) * FROM sem.vwOpenWorkOrders ORDER BY OpenedDate;
 PRINT 'Campus Insights verification finished. Every Result column above should read PASS; the two convention queries should return no rows.';
 GO
 GO
+/* SCOPE: how many properties each demo user can reach through app.fnAllowedProperty (the one scope definition). Expect PASS on every row of the first
+   query. The second lists every user with their count for review (investor and development depend on the seeded vehicle and project). */
+SELECT x.Subject DemoUser,x.ExpectedProperties,a.Cnt ActualProperties,CASE WHEN a.Cnt=x.ExpectedProperties THEN N'PASS' ELSE N'FAIL' END ScopeResult
+FROM(VALUES(N'demo.analyst',16),(N'demo.coo',16),(N'demo.ceo',16),(N'demo.pm.e001',1),(N'demo.regional.east',4),(N'demo.asset.east',4),
+           (N'demo.facilities',4),(N'demo.partner',4),(N'demo.legal',4))x(Subject,ExpectedProperties)
+JOIN app.AppUser u ON u.ExternalSubject=x.Subject
+CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()))a
+ORDER BY x.Subject;
+SELECT u.ExternalSubject DemoUser,a.Cnt ReachableProperties FROM app.AppUser u
+CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()))a ORDER BY u.ExternalSubject;
+SELECT N'DemoUsersWithPassword' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,16) ExpectedValue,CASE WHEN COUNT_BIG(*)=16 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AppUser WHERE PasswordHash IS NOT NULL;
 SET NOEXEC OFF;
 GO

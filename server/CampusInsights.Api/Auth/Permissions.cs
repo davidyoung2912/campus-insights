@@ -1,0 +1,61 @@
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+
+namespace CampusInsights.Api.Auth;
+
+/// <summary>Permission codes as seeded in <c>app.Permission</c>.</summary>
+public static class PermissionCodes
+{
+    public const string PortfolioRead = "PORTFOLIO.READ";
+    public const string FinanceRead = "FINANCE.READ";
+    public const string LeasingRead = "LEASING.READ";
+    public const string OperationsRead = "OPERATIONS.READ";
+    public const string ActionsWrite = "ACTIONS.WRITE";
+    public const string ReportsExport = "REPORTS.EXPORT";
+    public const string AdminData = "ADMIN.DATA";
+    public const string AdminAccess = "ADMIN.ACCESS";
+    public const string PartnerRead = "PARTNER.READ";
+    public const string InvestorRead = "INVESTOR.READ";
+}
+
+/// <summary>Endpoint metadata: the permissions an endpoint needs (all of them). Empty means any signed-in user. A contract test requires every protected endpoint to carry this.</summary>
+public sealed record PermissionMetadata(string[] Codes);
+
+public interface IAccessService
+{
+    Task<IReadOnlySet<string>> PermissionsAsync(CancellationToken ct);
+}
+
+/// <summary>The caller's permissions, read from the database once per request (roles are never trusted from the token alone).</summary>
+public sealed class AccessService(ICurrentUser current, IIdentityStore identity, IClock clock) : IAccessService
+{
+    private IReadOnlySet<string>? _cached;
+
+    public async Task<IReadOnlySet<string>> PermissionsAsync(CancellationToken ct)
+    {
+        if (_cached is not null) return _cached;
+        var user = await current.LoadAsync(ct);
+        _cached = (await identity.PermissionsAsync(user.Id, clock.UtcNow, ct)).ToHashSet(StringComparer.Ordinal);
+        return _cached;
+    }
+}
+
+public sealed class PermissionFilter(string[] codes) : IEndpointFilter
+{
+    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    {
+        if (codes.Length > 0)
+        {
+            var have = await context.HttpContext.RequestServices.GetRequiredService<IAccessService>().PermissionsAsync(context.HttpContext.RequestAborted);
+            if (!codes.All(have.Contains)) throw ApiException.Forbidden();
+        }
+        return await next(context);
+    }
+}
+
+public static class PermissionExtensions
+{
+    /// <summary>Requires every listed permission. With none listed, any signed-in user may call it. Authorization is enforced here, on the server; client route guards are only UX.</summary>
+    public static RouteHandlerBuilder RequirePermission(this RouteHandlerBuilder builder, params string[] codes)
+        => builder.WithMetadata(new PermissionMetadata(codes)).AddEndpointFilter(new PermissionFilter(codes));
+}

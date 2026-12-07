@@ -1,0 +1,42 @@
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
+
+namespace CampusInsights.Api.Endpoints;
+
+public static class AuthEndpoints
+{
+    public const string LoginLimiter = "login";
+
+    public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder v1)
+    {
+        var g = v1.MapGroup("/auth").WithTags("Auth");
+
+        g.MapPost("/login", async (LoginRequest? request, HttpContext http, IAuthService auth, IClock clock, CancellationToken ct) =>
+        {
+            var session = await auth.LoginAsync(request ?? new LoginRequest(null, null), DeviceLabel(http), ct);
+            return Results.Ok(Envelope.Of(http, clock, RefreshCookie.Apply(http, session)));
+        }).AllowAnonymous().RequireRateLimiting(LoginLimiter).WithName("login");
+
+        g.MapPost("/refresh", async (RefreshRequest? request, HttpContext http, IAuthService auth, IClock clock, CancellationToken ct) =>
+        {
+            var session = await auth.RefreshAsync(RefreshCookie.Read(http, request?.RefreshToken), DeviceLabel(http), ct);
+            return Results.Ok(Envelope.Of(http, clock, RefreshCookie.Apply(http, session)));
+        }).AllowAnonymous().RequireRateLimiting(LoginLimiter).WithName("refreshSession");
+
+        g.MapPost("/logout", async (LogoutRequest? request, HttpContext http, IAuthService auth, ICurrentUser current, CancellationToken ct) =>
+        {
+            await auth.LogoutAsync(current.PublicId, RefreshCookie.Read(http, request?.RefreshToken), ct);
+            RefreshCookie.Clear(http);
+            return Results.NoContent();
+        }).WithName("logout");
+
+        return v1;
+    }
+
+    private static string? DeviceLabel(HttpContext http)
+    {
+        var agent = http.Request.Headers.UserAgent.ToString();
+        return string.IsNullOrWhiteSpace(agent) ? null : agent;
+    }
+}

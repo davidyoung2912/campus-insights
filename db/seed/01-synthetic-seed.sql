@@ -538,6 +538,8 @@ BEGIN TRY
    (N'demo.facilities',N'Demo Facilities Leader',N'demo.facilities@campusinsights.local',1),(N'demo.procurement',N'Demo Procurement Manager',N'demo.procurement@campusinsights.local',1),
    (N'demo.development',N'Demo Development Lead',N'demo.development@campusinsights.local',1),(N'demo.investor',N'Demo Investor Reporting User',N'demo.investor@campusinsights.local',1),
    (N'demo.dataadmin',N'Demo Data Administrator',N'demo.dataadmin@campusinsights.local',1),(N'demo.legal',N'Demo Legal and Risk User',N'demo.legal@campusinsights.local',1);
+  /* Every demo user signs in with the same fictional demo password (docs/demo-accounts.md). PBKDF2-HMAC-SHA512, 600,000 iterations, the API's stored format. */
+  UPDATE app.AppUser SET PasswordHash=N'pbkdf2$600000$z9cHRL9RRVeznAdMRzGWXg==$8ALj/C7JViJuYq68oAJoUFlOmTrsQPuKKS0FZQmrZmQkje8gfcXMZKNxkYYMFgmHpCWYF03gNDfikT3xI9nuTQ==' WHERE IsSynthetic=1;
   INSERT INTO app.UserRole(AppUserKey,RoleKey,EffectiveStartUtc)
   SELECT u.AppUserKey,r.RoleKey,'2026-01-01' FROM(VALUES
    (N'demo.ceo',N'EXECUTIVE'),(N'demo.coo',N'COO'),(N'demo.cfo',N'FINANCE'),(N'demo.asset.east',N'ASSET_MANAGER'),
