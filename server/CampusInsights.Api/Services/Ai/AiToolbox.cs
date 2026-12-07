@@ -32,7 +32,7 @@ public interface IAiToolbox
     Task<AiToolOutput> ExecuteAsync(string name, JsonElement input, AiContext context, CancellationToken ct);
 }
 
-public sealed class AiToolbox(IOccupancyService occupancy, IActionService actions, ICurrentUser current, IClock clock) : IAiToolbox
+public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IAccessService access, IActionService actions, ICurrentUser current, IClock clock) : IAiToolbox
 {
     private const string OccupancyRoute = "/performance";
     private const string ExceptionRoute = "/work";
@@ -47,8 +47,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IActionService action
     /// <summary>The fixed tool list. Static, so a test can inspect it without building the toolbox.</summary>
     public static IReadOnlyList<AiToolSpec> All { get; } =
     [
-        new(AiToolNames.MetricLookup, "Look up one approved occupancy metric for the person's scope: the value, the beds behind it, its status and the as-of date.",
-            "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"required\":[\"metric\"],\"additionalProperties\":false}"),
+        new(AiToolNames.MetricLookup, "Look up one approved occupancy or finance metric for the person's scope: the value, what is behind it, its status and the as-of date. Finance metrics need finance access.",
+            "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"required\":[\"metric\"],\"additionalProperties\":false}"),
         new(AiToolNames.VarianceContributors, "Rank the properties that moved leased occupancy most between an earlier date and the as-of date. The ranking is computed by the API.",
             "{\"type\":\"object\",\"properties\":{\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.PropertyComparison, "List properties by leased occupancy, highest or lowest first.",
@@ -74,6 +74,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IActionService action
         var region = GuidArg(input, "regionId") ?? context.RegionId;
         var output = name switch
         {
+            AiToolNames.MetricLookup when FinanceMetrics.Contains((StrArg(input, "metric") ?? "").ToLowerInvariant()) => await FinanceMetricAsync(user.Id, StrArg(input, "metric")!, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup => await MetricAsync(user.Id, StrArg(input, "metric"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.VarianceContributors => await VarianceAsync(user.Id, IntArg(input, "days") ?? 30, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.PropertyComparison => await ComparisonAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
@@ -99,7 +100,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IActionService action
             "total_inventory" => ("Total physical inventory", m.TotalPhysicalInventory, false),
             _ => ("", null!, false),
         };
-        if (value is null) return Fail("metric must be one of leased_occupancy, physical_occupancy, available_beds, rentable_beds, offline_beds, total_inventory.");
+        if (value is null) return Fail("metric must be one of leased_occupancy, physical_occupancy, available_beds, rentable_beds, offline_beds, total_inventory, operating_revenue, operating_expenses, noi, noi_margin.");
 
         var shown = value.Value is { } v ? (isRatio ? AiFormat.Percent(v) : AiFormat.Count(v)) : null;
         var fact = shown is null
@@ -108,6 +109,35 @@ public sealed class AiToolbox(IOccupancyService occupancy, IActionService action
         var json = JsonSerializer.Serialize(new { metricCode = value.MetricCode, label, value = value.Value, numerator = value.Numerator, denominator = value.Denominator, unavailableReason = value.Reason?.ToString(),
             asOf = r.AsOf, status = r.Status.ToString(), propertiesInScope = r.PropertiesInScope, propertiesWithData = r.PropertiesWithData, warnings = r.Warnings }, Json);
         return new AiToolOutput(json, [fact], new AiSource("METRIC", label, value.MetricCode, OccupancyRoute, $"as of {r.AsOf:yyyy-MM-dd}"));
+    }
+
+    private static readonly HashSet<string> FinanceMetrics = ["operating_revenue", "operating_expenses", "noi", "noi_margin"];
+    private const string FinanceRoute = "/finance";
+
+    /// <summary>A finance metric for the year to date of the last complete month, through the same service as the finance dashboard. Needs <c>FINANCE.READ</c>; the amount is in the scope's currency and is never added across currencies.</summary>
+    private async Task<AiToolOutput> FinanceMetricAsync(long userKey, string metric, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    {
+        if (!(await access.PermissionsAsync(ct)).Contains(PermissionCodes.FinanceRead)) return Fail("Your role does not include finance figures.");
+        var period = finance.ResolvePeriod(date, null, null);
+        var r = await finance.FinanceAsync(userKey, date, period, filter, ct);
+        if (filter.PropertyId is not null && r.PropertiesInScope == 0) return Fail("That property was not found in your scope.");
+        Note(r.AsOf, r.Status);
+        var m = r.Metrics;
+        var (label, value, isRatio) = metric switch
+        {
+            "operating_revenue" => ("Operating revenue", m.OperatingRevenue, false),
+            "operating_expenses" => ("Operating expenses", m.OperatingExpenses, false),
+            "noi" => ("Net operating income", m.Noi, false),
+            _ => ("NOI margin", m.NoiMargin, true),
+        };
+        var span = $"{period.FromMonth:yyyy-MM} to {period.ToMonth:yyyy-MM}";
+        var shown = value.Value is { } v ? (isRatio ? AiFormat.Percent(v) : $"{AiFormat.Count(v)} {r.CurrencyCode}") : null;
+        var fact = shown is null
+            ? $"{label} has no value for this scope for {span} ({value.Reason}); it is not zero."
+            : $"{label} is {shown} for {span} across {r.PropertiesWithData} of {r.PropertiesInScope} properties in scope (status {r.Status}).";
+        var json = JsonSerializer.Serialize(new { metricCode = value.MetricCode, label, value = value.Value, numerator = value.Numerator, denominator = value.Denominator, currency = r.CurrencyCode,
+            unavailableReason = value.Reason?.ToString(), period = span, status = r.Status.ToString(), propertiesInScope = r.PropertiesInScope, propertiesWithData = r.PropertiesWithData, warnings = r.Warnings }, Json);
+        return new AiToolOutput(json, [fact], new AiSource("METRIC", label, value.MetricCode, FinanceRoute, span));
     }
 
     private async Task<AiToolOutput> VarianceAsync(long userKey, int days, DateOnly date, OccupancyFilter filter, CancellationToken ct)

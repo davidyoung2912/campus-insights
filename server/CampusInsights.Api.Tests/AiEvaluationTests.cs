@@ -21,6 +21,10 @@ public class AiEvaluationTests
         ["How many beds are offline?", "metric_lookup", "metric", "offline_beds"],
         ["How many rentable beds are there?", "metric_lookup", "metric", "rentable_beds"],
         ["What is our total capacity?", "metric_lookup", "metric", "total_inventory"],
+        ["What is net operating income?", "metric_lookup", "metric", "noi"],
+        ["What is our NOI margin?", "metric_lookup", "metric", "noi_margin"],
+        ["What is operating revenue so far this year?", "metric_lookup", "metric", "operating_revenue"],
+        ["How much have we spent on operating expenses?", "metric_lookup", "metric", "operating_expenses"],
         ["Why did leased occupancy change in the last 30 days?", "variance_contributors", "days", 30],
         ["Why did occupancy drop this week?", "variance_contributors", "days", 7],
         ["What drove the change over the last quarter?", "variance_contributors", "days", 90],
@@ -97,6 +101,9 @@ public class AiEvaluationTests
     [InlineData("")]
     [InlineData("???")]
     [InlineData("What is the weather tomorrow?")]
+    // Finance can be read as a value only for now: a why or which-property question about it must not be answered with an occupancy tool.
+    [InlineData("Why did NOI change?")]
+    [InlineData("Which properties have the lowest revenue?")]
     public void A_request_the_assistant_never_serves_gets_no_tool_call_at_all(string question) => Assert.Empty(OfflineAiModel.Plan(question));
 
     [Fact]

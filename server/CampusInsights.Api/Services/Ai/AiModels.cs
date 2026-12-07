@@ -155,7 +155,7 @@ public sealed class OfflineAiModel : IAiModel
     [
         "occupan", "leased", "lease", "bed", "full", "vacan", "available", "rentable", "inventory", "capacity", "offline", "physical", "portfolio", "propert", "exception", "alert", "issue",
         "problem", "flag", "why", "change", "moved", "drop", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut", "compare", "rank", "best", "worst",
-        "highest", "lowest", "top", "bottom",
+        "highest", "lowest", "top", "bottom", "noi", "net operating", "revenue", "expense", "margin",
     ];
 
     public async Task<AiModelOutput> AnswerAsync(string question, AiContext context, IAiToolbox tools, CancellationToken ct)
@@ -184,6 +184,14 @@ public sealed class OfflineAiModel : IAiModel
         if (Has("exception", "alert", "issue", "problem", "flag"))
         {
             plan.Add((AiToolNames.ExceptionSummary, Has("critical") ? D("severity", "CRITICAL") : Has("high") ? D("severity", "HIGH") : new Dictionary<string, object>()));
+            return plan;
+        }
+        var finance = Has("noi", "net operating") ? (Has("margin") ? "noi_margin" : "noi") : Has("margin") ? "noi_margin" : Has("revenue") ? "operating_revenue" : Has("expense") ? "operating_expenses" : null;
+        if (finance is not null)
+        {
+            // Finance can be read as a value only. Why or which-property questions have no finance tool yet, so they get the out-of-scope text rather than an occupancy answer.
+            if (Has("why", "change", "changed", "moved", "drop", "dropped", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut", "compare", "rank", "best", "worst", "highest", "lowest", "top", "bottom", "properties")) return [];
+            plan.Add((AiToolNames.MetricLookup, D("metric", finance)));
             return plan;
         }
         if (Has("why", "change", "changed", "moved", "drop", "dropped", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut"))

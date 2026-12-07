@@ -5,7 +5,7 @@
 | W0 | Rename Assistant to Ask Winston; new page subtext | built (client text and server messages; the route stays `/me/assistant`) |
 | W1 | Chart handoff: a graph opens Winston already asking, with the chart's context shown | built (front end; not checked in a browser) |
 | W2 | Server: a chart context on `/ai/ask` that is validated, not free text | built, awaiting your `dotnet build` and `dotnet test` |
-| W3 | More governed tools so Winston can read the metrics graphs actually show | planned |
+| W3 | More governed tools so Winston can read the metrics graphs actually show | part 1 built (finance in `metric_lookup`), awaiting your `dotnet build` and `dotnet test`; the rest planned |
 | W4 | Structured next steps from Winston, confirmed by the person | planned |
 | W5 | Follow-ups that keep the chart context; "Show on chart" back-link | planned |
 | W6 | Evaluation set, budgets, audit and accessibility for the handoff | planned |
@@ -116,6 +116,13 @@ The model fills the title and reason as text; the kind comes from a fixed list; 
 3. **Route name**: keep `/me/assistant` (no broken links) or move to `/me/winston` with a redirect. Recommended: keep until W6, then move with a redirect.
 4. **First metric groups for W3**: finance (NOI bridge, delinquency) and leasing pace are the likeliest next questions after occupancy; confirm the order.
 5. **Server wording**: the over-budget and declined messages and the system prompt now say Winston (W0); the About site's marketing pages still describe "the governed assistant" in several places. Rename them all, or only the page title and navigation?
+
+## Shipped so far (W3, part 1)
+
+- `metric_lookup` now also reads `operating_revenue`, `operating_expenses`, `noi` and `noi_margin` (FIN-001..004) for the year to date of the last complete month, through `IFinanceService`, the same service as the finance dashboard. The toolbox checks `FINANCE.READ` itself through `IAccessService` and answers "Your role does not include finance figures." otherwise. The result keeps its currency, period and status; a missing value is "not zero".
+- Offline mode routes finance words to the new values. A why or which-property question about finance gets the out-of-scope text for now, never an occupancy answer (no finance tool ranks contributors yet).
+- Tests: four ordinary cases and two refusal cases in `AiEvaluationTests.cs`; the toolbox constructor allow-list in `AiTests.cs` gains `IFinanceService` and `IAccessService`.
+- Next in W3: generalised `variance_contributors` for the NOI bridge, then `target_gap`, `trend_summary`, `forecast_baseline`.
 
 ## Shipped so far (W2)
 
