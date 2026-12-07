@@ -64,6 +64,7 @@ public static partial class ExportCatalog
         ["facilities"] = [PermissionCodes.OperationsRead],
         ["marketing"] = [PermissionCodes.LeasingRead],
         ["development"] = [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead],
+        ["partnerships"] = [PermissionCodes.PartnerRead],
     };
 
     [GeneratedRegex("^[a-z0-9-]{1,60}$")] private static partial Regex WidgetKey();
@@ -104,7 +105,7 @@ public sealed record ExportSpec(string Dashboard, string Widget, IReadOnlyDictio
 public static class SavedViewRules
 {
     public const int MaxNameLength = 120;
-    public static readonly IReadOnlySet<string> Modules = new HashSet<string>(["LEASING", "OCCUPANCY", "FINANCE", "FACILITIES", "MARKETING", "DEVELOPMENT", "PORTFOLIO"], StringComparer.Ordinal);
+    public static readonly IReadOnlySet<string> Modules = new HashSet<string>(["LEASING", "OCCUPANCY", "FINANCE", "FACILITIES", "MARKETING", "DEVELOPMENT", "PARTNERSHIPS", "PORTFOLIO"], StringComparer.Ordinal);
 
     public static string? ValidateName(string? name) =>
         string.IsNullOrWhiteSpace(name) ? "The view needs a name." : name.Trim().Length > MaxNameLength ? $"The name must not be longer than {MaxNameLength} characters." : null;

@@ -2,7 +2,7 @@ import type { NavigationItem } from '../../shared/api/types'
 
 /** The colour area a tab owns. `blue` is the default and sets no `data-area`; the others match the `[data-area]` rules in base.css. */
 export type Area = 'blue' | 'teal' | 'pink' | 'gold' | 'plum'
-export type TabIcon = 'home' | 'chart' | 'tasks' | 'explore' | 'user' | 'finance' | 'facilities' | 'marketing' | 'development' | 'circle'
+export type TabIcon = 'home' | 'chart' | 'tasks' | 'explore' | 'user' | 'finance' | 'facilities' | 'marketing' | 'development' | 'partnerships' | 'circle'
 
 export interface Tab {
   key: string
@@ -22,6 +22,7 @@ const KNOWN: Readonly<Record<string, { area: Area; icon: TabIcon }>> = {
   facilities: { area: 'teal', icon: 'facilities' },
   marketing: { area: 'gold', icon: 'marketing' },
   development: { area: 'teal', icon: 'development' },
+  partnerships: { area: 'gold', icon: 'partnerships' },
   me: { area: 'plum', icon: 'user' },
 }
 

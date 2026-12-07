@@ -349,3 +349,24 @@ Schedule: Alpha's critical milestones slip 0 (design, complete on baseline) and 
 Edge cases: no projects or a project without a budget has no cost ratio; projects in two currencies are never added (no total); a project with no cost lines has FAC 0, which is a value. DEV-003 (cost per delivered bed) and DEV-004 (contingency remaining) are not built: the data has no delivered-bed count and no contingency line.
 
 Untuned starting value (Phase 12): `DevelopmentParameters.AtRiskSlipDays` 14.
+
+## 17. Partnership obligations (Phase 12)
+
+As-of 2026-12-06, period 2026-09-07 to 2026-12-06, due-soon horizon 30 days. An obligation is **complete** only when its status AND its evidence status are each COMPLETE or ACCEPTED. P3-001 = complete obligations due in the period (and on or before the as-of date) / all obligations due in the period, as a ratio of sums.
+
+| Agreement | Obligations (due date, status / evidence) |
+|---|---|
+| Juniper | J-1 30 Sep COMPLETE/COMPLETE; J-2 15 Oct ACCEPTED/ACCEPTED; J-3 20 Nov IN_PROGRESS/INCOMPLETE; J-4 16 Dec OPEN/NOT_STARTED; J-5 31 Mar 2027 OPEN/NOT_STARTED |
+| Cedar | C-1 31 Oct COMPLETE/INCOMPLETE (work done, evidence missing); C-2 30 Nov IN_PROGRESS/NOT_STARTED |
+| Quiet | Q-1 31 Mar 2027 OPEN/NOT_STARTED |
+
+| Agreement | Due in period | Complete | P3-001 | Open | Overdue | Due soon | Evidence incomplete |
+|---|---|---|---|---|---|---|---|
+| Juniper | 3 (J-1..J-3) | 2 | 2/3 = 0.666667 | 3 | 1 (J-3) | 1 (J-4, 10 days) | 3 |
+| Cedar | 2 | 0 (C-1 has no evidence) | 0/2 = 0 | 2 | 2 | 0 | 2 |
+| Quiet | 0 | 0 | no value (0 of 0), never 0 | 1 | 0 | 0 | 1 |
+| **All** | 5 | 2 | **2/5 = 0.4** (not the mean of the rates, 1/3) | 6 | 3 | 1 | 6 |
+
+Edge cases: an obligation due on the as-of date is due soon, not overdue; an obligation due after the as-of date is not in the period even if the period's end date is later (it cannot be: the end date may not pass the as-of date). Agreements are ordered by most overdue first, then code. P3-002 (partner report on-time rate) is not built: delivery and acceptance are not recorded as separate dated states.
+
+Untuned starting values (Phase 12): `PartnershipParameters.DefaultPeriodDays` 90, `MaxPeriodDays` 730, `DueSoonDays` 30.

@@ -71,6 +71,8 @@ Phase 12 (partly built) adds the asset watchlist (`Metrics/AssetWatchlist.cs`, `
 
 Phase 12 part 2 adds capital projects: restricted scopes `app.fnAllowedProject|fnAllowedAgreement|fnAllowedVehicle` (a project, agreement or vehicle is reached only through a grant of its own type, never through region, property or portfolio access), `sem.fnCapitalProjects|fnProjectMilestones`, `Metrics/Development*.cs` (DEV-001, DEV-002; forecast at completion is a floor), `Services/DevelopmentDashboardBuilder.cs`, `Endpoints/DevelopmentEndpoints.cs` (`/development/projects`, `/dashboards/development`), client `features/development/`. Fixture: `docs/kpi-fixtures.md` section 16 and `db/fixtures/development-fixture.sql`. The plan for the rest of Phases 11 and 12 is `docs/phase-11-12-completion-plan.md`.
 
+Phase 12 part 3 adds partnerships: `sem.fnPartnershipObligations`, `Metrics/Partnership*.cs` (P3-001: an obligation is complete only with its evidence), `Services/PartnershipDashboardBuilder.cs`, `Endpoints/PartnershipEndpoints.cs` (`/partnerships`, `/dashboards/partnerships`; `PARTNER.READ` plus a PARTNERSHIP grant through `app.fnAllowedAgreement`), client `features/partnerships/`. Fixture: `docs/kpi-fixtures.md` section 17 and `db/fixtures/partnerships-fixture.sql`.
+
 ## Checks
 
 `npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `api:check` is a named placeholder.

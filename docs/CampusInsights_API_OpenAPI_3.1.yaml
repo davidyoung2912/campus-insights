@@ -1119,7 +1119,7 @@ paths:
         '500': *id001
         '503': *id002
       x-required-permissions:
-      - PORTFOLIO.READ
+      - PARTNER.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
       - $ref: '#/components/parameters/q_propertyId'
@@ -2232,10 +2232,41 @@ paths:
       x-required-permissions:
       - PARTNER.READ
       parameters:
+      - $ref: '#/components/parameters/q_regionId'
       - $ref: '#/components/parameters/q_propertyId'
-      - $ref: '#/components/parameters/status'
-      - $ref: '#/components/parameters/pageSize'
-      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
+  /api/v1/partnerships/{agreementId}:
+    get:
+      summary: Get a partnership agreement with its obligations
+      operationId: getPartnership
+      tags:
+      - Partnerships
+      description: Get a partnership agreement with its obligations
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnershipAgreementEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
+      - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
   /api/v1/partnerships/{agreementId}/obligations:
     get:
       summary: List agreement obligations
@@ -2263,6 +2294,9 @@ paths:
       - PARTNER.READ
       parameters:
       - $ref: '#/components/parameters/agreementId'
+      - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
   /api/v1/exceptions:
     get:
       summary: List authorized exceptions
@@ -6576,73 +6610,6 @@ components:
       - scenarioName
       - scenarioTypeCode
       additionalProperties: false
-    PartnershipAgreement:
-      type: object
-      properties:
-        agreementId:
-          type: string
-          format: uuid
-        agreementCode:
-          type: string
-        universityId:
-          type: string
-          format: uuid
-        universityName:
-          type: string
-        propertyId:
-          type: string
-          format: uuid
-        propertyName:
-          type: string
-        agreementTypeCode:
-          type: string
-        statusCode:
-          type: string
-        effectiveStartDate:
-          type: string
-          format: date
-        effectiveEndDate:
-          type: string
-          format: date
-        isConfidential:
-          type: boolean
-      required:
-      - agreementId
-      - agreementCode
-      - statusCode
-      additionalProperties: false
-    PartnershipObligation:
-      type: object
-      properties:
-        obligationId:
-          type: string
-          format: uuid
-        agreementId:
-          type: string
-          format: uuid
-        obligationCode:
-          type: string
-        obligationName:
-          type: string
-        dueDate:
-          type: string
-          format: date
-        statusCode:
-          type: string
-        evidenceStatusCode:
-          type: string
-        internalOwnerRoleCode:
-          type: string
-        daysUntilDue:
-          type: integer
-          format: int32
-      required:
-      - obligationId
-      - agreementId
-      - obligationCode
-      - dueDate
-      - statusCode
-      additionalProperties: false
     ActionItem:
       type: object
       properties:
@@ -7957,28 +7924,6 @@ components:
       - data
       - meta
       additionalProperties: false
-    PartnershipAgreementEnvelope:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/PartnershipAgreement'
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
-    ObligationEnvelope:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/PartnershipObligation'
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
     ExceptionEnvelope:
       type: object
       properties:
@@ -8291,6 +8236,109 @@ components:
           $ref: '#/components/schemas/ResponseMeta'
       required: [data, meta]
       additionalProperties: false
+    ObligationData:
+      type: object
+      properties:
+        code: {type: string}
+        name: {type: string}
+        dueDate: {type: string, format: date}
+        statusCode: {type: string}
+        evidenceStatusCode: {type: string}
+        ownerRoleCode: {type: string}
+        isComplete: {type: boolean, description: True only when the work and its evidence are both complete or accepted.}
+        isOverdue: {type: boolean}
+        isDueSoon: {type: boolean}
+      required: [code, name, dueDate, statusCode, evidenceStatusCode, ownerRoleCode, isComplete, isOverdue, isDueSoon]
+      additionalProperties: false
+    AgreementData:
+      type: object
+      properties:
+        agreementId: {type: string, format: uuid}
+        agreementCode: {type: string}
+        universityName: {type: string}
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        typeCode: {type: string}
+        statusCode: {type: string}
+        effectiveStartDate: {type: string, format: date}
+        effectiveEndDate: {type: string, format: date}
+        dueInPeriod: {type: integer}
+        completedInPeriod: {type: integer}
+        openObligations: {type: integer}
+        overdueObligations: {type: integer}
+        dueSoonObligations: {type: integer}
+        evidenceIncomplete: {type: integer}
+        completion:
+          $ref: '#/components/schemas/MetricResult'
+      required: [agreementId, agreementCode, universityName, property, typeCode, statusCode, effectiveStartDate, dueInPeriod, completedInPeriod, openObligations, overdueObligations, dueSoonObligations, evidenceIncomplete, completion]
+      additionalProperties: false
+    AgreementDetailData:
+      type: object
+      properties:
+        agreement:
+          $ref: '#/components/schemas/AgreementData'
+        obligations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObligationData'
+        basis: {type: string}
+      required: [agreement, obligations, basis]
+      additionalProperties: false
+    PartnershipTotalsData:
+      type: object
+      properties:
+        completion:
+          $ref: '#/components/schemas/MetricResult'
+        agreementCount: {type: integer}
+        openObligations: {type: integer}
+        overdueObligations: {type: integer}
+        dueSoonObligations: {type: integer}
+        evidenceIncomplete: {type: integer}
+      required: [completion, agreementCount, openObligations, overdueObligations, dueSoonObligations, evidenceIncomplete]
+      additionalProperties: false
+    PartnershipsData:
+      type: object
+      properties:
+        fromDate: {type: string, format: date}
+        toDate: {type: string, format: date}
+        totals:
+          $ref: '#/components/schemas/PartnershipTotalsData'
+        basis: {type: string}
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgreementData'
+      required: [fromDate, toDate, totals, basis, agreements]
+      additionalProperties: false
+    PartnershipPageEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PartnershipsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    PartnershipAgreementEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AgreementDetailData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    ObligationEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ObligationData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
     SavedViewPageEnvelope:
       type: object
       properties:
@@ -8367,28 +8415,6 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/DataQualityResult'
-            page:
-              $ref: '#/components/schemas/PageInfo'
-          required:
-          - items
-          - page
-          additionalProperties: false
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
-    PartnershipPageEnvelope:
-      type: object
-      properties:
-        data:
-          type: object
-          properties:
-            items:
-              type: array
-              items:
-                $ref: '#/components/schemas/PartnershipAgreement'
             page:
               $ref: '#/components/schemas/PageInfo'
           required:

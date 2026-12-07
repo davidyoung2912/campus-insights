@@ -519,6 +519,11 @@ BEGIN TRY
   SELECT PartnershipAgreementKey,AgreementCode+N'-RPT',N'Quarterly operating and financial report','2027-01-31',N'IN_PROGRESS',N'INCOMPLETE',N'UNIVERSITY_PARTNERSHIP' FROM dw.FactPartnershipAgreement;
   INSERT INTO dw.FactPartnershipObligation(PartnershipAgreementKey,ObligationCode,ObligationName,DueDate,ObligationStatusCode,EvidenceStatusCode,InternalOwnerRoleCode)
   SELECT PartnershipAgreementKey,AgreementCode+N'-CAP',N'Capital milestone evidence package','2027-03-31',N'OPEN',N'NOT_STARTED',N'DEVELOPMENT' FROM dw.FactPartnershipAgreement;
+  /* Last quarter's report: complete everywhere except Cedar (work done, evidence still missing) and Summit (not finished, so overdue). */
+  INSERT INTO dw.FactPartnershipObligation(PartnershipAgreementKey,ObligationCode,ObligationName,DueDate,ObligationStatusCode,EvidenceStatusCode,InternalOwnerRoleCode)
+  SELECT PartnershipAgreementKey,AgreementCode+N'-Q3',N'Prior quarter operating and financial report','2026-10-31',
+         CASE WHEN AgreementCode=N'P3-SUMMIT' THEN N'IN_PROGRESS' ELSE N'COMPLETE' END,
+         CASE WHEN AgreementCode=N'P3-SUMMIT' THEN N'NOT_STARTED' WHEN AgreementCode=N'P3-CEDAR' THEN N'INCOMPLETE' ELSE N'COMPLETE' END,N'UNIVERSITY_PARTNERSHIP' FROM dw.FactPartnershipAgreement;
 
   /* Sixteen fictional employee identities / persona role assignments. The IdP
      issues JWTs; these ExternalSubject values are mapping placeholders only. */
@@ -704,6 +709,7 @@ BEGIN TRY
         (N'MKT-004',N'Cost per Executed Lease',N'MARKETING',N'Spend over the executed lease agreements that came from the applications created in the period (first-source attribution, not lagged). Cost per leased bed is a separate measure and is not built.',N'Marketing Spend / Executed lease agreements',N'CURRENCY',N'RATIO_OF_SUMS',N'MARKETING',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'MKT-005',N'Channel Lead-to-Lease Conversion',N'MARKETING',N'Executed lease agreements over the unique prospects first inquiring in the period, per channel and overall. A period cohort that is not windowed: recent prospects have had little time to convert.',N'Executed lease agreements / Unique prospects',N'PERCENT',N'RATIO_OF_SUMS',N'MARKETING',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'DEV-001',N'Project Cost Variance',N'DEVELOPMENT',N'Forecast at completion less the approved baseline budget, for the capital projects in scope. Forecast at completion is the spent cost plus the approved commitments; pending change requests are shown beside it and never counted as approved. There is no estimate-to-complete source, so it is a floor, not a forecast of the final cost.',N'SUM(Spent + Approved commitments) - SUM(Approved budget)',N'CURRENCY',N'SUM',N'DEVELOPMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'P3-001',N'Partnership Obligation Completion',N'PARTNERSHIP',N'Share of the partnership obligations due in the period, and on or before the as-of date, that are complete: both the work and its evidence are complete or accepted. Finished work without its evidence does not count.',N'Complete obligations due / All obligations due',N'PERCENT',N'RATIO_OF_SUMS',N'PARTNERSHIPS',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'DEV-002',N'Project Schedule Variance',N'DEVELOPMENT',N'The largest slip, in calendar days, across a project''s critical milestones: the actual date (or the current forecast date while the milestone is open) less the baseline date. Positive means late. Across projects, the worst project is shown, with the projects past the at-risk threshold counted beside it.',N'MAX over critical milestones of (ActualDate or ForecastDate) - BaselineDate',N'DAYS',N'WORST_CASE_MAX',N'DEVELOPMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
   INSERT INTO app.SavedView(AppUserKey,ViewCode,ViewName,ModuleCode,FilterJson,IsShared)
   SELECT AppUserKey,N'LEASING-EAST-PACE',N'East Region Leasing Pace',N'LEASING',N'{"regionCode":"EAST","academicYearCode":"2026-27","termType":"FALL"}',1

@@ -29,6 +29,7 @@ public static class WorkspaceCatalog
         ["finance"] = ("Finance", "/finance", "finance", PermissionCodes.FinanceRead),
         ["facilities"] = ("Facilities", "/facilities", "facilities", PermissionCodes.OperationsRead),
         ["marketing"] = ("Marketing", "/marketing", "marketing", PermissionCodes.LeasingRead),
+        ["partnerships"] = ("Partners", "/partnerships", "partnerships", PermissionCodes.PartnerRead),
         ["development"] = ("Projects", "/development", "development", PermissionCodes.FinanceRead),
         ["me"] = ("Me", "/me", "user", null),
     };
@@ -65,9 +66,13 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig Development = new("DEVELOPMENT", 1, "Development workspace", "/", "development", ["home", "development", "work", "me"],
         ["development-kpis", "development-basis", "capital-projects", "critical-milestones"], new Dictionary<string, string>(), WorkActions);
 
+    /// <summary>The university partnership persona (P10): obligation completion and what is overdue as Home and as its own tab. Agreements are reached only through the persona's PARTNERSHIP grants.</summary>
+    public static readonly WorkspaceConfig Partnership = new("UNIVERSITY_PARTNERSHIP", 1, "Partnerships workspace", "/", "partnerships", ["home", "partnerships", "work", "me"],
+        ["partnership-kpis", "partnership-basis", "partnership-agreements", "open-obligations"], new Dictionary<string, string>(), WorkActions);
+
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
 
-    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Facilities, Marketing, Development];
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Facilities, Marketing, Development, Partnership];
 
     /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
     public static WorkspaceConfig For(string? personaCode) =>
@@ -92,6 +97,7 @@ public static class WorkspaceCatalog
         "finance" => permissions.Contains(PermissionCodes.FinanceRead),
         "facilities" => permissions.Contains(PermissionCodes.OperationsRead),
         "marketing" => permissions.Contains(PermissionCodes.LeasingRead),
+        "partnerships" => permissions.Contains(PermissionCodes.PartnerRead),
         "development" => permissions.Contains(PermissionCodes.FinanceRead) && permissions.Contains(PermissionCodes.OperationsRead),
         _ => permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead),
     };

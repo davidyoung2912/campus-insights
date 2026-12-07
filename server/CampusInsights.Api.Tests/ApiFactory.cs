@@ -30,6 +30,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FixtureMarketingStore Marketing { get; } = new();
     /// <summary>Only user key 107 (demo.development) holds PROJECT grants; the asset manager (108) has the finance and operations permissions and still sees no project.</summary>
     public FixtureDevelopmentStore Development { get; } = new() { Granted = { 107L } };
+    /// <summary>Only user key 110 (demo.partner) holds PARTNERSHIP grants; the asset manager (108) holds PARTNER.READ and still sees no agreement.</summary>
+    public FixturePartnershipStore Partnerships { get; } = new() { Granted = { 110L } };
     public InMemorySavedViewStore SavedViews { get; } = new();
     public InMemoryReportStore Reports { get; } = new();
 
@@ -46,6 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Users.Add(Guid.Parse("99999999-9999-9999-9999-999999999999"), "demo.development", "Demo Development", "demo.development@campusinsights.local", DemoHash, "DEVELOPMENT");
         Users.Add(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), "demo.asset", "Demo Asset Manager", "demo.asset@campusinsights.local", DemoHash, "ASSET_MANAGER");
         Users.Add(Guid.Parse("88888888-8888-8888-8888-888888888888"), "demo.owner", "Demo Owner Reporter", "demo.owner@campusinsights.local", DemoHash, "OWNER_REPORTER");
+        Users.Add(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "demo.partner", "Demo Partnership Manager", "demo.partner@campusinsights.local", DemoHash, "UNIVERSITY_PARTNERSHIP");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -75,6 +78,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IMarketingStore>(Marketing);
             services.RemoveAll<IDevelopmentStore>();
             services.AddSingleton<IDevelopmentStore>(Development);
+            services.RemoveAll<IPartnershipStore>();
+            services.AddSingleton<IPartnershipStore>(Partnerships);
             services.RemoveAll<ISavedViewStore>();
             services.RemoveAll<IReportStore>();
             services.AddSingleton<ISavedViewStore>(SavedViews);

@@ -19,6 +19,7 @@ public static class MetricRegistry
     public const string FacilitiesDomain = "FACILITIES";
     public const string MarketingDomain = "MARKETING";
     public const string DevelopmentDomain = "DEVELOPMENT";
+    public const string PartnershipDomain = "PARTNERSHIP";
     public const string SyntheticCertified = "SYNTHETIC_CERTIFIED";
     public const string Illustrative = "ILLUSTRATIVE";
     public const string Version = "1.0";
@@ -77,6 +78,7 @@ public static class MetricRegistry
     public const string ChannelLeadToLease = "MKT-005";
     public const string DevelopmentCostVariance = "DEV-001";
     public const string DevelopmentScheduleVariance = "DEV-002";
+    public const string PartnershipObligationCompletion = "P3-001";
 
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
@@ -289,6 +291,10 @@ public static class MetricRegistry
             "The largest slip, in calendar days, across a project's critical milestones: the actual date (or the current forecast date while the milestone is open) less the baseline date. Positive means late. Across projects, the worst project is shown, with the projects past the at-risk threshold counted beside it.",
             "MAX over critical milestones of (ActualDate or ForecastDate) - BaselineDate", "DAYS", "WORST_CASE_MAX",
             "DEVELOPMENT", SyntheticCertified, Version, "Milestone actual date on or before the as-of date counts as complete; otherwise the forecast date applies.", "UNAVAILABLE (no value, never 0) when no project in scope has a critical milestone."),
+        new(PartnershipObligationCompletion, "Partnership Obligation Completion", PartnershipDomain,
+            "Share of the partnership obligations due in the period, and on or before the as-of date, that are complete: both the work and its evidence are complete or accepted. Finished work without its evidence does not count.",
+            "Complete obligations due / All obligations due", "PERCENT", "RATIO_OF_SUMS",
+            "PARTNERSHIPS", SyntheticCertified, Version, "Obligation due date between the period dates and not after the as-of date.", "UNAVAILABLE (no value, never 0) when no obligation is due in the period."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

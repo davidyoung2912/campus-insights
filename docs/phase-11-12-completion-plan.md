@@ -8,7 +8,7 @@ Resumable: each part is self-contained, so the session can be cleared after any 
 |---|---|---|
 | 1 | XLSX and PDF export, report schedules, in-app export notices, reports screen (saved views with Apply, reports, jobs, approvals), Save as report, ASSET_MANAGER outside-audience grants | DONE (commit "Phase 11: XLSX and PDF export, report schedules...") |
 | 2 | Capital projects and development dashboard (tables already exist) | DONE (commit "Phase 12: Capital projects...") |
-| 3 | Partnerships: agreements, obligation tracker (SCN-007), partner restricted scope | TODO |
+| 3 | Partnerships: agreements, obligation tracker (SCN-007), partner restricted scope | DONE (commit "Phase 12: Partnerships...") |
 | 4 | Investor and ownership reporting, legal obligations (new tables needed) | TODO |
 | 5 | Separate Worker project | TODO (decision needed, see open decisions) |
 

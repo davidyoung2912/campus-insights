@@ -1207,6 +1207,21 @@ SELECT m.ProjectKey,m.MilestoneCode,m.MilestoneName,m.BaselineDate,m.ForecastDat
        CASE WHEN m.ActualDate<=@AsOfDate THEN m.ActualDate END ActualDate,m.MilestoneStatusCode,m.IsCritical
 FROM dw.FactProjectMilestone m;
 GO
+/* Partnership obligations per agreement (Phase 12). An obligation is COMPLETE only when its status is COMPLETE or ACCEPTED AND its evidence status is COMPLETE or ACCEPTED: finished
+   work without its evidence does not count (P3-001). Due-in-period counts obligations due between the two dates and on or before the as-of date. OPEN is every obligation not complete;
+   OVERDUE is open and due before the as-of date; DUE SOON is open and due from the as-of date through the horizon (starting value, untuned). Counts only. */
+CREATE OR ALTER FUNCTION sem.fnPartnershipObligations(@FromDate DATE,@ToDate DATE,@AsOfDate DATE,@HorizonDays INT)
+RETURNS TABLE AS RETURN
+SELECT o.PartnershipAgreementKey,
+       SUM(CASE WHEN o.DueDate BETWEEN @FromDate AND @ToDate AND o.DueDate<=@AsOfDate THEN 1 ELSE 0 END) DueInPeriod,
+       SUM(CASE WHEN o.DueDate BETWEEN @FromDate AND @ToDate AND o.DueDate<=@AsOfDate AND k.IsComplete=1 THEN 1 ELSE 0 END) CompletedInPeriod,
+       SUM(CASE WHEN k.IsComplete=0 THEN 1 ELSE 0 END) OpenCount,
+       SUM(CASE WHEN k.IsComplete=0 AND o.DueDate<@AsOfDate THEN 1 ELSE 0 END) OverdueCount,
+       SUM(CASE WHEN k.IsComplete=0 AND o.DueDate>=@AsOfDate AND o.DueDate<=DATEADD(DAY,@HorizonDays,@AsOfDate) THEN 1 ELSE 0 END) DueSoonCount,
+       SUM(CASE WHEN k.IsComplete=0 AND o.EvidenceStatusCode NOT IN(N'COMPLETE',N'ACCEPTED') THEN 1 ELSE 0 END) EvidenceIncompleteCount
+FROM dw.FactPartnershipObligation o
+CROSS APPLY(SELECT CASE WHEN o.ObligationStatusCode IN(N'COMPLETE',N'ACCEPTED') AND o.EvidenceStatusCode IN(N'COMPLETE',N'ACCEPTED') THEN 1 ELSE 0 END IsComplete)k
+GROUP BY o.PartnershipAgreementKey;
 GO
 SET NOEXEC OFF;
 GO

@@ -454,6 +454,13 @@ Epics E11-S05, S09, S10, S11 and E15. Restricted scopes (ownership vehicle, part
 - **Not built.** DEV-003 cost per delivered bed and DEV-004 contingency remaining (no source data). Decision 2 in `docs/phase-11-12-completion-plan.md` is taken as: reuse `FINANCE.READ` plus `OPERATIONS.READ`.
 - **Needs you.** `cd server; dotnet build; dotnet test` (new: `DevelopmentTests.cs`); reset the database (destroys all data; new functions and seed rows; every `02-verify.sql` row must PASS), run `db/fixtures/development-fixture.sql` (every row PASS), sign in as `demo.development` and open Projects.
 
+**Phase 12 follow-up, part 3: partnerships (built 2026-12-07; front end checks, `db:check`, `api:gen:check` pass; .NET and SQL not run by me).**
+
+- **Shipped.** `sem.fnPartnershipObligations` (counts per agreement); P3-001 in the registry, seed and KPI dictionary; `Metrics/PartnershipCalculator|Store|Service.cs`, `Services/PartnershipDashboardBuilder.cs`, `Contracts/PartnershipContracts.cs`, `Endpoints/PartnershipEndpoints.cs` (`/partnerships`, `/partnerships/{agreementId}`, `/partnerships/{agreementId}/obligations`, `/dashboards/partnerships`; `PARTNER.READ` plus a PARTNERSHIP grant, read through `app.fnAllowedAgreement`); the `UNIVERSITY_PARTNERSHIP` persona (Home and a Partners tab); client `features/partnerships/`; exportable. Seed adds a prior-quarter obligation per agreement so P3-001 has a value (Cedar: evidence missing; Summit: overdue). Fixture: `docs/kpi-fixtures.md` section 17, `db/fixtures/partnerships-fixture.sql`.
+- **Rules.** An obligation is complete only with its evidence; a ratio of sums over obligations due in the period; none due means no value; an agreement outside the grant is a 404; asset managers hold `PARTNER.READ` and still see no agreement without a grant (tested).
+- **Not built.** P3-002 (no separate delivery and acceptance dates). Obligations are read-only (no state changes).
+- **Needs you.** `cd server; dotnet build; dotnet test` (new: `PartnershipTests.cs`); reset the database (destroys all data; every `02-verify.sql` row must PASS); run `db/fixtures/partnerships-fixture.sql`; sign in as `demo.partner` and open Partners.
+
 ### Phase 13: Forecasting and scenarios (two parts)
 
 **Part 13a:** forecast version lifecycle and the leasing and occupancy baselines. **Part 13b:** scenario workbench and the accuracy report.

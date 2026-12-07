@@ -1,9 +1,9 @@
 import type { DashboardData, WorkspaceData } from '../../../shared/api/types'
 
 /** The composite dashboards a persona's Home tab can be. The server names one in the workspace configuration; a name this app does not know means the plain Home. */
-export type HomeDashboard = 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'development'
+export type HomeDashboard = 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'development' | 'partnerships'
 
-const KNOWN: readonly HomeDashboard[] = ['executive', 'operations', 'finance', 'facilities', 'marketing', 'development']
+const KNOWN: readonly HomeDashboard[] = ['executive', 'operations', 'finance', 'facilities', 'marketing', 'development', 'partnerships']
 
 export function homeDashboardOf(workspace: Pick<WorkspaceData, 'homeDashboard'> | undefined): HomeDashboard | null {
   return KNOWN.find((k) => k === workspace?.homeDashboard) ?? null

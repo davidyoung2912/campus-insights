@@ -44,6 +44,7 @@ DROP FUNCTION IF EXISTS app.fnAllowedAgreement;
 DROP FUNCTION IF EXISTS app.fnAllowedVehicle;
 DROP FUNCTION IF EXISTS sem.fnCapitalProjects;
 DROP FUNCTION IF EXISTS sem.fnProjectMilestones;
+DROP FUNCTION IF EXISTS sem.fnPartnershipObligations;
 GO
 
 /* Tables, children before the tables they reference */

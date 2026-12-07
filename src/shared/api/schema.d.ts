@@ -1296,6 +1296,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/partnerships/{agreementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a partnership agreement with its obligations
+         * @description Get a partnership agreement with its obligations
+         */
+        get: operations["getPartnership"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/partnerships/{agreementId}/obligations": {
         parameters: {
             query?: never;
@@ -3117,39 +3137,6 @@ export interface components {
             results?: components["schemas"]["MetricValue"][];
             statusCode?: string;
         };
-        PartnershipAgreement: {
-            /** Format: uuid */
-            agreementId: string;
-            agreementCode: string;
-            /** Format: uuid */
-            universityId?: string;
-            universityName?: string;
-            /** Format: uuid */
-            propertyId?: string;
-            propertyName?: string;
-            agreementTypeCode?: string;
-            statusCode: string;
-            /** Format: date */
-            effectiveStartDate?: string;
-            /** Format: date */
-            effectiveEndDate?: string;
-            isConfidential?: boolean;
-        };
-        PartnershipObligation: {
-            /** Format: uuid */
-            obligationId: string;
-            /** Format: uuid */
-            agreementId: string;
-            obligationCode: string;
-            obligationName?: string;
-            /** Format: date */
-            dueDate: string;
-            statusCode: string;
-            evidenceStatusCode?: string;
-            internalOwnerRoleCode?: string;
-            /** Format: int32 */
-            daysUntilDue?: number;
-        };
         ActionItem: {
             /** Format: uuid */
             actionId: string;
@@ -3695,14 +3682,6 @@ export interface components {
             data: components["schemas"]["ScenarioData"];
             meta: components["schemas"]["ResponseMeta"];
         };
-        PartnershipAgreementEnvelope: {
-            data: components["schemas"]["PartnershipAgreement"];
-            meta: components["schemas"]["ResponseMeta"];
-        };
-        ObligationEnvelope: {
-            data: components["schemas"]["PartnershipObligation"];
-            meta: components["schemas"]["ResponseMeta"];
-        };
         ExceptionEnvelope: {
             data: components["schemas"]["ExceptionDetail"];
             meta: components["schemas"]["ResponseMeta"];
@@ -3850,6 +3829,73 @@ export interface components {
             data: components["schemas"]["DevelopmentProjectsData"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        ObligationData: {
+            code: string;
+            name: string;
+            /** Format: date */
+            dueDate: string;
+            statusCode: string;
+            evidenceStatusCode: string;
+            ownerRoleCode: string;
+            /** @description True only when the work and its evidence are both complete or accepted. */
+            isComplete: boolean;
+            isOverdue: boolean;
+            isDueSoon: boolean;
+        };
+        AgreementData: {
+            /** Format: uuid */
+            agreementId: string;
+            agreementCode: string;
+            universityName: string;
+            property: components["schemas"]["PropertyRef"];
+            typeCode: string;
+            statusCode: string;
+            /** Format: date */
+            effectiveStartDate: string;
+            /** Format: date */
+            effectiveEndDate?: string;
+            dueInPeriod: number;
+            completedInPeriod: number;
+            openObligations: number;
+            overdueObligations: number;
+            dueSoonObligations: number;
+            evidenceIncomplete: number;
+            completion: components["schemas"]["MetricResult"];
+        };
+        AgreementDetailData: {
+            agreement: components["schemas"]["AgreementData"];
+            obligations: components["schemas"]["ObligationData"][];
+            basis: string;
+        };
+        PartnershipTotalsData: {
+            completion: components["schemas"]["MetricResult"];
+            agreementCount: number;
+            openObligations: number;
+            overdueObligations: number;
+            dueSoonObligations: number;
+            evidenceIncomplete: number;
+        };
+        PartnershipsData: {
+            /** Format: date */
+            fromDate: string;
+            /** Format: date */
+            toDate: string;
+            totals: components["schemas"]["PartnershipTotalsData"];
+            basis: string;
+            agreements: components["schemas"]["AgreementData"][];
+        };
+        PartnershipPageEnvelope: {
+            data: components["schemas"]["PartnershipsData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        PartnershipAgreementEnvelope: {
+            data: components["schemas"]["AgreementDetailData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ObligationEnvelope: {
+            data: components["schemas"]["ObligationData"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         SavedViewPageEnvelope: {
             data: {
                 items: components["schemas"]["SavedView"][];
@@ -3874,13 +3920,6 @@ export interface components {
         DataQualityPageEnvelope: {
             data: {
                 items: components["schemas"]["DataQualityResult"][];
-                page: components["schemas"]["PageInfo"];
-            };
-            meta: components["schemas"]["ResponseMeta"];
-        };
-        PartnershipPageEnvelope: {
-            data: {
-                items: components["schemas"]["PartnershipAgreement"][];
                 page: components["schemas"]["PageInfo"];
             };
             meta: components["schemas"]["ResponseMeta"];
@@ -11214,12 +11253,15 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Optional requested filter; server validates against caller scope. */
+                regionId?: components["parameters"]["q_regionId"];
+                /** @description Optional requested filter; server validates against caller scope. */
                 propertyId?: components["parameters"]["q_propertyId"];
-                status?: components["parameters"]["status"];
-                /** @description Maximum interactive page size (1–100). */
-                pageSize?: components["parameters"]["pageSize"];
-                /** @description Opaque server-issued pagination cursor; never a raw database key. */
-                cursor?: components["parameters"]["cursor"];
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+                /** @description Inclusive start date, ISO-8601 calendar date. */
+                fromDate?: components["parameters"]["fromDate"];
+                /** @description Inclusive end date, ISO-8601 calendar date. */
+                toDate?: components["parameters"]["toDate"];
             };
             header?: never;
             path?: never;
@@ -11319,9 +11361,127 @@ export interface operations {
             };
         };
     };
+    getPartnership: {
+        parameters: {
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+                /** @description Inclusive start date, ISO-8601 calendar date. */
+                fromDate?: components["parameters"]["fromDate"];
+                /** @description Inclusive end date, ISO-8601 calendar date. */
+                toDate?: components["parameters"]["toDate"];
+            };
+            header?: never;
+            path: {
+                /** @description agreementId public GUID reference. */
+                agreementId: components["parameters"]["agreementId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartnershipAgreementEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     listPartnershipObligations: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+                /** @description Inclusive start date, ISO-8601 calendar date. */
+                fromDate?: components["parameters"]["fromDate"];
+                /** @description Inclusive end date, ISO-8601 calendar date. */
+                toDate?: components["parameters"]["toDate"];
+            };
             header?: never;
             path: {
                 /** @description agreementId public GUID reference. */
