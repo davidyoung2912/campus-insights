@@ -1553,3 +1553,9 @@ Until these are validated, use synthetic data, demo identities and read-only ana
 | discardForecastVersion | `POST .../{versionId}/discard` | author only, before publication |
 
 A baseline is labelled `BASELINE` and carries its method text, range and backtest. A published version is immutable (also enforced by a SQL trigger) and supersedes the earlier published version of the same model, subject and scope.
+
+| Operation | Route | Permission |
+|---|---|---|
+| evaluateScenario | `POST /api/v1/forecasts/scenarios/evaluate` | `PORTFOLIO.READ`, `LEASING.READ`, `FORECAST.MANAGE`; HYPOTHETICAL, not stored |
+| createScenario, listScenarios, getScenario, deleteScenario | `/api/v1/forecasts/scenarios[/{scenarioId}]` | same; owner only; a saved scenario keeps inputs, and opening it recomputes under the caller's current scope |
+| getForecastAccuracy | `GET /api/v1/forecasts/accuracy` | `PORTFOLIO.READ`; published versions scored against actuals (FCT-003) |

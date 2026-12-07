@@ -784,6 +784,15 @@ BEGIN
 END;
 GO
 
+/* FORECAST SCENARIOS (Phase 13b). A saved what-if keeps its inputs only, private to its owner; the figures are worked out again from the live baseline whenever it is opened. */
+IF OBJECT_ID(N'app.ForecastScenario',N'U') IS NULL CREATE TABLE app.ForecastScenario(
+ ForecastScenarioKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL, ScenarioName NVARCHAR(120) NOT NULL,
+ ParametersJson NVARCHAR(MAX) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ForecastScenario_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ForecastScenario_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ForecastScenario_Json CHECK(ISJSON(ParametersJson)=1));
+GO
+
 /* INDEXES SUPPORTING THE FIRST UX AND API QUERIES */
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimProperty_RegionMarket' AND object_id=OBJECT_ID(N'dw.DimProperty')) CREATE INDEX IX_DimProperty_RegionMarket ON dw.DimProperty(RegionKey,MarketKey) INCLUDE(PropertyCode,PropertyName,TotalBedCapacity,TargetRentableBeds,OperatingStageCode);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimUnit_Property' AND object_id=OBJECT_ID(N'dw.DimUnit')) CREATE INDEX IX_DimUnit_Property ON dw.DimUnit(PropertyKey) INCLUDE(BuildingKey,FloorPlanKey,BedCapacity,IsRentable);

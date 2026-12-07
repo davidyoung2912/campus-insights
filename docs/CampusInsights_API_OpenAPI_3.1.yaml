@@ -4047,6 +4047,176 @@ paths:
       - FORECAST.MANAGE
       parameters:
       - $ref: '#/components/parameters/versionId'
+  /api/v1/forecasts/scenarios/evaluate:
+    post:
+      summary: "Work out a scenario without saving"
+      operationId: evaluateScenario
+      tags:
+      - Forecasting
+      description: "HYPOTHETICAL: leased beds, share of target and contractual rent over the term for the stated pace shift, rent change and offline beds, on the leasing pace baseline."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatIfScenarioDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      - LEASING.READ
+      - FORECAST.MANAGE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioRequest'
+  /api/v1/forecasts/scenarios:
+    post:
+      summary: "Save a scenario"
+      operationId: createScenario
+      tags:
+      - Forecasting
+      description: "Saves the inputs only (a name is required), private to the caller. Up to 50 each."
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatIfScenarioDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      - LEASING.READ
+      - FORECAST.MANAGE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScenarioRequest'
+    get:
+      summary: "List your scenarios"
+      operationId: listScenarios
+      tags:
+      - Forecasting
+      description: "The caller's own saved scenarios, newest first."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScenarioListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      - FORECAST.MANAGE
+  /api/v1/forecasts/scenarios/{scenarioId}:
+    get:
+      summary: "Open a saved scenario"
+      operationId: getScenario
+      tags:
+      - Forecasting
+      description: "The saved inputs worked out again from the live baseline under the caller's current scope."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WhatIfScenarioDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      - LEASING.READ
+      - FORECAST.MANAGE
+      parameters:
+      - $ref: '#/components/parameters/scenarioId'
+    delete:
+      summary: "Delete a saved scenario"
+      operationId: deleteScenario
+      tags:
+      - Forecasting
+      description: "Owner only."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      - FORECAST.MANAGE
+      parameters:
+      - $ref: '#/components/parameters/scenarioId'
+  /api/v1/forecasts/accuracy:
+    get:
+      summary: "Forecast accuracy report"
+      operationId: getForecastAccuracy
+      tags:
+      - Forecasting
+      description: "Published versions in the caller's scope scored against actuals once their target date has passed (FCT-003)."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastAccuracyDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
 components:
   securitySchemes:
     bearerAuth:
@@ -10505,6 +10675,263 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ForecastVersionList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ScenarioRequest:
+      type: object
+      description: "A what-if on the leasing pace baseline. Inputs only; nothing here is a forecast."
+      properties:
+        name:
+          type: string
+        paceShiftPoints:
+          type: number
+          format: double
+        rentChangePercent:
+          type: number
+          format: double
+        offlineBeds:
+          type: integer
+          format: int32
+        termType:
+          type: string
+        regionId:
+          type: string
+          format: uuid
+        marketId:
+          type: string
+          format: uuid
+        campusId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        asOfDate:
+          type: string
+          format: date
+      additionalProperties: false
+    ScenarioInputData:
+      type: object
+      properties:
+        paceShiftPoints:
+          type: number
+          format: double
+        rentChangePercent:
+          type: number
+          format: double
+        offlineBeds:
+          type: integer
+          format: int32
+      required:
+      - paceShiftPoints
+      - rentChangePercent
+      - offlineBeds
+      additionalProperties: false
+    ScenarioLineData:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+        base:
+          type: number
+          format: double
+        scenario:
+          type: number
+          format: double
+        delta:
+          type: number
+          format: double
+      required:
+      - key
+      - label
+      - unit
+      additionalProperties: false
+    ScenarioResultData:
+      type: object
+      description: "Always labelled HYPOTHETICAL: show label and basis with the figures."
+      properties:
+        label:
+          type: string
+        basis:
+          type: string
+        inputs:
+          $ref: '#/components/schemas/ScenarioInputData'
+        academicYearCode:
+          type: string
+        termStartDate:
+          type: string
+          format: date
+        currencyCode:
+          type: string
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioLineData'
+        propertiesInScope:
+          type: integer
+          format: int32
+      required:
+      - label
+      - basis
+      - inputs
+      - lines
+      - propertiesInScope
+      additionalProperties: false
+    WhatIfScenarioData:
+      type: object
+      properties:
+        scenarioId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        result:
+          $ref: '#/components/schemas/ScenarioResultData'
+      required:
+      - result
+      additionalProperties: false
+    ScenarioSummaryData:
+      type: object
+      properties:
+        scenarioId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+      required:
+      - scenarioId
+      - name
+      - createdAtUtc
+      additionalProperties: false
+    ScenarioListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScenarioSummaryData'
+      required:
+      - items
+      additionalProperties: false
+    VersionAccuracyData:
+      type: object
+      properties:
+        versionId:
+          type: string
+          format: uuid
+        modelCode:
+          type: string
+        subjectCode:
+          type: string
+        versionNumber:
+          type: integer
+          format: int32
+        statusCode:
+          type: string
+        totalPoints:
+          type: integer
+          format: int32
+        comparedPoints:
+          type: integer
+          format: int32
+        actualizedShare:
+          type: number
+          format: double
+        accuracy:
+          $ref: '#/components/schemas/BacktestData'
+      required:
+      - versionId
+      - modelCode
+      - subjectCode
+      - versionNumber
+      - statusCode
+      - totalPoints
+      - comparedPoints
+      - accuracy
+      additionalProperties: false
+    ModelAccuracyData:
+      type: object
+      properties:
+        modelCode:
+          type: string
+        versions:
+          type: integer
+          format: int32
+        accuracy:
+          $ref: '#/components/schemas/BacktestData'
+      required:
+      - modelCode
+      - versions
+      - accuracy
+      additionalProperties: false
+    ForecastAccuracyData:
+      type: object
+      description: "FCT-003 for published versions: each scored against actuals once its target date has passed. Pace is in beds, occupancy in rates; they are never added."
+      properties:
+        metricCode:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        notYetDue:
+          type: integer
+          format: int32
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/ModelAccuracyData'
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/VersionAccuracyData'
+      required:
+      - metricCode
+      - asOfDate
+      - notYetDue
+      - models
+      - versions
+      additionalProperties: false
+    WhatIfScenarioDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WhatIfScenarioData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ScenarioListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ScenarioListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ForecastAccuracyDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ForecastAccuracyData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

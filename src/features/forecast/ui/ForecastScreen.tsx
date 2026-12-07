@@ -1,9 +1,11 @@
 import { Compass } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { AccuracySection } from './AccuracySection'
 import { BaselineSection } from './BaselineSection'
+import { ScenarioSection } from './ScenarioSection'
 import { VersionsSection } from './VersionsSection'
 
-/** Analysis: baseline forecasts for the selected scope and the review and publication of forecast versions. Scenarios and the accuracy report are added in Phase 13b. */
+/** Analysis: baseline forecasts for the selected scope and the review and publication of forecast versions. Below them: the accuracy report on published versions and the hypothetical scenario workbench. */
 export default function ForecastScreen() {
   return (
     <>
@@ -11,6 +13,8 @@ export default function ForecastScreen() {
       <div className="page">
         <BaselineSection />
         <VersionsSection />
+        <AccuracySection />
+        <ScenarioSection />
       </div>
     </>
   )

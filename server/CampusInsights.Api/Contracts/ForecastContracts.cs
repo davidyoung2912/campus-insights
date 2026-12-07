@@ -57,3 +57,41 @@ public static class ForecastMapper
         new(r.VersionId, r.ModelCode, r.SubjectCode, r.VersionNumber, r.StatusCode, r.AsOfDate, r.HorizonMonths, r.NoteText, r.AuthorKey == viewerKey, r.CreatedAtUtc, r.ReviewedAtUtc, r.PublishedAtUtc,
             r.SupersededAtUtc, LabelOf(r.StatusCode));
 }
+
+// Scenarios (Phase 13b). Every scenario result is labelled HYPOTHETICAL.
+
+public sealed record ScenarioRequest(string? Name, decimal? PaceShiftPoints, decimal? RentChangePercent, int? OfflineBeds, string? TermType, Guid? RegionId, Guid? MarketId, Guid? CampusId, Guid? PropertyId,
+    DateOnly? AsOfDate);
+
+public sealed record ScenarioInputData(decimal PaceShiftPoints, decimal RentChangePercent, int OfflineBeds);
+
+public sealed record ScenarioLineData(string Key, string Label, string Unit, decimal? Base, decimal? Scenario, decimal? Delta);
+
+public sealed record ScenarioResultData(string Label, string Basis, ScenarioInputData Inputs, string? AcademicYearCode, DateOnly? TermStartDate, string? CurrencyCode, IReadOnlyList<ScenarioLineData> Lines,
+    int PropertiesInScope);
+
+public sealed record ScenarioData(Guid? ScenarioId, string? Name, DateTime? CreatedAtUtc, ScenarioResultData Result);
+
+public sealed record ScenarioSummaryData(Guid ScenarioId, string Name, DateTime CreatedAtUtc);
+
+public sealed record ScenarioListData(IReadOnlyList<ScenarioSummaryData> Items);
+
+// Accuracy report (Phase 13b).
+
+public sealed record VersionAccuracyData(Guid VersionId, string ModelCode, string SubjectCode, int VersionNumber, string StatusCode, int TotalPoints, int ComparedPoints, decimal? ActualizedShare,
+    BacktestData Accuracy);
+
+public sealed record ModelAccuracyData(string ModelCode, int Versions, BacktestData Accuracy);
+
+public sealed record ForecastAccuracyData(string MetricCode, DateOnly AsOfDate, int NotYetDue, IReadOnlyList<ModelAccuracyData> Models, IReadOnlyList<VersionAccuracyData> Versions);
+
+public static class ScenarioMapper
+{
+    public static ScenarioResultData Map(ScenarioResult r) =>
+        new("HYPOTHETICAL", ScenarioParameters.Basis, new ScenarioInputData(r.Input.PaceShiftPoints, r.Input.RentChangePercent, r.Input.OfflineBeds), r.AcademicYearCode, r.TermStart, r.CurrencyCode,
+            r.Lines.Select(l => new ScenarioLineData(l.Key, l.Label, l.Unit, l.Base, l.Scenario, l.Delta)).ToList(), r.PropertiesInScope);
+
+    public static ForecastAccuracyData Map(AccuracyReport r) =>
+        new(MetricRegistry.ForecastBacktestErrorCode, r.AsOf, r.NotYetDue, r.Models.Select(m => new ModelAccuracyData(m.ModelCode, m.Versions, ForecastMapper.Map(m.Summary))).ToList(),
+            r.Versions.Select(v => new VersionAccuracyData(v.VersionId, v.ModelCode, v.SubjectCode, v.VersionNumber, v.StatusCode, v.TotalPoints, v.ComparedPoints, v.ActualizedShare, ForecastMapper.Map(v.Summary))).ToList());
+}

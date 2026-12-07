@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getLeasingPaceForecast, getOccupancyForecast, listForecastVersions } from '../../../shared/api/endpoints'
+import { getForecastAccuracy, getLeasingPaceForecast, getOccupancyForecast, listForecastVersions, listScenarios } from '../../../shared/api/endpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -36,4 +36,14 @@ export function useForecastMutation<TArgs, TResult>(fn: (args: TArgs) => Promise
       qc.invalidateQueries({ queryKey: queryKeys.analytics(owner, 'forecast-accuracy') }),
     ]),
   })
+}
+
+export function useScenarios() {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'forecast-scenarios'), queryFn: ({ signal }) => listScenarios(signal) })
+}
+
+export function useForecastAccuracy() {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'forecast-accuracy'), queryFn: ({ signal }) => getForecastAccuracy(signal) })
 }

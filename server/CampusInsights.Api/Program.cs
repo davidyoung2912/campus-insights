@@ -82,6 +82,10 @@ services.AddScoped<ILegalDashboardService, LegalDashboardService>();
 services.AddScoped<IForecastStore, DapperForecastStore>();
 services.AddScoped<IForecastService, ForecastService>();
 services.AddScoped<IForecastVersionStore, DapperForecastVersionStore>();
+services.AddScoped<IForecastActualsStore, DapperForecastActualsStore>();
+services.AddScoped<IForecastAccuracyService, ForecastAccuracyService>();
+services.AddScoped<IScenarioStore, DapperScenarioStore>();
+services.AddScoped<IScenarioService, ScenarioService>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();
 services.AddScoped<IExportService, ExportService>();
@@ -190,6 +194,7 @@ v1.MapPartnershipEndpoints();
 v1.MapInvestorEndpoints();
 v1.MapReportEndpoints();
 v1.MapForecastEndpoints();
+v1.MapScenarioEndpoints();
 v1.MapOpsEndpoints();
 v1.MapActionEndpoints();
 

@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -33,6 +33,14 @@ export const createForecastVersion = (body: CreateForecastVersionRequest) => htt
 export const reviewForecastVersion = (id: string) => http.post<Envelope<ForecastVersionData>>(`/forecasts/versions/${id}/review`)
 export const publishForecastVersion = (id: string) => http.post<Envelope<ForecastVersionData>>(`/forecasts/versions/${id}/publish`)
 export const discardForecastVersion = (id: string) => http.post<Envelope<ForecastVersionData>>(`/forecasts/versions/${id}/discard`)
+
+/** Scenario workbench (hypothetical) and the accuracy report. A saved scenario keeps its inputs; opening it works the figures out again. */
+export const evaluateScenario = (body: ScenarioRequest) => http.post<Envelope<ScenarioData>>('/forecasts/scenarios/evaluate', body)
+export const createScenario = (body: ScenarioRequest) => http.post<Envelope<ScenarioData>>('/forecasts/scenarios', body)
+export const listScenarios = (signal?: AbortSignal) => http.get<Envelope<{ items: ScenarioSummary[] }>>('/forecasts/scenarios', { signal })
+export const getScenario = (id: string, signal?: AbortSignal) => http.get<Envelope<ScenarioData>>(`/forecasts/scenarios/${id}`, { signal })
+export const deleteScenario = (id: string) => http.delete<void>(`/forecasts/scenarios/${id}`)
+export const getForecastAccuracy = (signal?: AbortSignal) => http.get<Envelope<ForecastAccuracyData>>('/forecasts/accuracy', { signal })
 
 /** Actions and exceptions (Phase 7a API). Ids are public GUIDs; a record outside the user's scope is a 404. */
 export const listActions = (q: { propertyId?: string; status?: string; assignedToMe?: boolean; pageSize?: number }, signal?: AbortSignal) =>

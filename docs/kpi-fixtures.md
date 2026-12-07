@@ -592,3 +592,15 @@ Two earlier terms, matched at the 90-day milestone: 2024-25 has 600 net leased b
 ### FCT-003 backtest error
 
 The WAPE and bias of the two fixtures above. For published versions the same arithmetic is applied to the stored forecast against actuals once the target date has passed (Phase 13b).
+
+### Scenario workbench (hypothetical)
+
+Base: 850 forecast leased beds, 1,000 target beds, average contractual rent 800 per bed per month, 10 months of rent over the term (`ScenarioParameters.TermMonths`, untuned). Limits: pace shift within 25 points, rent change within 20%, offline beds 0 to the target.
+
+- Pace shift -5 points: leased beds 850 - 50 = **800** (-50), share of target 85.0% to **80.0%**, term rent 850 x 800 x 10 = 6,800,000 to 800 x 800 x 10 = **6,400,000** (-400,000).
+- Pace +10 points, rent +5%, 100 beds offline: 850 + 100 = 950, capped at 1,000 - 100 = **900**; rent 900 x 840 x 10 = **7,560,000**.
+- No average rent in scope: the revenue line has no value (never 0). Leased beds never go below 0.
+
+### Forecast accuracy (published versions)
+
+A published pace version that forecast 850 beds and found 900 at term start: WAPE 50 / 900 = **5.56%**, bias -50 / 900 = **-5.56%** (forecast too low). Occupancy months are due at month end and scored as rates; pace is in beds; the two are summarised apart and never added. A version whose target date has not passed has no error (never 0) and an actualized share of 0.
