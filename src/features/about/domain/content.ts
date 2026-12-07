@@ -21,7 +21,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'product', label: 'Product', title: 'One platform, every part of the portfolio', summary: 'Leasing, finance, operations, assets, partners and investors in one place.' },
   { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.' },
-  { path: 'assistant', label: 'Ask Winston', title: 'An assistant that stays inside the rules', summary: 'Answers from certified numbers, as you, with nothing it can write.' },
+  { path: 'assistant', label: 'Ask Winston', title: 'Winston stays inside the rules', summary: 'Answers from certified numbers, as you, with nothing it can write.' },
   { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.' },
   { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
@@ -45,7 +45,7 @@ export const PILLARS: readonly Point[] = [
   { icon: 'shield', title: 'Honest numbers', text: 'A figure that cannot be worked out says so. It is never shown as zero, and a ratio is always a ratio of sums, never an average of averages.' },
   { icon: 'users', title: 'Built for the role', text: 'An executive, a property manager and a finance lead open different homes over the same certified numbers, limited to the properties they are granted.' },
   { icon: 'flow', title: 'From insight to action', text: 'A late pace or an overdue obligation becomes an exception, then an action with an owner, comments and a trail, not a slide in a meeting.' },
-  { icon: 'bot', title: 'Governed AI', text: 'An assistant that can only call four fixed, scoped tools. No free-text queries, no write path, every answer labelled and audited.' },
+  { icon: 'bot', title: 'Governed answers', text: 'Winston can only call four fixed, scoped tools. No free-text queries, no write path, every answer labelled and audited.' },
   { icon: 'phone', title: 'Works where you do', text: 'Phone first, scaling to tablet and desktop. Installable, three themes, adjustable text size, keyboard and screen-reader support.' },
 ]
 
@@ -161,12 +161,12 @@ export const TRUST_POINTS: readonly Point[] = [
 ]
 
 export const ASSISTANT_POINTS: readonly Point[] = [
-  { icon: 'lock', title: 'Four fixed tools', text: 'The assistant reaches data only through four governed tools that call the same scoped services you use. There is no raw SQL, from you or from the model.' },
+  { icon: 'lock', title: 'Four fixed tools', text: 'Winston reaches data only through four governed tools that call the same scoped services you use. There is no raw SQL, from you or from Winston.' },
   { icon: 'users', title: 'It acts as you', text: 'Tools run as the signed-in user, so it can never see a property, project or vehicle that you cannot.' },
   { icon: 'badge', title: 'Answers are labelled', text: 'Each answer carries the evidence it used, its freshness and certification, and what it is not able to say.' },
   { icon: 'key', title: 'Nothing to write with', text: 'No tool takes free text, a query or a write path, and a test fails the build if one ever does.' },
   { icon: 'data', title: 'Budgeted and audited', text: 'Every request is checked, counted against a budget and audited. Usage records counts only, never the question or the answer.' },
-  { icon: 'bot', title: 'Works with no key', text: 'With no model configured, a deterministic offline assistant answers from the same tools. The demonstration never depends on a network.' },
+  { icon: 'bot', title: 'Works with no key', text: 'When the fuller mode is unavailable, Winston’s plain mode answers from the same tools. The demonstration never depends on a network.' },
 ]
 
 export const SECURITY_POINTS: readonly Point[] = [

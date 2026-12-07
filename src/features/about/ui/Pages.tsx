@@ -86,7 +86,7 @@ export function Overview({ page }: { page: SitePage }) {
             { to: '/about/product', t: 'The product', d: 'Nine areas of the business, one platform.' },
             { to: '/about/trust', t: 'Why the numbers hold up', d: 'Definitions, labels and lineage.' },
             { to: '/about/roles', t: 'Sixteen role workspaces', d: 'Leadership to legal, each with a purpose-built home.' },
-            { to: '/about/assistant', t: 'The governed assistant', d: 'Four fixed tools, labelled answers, nothing to write with.' },
+            { to: '/about/assistant', t: 'Ask Winston', d: 'Four fixed tools, labelled answers, nothing to write with.' },
             { to: '/about/security', t: 'Security and access', d: 'Scope, separation of duties and nothing sensitive on the device.' },
             { to: '/about/status', t: 'Where it stands', d: 'What is built, what is a decision, and what production still needs.' },
           ].map((l) => (
@@ -203,8 +203,8 @@ export function Trust({ page }: { page: SitePage }) {
 export function Assistant({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Assistant" />
-      <Band id="gov" title="AI you can put in front of an auditor" lead="Ask a question in plain language and get an answer built from certified measures, with its evidence and its limits stated. The design assumes the model can be wrong and makes that safe.">
+      <Hero page={page} pose="idea" kicker="Winston" />
+      <Band id="gov" title="Answers you can put in front of an auditor" lead="Ask a question in plain language and get an answer built from certified measures, with its evidence and its limits stated. The design assumes an answer can be wrong and makes that safe.">
         <PointGrid points={ASSISTANT_POINTS} />
       </Band>
       <Band id="steps" tone="warm" title="What happens when you ask" lead="Six steps, the same every time.">
@@ -217,7 +217,7 @@ export function Assistant({ page }: { page: SitePage }) {
       <Band id="wont" tone="warm" title="What it will not do" lead="Boundaries that are tested, not promised.">
         <Checklist items={ASK_WONT} />
       </Band>
-      <Band id="faq" title="Assistant questions">
+      <Band id="faq" title="Questions about Winston">
         <FaqList items={ASSISTANT_FAQ} />
       </Band>
     </>

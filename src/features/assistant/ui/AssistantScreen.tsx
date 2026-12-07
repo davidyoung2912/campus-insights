@@ -1,5 +1,5 @@
-import { useId, useRef, useState } from 'react'
-import { Link } from 'react-router'
+import { useEffect, useId, useRef, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
@@ -8,6 +8,7 @@ import { Compass } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
+import { alternatives, chartContext, questionFor, readHandoff } from '../../../shared/widgets/logic/winstonHandoff'
 import { canUseAssistant } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAiCatalogue, useAsk } from '../hooks/useAssistant'
@@ -26,20 +27,33 @@ export default function AssistantScreen() {
   const [turns, setTurns] = useState<Turn[]>([])
   const counter = useRef(0)
   const scope = selection ? dashboardQuery(selection) : {}
+  const location = useLocation()
+  const navigate = useNavigate()
+  // A chart hands over its context in router state: read once, then cleared so a reload starts empty. Nothing is stored.
+  const [handoff] = useState(() => readHandoff(location.state))
+  const sentHandoff = useRef(false)
 
-  const submit = (question: string) => {
+  const submit = (question: string, fromChart = false) => {
     const p = questionProblem(question)
     setProblem(p)
     if (p) return
     const id = `t${++counter.current}`
     setTurns((t) => pushTurn(t, { id, question: question.trim() }))
     setText('')
-    const context = { ...(scope.propertyId ? { propertyId: scope.propertyId } : {}), ...(scope.regionId ? { regionId: scope.regionId } : {}) }
+    const context = { ...(scope.propertyId ? { propertyId: scope.propertyId } : {}), ...(scope.regionId ? { regionId: scope.regionId } : {}), ...(fromChart && handoff ? { chart: chartContext(handoff) } : {}) }
     ask.mutate({ question: question.trim(), context }, {
       onSuccess: (r) => setTurns((t) => replaceTurn(t, id, { answer: r.data })),
       onError: (e) => setTurns((t) => replaceTurn(t, id, { error: isApiError(e) ? askErrorMessage(e.code, e.message) : askErrorMessage(undefined) })),
     })
   }
+
+  useEffect(() => {
+    if (!handoff || sentHandoff.current || !allowed) return
+    sentHandoff.current = true
+    navigate(location.pathname, { replace: true, state: null })
+    submit(questionFor(handoff), true)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [handoff, allowed])
 
   if (!allowed) {
     return (
@@ -56,8 +70,19 @@ export default function AssistantScreen() {
     <>
       <PageHeader title="Ask Winston" subtext="Winston can read the certified numbers, show his workings, and point you to what to do next." icon={Compass} back />
       <div className="page">
-        {info?.mode === 'OFFLINE' && <Banner kind="info" title="No language model is connected">Answers list the figures from the same approved tools, without commentary.</Banner>}
+        {info?.mode === 'OFFLINE' && <Banner kind="info" title="Winston is in plain mode">Answers list the figures from the approved tools, without commentary.</Banner>}
         <Banner kind="warning" title="Check before you act">Winston reads approved metrics only and cannot change anything. His interpretations and suggestions are a reading, not calculated facts.</Banner>
+
+        {handoff && (
+          <Card>
+            <p><strong>Asked from: {handoff.chartTitle}</strong></p>
+            <p className="muted">{handoff.observation}{handoff.from && handoff.to ? ` Period shown: ${handoff.from} to ${handoff.to}.` : ''} Winston answers from the certified figures and may not have a lookup for every chart yet; the dashboards stay the source.</p>
+            <p className="muted">Other questions about this chart:</p>
+            <ul className="plain-list">
+              {alternatives(handoff).slice(1).map((q) => <li key={q}><Button variant="tertiary" disabled={ask.isPending} onClick={() => submit(q, true)}>{q}</Button></li>)}
+            </ul>
+          </Card>
+        )}
 
         <Card>
           <form onSubmit={(e) => { e.preventDefault(); submit(text) }} noValidate>
@@ -140,7 +165,7 @@ function TurnCard({ turn, onAsk, busy }: { turn: Turn; onAsk: (q: string) => voi
               {(a.suggestedQuestions ?? []).map((q) => <li key={q}><Button variant="tertiary" disabled={busy} onClick={() => onAsk(q)}>{q}</Button></li>)}
             </ul>
           )}
-          <p className="muted">{a.mode === 'MODEL' ? 'Written by a language model from the approved tools.' : "Listed by Winston's offline mode from the approved tools."}</p>
+          <p className="muted">{a.mode === 'MODEL' ? "Written by Winston from the approved tools." : "Listed by Winston's plain mode from the approved tools."}</p>
         </>
       )}
     </Card>

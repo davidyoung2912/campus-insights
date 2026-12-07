@@ -34,7 +34,7 @@ export const CONTRASTS: readonly Contrast[] = [
   { topic: 'Freshness', before: 'Nobody knows if the report is from this morning or last month.', after: 'Every figure shows Current, Stale, Partial, Not certified or Illustrative, with its as-of time.' },
   { topic: 'Who sees what', before: 'A shared drive and good intentions.', after: 'Scope applied in SQL, restricted views reached only by a grant of their own type, and an audit trail.' },
   { topic: 'From finding to fixing', before: 'A slide, an email thread and a follow-up that nobody owns.', after: 'An exception, an action with an owner and due date, comments, notifications and a closed loop.' },
-  { topic: 'Using AI', before: 'A chat window pasted over a data export.', after: 'Four fixed, scoped tools, labelled answers with evidence, budgeted and audited, with nothing it can write.' },
+  { topic: 'Asking questions', before: 'A chat window pasted over a data export.', after: 'Four fixed, scoped tools, labelled answers with evidence, budgeted and audited, with nothing it can write.' },
 ]
 
 export const VIGNETTES: readonly Vignette[] = [
@@ -71,7 +71,7 @@ export const OVERVIEW_FAQ: readonly Faq[] = [
   { q: 'Is the data real?', a: 'No. The portfolio of 16 properties, 11,000 beds, 9 campuses and 4 regions, and every university, person and figure, is fictional and synthetic. It is seeded with realistic patterns so the product can show how it behaves in real situations.' },
   { q: 'Does it work on a phone?', a: 'Yes. It is designed phone first, installs like an app, and scales up to a tablet and a desktop with a left rail from 1024 pixels. It offers light, dark and high-contrast themes and three text sizes.' },
   { q: 'Who can see what?', a: 'What anyone sees follows their role and the properties, projects, agreements or vehicles they are granted. The server enforces it and applies it in SQL; the browser only mirrors it for convenience.' },
-  { q: 'Does the AI make things up?', a: 'It is designed on the assumption it could. It can call only four fixed, scoped tools, every answer is labelled Fact, Interpretation or Suggestion with its evidence shown, and it has no way to change anything.' },
+  { q: 'Does Winston make things up?', a: 'He is designed on the assumption he could. He can call only four fixed, scoped tools, every answer is labelled Fact, Interpretation or Suggestion with its evidence shown, and he has no way to change anything.' },
   { q: 'What is it built on?', a: 'A React and TypeScript thin client, a .NET 9 REST API described by an OpenAPI 3.1 contract, and SQL Server 2022 with a semantic layer. All data access is hand-written, parameterised SQL.' },
   { q: 'Could it connect to our own systems?', a: 'This is a standalone demonstration over synthetic data. Connecting real sources is a production step, and the repository records what is still needed in a gate-by-gate production readiness review.' },
 ]
@@ -173,7 +173,7 @@ export const GOVERNANCE: readonly Point[] = [
   { icon: 'users', title: 'A governance scorecard', text: 'A single view of how well the platform is governed, built from the same records as everything else.' },
 ]
 
-/* ---------- Assistant ---------- */
+/* ---------- Winston ---------- */
 
 export const ASK_STEPS: readonly Beat[] = [
   { title: 'You ask', text: 'A question in plain language, kept under a fixed length.' },
@@ -192,18 +192,18 @@ export const ASK_EXAMPLES: readonly string[] = [
 ]
 
 export const ASK_WONT: readonly string[] = [
-  'Run SQL, from you or from the model.',
+  'Run SQL, from you or from Winston.',
   'Create, edit or delete anything: there is no write path.',
   'Show a property, project or vehicle outside your scope.',
   'Take free text or a query as a tool argument.',
   'Keep your question or its answer after the request.',
-  'Pretend: with no language model connected, a deterministic offline assistant answers from the same tools and says so.',
+  'Pretend: when the fuller mode is unavailable, Winston’s plain mode answers from the same tools and says so.',
 ]
 
 export const ASSISTANT_FAQ: readonly Faq[] = [
-  { q: 'How is it tested?', a: 'An evaluation set of around 60 cases runs with the build and needs no key: ordinary questions must reach the right tool, requests the assistant never serves must make no call, and hostile text must never become a tool argument.' },
-  { q: 'What if no AI key is set?', a: 'The deterministic offline assistant answers from the same governed tools, and the screen says no language model is connected. The demonstration never depends on a network.' },
-  { q: 'Can it read our policy documents?', a: 'Not in this release. Retrieval over documents needs a governed document store, so the assistant is tools-only by design, and the decision is recorded.' },
+  { q: 'How is it tested?', a: 'An evaluation set of around 60 cases runs with the build and needs no key: ordinary questions must reach the right tool, requests Winston never serves must make no call, and hostile text must never become a tool argument.' },
+  { q: 'What if the fuller mode is not set up?', a: 'Winston’s plain mode answers from the same governed tools, and the screen says so. The demonstration never depends on a network.' },
+  { q: 'Can it read our policy documents?', a: 'Not in this release. Retrieval over documents needs a governed document store, so Winston is tools-only by design, and the decision is recorded.' },
 ]
 
 /* ---------- Security ---------- */
@@ -235,7 +235,7 @@ export const DOMAINS: readonly Point[] = [
 export const GUARDS: readonly string[] = [
   'No internal identifier appears in a route, response, export or notification.',
   'No API response is ever placed in any cache or on the device.',
-  'No assistant tool takes free text, a query or a write path.',
+  'No Winston tool takes free text, a query or a write path.',
   'No real company name appears anywhere in the repository.',
   'Every endpoint and the OpenAPI contract agree, and id routes are public GUIDs.',
   'Secrets never enter source control, and a scan runs in the pipeline.',
@@ -262,7 +262,7 @@ export const COVERAGE: readonly { value: string; label: string; text: string }[]
 export const DECISIONS: readonly Point[] = [
   { icon: 'key', title: 'Single sign-on and MFA', text: 'The demonstration signs in inside the API by decision. Enterprise single sign-on and multi-factor authentication are a production item.' },
   { icon: 'finance', title: 'Purchase-order commitments', text: 'Measures that need open commitments or purchase orders are not built, because that data does not exist in the synthetic portfolio.' },
-  { icon: 'reports', title: 'Document retrieval', text: 'The assistant is tools-only. Retrieval with citations needs a governed document store, which is a later step.' },
+  { icon: 'reports', title: 'Document retrieval', text: 'Winston is tools-only. Retrieval with citations needs a governed document store, which is a later step.' },
   { icon: 'forecast', title: 'Bonus and portal items', text: 'Portfolio optimisation, cross-company benchmarks, hold-sell scenarios and similar bonus items are listed so each omission is a decision, not an oversight.' },
 ]
 
@@ -270,7 +270,7 @@ export const BUILD_PHASES: readonly Beat[] = [
   { title: 'Foundations', text: 'The app frame, sign-in, themes, the metric registry and the occupancy and leasing measures with hand-calculated fixtures.' },
   { title: 'Personas and finance', text: 'Composite dashboards, the persona workspace framework, actions and exceptions, and the finance, facilities and marketing workspaces.' },
   { title: 'Governed depth', text: 'Saved views and exports, approvals, capital projects, partnerships, ownership reporting, legal obligations, renewals, vendors and expenses.' },
-  { title: 'Forecasting and AI', text: 'Baselines, versions, scenarios and the accuracy report, then the governed assistant with its evaluation set.' },
+  { title: 'Forecasting and Winston', text: 'Baselines, versions, scenarios and the accuracy report, then Winston with his evaluation set.' },
   { title: 'Operations and close-out', text: 'Data operations, governance, access review, the rules engine, report delivery, meeting packs, and a requirement-by-requirement close-out.' },
 ]
 

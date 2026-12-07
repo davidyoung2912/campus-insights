@@ -95,7 +95,7 @@ export const saveSchedule = (id: string, body: { frequencyCode: string; timeZone
   http.put<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { ...body, deliveryModeCode: 'IN_APP' })
 
 /** The governed assistant (Phase 14). One question, one answer: nothing is kept on the server but a usage count. */
-export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
+export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string; chart?: { widgetKey?: string; metricCode?: string; periodFrom?: string; periodTo?: string; labels?: string[] } } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
 export const getAiCatalogue = (signal?: AbortSignal) => http.get<Envelope<AiCatalogueData>>('/ai/catalogue', { signal })
 
 /** Data operations (Phase 15a, ADMIN.DATA): health, run history, quality results, metric certification, and the SCN-010 demonstration. */

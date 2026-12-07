@@ -16,7 +16,7 @@ public sealed record AiToolOutput(string Json, IReadOnlyList<string> Facts, AiSo
 public sealed record AiSource(string SourceType, string Label, string? MetricCode, string Route, string PeriodLabel, Guid? ResourceId = null);
 
 /// <summary>The scope a question was asked in (AI-003): the person's own scope, optionally narrowed by a property or region they picked.</summary>
-public sealed record AiContext(Guid? PropertyId, Guid? RegionId);
+public sealed record AiContext(Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null);
 
 /// <summary>
 /// The only way the assistant reaches data (AI-002). Four fixed tools, each a thin call to an existing scoped service as the signed-in user. There is no tool that takes SQL,

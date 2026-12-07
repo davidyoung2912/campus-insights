@@ -118,7 +118,7 @@ public static class FinanceDashboardBuilder
         if (r.Budget.HasRows) series.Add(new ChartSeries("noi-budget", "NOI budget", "CURRENCY", r.Months.Select(m => new ChartPoint(X(m), D(m.BudgetNoi))).ToList()));
         if (r.Forecast.HasRows) series.Add(new ChartSeries("noi-forecast", "NOI forecast", "CURRENCY", r.Months.Select(m => new ChartPoint(X(m), D(m.ForecastNoi))).ToList()));
         return new ChartWidget("LINE", "Net operating income by month", series, "Monthly NOI against the approved budget and the latest forecast. A month without a line has no value.",
-            "Month", "NOI", "No ledger months in this period.");
+            "Month", "NOI", "No ledger months in this period.", MetricCode: MetricRegistry.Noi);
     }
 
     public static Widget? BridgeTable(FinanceResult r)

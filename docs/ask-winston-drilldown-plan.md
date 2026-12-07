@@ -3,8 +3,8 @@
 | Part | Scope | Status |
 |---|---|---|
 | W0 | Rename Assistant to Ask Winston; new page subtext | built (client text and server messages; the route stays `/me/assistant`) |
-| W1 | Chart handoff: a graph opens Winston already asking, with the chart's context shown | planned |
-| W2 | Server: a chart context on `/ai/ask` that is validated, not free text | planned |
+| W1 | Chart handoff: a graph opens Winston already asking, with the chart's context shown | built (front end; not checked in a browser) |
+| W2 | Server: a chart context on `/ai/ask` that is validated, not free text | built, awaiting your `dotnet build` and `dotnet test` |
 | W3 | More governed tools so Winston can read the metrics graphs actually show | planned |
 | W4 | Structured next steps from Winston, confirmed by the person | planned |
 | W5 | Follow-ups that keep the chart context; "Show on chart" back-link | planned |
@@ -116,6 +116,21 @@ The model fills the title and reason as text; the kind comes from a fixed list; 
 3. **Route name**: keep `/me/assistant` (no broken links) or move to `/me/winston` with a redirect. Recommended: keep until W6, then move with a redirect.
 4. **First metric groups for W3**: finance (NOI bridge, delinquency) and leasing pace are the likeliest next questions after occupancy; confirm the order.
 5. **Server wording**: the over-budget and declined messages and the system prompt now say Winston (W0); the About site's marketing pages still describe "the governed assistant" in several places. Rename them all, or only the page title and navigation?
+
+## Shipped so far (W2)
+
+- `Domain/AiPolicy.cs`: `AiChartContext` and `AiChartRules.Check` (metric code must be in `MetricRegistry`, widget key pattern and length, period and labels length-capped, control characters removed; at most 5 labels). `AiEndpoints` returns 422 on a problem. `AiContracts.cs`: `AiChartContextRequest` under `context.chart`.
+- `AiModels.UserTurn` quotes the chart as data after the scope line; `AiOrchestrator` audits `widgetKey` and `metricCode` (no labels). The offline model ignores the chart for now (W3).
+- `ChartWidget.MetricCode` (optional), set on the NOI trend (FIN-003) and the occupancy trend (OCC-004, the primary of its two series). Other charts stay unset until their tools exist (W3).
+- Changed from the plan: the period is display text (the client has labels, not dates), and the widget key is pattern-checked, not looked up in the catalogue; the client does not send it yet because `ChartWidget` carries no key.
+- OpenAPI, `schema.d.ts`, `identifiers.test.ts` (`widgetKey` is a business key) and the client (`chartContext`, sent with handoff questions only) updated. Tests: `AiChartRulesTests` in `AiTests.cs`.
+
+## Shipped so far (W1)
+
+- `shared/widgets/logic/winstonHandoff.ts` (pure, tested): `buildHandoff`, `chooseTemplate`, `questionFor`, `alternatives`, and a Zod-validated `readHandoff`. The step "Ask Winston" in `InsightDetail.tsx` now links with the handoff in router state (no query string, no storage).
+- `AssistantScreen.tsx` reads it once, clears the state (a reload starts empty), sends the templated question once (open decision 2: auto-send taken) and shows an "Asked from" card with the other templates as one-tap questions. Navigates to the page (decision 1: the dialog option is not built).
+- Changed from the plan: the "no tool for this chart yet" state is a sentence on the card, not a per-chart check, because `ChartWidget` has no metric code until W2. The widget key is not sent for the same reason. The route stays `/me/assistant`.
+- Checks: `tsc -b`, lint, vitest and build pass.
 
 ## Shipped so far (W0)
 

@@ -5,7 +5,7 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services.Ai;
 
-public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId);
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null);
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
@@ -41,10 +41,10 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
             throw ApiException.RateLimited(over);
         }
 
-        var context = new AiContext(input.PropertyId, input.RegionId);
+        var context = new AiContext(input.PropertyId, input.RegionId, input.Chart);
         var tools = toolboxFactory();
         IAiModel chosen = model.IsConfigured ? model : offline;
-        string? notice = model.IsConfigured ? null : "The language model is not configured, so this answer lists the figures without commentary.";
+        string? notice = model.IsConfigured ? null : "Winston is in plain mode, so this answer lists the figures without commentary.";
         var outcome = "ANSWERED";
         AiModelOutput output;
         try
@@ -56,7 +56,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
             // AI-010: the model is unavailable, declined or failed. Say so, and answer from the same tools without it.
             log.LogWarning(ex, "AI model path failed; answering offline");
             outcome = ex is AiModelDeclinedException ? "REFUSED" : "FALLBACK";
-            notice = ex is AiModelDeclinedException d ? d.Message + " Showing the figures without commentary." : "The language model is unavailable right now, so this answer lists the figures without commentary.";
+            notice = ex is AiModelDeclinedException d ? d.Message + " Showing the figures without commentary." : "Winston’s fuller mode is unavailable right now, so this answer lists the figures without commentary.";
             chosen = offline;
             tools = toolboxFactory();
             output = await offline.AnswerAsync(question, context, tools, ct);
@@ -77,7 +77,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
 
         await usage.RecordAsync(new AiUsageEntry(user.Id, UseCase, chosen.Mode, output.InputTokens, output.OutputTokens, tools.ToolsUsed.Count, outcome), ct);
         await audit.WriteAsync(user.ExternalSubject, "AI_QUESTION_ASKED", "AI_ASSISTANT", null, AuditOutcome.Success,
-            new { mode = chosen.Mode, tools = tools.ToolsUsed, inputTokens = output.InputTokens, outputTokens = output.OutputTokens, outcome }, ct);
+            new { mode = chosen.Mode, tools = tools.ToolsUsed, inputTokens = output.InputTokens, outputTokens = output.OutputTokens, outcome, widgetKey = input.Chart?.WidgetKey, metricCode = input.Chart?.MetricCode }, ct);
 
         var scope = input.PropertyId is not null ? "The property you selected" : input.RegionId is not null ? "The region you selected" : "Everything you can see";
         return new AiAnswerResult(Guid.NewGuid(), input.ConversationId ?? Guid.NewGuid(), string.Join("\n", segments.Select(s => s.Text)), classification, segments, tools.Sources.DistinctBy(s => (s.Label, s.PeriodLabel)).ToList(),

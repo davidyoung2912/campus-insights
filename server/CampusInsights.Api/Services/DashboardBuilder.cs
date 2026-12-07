@@ -141,7 +141,7 @@ public static class DashboardBuilder
         var physical = new ChartSeries("occupancy-physical", "Physical occupancy", "PERCENT", i.Trend.Points.Select(p => new ChartPoint(X(p), D(p.Metrics.PhysicalOccupancy.Value))).ToList());
         var leased = new ChartSeries("occupancy-leased", "Leased occupancy", "PERCENT", i.Trend.Points.Select(p => new ChartPoint(X(p), D(p.Metrics.LeasedOccupancy.Value))).ToList());
         return new ChartWidget("LINE", "Occupancy trend", [physical, leased], "Month-end snapshots. Physical occupancy counts residents in beds; leased occupancy counts signed leases.",
-            "Snapshot date", "Occupancy", "No occupancy snapshots in this period.");
+            "Snapshot date", "Occupancy", "No occupancy snapshots in this period.", MetricCode: MetricRegistry.LeasedOccupancy);
     }
 
     public static ChartWidget? StageAgingChart(DashboardInputs i)

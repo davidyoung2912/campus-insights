@@ -5,12 +5,13 @@ import { useWorkspace } from '../../workspace/useWorkspace'
 import type { ChartSeriesInput } from '../logic/chart'
 import type { Insight } from '../logic/chartInsight'
 import { contributors, nextSteps } from '../logic/chartNextSteps'
+import { buildHandoff } from '../logic/winstonHandoff'
 
 /**
  * The drill-down under the active observation: the drawn points it is about (with each one's change or share) and up to three suggested next steps.
  * Steps are suggestions from fixed rules over the numbers on screen, not findings about cause, and the Winston step shows only to people who may use it.
  */
-export function InsightDetail({ insight, series }: { insight: Insight; series: readonly ChartSeriesInput[] }) {
+export function InsightDetail({ insight, series, title, metricCode }: { insight: Insight; series: readonly ChartSeriesInput[]; title: string; metricCode?: string }) {
   const { user } = useWorkspace()
   const rows = contributors(series, insight.marks)
   const allowAsk = canUseAssistant(user?.permissions ?? [])
@@ -46,7 +47,7 @@ export function InsightDetail({ insight, series }: { insight: Insight; series: r
           <ol>
             {steps.map((s) => (
               <li key={s.label} className={`insight-step insight-step--${s.kind}`}>
-                {s.route ? <Link to={s.route} className="insight-step__link">{s.label}</Link> : <strong>{s.label}</strong>}
+                {s.route ? <Link to={s.route} state={s.kind === 'ask' ? { handoff: buildHandoff(title, insight, series, metricCode ?? null) } : undefined} className="insight-step__link">{s.label}</Link> : <strong>{s.label}</strong>}
                 <span className="muted"> {s.text}</span>
               </li>
             ))}

@@ -3851,6 +3851,8 @@ export interface components {
             series: components["schemas"]["ChartSeries"][];
             emptyMessage?: string;
             route?: string;
+            /** @description The governed metric the chart mainly shows, when one is unambiguous (used to hand the chart to Ask Winston). */
+            metricCode?: string;
         };
         TableColumn: {
             key: string;
@@ -5484,6 +5486,14 @@ export interface components {
                 fromDate?: string;
                 /** Format: date */
                 toDate?: string;
+                /** @description The chart the question was asked from. Display text and a registry metric code only; validated (422 when the metric is unknown or text is too long), never used as a query. */
+                chart?: {
+                    widgetKey?: string;
+                    metricCode?: string;
+                    periodFrom?: string;
+                    periodTo?: string;
+                    labels?: string[];
+                };
             };
             /** @enum {string} */
             responseStyle?: "CONCISE" | "DETAILED" | "EXECUTIVE";

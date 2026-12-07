@@ -3,7 +3,10 @@ using CampusInsights.Api.Services.Ai;
 
 namespace CampusInsights.Api.Contracts;
 
-public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null);
+/// <summary>The chart a question was asked from. Display text and a registry metric code only; it is validated, never used as a query.</summary>
+public sealed record AiChartContextRequest(string? WidgetKey = null, string? MetricCode = null, string? PeriodFrom = null, string? PeriodTo = null, IReadOnlyList<string>? Labels = null);
+
+public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null);
 
 public sealed record AiAskRequest(string? Question, Guid? ConversationId = null, AiAskContextRequest? Context = null);
 

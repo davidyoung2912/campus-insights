@@ -7217,6 +7217,9 @@ components:
           type: string
         route:
           type: string
+        metricCode:
+          type: string
+          description: The governed metric the chart mainly shows, when one is unambiguous (used to hand the chart to Ask Winston).
       required:
       - widgetType
       - title
@@ -11093,6 +11096,28 @@ components:
             toDate:
               type: string
               format: date
+            chart:
+              type: object
+              description: The chart the question was asked from. Display text and a registry metric code only; validated (422 when the metric is unknown or text is too long), never used as a query.
+              properties:
+                widgetKey:
+                  type: string
+                  maxLength: 60
+                metricCode:
+                  type: string
+                periodFrom:
+                  type: string
+                  maxLength: 40
+                periodTo:
+                  type: string
+                  maxLength: 40
+                labels:
+                  type: array
+                  maxItems: 5
+                  items:
+                    type: string
+                    maxLength: 60
+              additionalProperties: false
           additionalProperties: false
         responseStyle:
           type: string

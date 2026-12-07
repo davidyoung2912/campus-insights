@@ -41,7 +41,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Exceptions and actions', text: 'A rules engine raises exceptions from the numbers. Turn one into an action with an owner, a due date, comments and notifications, and follow it to done.', where: 'Home and Work' },
       { title: 'Forecasts you can publish', text: 'Baseline leasing and occupancy forecasts with backtests, reviewed and published by someone other than the author, then locked. Published versions are scored against what actually happened.', where: 'Analysis' },
       { title: 'Honest labels on every figure', text: 'Current, Stale, Partial, Not certified or Illustrative, on every number. A figure that cannot be worked out says so; it is never shown as zero.', where: 'Everywhere' },
-      { title: 'Meeting packs and the assistant', text: 'Build a recurring agenda of live views for the leadership meeting, and ask Winston, the governed assistant, a question in plain language: it answers from certified measures and shows its evidence.', where: 'Me' },
+      { title: 'Meeting packs and Winston', text: 'Build a recurring agenda of live views for the leadership meeting, and ask Winston a question in plain language: it answers from certified measures and shows its evidence.', where: 'Me' },
     ],
   },
   {
@@ -129,7 +129,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Scoped to you', text: 'You see your property and nothing else. Paste the address of one outside your scope and the answer is Not available to you, revealing nothing about it.', where: 'Everywhere' },
       { title: 'Your action queue', text: 'Exceptions raised on your property turn into actions you can own, comment on and close, with notifications when things change.', where: 'Work' },
       { title: 'Structure and records', text: 'Sites, annual targets (approved by a second person), contacts and document records for your property in one place.', where: 'Performance, property detail' },
-      { title: 'The assistant', text: 'Ask a plain-language question and get an answer built from your certified numbers, with the evidence shown.', where: 'Me' },
+      { title: 'Ask Winston', text: 'Ask a plain-language question and get an answer built from your certified numbers, with the evidence shown.', where: 'Me' },
     ],
   },
   {
@@ -165,7 +165,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Forecast workbench', text: 'Pace-ratio and seasonal-drift baselines with backtests, versions through draft, review and publish, and an accuracy report on what was published.', where: 'Analysis' },
       { title: 'Scenarios', text: 'Hypothetical what-ifs on the pace baseline, saved as inputs only and recomputed under your current scope each time they are opened.', where: 'Analysis' },
       { title: 'Saved views and safe exports', text: 'Save a filtered view and export it as formula-safe CSV that never shows more than the dashboard.', where: 'Performance and Me' },
-      { title: 'The governed assistant', text: 'A fast second opinion built on the same scoped tools you use, answering with evidence, freshness and certification.', where: 'Me' },
+      { title: 'Ask Winston', text: 'A fast second opinion built on the same scoped tools you use, answering with evidence, freshness and certification.', where: 'Me' },
     ],
   },
   {
@@ -182,7 +182,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Channel table', text: 'Every channel from spend to executed lease, so a cheap lead that never converts is visible at once.', where: 'Marketing' },
       { title: 'Attribution stated plainly', text: 'Marketing is first-source attribution and not lagged, and the briefing says so on the page, so nobody over-reads it.', where: 'Marketing' },
       { title: 'Leasing context', text: 'The leasing Performance tab sits beside marketing, so demand and conversion are read together.', where: 'Performance' },
-      { title: 'Exports and the assistant', text: 'Export the channel view safely and ask Winston about channel performance with evidence shown.', where: 'Me' },
+      { title: 'Exports and Winston', text: 'Export the channel view safely and ask Winston about channel performance with evidence shown.', where: 'Me' },
     ],
   },
   {
@@ -235,7 +235,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Vendor performance', text: 'Vendor spend is the actual cost of completed work orders, the only place a vendor meets cost, and the page says so.', where: 'Procurement' },
       { title: 'Expense by property', text: 'Expense measures use closed months only, so a result is never built on a month still moving.', where: 'Procurement' },
       { title: 'Same definitions as finance', text: 'The measures use the finance semantic layer, so what you report reconciles to what the CFO reports.', where: 'Procurement' },
-      { title: 'Exports and the assistant', text: 'Export views safely, and ask Winston, the governed assistant, about vendors and spend, with the evidence shown.', where: 'Me' },
+      { title: 'Exports and Winston', text: 'Export views safely, and ask Winston about vendors and spend, with the evidence shown.', where: 'Me' },
     ],
   },
   {

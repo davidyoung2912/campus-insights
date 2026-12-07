@@ -19,7 +19,7 @@ public sealed record ChartPoint(object X, double? Y, string? Label = null, doubl
 public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IReadOnlyList<ChartPoint> Points);
 
 public sealed record ChartWidget(string WidgetType, string Title, IReadOnlyList<ChartSeries> Series, string? Description = null, string? XAxisLabel = null, string? YAxisLabel = null,
-    string? EmptyMessage = null, string? Route = null);
+    string? EmptyMessage = null, string? Route = null, string? MetricCode = null);
 
 public sealed record TableColumn(string Key, string Label, string DataType, string? Align = null, bool? Sortable = null);
 

@@ -14,7 +14,7 @@ public static class AiUseCases
         new("AI-UC-01", "Answer a bounded question about approved metrics", AiRisk.Low, "AI-001, AI-002, AI-003, AI-005", [AiToolNames.MetricLookup, AiToolNames.PropertyComparison],
             "Every figure comes from a metric service as the signed-in user; the answer names scope, as-of date and source."),
         new("AI-UC-02", "Explain a KPI movement from ranked contributors", AiRisk.Low, "AI-007", [AiToolNames.VarianceContributors],
-            "The contributors are ranked by the API; the model describes them and never computes its own."),
+            "The contributors are ranked by the API; Winston describes them and never computes its own."),
         new("AI-UC-03", "Summarise open exceptions", AiRisk.Low, "AI-006", [AiToolNames.ExceptionSummary],
             "Uses only the exception facts returned for the user's scope."),
         new("AI-UC-04", "Interpretation and suggested next steps", AiRisk.Medium, "AI-004", [AiToolNames.MetricLookup, AiToolNames.VarianceContributors, AiToolNames.PropertyComparison, AiToolNames.ExceptionSummary],
@@ -69,6 +69,38 @@ public static class AiBudget
         if (u.UserTokensToday >= AiLimits.UserTokensPerDay) return "You have used your Winston allowance for today. The dashboards still work; try again tomorrow.";
         if (u.UserRequestsLastHour >= AiLimits.UserRequestsPerHour) return "That is a lot of questions in an hour. Wait a little and ask again.";
         return null;
+    }
+}
+
+/// <summary>
+/// The chart a question was asked from (drill-down from a graph). Everything here is display text for the prompt, never a query: the metric code must be in the registry,
+/// the widget key must look like a key, and the period and labels are length-capped with control characters removed. Anything else is rejected.
+/// </summary>
+public sealed record AiChartContext(string? WidgetKey, string? MetricCode, string? PeriodFrom, string? PeriodTo, IReadOnlyList<string> Labels);
+
+public static class AiChartRules
+{
+    public const int MaxLabels = 5;
+    public const int MaxLabelChars = 60;
+    public const int MaxPeriodChars = 40;
+    public const int MaxKeyChars = 60;
+
+    private static string Clean(string s) => new(s.Where(c => !char.IsControl(c)).ToArray());
+
+    /// <summary>The validated context, or a plain message for a 422. A null request means no chart context.</summary>
+    public static (AiChartContext? Context, string? Problem) Check(string? widgetKey, string? metricCode, string? from, string? to, IReadOnlyList<string>? labels)
+    {
+        if (widgetKey is null && metricCode is null && from is null && to is null && (labels is null || labels.Count == 0)) return (null, null);
+        var key = widgetKey?.Trim();
+        if (key is { Length: > 0 } && (key.Length > MaxKeyChars || !key.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.'))) return (null, "The chart reference is not valid.");
+        var code = metricCode?.Trim();
+        if (code is { Length: > 0 } && !Metrics.MetricRegistry.TryGet(code, out _)) return (null, "The chart's metric is not one Winston knows.");
+        var f = from is null ? null : Clean(from).Trim();
+        var t = to is null ? null : Clean(to).Trim();
+        if ((f?.Length ?? 0) > MaxPeriodChars || (t?.Length ?? 0) > MaxPeriodChars) return (null, "The chart period is too long.");
+        var list = (labels ?? []).Select(l => Clean(l).Trim()).Where(l => l.Length > 0).ToList();
+        if (list.Count > MaxLabels || list.Any(l => l.Length > MaxLabelChars)) return (null, "Too many or too long chart labels.");
+        return (new AiChartContext(string.IsNullOrEmpty(key) ? null : key, string.IsNullOrEmpty(code) ? null : code, string.IsNullOrEmpty(f) ? null : f, string.IsNullOrEmpty(t) ? null : t, list), null);
     }
 }
 

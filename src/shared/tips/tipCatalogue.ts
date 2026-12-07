@@ -184,7 +184,7 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Every answer shows what supports it, so you can check it.',
     'It reads data through fixed tools. It never runs free-form queries and never changes data.',
     'Answers are labelled so you can tell a fact from an interpretation.',
-    'With no language model connected, Winston\'s built-in offline mode answers instead.',
+    'If the fuller mode is unavailable, Winston\'s plain mode answers instead.',
     'Check before you act: use the evidence shown, not the wording alone.',
   ],
   '/me/data-health': [

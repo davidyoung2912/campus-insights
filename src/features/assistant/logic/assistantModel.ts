@@ -18,7 +18,7 @@ export type SegmentKind = AiSegment['kind']
 
 const LABELS: Record<SegmentKind, { label: string; tone: 'good' | 'watch' | 'info'; hint: string }> = {
   FACT_SUMMARY: { label: 'Fact', tone: 'good', hint: 'Calculated by the system from approved metrics.' },
-  INTERPRETATION: { label: 'Interpretation', tone: 'watch', hint: 'The assistant’s reading of the facts. Check it before relying on it.' },
+  INTERPRETATION: { label: 'Interpretation', tone: 'watch', hint: 'Winston’s reading of the facts. Check it before relying on it.' },
   SUGGESTED_ACTION: { label: 'Suggestion', tone: 'info', hint: 'Something you could do. You decide.' },
 }
 
@@ -65,10 +65,10 @@ export const replaceTurn = (turns: readonly Turn[], id: string, patch: Partial<T
 /** A plain message for a failed question, by error code. A rate limit is the assistant budget, so it uses the server's wording and says the dashboards still work. */
 export function askErrorMessage(code: ApiErrorCode | undefined, message?: string): string {
   switch (code) {
-    case 'rateLimited': return message && message.length > 0 ? message : 'The assistant is busy. The dashboards still work; try again shortly.'
+    case 'rateLimited': return message && message.length > 0 ? message : 'Winston is busy. The dashboards still work; try again shortly.'
     case 'invalid': return message && message.length > 0 ? message : 'That question is not allowed.'
-    case 'forbidden': return 'Your role cannot use the assistant.'
-    case 'offline': return 'You are offline. The assistant needs a connection.'
-    default: return 'The assistant could not answer. The dashboards still work.'
+    case 'forbidden': return 'Your role cannot use Winston.'
+    case 'offline': return 'You are offline. Winston needs a connection.'
+    default: return 'Winston could not answer. The dashboards still work.'
   }
 }

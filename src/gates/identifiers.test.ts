@@ -14,6 +14,6 @@ describe('internal identifiers', () => {
 
   it('the generated API schema declares no internal key property', () => {
     const schema = readFileSync('src/shared/api/schema.d.ts', 'utf8')
-    expect(schema.match(/^\s+\w+Key\??: (number|string);$/gm)?.filter((l) => !/idempotencyKey|nextCursor|cacheKey|\bkey\b/.test(l)) ?? []).toEqual([])
+    expect(schema.match(/^\s+\w+Key\??: (number|string);$/gm)?.filter((l) => !/idempotencyKey|nextCursor|cacheKey|widgetKey|\bkey\b/.test(l)) ?? []).toEqual([])
   })
 })
