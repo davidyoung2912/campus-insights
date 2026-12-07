@@ -1,0 +1,29 @@
+import { useParams } from 'react-router'
+import { Building2 } from '../../../shared/ui/icons'
+import { NotFound } from '../../../shared/ui/NotFound'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { useDashboard } from '../hooks/useDashboard'
+import { isPropertyId } from '../logic/pages'
+import { DashboardBody } from './DashboardBody'
+
+/** Property detail: inventory, leasing pace, cancellation and availability for one property. Lease execution and physical occupancy are separate cards. */
+export default function PropertyScreen() {
+  const { propertyId } = useParams()
+  if (!isPropertyId(propertyId)) return <NotFound />
+  return <PropertyDetail propertyId={propertyId} />
+}
+
+function PropertyDetail({ propertyId }: { propertyId: string }) {
+  const { filters } = useWorkspace()
+  const result = useDashboard('property', { propertyId })
+  const name = filters?.properties.find((p) => p.propertyId === propertyId)?.propertyName
+  return (
+    <>
+      <PageHeader title={name ?? 'Property'} subtext="Leasing and occupancy detail for one property" back icon={Building2} />
+      <div className="page">
+        <DashboardBody result={result} label="the property detail" />
+      </div>
+    </>
+  )
+}

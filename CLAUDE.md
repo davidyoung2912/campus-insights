@@ -39,6 +39,7 @@ Scaffolded in Phase 0; the folders fill in as phases land.
 - `features/<name>/`: one folder per feature or persona, with `ui/` (React) and `domain/` or `logic/` (framework-free TypeScript), sometimes `hooks/`.
 - `shared/`: `ui/` primitives, `hooks/`, `api/` (`schema.d.ts` is generated from the OpenAPI file by `npm run api:gen`; `npm run api:gen:check` fails when stale; screens import `types.ts`, never the generated file), `auth/` (in-memory access token, cookie refresh, demo accounts), `context/` (the context bar's framework-free model), `workspace/` (`/me`, `/workspace` and filter data in a provider), `data/` (including `deviceStorage.ts`, the only way to reach browser storage), `settings/`, `design/` (contrast maths and text size), `diagnostics/`. Design reference: `docs/design-language.md`.
 - `domain/`: shared framework-free rules no single feature owns.
+- PWA: `pwa.config.ts` (repo root) is the only service-worker config: app shell only, no API response in any cache (`gates/pwa.test.ts`); the policy is `docs/data-classification.md`.
 - `gates/`: guard tests that read the whole source tree (standalone product today; ID exposure, cache and wording later). `testing/`: fixtures and setup.
 - Features import `shared/` and `domain/`; `shared/` must not import a feature.
 - The front end is a thin client: it talks to the server through the typed API client and keeps no data store of its own. Only per-device display settings, the in-memory session, diagnostics and caches stay local. Do not build an in-browser mock API.
@@ -52,6 +53,10 @@ Scripts live in `db/` (run order and commands in `db/README.md`): `00-drop-all.s
 The metric registry, status model and calculators live here (Phase 3a: OCC-001..007; Phase 3b: LEA-001, 002, 004..013, 015, the leasing and occupancy services, and the eight `/analytics/leasing|occupancy/*` endpoints in `Endpoints/AnalyticsEndpoints.cs`). Counts come from `sem` functions and views, every ratio is computed once in C# as a ratio of sums, a ratio without a value is UNAVAILABLE (never 0), and every metric has a hand-calculated fixture in `docs/kpi-fixtures.md`. `db/fixtures/` holds SQL fixture checks the user runs (`occupancy-fixture.sql`, `leasing-fixture.sql`); they roll back. Starting-value constants for the leasing windows are in `LeasingParameters` and listed in `docs/kpi-fixtures.md` section 12.
 
 Phase 5a adds the composite pages: `Services/DashboardService.cs` (composes the leasing and occupancy services; merges their quality to the weakest), `Services/DashboardBuilder.cs` (pure: results to `DashboardData`, no calculation of its own), `Contracts/DashboardContracts.cs` and `Endpoints/DashboardEndpoints.cs` (`/dashboards/leasing|regional|property`, sharing the helpers in `AnalyticsEndpoints`).
+
+Phase 6b adds `Services/RequestMetrics.cs` (per-route request counts and timings, in memory; middleware after the correlation middleware) and `GET /api/v1/ops/request-metrics` (`ADMIN.DATA`). The demo walk-through is `docs/demo-script.md`.
+
+Phase 7a adds exceptions, actions, comments and in-app notifications: `Domain/Lifecycle.cs` (pure state rules), `Data/ActionStore.cs`, `Services/ActionService.cs`, `Endpoints/ActionEndpoints.cs`. Every state change writes an `audit.AuditEvent`; scope is applied in SQL through `app.fnAllowedProperty`.
 
 ## Checks
 

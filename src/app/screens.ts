@@ -3,6 +3,7 @@ import { screen } from './screen'
 /** Every routed screen, loaded on demand. */
 export const Home = screen(() => import('../features/home/ui/HomeScreen'))
 export const Performance = screen(() => import('../features/performance/ui/PerformanceScreen'))
+export const Property = screen(() => import('../features/performance/ui/PropertyScreen'))
 export const Work = screen(() => import('../features/performance/ui/WorkScreen'))
 export const Analysis = screen(() => import('../features/performance/ui/AnalysisScreen'))
 export const About = screen(() => import('../features/about/ui/AboutScreen'))

@@ -82,3 +82,20 @@
 .gallery-controls { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-4); }
 
 @media print { .chart__data:not([open]) > :not(summary) { display: block; } }
+
+/* Chart interaction: readout, crosshair, legend toggles. Motion-free, so reduced motion needs nothing extra. */
+.chart__plot { touch-action: pan-y; cursor: crosshair; border-radius: var(--radius-card); }
+.chart__plot:focus-visible { outline: var(--focus-ring, 3px solid var(--primary)); outline-offset: 2px; }
+.chart__crosshair { stroke: var(--text-muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart__band { fill: var(--text-muted); fill-opacity: 0.12; }
+.chart__readout { min-height: 3.5rem; margin-top: var(--space-2); padding: var(--space-2) var(--space-3); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); font-size: var(--fs-caption); }
+.chart__readout ul { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: var(--space-1) 0; padding: 0; list-style: none; }
+.chart__toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-2); background: none; border: var(--border-width) solid var(--border); border-radius: var(--radius-card); color: inherit; font: inherit; cursor: pointer; }
+.chart__toggle[aria-pressed='false'] { opacity: 0.55; text-decoration: line-through; }
+.meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+
+/* Performance sub-navigation and the demo scenario list. */
+.subnav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.subnav__link { display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-4); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); color: var(--link); font-weight: 600; text-decoration: none; }
+.subnav__link[aria-current='page'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
+.scenario-list { display: grid; gap: var(--space-2); margin: var(--space-3) 0; padding: 0; list-style: none; }

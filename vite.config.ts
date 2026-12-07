@@ -1,6 +1,8 @@
 import react from '@vitejs/plugin-react'
 import { loadEnv } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig, type Plugin } from 'vitest/config'
+import { pwaOptions } from './pwa.config.ts'
 
 /**
  * Production pages may only load from their own origin. The only network call is to the app's own API (`connect-src`).
@@ -50,7 +52,7 @@ export default defineConfig(({ mode }) => {
         output: { codeSplitting: { groups: [{ name: 'react-vendor', test: /node_modules[\\/](react|react-dom|react-router|scheduler)[\\/]/, priority: 10 }] } },
       },
     },
-    plugins: [react(), contentSecurityPolicy(env.VITE_API_URL?.trim() ?? '')],
+    plugins: [react(), contentSecurityPolicy(env.VITE_API_URL?.trim() ?? ''), VitePWA(pwaOptions)],
     test: {
       environment: 'node',
       include: ['src/**/*.test.{ts,tsx}'],

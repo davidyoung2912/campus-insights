@@ -8,6 +8,7 @@ import '../index.css'
 import { applySettings, watchDeviceTheme } from '../shared/settings/store'
 import App from './App.tsx'
 import { ErrorBoundary } from './ErrorBoundary'
+import { markUpdateReady } from '../shared/runtime/update'
 
 // Settings go onto <html> before the first render, so there is no flash of the wrong theme or text size. Fonts load with font-display: swap.
 applySettings()
@@ -21,3 +22,10 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 document.getElementById('boot')?.remove()
+
+// Download new versions quietly and let the person choose when to switch.
+if (import.meta.env.PROD) {
+  void import('virtual:pwa-register').then(({ registerSW }) => {
+    const update = registerSW({ onNeedRefresh: () => markUpdateReady(() => void update(true)) })
+  })
+}

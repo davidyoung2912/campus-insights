@@ -28,6 +28,7 @@ DapperSetup.Register();
 services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
 
 services.AddHttpContextAccessor();
+services.AddSingleton<RequestMetrics>();
 services.AddSingleton<IClock, SystemClock>();
 services.AddSingleton<IDbConnectionFactory>(new SqlConnectionFactory(connectionString));
 services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
@@ -44,6 +45,8 @@ services.AddScoped<IOccupancyService, OccupancyService>();
 services.AddScoped<ILeasingStore, DapperLeasingStore>();
 services.AddScoped<ILeasingService, LeasingService>();
 services.AddScoped<IDashboardService, DashboardService>();
+services.AddScoped<IActionStore, DapperActionStore>();
+services.AddScoped<IActionService, ActionService>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
@@ -112,6 +115,7 @@ services.AddSwaggerGen(o =>
 var app = builder.Build();
 
 app.UseMiddleware<CorrelationMiddleware>();
+app.UseMiddleware<RequestTimingMiddleware>();
 app.UseApiSecurityHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseExceptionHandler();
@@ -133,6 +137,8 @@ v1.MapIdentityEndpoints();
 v1.MapReferenceEndpoints();
 v1.MapAnalyticsEndpoints();
 v1.MapDashboardEndpoints();
+v1.MapOpsEndpoints();
+v1.MapActionEndpoints();
 
 app.Run();
 

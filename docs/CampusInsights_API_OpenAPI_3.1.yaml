@@ -2279,8 +2279,8 @@ paths:
       - Exceptions & Actions
       description: Create a manual exception record
       responses:
-        '200':
-          description: Successful response.
+        '201':
+          description: Created.
           content:
             application/json:
               schema:
@@ -2330,6 +2330,38 @@ paths:
       - PORTFOLIO.READ
       parameters:
       - $ref: '#/components/parameters/exceptionId'
+    patch:
+      summary: Move an exception through its lifecycle
+      operationId: updateException
+      tags:
+      - Exceptions & Actions
+      description: 'Moves an exception to OPEN (reopen), IN_PROGRESS, RESOLVED or DISMISSED. Allowed moves: OPEN to IN_PROGRESS, RESOLVED or DISMISSED; IN_PROGRESS to OPEN, RESOLVED or DISMISSED; RESOLVED or DISMISSED back to OPEN. Anything else is a 409.'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExceptionUpdateRequest'
+      parameters:
+      - $ref: '#/components/parameters/exceptionId'
   /api/v1/actions:
     get:
       summary: List assigned and authorized actions
@@ -2356,6 +2388,12 @@ paths:
       x-required-permissions:
       - PORTFOLIO.READ
       parameters:
+      - name: assignedToMe
+        in: query
+        required: false
+        schema:
+          type: boolean
+        description: Only actions assigned to the signed-in user.
       - $ref: '#/components/parameters/q_propertyId'
       - $ref: '#/components/parameters/status'
       - $ref: '#/components/parameters/severity'
@@ -2368,8 +2406,8 @@ paths:
       - Exceptions & Actions
       description: Create an action item
       responses:
-        '200':
-          description: Successful response.
+        '201':
+          description: Created.
           content:
             application/json:
               schema:
@@ -2459,8 +2497,8 @@ paths:
       - Exceptions & Actions
       description: Add an auditable action comment
       responses:
-        '200':
-          description: Successful response.
+        '201':
+          description: Created.
           content:
             application/json:
               schema:
@@ -2971,6 +3009,31 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/DataHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/ops/request-metrics:
+    get:
+      summary: Get request metrics
+      operationId: getRequestMetrics
+      tags:
+      - Administration & Data Operations
+      description: Requests served per route since the API process started, with server errors and timings (mean, 95th percentile over the last 200 requests, maximum). Routes are patterns, never request paths. In memory; resets on restart.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestMetricsEnvelope'
         '400': *id003
         '401': *id004
         '403': *id005
@@ -6014,7 +6077,7 @@ components:
           - LOW
           - MEDIUM
           - HIGH
-          - URGENT
+          - CRITICAL
         statusCode:
           type: string
           enum:
@@ -6420,7 +6483,7 @@ components:
           - LOW
           - MEDIUM
           - HIGH
-          - URGENT
+          - CRITICAL
         dueDate:
           type: string
           format: date
@@ -6453,7 +6516,7 @@ components:
           - LOW
           - MEDIUM
           - HIGH
-          - URGENT
+          - CRITICAL
         statusCode:
           type: string
           enum:
@@ -6477,6 +6540,22 @@ components:
       required:
       - commentText
       additionalProperties: false
+    ExceptionUpdateRequest:
+      type: object
+      properties:
+        statusCode:
+          type: string
+          enum:
+          - OPEN
+          - IN_PROGRESS
+          - RESOLVED
+          - DISMISSED
+        note:
+          type: string
+          maxLength: 500
+      required:
+      - statusCode
+      additionalProperties: false
     ExceptionCreateRequest:
       type: object
       properties:
@@ -6485,7 +6564,6 @@ components:
         severityCode:
           type: string
           enum:
-          - INFO
           - LOW
           - MEDIUM
           - HIGH
@@ -7669,6 +7747,60 @@ components:
             $ref: '#/components/schemas/NavigationItem'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
+    RequestMetricsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/RequestMetricsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    RequestMetricsData:
+      type: object
+      properties:
+        sinceUtc:
+          type: string
+          format: date-time
+        totalRequests:
+          type: integer
+          format: int64
+        routes:
+          type: array
+          items:
+            $ref: '#/components/schemas/RouteMetric'
+      required:
+      - sinceUtc
+      - totalRequests
+      - routes
+      additionalProperties: false
+    RouteMetric:
+      type: object
+      properties:
+        route:
+          type: string
+        count:
+          type: integer
+          format: int64
+        serverErrors:
+          type: integer
+          format: int64
+        meanMs:
+          type: number
+        p95Ms:
+          type: number
+        maxMs:
+          type: number
+      required:
+      - route
+      - count
+      - serverErrors
+      - meanMs
+      - p95Ms
+      - maxMs
+      additionalProperties: false
     HealthEnvelope:
       type: object
       properties:

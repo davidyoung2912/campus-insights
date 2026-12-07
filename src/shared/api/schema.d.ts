@@ -1337,7 +1337,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Move an exception through its lifecycle
+         * @description Moves an exception to OPEN (reopen), IN_PROGRESS, RESOLVED or DISMISSED. Allowed moves: OPEN to IN_PROGRESS, RESOLVED or DISMISSED; IN_PROGRESS to OPEN, RESOLVED or DISMISSED; RESOLVED or DISMISSED back to OPEN. Anything else is a 409.
+         */
+        patch: operations["updateException"];
         trace?: never;
     };
     "/api/v1/actions": {
@@ -1660,6 +1664,26 @@ export interface paths {
          * @description Get enterprise data health
          */
         get: operations["getDataHealth"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/request-metrics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get request metrics
+         * @description Requests served per route since the API process started, with server errors and timings (mean, 95th percentile over the last 200 requests, maximum). Routes are patterns, never request paths. In memory; resets on restart.
+         */
+        get: operations["getRequestMetrics"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2919,7 +2943,7 @@ export interface components {
             title: string;
             description?: string;
             /** @enum {string} */
-            priorityCode: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+            priorityCode: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
             /** @enum {string} */
             statusCode: "OPEN" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "CANCELLED";
             /** Format: date */
@@ -3102,7 +3126,7 @@ export interface components {
             title: string;
             description?: string;
             /** @enum {string} */
-            priorityCode: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+            priorityCode: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
             /** Format: date */
             dueDate?: string;
             /** Format: uuid */
@@ -3118,7 +3142,7 @@ export interface components {
             title?: string;
             description?: string;
             /** @enum {string} */
-            priorityCode?: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+            priorityCode?: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
             /** @enum {string} */
             statusCode?: "OPEN" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "CANCELLED";
             /** Format: date */
@@ -3129,10 +3153,15 @@ export interface components {
         ActionCommentRequest: {
             commentText: string;
         };
+        ExceptionUpdateRequest: {
+            /** @enum {string} */
+            statusCode: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "DISMISSED";
+            note?: string;
+        };
         ExceptionCreateRequest: {
             exceptionTypeCode: string;
             /** @enum {string} */
-            severityCode: "INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+            severityCode: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
             /** Format: uuid */
             propertyId?: string;
             /** Format: uuid */
@@ -3577,6 +3606,27 @@ export interface components {
         NavigationEnvelope: {
             data: components["schemas"]["NavigationItem"][];
             meta: components["schemas"]["ResponseMeta"];
+        };
+        RequestMetricsEnvelope: {
+            data: components["schemas"]["RequestMetricsData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        RequestMetricsData: {
+            /** Format: date-time */
+            sinceUtc: string;
+            /** Format: int64 */
+            totalRequests: number;
+            routes: components["schemas"]["RouteMetric"][];
+        };
+        RouteMetric: {
+            route: string;
+            /** Format: int64 */
+            count: number;
+            /** Format: int64 */
+            serverErrors: number;
+            meanMs: number;
+            p95Ms: number;
+            maxMs: number;
         };
         HealthEnvelope: {
             data: components["schemas"]["HealthData"];
@@ -11104,8 +11154,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful response. */
-            200: {
+            /** @description Created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11300,9 +11350,119 @@ export interface operations {
             };
         };
     };
+    updateException: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description exceptionId public GUID reference. */
+                exceptionId: components["parameters"]["exceptionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExceptionUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     listActions: {
         parameters: {
             query?: {
+                /** @description Only actions assigned to the signed-in user. */
+                assignedToMe?: boolean;
                 /** @description Optional requested filter; server validates against caller scope. */
                 propertyId?: components["parameters"]["q_propertyId"];
                 status?: components["parameters"]["status"];
@@ -11423,8 +11583,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful response. */
-            200: {
+            /** @description Created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -11743,8 +11903,8 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Successful response. */
-            200: {
+            /** @description Created. */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13541,6 +13701,107 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataHealthEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getRequestMetrics: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RequestMetricsEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

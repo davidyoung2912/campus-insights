@@ -9,6 +9,9 @@ import { HelpSheet } from '../../shared/ui/HelpSheet'
 import { CircleHelp, CircleUser } from '../../shared/ui/icons'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
+import { UpdateBanner } from '../../shared/ui/UpdateBanner'
+import { WelcomeDialog } from '../../shared/ui/WelcomeDialog'
+import { markWelcomeSeen, welcomeSeen } from '../../shared/welcome/welcome'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavigation } from '../routes/tabs'
 import { canReach, rememberScroll, scrollTarget } from '../routes/scrollMemory'
 import { TAB_ICONS } from './icons'
@@ -24,6 +27,8 @@ export function Shell() {
   const main = useRef<HTMLElement>(null)
   const [announce, setAnnounce] = useState('')
   const [help, setHelp] = useState(false)
+  const [welcome, setWelcome] = useState(() => !welcomeSeen())
+  const closeWelcome = () => { markWelcomeSeen(); setWelcome(false) }
 
   const tabs = workspace ? tabsFromNavigation(workspace.navigation) : FALLBACK_TABS
   const area = areaAttribute(tabFor(location.pathname, tabs))
@@ -84,6 +89,7 @@ export function Shell() {
       <main id="main" ref={main} tabIndex={-1} className="shell__main">
         <div className="shell__notes">
           <OfflineNote />
+          <UpdateBanner />
           {status.workspace === 'error' && (
             <Banner kind="warning" title="Your workspace could not load" action={<Button variant="secondary" onClick={refetch}>Try again</Button>}>
               Only Home and Me are shown until it loads. Nothing was changed.
@@ -93,6 +99,7 @@ export function Shell() {
         <Outlet />
       </main>
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
+      {welcome && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
     </div>
   )

@@ -6,6 +6,7 @@ import { ActionQueue, ExceptionList } from './ExceptionList'
 import { KpiStrip } from './KpiStrip'
 import { RankingList } from './RankingList'
 import { toRankingItems } from '../logic/adapt'
+import { WidgetBoundary } from './WidgetBoundary'
 import { WidgetFrame } from './WidgetFrame'
 import { stateFor, type WidgetState } from '../logic/widgetState'
 
@@ -18,10 +19,10 @@ interface RendererProps {
   now: number
 }
 
-function body(kind: WidgetKind, w: Widget, now: number) {
+function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string) {
   switch (kind) {
     case 'kpis': return <KpiStrip cards={w.kpis ?? []} now={now} label={w.title} />
-    case 'chart': return <ChartWidget chart={w.chart as ChartWidgetData} />
+    case 'chart': return <ChartWidget chart={w.chart as ChartWidgetData} asOfUtc={asOfUtc} />
     case 'table': return <DataTable table={w.table as DataTableData} />
     case 'exceptions': return <ExceptionList title={w.title} items={(w.items ?? []) as unknown as ExceptionSummary[]} now={now} />
     case 'actions': return <ActionQueue title={w.title} items={(w.items ?? []) as unknown as ActionSummary[]} />
@@ -39,9 +40,11 @@ export function WidgetRenderer({ dashboard, dataStatus, warnings, asOfUtc, now }
         const empty = !hasContent(kind, widget)
         const state: WidgetState = stateFor({ fetch: 'success', dataStatus, isEmpty: empty })
         return (
-          <WidgetFrame key={widget.key} state={state} warnings={warnings} asOfUtc={asOfUtc} now={now}>
-            {body(kind, widget, now)}
-          </WidgetFrame>
+          <WidgetBoundary key={widget.key}>
+            <WidgetFrame state={state} warnings={warnings} asOfUtc={asOfUtc} now={now}>
+              {body(kind, widget, now, asOfUtc)}
+            </WidgetFrame>
+          </WidgetBoundary>
         )
       })}
     </div>

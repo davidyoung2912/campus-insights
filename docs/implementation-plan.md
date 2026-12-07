@@ -1,6 +1,6 @@
 # Campus Insights: implementation plan
 
-Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 3b done; 4a and 4b built.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
+Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 3b done; 4a to 7a built.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
@@ -13,11 +13,11 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phas
 | 4a | Front-end foundation | Scaffold styling, generated client, sign-in, shell, context bar | Built (npm checks pass; needs your look in the browser with the API running) |
 | 4b | Shared widgets | KPI, chart, table, trust badge, state components, widget gallery | Built (npm checks pass; needs your look at `/dev/widgets` in the browser) |
 | 5a | Slice APIs | Composite leasing, regional and property dashboards | Built (front-end checks pass; needs your `dotnet build` and `dotnet test`) |
-| 5b | Analyst workspace | Leasing analyst screens | Not started |
-| 5c | Regional manager and property detail | Regional and property screens, scenario switcher, release gate R3 | Not started |
-| 6a | PWA and offline policy | Manifest, service worker, data classification, online/stale UI | Not started |
-| 6b | Accessibility, performance, demo release | A11y pass, budgets, reset, demo script (v0.1) | Not started |
-| 7a | Exceptions and actions API | Rules, lifecycle, assignment, audit, notifications | Not started |
+| 5b | Analyst workspace | Leasing analyst screens, interactive charts | Built (npm checks pass; needs your look at `/performance` with the API running) |
+| 5c | Regional manager and property detail | Regional and property screens, scenario switcher, release gate R3 | Built (npm checks pass; gate R3 needs your run, see the 5c notes) |
+| 6a | PWA and offline policy | Manifest, service worker, data classification, online/stale UI | Built (npm checks pass; needs your look at install and offline in the browser) |
+| 6b | Accessibility, performance, demo release | A11y pass, budgets, reset, demo script (v0.1) | Built (npm checks pass; needs your `dotnet build` and `dotnet test`, and a look in the browser) |
+| 7a | Exceptions and actions API | Rules, lifecycle, assignment, audit, notifications | Built (front-end checks pass; needs your `dotnet build` and `dotnet test`) |
 | 7b | Property manager cockpit | P06 mobile workspace over the action APIs | Not started |
 | 8 | Persona workspace framework: executive, COO | Server-driven workspaces, two cockpits | Not started |
 | 9a | Finance KPIs and API | Mapping, P&L, budget, NOI bridge | Not started |
@@ -250,6 +250,20 @@ Exit: a signed-in user sees the shell with a real `/me` and `/workspace`, the co
 
 - **Shipped.** `GET /dashboards/leasing`, `/dashboards/regional`, `/dashboards/property` (`Endpoints/DashboardEndpoints.cs`), one call per page. `DashboardService` composes `ILeasingService` and `IOccupancyService` (it has no store and no calculation, so scope is enforced exactly where the services enforce it) and merges their quality: the weakest status and freshness win, each warning appears once. `DashboardBuilder` is pure and turns results into `DashboardData`: KPI cards with prior-year variance, trend and favourability (pace only), a pace-curve line chart, an occupancy-trend line chart, a stage-aging bar chart, a pace ranking, a property comparison table and a funnel table. Lease execution (pace, net leased, leased occupancy) and physical occupancy are separate cards on the property page. Contracts are in `Contracts/DashboardContracts.cs`; OpenAPI, the generated `schema.d.ts`, the API reference (5.2.1) and `docs/kpi-fixtures.md` section 12 are updated. Tests: `DashboardTests.cs` (builder, merge, permissions, values from the fixtures, scope and 404s, no internal keys).
 - **Decisions.** (1) The RANKING item shape the 4b note left open is fixed: `{ label, value, unit, note, route, propertyId }`, documented on `Widget.items`. (2) Property route for ranking and table links is `/performance/properties/{propertyId}`, which Phase 5c implements. (3) All three need `PORTFOLIO.READ` and `LEASING.READ` (the plan table said `PORTFOLIO.READ` only; the pages contain leasing metrics, and the analytics endpoints already require `LEASING.READ`). (4) `property` requires `propertyId` (400 without it); an out-of-scope or unknown one is 404. (5) The OpenAPI parameters for these three changed from `academicTermId` and `comparison` (never implemented) to the analytics query. (6) `MetricValue` gained `PERCENT_POINTS` and `unavailableReason`. (7) `priorityExceptions` and `actionQueue` are absent until Phase 7. (8) No funnel chart: the funnel stages have different eligible cohorts, so a nested-bar funnel would mislead; it is a table plus the two conversion rates. Presentation constants (`DashboardParameters`) are untuned.
+
+**Phase 5b notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build` and `standalone:check` pass; no browser testing, per `CLAUDE.md`).**
+
+- **Shipped.** (1) The leasing analyst workspace is the **Performance** tab (`features/performance/ui/PerformanceScreen.tsx`): one `GET /dashboards/leasing` call through `useDashboard` (`hooks/`), keyed by user, persona and filters, rendered by `WidgetRenderer` under a trust badge and as-of line, with loading, error (retry) and unauthorized states. The term selector, scope and comparison are the context bar's. (2) **Chart interactivity**: pointer hover, tap or click to pin (tap the pinned point again to clear), arrow keys, Home and End to move, Enter to pin, Escape to clear, a crosshair or band highlight and ringed points, a readout (period, one row per visible series, "No value" for a gap, as-of date), legend buttons that hide and show a series (the last visible series cannot be hidden), and a polite live region that announces keyboard and pinned reads. The maths is in `shared/widgets/logic/chartInteraction.ts` with node tests; the funnel is a list and has no plot. (3) `logic/dashboardQuery.ts` builds the request from the selection and applies "No comparison" by removing variance, prior value and trend from the cards.
+- **Changes from the plan.** (1) The analyst workspace has no separate route: Performance is the landing for every persona with `PORTFOLIO.READ`, and Phase 5c will point the regional manager at `/dashboards/regional`. (2) The comparison choice is not sent to the API (the server always returns prior-year variance); the client hides it. (3) The plot uses `role="application"` with two `jsx-a11y` rules switched off for the file, with the reason in a comment. (4) No zoom or brushing: the leasing screens did not need it, so ADR-012 stands. (5) Drill-down links from the ranking and comparison table go to `/performance/properties/{propertyId}`, which shows "not found" until Phase 5c.
+- **Untuned.** None added.
+
+**Phase 5c notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build` and `standalone:check` pass; no browser testing).**
+
+- **Shipped.** (1) **Regional briefing** and **leasing** are two views of the Performance tab (`?view=regional|leasing`, a sub-navigation under the header); a regional manager opens the regional view first (`logic/pages.ts`). (2) **Property detail** at `/performance/properties/:propertyId` (`ui/PropertyScreen.tsx`): a non-GUID in the address is "not found" before any call, and an out-of-scope or unknown property comes back 404 from the API and is shown as "not available to you", the same text for both. The sources of the cards are the server's (lease execution and physical occupancy are separate cards; each card's definition is one tap away). (3) **Scenario switcher** (`ui/ScenarioSwitcher.tsx`, `logic/scenarios.ts`): SCN-001, 005, 009 and 015 mapped to W-004, E-004, E-002 and W-003; picking one sets the context bar's region and property, shows the catalogue's expected result and a "Synthetic" label; a scenario whose property is outside the user's scope is listed but disabled with the reason. (4) `DashboardBody` is the shared loading, failure and content block; `useDashboard` takes an override for the property id.
+- **Changes from the plan.** (1) Scenario results are described, not asserted: the screen cannot check them against the data, so the fixtures and the database seed remain the proof. (2) The switcher shows only when the user can see at least one scenario property. (3) The Home page text still says dashboards are coming; Phase 8 replaces Home.
+- **Release gate R3 (the backlog's 15.3).** Covered by tests or built: KPIs equal the fixtures (`DashboardTests.cs`, your earlier `dotnet test`), scope and 404 tests (5a), no internal keys in dashboard JSON (5a test), phone, tablet and desktop layouts use the shared shell, every widget state exists in the gallery. **Yours to run:** provision from scripts and sign in as `demo.regional.east`, `demo.analyst` and `demo.pm.e001`, open each scenario, and paste a direct `/performance/properties/<id>` URL for a property outside each user's scope (expect "not available to you"); P95 under a demo load is **not measured yet** and is carried to Phase 6b with the performance budgets; the 5a `dotnet build` and `dotnet test` result is still to be recorded.
+- **Untuned.** None added.
+
 - **Needs you.** Run list below.
 
 ```
@@ -285,6 +299,29 @@ Release v0.1. Epic E18 and WP-07.
 - Demo reset command, scenario selector, demo script (`docs/demo-script.md`) from catalogue section 12 steps 1 to 3, fictional-data disclaimer, limitations list.
 - Observability baseline: request metrics, SQL timing, correlation across API and SQL, a liveness view for the demo.
 
+**Phase 6a notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build`, `bundle:check` and `standalone:check` pass; no browser testing).**
+
+- **Shipped.** (1) `vite-plugin-pwa` with `registerType: 'prompt'`, configured only in `pwa.config.ts` (manifest, icons, precache of static asset types, `index.html` navigation fallback with `/api/` denied, no `runtimeCaching`, no imported worker scripts). (2) Icons derived from the logo with `sharp` (192, 512, maskable 512 on the brand navy, 180 Apple touch icon) in `public/`. (3) `shared/runtime/update.ts` plus `UpdateBanner` in the shell notes ("A new version is ready", Update now); registration in `main.tsx` in production builds only. (4) `docs/data-classification.md`, the data classes and the offline policy. (5) `src/gates/pwa.test.ts` enforces the worker policy; `update.test.ts` covers the update state. The online/offline note and "data as of" already existed (4a, 4b).
+- **Changes from the plan.** (1) No separate offline page: the app shell itself opens offline and says so, which keeps one code path. (2) The update module lives in `shared/` (not `app/`) because the banner is a shared primitive and `shared/` may not import `app/`. (3) `pwa.config.ts` sits at the repo root so the gate test can import it; `tsconfig.node.json` includes it. (4) No manifest shortcuts yet: there are no stable deep links worth pinning before Phase 7.
+- **Untuned.** None added.
+- **Needs you.** `npm run build && npm run preview`, open in Chrome, check DevTools Application: manifest valid, service worker active, install offered; go offline and reload (shell opens, offline note shows, no figures); confirm Cache Storage holds no `/api` entries.
+
+**Phase 6b notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build`, `bundle:check`, `api:gen:check` and `standalone:check` pass; no browser testing; .NET not built by me).**
+
+- **Shipped.** (1) **Observability baseline:** `Services/RequestMetrics.cs` (per-route count, 5xx count, mean, max and a 95th percentile over the last 200 requests; keys are route patterns, never paths) and `RequestTimingMiddleware` (after the correlation middleware, so each log line carries the correlation id; a request over 1000 ms logs a warning; health probes excluded). `GET /api/v1/ops/request-metrics` (`ADMIN.DATA`, `getRequestMetrics`) is the demo's liveness view, with the OpenAPI path and schemas, the API reference row and regenerated types. (2) **Widgets fail independently:** `WidgetBoundary` wraps each widget in `WidgetRenderer`. (3) **First-run welcome** (`WelcomeDialog`, `shared/welcome/welcome.ts`, once per device through `deviceStorage`). (4) **`docs/demo-script.md`** with the reset step, the steps that exist, and the limitations list. (5) Tests: `RequestMetricsTests.cs`, `welcome.test.ts`.
+- **Already in place and re-checked.** Lazy screens and chart code in separate chunks and the bundle budget (`bundle:check`: first load 139 kB gzip of 250, largest screen chunk 10 kB of 60); reduced-motion in `motion.css` and `base.css`; the chart's accessible name, description and keyboard explorer; focus-trapped dialogs that close on Escape; the contrast test over every declared pair; the demo reset (`db/reset-db.ps1`) and scenario switcher (5c).
+- **Changes from the plan.** (1) **SQL timing and API-to-SQL correlation are not built.** Dapper calls are not intercepted anywhere today, and wrapping every connection to time commands is a larger change than a baseline needs; request time is dominated by SQL here, so the per-route figures stand in. Carried to Phase 15b. (2) **No separate accessibility audit tool run:** the project forbids browser testing, so the screen-reader and keyboard walk-through is yours (list below). (3) **P95 under a defined demo load is still not measured**, which gate R3 asked for; the new endpoint is how to read it after a scripted run. (4) Demo script covers the steps that exist; steps 1 to 3 are reduced as noted in it.
+- **Untuned.** `RequestMetrics.WindowSize` (200) and `SlowRequestMs` (1000).
+- **Needs you.** Run list below, then a keyboard and screen-reader pass of sign-in, Performance and a property page, and the demo script once end to end.
+
+```
+cd server
+dotnet build
+dotnet test
+```
+
+Then sign in as `demo.dataadmin`, use the app for a minute, and open `GET /api/v1/ops/request-metrics` (Swagger, if enabled, with the access token): routes should list with counts and timings, and no identifiers in any route.
+
 Exit: the demo journey completes from a reset database; install works on phone and desktop; offline shows the shell with a clear "live data unavailable" state.
 
 ### Phase 7: Property manager cockpit, exceptions, actions (two parts)
@@ -297,6 +334,24 @@ Epics E13 and E11-S06; screens `P06-S01..S07`.
 - Mobile-first property briefing, leasing and applications, occupancy and readiness, actions and follow-ups, weekly and monthly review. Quick acknowledgement and note from a phone; **no offline write queue**.
 - Audit events (`audit.AuditEvent`) for every state change; permission tests for who may assign and close.
 - Cross-persona flow from regional manager exception to property manager action to resolution (Phase2 wireframes section 9).
+
+
+**Phase 7a notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build`, `api:gen:check` and `standalone:check` pass; .NET not built by me).**
+
+- **Shipped.** `Contracts/ActionContracts.cs`; `Domain/Lifecycle.cs` (pure rules: exception OPEN, IN_PROGRESS, RESOLVED, DISMISSED with reopen as a move back to OPEN; action OPEN, IN_PROGRESS, BLOCKED, COMPLETED, CANCELLED; overdue); `Data/ActionStore.cs` (Dapper, every read joins `app.fnAllowedProperty`, every write re-checks scope in its own SQL, assignee resolved inside a transaction); `Services/ActionService.cs` (validation, lifecycle, audit); `Endpoints/ActionEndpoints.cs`. Endpoints: `GET/POST /exceptions`, `GET/PATCH /exceptions/{id}`, `GET/POST /actions`, `GET/PATCH /actions/{id}`, `POST /actions/{id}/comments`, `GET /notifications`, `POST /notifications/{id}/read`. Reads need `PORTFOLIO.READ`, writes `ACTIONS.WRITE`. No schema change and no seed change.
+- **Who may do what.** Anyone with `ACTIONS.WRITE` who can see the property may create, assign, update, comment and close; an exception or action outside scope is a 404. An assignee must be an active user who can themselves see the property (otherwise 400 on `assignedToUserId`). Notifications (in-app) are created on assignment and on a comment for the assignee and creator, never for the author, and belong to their recipient alone.
+- **Audit.** `EXCEPTION_CREATED`, `EXCEPTION_STATUS_CHANGED`, `EXCEPTION_REOPENED`, `ACTION_CREATED`, `ACTION_STATUS_CHANGED`, `ACTION_REOPENED`, `ACTION_ASSIGNED`, `ACTION_UPDATED`, `ACTION_COMMENTED` (the comment text is not copied into the audit row). Metadata holds codes, statuses and public GUIDs only.
+- **Changes from the plan and the contract.** (1) **No versioned exception rules or rule evaluation.** The schema has no rule tables and the exceptions are seeded or raised manually; a rules engine needs its own tables and a scheduler, so it moves to Phase 15a with data operations. (2) **Severity and priority are LOW, MEDIUM, HIGH, CRITICAL** (the schema's CHECK values): the contract's `INFO` and `URGENT` are removed. (3) **New operation `updateException`** (`PATCH /exceptions/{id}`): the contract had no way to move an exception through its lifecycle. (4) **Creates return 201**, not 200. (5) **No idempotency-key support** (`x-idempotency-key-supported` stays in the contract but is not honoured; a retried create makes a second record), carried to Phase 11a. (6) A due date or assignee cannot be cleared by PATCH (null means no change). (7) Exceptions and actions need a property (no project-only records yet). (8) `GET /actions` takes `assignedToMe` and treats the contract's `severity` query as the priority filter. (9) The regional manager to property manager flow (SCN-004 style) is possible through the API, but the seeded exceptions sit on West, South and Central properties, so the demo will create its own exception on an East property; the screens are Phase 7b.
+- **Untuned.** `ActionService.DefaultPageSize` (25) and `MaxPageSize` (100), the same as the reference lists.
+- **Needs you.** Run list below.
+
+```
+cd server
+dotnet build
+dotnet test
+```
+
+Then, as `demo.regional.east`, `POST /api/v1/exceptions` for an East property from `GET /api/v1/properties`, `POST /api/v1/actions` for it assigned to the `demo.pm.e001` user id (from `GET /api/v1/me` as that user), and `PATCH` the action to `COMPLETED` and the exception to `RESOLVED`. Sign in as `demo.pm.e001`: `GET /api/v1/notifications` shows the assignment; `GET /api/v1/exceptions/{id}` of a West exception is 404. Check `audit.AuditEvent` has the rows (`SELECT TOP 20 * FROM audit.AuditEvent ORDER BY AuditEventKey DESC`).
 
 Exit: SCN-004 style story works end to end across two users; audit rows exist; actions cannot be touched out of scope.
 

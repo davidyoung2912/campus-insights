@@ -1,0 +1,33 @@
+# Demo script (v0.1)
+
+All data is fictional and synthetic (a fictional operator, "Northstar Student Living", 16 properties, 11,000 beds). Say so at the start; the welcome dialog and Help say it too. Nothing below describes a real company.
+
+## Before you start
+
+1. Reset the database: `./db/reset-db.ps1` (drops everything the schema creates, reloads the seed, runs the verify checks). **The reset destroys all data in the `CampusInsights` database.** Every `Result` from `02-verify.sql` must say PASS.
+2. Start the API (`dotnet run --project server/CampusInsights.Api`) and the app (`npm run dev`, or `npm run build && npm run preview` to show install and offline).
+3. Password for every account: see `docs/demo-accounts.md`.
+
+## Steps in this release
+
+The catalogue's storyline (`docs/03_...`, section 12) has ten steps. Steps 1 to 3 are in v0.1, with step 1 reduced: the executive cockpit arrives with the workspace framework (Phase 8).
+
+| Step | Sign in as | Do | What to say |
+| --- | --- | --- | --- |
+| 1 (reduced) | `demo.regional.east` | Open Performance. The regional briefing opens first; read the KPI strip and the property ranking. | One set of definitions drives every persona. Each figure carries its data label and as-of time. Open a metric definition from a KPI. |
+| 2 | `demo.regional.east` | In the property comparison, open **E-004**, then use the scenario switcher for **SCN-005** (pace below target). | Pace lags the target and last year at the same point. Lease execution and physical occupancy are shown apart on purpose. |
+| 2b | `demo.regional.east` | Switcher: **SCN-009** (E-002). | Executed leases look strong, but cancellations explain why net leased beds are lower. |
+| 3 | `demo.analyst` | Performance, leasing view. Change the term, compare with the prior cycle, step through the pace chart with the arrow keys, open the funnel table. | Matched pace curves, stage conversion and cancellation. The funnel is a table because its stages have different eligible cohorts; a funnel chart would mislead. |
+| 3b | `demo.analyst` | Switcher: **SCN-001** (W-004), then **SCN-015** (W-003). | Strong demand with weak conversion points at the funnel, not at marketing. A lease-up asset is judged on its trajectory, not against stabilised peers. |
+| Scope | `demo.pm.e001` | Paste a property URL outside Harborstone's scope. | "Not available to you": the server decides, and the page reveals nothing about the property. |
+| Trust | any | Turn the network off and reload (preview build). | The app opens, says it is offline, and shows no figures. No data is cached on the device. |
+
+Stop after the Trust step. Steps 4 to 10 (property manager queue, finance, facilities, asset, partnership, AI assistant, data administrator) arrive in later phases and should not be promised.
+
+## Limitations to state
+
+- Fictional data; the demo sign-in and its shared password are for demonstration only.
+- Leasing and occupancy only. No finance, operations, forecasting, exports, saved views or AI yet.
+- No offline data by design (`docs/data-classification.md`).
+- Window and display constants (for example the leasing windows and request-time thresholds) are starting values, marked untuned in the docs.
+- The request metrics view (`GET /api/v1/ops/request-metrics`, `demo.dataadmin`) is in memory and resets when the API restarts.

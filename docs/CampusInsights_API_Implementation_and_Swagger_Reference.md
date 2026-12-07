@@ -765,6 +765,7 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 |GET|/api/v1/exceptions|listExceptions|PORTFOLIO.READ|—|ExceptionPageEnvelope|
 |POST|/api/v1/exceptions|createException|ACTIONS.WRITE|ExceptionCreateRequest|ExceptionEnvelope|
 |GET|/api/v1/exceptions/{exceptionId}|getException|PORTFOLIO.READ|—|ExceptionEnvelope|
+|PATCH|/api/v1/exceptions/{exceptionId}|updateException|ACTIONS.WRITE|ExceptionUpdateRequest|ExceptionEnvelope|
 |GET|/api/v1/actions|listActions|PORTFOLIO.READ|—|ActionPageEnvelope|
 |POST|/api/v1/actions|createAction|ACTIONS.WRITE|ActionCreateRequest|ActionEnvelope|
 |GET|/api/v1/actions/{actionId}|getAction|PORTFOLIO.READ|—|ActionEnvelope|
@@ -807,6 +808,7 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 |method|path|operationId|permission|request|response|
 |---|---|---|---|---|---|
 |GET|/api/v1/ops/data-health|getDataHealth|ADMIN.DATA|—|DataHealthEnvelope|
+|GET|/api/v1/ops/request-metrics|getRequestMetrics|ADMIN.DATA|—|RequestMetricsEnvelope|
 |GET|/api/v1/ops/dataset-refreshes|listDatasetRefreshes|ADMIN.DATA|—|DatasetRefreshPageEnvelope|
 |GET|/api/v1/ops/data-quality-results|listDataQualityResults|ADMIN.DATA|—|DataQualityPageEnvelope|
 |GET|/api/v1/ops/metric-definitions/{metricCode}/certification|getMetricCertification|ADMIN.DATA|—|MetricDefinitionEnvelope|
