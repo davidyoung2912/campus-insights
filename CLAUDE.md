@@ -36,8 +36,9 @@ Status: the repo currently holds the specification and SQL/API package under `do
 Scaffolded in Phase 0; the folders fill in as phases land.
 
 - `app/`: `main.tsx`, `App.tsx` (session restore, query client, routes), `ErrorBoundary.tsx`, `screen.tsx`/`screens.ts` (lazy screens, created once at module level), `shell/` (the app frame and tab icons), `routes/` (framework-free: `tabs.ts`, `scrollMemory.ts`).
-- `features/<name>/`: one folder per feature or persona, with `ui/` (React) and `domain/` or `logic/` (framework-free TypeScript), sometimes `hooks/`.
+- `features/<name>/`: one folder per feature or persona (`work/` holds the Work tab: actions, exceptions, notifications), with `ui/` (React) and `domain/` or `logic/` (framework-free TypeScript), sometimes `hooks/`.
 - `shared/`: `ui/` primitives, `hooks/`, `api/` (`schema.d.ts` is generated from the OpenAPI file by `npm run api:gen`; `npm run api:gen:check` fails when stale; screens import `types.ts`, never the generated file), `auth/` (in-memory access token, cookie refresh, demo accounts), `context/` (the context bar's framework-free model), `workspace/` (`/me`, `/workspace` and filter data in a provider), `data/` (including `deviceStorage.ts`, the only way to reach browser storage), `settings/`, `design/` (contrast maths and text size), `diagnostics/`. Design reference: `docs/design-language.md`.
+- Images: `src/assets/` (the logo and `mascot/`, 18 owl poses as 320 px WebP). Use `<Mascot pose="…" />` from `shared/ui`; `shared/ui/mascot.ts` lists each pose and when it suits, and a test keeps it in step with the folder. Convert new art to WebP (transparent, 320 px) before adding.
 - `domain/`: shared framework-free rules no single feature owns.
 - PWA: `pwa.config.ts` (repo root) is the only service-worker config: app shell only, no API response in any cache (`gates/pwa.test.ts`); the policy is `docs/data-classification.md`.
 - `gates/`: guard tests that read the whole source tree (standalone product today; ID exposure, cache and wording later). `testing/`: fixtures and setup.
