@@ -41,6 +41,8 @@ services.AddScoped<IIdentityStore, DapperIdentityStore>();
 services.AddScoped<IReferenceStore, DapperReferenceStore>();
 services.AddScoped<IOccupancyStore, DapperOccupancyStore>();
 services.AddScoped<IOccupancyService, OccupancyService>();
+services.AddScoped<ILeasingStore, DapperLeasingStore>();
+services.AddScoped<ILeasingService, LeasingService>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
@@ -128,6 +130,7 @@ var v1 = app.MapGroup("/api/v1");
 v1.MapAuthEndpoints();
 v1.MapIdentityEndpoints();
 v1.MapReferenceEndpoints();
+v1.MapAnalyticsEndpoints();
 
 app.Run();
 

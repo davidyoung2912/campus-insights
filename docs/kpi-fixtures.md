@@ -1,6 +1,6 @@
 # KPI fixtures: hand-calculated expected values
 
-Status: **Phase 3a (OCC-001..007).** The leasing fixtures (LEA-001..015) are added in Phase 3b. Every figure below is fictional and was calculated by hand (and checked independently of the code) before any implementation was written. The tests and the SQL fixture script assert against these tables; if a number here changes, it is a change request against `02_KPI_and_Financial_Calculation_Dictionary.md`, not a test edit.
+Status: **Phase 3a (OCC-001..007) and Phase 3b (LEA-001, 002, 004..013, 015, and the occupancy trend).** Every figure below is fictional and was calculated by hand (and checked independently of the code) before any implementation was written. The tests and the SQL fixture script assert against these tables; if a number here changes, it is a change request against `02_KPI_and_Financial_Calculation_Dictionary.md`, not a test edit.
 
 Where each one is asserted:
 
@@ -11,6 +11,10 @@ Where each one is asserted:
 | Service | Store rows, freshness and status combine into one result; warnings | `OccupancyServiceTests.cs` |
 | Registry | Registry equals the seeded `ops.MetricDefinition` rows | `MetricRegistryTests.cs` |
 | SQL | `sem.fnOccupancyInventoryAsOf` and `sem.fnPreleasingAsOf` return these counts on a real SQL Server | `db/fixtures/occupancy-fixture.sql` (you run it; it rolls back) |
+| Leasing calculator (3b) | The LEA formulas, matched-cohort delta, ratio-of-sums, zero denominators | `LeasingCalculatorTests.cs` (rows in `KpiFixtures.cs`, sections 6 to 11 below) |
+| Leasing service (3b) | Statuses, warnings, stored-net reconciliation, scope | `LeasingServiceTests.cs` |
+| API (3b) | The eight endpoints return the fixture values with status and warnings in `meta`; scope and 404 behaviour; no internal key | `AnalyticsApiTests.cs` |
+| SQL (3b) | `sem.fnLeasingPaceAsOf`, `fnLeasingPaceCurve`, `fnLeasingFunnel`, `fnApplicationStageTransitions`, `fnLeaseCancellationCohort`, `fnOccupancyTrend` return the section 6 to 11 counts | `db/fixtures/leasing-fixture.sql` (you run it; it rolls back) |
 
 ## 1. The fixture portfolio
 
@@ -108,3 +112,127 @@ The 35-day limit (`MetricStatusResolver.MaxSnapshotAgeDays`) is an **untuned sta
 2. **Preleasing uses net leased beds** from the latest pace snapshot for the term on or before the as-of date, over the rentable beds from the operating snapshot at the same as-of date (offline beds are not in the denominator).
 3. **The as-of date selects the latest snapshot on or before it** for each property, separately. A later snapshot never leaks into an earlier as-of date.
 4. **One term per campus, academic year and term type.** Preleasing is asked for by academic year and term type because a term row belongs to one campus.
+
+## 6. Leasing pace (LEA-006..012)
+
+The same five fixture properties, the term "Fall 2027-28" (starts 2027-08-20) at the **270-days-before-start milestone**. The C# fixtures treat the snapshot as the as-of date's latest; `db/fixtures/leasing-fixture.sql` uses real dates (as of 2026-11-30, snapshot 2026-11-23) and also adds the traps: a later snapshot that must be ignored, and a prior-year snapshot at the wrong milestone.
+
+Basis = the property's target rentable beds (the LEA-010 denominator, stated in every response as `paceBasis`); target = the leasing target in the pace snapshot (the LEA-011 denominator). They differ on purpose.
+
+| Property | Basis | Target | Gross | Cancelled | Net (gross - cancelled) | Executed agreements | Prior-year net at the same milestone |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| FX-S | 500 | 475 | 400 | 10 | 390 | 120 | 330 |
+| FX-A | 800 | 760 | 520 | 20 | 500 | 160 | 480 |
+| FX-W | 270 | 256 | 90 | 10 | 80 | 30 | none (its only prior-year snapshot is at 180 days) |
+| FX-Z | 0 | 0 | 0 | 0 | 0 | 0 | 0 |
+| FX-N | no snapshot | | | | | | |
+
+### By property
+
+| Property | LEA-009 Net | LEA-010 Pace | LEA-011 Target attainment | Prior-year pace | LEA-012 Delta |
+| --- | ---: | --- | --- | --- | --- |
+| FX-S | 390 | 390 / 500 = **0.78** | 390 / 475 = **0.821053** | 330 / 500 = 0.66 | (0.78 - 0.66) x 100 = **+12.0 pp** |
+| FX-A | 500 | 500 / 800 = **0.625** | 500 / 760 = **0.657895** | 480 / 800 = 0.60 | **+2.5 pp** |
+| FX-W | 80 | 80 / 270 = **0.296296** | 80 / 256 = **0.3125** | none | **UNAVAILABLE** (NoData: no matched prior-year snapshot; the 180-day one is never used as "nearest") |
+| FX-Z | 0 | **UNAVAILABLE** (0 / 0) | **UNAVAILABLE** (0 / 0) | | **UNAVAILABLE** (ZeroDenominator) |
+| FX-N | no data | **UNAVAILABLE** (NoData) | **UNAVAILABLE** | | **UNAVAILABLE** |
+
+### Whole portfolio (FX-S, FX-A, FX-W, FX-Z; FX-N has no snapshot)
+
+| Metric | Calculation | Expected |
+| --- | --- | ---: |
+| LEA-006 Executed lease agreements | 120 + 160 + 30 + 0 | **310** |
+| LEA-007 Gross executed leased beds | 400 + 520 + 90 + 0 | **1,010** |
+| LEA-008 Cancelled leased beds | 10 + 20 + 10 + 0 | **40** |
+| LEA-009 Net leased beds | 1,010 - 40 | **970** |
+| LEA-010 Leasing pace | 970 / (500 + 800 + 270 + 0) = 970 / 1,570 | **0.617834** |
+| LEA-011 Target attainment | 970 / (475 + 760 + 256 + 0) = 970 / 1,491 | **0.650570** |
+| LEA-012 Delta, matched cohort FX-S + FX-A + FX-Z | current (390 + 500 + 0) / 1,300 = 0.684615; prior (330 + 480 + 0) / 1,300 = 0.623077; difference | **+6.153846 pp** |
+
+The weighting traps the tests assert against: the portfolio delta is **not** the average of the property deltas ((12.0 + 2.5) / 2 = 7.25), and FX-W is **not** in the delta cohort (it has no prior-year snapshot at the matched milestone), although it is in the current pace. Gross leased beds (1,010) and executed agreements (310) are different quantities, and net (970) is gross less cancelled, never the stored `NetLeasedBeds` if the two disagree (the service warns and uses the definition).
+
+LEA-012 validation case from the dictionary: 88% against 84% is **+4.0 pp**, not +4.76% (`The_dictionary_validation_case_is_points_not_a_relative_change`).
+
+### Pace curve (matched pace-day)
+
+| Milestone (days before start) | Current pace (all properties with a snapshot) | Matched cohort | Prior-year pace (matched cohort) | Delta |
+| --- | --- | --- | --- | --- |
+| 365 | (145 + 190) / (500 + 800) = 335 / 1,300 = **0.257692** | FX-S, FX-A | 250 / 1,300 = **0.192308** | **+6.538462 pp** |
+| 270 | (390 + 500 + 80) / 1,570 = **0.617834** | FX-S, FX-A (FX-W has no prior at 270) | 810 / 1,300 = **0.623077** against current 890 / 1,300 = 0.684615 | **+6.153846 pp** |
+
+Points come out earliest milestone first (365, then 270). The current year only shows milestones on or before the as-of date; a milestone with no prior-year snapshot at exactly the same offset has no comparison.
+
+## 7. Status expectations for leasing
+
+| Condition | Expected status |
+| --- | --- |
+| 4 of 5 properties have a pace snapshot (FX-N has none) | PARTIAL, with a warning naming the count |
+| Every in-scope property has one, dataset CURRENT | SYNTHETIC (ILLUSTRATIVE in the envelope) |
+| A property's latest pace snapshot is more than 100 days older than the as-of date | STALE |
+| Leasing dataset refresh UNAVAILABLE | FAILED |
+| Executed lease cohort with agreements still inside the 30-day cancellation window | PROVISIONAL (when nothing outranks it), with a warning |
+
+Pace snapshots are taken at milestones (365, 270, 180, 120, 90, 60, 30, 14, 0 days before term start), so the 35-day monthly rule of section 4 does not fit; the limit is `LeasingParameters.MaxPaceSnapshotAgeDays` = 100, an **untuned starting value**.
+
+## 8. Funnel (LEA-001, 002, 004, 005)
+
+Cohort period, as the C# fixtures take it: per-property counts already computed under the 30-day lead-to-application window and the 60-day application-to-lease window (both **untuned starting values**, `LeasingParameters`). `db/fixtures/leasing-fixture.sql` builds FX-S from individual prospects, leads and applications (as of 2026-11-30, period 2026-09-01 to 2026-11-30) and expects: **unique prospects 4, inquiry events 5, eligible prospects 3, prospects with an application inside the window 1, eligible applications 3, applications with an executed lease inside the window 1** (conversions 1/3 and 1/3). FX-A has no activity: true zeros and no conversion value.
+
+| Property | Unique prospects | Inquiry events | Eligible prospects | With application | Eligible applications | With executed lease | LEA-004 | LEA-005 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- | --- |
+| FX-S | 100 | 220 | 80 | 20 | 60 | 30 | 20 / 80 = **0.25** | 30 / 60 = **0.50** |
+| FX-A | 200 | 450 | 150 | 30 | 40 | 10 | 30 / 150 = **0.20** | 10 / 40 = **0.25** |
+| FX-Z | 0 | 0 | 0 | 0 | 0 | 0 | **UNAVAILABLE** | **UNAVAILABLE** |
+| Portfolio | 300 | 670 | 230 | 50 | 100 | 40 | 50 / 230 = **0.217391** | 40 / 100 = **0.40** |
+
+Not the average of property percentages: (25% + 20%) / 2 = 22.5% and (50% + 25%) / 2 = 37.5%. Dictionary validation cases: 100 eligible prospects with 22 applications = **22.0%**; 80 eligible applications with 44 executed = **55.0%**.
+
+Rules the SQL fixture pins down: a prospect still inside its window is counted in LEA-001 but not in the LEA-004 denominator; an application made after the window does not convert the prospect; only a stage event with outcome EXECUTED inside the window converts an application (an EXECUTED-stage event with no outcome, or one dated after the window, does not); repeat inquiries count again in LEA-002 but once in LEA-001; follow-ups and tour bookings are not inquiries. **LEA-003 (tours completed) is not built**: the seed records tour bookings only, and a booking is not a completed tour (change request CR-002).
+
+## 9. Average days in funnel stage (LEA-013)
+
+Completed transitions only, as of 2026-11-30, applications created 2026-09-01 to 2026-11-30: **7 transitions**.
+
+| Stage left | Transitions | Summed days | Average |
+| --- | ---: | ---: | ---: |
+| APPLICATION_STARTED | 3 (2.0, 1.0, 4.0) | 7.0 | 7.0 / 3 = **2.333333** |
+| APPLICATION_SUBMITTED | 3 (3.5, 75.0, 6.0) | 84.5 | 84.5 / 3 = **28.166667** |
+| APPROVED | 1 (10.0) | 10.0 | **10.0** |
+| EXECUTED (terminal) | 0 | 0 | **UNAVAILABLE** (no completed transition, never 0 days) |
+
+One application's submit on 2026-12-05 is after the as-of date, so its transition is not yet complete (and appears, as the eighth, when the as-of date is 2026-12-31). The average is the ratio of summed days to transitions; the 75-day outlier is why the median and 90th percentile are returned alongside.
+
+## 10. Lease cancellation rate (LEA-015)
+
+As of 2026-11-30, term Fall 2027-28, **30-day** window (untuned). A lease is **mature** if executed on or before 2026-10-31 (as-of date minus 30 days, inclusive); it is **cancelled** if a cancellation event falls within 30 days after execution and is on record at the as-of date. Agreements, not beds.
+
+| Property | Mature executed | Mature cancelled | Not yet mature | Rate | Mature beds / cancelled beds |
+| --- | ---: | ---: | ---: | --- | --- |
+| FX-S | 4 (executed 08-01, 08-10, 09-01, 10-31) | 1 (the 08-10 lease, cancelled after 15 days) | 2 (executed 11-10 and 11-15) | 1 / 4 = **0.25** | 8 / 4 |
+| FX-A | 2 | 0 | 0 | 0 / 2 = **0** (a real zero) | 2 / 0 |
+| FX-W | 0 | 0 | 0 | **UNAVAILABLE** | 0 / 0 |
+| Portfolio | 6 | 1 | 2 | 1 / 6 = **0.166667** (not the average of 25% and 0%) | 10 / 4 |
+
+What the SQL fixture adds: the 09-01 lease was cancelled after 44 days, outside the window, so it counts as not cancelled; the 11-15 lease was cancelled after 5 days but is not yet mature, so it is in neither numerator nor denominator; a lease executed after the as-of date and a lease of the prior-year term are not in the cohort; an execution date range narrows the cohort. The C# fixture (`CancellationRows`) reproduces the dictionary's validation case with a larger cohort: 20 cancellations from 400 mature agreements = **5.0%**, and a portfolio of 500 mature agreements with 30 cancelled = **6.0%** (not 7.5%).
+
+## 11. Occupancy trend
+
+Two snapshot dates over two properties: 2026-09-30 has FX-S (500 rentable, 470 occupied, 480 leased) and FX-A (800, 700, 720); 2026-10-31 has FX-S only (500, 485, 490).
+
+| Snapshot date | Properties | Leased occupancy | Physical occupancy | Available beds |
+| --- | ---: | --- | --- | ---: |
+| 2026-09-30 | 2 | 1,200 / 1,300 = **0.923077** | 1,170 / 1,300 = **0.90** | 100 |
+| 2026-10-31 | 1 (FX-A has no snapshot that date) | 490 / 500 = **0.98** | 485 / 500 = **0.97** | 10 |
+
+Snapshots are semi-additive: counts add across properties on one date and never across dates; a point covers only the properties that have a snapshot on that exact date, and the response says how many. Term-specific operating snapshots are not part of the trend (the SQL fixture inserts one to prove it is ignored).
+
+## 12. Untuned starting values (Phase 3b)
+
+| Constant | Value | Where |
+| --- | --- | --- |
+| `LeasingParameters.LeadToApplicationWindowDays` | 30 | LEA-004 conversion window |
+| `LeasingParameters.ApplicationToLeaseWindowDays` | 60 | LEA-005 conversion window |
+| `LeasingParameters.CancellationWindowDays` | 30 | LEA-015 window and maturity |
+| `LeasingParameters.DefaultCohortDays` | 90 | funnel and stage-aging default period |
+| `LeasingParameters.MaxPaceSnapshotAgeDays` | 100 | leasing staleness |
+| `MetricStatusResolver.MaxSnapshotAgeDays` | 35 | occupancy staleness (from 3a) |

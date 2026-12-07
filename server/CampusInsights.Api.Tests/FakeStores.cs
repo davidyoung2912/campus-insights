@@ -104,3 +104,48 @@ public sealed class FakeReferenceStore : IReferenceStore
 
     public Task<DataFreshness> FreshnessAsync(string datasetCode, CancellationToken ct) => Task.FromResult(new DataFreshness("CURRENT"));
 }
+
+/// <summary>
+/// The analytic stores over the fixture rows. The analyst (user key 100) sees every fixture property; the COO (101) only the strong one; anyone else nothing. It applies the
+/// same property filter the real stores apply after the scope join, so endpoint behaviour (including the 404 for an out-of-scope property) is tested without SQL Server.
+/// </summary>
+public sealed class FakeAnalyticsStore : IOccupancyStore, ILeasingStore
+{
+    private static bool Visible(long userKey, Guid property, OccupancyFilter f) =>
+        (userKey == 100 || (userKey == 101 && property == KpiFixtures.S)) && (f.PropertyId is null || f.PropertyId == property);
+
+    public Task<IReadOnlyList<OccupancyInventoryRow>> InventoryAsync(long userKey, DateTime now, DateOnly asOf, OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<OccupancyInventoryRow>>(KpiFixtures.InventoryRows.Where(r => Visible(userKey, r.PropertyId, f)).ToList());
+
+    public Task<IReadOnlyList<PreleasingRow>> PreleasingAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<PreleasingRow>>(KpiFixtures.PreleasingRows.Where(r => Visible(userKey, r.PropertyId, f)).ToList());
+
+    public Task<OccupancyTrendSet> TrendAsync(long userKey, DateTime now, DateOnly from, DateOnly to, OccupancyFilter f, CancellationToken ct)
+    {
+        var rows = KpiFixtures.TrendRows.Where(r => Visible(userKey, r.PropertyId, f) && r.SnapshotDate >= from && r.SnapshotDate <= to).ToList();
+        return Task.FromResult(new OccupancyTrendSet(new[] { KpiFixtures.S, KpiFixtures.A }.Count(p => Visible(userKey, p, f)), rows));
+    }
+
+    public Task<AcademicYearRef?> ResolveYearAsync(Guid? academicYearId, string termTypeCode, DateOnly asOf, CancellationToken ct)
+        => Task.FromResult(termTypeCode == "FALL" && (academicYearId is null || academicYearId == KpiFixtures.LeaseAcademicYear) ? KpiFixtures.Year : null);
+
+    public Task<IReadOnlyList<LeasingPaceRow>> PaceAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<LeasingPaceRow>>(KpiFixtures.LeasePaceRows.Where(r => Visible(userKey, r.PropertyId, f)).ToList());
+
+    public Task<PaceCurveData> PaceCurveAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult(new PaceCurveData(KpiFixtures.PaceCurve.Current.Where(r => Visible(userKey, r.PropertyId, f)).ToList(), KpiFixtures.PaceCurve.Prior.Where(r => Visible(userKey, r.PropertyId, f)).ToList()));
+
+    public Task<IReadOnlyList<FunnelRow>> FunnelAsync(long userKey, DateTime now, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<FunnelRow>>(KpiFixtures.FunnelRows.Where(r => Visible(userKey, r.PropertyId, f)).ToList());
+
+    public Task<IReadOnlyList<StageAgingRow>> StageAgingAsync(long userKey, DateTime now, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<StageAgingRow>>(Visible(userKey, KpiFixtures.S, f) ? KpiFixtures.StageRows : []);
+
+    public Task<IReadOnlyList<CancellationRow>> CancellationsAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, DateOnly executedFrom, DateOnly executedTo,
+        OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult<IReadOnlyList<CancellationRow>>(KpiFixtures.CancellationRows.Where(r => Visible(userKey, r.PropertyId, f)).ToList());
+
+    public Task<int> PropertiesInScopeAsync(long userKey, DateTime now, OccupancyFilter f, CancellationToken ct)
+        => Task.FromResult(new[] { KpiFixtures.S, KpiFixtures.A, KpiFixtures.W, KpiFixtures.Z, KpiFixtures.N }.Count(p => Visible(userKey, p, f)));
+}
+

@@ -1308,6 +1308,22 @@ Clarifications that building a metric forced. Each is a change request against t
 
 Evidence: the hand-calculated fixtures in `docs/kpi-fixtures.md`.
 
+### CR-002 (Phase 3b, 2026-12-06): leasing metrics over the pace snapshot, the funnel facts and the lease cohort
+
+| Metric | Clarification |
+|---|---|
+| LEA-003 | **Not built.** The source records tour *bookings* (`TOUR_BOOKED`), not completions, and the dictionary forbids treating a booking as a completed tour. It returns when a completed-tour event exists. |
+| LEA-001, 002 | LEA-001 counts prospects whose first inquiry falls in the period (each prospect belongs to one property, so counts add). LEA-002 counts web and phone inquiry events by event date; follow-ups and tour bookings are not inquiries. |
+| LEA-004, 005 | Conversion windows are fixed starting values (30 and 60 days, untuned). A cohort member is **eligible** only once its whole window has elapsed at the as-of date. Applications count, not beds. A lease means a stage event with outcome EXECUTED inside the window. |
+| LEA-006..009 | Read from the leasing pace snapshot (latest on or before the as-of date). LEA-009 is gross less cancelled by definition; the stored net column is checked against it and a disagreement is reported as a warning. Executed lease agreements and leased beds are separate quantities. |
+| LEA-010 | **Denominator basis is the property's target rentable beds for the term**, stated in every response (`paceBasis`). LEA-011 uses the leasing target, which is a different number. |
+| LEA-012 | In **percentage points**. Matched at the same `DaysBeforeTermStart` exactly, same term type, previous academic year, **over the properties that have both snapshots**; the nearest milestone is never substituted. No matched property means N/A. |
+| LEA-013 | Completed transitions only; the terminal stage has none. The ratio is summed days over transitions; the median and 90th percentile are reported alongside because the distribution is skewed. |
+| LEA-015 | Counts **agreements** over the term's executed cohort with a 30-day window (untuned). A lease executed less than the window before the as-of date is not mature and is excluded from numerator and denominator; the result with immature leases is PROVISIONAL. |
+| All | Pace snapshots come at milestones, not monthly, so their staleness limit is 100 days (untuned), not the 35 days of the occupancy snapshots. A ratio with no value is UNAVAILABLE (never 0). |
+
+Evidence: the hand-calculated fixtures in `docs/kpi-fixtures.md` sections 6 to 12.
+
 ---
 
 ## Document control

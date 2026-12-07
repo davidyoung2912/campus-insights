@@ -13,8 +13,12 @@ public sealed record OccupancyResult(DateOnly AsOf, OccupancyMetricSet Metrics, 
 public sealed record PreleasingResult(DateOnly AsOf, MetricValue Preleasing, IReadOnlyList<(PreleasingRow Row, MetricValue Value)> Properties, int PropertiesInScope,
     int PropertiesWithData, MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion);
 
+public sealed record OccupancyTrendResult(DateOnly AsOf, DateOnly From, DateOnly To, IReadOnlyList<OccupancyTrendPoint> Points, int PropertiesInScope, int PropertiesWithData,
+    MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion);
+
 public interface IOccupancyService
 {
+    Task<OccupancyTrendResult> TrendAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, CancellationToken ct);
     Task<OccupancyResult> OccupancyAsync(long userKey, DateOnly asOf, OccupancyFilter filter, CancellationToken ct);
     Task<PreleasingResult> PreleasingAsync(long userKey, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter filter, CancellationToken ct);
 }
@@ -38,6 +42,20 @@ public sealed class OccupancyService(IOccupancyStore store, IReferenceStore refe
         return new OccupancyResult(asOf, OccupancyCalculator.Compute(withData),
             rows.Select(r => new PropertyOccupancy(r.PropertyId, r.PropertyCode, r.PropertyName, r.SnapshotDate, OccupancyCalculator.Compute(r))).ToList(),
             rows.Count, withData.Count, status, freshness, warnings, MetricRegistry.Version);
+    }
+
+    public async Task<OccupancyTrendResult> TrendAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, CancellationToken ct)
+    {
+        var set = await store.TrendAsync(userKey, clock.UtcNow, from, to, filter, ct);
+        var freshness = await reference.FreshnessAsync(InventoryDataset, ct);
+        var points = OccupancyCalculator.Trend(set.Rows);
+        var withData = set.Rows.Select(r => r.PropertyId).Distinct().Count();
+        var latest = set.Rows.GroupBy(r => r.PropertyId).Select(g => g.Max(r => r.SnapshotDate)).ToList();
+        var stale = latest.Count(d => IsStale(d, asOf));
+        var status = MetricStatusResolver.Resolve(new MetricStatusInput(MetricRegistry.SyntheticCertified, freshness.Status, set.PropertiesInScope, withData, stale));
+        var warnings = Warnings(set.PropertiesInScope, withData, stale);
+        if (points.Any(p => p.PropertiesWithData < withData)) warnings.Add("Some snapshot dates have fewer properties than others; each point covers only the properties that have a snapshot on that date.");
+        return new OccupancyTrendResult(asOf, from, to, points, set.PropertiesInScope, withData, status, freshness, warnings, MetricRegistry.Version);
     }
 
     public async Task<PreleasingResult> PreleasingAsync(long userKey, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter filter, CancellationToken ct)

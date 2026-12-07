@@ -18,6 +18,14 @@ public sealed record PreleasingRow(Guid PropertyId, string PropertyCode, string 
 /// <summary>Summed building blocks over the properties that have a snapshot. Counts add across properties on the same as-of date.</summary>
 public sealed record OccupancyTotals(int PropertiesWithData, long TotalBedCapacity, long RentableBeds, long OfflineBeds, long PhysicalOccupiedBeds, long LeasedBeds);
 
+/// <summary>One property's operating snapshot on one date, for the trend.</summary>
+public sealed record OccupancyTrendRow(Guid PropertyId, DateOnly SnapshotDate, int TotalBedCapacity, int RentableBeds, int OfflineBeds, int PhysicalOccupiedBeds, int LeasedBeds, int AvailableBeds);
+
+public sealed record OccupancyTrendSet(int PropertiesInScope, IReadOnlyList<OccupancyTrendRow> Rows);
+
+/// <summary>The group metrics on one snapshot date, over the properties that have a snapshot on that exact date.</summary>
+public sealed record OccupancyTrendPoint(DateOnly SnapshotDate, int PropertiesWithData, OccupancyMetricSet Metrics);
+
 /// <summary>The OCC-001..005 and OCC-007 results for one property or for a group of properties.</summary>
 public sealed record OccupancyMetricSet(MetricValue TotalPhysicalInventory, MetricValue RentableBeds, MetricValue OfflineBeds, MetricValue LeasedOccupancy,
     MetricValue PhysicalOccupancy, MetricValue AvailableBeds);
@@ -57,6 +65,16 @@ public static class OccupancyCalculator
             // OCC-007: rentable minus leased minus held. No held or reserved beds are modelled, so held is 0 and is not subtracted twice.
             MetricValue.Count(MetricRegistry.AvailableBeds, t.RentableBeds - t.LeasedBeds));
     }
+
+    /// <summary>
+    /// One point per snapshot date. Snapshots are semi-additive: counts add across properties on the same date, never across dates, and each ratio is the ratio of
+    /// that date's sums. A property with no snapshot on a date is absent from that point (see <see cref="OccupancyTrendPoint.PropertiesWithData"/>).
+    /// </summary>
+    public static IReadOnlyList<OccupancyTrendPoint> Trend(IEnumerable<OccupancyTrendRow> rows) =>
+        rows.GroupBy(r => r.SnapshotDate).OrderBy(g => g.Key)
+            .Select(g => new OccupancyTrendPoint(g.Key, g.Count(), Compute(new OccupancyTotals(g.Count(), g.Sum(r => (long)r.TotalBedCapacity), g.Sum(r => (long)r.RentableBeds),
+                g.Sum(r => (long)r.OfflineBeds), g.Sum(r => (long)r.PhysicalOccupiedBeds), g.Sum(r => (long)r.LeasedBeds)))))
+            .ToList();
 
     public static OccupancyMetricSet Compute(OccupancyInventoryRow row) => Compute(Sum([row]));
 

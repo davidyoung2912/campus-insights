@@ -488,6 +488,28 @@ The tables below describe the intended service behavior. Physical object names r
 | `GET /analytics/occupancy/trend` | `FactPropertyOperatingSnapshot` snapshots | Occupancy trend and history | Snapshot measures are semi-additive; require date/period selection. |
 | `GET /analytics/occupancy/availability` | Current property inventory plus future lease events and unit turns | Future available inventory calendar | Initial schema supports simplified readiness; richer status-event history is a later extension. |
 
+## 8.2a Built in Phase 3b (leasing and occupancy endpoints)
+
+The eight endpoints of 8.1 and 8.2 (all but `rent-realization`) are implemented. What they do today, which supersedes the "intended" wording above:
+
+| Endpoint | Permission | Source (all through `sem` functions) | Result |
+|---|---|---|---|
+| `GET /analytics/leasing/summary` | `LEASING.READ` | `sem.fnLeasingPaceAsOf` | LEA-006..012 for the term, group and per property, with the matched prior-year comparison |
+| `GET /analytics/leasing/pace` | `LEASING.READ` | `sem.fnLeasingPaceCurve` | Pace curve by days before term start, current year against the prior year at the same offset |
+| `GET /analytics/leasing/funnel` | `LEASING.READ` | `sem.fnLeasingFunnel` | LEA-001, 002, 004, 005 for a cohort period, group and per property |
+| `GET /analytics/leasing/stage-aging` | `LEASING.READ` | `sem.fnApplicationStageTransitions` | LEA-013 per stage with median and 90th percentile |
+| `GET /analytics/leasing/cancellations` | `LEASING.READ` | `sem.fnLeaseCancellationCohort` | LEA-015 over the mature executed lease cohort, plus the separate bed counts |
+| `GET /analytics/occupancy/summary` | `PORTFOLIO.READ` | `sem.fnOccupancyInventoryAsOf`, `sem.fnPreleasingAsOf` | OCC-001..005, 007 and OCC-006 preleasing for the requested or next term |
+| `GET /analytics/occupancy/trend` | `PORTFOLIO.READ` | `sem.fnOccupancyTrend` | One point per snapshot date with its property coverage |
+| `GET /analytics/occupancy/availability` | `PORTFOLIO.READ` | `sem.fnOccupancyInventoryAsOf` | Current available beds by property, most first (held beds are not modelled; readiness risk is later) |
+
+Conventions that hold for every one of them:
+
+- **Query:** `regionId`, `marketId`, `campusId`, `propertyId` (public GUIDs, narrowing only: the caller's scope is applied first in SQL), `asOfDate` (default: today), plus `academicYearId` and `termType` (default `FALL`) where a term is meant, and `fromDate` / `toDate` where a period is. With no `academicYearId` the next term of the type that starts after the as-of date is used (else the latest). The endpoints take no `comparison` parameter: the prior-year comparison is always the matched one. `academicTermId` is not accepted, because a term row belongs to one campus.
+- **Metrics:** every measure is a `MetricResult` (`code`, `name`, `unit`, `value`, `numerator`, `denominator`, `unavailableReason`). `PERCENT` is a ratio as a decimal (0.925 is 92.5%); `PERCENT_POINTS` is in points. A metric with no value omits `value` and says why (`NoData`, `ZeroDenominator`); it is never 0.
+- **Quality:** `meta.dataStatus` carries the metric status (ILLUSTRATIVE for a healthy synthetic result, otherwise PARTIAL, STALE, UNCERTIFIED or UNAVAILABLE), `meta.warnings` says in plain language what is missing or provisional, and `meta.metricDefinitionVersion` names the registry version.
+- **Errors:** an out-of-scope or unknown `propertyId`, an unknown `academicYearId`, or a `termType` with no term is a 404 that reveals nothing; a malformed date, a `fromDate` after `toDate`, a `toDate` after `asOfDate` (funnel, stage aging), or a range longer than the limit (1,100 days; 1,830 for the trend) is a 400.
+
 ## 8.3 Renewal analytics
 
 | Endpoint | Intended data / calculation | UX use | Important rule |

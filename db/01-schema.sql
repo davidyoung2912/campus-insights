@@ -848,6 +848,115 @@ OUTER APPLY(SELECT TOP(1) d.DateValue SnapshotDate,s.NetLeasedBeds,s.GrossLeased
             ORDER BY d.DateValue DESC)x
 WHERE p.IsActive=1;
 GO
+/* LEASING SEMANTIC FUNCTIONS (Phase 3b, LEA-006..012). Same rules as the occupancy functions: internal query surfaces that return the property's internal key
+   (never serialized) so the store can join app.fnAllowedProperty, COUNTS only, ratios computed once in C# as ratios of sums. A property with no pace snapshot on
+   or before the as-of date still returns its term row with NULL pace columns (unknown, not zero).
+   Matched pace-day (docs/03 section 3.3): the prior-year columns come from the same property's term of the same type in the previous academic year, at the SAME
+   DaysBeforeTermStart as the current row's latest snapshot; no row at that exact milestone means NULL (no comparison), never the nearest one. */
+CREATE OR ALTER FUNCTION sem.fnLeasingPaceAsOf(@AsOfDate DATE,@AcademicYearKey BIGINT,@TermTypeCode NVARCHAR(20))
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,t.StartDate TermStartDate,x.SnapshotDate PaceSnapshotDate,x.DaysBeforeTermStart,x.TargetBeds,p.TargetRentableBeds BasisBeds,
+       x.GrossLeasedBeds,x.CancelledBeds,x.NetLeasedBeds,x.ExecutedLeaseCount,
+       y.SnapshotDate PriorSnapshotDate,y.NetLeasedBeds PriorNetLeasedBeds,y.TargetBeds PriorTargetBeds
+FROM dw.DimProperty p
+JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey AND t.AcademicYearKey=@AcademicYearKey AND t.TermTypeCode=@TermTypeCode
+JOIN dw.DimAcademicYear cy ON cy.AcademicYearKey=t.AcademicYearKey
+OUTER APPLY(SELECT TOP(1) d.DateValue SnapshotDate,s.DaysBeforeTermStart,s.TargetBeds,s.GrossLeasedBeds,s.CancelledBeds,s.NetLeasedBeds,s.ExecutedLeaseCount
+            FROM dw.FactLeasingPaceSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+            WHERE s.PropertyKey=p.PropertyKey AND s.AcademicTermKey=t.AcademicTermKey AND d.DateValue<=@AsOfDate
+            ORDER BY d.DateValue DESC)x
+OUTER APPLY(SELECT TOP(1) pt.AcademicTermKey FROM dw.DimAcademicTerm pt JOIN dw.DimAcademicYear py ON py.AcademicYearKey=pt.AcademicYearKey
+            WHERE pt.CampusKey=t.CampusKey AND pt.TermTypeCode=t.TermTypeCode AND py.StartDate<cy.StartDate
+            ORDER BY py.StartDate DESC)prt
+OUTER APPLY(SELECT TOP(1) d.DateValue SnapshotDate,s.TargetBeds,s.NetLeasedBeds
+            FROM dw.FactLeasingPaceSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+            WHERE s.PropertyKey=p.PropertyKey AND s.AcademicTermKey=prt.AcademicTermKey AND s.DaysBeforeTermStart=x.DaysBeforeTermStart)y
+WHERE p.IsActive=1;
+GO
+/* Every pace snapshot of the term for the year and type, one row per property and milestone. The store keeps the current year's rows up to the as-of date and all of
+   the prior year's rows, then matches them by DaysBeforeTermStart. */
+CREATE OR ALTER FUNCTION sem.fnLeasingPaceCurve(@AcademicYearKey BIGINT,@TermTypeCode NVARCHAR(20))
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,d.DateValue SnapshotDate,s.DaysBeforeTermStart,s.TargetBeds,p.TargetRentableBeds BasisBeds,s.GrossLeasedBeds,s.CancelledBeds,s.NetLeasedBeds
+FROM dw.DimProperty p
+JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey AND t.AcademicYearKey=@AcademicYearKey AND t.TermTypeCode=@TermTypeCode
+JOIN dw.FactLeasingPaceSnapshot s ON s.PropertyKey=p.PropertyKey AND s.AcademicTermKey=t.AcademicTermKey
+JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+WHERE p.IsActive=1;
+GO
+/* Every operating snapshot (not the term-specific ones) in a date range, one row per property and snapshot date, for the occupancy trend. */
+CREATE OR ALTER FUNCTION sem.fnOccupancyTrend(@FromDate DATE,@ToDate DATE)
+RETURNS TABLE AS RETURN
+SELECT s.PropertyKey,d.DateValue SnapshotDate,s.TotalBedCapacity,s.RentableBeds,s.OfflineBeds,s.PhysicalOccupiedBeds,s.LeasedBeds,s.AvailableBeds
+FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+WHERE s.AcademicTermKey IS NULL AND d.DateValue BETWEEN @FromDate AND @ToDate;
+GO
+/* Funnel counts per property for prospects first inquiring, and applications created, between the two dates (LEA-001, 002, 004, 005). The conversion windows are
+   parameters (LeasingParameters in the API: 30 and 60 days, untuned). A cohort member is ELIGIBLE only once its whole window has elapsed at the as-of date;
+   converted counts only look inside the window. Applications, not beds; the EXECUTED outcome is the stage event with outcome EXECUTED. */
+CREATE OR ALTER FUNCTION sem.fnLeasingFunnel(@FromDate DATE,@ToDate DATE,@AsOfDate DATE,@LeadWindowDays INT,@AppWindowDays INT)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.UniqueProspects,x.InquiryEvents,x.EligibleProspects,x.ProspectsWithApplication,x.EligibleApplications,x.ApplicationsWithLease
+FROM dw.DimProperty p
+CROSS APPLY(SELECT
+  (SELECT COUNT(*) FROM dw.FactProspect pr JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
+    WHERE pr.PropertyKey=p.PropertyKey AND d.DateValue BETWEEN @FromDate AND @ToDate) UniqueProspects,
+  (SELECT COUNT(*) FROM dw.FactLeadEvent e JOIN dw.DimDate d ON d.DateKey=e.EventDateKey
+    WHERE e.PropertyKey=p.PropertyKey AND e.EventTypeCode IN(N'WEB_INQUIRY',N'PHONE_INQUIRY') AND d.DateValue BETWEEN @FromDate AND @ToDate) InquiryEvents,
+  (SELECT COUNT(*) FROM dw.FactProspect pr JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
+    WHERE pr.PropertyKey=p.PropertyKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=DATEADD(DAY,-@LeadWindowDays,@AsOfDate)) EligibleProspects,
+  (SELECT COUNT(*) FROM dw.FactProspect pr JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
+    WHERE pr.PropertyKey=p.PropertyKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=DATEADD(DAY,-@LeadWindowDays,@AsOfDate)
+      AND EXISTS(SELECT 1 FROM dw.FactApplication ap JOIN dw.DimDate ad ON ad.DateKey=ap.CreatedDateKey
+                 WHERE ap.ProspectKey=pr.ProspectKey AND ad.DateValue<=DATEADD(DAY,@LeadWindowDays,d.DateValue))) ProspectsWithApplication,
+  (SELECT COUNT(*) FROM dw.FactApplication ap JOIN dw.DimDate d ON d.DateKey=ap.CreatedDateKey
+    WHERE ap.PropertyKey=p.PropertyKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=DATEADD(DAY,-@AppWindowDays,@AsOfDate)) EligibleApplications,
+  (SELECT COUNT(*) FROM dw.FactApplication ap JOIN dw.DimDate d ON d.DateKey=ap.CreatedDateKey
+    WHERE ap.PropertyKey=p.PropertyKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=DATEADD(DAY,-@AppWindowDays,@AsOfDate)
+      AND EXISTS(SELECT 1 FROM dw.FactApplicationStageEvent se JOIN dw.DimLeaseStage ls ON ls.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
+                 WHERE se.ApplicationKey=ap.ApplicationKey AND ls.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED'
+                   AND sd.DateValue<=DATEADD(DAY,@AppWindowDays,d.DateValue))) ApplicationsWithLease)x
+WHERE p.IsActive=1;
+GO
+/* One row per COMPLETED stage transition (LEA-013), for applications created between the two dates and completed on or before the as-of date. LEAD runs over every
+   stage event of an application before any filter, so a transition is never cut off by the period; the terminal stage has no next event and drops out. Days is
+   elapsed seconds / 86400. The API sums Days and counts rows per stage (a ratio of sums) and reads the median and 90th percentile over the same rows. */
+CREATE OR ALTER FUNCTION sem.fnApplicationStageTransitions(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+WITH Ev AS(
+  SELECT e.ApplicationKey,e.PropertyKey,s.StageCode,s.StageName,CAST(s.StageSequence AS INT) StageSequence,e.EventAtUtc,
+         LEAD(e.EventAtUtc) OVER(PARTITION BY e.ApplicationKey ORDER BY s.StageSequence) NextAtUtc
+  FROM dw.FactApplicationStageEvent e JOIN dw.DimLeaseStage s ON s.LeaseStageKey=e.LeaseStageKey
+  JOIN dw.FactApplication ap ON ap.ApplicationKey=e.ApplicationKey JOIN dw.DimDate cd ON cd.DateKey=ap.CreatedDateKey
+  WHERE cd.DateValue BETWEEN @FromDate AND @ToDate)
+SELECT ev.PropertyKey,ev.StageCode,ev.StageName,ev.StageSequence,CAST(DATEDIFF(SECOND,ev.EventAtUtc,ev.NextAtUtc)/86400.0 AS DECIMAL(19,6)) Days
+FROM Ev ev WHERE ev.NextAtUtc IS NOT NULL AND ev.NextAtUtc<DATEADD(DAY,1,CAST(@AsOfDate AS DATETIME2(3)));
+GO
+/* The executed lease cohort per property for the term (LEA-015): agreements with an execution date on or before the as-of date (and inside the optional execution
+   range), split into MATURE (executed at least @WindowDays before the as-of date, so the whole cancellation window has elapsed) and not yet mature. A mature
+   agreement is CANCELLED when a LEASE_CANCELLED event falls inside the window after execution and is already on record at the as-of date. Agreements, not beds;
+   the bed counts are reported separately and are never used for the rate. */
+CREATE OR ALTER FUNCTION sem.fnLeaseCancellationCohort(@AsOfDate DATE,@AcademicYearKey BIGINT,@TermTypeCode NVARCHAR(20),@ExecutedFrom DATE,@ExecutedTo DATE,@WindowDays INT)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.MatureExecuted,x.MatureCancelled,x.ImmatureExecuted,x.MatureExecutedBeds,x.MatureCancelledBeds
+FROM dw.DimProperty p
+CROSS APPLY(SELECT COUNT(CASE WHEN f.IsMature=1 THEN 1 END) MatureExecuted,
+                   COUNT(CASE WHEN f.IsMature=1 AND f.IsCancelled=1 THEN 1 END) MatureCancelled,
+                   COUNT(CASE WHEN f.IsMature=0 THEN 1 END) ImmatureExecuted,
+                   CAST(COALESCE(SUM(CASE WHEN f.IsMature=1 THEN f.Beds END),0) AS INT) MatureExecutedBeds,
+                   CAST(COALESCE(SUM(CASE WHEN f.IsMature=1 AND f.IsCancelled=1 THEN f.Beds END),0) AS INT) MatureCancelledBeds
+            FROM(SELECT CAST(l.AllocatedBedCount AS INT) Beds,
+                        CASE WHEN ex.DateValue<=DATEADD(DAY,-@WindowDays,@AsOfDate) THEN 1 ELSE 0 END IsMature,
+                        CASE WHEN EXISTS(SELECT 1 FROM dw.FactLeaseEvent ev JOIN dw.DimDate ed ON ed.DateKey=ev.EventDateKey
+                                         WHERE ev.LeaseKey=l.LeaseKey AND ev.EventTypeCode=N'LEASE_CANCELLED'
+                                           AND ed.DateValue BETWEEN ex.DateValue AND DATEADD(DAY,@WindowDays,ex.DateValue) AND ed.DateValue<=@AsOfDate)
+                             THEN 1 ELSE 0 END IsCancelled
+                 FROM dw.FactLeaseAgreement l JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey
+                 JOIN dw.DimAcademicTerm t ON t.AcademicTermKey=l.AcademicTermKey
+                 WHERE l.PropertyKey=p.PropertyKey AND t.AcademicYearKey=@AcademicYearKey AND t.TermTypeCode=@TermTypeCode
+                   AND ex.DateValue<=@AsOfDate AND ex.DateValue BETWEEN @ExecutedFrom AND @ExecutedTo)f)x
+WHERE p.IsActive=1;
+GO
 GO
 SET NOEXEC OFF;
 GO

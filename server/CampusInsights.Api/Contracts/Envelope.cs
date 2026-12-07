@@ -42,7 +42,8 @@ public static class AnalyticEnvelope
     /// For responses that report business data with real freshness. The data here is synthetic, so a refresh that is CURRENT is reported as ILLUSTRATIVE in
     /// <c>dataStatus</c> (the UI shows its persistent "illustrative demo data" label from this); any other status is passed through unchanged.
     /// </summary>
-    public static ApiEnvelope<T> Of<T>(HttpContext http, IClock clock, T data, DataFreshness freshness, DateTime? asOfUtc = null, ScopeContext? scope = null, string? metricDefinitionVersion = null)
+    public static ApiEnvelope<T> Of<T>(HttpContext http, IClock clock, T data, DataFreshness freshness, DateTime? asOfUtc = null, ScopeContext? scope = null, string? metricDefinitionVersion = null,
+        string[]? warnings = null)
         => new(data, new ResponseMeta(Guid.NewGuid(), clock.UtcNow, freshness.Status == DataStatuses.Current ? DataStatuses.Illustrative : freshness.Status, freshness,
-            Correlation.Of(http), asOfUtc, scope, metricDefinitionVersion));
+            Correlation.Of(http), asOfUtc, scope, metricDefinitionVersion, warnings is { Length: > 0 } ? warnings : null));
 }

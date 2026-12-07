@@ -27,6 +27,9 @@ public class OccupancyServiceTests
 
         public Task<IReadOnlyList<PreleasingRow>> PreleasingAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter filter, CancellationToken ct)
             => Task.FromResult<IReadOnlyList<PreleasingRow>>(userKey == 100 ? preleasing ?? KpiFixtures.PreleasingRows : []);
+
+        public Task<OccupancyTrendSet> TrendAsync(long userKey, DateTime now, DateOnly from, DateOnly to, OccupancyFilter filter, CancellationToken ct)
+            => Task.FromResult(userKey == 100 ? new OccupancyTrendSet(2, KpiFixtures.TrendRows) : new OccupancyTrendSet(0, []));
     }
 
     private sealed class FreshnessReference(string inventoryStatus = DataStatuses.Current, string leasingStatus = DataStatuses.Current) : IReferenceStore
@@ -168,5 +171,24 @@ public class OccupancyServiceTests
         var r = await Service(store, new FreshnessReference(inventoryStatus: DataStatuses.Current, leasingStatus: DataStatuses.Stale))
             .PreleasingAsync(100, KpiFixtures.AsOf, Guid.NewGuid(), "FALL", new OccupancyFilter(), CancellationToken.None);
         Assert.Equal(MetricStatus.Stale, r.Status);
+    }
+
+    [Fact]
+    public async Task Trend_is_one_point_per_date_with_coverage_and_a_partial_status()
+    {
+        var r = await Service().TrendAsync(100, KpiFixtures.AsOf, new DateOnly(2026, 9, 1), KpiFixtures.AsOf, new OccupancyFilter(), CancellationToken.None);
+        Assert.Equal(2, r.Points.Count);
+        Assert.Equal(2, r.PropertiesInScope);
+        Assert.Equal(2, r.PropertiesWithData);
+        Assert.Contains(r.Warnings, w => w.Contains("fewer properties"));
+        Assert.Equal(0.923077m, Math.Round(r.Points[0].Metrics.LeasedOccupancy.Value!.Value, 6));
+    }
+
+    [Fact]
+    public async Task Trend_for_a_user_with_nothing_in_scope_is_empty_not_zero()
+    {
+        var r = await Service().TrendAsync(999, KpiFixtures.AsOf, new DateOnly(2026, 9, 1), KpiFixtures.AsOf, new OccupancyFilter(), CancellationToken.None);
+        Assert.Empty(r.Points);
+        Assert.Equal(0, r.PropertiesInScope);
     }
 }

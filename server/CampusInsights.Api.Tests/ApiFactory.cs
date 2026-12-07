@@ -1,6 +1,7 @@
 using System.Data.Common;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Data;
+using CampusInsights.Api.Metrics;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,6 +23,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryRefreshTokenStore RefreshTokens { get; } = new();
     public FakeIdentityStore Identity { get; }
     public FakeReferenceStore Reference { get; } = new();
+    public FakeAnalyticsStore Analytics { get; } = new();
 
     public ApiFactory()
     {
@@ -47,8 +49,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IDbConnectionFactory>();
             services.RemoveAll<IIdentityStore>();
             services.RemoveAll<IReferenceStore>();
+            services.RemoveAll<IOccupancyStore>();
+            services.RemoveAll<ILeasingStore>();
             services.AddSingleton<IIdentityStore>(Identity);
             services.AddSingleton<IReferenceStore>(Reference);
+            services.AddSingleton<IOccupancyStore>(Analytics);
+            services.AddSingleton<ILeasingStore>(Analytics);
             services.AddSingleton<IUserStore>(Users);
             services.AddSingleton<IRefreshTokenStore>(RefreshTokens);
             services.AddSingleton<IAuditLog, NoAudit>();

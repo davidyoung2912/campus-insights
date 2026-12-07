@@ -8,10 +8,14 @@ public class MetricRegistryTests
 {
     private static readonly string[] Occupancy = ["OCC-001", "OCC-002", "OCC-003", "OCC-004", "OCC-005", "OCC-006", "OCC-007"];
 
+    // LEA-003 (tours completed) is not modelled: the seed records tour bookings only. LEA-014 and 016..020 are not in Phase 3.
+    private static readonly string[] Leasing =
+        ["LEA-001", "LEA-002", "LEA-004", "LEA-005", "LEA-006", "LEA-007", "LEA-008", "LEA-009", "LEA-010", "LEA-011", "LEA-012", "LEA-013", "LEA-015"];
+
     [Fact]
-    public void Registry_holds_occ_001_to_007_with_unique_codes()
+    public void Registry_holds_the_occupancy_and_leasing_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy, MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 

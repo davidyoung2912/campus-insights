@@ -49,7 +49,7 @@ Scripts live in `db/` (run order and commands in `db/README.md`): `00-drop-all.s
 
 ## API metrics (`server/CampusInsights.Api/Metrics/`)
 
-The metric registry, status model and calculators live here (Phase 3a: OCC-001..007; leasing in 3b). Counts come from `sem` functions and views, every ratio is computed once in C# as a ratio of sums, a ratio without a value is UNAVAILABLE (never 0), and every metric has a hand-calculated fixture in `docs/kpi-fixtures.md`. `db/fixtures/` holds SQL fixture checks the user runs; they roll back.
+The metric registry, status model and calculators live here (Phase 3a: OCC-001..007; Phase 3b: LEA-001, 002, 004..013, 015, the leasing and occupancy services, and the eight `/analytics/leasing|occupancy/*` endpoints in `Endpoints/AnalyticsEndpoints.cs`). Counts come from `sem` functions and views, every ratio is computed once in C# as a ratio of sums, a ratio without a value is UNAVAILABLE (never 0), and every metric has a hand-calculated fixture in `docs/kpi-fixtures.md`. `db/fixtures/` holds SQL fixture checks the user runs (`occupancy-fixture.sql`, `leasing-fixture.sql`); they roll back. Starting-value constants for the leasing windows are in `LeasingParameters` and listed in `docs/kpi-fixtures.md` section 12.
 
 ## Checks
 
