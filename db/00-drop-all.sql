@@ -80,6 +80,7 @@ DROP TABLE IF EXISTS ops.Assumption;
 DROP TABLE IF EXISTS ops.ServiceNotice;
 DROP TABLE IF EXISTS ops.DatasetGovernance;
 DROP TABLE IF EXISTS ops.FreshnessClass;
+DROP TABLE IF EXISTS ops.WinstonProposalCount;
 DROP TABLE IF EXISTS ops.AiUsage;
 DROP TABLE IF EXISTS app.ForecastScenario;
 DROP TABLE IF EXISTS app.ForecastVersionProperty;

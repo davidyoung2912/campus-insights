@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
-import { canUseAssistant } from '../../shared/workspace/access'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { useWinstonPages } from '../../features/assistant/hooks/useAssistant'
 import { pageFor } from '../../features/assistant/logic/winstonPages'
@@ -36,9 +35,9 @@ export function Shell() {
   // The sheet belongs to the page it was opened on: a link inside it moves to another page and the sheet does not follow.
   const [winstonAt, setWinstonAt] = useState<string | null>(null)
   const winston = winstonAt === location.key
-  const winstonOn = canUseAssistant(user?.permissions ?? [])
-  const winstonPages = useWinstonPages(winstonOn)
-  const winstonPage = winstonOn ? pageFor(location.pathname, winstonPages.data?.data.pages ?? []) : undefined
+  // Every signed-in person gets page help; whether they may also ask questions comes from the server (`canAsk`).
+  const winstonPages = useWinstonPages(!!user)
+  const winstonPage = pageFor(location.pathname, winstonPages.data?.data.pages ?? [])
   const showWinston = !!winstonPage && winstonPage.key !== 'assistant'
   const [welcome, setWelcome] = useState(() => !welcomeSeen())
   const closeWelcome = () => { markWelcomeSeen(); setWelcome(false) }
@@ -118,7 +117,7 @@ export function Shell() {
       {/* The persona introduction says the same things as the welcome, so the dialog waits until it has been read. */}
       {welcome && location.pathname !== '/welcome' && !welcomeSeen() && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
-      {winston && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} onClose={() => setWinstonAt(null)} /></Suspense>}
+      {winston && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={winstonPages.data?.data.canAsk ?? false} jobs={winstonPages.data?.data.jobs ?? []} onClose={() => setWinstonAt(null)} /></Suspense>}
     </div>
   )
 }

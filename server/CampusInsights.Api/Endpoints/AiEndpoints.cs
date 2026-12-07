@@ -1,5 +1,6 @@
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Services;
 using CampusInsights.Api.Services.Ai;
@@ -17,15 +18,17 @@ public static class AiEndpoints
 
     public static RouteGroupBuilder MapAiEndpoints(this RouteGroupBuilder v1)
     {
-        v1.MapPost("/ai/ask", async (AiAskRequest body, HttpContext http, ICurrentUser current, IAiOrchestrator ai, IAccessService access, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/ai/ask", async (AiAskRequest body, HttpContext http, ICurrentUser current, IAiOrchestrator ai, IAccessService access, IWorkspaceService workspace, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
         {
+            if (!winston.Value.Enabled) throw new ApiException("unavailable", "Winston is switched off.", StatusCodes.Status503ServiceUnavailable);
             var user = await current.LoadAsync(ct);
             var (page, pageProblem) = WinstonPageRules.Check(body.Context?.Page?.PageCode, await access.PermissionsAsync(ct));
             if (pageProblem is not null) throw ApiException.Invalid(pageProblem, new Dictionary<string, string[]> { ["context.page.pageCode"] = [pageProblem] });
             var c = body.Context?.Chart;
             var (chart, problem) = AiChartRules.Check(c?.WidgetKey, c?.MetricCode, c?.PeriodFrom, c?.PeriodTo, c?.Labels);
             if (problem is not null) throw ApiException.Invalid(problem, new Dictionary<string, string[]> { ["context.chart"] = [problem] });
-            var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page), ct);
+            var voice = WinstonPersonaPacks.For((await workspace.UserContextAsync(null, ct)).ActiveRoleCode)?.Voice;
+            var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice), ct);
             return Results.Ok(Envelope.Of(http, clock, AiMapper.Map(result), result.DataStatus));
         }).RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.AiUse).WithName("askBusinessIntelligence").WithTags(Tag);
 
@@ -34,14 +37,53 @@ public static class AiEndpoints
             .RequirePermission(PermissionCodes.AiUse).WithName("getAiCatalogue").WithTags(Tag);
 
         // The pages Winston can help on for this person: the catalogue entries whose permissions they all hold. Product text only; nothing here reads data.
-        v1.MapGet("/winston/pages", async (HttpContext http, IAccessService access, IClock clock, CancellationToken ct) =>
-            Results.Ok(Envelope.Of(http, clock, WinstonMapper.Pages(await access.PermissionsAsync(ct)))))
-            .RequirePermission(PermissionCodes.AiUse).WithName("getWinstonPages").WithTags(Tag);
+        // Any signed-in person: page help and prepared steps need no model, so a role without AI.USE gets them too (canAsk says whether questions are open to them).
+        v1.MapGet("/winston/pages", async (string? personaCode, HttpContext http, IAccessService access, IWorkspaceService workspace, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        {
+            // The role is one the person actually holds: an unknown code falls back to their default.
+            var role = (await workspace.UserContextAsync(personaCode, ct)).ActiveRoleCode;
+            return Results.Ok(Envelope.Of(http, clock, WinstonMapper.Pages(await access.PermissionsAsync(ct), winston.Value, role)));
+        })
+            .RequirePermission().WithName("getWinstonPages").WithTags(Tag);
 
         // Winston's briefing: rules over the person's own open exceptions and assigned actions. No model, no key, nothing written; it needs the same read the Work screens need.
-        v1.MapGet("/winston/briefing", async (HttpContext http, ICurrentUser current, IWinstonBriefingService briefing, IClock clock, CancellationToken ct) =>
-            Results.Ok(Envelope.Of(http, clock, await briefing.BriefAsync(await current.LoadAsync(ct), DateOnly.FromDateTime(clock.UtcNow), ct), DataStatuses.Illustrative)))
+        v1.MapGet("/winston/briefing", async (HttpContext http, ICurrentUser current, IWinstonBriefingService briefing, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        {
+            var today = DateOnly.FromDateTime(clock.UtcNow);
+            if (!winston.Value.Enabled) return Results.Ok(Envelope.Of(http, clock, new WinstonBriefingData(today, []), DataStatuses.Illustrative));
+            return Results.Ok(Envelope.Of(http, clock, await briefing.BriefAsync(await current.LoadAsync(ct), today, ct), DataStatuses.Illustrative));
+        })
             .RequirePermission(PermissionCodes.PortfolioRead).WithName("getWinstonBriefing").WithTags(Tag);
+
+        // A proposal is checked here and nothing else: it says what confirming would do. The client then calls the existing endpoint with the person's own token, so this route writes nothing.
+        v1.MapPost("/winston/proposals/preview", async (WinstonProposalRequest body, HttpContext http, IAccessService access, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        {
+            var (preview, problem) = WinstonProposalRules.Preview(body.Kind, body.Params ?? new ProposalParams(), await access.PermissionsAsync(ct), winston.Value.DisabledSet());
+            if (preview is null) throw ApiException.Invalid(problem!, new Dictionary<string, string[]> { ["kind"] = [problem!] });
+            return Results.Ok(Envelope.Of(http, clock, new ProposalPreviewData(preview.Kind, preview.Title, preview.Tier, preview.Effect, preview.Lines, preview.Editable, preview.WillNot, preview.Route), DataStatuses.Illustrative));
+        }).RequirePermission().WithName("previewWinstonProposal").WithTags(Tag);
+
+        // Counts only (kind, outcome, page, day): what was offered, confirmed or dismissed. No content and no person is stored.
+        v1.MapPost("/winston/proposals/outcome", async (ProposalOutcomeRequest body, IWinstonProposalStore store, IClock clock, CancellationToken ct) =>
+        {
+            if (!WinstonProposalCatalogue.TryGet(body.Kind, out var kind) || kind is null || body.Outcome is null || !ProposalOutcomes.All.Contains(body.Outcome))
+                throw ApiException.Invalid("That outcome is not one Winston counts.", new Dictionary<string, string[]> { ["kind"] = ["Use a known kind and OFFERED, CONFIRMED or DISMISSED."] });
+            var page = string.IsNullOrWhiteSpace(body.PageCode) ? "none" : body.PageCode.Trim();
+            if (page != "none" && !WinstonPageCatalogue.TryGet(page, out _)) throw ApiException.Invalid("That page is not one Winston knows.");
+            await store.CountAsync(DateOnly.FromDateTime(clock.UtcNow), kind.Code, body.Outcome, page, ct);
+            return Results.NoContent();
+        }).RequirePermission().WithName("countWinstonProposalOutcome").WithTags(Tag);
+
+        v1.MapGet("/ops/winston-use", async (int? days, HttpContext http, IWinstonProposalStore store, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        {
+            var span = Math.Clamp(days ?? WinstonUseReport.DefaultDays, 1, 365);
+            var since = DateOnly.FromDateTime(clock.UtcNow).AddDays(-span);
+            var rows = WinstonUseReport.ByKind(await store.CountsAsync(since, ct));
+            var data = new WinstonUseData(span, since, rows.Select(r => new WinstonUseKindData(r.KindCode, r.Title, r.Tier, r.Offered, r.Confirmed, r.Dismissed, r.AcceptanceRate)).ToList(),
+                WinstonUseReport.EstimatedMinutesSaved(rows), WinstonUseReport.MinutesPerConfirmedStep, winston.Value.Enabled, winston.Value.DisabledKinds,
+                "Counts only: no question, content or person is stored. Minutes saved is an untuned estimate of effort avoided, for administrators; it is not shown to individuals.");
+            return Results.Ok(Envelope.Of(http, clock, data, DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.AdminData).WithName("getWinstonUse").WithTags("Administration & Data Operations");
 
         v1.MapGet("/ops/ai-usage", async (HttpContext http, IAiUsageStore store, IClock clock, CancellationToken ct) =>
         {

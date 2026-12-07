@@ -85,4 +85,29 @@ public class WinstonBriefingTests
         Assert.DoesNotContain('\n', text);
         Assert.True(text.Length < 200);
     }
+
+    [Fact]
+    public void A_source_the_person_cannot_read_is_skipped_and_a_zero_count_raises_nothing()
+    {
+        Assert.Empty(WinstonBriefingRules.Build([], [], [], Today, true, new BriefingSignals()));
+        Assert.Empty(WinstonBriefingRules.Build([], [], [], Today, true, new BriefingSignals(0, 0, 0, null, 0, 0)));
+    }
+
+    [Fact]
+    public void Approvals_stale_data_and_grants_each_become_one_item_with_a_rule_and_a_screen()
+    {
+        var items = WinstonBriefingRules.Build([], [], [], Today, false, new BriefingSignals(2, 1, 3, "STALE", 4, 5));
+        Assert.Equal(new[] { "DATA_ATTENTION:3:STALE", "APPROVALS_REPORTS:2", "APPROVALS_ACCESS:1", "GRANTS_EXPIRING:4", "GRANTS_REVIEW:5" }, items.Select(i => i.Code).ToArray());
+        Assert.All(items, i => { Assert.False(string.IsNullOrWhiteSpace(i.Rule)); Assert.StartsWith("/me/", i.Route); Assert.Null(i.Proposal); });
+        Assert.Equal("HIGH", items[0].Severity);
+    }
+
+    [Fact]
+    public void A_critical_exception_outranks_data_and_approvals_and_the_list_stays_within_the_limit()
+    {
+        var items = WinstonBriefingRules.Build([Exc("CRITICAL"), Exc("CRITICAL", "Rent roll gap")], [Exc("HIGH")], [Act(Today.AddDays(-2))], Today, true, new BriefingSignals(2, 1, 3, "FAILED", 4, 5));
+        Assert.Equal(WinstonBriefingParameters.MaxItems, items.Count);
+        Assert.Equal("CRITICAL", items[0].Severity);
+        Assert.Equal(new[] { "CRITICAL", "CRITICAL", "HIGH", "HIGH", "HIGH" }, items.Select(i => i.Severity).ToArray());
+    }
 }

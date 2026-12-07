@@ -17,7 +17,7 @@ public sealed record AiToolOutput(string Json, IReadOnlyList<string> Facts, AiSo
 public sealed record AiSource(string SourceType, string Label, string? MetricCode, string Route, string PeriodLabel, Guid? ResourceId = null);
 
 /// <summary>The scope a question was asked in (AI-003): the person's own scope, optionally narrowed by a property or region they picked, and the page they asked from (a catalogue entry, never free text).</summary>
-public sealed record AiContext(Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null);
+public sealed record AiContext(Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null);
 
 /// <summary>
 /// The only way the assistant reaches data (AI-002). A short list of fixed tools, each a thin call to an existing scoped service as the signed-in user. There is no tool that takes SQL,
@@ -34,7 +34,9 @@ public interface IAiToolbox
 }
 
 public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IForecastService forecasts, IAccessService access, IActionService actions, ICurrentUser current, IClock clock,
-    IDashboardService dashboards, ILeasingService leasing, IFinanceDashboardService financeDashboard, IFacilitiesDashboardService facilitiesDashboard, IFacilitiesService facilities, IMarketingService marketing) : IAiToolbox
+    IDashboardService dashboards, ILeasingService leasing, IFinanceDashboardService financeDashboard, IFacilitiesDashboardService facilitiesDashboard, IFacilitiesService facilities, IMarketingService marketing,
+    IAssetDashboardService assetDashboard, IProcurementDashboardService procurementDashboard, IExpenseService expenses, IDevelopmentDashboardService developmentDashboard,
+    IPartnershipDashboardService partnershipDashboard, IPartnershipService partnerships) : IAiToolbox
 {
     private const string OccupancyRoute = "/performance";
     private const string ExceptionRoute = "/work";
@@ -49,8 +51,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     /// <summary>The fixed tool list. Static, so a test can inspect it without building the toolbox.</summary>
     public static IReadOnlyList<AiToolSpec> All { get; } =
     [
-        new(AiToolNames.MetricLookup, "Look up one approved occupancy or finance metric for the person's scope: the value, what is behind it, its status and the as-of date. Finance metrics need finance access. leased_occupancy_forecast reads the baseline forecast: the next months' range and how far its past predictions missed.",
-            "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\",\"leased_occupancy_forecast\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"required\":[\"metric\"],\"additionalProperties\":false}"),
+        new(AiToolNames.MetricLookup, "Look up one approved metric for the person's scope, by the short names below or by any registry code: the value, what is behind it, its status and the as-of date. Finance metrics need finance access. leased_occupancy_forecast reads the baseline forecast: the next months' range and how far its past predictions missed.",
+            "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\",\"leased_occupancy_forecast\"]},\"code\":{\"type\":\"string\",\"enum\":" + EnumJson(MetricRegistry.All.Select(m => m.Code).ToList()) + ",\"description\":\"Any registry metric code; used instead of metric\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.VarianceContributors, "Rank what moved a measure most. For leased_occupancy: the properties that moved it between an earlier date and the as-of date. For noi_vs_budget: the NOI bridge categories that explain actual NOI against budget (finance access needed). The ranking is computed by the API.",
             "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.PropertyComparison, "List properties by leased occupancy, or by how far NOI is from budget (measure noi_vs_budget, finance access needed), highest or lowest first.",
@@ -86,6 +88,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var region = GuidArg(input, "regionId") ?? context.RegionId;
         var output = name switch
         {
+            AiToolNames.MetricLookup when StrArg(input, "code") is { } code => await RegistryMetricAsync(user, code, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup when string.Equals(StrArg(input, "metric"), "leased_occupancy_forecast", StringComparison.OrdinalIgnoreCase) => await ForecastAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup when FinanceMetrics.Contains((StrArg(input, "metric") ?? "").ToLowerInvariant()) => await FinanceMetricAsync(user.Id, StrArg(input, "metric")!, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup => await MetricAsync(user.Id, StrArg(input, "metric"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
@@ -283,42 +286,68 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
 
     // ---- Guidance reads (Winston everywhere, X1): the page itself, a definition, the product's help, the person's own queue ----
 
-    private static readonly Dictionary<string, (string Route, string Permission, string Permission2)> SnapshotPages = new()
+    /// <summary>The pages <c>page_snapshot</c> reads: the route the answer points at and every permission the page's own endpoint requires.</summary>
+    private static readonly Dictionary<string, (string Route, string[] Permissions)> SnapshotPages = new()
     {
-        ["performance"] = ("/performance", PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead),
-        ["finance"] = ("/finance", PermissionCodes.FinanceRead, PermissionCodes.FinanceRead),
-        ["facilities"] = ("/facilities", PermissionCodes.OperationsRead, PermissionCodes.OperationsRead),
-        ["marketing"] = ("/marketing", PermissionCodes.LeasingRead, PermissionCodes.LeasingRead),
+        ["performance"] = ("/performance", [PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead]),
+        ["finance"] = ("/finance", [PermissionCodes.FinanceRead]),
+        ["facilities"] = ("/facilities", [PermissionCodes.OperationsRead]),
+        ["marketing"] = ("/marketing", [PermissionCodes.LeasingRead]),
+        ["procurement"] = ("/procurement", [PermissionCodes.FinanceRead]),
+        ["asset"] = ("/asset", [PermissionCodes.FinanceRead]),
+        ["development"] = ("/development", [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead]),
+        ["partnerships"] = ("/partnerships", [PermissionCodes.PartnerRead]),
     };
+
+    /// <summary>Which snapshot pages can carry a registry metric, by its domain. A domain with no entry (investor, legal, enterprise, forecast) is not readable here and the answer says where to look.</summary>
+    private static readonly Dictionary<string, string[]> DomainPages = new(StringComparer.Ordinal)
+    {
+        ["OCCUPANCY"] = ["performance"], ["LEASING"] = ["performance"], ["RENEWALS"] = ["performance"], ["REVENUE"] = ["performance", "finance"],
+        ["FINANCE"] = ["finance"], ["FACILITIES"] = ["facilities"], ["MARKETING"] = ["marketing"], ["EXPENSES"] = ["procurement"],
+        ["ASSET"] = ["asset"], ["DEVELOPMENT"] = ["development"], ["PARTNERSHIP"] = ["partnerships"],
+    };
+
+    /// <summary>The dashboard behind a page key, read through the service the page itself uses. Null when the person lacks the page's access or the page cannot be built for this date.</summary>
+    private async Task<(DashboardResult? Result, string? Problem)> LoadSnapshotAsync(UserRecord user, string page, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    {
+        var info = SnapshotPages[page];
+        var permissions = await access.PermissionsAsync(ct);
+        if (!info.Permissions.All(permissions.Contains)) return (null, "Your role does not include that page's figures.");
+        var scope = new ScopeContext(RegionIds: filter.RegionId is { } r ? [r] : null, PropertyIds: filter.PropertyId is { } p ? [p] : null);
+        switch (page)
+        {
+            case "performance":
+                var year = await leasing.ResolveYearAsync(null, "FALL", date, ct);
+                if (year is null) return (null, "There is no academic year for that date.");
+                var request = new DashboardRequest(date, year, "FALL", filter, (date.AddDays(-LeasingParameters.DefaultCohortDays), date), scope);
+                return (filter.PropertyId is not null ? await dashboards.PropertyAsync(user.Id, request, ct) : await dashboards.LeasingAsync(user.Id, request, ct), null);
+            case "finance":
+                return (await financeDashboard.FinanceAsync(user.Id, date, finance.ResolvePeriod(date, null, null), filter, scope, ct), null);
+            case "facilities":
+                var fp = facilities.ResolvePeriod(date, null, null);
+                return (await facilitiesDashboard.FacilitiesAsync(user.Id, date, fp.From, fp.To, filter, scope, ct), null);
+            case "marketing":
+                var mp = marketing.ResolvePeriod(date, null, null);
+                return (await facilitiesDashboard.MarketingAsync(user.Id, date, mp.From, mp.To, filter, scope, ct), null);
+            case "procurement":
+                var pp = expenses.ResolvePeriod(date, null, null);
+                return (await procurementDashboard.ProcurementAsync(user.Id, date, pp.From, pp.To, filter, scope, ct), null);
+            case "asset":
+                return (await assetDashboard.AssetAsync(user.Id, date, finance.ResolvePeriod(date, null, null), filter, scope, ct), null);
+            case "development":
+                return (await developmentDashboard.DevelopmentAsync(user.Id, date, filter, scope, ct), null);
+            default:
+                var tp = partnerships.ResolvePeriod(date, null, null);
+                return (await partnershipDashboard.PartnershipsAsync(user.Id, date, tp.From, tp.To, filter, scope, ct), null);
+        }
+    }
 
     /// <summary>What a page's dashboard shows, read through the service the page itself uses, so the two cannot disagree. Needs the page's own permissions; a property outside the person's scope is not found.</summary>
     private async Task<AiToolOutput> SnapshotAsync(UserRecord user, string? page, DateOnly date, OccupancyFilter filter, CancellationToken ct)
     {
         if (page is null || !SnapshotPages.TryGetValue(page, out var info)) return Fail("page must be one of " + string.Join(", ", SnapshotPages.Keys) + ".");
-        var permissions = await access.PermissionsAsync(ct);
-        if (!permissions.Contains(info.Permission) || !permissions.Contains(info.Permission2)) return Fail("Your role does not include that page's figures.");
-        var scope = new ScopeContext(RegionIds: filter.RegionId is { } r ? [r] : null, PropertyIds: filter.PropertyId is { } p ? [p] : null);
-        DashboardResult result;
-        switch (page)
-        {
-            case "performance":
-                var year = await leasing.ResolveYearAsync(null, "FALL", date, ct);
-                if (year is null) return Fail("There is no academic year for that date.");
-                var request = new DashboardRequest(date, year, "FALL", filter, (date.AddDays(-LeasingParameters.DefaultCohortDays), date), scope);
-                result = filter.PropertyId is not null ? await dashboards.PropertyAsync(user.Id, request, ct) : await dashboards.LeasingAsync(user.Id, request, ct);
-                break;
-            case "finance":
-                result = await financeDashboard.FinanceAsync(user.Id, date, finance.ResolvePeriod(date, null, null), filter, scope, ct);
-                break;
-            case "facilities":
-                var fp = facilities.ResolvePeriod(date, null, null);
-                result = await facilitiesDashboard.FacilitiesAsync(user.Id, date, fp.From, fp.To, filter, scope, ct);
-                break;
-            default:
-                var mp = marketing.ResolvePeriod(date, null, null);
-                result = await facilitiesDashboard.MarketingAsync(user.Id, date, mp.From, mp.To, filter, scope, ct);
-                break;
-        }
+        var (result, problem) = await LoadSnapshotAsync(user, page, date, filter, ct);
+        if (result is null) return Fail(problem ?? "That page could not be read.");
         if (filter.PropertyId is not null && result.PropertiesInScope == 0) return Fail("That property was not found in your scope.");
         Note(date, result.Quality.Status);
         var data = result.Data;
@@ -336,6 +365,33 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             rankings = rankings.Select(w => new { w.Title, rows = w.Items!.Take(5).Select(i => new { label = Item(i, "label"), value = Item(i, "value"), unit = Item(i, "unit") }) }),
         }, Json);
         return new AiToolOutput(json, facts, new AiSource("DASHBOARD", data.Title, null, info.Route, $"as of {date:yyyy-MM-dd}"));
+    }
+
+    /// <summary>
+    /// Any registry metric (the widened <c>metric_lookup</c>): the registry says which domain it belongs to, a fixed table says which page shows that domain, and the value is the card the page
+    /// itself draws for that code, so the answer and the page cannot disagree. A metric the person's access or the page's cards do not reach says so instead of guessing.
+    /// </summary>
+    private async Task<AiToolOutput> RegistryMetricAsync(UserRecord user, string code, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    {
+        if (!MetricRegistry.TryGet(code, out var def) || def is null) return Fail("code must be a registry code such as OCC-004.");
+        if (!DomainPages.TryGetValue(def.DomainCode, out var pages))
+            return Fail($"{def.Name} ({def.Code}) is not read through Winston; open its own page to see it. Its definition is in the glossary.");
+        string? last = null;
+        foreach (var page in pages)
+        {
+            var (result, problem) = await LoadSnapshotAsync(user, page, date, filter, ct);
+            if (result is null) { last = problem; continue; }
+            if (filter.PropertyId is not null && result.PropertiesInScope == 0) return Fail("That property was not found in your scope.");
+            var card = result.Data.Kpis.FirstOrDefault(k => string.Equals(k.Metric.Code, code, StringComparison.Ordinal));
+            if (card is null) continue;
+            Note(date, result.Quality.Status);
+            var m = card.Metric;
+            var json = JsonSerializer.Serialize(new { metricCode = m.Code, label = card.Title, unit = m.Unit, value = m.Value, numerator = m.Numerator, denominator = m.Denominator, target = m.TargetValue, prior = m.PriorValue,
+                variance = m.Variance, trend = m.Trend, certification = m.CertificationStatus, unavailableReason = m.UnavailableReason, asOf = date, status = result.Quality.Status.ToString(), warnings = result.Quality.Warnings }, Json);
+            return new AiToolOutput(json, [KpiFact(m, card.Title), $"Status {result.Quality.Status.ToString().ToUpperInvariant()} as of {date:yyyy-MM-dd}."],
+                new AiSource("METRIC", card.Title, m.Code, SnapshotPages[page].Route, $"as of {date:yyyy-MM-dd}"));
+        }
+        return Fail(last ?? $"{def.Name} ({def.Code}) is not shown as a card on a page you can read for this scope. Its definition is in the glossary.");
     }
 
     private static string Item(IReadOnlyDictionary<string, object?> row, string key) => row.TryGetValue(key, out var v) && v is not null ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "" : "";

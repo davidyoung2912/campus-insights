@@ -1569,6 +1569,11 @@ A baseline is labelled `BASELINE` and carries its method text, range and backtes
 | askBusinessIntelligence | `POST /api/v1/ai/ask` | `PORTFOLIO.READ`, `AI.USE`; one question, one answer, nothing stored but a usage row |
 | getAiCatalogue | `GET /api/v1/ai/catalogue` | `AI.USE`; use cases, approved tools, limits, prohibitions, and which mode is answering |
 | getAiUsage | `GET /api/v1/ops/ai-usage` | `ADMIN.DATA`; today's totals, no per-person detail, no question text |
+| getWinstonPages | `GET /api/v1/winston/pages` | any signed-in person; the pages their permissions allow, with help, starters, prepared steps, role jobs and `canAsk` |
+| getWinstonBriefing | `GET /api/v1/winston/briefing` | `PORTFOLIO.READ`; rules over own exceptions and actions, plus approvals, data and access signals the person's permissions allow |
+| previewWinstonProposal | `POST /api/v1/winston/proposals/preview` | any signed-in person; each kind checks its own permission; writes nothing |
+| countWinstonProposalOutcome | `POST /api/v1/winston/proposals/outcome` | any signed-in person; adds to a daily count, no content or person |
+| getWinstonUse | `GET /api/v1/ops/winston-use` | `ADMIN.DATA`; counts by kind and an untuned time estimate |
 
 The answer carries `segments` (each labelled `FACT_SUMMARY`, `INTERPRETATION` or `SUGGESTED_ACTION`), `scopeLabel`, `asOfDate`, `dataStatus`, `sources` (the view that supports each claim) and `mode` (`MODEL` or `OFFLINE`). A suggestion or interpretation sets `requiresHumanReview`. Over budget returns 429 with a plain message and the dashboards keep working; a model failure or refusal falls back to the offline assistant over the same tools and says so in `notice`.
 

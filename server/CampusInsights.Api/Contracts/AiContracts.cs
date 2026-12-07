@@ -1,3 +1,4 @@
+using CampusInsights.Api.Auth;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Services.Ai;
 
@@ -11,9 +12,9 @@ public sealed record AiPageContextRequest(string? PageCode = null);
 
 public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null);
 
-public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters);
+public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters, IReadOnlyList<string> Proposals, IReadOnlyList<string> Guide);
 
-public sealed record WinstonPagesData(int Version, IReadOnlyList<WinstonPageData> Pages);
+public sealed record WinstonPagesData(int Version, bool Enabled, bool CanAsk, IReadOnlyList<string> Jobs, IReadOnlyList<WinstonPageData> Pages);
 
 public sealed record AiAskRequest(string? Question, Guid? ConversationId = null, AiAskContextRequest? Context = null);
 
@@ -51,10 +52,31 @@ public sealed record BriefingItemData(string Code, string Severity, string Text,
 
 public sealed record WinstonBriefingData(DateOnly AsOf, IReadOnlyList<BriefingItemData> Items);
 
+/// <summary>A proposal to check: a kind from the catalogue and the fixed parameters it may carry. Nothing here is a query, a route outside the app or an internal key.</summary>
+public sealed record WinstonProposalRequest(string? Kind, ProposalParams? Params);
+
+public sealed record ProposalPreviewData(string Kind, string Title, int Tier, string Effect, IReadOnlyList<string> Lines, IReadOnlyList<string> Editable, string WillNot, string? Route);
+
+/// <summary>An outcome to count: which kind, what happened to it, and the page it was offered on. No content and no person.</summary>
+public sealed record ProposalOutcomeRequest(string? Kind, string? Outcome, string? PageCode);
+
+public sealed record WinstonUseKindData(string Kind, string Title, int Tier, int Offered, int Confirmed, int Dismissed, double? AcceptanceRate);
+
+public sealed record WinstonUseData(int Days, DateOnly Since, IReadOnlyList<WinstonUseKindData> Kinds, int EstimatedMinutesSaved, int MinutesPerConfirmedStep, bool Enabled, IReadOnlyList<string> DisabledKinds, string Notice);
+
 public static class WinstonMapper
 {
-    public static WinstonPagesData Pages(IReadOnlySet<string> permissions) => new(WinstonPageCatalogue.Version,
-        WinstonPageCatalogue.For(permissions).Select(p => new WinstonPageData(p.Key, p.Title, p.Route, p.Snapshot, p.Starters)).ToList());
+    public static WinstonPagesData Pages(IReadOnlySet<string> permissions, WinstonOptions options, string? roleCode = null)
+    {
+        var disabled = options.DisabledSet();
+        var pack = WinstonPersonaPacks.For(roleCode);
+        var canAsk = options.Enabled && permissions.Contains(PermissionCodes.AiUse) && permissions.Contains(PermissionCodes.PortfolioRead);
+        return new(WinstonPageCatalogue.Version, options.Enabled, canAsk, options.Enabled ? pack?.Jobs ?? [] : [],
+            options.Enabled
+                ? WinstonPageCatalogue.For(permissions).Select(p => new WinstonPageData(p.Key, p.Title, p.Route, p.Snapshot,
+                    p.Key == "home" && pack is not null ? pack.HomeStarters : p.Starters, WinstonProposalCatalogue.Offered(p.Key, permissions, disabled), p.Guide)).ToList()
+                : []);
+    }
 }
 
 public static class AiExamples

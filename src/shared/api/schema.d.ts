@@ -2392,6 +2392,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/winston/proposals/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a Winston proposal and say what confirming would do
+         * @description A proposal is a kind from the fixed catalogue plus fixed parameters (public ids, capped text, an in-app route). The server checks the kind, the person's permission and each field, and returns what confirming would do and what it will not do. It writes nothing: the client then calls the existing endpoint with the person's own token. Approve, reject, publish and similar decisions are navigation only.
+         */
+        post: operations["previewWinstonProposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/winston/proposals/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Count what happened to a Winston proposal
+         * @description Adds one to the daily count for a kind, an outcome (OFFERED means the person opened its review; then CONFIRMED or DISMISSED) and a page. Counts only: no content and no person is stored.
+         */
+        post: operations["countWinstonProposalOutcome"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/winston-use": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Winston use report
+         * @description Proposals offered, confirmed and dismissed per kind over a number of days, the switches in force, and an untuned estimate of time saved. Administrators only; counts only.
+         */
+        get: operations["getWinstonUse"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/ai-usage": {
         parameters: {
             query?: never;
@@ -6533,13 +6593,93 @@ export interface components {
             route: string;
             snapshotPage?: string;
             starters: string[];
+            /** @description The proposal kinds Winston may prepare on this page for this person (permission and switches applied). */
+            proposals: string[];
+            /** @description The product's own help for the page, in steps. */
+            guide: string[];
         };
         WinstonPagesData: {
             version: number;
+            /** @description False when Winston is switched off by the administrator. */
+            enabled: boolean;
+            /** @description Whether this person may ask questions. Page help and prepared steps do not need it. */
+            canAsk: boolean;
+            /** @description What Winston emphasises for the person's role. Emphasis only, never access. */
+            jobs: string[];
             pages: components["schemas"]["WinstonPageData"][];
         };
         WinstonPagesDataEnvelope: {
             data: components["schemas"]["WinstonPagesData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description The fixed parameters a proposal may carry. Public ids only; text is capped and editable before confirming. */
+        WinstonProposalParams: {
+            /** Format: uuid */
+            actionId?: string;
+            /** Format: uuid */
+            exceptionId?: string;
+            /** Format: uuid */
+            propertyId?: string;
+            /** @description An in-app route only. */
+            route?: string;
+            text?: string;
+            title?: string;
+            /** @enum {string} */
+            statusCode?: "IN_PROGRESS" | "RESOLVED" | "DISMISSED";
+            metricCode?: string;
+        };
+        WinstonProposalRequest: {
+            /** @enum {string} */
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM";
+            params?: components["schemas"]["WinstonProposalParams"];
+        };
+        ProposalPreviewData: {
+            kind: string;
+            title: string;
+            /** @description 0 moves around, 1 changes personal state, 2 creates or changes a shared record, 3 is a governed decision (navigation only). */
+            tier: number;
+            /** @enum {string} */
+            effect: "NAVIGATE" | "FORM" | "WRITE";
+            lines: string[];
+            editable: string[];
+            willNot: string;
+            route?: string;
+        };
+        ProposalPreviewDataEnvelope: {
+            data: components["schemas"]["ProposalPreviewData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ProposalOutcomeRequest: {
+            /** @enum {string} */
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM";
+            /** @enum {string} */
+            outcome: "OFFERED" | "CONFIRMED" | "DISMISSED";
+            /** @description A Winston page code, or omitted. */
+            pageCode?: string;
+        };
+        WinstonUseKindData: {
+            kind: string;
+            title: string;
+            tier: number;
+            offered: number;
+            confirmed: number;
+            dismissed: number;
+            acceptanceRate?: number;
+        };
+        WinstonUseData: {
+            days: number;
+            /** Format: date */
+            since: string;
+            kinds: components["schemas"]["WinstonUseKindData"][];
+            /** @description An untuned estimate of effort avoided, for administrators only. */
+            estimatedMinutesSaved: number;
+            minutesPerConfirmedStep: number;
+            enabled: boolean;
+            disabledKinds: string[];
+            notice: string;
+        };
+        WinstonUseDataEnvelope: {
+            data: components["schemas"]["WinstonUseData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         BriefingItemData: {
@@ -21671,7 +21811,9 @@ export interface operations {
     };
     getWinstonPages: {
         parameters: {
-            query?: never;
+            query?: {
+                personaCode?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -21786,6 +21928,317 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WinstonBriefingDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    previewWinstonProposal: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WinstonProposalRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalPreviewDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    countWinstonProposalOutcome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProposalOutcomeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getWinstonUse: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinstonUseDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

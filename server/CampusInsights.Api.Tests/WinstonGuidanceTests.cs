@@ -19,6 +19,10 @@ public class WinstonGuidanceTests
         ["What needs me today?", "home", "work_queue"],
         ["What actions are overdue?", "work", "work_queue"],
         ["What can you do?", "assistant", "how_do_i"],
+        ["What am I looking at here?", "asset", "page_snapshot"],
+        ["What am I looking at here?", "procurement", "page_snapshot"],
+        ["What am I looking at here?", "development", "page_snapshot"],
+        ["What am I looking at here?", "partnerships", "page_snapshot"],
     ];
 
     [Theory]
@@ -131,5 +135,39 @@ public class WinstonGuidanceTests
             using var doc = JsonDocument.Parse(AiToolbox.All.Single(t => t.Name == name).InputSchemaJson);
             Assert.False(doc.RootElement.GetProperty("additionalProperties").GetBoolean());
         }
+    }
+
+    [Fact]
+    public void Metric_lookup_accepts_any_registry_code_as_an_enum_and_nothing_else()
+    {
+        using var doc = JsonDocument.Parse(AiToolbox.All.Single(t => t.Name == AiToolNames.MetricLookup).InputSchemaJson);
+        var code = doc.RootElement.GetProperty("properties").GetProperty("code");
+        var listed = code.GetProperty("enum").EnumerateArray().Select(e => e.GetString()).Order().ToArray();
+        Assert.Equal(CampusInsights.Api.Metrics.MetricRegistry.All.Select(m => m.Code).Order().ToArray(), listed);
+        Assert.False(doc.RootElement.GetProperty("additionalProperties").GetBoolean());
+    }
+
+    [Fact]
+    public void Restricted_ownership_and_legal_pages_are_not_readable_by_page_snapshot()
+    {
+        Assert.DoesNotContain("investor", WinstonPageCatalogue.SnapshotKeys);
+        Assert.DoesNotContain("legal", WinstonPageCatalogue.SnapshotKeys);
+        Assert.Contains("development", WinstonPageCatalogue.SnapshotKeys);
+    }
+
+    [Fact]
+    public void Every_role_has_a_pack_whose_starters_the_offline_assistant_serves()
+    {
+        Assert.Equal(16, WinstonPersonaPacks.All.Select(p => p.RoleCode).Distinct().Count());
+        WinstonPageCatalogue.TryGet("home", out var home);
+        foreach (var pack in WinstonPersonaPacks.All)
+        {
+            Assert.Equal(3, pack.Jobs.Count);
+            Assert.NotEmpty(pack.HomeStarters);
+            Assert.False(string.IsNullOrWhiteSpace(pack.Voice));
+            foreach (var starter in pack.HomeStarters)
+                Assert.True(OfflineAiModel.PlanPage(starter, home).Count > 0, $"{pack.RoleCode}: '{starter}' has no plan");
+        }
+        Assert.Null(WinstonPersonaPacks.For("NOPE"));
     }
 }

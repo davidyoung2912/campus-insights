@@ -13,6 +13,7 @@ import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useCertification, useDataHealth, useDatasetChange, usePipelineRuns, useQualityResults } from '../hooks/useDataOps'
 import { ExceptionRulesPanel } from './ExceptionRulesPanel'
+import { WinstonUsePanel } from './WinstonUsePanel'
 import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, statusView } from '../logic/dataOpsModel'
 
 const Badge = ({ code }: { code: string | null | undefined }) => {
@@ -44,6 +45,7 @@ export default function DataHealthScreen() {
         {health.data && <Overview data={health.data.data} />}
         <Certification />
         <ExceptionRulesPanel />
+        <WinstonUsePanel />
         <section aria-labelledby="runs-heading" className="page__section">
           <h2 id="runs-heading">Refresh history</h2>
           {runs.isError && <p role="alert">Run history could not be loaded.</p>}

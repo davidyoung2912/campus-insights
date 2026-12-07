@@ -1,10 +1,11 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { Mascot } from '../ui/Mascot'
 import { useWorkspace } from '../workspace/useWorkspace'
-import { safeBriefingRoute, severityLabel, severityTone, split, summaryLine } from './briefing'
+import { deviceStore } from '../data/deviceStorage'
+import { DIGEST_KEY, digestLine, parseDigestDay, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, split, summaryLine } from './briefing'
 import { useBriefing, useDismissed } from './useBriefing'
 
 /**
@@ -18,14 +19,22 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
   const { dismissed, dismiss, restore } = useDismissed()
   const navigate = useNavigate()
   const headingId = useId()
+  const [digestDay, setDigestDay] = useState<string | null>(() => parseDigestDay(deviceStore()?.getItem(DIGEST_KEY) ?? null))
   if (!enabled || query.isError) return null
   if (query.isPending) return null
   const { shown, hidden } = split(query.data.data.items, dismissed)
+  const today = query.data.data.asOf
   const canAct = (user?.permissions ?? []).includes('ACTIONS.WRITE')
   return (
     <Card labelledBy={headingId}>
       <h2 id={headingId}>{inbox ? 'What Winston has flagged' : 'Winston’s briefing'}</h2>
       <p className="muted" role="status">{summaryLine(shown.length)} As of {query.data.data.asOf}.</p>
+      {!inbox && shouldShowDigest(digestDay, today, shown.length) && (
+        <p className="briefing__digest">
+          {digestLine(shown)}{' '}
+          <Button variant="tertiary" onClick={() => { setDigestDay(today); try { deviceStore()?.setItem(DIGEST_KEY, today) } catch { /* a blocked store only means the digest shows again */ } }}>Got it</Button>
+        </p>
+      )}
       {shown.length === 0 && <div className="empty"><Mascot pose="idea" size={72} /></div>}
       <ul className="plain-list">
         {shown.map((i) => {

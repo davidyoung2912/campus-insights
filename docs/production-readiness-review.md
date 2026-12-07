@@ -53,3 +53,7 @@ Honest caveat: no C# in this branch has been compiled or tested by me; the owner
 3. Run the load test against the reset database; record the numbers here.
 4. Do the manual accessibility passes.
 5. Decide identity, hosting and retention; only then is a real-data review meaningful.
+
+## Winston (added 2026-12-07)
+
+Not production ready. In place: a fixed tool list with no write path, prepared steps that use the existing endpoints under the person's own permission, per-kind and overall switches (`Winston:Enabled`, `Winston:DisabledKinds`), and counts-only measurement. Outstanding: the `dotnet` build and tests for the latest changes, the schema run for `ops.WinstonProposalCount`, any browser or screen reader check, an evaluation with a model key, and a decision on whether a model may read ownership and legal data.

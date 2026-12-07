@@ -1021,6 +1021,13 @@ IF OBJECT_ID(N'ops.AiUsage',N'U') IS NULL CREATE TABLE ops.AiUsage(
  CONSTRAINT CK_AiUsage_Mode CHECK(ModeCode IN ('MODEL','OFFLINE')));
 GO
 
+/* WINSTON PROPOSAL COUNTS (Winston everywhere, X7). What happened to each kind of proposal on each page each day: offered, confirmed or dismissed. Counts only: no content, no person, no question text. */
+IF OBJECT_ID(N'ops.WinstonProposalCount',N'U') IS NULL CREATE TABLE ops.WinstonProposalCount(
+ WinstonProposalCountKey BIGINT IDENTITY PRIMARY KEY, CountDate DATE NOT NULL, KindCode VARCHAR(30) NOT NULL, OutcomeCode VARCHAR(12) NOT NULL, PageCode VARCHAR(40) NOT NULL, Total INT NOT NULL,
+ CONSTRAINT UQ_WinstonProposalCount UNIQUE(CountDate,KindCode,OutcomeCode,PageCode),
+ CONSTRAINT CK_WinstonProposalCount_Outcome CHECK(OutcomeCode IN ('OFFERED','CONFIRMED','DISMISSED')), CONSTRAINT CK_WinstonProposalCount_Total CHECK(Total>=0));
+GO
+
 /* GOVERNANCE (Phase 16 part C). Freshness classes and dataset ownership (OPS-002, GOV-001), service notices (OPS-003), the assumption register (GOV-003), the business
    glossary (GOV-005) and effective-dated mappings (DAT-008). Every class limit, review cycle and mapping is a starting value an administrator can change. */
 IF OBJECT_ID(N'ops.FreshnessClass',N'U') IS NULL CREATE TABLE ops.FreshnessClass(

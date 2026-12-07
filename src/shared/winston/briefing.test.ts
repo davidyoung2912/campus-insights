@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BriefingItemData } from '../api/types'
-import { parseDismissed, pruneDismissed, safeBriefingRoute, split, summaryLine } from './briefing'
+import { digestLine, parseDigestDay, parseDismissed, pruneDismissed, safeBriefingRoute, shouldShowDigest, split, summaryLine } from './briefing'
 
 const item = (code: string): BriefingItemData => ({ code, severity: 'HIGH', text: code, rule: 'r' })
 
@@ -34,5 +34,24 @@ describe('briefing text and routes', () => {
     expect(safeBriefingRoute('https://evil.example')).toBeNull()
     expect(safeBriefingRoute('javascript:alert(1)')).toBeNull()
     expect(safeBriefingRoute(undefined)).toBeNull()
+  })
+})
+
+describe('daily digest', () => {
+  it('is shown once a day and only when something needs the person', () => {
+    expect(shouldShowDigest(null, '2026-12-07', 2)).toBe(true)
+    expect(shouldShowDigest('2026-12-06', '2026-12-07', 1)).toBe(true)
+    expect(shouldShowDigest('2026-12-07', '2026-12-07', 2)).toBe(false)
+    expect(shouldShowDigest(null, '2026-12-07', 0)).toBe(false)
+  })
+  it('reads the stored day defensively', () => {
+    expect(parseDigestDay('2026-12-07')).toBe('2026-12-07')
+    expect(parseDigestDay('yesterday')).toBeNull()
+    expect(parseDigestDay(null)).toBeNull()
+  })
+  it('names the count and the most severe item', () => {
+    const a: BriefingItemData = { code: 'a', severity: 'MEDIUM', text: 'Soon thing.', rule: 'r' }
+    const b: BriefingItemData = { code: 'b', severity: 'CRITICAL', text: 'Critical thing.', rule: 'r' }
+    expect(digestLine([a, b])).toBe('Today’s digest: 2 things need you. Most urgent: Critical thing.')
   })
 })

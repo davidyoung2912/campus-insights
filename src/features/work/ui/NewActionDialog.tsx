@@ -68,14 +68,15 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle 
     <Dialog title="New action" subtext="Give a piece of follow-up work an owner and a due date" icon={ListChecks} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         {Object.keys(errors).length > 0 && <ErrorSummary title="Fix these before saving" errors={Object.values(errors)} />}
-        <Field label="Title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} error={errors.title} required />
+        <Field label="Title" hint="Say what will be done, for example: Call the vendor about the turn backlog." value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} error={errors.title} required />
         <SelectField label="Property" value={propertyId} emptyLabel="Choose a property" disabled={!!fromException?.propertyId} options={properties.map((p) => ({ value: p.propertyId, label: p.propertyName }))} onChange={(v) => { setPropertyId(v); setAssignee(ME) }} />
         {errors.propertyId && <p className="field__error">{errors.propertyId}</p>}
         <SelectField label="Priority" value={priority} options={LEVELS.map((l) => ({ value: l, label: words(l) }))} onChange={(v) => setPriority(v as Level)} />
         <Field label="Due date" type="date" min={todayIso()} value={dueDate} onChange={(e) => setDueDate(e.target.value)} error={errors.dueDate} hint="Optional." />
         <div className="field">
           <div className="field__top"><label htmlFor="new-action-desc">Details</label></div>
-          <textarea id="new-action-desc" className="field__input" rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
+          <p id="new-action-desc-hint" className="field__hint">Optional. What was seen, and what done looks like.</p>
+          <textarea id="new-action-desc" aria-describedby="new-action-desc-hint" className="field__input" rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
         <Field label="Initiative code" hint="Optional. Links the action to a business-plan initiative." value={initiative} maxLength={60} onChange={(e) => setInitiative(e.target.value)} error={errors.initiative} />
         <Field label="Plan goal" hint="Optional." value={planGoal} maxLength={200} onChange={(e) => setPlanGoal(e.target.value)} />

@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { cleanParams, isKind, missingField, routeIds, seedFor } from './proposals'
+
+const id = '11111111-2222-3333-4444-555555555555'
+
+describe('proposal seeds', () => {
+  it('takes public ids from the route only when they are GUIDs', () => {
+    expect(routeIds('/work/actions/:actionId', `/work/actions/${id}`)).toEqual({ actionId: id })
+    expect(routeIds('/work/actions/:actionId', '/work/actions/42')).toEqual({})
+    expect(routeIds('/work', `/work/actions/${id}`)).toEqual({})
+  })
+  it('offers a kind only when the page carries what it needs', () => {
+    const action = { route: '/work/actions/:actionId', title: 'Action' }
+    expect(seedFor('COMMENT_ACTION', action, `/work/actions/${id}`)).toEqual({ actionId: id, text: '' })
+    expect(seedFor('UPDATE_EXCEPTION', action, `/work/actions/${id}`)).toBeNull()
+    expect(seedFor('ADD_MEETING_ITEM', action, `/work/actions/${id}`)).toBeNull()
+    expect(seedFor('ADD_MEETING_ITEM', { route: '/finance', title: 'Finance' }, '/finance')).toEqual({ route: '/finance', title: 'Finance' })
+  })
+  it('names what is missing and drops blank optional text', () => {
+    expect(missingField('COMMENT_ACTION', { actionId: id, text: ' ' })).toBe('Write the comment.')
+    expect(missingField('UPDATE_EXCEPTION', { exceptionId: id, statusCode: 'RESOLVED' })).toBeNull()
+    expect(cleanParams({ exceptionId: id, statusCode: 'RESOLVED', text: '  ' })).toEqual({ exceptionId: id, statusCode: 'RESOLVED' })
+  })
+  it('knows its own kinds and nothing that decides', () => {
+    expect(isKind('ANNOTATE')).toBe(true)
+    expect(isKind('APPROVE_REPORT')).toBe(false)
+    expect(isKind('toString')).toBe(false)
+  })
+})

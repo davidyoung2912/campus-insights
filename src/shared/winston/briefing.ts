@@ -35,3 +35,20 @@ export const summaryLine = (shownCount: number): string => (shownCount === 0 ? '
 
 /** An in-app route only: one slash, then path characters and an optional query. Anything else is shown as text and never linked. */
 export const safeBriefingRoute = (route: string | undefined): string | null => (route && /^\/(?!\/)[\w\-/]*(\?[\w=&-]*)?$/.test(route) ? route : null)
+
+/** The daily digest (X4): the first time the briefing loads on a device each day it is summarised once, in the page. The date shown last is kept on the device only. */
+export const DIGEST_KEY = 'winston.briefing.digest'
+
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/
+export const parseDigestDay = (raw: string | null): string | null => (raw && ISO_DAY.test(raw) ? raw : null)
+
+/** Show the digest when it has not been shown today and there is something to say. A quiet day needs no digest. */
+export const shouldShowDigest = (lastShown: string | null, today: string, shownCount: number): boolean => shownCount > 0 && lastShown !== today
+
+/** One sentence: how many things need the person and the most severe one, by its own text. */
+export function digestLine(shown: readonly BriefingItemData[]): string {
+  if (shown.length === 0) return summaryLine(0)
+  const rank = (s: BriefingItemData['severity']): number => (s === 'CRITICAL' ? 0 : s === 'HIGH' ? 1 : 2)
+  const first = [...shown].sort((a, b) => rank(a.severity) - rank(b.severity))[0]!
+  return `Today’s digest: ${summaryLine(shown.length)} Most urgent: ${first.text}`
+}

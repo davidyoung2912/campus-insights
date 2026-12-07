@@ -26,3 +26,7 @@ Status: **partly automated, partly needs a person.** This document records what 
 ## How to close it out
 
 Record each pass here with the date, tester, tool and version, the routes covered and every defect with its fix. Fix defects before claiming a level.
+
+## Winston surfaces to include in the manual pass (added 2026-12-07)
+
+The docked panel from 1024 px (not modal: check focus moves in, Escape closes it, focus returns, and the page beside it stays usable at 200% zoom), the review-and-confirm step (labels, announced preview and errors), the page walk-through, and the use report table. None of these has been tried in a browser or with a screen reader.

@@ -34,7 +34,7 @@ export const CONTRASTS: readonly Contrast[] = [
   { topic: 'Freshness', before: 'Nobody knows if the report is from this morning or last month.', after: 'Every figure shows Current, Stale, Partial, Not certified or Illustrative, with its as-of time.' },
   { topic: 'Who sees what', before: 'A shared drive and good intentions.', after: 'Scope applied in SQL, restricted views reached only by a grant of their own type, and an audit trail.' },
   { topic: 'From finding to fixing', before: 'A slide, an email thread and a follow-up that nobody owns.', after: 'An exception, an action with an owner and due date, comments, notifications and a closed loop.' },
-  { topic: 'Asking questions', before: 'A chat window pasted over a data export.', after: 'Four fixed, scoped tools, labelled answers with evidence, budgeted and audited, with nothing it can write.' },
+  { topic: 'Asking questions', before: 'A chat window pasted over a data export.', after: 'A short list of fixed, scoped tools, labelled answers with evidence, budgeted and audited, with nothing it can write.' },
 ]
 
 export const VIGNETTES: readonly Vignette[] = [

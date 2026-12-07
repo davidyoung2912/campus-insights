@@ -5,7 +5,8 @@ logins or users to these roles (CREATE USER ... FOR LOGIN ...; ALTER ROLE ci_api
 drops the schemas, which removes their grants; run this script again after a reset.
 
   ci_api       the API (Dapper): read the warehouse, reference data and semantic views; read and write the app schema; append audit events;
-               read operational metadata. It cannot change structure and cannot write facts or dimensions.
+               read operational metadata, and write only the operational and application-maintained tables listed below, table by table. It cannot
+               change structure, cannot write facts or dimensions, and cannot delete outside the app schema.
   ci_etl       data loading: write staging, warehouse and operations tables; read reference data. It cannot touch the app or audit schemas.
   ci_migrator  schema changes: db_ddladmin plus data reader. Used only when applying a numbered change script.
 */
@@ -29,6 +30,21 @@ GRANT SELECT ON SCHEMA::ops TO ci_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::app TO ci_api;
 GRANT INSERT ON SCHEMA::audit TO ci_api;
 GRANT SELECT ON SCHEMA::audit TO ci_api;
+/* ci_api writes outside app: one grant per table the API writes, no more (src/gates/roles.test.ts keeps this list in step with the code). */
+GRANT INSERT ON OBJECT::ops.AiUsage TO ci_api;
+GRANT INSERT, UPDATE ON OBJECT::ops.WinstonProposalCount TO ci_api;
+GRANT INSERT ON OBJECT::ops.PipelineRun TO ci_api;
+GRANT UPDATE ON OBJECT::ops.DatasetRefresh TO ci_api;
+GRANT INSERT ON OBJECT::ops.DataQualityResult TO ci_api;
+GRANT UPDATE ON OBJECT::ops.ExceptionRule TO ci_api;
+GRANT INSERT, UPDATE ON OBJECT::ops.ServiceNotice TO ci_api;
+GRANT UPDATE ON OBJECT::ops.FreshnessClass TO ci_api;
+GRANT UPDATE ON OBJECT::ops.DatasetGovernance TO ci_api;
+GRANT UPDATE ON OBJECT::ops.MetricDefinition TO ci_api;
+GRANT UPDATE ON OBJECT::ops.Assumption TO ci_api;
+GRANT INSERT, UPDATE ON OBJECT::dw.PropertyLifecycleState TO ci_api;
+GRANT INSERT, UPDATE ON OBJECT::dw.PropertyAnnualTarget TO ci_api;
+GRANT INSERT, UPDATE ON OBJECT::dw.MappingEntry TO ci_api;
 /* ci_etl */
 GRANT SELECT ON SCHEMA::ref TO ci_etl;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::stg TO ci_etl;

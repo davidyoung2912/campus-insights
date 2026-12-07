@@ -50,7 +50,8 @@ public class AiTests
     {
         var ctor = typeof(AiToolbox).GetConstructors().Single();
         var allowed = new[] { typeof(IOccupancyService), typeof(IFinanceService), typeof(IForecastService), typeof(IAccessService), typeof(IActionService), typeof(ICurrentUser), typeof(IClock),
-            typeof(IDashboardService), typeof(ILeasingService), typeof(IFinanceDashboardService), typeof(IFacilitiesDashboardService), typeof(IFacilitiesService), typeof(IMarketingService) };
+            typeof(IDashboardService), typeof(ILeasingService), typeof(IFinanceDashboardService), typeof(IFacilitiesDashboardService), typeof(IFacilitiesService), typeof(IMarketingService),
+            typeof(IAssetDashboardService), typeof(IProcurementDashboardService), typeof(IExpenseService), typeof(IDevelopmentDashboardService), typeof(IPartnershipDashboardService), typeof(IPartnershipService) };
         Assert.All(ctor.GetParameters(), p => Assert.Contains(p.ParameterType, allowed));
         // The only way in is ExecuteAsync; there is no method that takes text to run.
         var methods = typeof(IAiToolbox).GetMethods().Select(m => m.Name).ToList();

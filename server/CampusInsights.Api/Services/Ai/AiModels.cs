@@ -48,7 +48,7 @@ public static class AiPrompt
 
     public static string UserTurn(string question, AiContext context, DateOnly today) =>
         $"Today is {today:yyyy-MM-dd}. Scope: {(context.PropertyId is not null ? "one property the person selected" : context.RegionId is not null ? "one region the person selected" : "everything the person may see")}. "
-        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page)}{ChartNote(context.Chart)}\n\nQuestion: {question.Trim()}";
+        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
 
     /// <summary>The page the person is on: a catalogue entry (product text), never user text. It does not change which tools exist.</summary>
     private static string PageNote(WinstonPage? p) => p is null ? "" : $"\nThe person is on the \"{p.Title}\" page (page code {p.Key}).{(p.Snapshot is { } s ? $" page_snapshot can read it with page={s}." : "")}";

@@ -15,6 +15,6 @@ export function useAsk() {
 
 /** The pages Winston can help on for this person (the server's catalogue, filtered by their permissions). Product text only, so it can be kept for a while. */
 export function useWinstonPages(enabled: boolean) {
-  const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.analytics(owner, 'winston-pages'), queryFn: ({ signal }) => getWinstonPages(signal), staleTime: 10 * 60_000, enabled })
+  const { owner, activePersona } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, `winston-pages:${activePersona ?? ''}`), queryFn: ({ signal }) => getWinstonPages(activePersona, signal), staleTime: 10 * 60_000, enabled })
 }

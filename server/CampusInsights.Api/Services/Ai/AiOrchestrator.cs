@@ -5,7 +5,7 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services.Ai;
 
-public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null);
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null);
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
@@ -41,7 +41,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
             throw ApiException.RateLimited(over);
         }
 
-        var context = new AiContext(input.PropertyId, input.RegionId, input.Chart, input.Page);
+        var context = new AiContext(input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice);
         var tools = toolboxFactory();
         IAiModel chosen = model.IsConfigured ? model : offline;
         string? notice = model.IsConfigured ? null : "Winston is in plain mode, so this answer lists the figures without commentary.";

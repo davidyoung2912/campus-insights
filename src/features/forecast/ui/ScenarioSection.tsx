@@ -46,9 +46,9 @@ export function ScenarioSection() {
       <Card>
         <form onSubmit={(e) => { e.preventDefault(); run('evaluate') }} noValidate>
           <Field label="Pace shift (points of target)" hint="Positive leases more beds by term start." type="number" inputMode="decimal" value={form.paceShift} onChange={set('paceShift')} error={tried ? problems.paceShift : undefined} />
-          <Field label="Rent change (%)" type="number" inputMode="decimal" value={form.rentChange} onChange={set('rentChange')} error={tried ? problems.rentChange : undefined} />
-          <Field label="Beds taken offline" type="number" inputMode="numeric" value={form.offlineBeds} onChange={set('offlineBeds')} error={tried ? problems.offlineBeds : undefined} />
-          <Field label="Name (to save it)" value={form.name} onChange={set('name')} maxLength={120} error={tried === 'save' ? problems.name : undefined} />
+          <Field label="Rent change (%)" hint="Use a negative number for a reduction." type="number" inputMode="decimal" value={form.rentChange} onChange={set('rentChange')} error={tried ? problems.rentChange : undefined} />
+          <Field label="Beds taken offline" hint="Beds that cannot be leased, for example during works." type="number" inputMode="numeric" value={form.offlineBeds} onChange={set('offlineBeds')} error={tried ? problems.offlineBeds : undefined} />
+          <Field label="Name (to save it)" hint="Only the inputs are saved; the result is worked out again when you open it." value={form.name} onChange={set('name')} maxLength={120} error={tried === 'save' ? problems.name : undefined} />
           <Button type="submit" disabled={evaluate.isPending}>Work it out</Button>
           <Button variant="secondary" disabled={save.isPending} onClick={() => run('save')}>Save scenario</Button>
         </form>

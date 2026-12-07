@@ -1,0 +1,159 @@
+using CampusInsights.Api.Auth;
+
+namespace CampusInsights.Api.Domain;
+
+/// <summary>
+/// Proposals: how Winston "takes action" (Winston everywhere, X2 and X3). A proposal is a typed, prepared step. The server checks it here and says what confirming would do; the
+/// client then calls the existing endpoint with the person's own token, so permission, scope, four-eyes rules and audit are exactly what they are today. Nothing in this file
+/// reads data or writes a record. Tier 3 (approve, reject, publish, certify, recover, delegate) is navigation only, by this catalogue and not by judgement.
+/// </summary>
+public static class ProposalEffects
+{
+    /// <summary>A link: nothing is created.</summary>
+    public const string Navigate = "NAVIGATE";
+    /// <summary>A form the person completes and saves with the existing screen; nothing is created until they save it.</summary>
+    public const string Form = "FORM";
+    /// <summary>One existing endpoint is called when the person confirms.</summary>
+    public const string Write = "WRITE";
+}
+
+public static class ProposalKinds
+{
+    public const string OpenView = "OPEN_VIEW";
+    public const string OpenApproval = "OPEN_APPROVAL";
+    public const string Annotate = "ANNOTATE";
+    public const string CreateAction = "CREATE_ACTION";
+    public const string CommentAction = "COMMENT_ACTION";
+    public const string UpdateException = "UPDATE_EXCEPTION";
+    public const string AddMeetingItem = "ADD_MEETING_ITEM";
+}
+
+/// <summary>One kind Winston may propose. <c>Tier</c> 0 moves around, 1 changes personal state, 2 creates or changes a shared record, 3 is a governed decision (navigation only).</summary>
+public sealed record ProposalKind(string Code, string Title, int Tier, string Effect, string[] Permissions, string Endpoint, string WillNot);
+
+/// <summary>The parameters a proposal may carry. Fixed fields only, public ids only; text is length-capped and shown to the person to edit.</summary>
+public sealed record ProposalParams(Guid? ActionId = null, Guid? ExceptionId = null, Guid? PropertyId = null, string? Route = null, string? Text = null, string? Title = null,
+    string? StatusCode = null, string? MetricCode = null);
+
+/// <summary>What confirming would do, in words, before anything happens. <c>Editable</c> names the fields the person can change in the review sheet.</summary>
+public sealed record ProposalPreview(string Kind, string Title, int Tier, string Effect, IReadOnlyList<string> Lines, IReadOnlyList<string> Editable, string WillNot, string? Route);
+
+public static class WinstonProposalCatalogue
+{
+    public const int Version = 1;
+    public const int MaxTextChars = 1000;
+    public const int MaxTitleChars = 200;
+
+    private static readonly string[] None = [];
+
+    public static readonly IReadOnlyList<ProposalKind> All =
+    [
+        new(ProposalKinds.OpenView, "Open a view", 0, ProposalEffects.Navigate, None, "none", "It only opens the page."),
+        new(ProposalKinds.OpenApproval, "Open the review screen", 3, ProposalEffects.Navigate, None, "none", "It never approves, rejects, publishes or decides anything. The decision is yours, on the review screen."),
+        new(ProposalKinds.Annotate, "Add a note to a property or metric", 1, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "POST /annotations", "It adds one note under your name; it changes no figure."),
+        new(ProposalKinds.CreateAction, "Create an action", 2, ProposalEffects.Form, [PermissionCodes.ActionsWrite], "New action form", "Nothing is created until you save the form."),
+        new(ProposalKinds.CommentAction, "Comment on an action", 2, ProposalEffects.Write, [PermissionCodes.ActionsWrite], "POST /actions/{id}/comments", "It adds one comment under your name; it does not change the action's status or owner."),
+        new(ProposalKinds.UpdateException, "Update an exception", 2, ProposalEffects.Write, [PermissionCodes.ActionsWrite], "PATCH /exceptions/{id}", "It changes this one exception's status; it does not close related actions."),
+        new(ProposalKinds.AddMeetingItem, "Add a view to a meeting pack", 2, ProposalEffects.Write, [PermissionCodes.ReportsExport], "PUT /meeting-packs/{id}", "It adds one agenda item to a pack you own; it does not change the meeting date."),
+    ];
+
+    private static readonly Dictionary<string, ProposalKind> ByCode = All.ToDictionary(k => k.Code, StringComparer.Ordinal);
+
+    public static bool TryGet(string? code, out ProposalKind? kind)
+    {
+        kind = null;
+        return code is not null && ByCode.TryGetValue(code, out kind);
+    }
+
+    /// <summary>The status changes an exception proposal may suggest. Reopening is left to the exception screen.</summary>
+    public static readonly IReadOnlySet<string> ExceptionStatuses = new HashSet<string>(["IN_PROGRESS", "RESOLVED", "DISMISSED"], StringComparer.Ordinal);
+
+    /// <summary>What Winston may offer on a page, before the person's permissions are applied. A page not listed offers only OPEN_VIEW through its next steps.</summary>
+    private static readonly Dictionary<string, string[]> OfferedOnPage = new(StringComparer.Ordinal)
+    {
+        ["home"] = [ProposalKinds.AddMeetingItem],
+        ["performance"] = [ProposalKinds.AddMeetingItem],
+        ["property"] = [ProposalKinds.Annotate, ProposalKinds.CreateAction],
+        ["finance"] = [ProposalKinds.AddMeetingItem],
+        ["facilities"] = [ProposalKinds.AddMeetingItem],
+        ["marketing"] = [ProposalKinds.AddMeetingItem],
+        ["procurement"] = [ProposalKinds.AddMeetingItem],
+        ["work-action"] = [ProposalKinds.CommentAction],
+        ["work-exception"] = [ProposalKinds.CreateAction, ProposalKinds.UpdateException],
+        ["analysis"] = [ProposalKinds.AddMeetingItem],
+    };
+
+    /// <summary>The proposal kinds offered on a page to a person holding these permissions, minus any switched off.</summary>
+    public static IReadOnlyList<string> Offered(string pageKey, IReadOnlySet<string> permissions, IReadOnlySet<string> disabled) =>
+        OfferedOnPage.TryGetValue(pageKey, out var kinds)
+            ? kinds.Where(k => !disabled.Contains(k) && ByCode[k].Permissions.All(permissions.Contains)).ToList()
+            : [];
+}
+
+public static class WinstonProposalRules
+{
+    private static string? Clean(string? s, int max) => s is null ? null : new string(s.Where(c => !char.IsControl(c) || c is '\n').ToArray()).Trim() is { Length: > 0 } t ? (t.Length > max ? t[..max] : t) : null;
+
+    private static bool InApp(string? route) => route is { Length: > 0 } && route[0] == '/' && !route.StartsWith("//", StringComparison.Ordinal) && route.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '_');
+
+    /// <summary>
+    /// Checks a proposal and says what confirming would do. A problem is a plain message for a 422: an unknown or switched-off kind, a permission the person lacks, a missing or malformed field.
+    /// Text is length-capped here, and the person can still edit it before confirming.
+    /// </summary>
+    public static (ProposalPreview? Preview, string? Problem) Preview(string? kindCode, ProposalParams p, IReadOnlySet<string> permissions, IReadOnlySet<string> disabled)
+    {
+        if (!WinstonProposalCatalogue.TryGet(kindCode, out var kind) || kind is null || disabled.Contains(kind.Code)) return (null, "That is not a step Winston can prepare.");
+        if (!kind.Permissions.All(permissions.Contains)) return (null, "That is not a step Winston can prepare.");
+        var text = Clean(p.Text, WinstonProposalCatalogue.MaxTextChars);
+        var title = Clean(p.Title, WinstonProposalCatalogue.MaxTitleChars);
+        List<string> lines;
+        List<string> editable;
+        string? route = null;
+        switch (kind.Code)
+        {
+            case ProposalKinds.OpenView:
+                if (!InApp(p.Route)) return (null, "The view is not one Winston can open.");
+                route = p.Route; lines = [$"Opens {p.Route}."]; editable = [];
+                break;
+            case ProposalKinds.OpenApproval:
+                if (p.Route is not ("/me/reports" or "/me/access" or "/me/data-health")) return (null, "The review screen is not one Winston can open.");
+                route = p.Route; lines = ["Opens the screen where the decision is made. You decide there."]; editable = [];
+                break;
+            case ProposalKinds.Annotate:
+                if (p.PropertyId is null && p.MetricCode is null) return (null, "A note needs a property or a metric.");
+                if (p.MetricCode is not null && !AnnotationRules.IsMetricCode(p.MetricCode)) return (null, "The metric code is not valid.");
+                if (text is null) return (null, "Write the note.");
+                lines = ["Adds a note under your name.", $"Text: {text}"]; editable = ["text"];
+                break;
+            case ProposalKinds.CreateAction:
+                if (title is null) return (null, "An action needs a title.");
+                lines = [$"Opens the New action form with the title “{title}”.", p.ExceptionId is not null ? "Linked to the exception you came from." : "Not linked to an exception."]; editable = ["title"];
+                break;
+            case ProposalKinds.CommentAction:
+                if (p.ActionId is null) return (null, "A comment needs an action.");
+                if (text is null) return (null, "Write the comment.");
+                lines = ["Adds a comment to this action under your name.", $"Text: {text}"]; editable = ["text"];
+                break;
+            case ProposalKinds.UpdateException:
+                if (p.ExceptionId is null) return (null, "An update needs an exception.");
+                if (p.StatusCode is null || !WinstonProposalCatalogue.ExceptionStatuses.Contains(p.StatusCode)) return (null, "The status must be IN_PROGRESS, RESOLVED or DISMISSED.");
+                lines = [$"Sets the exception to {p.StatusCode}.", text is null ? "No note." : $"Note: {text}"]; editable = ["statusCode", "text"];
+                break;
+            default:
+                if (!InApp(p.Route) || !ReportCollaboration.AgendaRoutes.Contains(p.Route!, StringComparer.Ordinal)) return (null, "That view cannot be added to a meeting pack.");
+                if (title is null) return (null, "The agenda item needs a title.");
+                lines = [$"Adds “{title}” to a meeting pack you own, opening {p.Route}."]; editable = ["title"]; route = p.Route;
+                break;
+        }
+        return (new ProposalPreview(kind.Code, kind.Title, kind.Tier, kind.Effect, lines, editable, kind.WillNot, route), null);
+    }
+}
+
+/// <summary>Outcome counts for the use report (X7): what was offered, confirmed and dismissed, by kind and page. Counts only, never content or a person.</summary>
+public static class ProposalOutcomes
+{
+    public const string Offered = "OFFERED";
+    public const string Confirmed = "CONFIRMED";
+    public const string Dismissed = "DISMISSED";
+    public static readonly IReadOnlyList<string> All = [Offered, Confirmed, Dismissed];
+}

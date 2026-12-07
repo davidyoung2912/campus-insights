@@ -86,7 +86,7 @@ export function Overview({ page }: { page: SitePage }) {
             { to: '/about/product', t: 'The product', d: 'Nine areas of the business, one platform.' },
             { to: '/about/trust', t: 'Why the numbers hold up', d: 'Definitions, labels and lineage.' },
             { to: '/about/roles', t: 'Sixteen role workspaces', d: 'Leadership to legal, each with a purpose-built home.' },
-            { to: '/about/assistant', t: 'Ask Winston', d: 'Four fixed tools, labelled answers, nothing to write with.' },
+            { to: '/about/assistant', t: 'Ask Winston', d: 'A short list of fixed tools, labelled answers, nothing to write with.' },
             { to: '/about/security', t: 'Security and access', d: 'Scope, separation of duties and nothing sensitive on the device.' },
             { to: '/about/status', t: 'Where it stands', d: 'What is built, what is a decision, and what production still needs.' },
           ].map((l) => (

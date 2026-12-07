@@ -36,3 +36,11 @@ Press Show me on a chart, open a step and choose Ask Winston. Confirm that: the 
 ## Guidance questions (Winston everywhere, X1)
 
 `WinstonGuidanceTests` adds the page-aware set: guidance questions reach `page_snapshot`, `glossary_lookup`, `how_do_i` or `work_queue` through `OfflineAiModel.PlanPage`; every starter question of every catalogue page has a plan; hostile guidance questions get no tool; the page rule rejects an unknown and an unpermitted page code with the same message. The set that proves every tool is reachable (`AiEvaluationTests`) now includes these questions.
+
+## Persona packs, proposals and switches (Winston everywhere, X2 to X7)
+
+`WinstonGuidanceTests` checks that every one of the 16 roles has a pack whose Home starters have an offline plan, and that `metric_lookup`'s `code` argument lists exactly the registry. `WinstonProposalTests` checks that a governed decision is only ever navigation, that a missing permission, an unknown kind and a switched-off kind are refused with the same words, the field rules, the switches and the use report. `WinstonBriefingTests` covers the approval, data and access items. Not checked offline: the offline assistant never calls `metric_lookup` with a registry `code`, so the widened lookup is exercised only with a model key or by hand (ask "What is OCC-004?" with a key set and confirm the figure matches the Performance card).
+
+## Proposals, by hand
+
+On an action, an exception, a property and a dashboard page, open Winston and try each prepared step. Confirm that: Review changes nothing; the preview says what will and will not happen; Confirm makes exactly one change under your name; Cancel makes none; and a role without the permission is not offered the step.

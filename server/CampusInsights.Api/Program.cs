@@ -90,6 +90,8 @@ services.AddScoped<IScenarioStore, DapperScenarioStore>();
 services.AddScoped<IScenarioService, ScenarioService>();
 services.AddOptions<AiOptions>().BindConfiguration(AiOptions.Section);
 services.AddSingleton<AnthropicAiModel>();
+services.AddOptions<WinstonOptions>().BindConfiguration(WinstonOptions.Section);
+services.AddScoped<IWinstonProposalStore, DapperWinstonProposalStore>();
 services.AddSingleton<OfflineAiModel>();
 services.AddScoped<Func<IAiToolbox>>(sp => () => ActivatorUtilities.CreateInstance<AiToolbox>(sp));
 services.AddScoped<IAiUsageStore, DapperAiUsageStore>();
