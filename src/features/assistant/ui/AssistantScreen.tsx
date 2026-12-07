@@ -54,7 +54,7 @@ export default function AssistantScreen() {
   const examples = info?.exampleQuestions ?? []
   return (
     <>
-      <PageHeader title="Ask Winston" subtext="Winston the owl reads the certified numbers as you, shows his working, and points you to what to do next." icon={Compass} back />
+      <PageHeader title="Ask Winston" subtext="Winston can read the certified numbers, show his workings, and point you to what to do next." icon={Compass} back />
       <div className="page">
         {info?.mode === 'OFFLINE' && <Banner kind="info" title="No language model is connected">Answers list the figures from the same approved tools, without commentary.</Banner>}
         <Banner kind="warning" title="Check before you act">Winston reads approved metrics only and cannot change anything. His interpretations and suggestions are a reading, not calculated facts.</Banner>

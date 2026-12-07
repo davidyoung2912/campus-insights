@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { Lightbulb } from '../../ui/icons'
 import { canUseAssistant } from '../../workspace/access'
 import { useWorkspace } from '../../workspace/useWorkspace'
 import type { ChartSeriesInput } from '../logic/chart'
@@ -41,7 +42,7 @@ export function InsightDetail({ insight, series }: { insight: Insight; series: r
       )}
       {steps.length > 0 && (
         <div className="insight-detail__steps">
-          <p className="insight-detail__cap">Suggested next steps <span className="muted">(suggestions from the numbers shown, not findings about cause)</span></p>
+          <p className="insight-detail__cap insight-detail__cap--steps"><Lightbulb aria-hidden="true" className="insight-detail__bulb" /> Suggested next steps <span className="muted">(suggestions from the numbers shown, not findings about cause)</span></p>
           <ol>
             {steps.map((s) => (
               <li key={s.label} className={`insight-step insight-step--${s.kind}`}>

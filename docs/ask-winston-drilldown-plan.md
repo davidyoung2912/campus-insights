@@ -119,6 +119,6 @@ The model fills the title and reason as text; the kind comes from a fixed list; 
 
 ## Shipped so far (W0)
 
-- Page title "Ask Winston" with the subtext "Winston the owl reads the certified numbers as you, shows his working, and points you to what to do next." (the no-access state has its own line).
+- Page title "Ask Winston" with the subtext "Winston can read the certified numbers, show his workings, and point you to what to do next." (the no-access state has its own line).
 - Buttons on Me, Analysis and the chart panel now read "Ask Winston"; tips, persona introductions and the About navigation label use the new name.
 - Server: over-budget messages and the model's system prompt name Winston. Needs a `dotnet build` and `dotnet test` from the user (no string in the tests depends on the old wording).
