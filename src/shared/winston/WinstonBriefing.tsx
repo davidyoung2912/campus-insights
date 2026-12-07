@@ -27,7 +27,10 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
   const canAct = (user?.permissions ?? []).includes('ACTIONS.WRITE')
   return (
     <Card labelledBy={headingId}>
-      <h2 id={headingId}>{inbox ? 'What Winston has flagged' : 'Winston’s briefing'}</h2>
+      <div className="briefing__head">
+        <Mascot pose="thinking" size={64} />
+        <h2 id={headingId}>{inbox ? 'What Winston has flagged' : 'Winston’s Briefing'}</h2>
+      </div>
       <p className="muted" role="status">{summaryLine(shown.length)} As of {query.data.data.asOf}.</p>
       {!inbox && shouldShowDigest(digestDay, today, shown.length) && (
         <p className="briefing__digest">
