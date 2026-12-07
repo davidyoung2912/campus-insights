@@ -11,6 +11,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useWorkMutation } from '../hooks/useWork'
 import { EXCEPTION_TYPES, words } from '../logic/workRules'
 import { problemText } from '../logic/problemText'
+import { newId } from '../../../shared/data/newId'
 
 const LEVELS: readonly Level[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 
@@ -25,7 +26,7 @@ export function NewExceptionDialog({ onClose, onCreated }: { onClose: () => void
   const [description, setDescription] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
   // One key per open dialog, so pressing Raise again after a lost response returns the first exception instead of a second.
-  const idempotencyKey = useRef(crypto.randomUUID())
+  const idempotencyKey = useRef(newId())
   const create = useWorkMutation((body: ExceptionCreateRequest) => createException(body, idempotencyKey.current))
 
   const submit = (e: React.FormEvent) => {

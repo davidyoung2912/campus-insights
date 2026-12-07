@@ -11,6 +11,7 @@ import { csvFileName, exportFilters, exportableTables, reportModule } from '../.
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { cleanParams, KIND_LABEL, missingField, priorityFor, TABLED, TITLED, type ProposalKind } from '../../../shared/winston/proposals'
 import { ProposalFields, type BulkChoice } from './ProposalFields'
+import { newId } from '../../../shared/data/newId'
 
 /** Counting is best effort: a failed count never gets in the way of the person's step. */
 const count = (kind: ProposalKind, outcome: ProposalOutcomeRequest['outcome'], pageCode: string) => void countWinstonProposal({ kind, outcome, pageCode }).catch(() => undefined)
@@ -168,7 +169,7 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
   const createEach = async () => {
     let made = 0
     for (const [exceptionId, { exception, title }] of bulk) {
-      const key = keys.current.get(exceptionId) ?? crypto.randomUUID()
+      const key = keys.current.get(exceptionId) ?? newId()
       keys.current.set(exceptionId, key)
       try {
         await viaWinston(() => createAction({ title: title.trim() || exception.title, priorityCode: priorityFor(exception.severityCode), propertyId: exception.propertyId, exceptionId }, key))

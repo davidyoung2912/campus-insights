@@ -11,6 +11,7 @@ import { formatDate } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { deliveryText, followUpProblems, recipientStatusText, PRIORITIES } from '../logic/sharingModel'
 import { isApiError } from '../../../shared/api/errors'
+import { newId } from '../../../shared/data/newId'
 
 const failure = (e: unknown): string =>
   isApiError(e) ? (e.code === 'conflict' || e.code === 'invalid') && e.message ? e.message : e.code === 'forbidden' ? 'Your role cannot do that.' : 'That did not work. Try again.' : 'That did not work. Try again.'
@@ -71,7 +72,7 @@ function Deliveries({ reportId }: { reportId: string }) {
 function FollowUp({ reportId }: { reportId: string }) {
   const { filters } = useWorkspace()
   const qc = useQueryClient()
-  const make = useMutation({ mutationFn: (b: Parameters<typeof createAction>[0]) => createAction(b, crypto.randomUUID()), onSuccess: () => qc.invalidateQueries() })
+  const make = useMutation({ mutationFn: (b: Parameters<typeof createAction>[0]) => createAction(b, newId()), onSuccess: () => qc.invalidateQueries() })
   const [f, setF] = useState({ title: '', property: '', priority: 'MEDIUM' })
   const [errors, setErrors] = useState<Record<string, string>>({})
   const properties = filters?.properties ?? []

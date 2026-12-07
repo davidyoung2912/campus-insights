@@ -11,6 +11,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAssignees, useWorkMutation } from '../hooks/useWork'
 import { isInitiativeCode, isValidDueDate, parseAmount, words } from '../logic/workRules'
 import { problemText } from '../logic/problemText'
+import { newId } from '../../../shared/data/newId'
 
 const LEVELS: readonly Level[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
 /** The select's value for "me" and for "nobody"; every other value is a user's public id. */
@@ -42,7 +43,7 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle 
   const [expected, setExpected] = useState('')
   const assignees = useAssignees(propertyId)
   // One key per open dialog: pressing Create again after a lost response returns the first action instead of making a second.
-  const idempotencyKey = useRef(crypto.randomUUID())
+  const idempotencyKey = useRef(newId())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const create = useWorkMutation((body: ActionCreateRequest) => createAction(body, idempotencyKey.current))
 

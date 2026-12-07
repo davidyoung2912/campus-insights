@@ -33,7 +33,7 @@ export function ChartMenu({ title, figure, series, onExpand }: { title: string; 
           {onExpand && <li><button type="button" onClick={() => { setOpen(false); onExpand() }}><Maximize2 aria-hidden="true" /> Full screen</button></li>}
           {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) { downloadSvg(s, title); done('Picture saved as SVG.') } }}><ImageDown aria-hidden="true" /> Download SVG</button></li>}
           {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) void downloadPng(s, title).then((ok) => done(ok ? 'Picture saved as PNG.' : 'The picture could not be made in this browser.')) }}><ImageDown aria-hidden="true" /> Download PNG</button></li>}
-          <li><button type="button" onClick={() => { void navigator.clipboard?.writeText(seriesToTsv(series)).then(() => done('Copied as a table.'), () => done('The table could not be copied.')) }}><Copy aria-hidden="true" /> Copy as table</button></li>
+          <li><button type="button" onClick={() => { if (!navigator.clipboard) { done('Copying needs an https or localhost address.'); return } void navigator.clipboard.writeText(seriesToTsv(series)).then(() => done('Copied as a table.'), () => done('The table could not be copied.')) }}><Copy aria-hidden="true" /> Copy as table</button></li>
         </ul>
       )}
       <span className="visually-hidden" role="status" aria-live="polite">{note}</span>
