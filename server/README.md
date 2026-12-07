@@ -22,5 +22,5 @@ Optional live-database tests (set `CI_TEST_CONNECTION` to a connection string fo
 
 ## Layout
 
-`Auth/` sign-in, tokens, permissions · `Contracts/` DTOs (public GUIDs only) · `Data/` Dapper stores · `Domain/` errors, clock · `Endpoints/` route groups · `Services/` framework-free rules.
+`Auth/` sign-in, tokens, permissions · `Contracts/` DTOs (public GUIDs only) · `Data/` Dapper stores · `Domain/` errors, clock · `Endpoints/` route groups · `Metrics/` metric registry, status model, OCC calculator, occupancy store and service (Phase 3a; endpoints come in 3b) · `Services/` framework-free rules.
 Scope is applied in SQL through `app.fnAllowedProperty`; an out-of-scope id returns 404.

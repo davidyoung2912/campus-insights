@@ -335,16 +335,18 @@ BEGIN TRY
     CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*0.90,0))
   FROM X x JOIN dw.DimDate d ON d.DateValue=x.SnapshotDate;
 
-  /* 36 monthly operating snapshots per property, 2024-01 through 2026-12. */
+  /* 36 monthly operating snapshots per property, 2024-01 through 2026-12. The inventory bridge reconciles on every row: RentableBeds + OfflineBeds =
+     TotalBedCapacity, and AvailableBeds = RentableBeds - LeasedBeds (no held or reserved beds are modelled; see docs/kpi-fixtures.md). */
   ;WITH Months AS(SELECT DATEFROMPARTS(2024,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2026-12-01')
   INSERT INTO dw.FactPropertyOperatingSnapshot(PropertyKey,SnapshotDateKey,AcademicTermKey,TotalBedCapacity,RentableBeds,OfflineBeds,PhysicalOccupiedBeds,LeasedBeds,AvailableBeds,ReadyVacantBeds)
-  SELECT p.PropertyKey,d.DateKey,NULL,p.TotalBedCapacity,p.TargetRentableBeds,
-         CASE WHEN p.PropertyKey%9=0 THEN CONVERT(int,p.TotalBedCapacity*0.025) ELSE 0 END,
-         CONVERT(int,ROUND(p.TargetRentableBeds*(CASE WHEN MONTH(m.MonthStart) IN(8,9,10) THEN 0.965 ELSE 0.915 END+((p.PropertyKey%5)-2)*0.004),0)),
-         CONVERT(int,ROUND(p.TargetRentableBeds*(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN 0.96 ELSE 0.93 END),0)),
-         CONVERT(int,ROUND(p.TargetRentableBeds*(1-(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN 0.96 ELSE 0.93 END)),0)),
-         CONVERT(int,ROUND(p.TargetRentableBeds*(1-(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN 0.96 ELSE 0.93 END))*0.78,0))
-  FROM dw.DimProperty p CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart) OPTION(MAXRECURSION 100);
+  SELECT p.PropertyKey,d.DateKey,NULL,p.TotalBedCapacity,rb.RentableBeds,ob.OfflineBeds,
+         CONVERT(int,ROUND(rb.RentableBeds*(CASE WHEN MONTH(m.MonthStart) IN(8,9,10) THEN 0.965 ELSE 0.915 END+((p.PropertyKey%5)-2)*0.004),0)),
+         lb.LeasedBeds,rb.RentableBeds-lb.LeasedBeds,CONVERT(int,ROUND((rb.RentableBeds-lb.LeasedBeds)*0.78,0))
+  FROM dw.DimProperty p CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
+  CROSS APPLY(SELECT CASE WHEN p.PropertyKey%9=0 THEN CONVERT(int,p.TotalBedCapacity*0.025) ELSE 0 END OfflineBeds)ob
+  CROSS APPLY(SELECT p.TargetRentableBeds-ob.OfflineBeds RentableBeds)rb
+  CROSS APPLY(SELECT CONVERT(int,ROUND(rb.RentableBeds*(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN 0.96 ELSE 0.93 END),0)) LeasedBeds)lb
+  OPTION(MAXRECURSION 100);
 
   INSERT INTO dw.FactRenewalEvent(PropertyKey,AcademicTermKey,EventDateKey,RenewalCohortCode,EligibleBeds,OffersSentBeds,AcceptedBeds,ExecutedRenewalBeds,DeclinedBeds,PendingBeds)
   SELECT p.PropertyKey,t.AcademicTermKey,d.DateKey,N'RENEWAL-2026-FALL',CONVERT(int,p.TargetRentableBeds*0.55),
@@ -629,9 +631,13 @@ BEGIN TRY
   SELECT r.DataQualityRuleKey,pr.PipelineRunKey,'2026-12-01T08:06:00',N'PASS',0,N'Synthetic baseline validation passed.'
   FROM ops.DataQualityRule r CROSS JOIN (SELECT TOP(1) PipelineRunKey FROM ops.PipelineRun ORDER BY PipelineRunKey DESC) pr;
   INSERT INTO ops.MetricDefinition(MetricCode,MetricName,DomainCode,DefinitionText,FormulaText,UnitCode,AggregationRule,OwnerRoleCode,CertificationStatusCode,DefinitionVersion)
-  VALUES(N'OCC-001',N'Rentable Beds',N'OCCUPANCY',N'Count rentable beds on selected effective date.',N'COUNT(DISTINCT rentable bed)',N'BEDS',N'SUM_COUNTS',N'PROPERTY_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
-        (N'OCC-002',N'Physical Occupancy',N'OCCUPANCY',N'Occupied rentable beds divided by rentable beds.',N'PhysicalOccupiedBeds / RentableBeds',N'PERCENT',N'RATIO_OF_SUMS',N'PROPERTY_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
-        (N'OCC-003',N'Leased Occupancy',N'OCCUPANCY',N'Leased beds for a term divided by rentable beds.',N'LeasedBeds / RentableBeds',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+  VALUES(N'OCC-001',N'Total Physical Inventory',N'OCCUPANCY',N'Count of physical beds under the bed inventory basis, rentable or offline.',N'TotalBedCapacity at the latest snapshot on or before the as-of date',N'BEDS',N'SEMI_ADDITIVE_SUM',N'PROPERTY_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'OCC-002',N'Rentable Beds',N'OCCUPANCY',N'Beds considered rentable under the inventory policy at the snapshot date.',N'RentableBeds',N'BEDS',N'SEMI_ADDITIVE_SUM',N'PROPERTY_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'OCC-003',N'Offline Beds',N'OCCUPANCY',N'Beds excluded from rentable inventory for an approved reason at the snapshot date.',N'OfflineBeds (Total Physical Inventory - Rentable Beds)',N'BEDS',N'SEMI_ADDITIVE_SUM',N'PROPERTY_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'OCC-004',N'Leased Occupancy',N'OCCUPANCY',N'Share of rentable beds covered by qualifying leases at the as-of date.',N'LeasedBeds / RentableBeds',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'OCC-005',N'Physical Occupancy',N'OCCUPANCY',N'Share of rentable beds physically occupied at the snapshot date.',N'PhysicalOccupiedBeds / RentableBeds',N'PERCENT',N'RATIO_OF_SUMS',N'PROPERTY_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'OCC-006',N'Preleasing Percentage',N'OCCUPANCY',N'Share of rentable beds covered by net executed leases for a future academic term, as of a snapshot date.',N'NetLeasedBeds (term, latest pace snapshot on or before as-of) / RentableBeds',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'OCC-007',N'Available Beds',N'OCCUPANCY',N'Rentable beds not committed under a qualifying lease at the as-of date.',N'RentableBeds - LeasedBeds - HeldBeds (HeldBeds = 0, not modelled)',N'BEDS',N'SEMI_ADDITIVE_SUM',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEA-010',N'Leasing Pace',N'LEASING',N'Net leased beds against target at matched term-start offset.',N'NetLeasedBeds / TargetBeds',N'PERCENT',N'RECOMPUTE_RATIO',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'REN-005',N'Renewal Conversion',N'RENEWALS',N'Executed renewal beds over eligible cohort beds.',N'ExecutedRenewalBeds / EligibleBeds',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'FIN-001',N'Operating Revenue',N'FINANCE',N'Mapped operating revenue less contra-revenue.',N'SUM(revenue)-SUM(concessions)',N'USD',N'SUM_NET_OF_CONTRA',N'FINANCE',N'ILLUSTRATIVE',N'1.0'),

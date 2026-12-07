@@ -4,6 +4,7 @@ using CampusInsights.Api.Auth;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Endpoints;
+using CampusInsights.Api.Metrics;
 using CampusInsights.Api.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -38,6 +39,8 @@ services.AddScoped<ICurrentUser, CurrentUser>();
 services.AddScoped<IAuthService, AuthService>();
 services.AddScoped<IIdentityStore, DapperIdentityStore>();
 services.AddScoped<IReferenceStore, DapperReferenceStore>();
+services.AddScoped<IOccupancyStore, DapperOccupancyStore>();
+services.AddScoped<IOccupancyService, OccupancyService>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 

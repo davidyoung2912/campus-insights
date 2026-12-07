@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
+using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Tests;
 
@@ -95,7 +96,8 @@ public sealed class FakeReferenceStore : IReferenceStore
     public Task<IReadOnlyList<AcademicTerm>> AcademicTermsAsync(long userKey, DateTime now, Guid? academicYearId, Guid? campusId, CancellationToken ct) => Task.FromResult<IReadOnlyList<AcademicTerm>>([]);
 
     public Task<IReadOnlyList<MetricDefinition>> MetricDefinitionsAsync(string? domainCode, CancellationToken ct)
-        => Task.FromResult<IReadOnlyList<MetricDefinition>>([new MetricDefinition("OCC-002", "Physical Occupancy", "OCCUPANCY", "Occupied rentable beds divided by rentable beds.", "PhysicalOccupiedBeds / RentableBeds", "PERCENT", "RATIO_OF_SUMS", "PROPERTY_MANAGER", "SYNTHETIC_CERTIFIED", "1.0")]);
+        => Task.FromResult<IReadOnlyList<MetricDefinition>>(MetricRegistry.All
+            .Select(m => new MetricDefinition(m.Code, m.Name, m.DomainCode, m.Definition, m.Formula, m.UnitCode, m.AggregationRule, m.OwnerRoleCode, m.CertificationStatusCode, m.Version)).ToList());
 
     public async Task<MetricDefinition?> MetricDefinitionAsync(string metricCode, CancellationToken ct)
         => (await MetricDefinitionsAsync(null, ct)).FirstOrDefault(m => m.MetricCode == metricCode);

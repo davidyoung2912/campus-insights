@@ -821,6 +821,33 @@ SELECT w.PublicId WorkOrderId,w.WorkOrderCode,p.PublicId PropertyId,p.PropertyCo
 FROM dw.FactWorkOrder w JOIN dw.DimProperty p ON p.PropertyKey=w.PropertyKey JOIN dw.DimDate opened ON opened.DateKey=w.OpenedDateKey
 WHERE w.StatusCode NOT IN(N'COMPLETED',N'CANCELLED');
 GO
+
+/* OCCUPANCY SEMANTIC FUNCTIONS (Phase 3a, OCC-001..007). Internal query surfaces for the API's occupancy store: they return the property's internal key
+   (never serialized) so the store can join app.fnAllowedProperty, and they return COUNTS only. Ratios are computed once, in C# (OccupancyCalculator), as a ratio of
+   sums at every aggregation level; nothing here averages a percentage. A property with no snapshot on or before the as-of date has no row (unknown, not zero). */
+CREATE OR ALTER FUNCTION sem.fnOccupancyInventoryAsOf(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.SnapshotDate,x.TotalBedCapacity,x.RentableBeds,x.OfflineBeds,x.PhysicalOccupiedBeds,x.LeasedBeds,x.AvailableBeds
+FROM dw.DimProperty p
+CROSS APPLY(SELECT TOP(1) d.DateValue SnapshotDate,s.TotalBedCapacity,s.RentableBeds,s.OfflineBeds,s.PhysicalOccupiedBeds,s.LeasedBeds,s.AvailableBeds
+            FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+            WHERE s.PropertyKey=p.PropertyKey AND s.AcademicTermKey IS NULL AND d.DateValue<=@AsOfDate
+            ORDER BY d.DateValue DESC)x
+WHERE p.IsActive=1;
+GO
+/* One row per active property whose campus has a term of the given type in the given academic year (one such term per campus, year and type). The pace columns are
+   NULL when the property has no pace snapshot on or before the as-of date. */
+CREATE OR ALTER FUNCTION sem.fnPreleasingAsOf(@AsOfDate DATE,@AcademicYearKey BIGINT,@TermTypeCode NVARCHAR(20))
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,t.StartDate TermStartDate,x.SnapshotDate PaceSnapshotDate,x.NetLeasedBeds,x.GrossLeasedBeds,x.CancelledBeds
+FROM dw.DimProperty p
+JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey AND t.AcademicYearKey=@AcademicYearKey AND t.TermTypeCode=@TermTypeCode
+OUTER APPLY(SELECT TOP(1) d.DateValue SnapshotDate,s.NetLeasedBeds,s.GrossLeasedBeds,s.CancelledBeds
+            FROM dw.FactLeasingPaceSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+            WHERE s.PropertyKey=p.PropertyKey AND s.AcademicTermKey=t.AcademicTermKey AND d.DateValue<=@AsOfDate
+            ORDER BY d.DateValue DESC)x
+WHERE p.IsActive=1;
+GO
 GO
 SET NOEXEC OFF;
 GO

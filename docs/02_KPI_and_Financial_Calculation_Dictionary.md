@@ -1291,6 +1291,25 @@ This dictionary is ready for technical design when:
 
 ---
 
+## Change requests from implementation
+
+Clarifications that building a metric forced. Each is a change request against the definitions above, not a silent edit; the metric entries keep their original wording.
+
+### CR-001 (Phase 3a, 2026-12-06): occupancy metrics over the operating snapshot
+
+| Metric | Clarification |
+|---|---|
+| OCC-001, OCC-002, OCC-003 | The inventory basis is **beds**, read from the property operating snapshot (`TotalBedCapacity`, `RentableBeds`, `OfflineBeds`). The bridge must reconcile on every snapshot: rentable + offline = total. Units are never added to beds. |
+| OCC-004 | For 3a this is **current-date leased occupancy**: `LeasedBeds / RentableBeds` from the latest snapshot on or before the as-of date. Future-term coverage is OCC-006. |
+| OCC-005 | Unchanged. Validation case reproduced by the fixture: 740 / 800 = 0.925. |
+| OCC-006 | Numerator is **net** leased beds (gross executed less cancellations) from the latest leasing pace snapshot for the term on or before the as-of date; denominator is the rentable beds from the operating snapshot at the same as-of date. Asked for by academic year and term type, because a term row belongs to one campus. |
+| OCC-007 | **Held and reserved beds are not modelled** in the source data, so held = 0 and available = rentable - leased. The stored `AvailableBeds` is reconciled against this definition, not used as a second one. When a held-bed source exists, held is subtracted once. |
+| All | The as-of date selects the latest snapshot on or before it, per property. A property with no such snapshot is unknown, not zero: it is left out of the totals and the result is PARTIAL. A ratio whose denominator is 0 has no value (UNAVAILABLE). A snapshot more than 35 days older than the as-of date (untuned starting value) makes the result STALE. |
+
+Evidence: the hand-calculated fixtures in `docs/kpi-fixtures.md`.
+
+---
+
 ## Document control
 
 | Attribute | Value |

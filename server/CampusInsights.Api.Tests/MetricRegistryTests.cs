@@ -1,0 +1,60 @@
+using System.Text.RegularExpressions;
+using CampusInsights.Api.Metrics;
+
+namespace CampusInsights.Api.Tests;
+
+/// <summary>The registry in code, the seeded <c>ops.MetricDefinition</c> rows and the KPI dictionary are three copies of one definition; these tests stop them drifting.</summary>
+public class MetricRegistryTests
+{
+    private static readonly string[] Occupancy = ["OCC-001", "OCC-002", "OCC-003", "OCC-004", "OCC-005", "OCC-006", "OCC-007"];
+
+    [Fact]
+    public void Registry_holds_occ_001_to_007_with_unique_codes()
+    {
+        Assert.Equal(Occupancy, MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
+    }
+
+    [Fact]
+    public void Every_definition_is_complete_and_every_ratio_is_a_ratio_of_sums()
+    {
+        foreach (var m in MetricRegistry.All)
+        {
+            Assert.All(new[] { m.Name, m.Definition, m.Formula, m.UnitCode, m.AggregationRule, m.OwnerRoleCode, m.DateBasis, m.ZeroDenominatorBehavior }, text => Assert.False(string.IsNullOrWhiteSpace(text), m.Code));
+            if (m.UnitCode == "PERCENT")
+            {
+                Assert.Equal("RATIO_OF_SUMS", m.AggregationRule);
+                Assert.Contains("UNAVAILABLE", m.ZeroDenominatorBehavior);
+            }
+        }
+    }
+
+    [Fact]
+    public void Names_match_the_kpi_dictionary_headings()
+    {
+        var dictionary = RepoFiles.Read("docs/02_KPI_and_Financial_Calculation_Dictionary.md");
+        foreach (var m in MetricRegistry.All)
+            Assert.Contains($"## {m.Code} — {m.Name}", dictionary);
+    }
+
+    [Fact]
+    public void Registry_equals_the_seeded_metric_definition_rows()
+    {
+        var seed = RepoFiles.Read("db/seed/01-synthetic-seed.sql");
+        foreach (var m in MetricRegistry.All)
+        {
+            var row = Regex.Match(seed, @"\(N'" + m.Code + @"',(?<rest>.*)\)[,;]\s*$", RegexOptions.Multiline);
+            Assert.True(row.Success, $"{m.Code} is not seeded into ops.MetricDefinition.");
+            var expected = string.Join(",", new[] { m.Name, m.DomainCode, m.Definition, m.Formula, m.UnitCode, m.AggregationRule, m.OwnerRoleCode, m.CertificationStatusCode, m.Version }
+                .Select(v => "N'" + v.Replace("'", "''") + "'"));
+            Assert.Equal(expected, row.Groups["rest"].Value);
+        }
+    }
+
+    [Fact]
+    public void Unknown_metric_is_an_error_not_a_default()
+    {
+        Assert.Throws<KeyNotFoundException>(() => MetricRegistry.Get("NOPE-001"));
+        Assert.False(MetricRegistry.TryGet("NOPE-001", out _));
+    }
+}

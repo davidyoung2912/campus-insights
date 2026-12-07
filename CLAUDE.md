@@ -47,6 +47,10 @@ Scaffolded in Phase 0; the folders fill in as phases land.
 
 Scripts live in `db/` (run order and commands in `db/README.md`): `00-drop-all.sql` (generated: `npm run db:gen`), `01-schema.sql`, `seed/01-synthetic-seed.sql`, `02-verify.sql`, `03-roles.sql`, `reset-db.ps1`. `npm run db:check` runs the static checks. After editing `01-schema.sql` or the seed, run `npm run db:gen` and `npm run db:check`, then give the user the run list; do not run the scripts.
 
+## API metrics (`server/CampusInsights.Api/Metrics/`)
+
+The metric registry, status model and calculators live here (Phase 3a: OCC-001..007; leasing in 3b). Counts come from `sem` functions and views, every ratio is computed once in C# as a ratio of sums, a ratio without a value is UNAVAILABLE (never 0), and every metric has a hand-calculated fixture in `docs/kpi-fixtures.md`. `db/fixtures/` holds SQL fixture checks the user runs; they roll back.
+
 ## Checks
 
 `npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run db:check`, `api:check` and `contrast` are named placeholders until Phases 1, 2b and 4a.

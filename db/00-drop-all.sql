@@ -22,6 +22,8 @@ DROP VIEW IF EXISTS sem.vwFinancialMonthly;
 DROP VIEW IF EXISTS sem.vwPortfolioPnlMonthly;
 DROP VIEW IF EXISTS sem.vwOpenWorkOrders;
 DROP FUNCTION IF EXISTS app.fnAllowedProperty;
+DROP FUNCTION IF EXISTS sem.fnOccupancyInventoryAsOf;
+DROP FUNCTION IF EXISTS sem.fnPreleasingAsOf;
 GO
 
 /* Tables, children before the tables they reference */

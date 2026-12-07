@@ -1,6 +1,6 @@
 # Campus Insights: implementation plan
 
-Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 2 done.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
+Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 3a done.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
@@ -8,7 +8,7 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phas
 | 1 | Database baseline | The shipped SQL reorganised, with check scripts and a hand-run guide | Done (scripts run clean twice on SQL Server 2022; verify checks pass) |
 | 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Done (user built and tested) |
 | 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Done (user built and tested) |
-| 3a | Metric registry and occupancy KPIs | Registry, status model, inventory and occupancy metrics, fixtures | Not started |
+| 3a | Metric registry and occupancy KPIs | Registry, status model, inventory and occupancy metrics, fixtures | Done (user built, tested and ran the SQL fixture) |
 | 3b | Leasing KPIs and endpoints | Pace, funnel, cancellations, prior-year delta, endpoints | Not started |
 | 4a | Front-end foundation | Scaffold styling, generated client, sign-in, shell, context bar | Not started |
 | 4b | Shared widgets | KPI, chart, table, trust badge, state components, widget gallery | Not started |
@@ -363,6 +363,13 @@ No Playwright or other browser testing, matching the peer convention. Responsive
 Answered since then (2026-12-06): SQL Server 2022 Developer 16.0.1000.6 on Windows; an empty `CampusInsights` database already exists on your instance, and provisioning resets the objects inside it, as `princess` does (D4, Phase 1); .NET SDK 9.0.308 (D1); colours follow `princess` for now, and a logo will come from you later (Phase 4a uses a text wordmark placeholder and a single `Logo` component to swap).
 
 No open items remain before Phase 0. Phase 1 will give you the exact scripts and run order to execute.
+
+**Phase 3a notes (built 2026-12-06; `dotnet test` and `db/fixtures/occupancy-fixture.sql` passed for the product owner the same day).**
+
+- **Shipped.** `server/CampusInsights.Api/Metrics/`: `MetricRegistry` (OCC-001..007 as governed definitions, equal to the seeded `ops.MetricDefinition` rows and to the KPI dictionary headings, enforced by `MetricRegistryTests`), `MetricStatus` (CURRENT, PROVISIONAL, PARTIAL, STALE, FAILED, SYNTHETIC; resolver and mapping to the contract's `dataStatus`), `MetricValue` (a ratio with no value carries a reason, never 0), `OccupancyCalculator` (pure ratio-of-sums), `DapperOccupancyStore` (scope join first, counts only) and `OccupancyService` (store, freshness and status into one result, wired in `Program.cs`). SQL: `sem.fnOccupancyInventoryAsOf` and `sem.fnPreleasingAsOf` in `01-schema.sql`. Fixtures: `docs/kpi-fixtures.md`, `KpiFixtures.cs`, `db/fixtures/occupancy-fixture.sql`. KPI dictionary change request CR-001.
+- **Changes from the plan.** (1) No endpoints in 3a: the plan puts all leasing and occupancy endpoints in 3b, so 3a stops at the service. (2) Counts come from SQL and each ratio is computed once, in C# (`OccupancyCalculator`), so there is one definition of every ratio; the SQL functions return counts only. The existing `sem.vwLatestPropertyOccupancy` still has its own percent columns (used by the Phase 2 inventory read); it is not an OCC metric source and should be retired when 3b replaces that read. (3) The seeded `ops.MetricDefinition` rows used a different OCC numbering from the dictionary (OCC-001 "Rentable Beds", OCC-002 "Physical Occupancy", OCC-003 "Leased Occupancy"); they were replaced with the dictionary's seven. (4) **Seed defect fixed:** the operating snapshots set rentable beds to full capacity even where offline beds were set, so rentable + offline exceeded capacity; the bridge now reconciles and available = rentable - leased. After pulling this you must reset the database (drop, schema, seed). (5) Held beds are not modelled, so OCC-007 uses held = 0 (CR-001). (6) "SQL = API = fixture": 3a proves SQL = fixture (the fixture script) and calculator/service = fixture (xUnit); the API leg arrives with the endpoints in 3b.
+- **Untuned starting values:** `MetricStatusResolver.MaxSnapshotAgeDays` = 35.
+- **For 3b:** the default as-of date is the endpoint's job (the seed has month-end snapshots through 2026-12-31, later than today); preleasing is requested by academic year and term type; LEA metrics extend the same registry, status model and fixture document.
 
 ### Phase 2a/2b notes (built and tested by the user, 2026-12-06)
 
