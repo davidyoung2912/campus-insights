@@ -105,6 +105,7 @@
 
 /* Layout helpers. */
 .stack { display: flex; flex-direction: column; gap: var(--space-3); }
+.button-stack { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-3); }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; }
 .muted { color: var(--text-muted); }
 .lucide { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.2em; }
@@ -130,3 +131,6 @@ main.signin { margin-inline: auto; }
 
 /* Boot splash (index.html) is removed by main.tsx once the app paints. */
 .boot { position: fixed; inset: 0; display: grid; place-items: center; background: var(--bg); color: var(--text); font-family: var(--font-body); }
+.brand__text { color: inherit; text-decoration: none; }
+.topbar__brand > a:first-child, .tabs__brand > a:first-child, .signin__about { display: block; border-radius: 50%; }
+.page-public { max-width: var(--content-max); margin-inline: auto; padding-bottom: var(--space-6); }

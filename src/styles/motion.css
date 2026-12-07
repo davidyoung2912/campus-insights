@@ -23,3 +23,13 @@
   .page-header--wiggle { animation: header-wiggle 0.5s var(--ease); }
 }
 :root[data-motion='reduced'] .page-header--wiggle { animation: none; }
+
+/* Logo hover: it grows slightly and lifts off the page with a soft shadow. Off for reduced motion. */
+:is(.topbar__logo, .tabs__logo, .signin__logo) { transition: transform var(--t-mid) var(--ease), filter var(--t-mid) var(--ease); }
+:is(.topbar__logo, .tabs__logo, .signin__logo):hover { transform: scale(1.08); filter: drop-shadow(0 6px 10px rgba(2, 2, 21, 0.3)); }
+@media (prefers-reduced-motion: reduce) {
+  :is(.topbar__logo, .tabs__logo, .signin__logo) { transition: none; }
+  :is(.topbar__logo, .tabs__logo, .signin__logo):hover { transform: none; }
+}
+:root[data-motion='reduced'] :is(.topbar__logo, .tabs__logo, .signin__logo) { transition: none; }
+:root[data-motion='reduced'] :is(.topbar__logo, .tabs__logo, .signin__logo):hover { transform: none; }

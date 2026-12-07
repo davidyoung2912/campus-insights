@@ -23,7 +23,7 @@ export default function MeScreen() {
           {user?.email && <p>{user.email}</p>}
           {user && user.roles.length > 0 && <p className="muted">Personas: {user.roles.map((r) => r.roleName).join(', ')}</p>}
         </Card>
-        <div className="button-row">
+        <div className="button-stack">
           <LinkButton to="/me/settings" variant="secondary" icon={Settings}>Display settings</LinkButton>
           <Button variant="secondary" icon={LogOut} onClick={() => void signOut()}>Sign out</Button>
         </div>

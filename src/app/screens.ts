@@ -5,5 +5,8 @@ export const Home = screen(() => import('../features/home/ui/HomeScreen'))
 export const Performance = screen(() => import('../features/performance/ui/PerformanceScreen'))
 export const Work = screen(() => import('../features/performance/ui/WorkScreen'))
 export const Analysis = screen(() => import('../features/performance/ui/AnalysisScreen'))
+export const About = screen(() => import('../features/about/ui/AboutScreen'))
+/** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */
+export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null
 export const Me = screen(() => import('../features/me/ui/MeScreen'))
 export const MeSettings = screen(() => import('../features/me/ui/SettingsScreen'))

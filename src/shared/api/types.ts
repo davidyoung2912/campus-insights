@@ -23,3 +23,14 @@ export interface Envelope<T> {
   data: T
   meta: Meta
 }
+
+export type DashboardData = S['DashboardData']
+export type Widget = S['Widget']
+export type KpiCardData = S['KpiCard']
+export type MetricValue = S['MetricValue']
+export type MetricResult = S['MetricResult']
+export type ChartWidgetData = S['ChartWidget']
+export type DataTableData = S['DataTableWidget']
+export type TableColumn = S['TableColumn']
+export type ExceptionSummary = S['ExceptionSummary']
+export type ActionSummary = S['ActionSummary']

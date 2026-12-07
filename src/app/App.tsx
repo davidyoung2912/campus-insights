@@ -8,7 +8,7 @@ import { WorkspaceProvider } from '../shared/workspace/WorkspaceProvider'
 import { NotFound } from '../shared/ui/NotFound'
 import { SignInScreen } from '../shared/ui/SignInScreen'
 import { PageLoading } from '../shared/ui/Skeleton'
-import { Analysis, Home, Me, MeSettings, Performance, Work } from './screens'
+import { About, Analysis, Home, Me, MeSettings, Performance, WidgetGallery, Work } from './screens'
 import { Shell } from './shell/Shell'
 
 const queryClient = createQueryClient()
@@ -27,25 +27,31 @@ export default function App() {
   if (!restored) return <PageLoading label="Restoring your session" />
   return (
     <QueryClientProvider client={queryClient}>
-      {session ? (
+      <BrowserRouter>
+        {session ? (
         <WorkspaceProvider key={session.user.userId} userId={session.user.userId}>
-          <BrowserRouter>
             <Routes>
               <Route element={<Shell />}>
                 <Route index element={<Home />} />
                 <Route path="performance" element={<Performance />} />
                 <Route path="work" element={<Work />} />
                 <Route path="analysis" element={<Analysis />} />
+                <Route path="about" element={<About />} />
+                {WidgetGallery && <Route path="dev/widgets" element={<WidgetGallery />} />}
                 <Route path="me" element={<Me />} />
                 <Route path="me/settings" element={<MeSettings />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>
-          </BrowserRouter>
         </WorkspaceProvider>
-      ) : (
-        <SignInScreen />
-      )}
+        ) : (
+          // Signed out there is no shell: the About page stands alone, and its Back button returns to the sign-in page.
+          <Routes>
+            <Route path="about" element={<main className="page-public" id="main"><About /></main>} />
+            <Route path="*" element={<SignInScreen />} />
+          </Routes>
+        )}
+      </BrowserRouter>
     </QueryClientProvider>
   )
 }

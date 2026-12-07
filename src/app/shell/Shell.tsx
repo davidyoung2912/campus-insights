@@ -56,7 +56,7 @@ export function Shell() {
       <a className="skip-link" href="#main">Skip to main content</a>
       <div className="shell__top">
         <header className="topbar">
-          <Link className="topbar__brand" to="/"><Logo className="topbar__logo" size={40} decorative /> <span>{APP_NAME}</span></Link>
+          <div className="topbar__brand"><Link to="/about" aria-label="About Campus Insights"><Logo className="topbar__logo" size={40} decorative /></Link> <Link className="brand__text" to="/">{APP_NAME}</Link></div>
           <div className="topbar__actions">
             {roles.length > 1 && (
               <select className="topbar__persona" aria-label="Persona" value={activePersona ?? ''} onChange={(e) => setPersona(e.target.value)}>
@@ -70,7 +70,7 @@ export function Shell() {
         <ContextBar />
       </div>
       <nav className="tabs" aria-label="Main">
-        <Link className="tabs__brand" to="/"><Logo className="tabs__logo" size={48} decorative /> <span>{APP_NAME}</span></Link>
+        <div className="tabs__brand"><Link to="/about" aria-label="About Campus Insights"><Logo className="tabs__logo" size={48} decorative /></Link> <Link className="brand__text" to="/">{APP_NAME}</Link></div>
         {tabs.map((t) => {
           const Icon = TAB_ICONS[t.icon]
           return (

@@ -1,6 +1,6 @@
 # Campus Insights: implementation plan
 
-Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 3b done; 4a built.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
+Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 3b done; 4a and 4b built.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
@@ -11,7 +11,7 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phas
 | 3a | Metric registry and occupancy KPIs | Registry, status model, inventory and occupancy metrics, fixtures | Done (user built, tested and ran the SQL fixture) |
 | 3b | Leasing KPIs and endpoints | Pace, funnel, cancellations, prior-year delta, endpoints | Done (`dotnet test` and `db/fixtures/leasing-fixture.sql` passed for the product owner, 2026-12-06) |
 | 4a | Front-end foundation | Scaffold styling, generated client, sign-in, shell, context bar | Built (npm checks pass; needs your look in the browser with the API running) |
-| 4b | Shared widgets | KPI, chart, table, trust badge, state components, widget gallery | Not started |
+| 4b | Shared widgets | KPI, chart, table, trust badge, state components, widget gallery | Built (npm checks pass; needs your look at `/dev/widgets` in the browser) |
 | 5a | Slice APIs | Composite leasing, regional and property dashboards | Not started |
 | 5b | Analyst workspace | Leasing analyst screens | Not started |
 | 5c | Regional manager and property detail | Regional and property screens, scenario switcher, release gate R3 | Not started |
@@ -236,9 +236,19 @@ Exit: a signed-in user sees the shell with a real `/me` and `/workspace`, the co
 - **Needs you (not browser-tested by me).** Start the API and `npm run dev`, sign in as a demo user and look at: the sign-in page, the shell at phone, tablet and desktop widths, the three themes and the text sizes, and the context sheet. Tell me anything that looks off and I will fix it before 4b. Run list: API `dotnet run` (or your usual launch profile), then `npm run dev` and open the Vite address.
 - **Carried to 4b:** the `Skeleton`, `Banner`, `Card`, `Button` and `Field` primitives exist; 4b adds the widget set, the chart spike and the widget gallery. The exit condition for Phase 4 (a real `/me` and `/workspace` in the shell, the context bar from `/filters/context`) is met by 4a; the gallery route is 4b's.
 
+**Phase 4b notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build`, `bundle:check`, `contrast` and `standalone:check` pass; no browser testing, per `CLAUDE.md`).**
+
+- **Shipped.**
+  - *Logic* (`src/shared/widgets/logic/`, framework-free, 60+ node tests): `format.ts` (units from both `MetricValue` and `MetricResult`; a missing value is "Not available", never 0; signed variances), `favourability.ts` (direction and good-or-bad kept separate, in words and a symbol), `trust.ts` (data status and certification labels matching the Help legend; unknown values count as Not certified), `widgetState.ts` (one state contract: loading, ready, empty, error, unauthorized, stale, partial, illustrative, with copy and when retry is offered), `chart.ts` (ticks, scales, line segments with gaps, grouped and stacked bars, funnel steps, text alternative), `table.ts` (sort with missing last, cell text, phone cards), `widgetModel.ts` (priority order, unknown types dropped, internal routes only), `adapt.ts`.
+  - *Components* (`src/shared/widgets/ui/`): `KpiCard`, `KpiStrip`, `ChartWidget` (SVG; summary text plus a "View as a table" disclosure), `DataTable` (table from 600px, cards below), `RankingList`, `ExceptionList`, `ActionQueue`, `TrustBadge`, `MetricDefinitionPopover`, `WidgetFrame` (the state wrapper), `WidgetRenderer` (maps `DashboardData` to widgets). Styles in `src/styles/widgets.css`.
+  - *Chart decision:* spike measured Recharts at about 121 kB gzip over the React baseline against a 60 kB screen budget, so charts are hand-built SVG. See `docs/adr/012-charts-hand-built-svg.md`.
+  - *Gallery:* `/dev/widgets` (`src/features/gallery`), registered only when `import.meta.env.DEV`; the production build emits no gallery chunk. Pick any state to wrap every widget in it. Fixtures are in `features/gallery/fixtures.ts`.
+- **Changes from the plan.** (1) Requested during this phase and added outside the plan: an **About page** (`/about`, an executive summary) opened from the logo in the sign-in page, top bar and desktop rail, with Back returning to where you came from (the sign-in page when signed out; the router now wraps the signed-out screens too). The "shares one public demo password" sentence was removed from the sign-in page, and the logo has a hover grow and shadow. (2) The password reveal button now sits inside the field border, and the Me page buttons stack on separate lines. (3) **Charts are not interactive yet: this is a requirement, scheduled for Phase 5b** (see the 5b note below). Today they have a written summary and a "View as a table" disclosure only, no tooltips or zoom; `SCATTER` is in the API enum and is not drawn (it falls back to a line). (4) `ExceptionList` and `ActionQueue` take the typed `ExceptionSummary` and `ActionSummary` shapes; `RANKING` items are read from the widget's free-form `items` by `label` or `name`, `value`, `unit`, `note` and `route`, which the API contract does not yet fix (decide in Phase 5a). (5) `PERCENT` on `MetricValue` is assumed to be a ratio as a decimal, as for `MetricResult`; the server's `displayValue` wins when present.
+- **Needs you (not browser-tested by me).** `npm run dev`, sign in, open `/dev/widgets` and check each state at phone, tablet and desktop widths in all three themes; click the logo on the sign-in page and in the shell.
+
 ### Phase 5: Vertical slice, analyst, regional manager, property detail (three parts)
 
-**Part 5a:** the composite dashboard endpoints and their tests. **Part 5b:** the leasing analyst workspace. **Part 5c:** regional manager and property detail screens, the scenario switcher and the release gate below.
+**Part 5a:** the composite dashboard endpoints and their tests. **Part 5b:** the leasing analyst workspace, **including chart interactivity**: every chart must be interactive (product owner requirement, 2026-12-06), so before 5b exits `ChartWidget` gains a hover, touch and keyboard-focus readout (value, series, period and as-of for the point under the pointer or focus; missing points say "No value"), a crosshair or highlighted point, legend toggles to show or hide a series, and tap-to-pin on phones. The pointer maths (nearest point, band hit-testing, toggle state) goes in `shared/widgets/logic/` with node tests; the readout is also announced to screen readers (`aria-live`, polite) and respects reduced motion. Zoom or brushing is optional and only if the analyst screens need it (revisit ADR-012 if so). **Part 5c:** regional manager and property detail screens, the scenario switcher and the release gate below.
 
 Release R3. Implements Epic E10 (`E10-S02..S09`).
 

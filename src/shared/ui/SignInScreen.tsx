@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { Link } from 'react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { authProvider } from '../auth/instance'
 import { SESSION_ENDED_KEY } from '../auth/httpProvider'
@@ -48,7 +49,7 @@ export function SignInScreen() {
   return (
     <>
       <main className="page signin" id="main">
-        <Logo className="signin__logo" />
+        <Link to="/about" className="signin__about" aria-label="About Campus Insights"><Logo className="signin__logo" decorative /></Link>
         <h1>Campus Insights</h1>
         <p className="signin__intro">Student-housing operating intelligence. This is a demonstration sign-in over fictional data.</p>
         {ended && <Banner kind="info" title="Your session ended"><p>You were signed out. Sign in again to continue.</p></Banner>}
@@ -66,7 +67,7 @@ export function SignInScreen() {
         </Card>
         <section aria-labelledby="demo-accounts-h">
           <h2 id="demo-accounts-h">Demo accounts</h2>
-          <p>Pick a persona to sign in with one tap. Every account is fictional and shares one public demo password (<code>{DEMO_PASSWORD}</code>).</p>
+          <p>Pick a persona to sign in with one tap.</p>
           <ul className="demo-accounts">
             {DEMO_ACCOUNTS.map((a) => (
               <li key={a.username}>
