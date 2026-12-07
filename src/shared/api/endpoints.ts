@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -193,3 +193,7 @@ export const listProjectGates = (projectId: string, signal?: AbortSignal) => htt
 export const requestProjectGate = (projectId: string, gateCode: string) => http.post<Envelope<ProjectGatesData>>(`/development/projects/${encodeURIComponent(projectId)}/gates`, { gateCode })
 export const addProjectGateEvidence = (projectId: string, gateId: string, body: { title: string; referenceCode: string }) => http.post<Envelope<ProjectGatesData>>(`/development/projects/${encodeURIComponent(projectId)}/gates/${encodeURIComponent(gateId)}/evidence`, body)
 export const decideProjectGate = (projectId: string, gateId: string, approve: boolean, note?: string) => http.post<Envelope<ProjectGatesData>>(`/development/projects/${encodeURIComponent(projectId)}/gates/${encodeURIComponent(gateId)}/${approve ? 'approve' : 'reject'}`, { note })
+
+/** Collections forecast (Phase 16 part E7, requirement REV-005). */
+export const getCollectionsForecast = (filters: Record<string, string>, horizon?: number, signal?: AbortSignal) =>
+  http.get<Envelope<CollectionsForecastData>>('/analytics/finance/collections-forecast', { query: horizon ? { ...filters, horizon: String(horizon) } : filters, signal })

@@ -3632,6 +3632,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/finance/collections-forecast": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Forecast cash collections (REV-005)
+         * @description Net cash received (receipts less reversals) averaged over the last three closed months and held flat for the horizon, backtested against the earlier months, with open and past-due receivables for context. No forecast when fewer than three of the last six closed months have cash applied. One currency; nothing is converted.
+         */
+        get: operations["getCollectionsForecast"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -7413,6 +7433,50 @@ export interface components {
         GateDecisionRequest: {
             note?: string;
         };
+        CollectionsPointData: {
+            /** Format: date */
+            month: string;
+            /** Format: double */
+            netReceived: number;
+            hasData: boolean;
+        };
+        CollectionsForecastMonthData: {
+            /** Format: date */
+            month: string;
+            /** Format: double */
+            amount: number;
+        };
+        CollectionsBacktestData: {
+            /** Format: date */
+            month: string;
+            /** Format: double */
+            predicted: number;
+            /** Format: double */
+            actual: number;
+        };
+        CollectionsForecastData: {
+            currencyCode: string;
+            method: string;
+            /** Format: double */
+            baselineMonthly?: number;
+            forecast: components["schemas"]["CollectionsForecastMonthData"][];
+            history: components["schemas"]["CollectionsPointData"][];
+            backtests: components["schemas"]["CollectionsBacktestData"][];
+            /** Format: double */
+            wape?: number;
+            /** Format: double */
+            openReceivables: number;
+            /** Format: double */
+            pastDueReceivables: number;
+            /** Format: double */
+            pastDueShare?: number;
+            propertiesInScope: number;
+            propertiesWithData: number;
+        };
+        CollectionsForecastDataEnvelope: {
+            data: components["schemas"]["CollectionsForecastData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
     };
     responses: {
         /** @description Validation or filter error. */
@@ -7591,6 +7655,8 @@ export interface components {
         issueIdPath: string;
         partnerPackIdPath: string;
         gateIdPath: string;
+        /** @description Months to forecast, 1 to 6 (default 3). */
+        horizonQ: number;
     };
     requestBodies: never;
     headers: never;
@@ -28873,6 +28939,116 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectGatesDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getCollectionsForecast: {
+        parameters: {
+            query?: {
+                /** @description Optional requested filter; server validates against caller scope. */
+                regionId?: components["parameters"]["q_regionId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                propertyId?: components["parameters"]["q_propertyId"];
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+                /** @description Months to forecast, 1 to 6 (default 3). */
+                horizon?: components["parameters"]["horizonQ"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CollectionsForecastDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

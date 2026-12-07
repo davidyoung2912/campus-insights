@@ -116,6 +116,19 @@ public static class FinanceEndpoints
             return AnalyticsEndpoints.Respond(http, clock, data, r.Quality, r.Total.Entries > 0, asOf, filter);
         }).RequirePermission(PermissionCodes.FinanceRead).WithName("getCashApplications").WithTags(tag);
 
+        v1.MapGet("/analytics/finance/collections-forecast", async ([AsParameters] AnalyticsQuery q, int? horizon, HttpContext http, ICurrentUser current, ICollectionsForecastService svc, IClock clock, CancellationToken ct) =>
+        {
+            var (asOf, _, filter) = AnalyticsEndpoints.Common(q, clock);
+            var months = CollectionsCalculator.ClampHorizon(horizon);
+            var u = await current.LoadAsync(ct);
+            var r = await svc.ForecastAsync(u.Id, asOf, months, filter, ct);
+            AnalyticsEndpoints.RequireProperty(q, r.PropertiesInScope);
+            var data = new CollectionsForecastData(r.CurrencyCode, "Trailing three-month average of net cash received (receipts less reversals), held flat; backtested against earlier months.", r.BaselineMonthly,
+                r.Forecast.Select(x => new CollectionsForecastMonthData(x.Month, x.Amount)).ToList(), r.History.Select(x => new CollectionsPointData(x.Month, x.Net, x.HasData)).ToList(),
+                r.Backtests.Select(x => new CollectionsBacktestData(x.Month, x.Predicted, x.Actual)).ToList(), r.Wape, r.OpenReceivables, r.PastDueReceivables, r.PastDueShare, r.PropertiesInScope, r.PropertiesWithData);
+            return AnalyticsEndpoints.Respond(http, clock, data, r.Quality, r.BaselineMonthly is not null, asOf, filter);
+        }).RequirePermission(PermissionCodes.FinanceRead).WithName("getCollectionsForecast").WithTags(tag);
+
         v1.MapGet("/assets/{propertyId:guid}/performance", async (Guid propertyId, DateOnly? asOfDate, DateOnly? fromDate, DateOnly? toDate, HttpContext http, ICurrentUser current, IFinanceService svc, IClock clock, CancellationToken ct) =>
         {
             // The property in the path is the scope: an out-of-scope or unknown property is a 404 that reveals nothing.

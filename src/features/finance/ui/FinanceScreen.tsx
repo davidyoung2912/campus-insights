@@ -1,5 +1,6 @@
 import { contextSummary } from '../../../shared/context/contextModel'
 import { Landmark } from '../../../shared/ui/icons'
+import { CollectionsForecastCard } from './CollectionsForecastCard'
 import { ForecastQualityCards } from './ForecastQualityCards'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
@@ -21,6 +22,7 @@ export default function FinanceScreen() {
       <div className="page">
         <DashboardBody exportPage="finance" result={result} label="the finance workspace" />
         <ForecastQualityCards />
+        <CollectionsForecastCard />
       </div>
     </>
   )

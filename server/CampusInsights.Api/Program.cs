@@ -110,6 +110,7 @@ services.AddScoped<IPartnerWorkStore, DapperPartnerWorkStore>();
 services.AddScoped<IPartnerWorkService, PartnerWorkService>();
 services.AddScoped<IDevelopmentGateStore, DapperDevelopmentGateStore>();
 services.AddScoped<IDevelopmentGateService, DevelopmentGateService>();
+services.AddScoped<ICollectionsForecastService, CollectionsForecastService>();
 services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();

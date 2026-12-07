@@ -131,3 +131,10 @@ public static class FinanceMapper
     public static AccountDetailRowData Map(AccountRow a) => new(a.AccountCode, a.AccountName, a.NoiClassCode, a.CategoryCode, a.IsControllable, a.Actual, a.Budget, a.Forecast,
         a.VsBudget.Amount, MetricMapper.Map(a.VsBudget.Percent), a.VsBudget.Favorability);
 }
+
+// Collections forecast (Phase 16 part E7, requirement REV-005). Amounts, months and shares only.
+public sealed record CollectionsPointData(DateOnly Month, decimal NetReceived, bool HasData);
+public sealed record CollectionsForecastMonthData(DateOnly Month, decimal Amount);
+public sealed record CollectionsBacktestData(DateOnly Month, decimal Predicted, decimal Actual);
+public sealed record CollectionsForecastData(string CurrencyCode, string Method, decimal? BaselineMonthly, IReadOnlyList<CollectionsForecastMonthData> Forecast, IReadOnlyList<CollectionsPointData> History,
+    IReadOnlyList<CollectionsBacktestData> Backtests, decimal? Wape, decimal OpenReceivables, decimal PastDueReceivables, decimal? PastDueShare, int PropertiesInScope, int PropertiesWithData);
