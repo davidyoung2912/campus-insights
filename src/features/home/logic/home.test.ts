@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardData } from '../../../shared/api/types'
-import { arrangeWidgets, canDo, homeDashboardOf, isStandalone } from './home'
+import { EMPTY_LAYOUT, applyLayout, arrangeWidgets, canDo, homeDashboardOf, isStandalone, moveWidget, parseLayout, setWidgetVisible } from './home'
 
 const widget = (key: string, priority?: number) => ({ key, widgetType: 'NARRATIVE', title: key, priority })
 const dashboard = { dashboardCode: 'EXECUTIVE', personaCode: 'P01', title: 'T', context: {}, kpis: [], widgets: [widget('a', 10), widget('b', 20), widget('c', 30)] } as unknown as DashboardData
@@ -54,5 +54,30 @@ describe('arrangeWidgets', () => {
   it('does not change the original', () => {
     arrangeWidgets(dashboard, ['c'])
     expect(dashboard.widgets.map((w) => w.key)).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('personal layout', () => {
+  const keys = ['a', 'b', 'c']
+  it('keeps the role order with an empty layout', () => expect(applyLayout(keys, EMPTY_LAYOUT)).toEqual(keys))
+  it('follows the person order, hides what they hid and cannot add what the role does not offer', () => {
+    expect(applyLayout(keys, { order: ['c', 'x', 'a'], hidden: [] })).toEqual(['c', 'a', 'b'])
+    expect(applyLayout(keys, { order: [], hidden: ['b', 'zzz'] })).toEqual(['a', 'c'])
+  })
+  it('reads stored data defensively', () => {
+    expect(parseLayout(null)).toEqual(EMPTY_LAYOUT)
+    expect(parseLayout({ order: ['a', 3], hidden: 'x' })).toEqual({ order: ['a'], hidden: [] })
+  })
+  it('moves a widget a step and stops at the ends', () => {
+    expect(moveWidget(keys, EMPTY_LAYOUT, 'b', -1).order).toEqual(['b', 'a', 'c'])
+    expect(moveWidget(keys, EMPTY_LAYOUT, 'a', -1).order).toEqual(['a', 'b', 'c'])
+    expect(moveWidget(keys, { order: ['a', 'b', 'c'], hidden: [] }, 'c', 1).order).toEqual(['a', 'b', 'c'])
+  })
+  it('never hides the last visible widget', () => {
+    let l = setWidgetVisible(keys, EMPTY_LAYOUT, 'a', false)
+    l = setWidgetVisible(keys, l, 'b', false)
+    l = setWidgetVisible(keys, l, 'c', false)
+    expect(applyLayout(keys, l)).toEqual(['c'])
+    expect(setWidgetVisible(keys, l, 'a', true).hidden).toEqual(['b'])
   })
 })

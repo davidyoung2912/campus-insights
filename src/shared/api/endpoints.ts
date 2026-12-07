@@ -138,3 +138,9 @@ export const revokeAccessDelegation = (id: string) => http.post<Envelope<Delegat
 export const getAccessReview = (signal?: AbortSignal) => http.get<Envelope<AccessReviewData>>('/access/review', { signal })
 export const recordAccessReview = (body: { grantId: string; decision: 'CERTIFIED' | 'REVOKED'; note?: string }) => http.post<Envelope<AccessReviewData>>('/access/review', body)
 export const listAccessDomains = (signal?: AbortSignal) => http.get<Envelope<{ items: AccessDomainData[] }>>('/access/domains', { signal })
+
+/** A person's saved dashboard layout for one of their roles (ENT-007). The layout is free-form JSON the client defines; the server stores and returns it. */
+export type DashboardLayoutPayload = { personaCode: string; layoutCode: string; layout: Record<string, unknown> }
+export const getDashboardLayout = (personaCode: string, layoutCode: string, signal?: AbortSignal) =>
+  http.get<Envelope<DashboardLayoutPayload>>(`/me/dashboard-layouts/${encodeURIComponent(personaCode)}?layoutCode=${encodeURIComponent(layoutCode)}`, { signal })
+export const saveDashboardLayout = (body: DashboardLayoutPayload) => http.put<Envelope<DashboardLayoutPayload>>(`/me/dashboard-layouts/${encodeURIComponent(body.personaCode)}`, body)
