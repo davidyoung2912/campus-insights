@@ -1,15 +1,19 @@
 import { Suspense, lazy, useEffect, useRef, useState, useMemo } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
+import { useLatest } from '../../shared/hooks/useLatest'
 import { useWinstonPages } from '../../features/assistant/hooks/useAssistant'
-import { pageFor } from '../../features/assistant/logic/winstonPages'
+import { pageFor } from '../../shared/pages/pageFor'
 import { AskWinstonContext, type AskRequest } from '../../shared/winston/askContext'
+import { useWide } from '../../shared/hooks/useWide'
+import { createToolMemory } from '../../shared/tools/toolMemory'
+import { isToolsShortcut, visiblePanel, type RightPanel } from '../routes/rightPanel'
 import { sessionStore } from '../../shared/data/deviceStorage'
 import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { CircleHelp, CircleUser, Compass, Search } from '../../shared/ui/icons'
+import { CircleHelp, CircleUser, Compass, PencilRuler, Search } from '../../shared/ui/icons'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
@@ -21,6 +25,7 @@ import { canReach, rememberScroll, scrollTarget } from '../routes/scrollMemory'
 import { TAB_ICONS } from './icons'
 
 const WinstonSheet = lazy(() => import('../../features/assistant/ui/WinstonSheet'))
+const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
 
 /**
  * The app frame: skip link, sticky top bar, context bar, notes, the page (which takes focus on each route change), and the tabs.
@@ -33,9 +38,12 @@ export function Shell() {
   const main = useRef<HTMLElement>(null)
   const [announce, setAnnounce] = useState('')
   const [help, setHelp] = useState(false)
-  // The sheet belongs to the page it was opened on: a link inside it moves to another page and the sheet does not follow.
-  const [winstonAt, setWinstonAt] = useState<string | null>(null)
-  const winston = winstonAt === location.key
+  // One right-hand slot for Tools and Winston (see rightPanel.ts for what follows the person from page to page).
+  const [panel, setPanel] = useState<RightPanel | null>(null)
+  const shown = visiblePanel(panel, location.key, useWide())
+  // What the tools remember lives only as long as this persona's session.
+  const [toolMemory, setToolMemory] = useState(() => createToolMemory(activePersona))
+  if (toolMemory.owner !== activePersona) setToolMemory(createToolMemory(activePersona))
   // Every signed-in person gets page help; whether they may also ask questions comes from the server (`canAsk`).
   const winstonPages = useWinstonPages(!!user)
   const winstonPage = pageFor(location.pathname, winstonPages.data?.data.pages ?? [])
@@ -44,7 +52,21 @@ export function Shell() {
   // An "Ask Winston" button on the page opens the sheet (or reuses the docked one) with its question.
   const [asked, setAsked] = useState<(AskRequest & { n: number; at: string }) | null>(null)
   const pageKey = location.key
-  const askWinston = useMemo(() => (canAsk && showWinston ? (r: AskRequest) => { setAsked((last) => ({ ...r, n: (last?.n ?? 0) + 1, at: pageKey })); setWinstonAt(pageKey) } : null), [canAsk, showWinston, pageKey])
+  const askWinston = useMemo(() => (canAsk && showWinston ? (r: AskRequest) => { setAsked((last) => ({ ...r, n: (last?.n ?? 0) + 1, at: pageKey })); setPanel({ kind: 'winston', at: pageKey }) } : null), [canAsk, showWinston, pageKey])
+  const toolsOpen = shown === 'tools'
+  const toggleTools = () => setPanel(toolsOpen ? null : { kind: 'tools', at: location.key })
+  const shortcut = useLatest(toggleTools)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))
+      // A dialog on screen has the keyboard; the shortcut does not open a second thing behind or over it.
+      if (!isToolsShortcut(e, typing) || document.querySelector('[aria-modal="true"]')) return
+      e.preventDefault()
+      shortcut()
+    }
+    document.addEventListener('keydown', onKey)
+    return () => document.removeEventListener('keydown', onKey)
+  }, [shortcut])
   const [welcome, setWelcome] = useState(() => !welcomeSeen())
   const closeWelcome = () => { markWelcomeSeen(); setWelcome(false) }
 
@@ -87,7 +109,8 @@ export function Shell() {
                 {roles.map((r) => <option key={r.roleId} value={r.personaCode ?? r.roleCode}>{r.roleName}</option>)}
               </select>
             )}
-            {showWinston && <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setWinstonAt(location.key)}><Compass aria-hidden="true" /> <span>Winston</span></button>}
+            {showWinston && <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setPanel({ kind: 'winston', at: location.key })}><Compass aria-hidden="true" /> <span>Winston</span></button>}
+            <button type="button" className="topbar__btn topbar__btn--text topbar__btn--tools" aria-label="Tools" aria-expanded={toolsOpen} aria-keyshortcuts="Alt+T" onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
             <Link className="topbar__btn" to="/search" aria-label="Search"><Search aria-hidden="true" /></Link>
             <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
             <Link className="topbar__btn" to="/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
@@ -120,11 +143,14 @@ export function Shell() {
         </div>
         <Outlet />
       </main>
+      {/* The pull tab on the right edge, from 1024px (hidden below, and while the slot is in use). The top-bar button does the same. */}
+      <button type="button" className="tool-tab" aria-expanded={toolsOpen} onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
       {/* The persona introduction says the same things as the welcome, so the dialog waits until it has been read. */}
       {welcome && location.pathname !== '/welcome' && !welcomeSeen() && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
-      {winston && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setWinstonAt(null) }} /></Suspense>}
+      {toolsOpen && <Suspense fallback={null}><ToolDrawer key={activePersona ?? ''} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
+      {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}
     </div>
     </AskWinstonContext>
   )

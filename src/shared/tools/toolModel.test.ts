@@ -1,0 +1,37 @@
+import { describe, expect, it } from 'vitest'
+import { PAGE_TOOLS, filterTools, groupTools, missingNeed, offeredTools, type Tool } from './toolModel'
+
+const tool = (code: string, over: Partial<Tool> = {}): Tool => ({ code, title: code, summary: '', kind: 'CALC', permissions: [], personas: ['FINANCE'], pages: [], needs: [], ...over })
+
+describe('offeredTools', () => {
+  it('never offers a tool outside the permissions held', () => {
+    const tools = [tool('a', { permissions: ['FINANCE.READ'] }), tool('b', { permissions: ['FINANCE.READ', 'OPERATIONS.READ'] }), tool('c')]
+    expect(offeredTools(tools, ['FINANCE.READ']).map((t) => t.code)).toEqual(['a', 'c'])
+    expect(offeredTools(tools, []).map((t) => t.code)).toEqual(['c'])
+  })
+  it('offers every everyday page instrument that needs no permission', () => {
+    expect(offeredTools(PAGE_TOOLS, []).map((t) => t.code)).toContain('calc')
+  })
+})
+
+describe('groupTools', () => {
+  const tools = [tool('here', { pages: ['finance'] }), tool('pin'), tool('mine'), tool('any', { personas: 'any' }), tool('theirs', { personas: ['LEGAL'] })]
+  it('lists each tool once, page first, and drops empty groups', () => {
+    const groups = groupTools(tools, { pageKey: 'finance', persona: 'FINANCE', pinned: ['pin', 'here'] })
+    expect(groups.map((g) => [g.key, g.tools.map((t) => t.code)])).toEqual([['page', ['here']], ['pinned', ['pin']], ['role', ['mine']], ['everyday', ['any']], ['other', ['theirs']]])
+    expect(groupTools([tool('any', { personas: 'any' })], { persona: null }).map((g) => g.title)).toEqual(['Everyday'])
+  })
+})
+
+describe('filterTools and needs', () => {
+  it('matches every word against title and summary', () => {
+    const tools = [tool('x', { title: 'Beds to target', summary: 'weeks left' })]
+    expect(filterTools(tools, 'weeks beds')).toHaveLength(1)
+    expect(filterTools(tools, 'beds rent')).toHaveLength(0)
+    expect(filterTools(tools, '  ')).toHaveLength(1)
+  })
+  it('asks for what is missing', () => {
+    expect(missingNeed(tool('x', { needs: ['property'] }), {})).toMatch(/property/)
+    expect(missingNeed(tool('x', { needs: ['property'] }), { property: 'id' })).toBeNull()
+  })
+})

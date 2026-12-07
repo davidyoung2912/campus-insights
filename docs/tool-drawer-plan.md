@@ -2,7 +2,7 @@
 
 | Part | Scope | Status |
 |---|---|---|
-| T0 | Drawer frame, shared right-panel slot, tool registry, page subject, calculator | not started |
+| T0 | Drawer frame, shared right-panel slot, tool registry, page subject, calculator | built, not yet checked in a browser |
 | T1 | Page instruments for everyone (client only) | not started |
 | T2 | Server tool framework, then the leasing tools | not started |
 | T3 | Finance and asset tools | not started |
@@ -10,7 +10,17 @@
 | T5 | Partnerships, legal, ownership and data tools | not started |
 | T6 | Pins, handoffs, introductions, accessibility pass, docs | not started |
 
-Proposed as Phase 24. Nothing here is built. Resume from this file.
+Phase 24. T0 is built; T1 is next. Resume from this file.
+
+## Shipped
+
+**T0.** `shared/tools/` (registry, context, memory, page subject), `shared/hooks/usePageSubject.ts`, `shared/pages/pageFor.ts` (moved from the assistant feature), `app/routes/rightPanel.ts` (the shared slot and Alt+T), `features/tools/` (drawer and calculator), pull tab and top-bar button in `Shell.tsx`. The open decisions follow the recommendations below. Changes from the plan:
+
+- Container queries sit on the widget wrappers (chart, table, sunburst), not on the page, so presentation mode and dialogs keep their layout. The KPI strip already reflows by itself and is unchanged.
+- The calculator's "Use a figure from this page" moves to T1, with the other tools that read the figures on screen.
+- On a phone the top-bar button is its icon alone.
+- `usePageSubject` exists but no screen calls it until T5.
+- T1's row says five browser tools; with `calc` there are six.
 
 ## Summary
 

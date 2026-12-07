@@ -2,7 +2,7 @@
 export {
   ArrowDown, CalendarDays, Download, HardHat, ShoppingCart, Handshake, PiggyBank, Scale, FileText, Printer, Building2, ArrowLeft, ArrowRight, ArrowUp, Bell, ChartColumn, Circle, CircleAlert, CircleCheck, CircleHelp, Minus, CircleUser, Compass, Eye, EyeOff, House, Info, Landmark, ListChecks, Megaphone, Plus, LogOut, Wrench,
   OctagonAlert, RefreshCw, Search, Settings, SlidersHorizontal, TriangleAlert, WifiOff, X,
-  EllipsisVertical, Lightbulb, Maximize2, ImageDown, Copy, Play, Pause, ChevronLeft, ChevronRight, Presentation,
+  EllipsisVertical, PencilRuler, Lightbulb, Maximize2, ImageDown, Copy, Play, Pause, ChevronLeft, ChevronRight, Presentation,
   ChevronDown, ChevronUp, ShieldCheck, Sparkles, TrendingUp, Users, Database, Lock, Layers, BadgeCheck, Smartphone, Gauge, ClipboardCheck, FlaskConical, Workflow, Bot, KeyRound,
 } from 'lucide-react'
 export type { LucideIcon } from 'lucide-react'

@@ -1,0 +1,77 @@
+/**
+ * The tool drawer's registry and selectors (docs/tool-drawer-plan.md, T0). Framework-free. Permissions decide whether a tool is offered; personas and pages only decide where it is
+ * listed, and are not a security control. The registry here holds the page instruments that run in the browser; calculating tools come from the server from T2.
+ */
+
+/** PAGE rearranges what is already on screen; CALC applies a business rule on the server. */
+export type ToolKind = 'PAGE' | 'CALC'
+
+export type ToolNeed = 'property' | 'academicYear' | 'subject'
+
+export interface Tool {
+  code: string
+  title: string
+  summary: string
+  kind: ToolKind
+  /** Every one is required. */
+  permissions: readonly string[]
+  /** Persona codes that see it under "For your role"; 'any' is an everyday tool. */
+  personas: readonly string[] | 'any'
+  /** Page catalogue keys that list it under "On this page". */
+  pages: readonly string[]
+  /** What it cannot work without. A missing need is asked for, never guessed. */
+  needs: readonly ToolNeed[]
+}
+
+export const PAGE_TOOLS: readonly Tool[] = [
+  { code: 'calc', title: 'Calculator', summary: 'Sums, percent of, percent change and points, with a memory and a tape.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
+]
+
+export const offeredTools = (tools: readonly Tool[], permissions: readonly string[]): Tool[] => tools.filter((t) => t.permissions.every((p) => permissions.includes(p)))
+
+export type ToolGroupKey = 'page' | 'pinned' | 'role' | 'everyday' | 'other'
+
+export interface ToolGroup {
+  key: ToolGroupKey
+  title: string
+  tools: Tool[]
+}
+
+const GROUP_TITLES: Readonly<Record<ToolGroupKey, string>> = { page: 'On this page', pinned: 'Pinned', role: 'For your role', everyday: 'Everyday', other: 'More tools' }
+
+export interface GroupOptions {
+  pageKey?: string
+  persona: string | null
+  pinned?: readonly string[]
+}
+
+/** Sorts offered tools into the drawer's groups. A tool is listed once, in the first group that claims it; empty groups are left out. */
+export function groupTools(tools: readonly Tool[], { pageKey, persona, pinned = [] }: GroupOptions): ToolGroup[] {
+  const groupOf = (t: Tool): ToolGroupKey => {
+    if (pageKey && t.pages.includes(pageKey)) return 'page'
+    if (pinned.includes(t.code)) return 'pinned'
+    if (t.personas === 'any') return 'everyday'
+    return persona && t.personas.includes(persona) ? 'role' : 'other'
+  }
+  return (Object.keys(GROUP_TITLES) as ToolGroupKey[])
+    .map((key) => ({ key, title: GROUP_TITLES[key], tools: tools.filter((t) => groupOf(t) === key) }))
+    .filter((g) => g.tools.length > 0)
+}
+
+/** The filter box: every typed word must appear in the title or summary. */
+export function filterTools(tools: readonly Tool[], text: string): Tool[] {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean)
+  return tools.filter((t) => words.every((w) => `${t.title} ${t.summary}`.toLowerCase().includes(w)))
+}
+
+const NEED_PROMPTS: Readonly<Record<ToolNeed, string>> = {
+  property: 'Pick a property to use this tool.',
+  academicYear: 'Pick an academic year to use this tool.',
+  subject: 'Open or select a record on the page to use this tool.',
+}
+
+/** What to ask for before the tool can start, if anything. */
+export function missingNeed(tool: Tool, has: Readonly<Partial<Record<ToolNeed, unknown>>>): string | null {
+  const need = tool.needs.find((n) => !has[n])
+  return need ? NEED_PROMPTS[need] : null
+}

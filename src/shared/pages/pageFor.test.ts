@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { WinstonPageData } from '../../../shared/api/types'
-import { pageFor } from './winstonPages'
+import type { WinstonPageData } from '../api/types'
+import { pageFor } from './pageFor'
 
 const page = (key: string, route: string): WinstonPageData => ({ key, title: key, route, starters: ['x'], proposals: [], guide: [] })
 const pages = [page('home', '/'), page('performance', '/performance'), page('property', '/performance/properties/:propertyId'), page('structure', '/performance/properties/:propertyId/structure'), page('work', '/work'), page('action', '/work/actions/:actionId')]

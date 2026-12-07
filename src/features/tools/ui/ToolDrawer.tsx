@@ -1,0 +1,90 @@
+import { Suspense, useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
+import { useLocation } from 'react-router'
+import type { WinstonPageData } from '../../../shared/api/types'
+import { useWide } from '../../../shared/hooks/useWide'
+import { pageSubject } from '../../../shared/tools/pageSubject'
+import { toolContext } from '../../../shared/tools/toolContext'
+import type { ToolMemory } from '../../../shared/tools/toolMemory'
+import { PAGE_TOOLS, filterTools, groupTools, missingNeed, offeredTools } from '../../../shared/tools/toolModel'
+import { Button } from '../../../shared/ui/Button'
+import { Dialog } from '../../../shared/ui/Dialog'
+import { DockPanel } from '../../../shared/ui/DockPanel'
+import { ArrowLeft, PencilRuler } from '../../../shared/ui/icons'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { TOOL_VIEWS } from './toolViews'
+
+/**
+ * The tool drawer: instruments that fit the person and the page. Docked beside the page on wide screens, a dialog below that. The list shows only tools the person's permissions allow;
+ * a tool open when the page or persona stops offering it gives way to the list.
+ */
+export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly WinstonPageData[]; memory: ToolMemory; onClose: () => void }) {
+  const { user, activePersona, selection, filters, usesContext } = useWorkspace()
+  const location = useLocation()
+  const subject = useSyncExternalStore(pageSubject.subscribe, pageSubject.get)
+  const Frame = useWide() ? DockPanel : Dialog
+  const filterId = useId()
+  const [openCode, setOpenCode] = useState<string | null>(() => memory.get<string | null>('open', null))
+  const [text, setText] = useState(() => memory.get('filter', ''))
+  const heading = useRef<HTMLHeadingElement>(null)
+  const listed = useRef<string | null>(null)
+  const moved = useRef(false)
+
+  const context = toolContext({ pathname: location.pathname, pages, selection: usesContext ? selection : null, filters, subject })
+  const offered = offeredTools(PAGE_TOOLS, user?.permissions ?? [])
+  const open = offered.find((t) => t.code === openCode)
+  const groups = groupTools(filterTools(offered, text), { pageKey: context.pageKey, persona: activePersona })
+  const View = open ? TOOL_VIEWS[open.code] : undefined
+  const ask = open ? missingNeed(open, { property: context.propertyId, academicYear: context.academicYearId, subject: context.subject }) : null
+
+  const show = (code: string | null) => {
+    moved.current = true
+    listed.current = code ?? openCode
+    memory.set('open', code)
+    setOpenCode(code)
+  }
+  // After a person opens or leaves a tool, focus follows: to the tool's heading, or back to the button that opened it.
+  useEffect(() => {
+    if (!moved.current) return
+    moved.current = false
+    if (openCode) heading.current?.focus()
+    else document.getElementById(`tool-${listed.current}`)?.focus()
+  }, [openCode])
+
+  return (
+    <Frame title="Tools" subtext="Instruments for the page you are on. No questions to ask." icon={PencilRuler} onClose={onClose}>
+      <div className="stack">
+        <p className="tool-for">For: <strong>{context.line}</strong></p>
+        {open ? (
+          <section className="stack" aria-labelledby="tool-open-h">
+            <div><Button variant="tertiary" onClick={() => show(null)}><ArrowLeft aria-hidden="true" /> All tools</Button></div>
+            <h3 id="tool-open-h" ref={heading} tabIndex={-1}>{open.title}</h3>
+            {ask || !View ? <p>{ask}</p> : <Suspense fallback={<p className="muted">Loading the tool…</p>}><View context={context} memory={memory} /></Suspense>}
+          </section>
+        ) : (
+          <>
+            <div className="field">
+              <div className="field__top"><label htmlFor={filterId}>Find a tool</label></div>
+              <input id={filterId} className="field__input" type="search" value={text} onChange={(e) => { memory.set('filter', e.target.value); setText(e.target.value) }} />
+            </div>
+            {groups.length === 0 && <p role="status">No tool matches that.</p>}
+            {groups.map((g) => (
+              <section key={g.key} aria-labelledby={`tools-${g.key}`}>
+                <h3 id={`tools-${g.key}`}>{g.title}</h3>
+                <ul className="tool-list">
+                  {g.tools.map((t) => (
+                    <li key={t.code}>
+                      <button type="button" id={`tool-${t.code}`} className="tool-list__item" onClick={() => show(t.code)}>
+                        <span className="tool-list__title">{t.title}</span>
+                        <span className="muted">{t.summary}</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            ))}
+          </>
+        )}
+      </div>
+    </Frame>
+  )
+}

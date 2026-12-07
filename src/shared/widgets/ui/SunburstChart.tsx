@@ -11,7 +11,7 @@ export default function SunburstChart({ rows, unit, groupNoun, partNoun }: { row
   const [hot, setHot] = useState<number | null>(null)
   if (!arcs) return <p className="muted">Nothing to show.</p>
   return (
-    <div className="sunburst">
+    <div className="sunburst-host"><div className="sunburst">
       <svg viewBox={`${-R} ${-R} ${R * 2} ${R * 2}`} className="sunburst__svg" aria-hidden="true" focusable="false">
         {arcs.map((a, i) => (
           <g key={i} className="sunburst__enter" style={{ animationDelay: `${(a.depth - 1) * 160 + i * 25}ms` }}>
@@ -39,6 +39,6 @@ export default function SunburstChart({ rows, unit, groupNoun, partNoun }: { row
           </li>
         ))}
       </ul>
-    </div>
+    </div></div>
   )
 }
