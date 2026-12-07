@@ -12,10 +12,14 @@ public class MetricRegistryTests
     private static readonly string[] Leasing =
         ["LEA-001", "LEA-002", "LEA-004", "LEA-005", "LEA-006", "LEA-007", "LEA-008", "LEA-009", "LEA-010", "LEA-011", "LEA-012", "LEA-013", "LEA-015"];
 
+    // Phase 9. FIN-014..018 (run rate, cash flow, forecast accuracy) and REV-001..006, 009, 011, 012 are not built; REV-006 is the basis of FIN-001.
+    private static readonly string[] Finance =
+        ["FIN-001", "FIN-002", "FIN-003", "FIN-004", "FIN-005", "FIN-006", "FIN-007", "FIN-008", "FIN-009", "FIN-010", "FIN-011", "FIN-012", "FIN-013", "REV-007", "REV-008", "REV-010"];
+
     [Fact]
-    public void Registry_holds_the_occupancy_and_leasing_metrics_with_unique_codes()
+    public void Registry_holds_the_occupancy_leasing_and_finance_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy.Concat(Leasing), MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 

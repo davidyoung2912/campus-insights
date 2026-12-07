@@ -727,16 +727,18 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 
 ### Financial Analytics
 
+Phase 9 implements summary, profit-and-loss, variance-bridge, account-detail and receivables/aging, plus `GET /api/v1/dashboards/finance`. Optional query: `asOfDate`, `fromDate`, `toDate` (read as the months they fall in, capped at the last complete month; default year to date), and the scope filters. Every response carries a `basis` (period, currency, budget and forecast versions, period statuses, unmapped accounts, certification). Account detail is by ledger account code, not by transaction.
+
 |method|path|operationId|permission|request|response|
 |---|---|---|---|---|---|
 |GET|/api/v1/analytics/finance/summary|getFinancialSummary|FINANCE.READ|—|FinancialSummaryEnvelope|
 |GET|/api/v1/analytics/finance/profit-and-loss|getProfitAndLoss|FINANCE.READ|—|ProfitAndLossEnvelope|
 |GET|/api/v1/analytics/finance/variance-bridge|getVarianceBridge|FINANCE.READ|—|VarianceBridgeEnvelope|
-|GET|/api/v1/analytics/finance/noi|getNoiAnalysis|FINANCE.READ|—|NoiEnvelope|
+|GET|/api/v1/analytics/finance/noi|getNoiAnalysis|FINANCE.READ|—|NoiEnvelope| (not built; stub)
 |GET|/api/v1/analytics/finance/account-detail|getAccountDetail|FINANCE.READ|—|AccountDetailEnvelope|
-|GET|/api/v1/analytics/finance/forecast|getFinancialForecast|FINANCE.READ|—|ForecastEnvelope|
+|GET|/api/v1/analytics/finance/forecast|getFinancialForecast|FINANCE.READ|—|ForecastEnvelope| (not built; stub)
 |GET|/api/v1/analytics/receivables/aging|getReceivablesAging|FINANCE.READ|—|ReceivablesEnvelope|
-|GET|/api/v1/analytics/finance/cash-applications|getCashApplications|FINANCE.READ|—|CashFlowEnvelope|
+|GET|/api/v1/analytics/finance/cash-applications|getCashApplications|FINANCE.READ|—|CashFlowEnvelope| (not built; stub)
 
 ### Operations Analytics
 

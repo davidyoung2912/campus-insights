@@ -2259,7 +2259,7 @@ export interface components {
             code: string;
             name: string;
             /** @enum {string} */
-            unit: "COUNT" | "BEDS" | "PERCENT" | "PERCENT_POINTS" | "DAYS";
+            unit: "COUNT" | "BEDS" | "PERCENT" | "PERCENT_POINTS" | "DAYS" | "CURRENCY";
             /** Format: double */
             value?: number;
             /** Format: double */
@@ -2514,67 +2514,198 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        FinancialSummaryData: {
-            context: components["schemas"]["ScopeContext"];
+        /** @description How many months of the period have this ledger status (MISSING when a month has no status row). */
+        PeriodStatusData: {
+            statusCode: string;
+            /** Format: int32 */
+            months: number;
+        };
+        /** @description What every finance number is measured on: period, currency, the budget and forecast versions used, the ledger period statuses, accounts without an approved mapping, and whether the figures are certified (PROVISIONAL when a month is not closed or an account is unmapped). */
+        FinanceBasisData: {
             currencyCode: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            /** Format: int32 */
+            months: number;
+            actualBasis: string;
+            budgetVersions: string[];
+            forecastVersions: string[];
+            forecastScenario: string;
+            periodStatuses: components["schemas"]["PeriodStatusData"][];
+            unmappedAccountCodes: string[];
+            /** @enum {string} */
+            certification: "CERTIFIED" | "PROVISIONAL";
+        };
+        /** @description An actual against a comparison. amount is actual minus comparison (FIN-005, 006, 007 or 009); percent is FIN-008, the amount over the absolute comparison (no value, with a reason, when the comparison is 0 or absent). favorability is category-aware: a higher expense is unfavorable. */
+        VarianceData: {
+            /** @enum {string} */
+            comparisonBasis: "BUDGET" | "FORECAST";
             /** Format: double */
-            operatingRevenue?: number;
+            actual?: number;
             /** Format: double */
-            contraRevenue?: number;
+            comparison?: number;
+            amount: components["schemas"]["MetricResult"];
+            percent: components["schemas"]["MetricResult"];
+            /** @enum {string} */
+            favorability: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL" | "NOT_APPLICABLE";
+        };
+        FinancePropertyData: {
+            property: components["schemas"]["PropertyRef"];
+            hasData: boolean;
+            revenue: components["schemas"]["MetricResult"];
+            noi: components["schemas"]["MetricResult"];
+            noiMargin: components["schemas"]["MetricResult"];
+            noiVsBudget: components["schemas"]["VarianceData"];
+        };
+        /** @description One accounting month: actual revenue, expenses and NOI, and the budget and forecast NOI; a value is absent when the basis has no line for the month (never 0). */
+        FinanceMonthData: {
+            /** Format: date */
+            month: string;
+            /** @enum {string} */
+            periodStatus?: "OPEN" | "PROVISIONAL" | "CLOSED" | "RESTATED";
             /** Format: double */
-            netOperatingRevenue: number;
+            revenue?: number;
             /** Format: double */
-            operatingExpenses: number;
+            expenses?: number;
             /** Format: double */
-            noi: number;
-            /** Format: double */
-            noiMarginPct?: number;
-            /** Format: double */
-            budgetRevenue?: number;
-            /** Format: double */
-            budgetExpenses?: number;
+            noi?: number;
             /** Format: double */
             budgetNoi?: number;
             /** Format: double */
-            revenueVariance?: number;
-            /** Format: double */
-            expenseVariance?: number;
-            /** Format: double */
-            noiVariance?: number;
-            /** @enum {string} */
-            closeStatus?: "OPEN" | "PROVISIONAL" | "CLOSED" | "CERTIFIED";
+            forecastNoi?: number;
         };
+        /** @description Finance summary for the caller's scope and period: FIN-001..004 and FIN-010..013, the budget and forecast variances, the properties and the months. Ratios are ratios of sums. */
+        FinancialSummaryData: {
+            basis: components["schemas"]["FinanceBasisData"];
+            metrics: components["schemas"]["MetricResult"][];
+            /** Format: double */
+            averageRentableBeds?: number;
+            revenueVsBudget: components["schemas"]["VarianceData"];
+            expensesVsBudget: components["schemas"]["VarianceData"];
+            noiVsBudget: components["schemas"]["VarianceData"];
+            noiVsForecast: components["schemas"]["VarianceData"];
+            /** Format: int32 */
+            propertiesInScope: number;
+            /** Format: int32 */
+            propertiesWithData: number;
+            properties: components["schemas"]["FinancePropertyData"][];
+            months: components["schemas"]["FinanceMonthData"][];
+        };
+        /** @description One profit and loss line: a revenue, concession or expense category, or a subtotal (OPERATING_REVENUE, OPERATING_EXPENSES, NOI). A basis with no lines is absent (null), a category absent from a basis that has lines is 0. */
         PnlLine: {
-            /** Format: uuid */
-            accountId?: string;
+            key: string;
+            label: string;
+            /** @enum {string} */
+            section: "REVENUE" | "CONTRA_REVENUE" | "EXPENSE" | "TOTAL";
+            isSubtotal: boolean;
+            /** Format: double */
+            actual?: number;
+            /** Format: double */
+            budget?: number;
+            /** Format: double */
+            forecast?: number;
+            /** Format: double */
+            budgetVariance?: number;
+            budgetVariancePercent: components["schemas"]["MetricResult"];
+            /** @enum {string} */
+            budgetFavorability: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL" | "NOT_APPLICABLE";
+            /** Format: double */
+            forecastVariance?: number;
+            /** @enum {string} */
+            forecastFavorability: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL" | "NOT_APPLICABLE";
+        };
+        /** @description Profit and loss for the scope and period. */
+        ProfitAndLossData: {
+            basis: components["schemas"]["FinanceBasisData"];
+            lines: components["schemas"]["PnlLine"][];
+        };
+        /** @description One category of the NOI bridge. noiImpact is the category's effect on NOI: actual minus budget for revenue, budget minus actual for a concession or expense. */
+        BridgeStepData: {
+            key: string;
+            label: string;
+            /** @enum {string} */
+            section: "REVENUE" | "CONTRA_REVENUE" | "EXPENSE";
+            /** Format: double */
+            actual: number;
+            /** Format: double */
+            budget: number;
+            /** Format: double */
+            noiImpact: number;
+            /** @enum {string} */
+            favorability: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL" | "NOT_APPLICABLE";
+        };
+        /** @description The NOI budget variance (FIN-007) split into parts that add up to it. unexplained is what the parts do not cover and is 0 when reconciles is true. With no budget the bridge has no values. */
+        VarianceBridgeData: {
+            basis: components["schemas"]["FinanceBasisData"];
+            metricCode: string;
+            /** @enum {string} */
+            comparisonBasis: "BUDGET";
+            /** Format: double */
+            startingValue?: number;
+            /** Format: double */
+            endingValue?: number;
+            /** Format: double */
+            variance?: number;
+            steps: components["schemas"]["BridgeStepData"][];
+            reconciles: boolean;
+            /** Format: double */
+            unexplained: number;
+        };
+        /** @description One ledger account for the period, named by its ledger code (there are no transaction or account ids). noiClassCode is the approved mapping: REVENUE, CONTRA_REVENUE, OPERATING_EXPENSE, EXCLUDED (not NOI) or UNMAPPED (no approved mapping; not in any total). */
+        AccountDetailRow: {
             accountCode: string;
             accountName: string;
-            sectionCode?: string;
+            noiClassCode: string;
+            categoryCode: string;
+            isControllable: boolean;
             /** Format: double */
-            actualAmount: number;
+            actual: number;
             /** Format: double */
-            budgetAmount?: number;
+            budget?: number;
             /** Format: double */
-            forecastAmount?: number;
+            forecast?: number;
             /** Format: double */
-            varianceAmount?: number;
+            budgetVariance?: number;
+            budgetVariancePercent: components["schemas"]["MetricResult"];
             /** @enum {string} */
-            favorability?: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL" | "NOT_APPLICABLE";
+            favorability: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL" | "NOT_APPLICABLE";
         };
-        ProfitAndLossData: {
-            context: components["schemas"]["ScopeContext"];
+        /** @description Account detail for the scope and period: the drill-down from the profit and loss. */
+        AccountDetailData: {
+            basis: components["schemas"]["FinanceBasisData"];
+            rows: components["schemas"]["AccountDetailRow"][];
+        };
+        /** @description Open receivable balance in one age bucket (REV-008). */
+        AgingBucketData: {
+            /** @enum {string} */
+            bucketCode: "CURRENT" | "1_30" | "31_60" | "61_90" | "90_PLUS";
+            label: string;
+            isDelinquent: boolean;
+            openBalance: components["schemas"]["MetricResult"];
+        };
+        ReceivablesPropertyData: {
+            property: components["schemas"]["PropertyRef"];
+            balance: components["schemas"]["MetricResult"];
+            delinquent: components["schemas"]["MetricResult"];
+        };
+        /** @description Receivable aging at each property's latest snapshot on or before the as-of date (semi-additive: one date per property). Aggregates only; no resident or lease is named. delinquent (REV-010) is the open balance 31 or more days past due over the whole open balance. */
+        ReceivablesData: {
+            /** Format: date */
+            asOf: string;
+            /** Format: date */
+            snapshotDate?: string;
             currencyCode: string;
-            /** Format: date */
-            periodStart?: string;
-            /** Format: date */
-            periodEnd?: string;
-            actualBasis?: string;
-            /** Format: uuid */
-            budgetVersionId?: string;
-            /** Format: uuid */
-            forecastVersionId?: string;
-            lines: components["schemas"]["PnlLine"][];
-            totals?: components["schemas"]["FinancialSummaryData"];
+            delinquentDefinition: string;
+            balance: components["schemas"]["MetricResult"];
+            delinquent: components["schemas"]["MetricResult"];
+            buckets: components["schemas"]["AgingBucketData"][];
+            /** Format: int32 */
+            propertiesInScope: number;
+            /** Format: int32 */
+            propertiesWithData: number;
+            properties: components["schemas"]["ReceivablesPropertyData"][];
         };
         VarianceContributor: {
             contributorCode: string;
@@ -2590,19 +2721,6 @@ export interface components {
             /** @enum {string} */
             direction?: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL";
             drilldownRoute?: string;
-        };
-        VarianceBridgeData: {
-            context: components["schemas"]["ScopeContext"];
-            metricCode: string;
-            comparisonBasis?: string;
-            /** Format: double */
-            startingValue?: number;
-            /** Format: double */
-            endingValue?: number;
-            /** Format: double */
-            variance?: number;
-            contributors: components["schemas"]["VarianceContributor"][];
-            currencyCode?: string;
         };
         NoiAnalysisData: {
             context: components["schemas"]["ScopeContext"];
@@ -2628,32 +2746,6 @@ export interface components {
             excludedAccountCodes?: string[];
             certificationStatus?: string;
         };
-        AccountDetailRow: {
-            /** Format: uuid */
-            transactionId: string;
-            /** Format: uuid */
-            propertyId?: string;
-            accountCode: string;
-            accountName?: string;
-            /** Format: date */
-            accountingDate: string;
-            /** Format: date */
-            postingDate?: string;
-            description?: string;
-            /** Format: double */
-            amount: number;
-            currencyCode: string;
-            sourceReference?: string;
-        };
-        AccountDetailData: {
-            context: components["schemas"]["ScopeContext"];
-            /** Format: uuid */
-            accountId?: string;
-            rows: components["schemas"]["AccountDetailRow"][];
-            /** Format: double */
-            totalAmount?: number;
-            currencyCode: string;
-        };
         ForecastData: {
             context: components["schemas"]["ScopeContext"];
             /** Format: uuid */
@@ -2674,20 +2766,6 @@ export interface components {
             assumptions?: {
                 [key: string]: unknown;
             }[];
-        };
-        ReceivablesData: {
-            context: components["schemas"]["ScopeContext"];
-            /** Format: date */
-            snapshotDate: string;
-            currencyCode: string;
-            /** Format: double */
-            openBalance?: number;
-            /** Format: double */
-            pastDueBalance?: number;
-            agingBuckets?: {
-                [key: string]: unknown;
-            }[];
-            collectionTrend?: components["schemas"]["ChartPoint"][];
         };
         CashFlowData: {
             context: components["schemas"]["ScopeContext"];
@@ -8754,10 +8832,6 @@ export interface operations {
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
                 comparison?: components["parameters"]["comparison"];
-                /** @description Maximum interactive page size (1–100). */
-                pageSize?: components["parameters"]["pageSize"];
-                /** @description Opaque server-issued pagination cursor; never a raw database key. */
-                cursor?: components["parameters"]["cursor"];
             };
             header?: never;
             path?: never;
@@ -8875,7 +8949,6 @@ export interface operations {
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
                 comparison?: components["parameters"]["comparison"];
-                metricCode?: components["parameters"]["metricCode"];
             };
             header?: never;
             path?: never;
@@ -9110,12 +9183,6 @@ export interface operations {
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
                 comparison?: components["parameters"]["comparison"];
-                /** @description Maximum interactive page size (1–100). */
-                pageSize?: components["parameters"]["pageSize"];
-                /** @description Opaque server-issued pagination cursor; never a raw database key. */
-                cursor?: components["parameters"]["cursor"];
-                /** @description Allow-listed sort expression (for example propertyName:asc). */
-                sort?: components["parameters"]["sort"];
             };
             header?: never;
             path?: never;

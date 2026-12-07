@@ -72,5 +72,10 @@ SELECT u.ExternalSubject DemoUser,a.Cnt ReachableProperties FROM app.AppUser u
 CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()))a ORDER BY u.ExternalSubject;
 SELECT N'DemoUsersWithPassword' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,16) ExpectedValue,CASE WHEN COUNT_BIG(*)=16 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.AppUser WHERE PasswordHash IS NOT NULL;
+/* FINANCE: every approved ledger account has a mapping in effect, and every month of 2024-2026 has a period status. */
+SELECT N'UnmappedLedgerAccounts' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.DimAccount a WHERE NOT EXISTS(SELECT 1 FROM dw.AccountMapping m WHERE m.AccountKey=a.AccountKey AND m.ApprovalStatusCode=N'APPROVED' AND m.EffectiveEndDate IS NULL);
+SELECT N'FinancialPeriodStatusMonths' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,36) ExpectedValue,CASE WHEN COUNT_BIG(*)=36 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FinancialPeriodStatus WHERE PeriodMonthStartDate BETWEEN '2024-01-01' AND '2026-12-01';
 SET NOEXEC OFF;
 GO

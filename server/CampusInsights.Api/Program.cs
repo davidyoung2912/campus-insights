@@ -45,6 +45,9 @@ services.AddScoped<IOccupancyService, OccupancyService>();
 services.AddScoped<ILeasingStore, DapperLeasingStore>();
 services.AddScoped<ILeasingService, LeasingService>();
 services.AddScoped<IDashboardService, DashboardService>();
+services.AddScoped<IFinanceStore, DapperFinanceStore>();
+services.AddScoped<IFinanceService, FinanceService>();
+services.AddScoped<IFinanceDashboardService, FinanceDashboardService>();
 services.AddScoped<IActionStore, DapperActionStore>();
 services.AddScoped<IActionService, ActionService>();
 services.AddScoped<IAccessService, AccessService>();
@@ -137,6 +140,7 @@ v1.MapIdentityEndpoints();
 v1.MapReferenceEndpoints();
 v1.MapAnalyticsEndpoints();
 v1.MapDashboardEndpoints();
+v1.MapFinanceEndpoints();
 v1.MapOpsEndpoints();
 v1.MapActionEndpoints();
 

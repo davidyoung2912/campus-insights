@@ -8,13 +8,14 @@ public sealed record MetricDefinitionEntry(
 
 /// <summary>
 /// The metric registry in code. A metric is certified here only when its hand-calculated fixture in docs/kpi-fixtures.md passes. 3a registers OCC-001..007;
-/// 3b adds the leasing metrics LEA-001, 002, 004..013 and 015 (LEA-003 tours completed is not modelled: the seed records bookings only). Where a definition is a ratio the aggregation rule is RATIO_OF_SUMS: sums of numerators over sums of denominators,
+/// 3b adds the leasing metrics LEA-001, 002, 004..013 and 015 (LEA-003 tours completed is not modelled: the seed records bookings only); Phase 9 adds FIN-001..013 and REV-007, 008, 010. Where a definition is a ratio the aggregation rule is RATIO_OF_SUMS: sums of numerators over sums of denominators,
 /// never an average of property percentages.
 /// </summary>
 public static class MetricRegistry
 {
     public const string OccupancyDomain = "OCCUPANCY";
     public const string LeasingDomain = "LEASING";
+    public const string FinanceDomain = "FINANCE";
     public const string SyntheticCertified = "SYNTHETIC_CERTIFIED";
     public const string Illustrative = "ILLUSTRATIVE";
     public const string Version = "1.0";
@@ -40,6 +41,23 @@ public static class MetricRegistry
     public const string PriorYearPaceDelta = "LEA-012";
     public const string AverageDaysInStage = "LEA-013";
     public const string CancellationRate = "LEA-015";
+
+    public const string OperatingRevenue = "FIN-001";
+    public const string OperatingExpenses = "FIN-002";
+    public const string Noi = "FIN-003";
+    public const string NoiMargin = "FIN-004";
+    public const string RevenueBudgetVariance = "FIN-005";
+    public const string ExpenseBudgetVariance = "FIN-006";
+    public const string NoiBudgetVariance = "FIN-007";
+    public const string BudgetVariancePercent = "FIN-008";
+    public const string ForecastVariance = "FIN-009";
+    public const string RevenuePerBed = "FIN-010";
+    public const string ExpensePerBed = "FIN-011";
+    public const string NoiPerBed = "FIN-012";
+    public const string ControllableExpensePerBed = "FIN-013";
+    public const string ReceivablesBalance = "REV-007";
+    public const string AgedReceivables = "REV-008";
+    public const string DelinquentRate = "REV-010";
 
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
@@ -128,6 +146,70 @@ public static class MetricRegistry
             "Share of the mature executed lease cohort cancelled within the cancellation window after execution.",
             "Mature executed agreements cancelled within CancellationWindowDays / Mature executed agreements (executed at least the window before the as-of date)", "PERCENT", "RATIO_OF_SUMS",
             "LEASING_MANAGER", SyntheticCertified, Version, "Lease execution date; cancellation event within 30 days (untuned) of execution.", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(OperatingRevenue, "Operating Revenue", FinanceDomain,
+            "Operating revenue on the approved NOI basis: mapped operating revenue accounts less mapped contra-revenue (concessions), the REV-006 net basis, for the scope and accounting months.",
+            "SUM(Amount, NoiClass REVENUE) - SUM(Amount, NoiClass CONTRA_REVENUE)", "CURRENCY", "SUM",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the APPROVED account mapping in effect on the first day of the month; actual ledger months on or before the as-of date.", "A true 0 is a value; a property with no ledger rows in the period contributes nothing and lowers coverage."),
+        new(OperatingExpenses, "Operating Expenses", FinanceDomain,
+            "Mapped property operating expense accounts for the scope and accounting months. Capital improvements and other excluded accounts are not operating expenses.",
+            "SUM(Amount, NoiClass OPERATING_EXPENSE)", "CURRENCY", "SUM",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the APPROVED account mapping in effect on the first day of the month; actual ledger months on or before the as-of date.", "A true 0 is a value; a property with no ledger rows in the period contributes nothing and lowers coverage."),
+        new(Noi, "Net Operating Income (NOI)", FinanceDomain,
+            "Operating revenue less operating expenses on the approved basis. Synthetic values are illustrative.",
+            "Operating Revenue - Operating Expenses", "CURRENCY", "RECOMPUTE",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the APPROVED account mapping in effect on the first day of the month; actual ledger months on or before the as-of date.", "A true 0 is a value; a property with no ledger rows in the period contributes nothing and lowers coverage."),
+        new(NoiMargin, "NOI Margin", FinanceDomain,
+            "Net operating income as a share of operating revenue.",
+            "NOI / Operating Revenue", "PERCENT", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the APPROVED account mapping in effect on the first day of the month; actual ledger months on or before the as-of date.", "UNAVAILABLE (no value, never 0) when operating revenue is 0."),
+        new(RevenueBudgetVariance, "Revenue Budget Variance", FinanceDomain,
+            "Actual operating revenue less approved budget revenue for the same scope, months and currency. Positive is favourable.",
+            "Actual Operating Revenue - Approved Budget Revenue", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the approved budget version of each fiscal year.", "UNAVAILABLE (no value, never 0) when the comparison basis has no lines for the scope and months."),
+        new(ExpenseBudgetVariance, "Expense Budget Variance", FinanceDomain,
+            "Actual operating expenses less approved budget expenses for the same scope, months and currency. Positive is unfavourable.",
+            "Actual Operating Expenses - Approved Budget Expenses", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the approved budget version of each fiscal year.", "UNAVAILABLE (no value, never 0) when the comparison basis has no lines for the scope and months."),
+        new(NoiBudgetVariance, "NOI Budget Variance", FinanceDomain,
+            "Actual NOI less budget NOI on the same basis and period. Positive is favourable. The NOI bridge parts add up to this figure.",
+            "Actual NOI - Budget NOI", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the approved budget version of each fiscal year.", "UNAVAILABLE (no value, never 0) when the comparison basis has no lines for the scope and months."),
+        new(BudgetVariancePercent, "Budget Variance Percentage", FinanceDomain,
+            "Budget variance (revenue, expenses, NOI or an account) as a share of the absolute budget.",
+            "(Actual - Budget) / ABS(Budget)", "PERCENT", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the approved budget version of each fiscal year.", "UNAVAILABLE (N/A, never 0) when the budget is 0 or absent."),
+        new(ForecastVariance, "Forecast Variance", FinanceDomain,
+            "Actual NOI less the latest forecast NOI for the same scope and months (the comparison is named in every response). Positive is favourable.",
+            "Actual NOI - Latest Forecast NOI", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the latest forecast version of each fiscal year (CURRENT, else WORKING), base case.", "UNAVAILABLE (no value, never 0) when the comparison basis has no lines for the scope and months."),
+        new(RevenuePerBed, "Revenue per Rentable Bed", FinanceDomain,
+            "Operating revenue for the period over the average rentable beds of the period (a period total, not a monthly rate).",
+            "Operating Revenue / Average Rentable Beds", "CURRENCY", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; average of the month-end rentable beds over the months of the period.", "UNAVAILABLE (no value, never 0) when there is no rentable bed basis for the period."),
+        new(ExpensePerBed, "Expense per Rentable Bed", FinanceDomain,
+            "Operating expenses for the period over the average rentable beds of the period.",
+            "Operating Expenses / Average Rentable Beds", "CURRENCY", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; average of the month-end rentable beds over the months of the period.", "UNAVAILABLE (no value, never 0) when there is no rentable bed basis for the period."),
+        new(NoiPerBed, "NOI per Rentable Bed", FinanceDomain,
+            "NOI for the period over the average rentable beds of the period.",
+            "NOI / Average Rentable Beds", "CURRENCY", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; average of the month-end rentable beds over the months of the period.", "UNAVAILABLE (no value, never 0) when there is no rentable bed basis for the period."),
+        new(ControllableExpensePerBed, "Controllable Expense per Bed", FinanceDomain,
+            "Controllable operating expenses (accounts the approved mapping marks controllable) over the average rentable beds of the period.",
+            "Controllable Operating Expenses / Average Rentable Beds", "CURRENCY", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; average of the month-end rentable beds over the months of the period.", "UNAVAILABLE (no value, never 0) when there is no rentable bed basis for the period."),
+        new(ReceivablesBalance, "Accounts Receivable Balance", FinanceDomain,
+            "Open receivable balance at the latest snapshot on or before the as-of date, summed over the properties in scope. Aggregates only.",
+            "SUM(OpenBalance) at each property's latest snapshot", "CURRENCY", "SEMI_ADDITIVE_SUM",
+            "FINANCE", SyntheticCertified, Version, "Latest receivable snapshot on or before the as-of date (one date per property).", "A true 0 is a value; a property with no snapshot contributes nothing and lowers coverage."),
+        new(AgedReceivables, "Aged Receivables", FinanceDomain,
+            "Open receivable balance by age bucket (current, 1-30, 31-60, 61-90, 90+ days) at the latest snapshot. Aggregates only.",
+            "SUM(OpenBalance) by AgingBucketCode at each property's latest snapshot", "CURRENCY", "SEMI_ADDITIVE_SUM",
+            "FINANCE", SyntheticCertified, Version, "Latest receivable snapshot on or before the as-of date (one date per property).", "A true 0 is a value; a property with no snapshot contributes nothing and lowers coverage."),
+        new(DelinquentRate, "Delinquent Balance Rate", FinanceDomain,
+            "Receivables 31 or more days past due as a share of the open receivable balance (the denominator is shown).",
+            "Open balance in buckets 31_60, 61_90 and 90_PLUS / Open balance in all buckets", "PERCENT", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Latest receivable snapshot on or before the as-of date; threshold DelinquentBuckets (untuned).", "UNAVAILABLE (no value, never 0) when the open balance is 0."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

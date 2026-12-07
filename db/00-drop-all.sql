@@ -30,9 +30,15 @@ DROP FUNCTION IF EXISTS sem.fnOccupancyTrend;
 DROP FUNCTION IF EXISTS sem.fnLeasingFunnel;
 DROP FUNCTION IF EXISTS sem.fnApplicationStageTransitions;
 DROP FUNCTION IF EXISTS sem.fnLeaseCancellationCohort;
+DROP FUNCTION IF EXISTS sem.fnFinanceActuals;
+DROP FUNCTION IF EXISTS sem.fnFinanceBudget;
+DROP FUNCTION IF EXISTS sem.fnFinanceForecast;
+DROP FUNCTION IF EXISTS sem.fnReceivablesAsOf;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS dw.FinancialPeriodStatus;
+DROP TABLE IF EXISTS dw.AccountMapping;
 DROP TABLE IF EXISTS audit.AuditEvent;
 DROP TABLE IF EXISTS ops.MetricDefinition;
 DROP TABLE IF EXISTS ops.DataQualityResult;

@@ -24,7 +24,9 @@ The catalogue's storyline (`docs/03_...`, section 12) has ten steps. Steps 1 to 
 | Scope | `demo.pm.e001` | Paste a property URL outside Harborstone's scope. | "Not available to you": the server decides, and the page reveals nothing about the property. |
 | Trust | any | Turn the network off and reload (preview build). | The app opens, says it is offline, and shows no figures. No data is cached on the device. |
 
-Stop after the Trust step. Steps 4 to 10 (property manager queue, finance, facilities, asset, partnership, AI assistant, data administrator) arrive in later phases and should not be promised.
+| Finance (Phase 9) | `demo.cfo` | Home is the finance briefing. Open Finance: read the basis line, the NOI bridge (the parts add up to the total), the profit and loss, then open the lowest property in the ranking and its accounts. | Every figure names its period, currency, budget version and certification. An unmapped account or an unclosed month turns the result provisional rather than being hidden. Account detail is by ledger account, with no resident or transaction identity. |
+
+Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, asset, partnership, AI assistant, data administrator) arrive in later phases and should not be promised.
 
 ## Limitations to state
 

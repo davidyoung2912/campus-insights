@@ -9,7 +9,8 @@ describe('homeDashboardOf', () => {
   it('accepts the two cockpits and nothing else', () => {
     expect(homeDashboardOf({ homeDashboard: 'executive' })).toBe('executive')
     expect(homeDashboardOf({ homeDashboard: 'operations' })).toBe('operations')
-    expect(homeDashboardOf({ homeDashboard: 'finance' })).toBeNull()
+    expect(homeDashboardOf({ homeDashboard: 'finance' })).toBe('finance')
+    expect(homeDashboardOf({ homeDashboard: 'mystery' })).toBeNull()
     expect(homeDashboardOf({})).toBeNull()
     expect(homeDashboardOf(undefined)).toBeNull()
   })

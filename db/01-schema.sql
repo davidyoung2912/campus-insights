@@ -777,6 +777,24 @@ SELECT p.PublicId PropertyId,p.PropertyCode,p.PropertyName,r.PublicId RegionId,r
 FROM dw.DimProperty p JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey
 JOIN dw.DimMarket m ON m.MarketKey=p.MarketKey JOIN dw.DimCampus c ON c.CampusKey=p.PrimaryCampusKey;
 GO
+IF OBJECT_ID(N'dw.AccountMapping',N'U') IS NULL CREATE TABLE dw.AccountMapping(
+ AccountMappingKey BIGINT IDENTITY PRIMARY KEY, AccountKey BIGINT NOT NULL, NoiClassCode NVARCHAR(20) NOT NULL,
+ ReportingCategoryCode NVARCHAR(40) NOT NULL, IsControllable BIT NOT NULL DEFAULT(0),
+ EffectiveStartDate DATE NOT NULL, EffectiveEndDate DATE NULL, ApprovalStatusCode NVARCHAR(20) NOT NULL, ApprovedDate DATE NULL,
+ CONSTRAINT FK_AccountMapping_Account FOREIGN KEY(AccountKey) REFERENCES dw.DimAccount(AccountKey),
+ CONSTRAINT CK_AccountMapping_Class CHECK(NoiClassCode IN(N'REVENUE',N'CONTRA_REVENUE',N'OPERATING_EXPENSE',N'EXCLUDED')),
+ CONSTRAINT CK_AccountMapping_Status CHECK(ApprovalStatusCode IN(N'APPROVED',N'PENDING',N'RETIRED')),
+ CONSTRAINT CK_AccountMapping_Dates CHECK(EffectiveEndDate IS NULL OR EffectiveEndDate>=EffectiveStartDate));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_AccountMapping_Open' AND object_id=OBJECT_ID(N'dw.AccountMapping')) CREATE UNIQUE INDEX UX_AccountMapping_Open ON dw.AccountMapping(AccountKey) WHERE EffectiveEndDate IS NULL AND ApprovalStatusCode=N'APPROVED';
+GO
+IF OBJECT_ID(N'dw.FinancialPeriodStatus',N'U') IS NULL CREATE TABLE dw.FinancialPeriodStatus(
+ FinancialPeriodStatusKey BIGINT IDENTITY PRIMARY KEY, PeriodMonthStartDate DATE NOT NULL, PeriodStatusCode NVARCHAR(20) NOT NULL,
+ StatusChangedDate DATE NOT NULL, Note NVARCHAR(240) NULL,
+ CONSTRAINT UQ_FinancialPeriodStatus_Month UNIQUE(PeriodMonthStartDate),
+ CONSTRAINT CK_FinancialPeriodStatus_Status CHECK(PeriodStatusCode IN(N'OPEN',N'PROVISIONAL',N'CLOSED',N'RESTATED')),
+ CONSTRAINT CK_FinancialPeriodStatus_Month CHECK(DAY(PeriodMonthStartDate)=1));
+GO
 CREATE OR ALTER VIEW sem.vwLatestPropertyOccupancy AS
 WITH R AS(SELECT s.*,d.DateValue SnapshotDate,ROW_NUMBER() OVER(PARTITION BY s.PropertyKey ORDER BY d.DateValue DESC) rn
           FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey)
@@ -956,6 +974,78 @@ CROSS APPLY(SELECT COUNT(CASE WHEN f.IsMature=1 THEN 1 END) MatureExecuted,
                  WHERE l.PropertyKey=p.PropertyKey AND t.AcademicYearKey=@AcademicYearKey AND t.TermTypeCode=@TermTypeCode
                    AND ex.DateValue<=@AsOfDate AND ex.DateValue BETWEEN @ExecutedFrom AND @ExecutedTo)f)x
 WHERE p.IsActive=1;
+GO
+/* FINANCE SEMANTIC FUNCTIONS (Phase 9, FIN-001..013 and REV-007, 008, 010). Internal query surfaces for the API's finance store: they return the property's internal
+   key (never serialized) so the store can join app.fnAllowedProperty, and they return AMOUNTS only (sums). Every ratio and variance is computed once, in C#
+   (FinanceCalculator). Amounts are positive magnitudes; the account's mapped NOI class says whether a row adds to revenue, reduces it (contra) or is an expense.
+   The mapping is the APPROVED dw.AccountMapping row in effect on the first day of the month (effective dating); an account without one is NoiClassCode UNMAPPED, which
+   the API treats as blocking certification, never as 0 and never silently dropped. */
+CREATE OR ALTER FUNCTION sem.fnFinanceActuals(@FromMonth DATE,@ToMonth DATE)
+RETURNS TABLE AS RETURN
+SELECT ft.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,
+       COALESCE(m.NoiClassCode,N'UNMAPPED') NoiClassCode,COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode) CategoryCode,
+       COALESCE(m.IsControllable,a.IsControllable) IsControllable,cur.CurrencyCode,SUM(ft.Amount) Amount
+FROM dw.FactFinancialTransaction ft
+JOIN dw.DimDate d ON d.DateKey=ft.AccountingDateKey
+JOIN dw.DimAccount a ON a.AccountKey=ft.AccountKey
+JOIN ref.Currency cur ON cur.CurrencyId=ft.CurrencyId
+OUTER APPLY(SELECT TOP(1) am.NoiClassCode,am.ReportingCategoryCode,am.IsControllable FROM dw.AccountMapping am
+            WHERE am.AccountKey=ft.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=d.MonthStartDate
+              AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=d.MonthStartDate) ORDER BY am.EffectiveStartDate DESC)m
+WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
+GROUP BY ft.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
+         COALESCE(m.IsControllable,a.IsControllable),cur.CurrencyCode;
+GO
+/* The approved budget: for each fiscal year the APPROVED budget version with the highest version number. A month with no budget line has no row (unknown, not 0). */
+CREATE OR ALTER FUNCTION sem.fnFinanceBudget(@FromMonth DATE,@ToMonth DATE)
+RETURNS TABLE AS RETURN
+SELECT b.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,
+       COALESCE(m.NoiClassCode,N'UNMAPPED') NoiClassCode,COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode) CategoryCode,
+       COALESCE(m.IsControllable,a.IsControllable) IsControllable,cur.CurrencyCode,pv.PlanVersionCode VersionCode,SUM(b.BudgetAmount) Amount
+FROM dw.FactBudgetLine b
+JOIN dw.DimDate d ON d.DateKey=b.PeriodDateKey
+JOIN dw.DimAccount a ON a.AccountKey=b.AccountKey
+JOIN ref.Currency cur ON cur.CurrencyId=b.CurrencyId
+JOIN dw.DimPlanVersion pv ON pv.PlanVersionKey=b.PlanVersionKey AND pv.PlanTypeCode=N'BUDGET' AND pv.ApprovalStatusCode=N'APPROVED'
+ AND pv.VersionNumber=(SELECT MAX(x.VersionNumber) FROM dw.DimPlanVersion x WHERE x.PlanTypeCode=N'BUDGET' AND x.ApprovalStatusCode=N'APPROVED' AND x.FiscalYear=pv.FiscalYear)
+OUTER APPLY(SELECT TOP(1) am.NoiClassCode,am.ReportingCategoryCode,am.IsControllable FROM dw.AccountMapping am
+            WHERE am.AccountKey=b.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=d.MonthStartDate
+              AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=d.MonthStartDate) ORDER BY am.EffectiveStartDate DESC)m
+WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
+GROUP BY b.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
+         COALESCE(m.IsControllable,a.IsControllable),cur.CurrencyCode,pv.PlanVersionCode;
+GO
+/* The latest forecast: for each fiscal year the forecast version with status CURRENT, else WORKING (highest version number), base case only (no scenario, or BASE). */
+CREATE OR ALTER FUNCTION sem.fnFinanceForecast(@FromMonth DATE,@ToMonth DATE)
+RETURNS TABLE AS RETURN
+SELECT f.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,
+       COALESCE(m.NoiClassCode,N'UNMAPPED') NoiClassCode,COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode) CategoryCode,
+       COALESCE(m.IsControllable,a.IsControllable) IsControllable,cur.CurrencyCode,pv.PlanVersionCode VersionCode,SUM(f.ForecastAmount) Amount
+FROM dw.FactForecastLine f
+JOIN dw.DimDate d ON d.DateKey=f.PeriodDateKey
+JOIN dw.DimAccount a ON a.AccountKey=f.AccountKey
+JOIN ref.Currency cur ON cur.CurrencyId=f.CurrencyId
+JOIN dw.DimPlanVersion pv ON pv.PlanVersionKey=f.PlanVersionKey AND pv.PlanTypeCode=N'FORECAST' AND pv.ApprovalStatusCode IN(N'CURRENT',N'WORKING')
+ AND pv.PlanVersionKey=(SELECT TOP(1) x.PlanVersionKey FROM dw.DimPlanVersion x WHERE x.PlanTypeCode=N'FORECAST' AND x.ApprovalStatusCode IN(N'CURRENT',N'WORKING') AND x.FiscalYear=pv.FiscalYear
+                        ORDER BY CASE x.ApprovalStatusCode WHEN N'CURRENT' THEN 0 ELSE 1 END,x.VersionNumber DESC)
+LEFT JOIN dw.DimScenario s ON s.ScenarioKey=f.ScenarioKey
+OUTER APPLY(SELECT TOP(1) am.NoiClassCode,am.ReportingCategoryCode,am.IsControllable FROM dw.AccountMapping am
+            WHERE am.AccountKey=f.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=d.MonthStartDate
+              AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=d.MonthStartDate) ORDER BY am.EffectiveStartDate DESC)m
+WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth AND (f.ScenarioKey IS NULL OR s.ScenarioCode=N'BASE')
+GROUP BY f.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
+         COALESCE(m.IsControllable,a.IsControllable),cur.CurrencyCode,pv.PlanVersionCode;
+GO
+/* Receivable balances (REV-007, 008, 010): for each property the latest snapshot on or before the as-of date, one row per aging bucket. Balances are semi-additive:
+   one snapshot date per property, never summed across dates. Aggregates only; no resident or lease is named. */
+CREATE OR ALTER FUNCTION sem.fnReceivablesAsOf(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+WITH L AS(SELECT r.PropertyKey,MAX(d.DateValue) SnapshotDate FROM dw.FactReceivableSnapshot r JOIN dw.DimDate d ON d.DateKey=r.SnapshotDateKey WHERE d.DateValue<=@AsOfDate GROUP BY r.PropertyKey)
+SELECT r.PropertyKey,l.SnapshotDate,r.AgingBucketCode,cur.CurrencyCode,SUM(r.OpenBalance) OpenBalance,SUM(r.PastDueBalance) PastDueBalance
+FROM L l JOIN dw.DimDate d ON d.DateValue=l.SnapshotDate
+JOIN dw.FactReceivableSnapshot r ON r.PropertyKey=l.PropertyKey AND r.SnapshotDateKey=d.DateKey
+JOIN ref.Currency cur ON cur.CurrencyId=r.CurrencyId
+GROUP BY r.PropertyKey,l.SnapshotDate,r.AgingBucketCode,cur.CurrencyCode;
 GO
 GO
 SET NOEXEC OFF;

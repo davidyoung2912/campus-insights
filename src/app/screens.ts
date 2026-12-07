@@ -4,6 +4,8 @@ import { screen } from './screen'
 export const Home = screen(() => import('../features/home/ui/HomeScreen'))
 export const Performance = screen(() => import('../features/performance/ui/PerformanceScreen'))
 export const Property = screen(() => import('../features/performance/ui/PropertyScreen'))
+export const Finance = screen(() => import('../features/finance/ui/FinanceScreen'))
+export const FinanceProperty = screen(() => import('../features/finance/ui/FinancePropertyScreen'))
 export const Work = screen(() => import('../features/work/ui/WorkScreen'))
 export const WorkAction = screen(() => import('../features/work/ui/ActionScreen'))
 export const WorkException = screen(() => import('../features/work/ui/ExceptionScreen'))

@@ -9,7 +9,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import type { DashboardData } from '../../../shared/api/types'
 import { arrangeWidgets, canDo, type HomeDashboard } from '../logic/home'
 
-const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit' }
+const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing' }
 
 /**
  * Home for a persona whose workspace configuration names a cockpit: one composite call, then the widgets the configuration lists, in its order. Everything shown is the
@@ -27,7 +27,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
       <div className="page">
         <DashboardBody result={result} label={LABEL[page]} arrange={arrange} />
         <nav aria-label="Go further" className="subnav">
-          <Link to="/performance" className="subnav__link">Performance detail</Link>
+          {page === 'finance' ? <Link to="/finance" className="subnav__link">Finance workspace</Link> : <Link to="/performance" className="subnav__link">Performance detail</Link>}
           {canDo(workspace, 'action.update') && <Link to="/work" className="subnav__link">Exceptions and actions</Link>}
         </nav>
       </div>

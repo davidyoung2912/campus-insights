@@ -17,6 +17,9 @@ describe('tabsFromNavigation', () => {
     expect(tabs[1]).toMatchObject({ area: 'teal', icon: 'chart' })
     expect(tabs[2]).toMatchObject({ area: 'plum', icon: 'user' })
   })
+  it('gives the finance tab its own icon', () => {
+    expect(tabsFromNavigation([{ key: 'finance', label: 'Finance', route: '/finance' }])[0]).toMatchObject({ area: 'gold', icon: 'finance' })
+  })
   it('falls back to blue for a tab it does not know', () => {
     expect(tabs[3]).toMatchObject({ area: 'blue', icon: 'circle' })
   })

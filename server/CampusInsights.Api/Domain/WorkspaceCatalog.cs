@@ -6,7 +6,7 @@ namespace CampusInsights.Api.Domain;
 public sealed record PermittedAction(string Code, string RequiredPermission);
 
 /// <param name="Version">Bumped whenever this persona's entry changes, so a client can tell the configuration moved.</param>
-/// <param name="HomeDashboard">The composite dashboard the Home tab shows (<c>executive</c> or <c>operations</c>), or null for the plain Home.</param>
+/// <param name="HomeDashboard">The composite dashboard the Home tab shows (<c>executive</c>, <c>operations</c> or <c>finance</c>), or null for the plain Home.</param>
 /// <param name="Tabs">Tab keys in order. A tab whose permission the person lacks is still dropped.</param>
 /// <param name="Widgets">The widget keys Home draws, in order. The dashboard payload carries them; this is the configured set.</param>
 /// <param name="DefaultFilters">Starting values for the context bar (<c>comparison</c> is the only one the client reads today).</param>
@@ -26,6 +26,7 @@ public static class WorkspaceCatalog
         ["performance"] = ("Performance", "/performance", "chart", PermissionCodes.PortfolioRead),
         ["work"] = ("Work", "/work", "tasks", PermissionCodes.ActionsWrite),
         ["analysis"] = ("Analysis", "/analysis", "explore", PermissionCodes.PortfolioRead),
+        ["finance"] = ("Finance", "/finance", "finance", PermissionCodes.FinanceRead),
         ["me"] = ("Me", "/me", "user", null),
     };
 
@@ -45,9 +46,13 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig Coo = new("COO", 1, "Operations cockpit", "/", "operations", AllTabs,
         ["operations-kpis", "operations-briefing", "properties-needing-attention", "property-comparison", "occupancy-trend", "exception-queue", "action-queue"], PriorYear, WorkActions);
 
+    /// <summary>The finance persona (P03): the finance briefing as Home, the full Finance workspace as its own tab. Performance and Analysis are leasing and occupancy screens a finance role has no permission for, so they are not offered.</summary>
+    public static readonly WorkspaceConfig Finance = new("FINANCE", 1, "Finance workspace", "/", "finance", ["home", "finance", "work", "me"],
+        ["finance-kpis", "finance-basis", "finance-trend", "property-noi-ranking"], new Dictionary<string, string>(), WorkActions);
+
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
 
-    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo];
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance];
 
     /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
     public static WorkspaceConfig For(string? personaCode) =>
@@ -66,8 +71,12 @@ public static class WorkspaceCatalog
         config.Actions.Where(a => permissions.Contains(a.RequiredPermission)).Select(a => a.Code).ToList();
 
     /// <summary>Whether the home dashboard can be opened with these permissions: the same ones its endpoint requires.</summary>
-    public static bool CanOpenHome(WorkspaceConfig config, IReadOnlySet<string> permissions) =>
-        config.HomeDashboard is not null && permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead);
+    public static bool CanOpenHome(WorkspaceConfig config, IReadOnlySet<string> permissions) => config.HomeDashboard switch
+    {
+        null => false,
+        "finance" => permissions.Contains(PermissionCodes.FinanceRead),
+        _ => permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead),
+    };
 }
 
 public sealed record NavigationItemSpec(string Key, string Label, string Route, string Icon, string? Permission);

@@ -1,0 +1,25 @@
+import { contextSummary } from '../../../shared/context/contextModel'
+import { Landmark } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
+import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+
+/**
+ * Finance: actual against budget and forecast, the profit and loss, the NOI bridge, property NOI, account detail and receivables, in one composite call. The period, scope
+ * and basis (currency, budget and forecast versions, period status, certification) are the server's and are printed in the basis widget. Select a property in the ranking
+ * to drill into its profit and loss and accounts.
+ */
+export default function FinanceScreen() {
+  const { filters, selection } = useWorkspace()
+  const result = useDashboard('finance')
+  const base = 'Actual, budget and forecast, with the basis of every figure'
+  return (
+    <>
+      <PageHeader title="Finance" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
+      <div className="page">
+        <DashboardBody result={result} label="the finance workspace" />
+      </div>
+    </>
+  )
+}

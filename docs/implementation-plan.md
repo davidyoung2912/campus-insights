@@ -390,6 +390,16 @@ Epic E12, and the CFO workspace.
 
 Exit: totals reconcile to transaction facts; bridge has no double counting; every finance number shows basis, period, currency and certification state.
 
+**Phase 9 notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build`, `db:check`, `api:gen:check`, `standalone:check` and `bundle:check` pass; .NET and SQL not run by me; not yet seen in a browser).**
+
+- **Shipped.** `dw.AccountMapping` (effective-dated, approved rows only), `dw.FinancialPeriodStatus`, and the `sem.fnFinanceActuals|Budget|Forecast` and `sem.fnReceivablesAsOf` functions; 16 registry rows (FIN-001..013, REV-007, REV-008, REV-010); `FinanceCalculator`, `FinanceStore`, `FinanceService`; `/analytics/finance/summary|profit-and-loss|variance-bridge|account-detail`, `/analytics/receivables/aging` and `/dashboards/finance`, all `FINANCE.READ`; the `FINANCE` persona (home, Finance tab, Work, Me); client `features/finance/` (`/finance`, `/finance/properties/:propertyId`).
+- **Rules.** Ratios are ratios of sums. The bridge is computed per (class, category), so its parts equal the NOI variance exactly. A result is PROVISIONAL when an account is unmapped or a month is not CLOSED/RESTATED. Every finance response carries a basis: period, currency, budget and forecast versions, period statuses, unmapped accounts, certification.
+- **Changes from the plan.** (1) Account detail is account-by-month aggregates, not transaction rows: transactions have no public id, and an internal key must not be serialised. The old OpenAPI stub's `transactionId` is gone. (2) The finance persona has no leasing permissions, so it has no Performance or Analysis tab. (3) FIN-009 is actual minus forecast; forecast against budget is not built. (4) Added a seeded FY2026 forecast V2 so actual-versus-forecast overlaps. (5) FIN-008's definition now reads as a share of any absolute budget line, not NOI only.
+- **Not built.** FIN-014..018, `/analytics/finance/noi|forecast|cash-applications`, a finance tab for other personas.
+- **Starting values (untuned).** Listed in `docs/kpi-fixtures.md` section 13.
+- **Noticed, not changed.** KpiCard prints "vs {comparisonLabel}" and the leasing label already starts with "vs", giving "vs vs".
+- **Needs you.** `cd server; dotnet build; dotnet test`. Reset the database (`./db/reset-db.ps1`, which destroys all data; every `02-verify.sql` row must PASS), then run `db/fixtures/finance-fixture.sql` (every row PASS, nothing left behind). Start the API and `npm run dev`, sign in as `demo.cfo`: Home is the finance briefing, the Finance tab shows the bridge, and a property in the ranking opens its drill-down. `demo.analyst` must get 403 on `/api/v1/dashboards/finance` (Swagger: https://localhost:7143/swagger).
+
 ### Phase 10: Operations, facilities, marketing (two parts)
 
 **Part 10a:** work orders, turns and readiness (facilities API and screens). **Part 10b:** marketing channels and the remaining regional manager screens.

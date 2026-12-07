@@ -174,6 +174,18 @@ BEGIN TRY
         (N'FY2026-FORECAST-V1',N'FY2026 Forecast v1',N'FORECAST',2026,1,N'SUPERSEDED','2026-02-15',0),
         (N'FY2026-FORECAST-V2',N'FY2026 Forecast v2',N'FORECAST',2026,2,N'CURRENT','2026-08-15',1),
         (N'FY2027-FORECAST-V1',N'FY2027 Forecast v1',N'FORECAST',2027,1,N'WORKING','2026-12-01',1);
+  /* Phase 9: the approved account-to-category mapping (effective-dated) and the financial period status. Capital improvements are mapped EXCLUDED: not NOI. */
+  INSERT INTO dw.AccountMapping(AccountKey,NoiClassCode,ReportingCategoryCode,IsControllable,EffectiveStartDate,EffectiveEndDate,ApprovalStatusCode,ApprovedDate)
+  SELECT a.AccountKey,CASE WHEN a.IsOperatingRevenue=1 THEN N'REVENUE' WHEN a.IsContraRevenue=1 THEN N'CONTRA_REVENUE' WHEN a.IsOperatingExpense=1 THEN N'OPERATING_EXPENSE' ELSE N'EXCLUDED' END,
+         a.AccountCategoryCode,a.IsControllable,CAST('20240101' AS DATE),NULL,N'APPROVED',CAST('20231215' AS DATE)
+  FROM dw.DimAccount a;
+  ;WITH Months AS(SELECT DATEFROMPARTS(2024,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2026-12-01')
+  INSERT INTO dw.FinancialPeriodStatus(PeriodMonthStartDate,PeriodStatusCode,StatusChangedDate,Note)
+  SELECT m.MonthStart,
+         CASE WHEN m.MonthStart='2026-12-01' THEN N'OPEN' WHEN m.MonthStart='2026-11-01' THEN N'PROVISIONAL' WHEN m.MonthStart='2025-03-01' THEN N'RESTATED' ELSE N'CLOSED' END,
+         CASE WHEN m.MonthStart>='2026-11-01' THEN CAST('20261201' AS DATE) ELSE DATEADD(DAY,14,EOMONTH(m.MonthStart)) END,
+         CASE WHEN m.MonthStart='2025-03-01' THEN N'Synthetic restatement of an accrual after close.' ELSE NULL END
+  FROM Months m OPTION(MAXRECURSION 100);
   INSERT INTO dw.DimVendor(VendorCode,VendorName,VendorCategoryCode)
   VALUES(N'VEN-001',N'Atlas Facilities Services',N'MAINTENANCE'),(N'VEN-002',N'BlueSky Mechanical',N'HVAC'),
         (N'VEN-003',N'Pioneer Utilities Group',N'UTILITIES'),(N'VEN-004',N'Campus Clean & Care',N'HOUSEKEEPING'),(N'VEN-005',N'Keystone General Contracting',N'CONSTRUCTION');
@@ -430,6 +442,14 @@ BEGIN TRY
   JOIN dw.DimPlanVersion pv ON pv.PlanVersionCode=N'FY2027-FORECAST-V1' CROSS JOIN dw.DimScenario s CROSS JOIN ref.Currency cur
   WHERE cur.CurrencyCode='USD' OPTION(MAXRECURSION 100);
 
+  /* Phase 9: the current FY2026 forecast (v2, base case, no scenario row), January to December 2026, derived from the approved FY2026 budget so it is a different
+     number from both the budget and the actuals. */
+  INSERT INTO dw.FactForecastLine(PropertyKey,LegalEntityKey,AccountKey,PeriodDateKey,PlanVersionKey,ScenarioKey,CurrencyId,ForecastAmount)
+  SELECT b.PropertyKey,b.LegalEntityKey,b.AccountKey,b.PeriodDateKey,fv.PlanVersionKey,NULL,b.CurrencyId,
+         CAST(b.BudgetAmount*CASE WHEN a.IsOperatingRevenue=1 THEN 0.99 WHEN a.IsContraRevenue=1 THEN 1.15 ELSE 1.02 END AS DECIMAL(19,4))
+  FROM dw.FactBudgetLine b JOIN dw.DimPlanVersion bv ON bv.PlanVersionKey=b.PlanVersionKey AND bv.PlanVersionCode=N'FY2026-BUDGET-V1'
+  JOIN dw.DimAccount a ON a.AccountKey=b.AccountKey JOIN dw.DimPlanVersion fv ON fv.PlanVersionCode=N'FY2026-FORECAST-V2';
+
   /* 2,400 work orders and their lifecycle events */
   ;WITH N AS(SELECT TOP(2400) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
   P AS(SELECT PropertyKey,ROW_NUMBER() OVER(ORDER BY PropertyKey) rn FROM dw.DimProperty),V AS(SELECT VendorKey,ROW_NUMBER() OVER(ORDER BY VendorKey) rn FROM dw.DimVendor)
@@ -652,9 +672,22 @@ BEGIN TRY
         (N'LEA-013',N'Average Days in Funnel Stage',N'LEASING',N'Average elapsed days from entering a funnel stage to the next stage, for completed transitions.',N'SUM(NextStageAt - StageEntryAt) / COUNT(completed transitions); median and 90th percentile reported alongside',N'DAYS',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEA-015',N'Lease Cancellation Rate',N'LEASING',N'Share of the mature executed lease cohort cancelled within the cancellation window after execution.',N'Mature executed agreements cancelled within CancellationWindowDays / Mature executed agreements (executed at least the window before the as-of date)',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'REN-005',N'Renewal Conversion',N'RENEWALS',N'Executed renewal beds over eligible cohort beds.',N'ExecutedRenewalBeds / EligibleBeds',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
-        (N'FIN-001',N'Operating Revenue',N'FINANCE',N'Mapped operating revenue less contra-revenue.',N'SUM(revenue)-SUM(concessions)',N'USD',N'SUM_NET_OF_CONTRA',N'FINANCE',N'ILLUSTRATIVE',N'1.0'),
-        (N'FIN-002',N'Operating Expenses',N'FINANCE',N'Sum mapped operating expense actuals.',N'SUM(Amount WHERE IsOperatingExpense=1)',N'USD',N'SUM',N'FINANCE',N'ILLUSTRATIVE',N'1.0'),
-        (N'FIN-003',N'Net Operating Income',N'FINANCE',N'Illustrative revenue less mapped operating expenses.',N'OperatingRevenue-OperatingExpenses',N'USD',N'RECOMPUTE',N'FINANCE',N'ILLUSTRATIVE',N'1.0'),
+        (N'FIN-001',N'Operating Revenue',N'FINANCE',N'Operating revenue on the approved NOI basis: mapped operating revenue accounts less mapped contra-revenue (concessions), the REV-006 net basis, for the scope and accounting months.',N'SUM(Amount, NoiClass REVENUE) - SUM(Amount, NoiClass CONTRA_REVENUE)',N'CURRENCY',N'SUM',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-002',N'Operating Expenses',N'FINANCE',N'Mapped property operating expense accounts for the scope and accounting months. Capital improvements and other excluded accounts are not operating expenses.',N'SUM(Amount, NoiClass OPERATING_EXPENSE)',N'CURRENCY',N'SUM',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-003',N'Net Operating Income (NOI)',N'FINANCE',N'Operating revenue less operating expenses on the approved basis. Synthetic values are illustrative.',N'Operating Revenue - Operating Expenses',N'CURRENCY',N'RECOMPUTE',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-004',N'NOI Margin',N'FINANCE',N'Net operating income as a share of operating revenue.',N'NOI / Operating Revenue',N'PERCENT',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-005',N'Revenue Budget Variance',N'FINANCE',N'Actual operating revenue less approved budget revenue for the same scope, months and currency. Positive is favourable.',N'Actual Operating Revenue - Approved Budget Revenue',N'CURRENCY',N'SUM_OF_DIFFERENCE',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-006',N'Expense Budget Variance',N'FINANCE',N'Actual operating expenses less approved budget expenses for the same scope, months and currency. Positive is unfavourable.',N'Actual Operating Expenses - Approved Budget Expenses',N'CURRENCY',N'SUM_OF_DIFFERENCE',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-007',N'NOI Budget Variance',N'FINANCE',N'Actual NOI less budget NOI on the same basis and period. Positive is favourable. The NOI bridge parts add up to this figure.',N'Actual NOI - Budget NOI',N'CURRENCY',N'SUM_OF_DIFFERENCE',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-008',N'Budget Variance Percentage',N'FINANCE',N'Budget variance (revenue, expenses, NOI or an account) as a share of the absolute budget.',N'(Actual - Budget) / ABS(Budget)',N'PERCENT',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-009',N'Forecast Variance',N'FINANCE',N'Actual NOI less the latest forecast NOI for the same scope and months (the comparison is named in every response). Positive is favourable.',N'Actual NOI - Latest Forecast NOI',N'CURRENCY',N'SUM_OF_DIFFERENCE',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-010',N'Revenue per Rentable Bed',N'FINANCE',N'Operating revenue for the period over the average rentable beds of the period (a period total, not a monthly rate).',N'Operating Revenue / Average Rentable Beds',N'CURRENCY',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-011',N'Expense per Rentable Bed',N'FINANCE',N'Operating expenses for the period over the average rentable beds of the period.',N'Operating Expenses / Average Rentable Beds',N'CURRENCY',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-012',N'NOI per Rentable Bed',N'FINANCE',N'NOI for the period over the average rentable beds of the period.',N'NOI / Average Rentable Beds',N'CURRENCY',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-013',N'Controllable Expense per Bed',N'FINANCE',N'Controllable operating expenses (accounts the approved mapping marks controllable) over the average rentable beds of the period.',N'Controllable Operating Expenses / Average Rentable Beds',N'CURRENCY',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'REV-007',N'Accounts Receivable Balance',N'FINANCE',N'Open receivable balance at the latest snapshot on or before the as-of date, summed over the properties in scope. Aggregates only.',N'SUM(OpenBalance) at each property''s latest snapshot',N'CURRENCY',N'SEMI_ADDITIVE_SUM',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'REV-008',N'Aged Receivables',N'FINANCE',N'Open receivable balance by age bucket (current, 1-30, 31-60, 61-90, 90+ days) at the latest snapshot. Aggregates only.',N'SUM(OpenBalance) by AgingBucketCode at each property''s latest snapshot',N'CURRENCY',N'SEMI_ADDITIVE_SUM',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'REV-010',N'Delinquent Balance Rate',N'FINANCE',N'Receivables 31 or more days past due as a share of the open receivable balance (the denominator is shown).',N'Open balance in buckets 31_60, 61_90 and 90_PLUS / Open balance in all buckets',N'PERCENT',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'MNT-006',N'Turn Cycle Time',N'FACILITIES',N'Days between turn start and ready date.',N'DATEDIFF(DAY,TurnStart,ReadyDate)',N'DAYS',N'MEDIAN_AND_PERCENTILES',N'FACILITIES',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'DEV-001',N'Project Cost Variance',N'DEVELOPMENT',N'Forecast cost at completion less approved baseline.',N'ForecastAtCompletion-ApprovedBudget',N'USD',N'SUM_BY_PROJECT',N'DEVELOPMENT',N'ILLUSTRATIVE',N'1.0');
   INSERT INTO app.SavedView(AppUserKey,ViewCode,ViewName,ModuleCode,FilterJson,IsShared)

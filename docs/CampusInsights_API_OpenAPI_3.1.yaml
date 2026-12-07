@@ -938,7 +938,7 @@ paths:
         '500': *id001
         '503': *id002
       x-required-permissions:
-      - PORTFOLIO.READ
+      - FINANCE.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
       - $ref: '#/components/parameters/q_propertyId'
@@ -1611,8 +1611,6 @@ paths:
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
       - $ref: '#/components/parameters/comparison'
-      - $ref: '#/components/parameters/pageSize'
-      - $ref: '#/components/parameters/cursor'
   /api/v1/analytics/finance/variance-bridge:
     get:
       summary: Get variance contributor bridge
@@ -1647,7 +1645,6 @@ paths:
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
       - $ref: '#/components/parameters/comparison'
-      - $ref: '#/components/parameters/metricCode'
   /api/v1/analytics/finance/noi:
     get:
       summary: Get NOI analysis and basis
@@ -1716,9 +1713,6 @@ paths:
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
       - $ref: '#/components/parameters/comparison'
-      - $ref: '#/components/parameters/pageSize'
-      - $ref: '#/components/parameters/cursor'
-      - $ref: '#/components/parameters/sort'
   /api/v1/analytics/finance/forecast:
     get:
       summary: Get versioned financial forecast
@@ -4657,6 +4651,7 @@ components:
           - PERCENT
           - PERCENT_POINTS
           - DAYS
+          - CURRENCY
         value:
           type: number
           format: double
@@ -5218,85 +5213,298 @@ components:
       - eligibleBeds
       - offersSentBeds
       additionalProperties: false
-    FinancialSummaryData:
+    PeriodStatusData:
       type: object
+      description: "How many months of the period have this ledger status (MISSING when a month has no status row)."
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
+        statusCode:
+          type: string
+        months:
+          type: integer
+          format: int32
+      required:
+      - statusCode
+      - months
+      additionalProperties: false
+    FinanceBasisData:
+      type: object
+      description: "What every finance number is measured on: period, currency, the budget and forecast versions used, the ledger period statuses, accounts without an approved mapping, and whether the figures are certified (PROVISIONAL when a month is not closed or an account is unmapped)."
+      properties:
         currencyCode:
           type: string
-        operatingRevenue:
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        months:
+          type: integer
+          format: int32
+        actualBasis:
+          type: string
+        budgetVersions:
+          type: array
+          items:
+            type: string
+        forecastVersions:
+          type: array
+          items:
+            type: string
+        forecastScenario:
+          type: string
+        periodStatuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/PeriodStatusData'
+        unmappedAccountCodes:
+          type: array
+          items:
+            type: string
+        certification:
+          type: string
+          enum:
+          - CERTIFIED
+          - PROVISIONAL
+      required:
+      - currencyCode
+      - periodStart
+      - periodEnd
+      - months
+      - actualBasis
+      - budgetVersions
+      - forecastVersions
+      - forecastScenario
+      - periodStatuses
+      - unmappedAccountCodes
+      - certification
+      additionalProperties: false
+    VarianceData:
+      type: object
+      description: "An actual against a comparison. amount is actual minus comparison (FIN-005, 006, 007 or 009); percent is FIN-008, the amount over the absolute comparison (no value, with a reason, when the comparison is 0 or absent). favorability is category-aware: a higher expense is unfavorable."
+      properties:
+        comparisonBasis:
+          type: string
+          enum:
+          - BUDGET
+          - FORECAST
+        actual:
           type: number
           format: double
-        contraRevenue:
+        comparison:
           type: number
           format: double
-        netOperatingRevenue:
-          type: number
-          format: double
-        operatingExpenses:
-          type: number
-          format: double
+        amount:
+          $ref: '#/components/schemas/MetricResult'
+        percent:
+          $ref: '#/components/schemas/MetricResult'
+        favorability:
+          type: string
+          enum:
+          - FAVORABLE
+          - UNFAVORABLE
+          - NEUTRAL
+          - NOT_APPLICABLE
+      required:
+      - comparisonBasis
+      - amount
+      - percent
+      - favorability
+      additionalProperties: false
+    FinancePropertyData:
+      type: object
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasData:
+          type: boolean
+        revenue:
+          $ref: '#/components/schemas/MetricResult'
         noi:
-          type: number
-          format: double
-        noiMarginPct:
-          type: number
-          format: double
-        budgetRevenue:
-          type: number
-          format: double
-        budgetExpenses:
-          type: number
-          format: double
-        budgetNoi:
-          type: number
-          format: double
-        revenueVariance:
-          type: number
-          format: double
-        expenseVariance:
-          type: number
-          format: double
-        noiVariance:
-          type: number
-          format: double
-        closeStatus:
+          $ref: '#/components/schemas/MetricResult'
+        noiMargin:
+          $ref: '#/components/schemas/MetricResult'
+        noiVsBudget:
+          $ref: '#/components/schemas/VarianceData'
+      required:
+      - property
+      - hasData
+      - revenue
+      - noi
+      - noiMargin
+      - noiVsBudget
+      additionalProperties: false
+    FinanceMonthData:
+      type: object
+      description: "One accounting month: actual revenue, expenses and NOI, and the budget and forecast NOI; a value is absent when the basis has no line for the month (never 0)."
+      properties:
+        month:
+          type: string
+          format: date
+        periodStatus:
           type: string
           enum:
           - OPEN
           - PROVISIONAL
           - CLOSED
-          - CERTIFIED
+          - RESTATED
+        revenue:
+          type: number
+          format: double
+        expenses:
+          type: number
+          format: double
+        noi:
+          type: number
+          format: double
+        budgetNoi:
+          type: number
+          format: double
+        forecastNoi:
+          type: number
+          format: double
       required:
-      - context
-      - currencyCode
-      - netOperatingRevenue
-      - operatingExpenses
-      - noi
+      - month
+      additionalProperties: false
+    FinancialSummaryData:
+      type: object
+      description: "Finance summary for the caller's scope and period: FIN-001..004 and FIN-010..013, the budget and forecast variances, the properties and the months. Ratios are ratios of sums."
+      properties:
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        averageRentableBeds:
+          type: number
+          format: double
+        revenueVsBudget:
+          $ref: '#/components/schemas/VarianceData'
+        expensesVsBudget:
+          $ref: '#/components/schemas/VarianceData'
+        noiVsBudget:
+          $ref: '#/components/schemas/VarianceData'
+        noiVsForecast:
+          $ref: '#/components/schemas/VarianceData'
+        propertiesInScope:
+          type: integer
+          format: int32
+        propertiesWithData:
+          type: integer
+          format: int32
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinancePropertyData'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceMonthData'
+      required:
+      - basis
+      - metrics
+      - revenueVsBudget
+      - expensesVsBudget
+      - noiVsBudget
+      - noiVsForecast
+      - propertiesInScope
+      - propertiesWithData
+      - properties
+      - months
       additionalProperties: false
     PnlLine:
       type: object
+      description: "One profit and loss line: a revenue, concession or expense category, or a subtotal (OPERATING_REVENUE, OPERATING_EXPENSES, NOI). A basis with no lines is absent (null), a category absent from a basis that has lines is 0."
       properties:
-        accountId:
+        key:
           type: string
-          format: uuid
-        accountCode:
+        label:
           type: string
-        accountName:
+        section:
           type: string
-        sectionCode:
-          type: string
-        actualAmount:
+          enum:
+          - REVENUE
+          - CONTRA_REVENUE
+          - EXPENSE
+          - TOTAL
+        isSubtotal:
+          type: boolean
+        actual:
           type: number
           format: double
-        budgetAmount:
+        budget:
           type: number
           format: double
-        forecastAmount:
+        forecast:
           type: number
           format: double
-        varianceAmount:
+        budgetVariance:
+          type: number
+          format: double
+        budgetVariancePercent:
+          $ref: '#/components/schemas/MetricResult'
+        budgetFavorability:
+          type: string
+          enum:
+          - FAVORABLE
+          - UNFAVORABLE
+          - NEUTRAL
+          - NOT_APPLICABLE
+        forecastVariance:
+          type: number
+          format: double
+        forecastFavorability:
+          type: string
+          enum:
+          - FAVORABLE
+          - UNFAVORABLE
+          - NEUTRAL
+          - NOT_APPLICABLE
+      required:
+      - key
+      - label
+      - section
+      - isSubtotal
+      - budgetVariancePercent
+      - budgetFavorability
+      - forecastFavorability
+      additionalProperties: false
+    ProfitAndLossData:
+      type: object
+      description: "Profit and loss for the scope and period."
+      properties:
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PnlLine'
+      required:
+      - basis
+      - lines
+      additionalProperties: false
+    BridgeStepData:
+      type: object
+      description: "One category of the NOI bridge. noiImpact is the category's effect on NOI: actual minus budget for revenue, budget minus actual for a concession or expense."
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        section:
+          type: string
+          enum:
+          - REVENUE
+          - CONTRA_REVENUE
+          - EXPENSE
+        actual:
+          type: number
+          format: double
+        budget:
+          type: number
+          format: double
+        noiImpact:
           type: number
           format: double
         favorability:
@@ -5307,41 +5515,191 @@ components:
           - NEUTRAL
           - NOT_APPLICABLE
       required:
-      - accountCode
-      - accountName
-      - actualAmount
+      - key
+      - label
+      - section
+      - actual
+      - budget
+      - noiImpact
+      - favorability
       additionalProperties: false
-    ProfitAndLossData:
+    VarianceBridgeData:
       type: object
+      description: "The NOI budget variance (FIN-007) split into parts that add up to it. unexplained is what the parts do not cover and is 0 when reconciles is true. With no budget the bridge has no values."
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        currencyCode:
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        metricCode:
           type: string
-        periodStart:
+        comparisonBasis:
           type: string
-          format: date
-        periodEnd:
-          type: string
-          format: date
-        actualBasis:
-          type: string
-        budgetVersionId:
-          type: string
-          format: uuid
-        forecastVersionId:
-          type: string
-          format: uuid
-        lines:
+          enum:
+          - BUDGET
+        startingValue:
+          type: number
+          format: double
+        endingValue:
+          type: number
+          format: double
+        variance:
+          type: number
+          format: double
+        steps:
           type: array
           items:
-            $ref: '#/components/schemas/PnlLine'
-        totals:
-          $ref: '#/components/schemas/FinancialSummaryData'
+            $ref: '#/components/schemas/BridgeStepData'
+        reconciles:
+          type: boolean
+        unexplained:
+          type: number
+          format: double
       required:
-      - context
+      - basis
+      - metricCode
+      - comparisonBasis
+      - steps
+      - reconciles
+      - unexplained
+      additionalProperties: false
+    AccountDetailRow:
+      type: object
+      description: "One ledger account for the period, named by its ledger code (there are no transaction or account ids). noiClassCode is the approved mapping: REVENUE, CONTRA_REVENUE, OPERATING_EXPENSE, EXCLUDED (not NOI) or UNMAPPED (no approved mapping; not in any total)."
+      properties:
+        accountCode:
+          type: string
+        accountName:
+          type: string
+        noiClassCode:
+          type: string
+        categoryCode:
+          type: string
+        isControllable:
+          type: boolean
+        actual:
+          type: number
+          format: double
+        budget:
+          type: number
+          format: double
+        forecast:
+          type: number
+          format: double
+        budgetVariance:
+          type: number
+          format: double
+        budgetVariancePercent:
+          $ref: '#/components/schemas/MetricResult'
+        favorability:
+          type: string
+          enum:
+          - FAVORABLE
+          - UNFAVORABLE
+          - NEUTRAL
+          - NOT_APPLICABLE
+      required:
+      - accountCode
+      - accountName
+      - noiClassCode
+      - categoryCode
+      - isControllable
+      - actual
+      - budgetVariancePercent
+      - favorability
+      additionalProperties: false
+    AccountDetailData:
+      type: object
+      description: "Account detail for the scope and period: the drill-down from the profit and loss."
+      properties:
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccountDetailRow'
+      required:
+      - basis
+      - rows
+      additionalProperties: false
+    AgingBucketData:
+      type: object
+      description: "Open receivable balance in one age bucket (REV-008)."
+      properties:
+        bucketCode:
+          type: string
+          enum:
+          - CURRENT
+          - 1_30
+          - 31_60
+          - 61_90
+          - 90_PLUS
+        label:
+          type: string
+        isDelinquent:
+          type: boolean
+        openBalance:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - bucketCode
+      - label
+      - isDelinquent
+      - openBalance
+      additionalProperties: false
+    ReceivablesPropertyData:
+      type: object
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        balance:
+          $ref: '#/components/schemas/MetricResult'
+        delinquent:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - property
+      - balance
+      - delinquent
+      additionalProperties: false
+    ReceivablesData:
+      type: object
+      description: "Receivable aging at each property's latest snapshot on or before the as-of date (semi-additive: one date per property). Aggregates only; no resident or lease is named. delinquent (REV-010) is the open balance 31 or more days past due over the whole open balance."
+      properties:
+        asOf:
+          type: string
+          format: date
+        snapshotDate:
+          type: string
+          format: date
+        currencyCode:
+          type: string
+        delinquentDefinition:
+          type: string
+        balance:
+          $ref: '#/components/schemas/MetricResult'
+        delinquent:
+          $ref: '#/components/schemas/MetricResult'
+        buckets:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgingBucketData'
+        propertiesInScope:
+          type: integer
+          format: int32
+        propertiesWithData:
+          type: integer
+          format: int32
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReceivablesPropertyData'
+      required:
+      - asOf
       - currencyCode
-      - lines
+      - delinquentDefinition
+      - balance
+      - delinquent
+      - buckets
+      - propertiesInScope
+      - propertiesWithData
+      - properties
       additionalProperties: false
     VarianceContributor:
       type: object
@@ -5374,35 +5732,6 @@ components:
       - contributorCode
       - label
       - varianceAmount
-      additionalProperties: false
-    VarianceBridgeData:
-      type: object
-      properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        metricCode:
-          type: string
-        comparisonBasis:
-          type: string
-        startingValue:
-          type: number
-          format: double
-        endingValue:
-          type: number
-          format: double
-        variance:
-          type: number
-          format: double
-        contributors:
-          type: array
-          items:
-            $ref: '#/components/schemas/VarianceContributor'
-        currencyCode:
-          type: string
-      required:
-      - context
-      - metricCode
-      - contributors
       additionalProperties: false
     NoiAnalysisData:
       type: object
@@ -5452,63 +5781,6 @@ components:
       - currencyCode
       - basisDescription
       additionalProperties: false
-    AccountDetailRow:
-      type: object
-      properties:
-        transactionId:
-          type: string
-          format: uuid
-        propertyId:
-          type: string
-          format: uuid
-        accountCode:
-          type: string
-        accountName:
-          type: string
-        accountingDate:
-          type: string
-          format: date
-        postingDate:
-          type: string
-          format: date
-        description:
-          type: string
-        amount:
-          type: number
-          format: double
-        currencyCode:
-          type: string
-        sourceReference:
-          type: string
-      required:
-      - transactionId
-      - accountCode
-      - accountingDate
-      - amount
-      - currencyCode
-      additionalProperties: false
-    AccountDetailData:
-      type: object
-      properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        accountId:
-          type: string
-          format: uuid
-        rows:
-          type: array
-          items:
-            $ref: '#/components/schemas/AccountDetailRow'
-        totalAmount:
-          type: number
-          format: double
-        currencyCode:
-          type: string
-      required:
-      - context
-      - rows
-      - currencyCode
-      additionalProperties: false
     ForecastData:
       type: object
       properties:
@@ -5549,36 +5821,6 @@ components:
       - context
       - forecastVersionId
       - series
-      additionalProperties: false
-    ReceivablesData:
-      type: object
-      properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        snapshotDate:
-          type: string
-          format: date
-        currencyCode:
-          type: string
-        openBalance:
-          type: number
-          format: double
-        pastDueBalance:
-          type: number
-          format: double
-        agingBuckets:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        collectionTrend:
-          type: array
-          items:
-            $ref: '#/components/schemas/ChartPoint'
-      required:
-      - context
-      - snapshotDate
-      - currencyCode
       additionalProperties: false
     CashFlowData:
       type: object

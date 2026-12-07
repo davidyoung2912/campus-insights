@@ -243,3 +243,32 @@ Snapshots are semi-additive: counts add across properties on one date and never 
 | `DashboardParameters.CockpitListLimit` | 8 | movements, properties needing attention, exceptions and actions listed on the executive and operations cockpits (Phase 8) |
 
 The composite dashboards (Phase 5a) calculate nothing: every card, chart point and table cell is a value from the calculators in sections 1 to 10, so the fixtures above are their fixtures. `DashboardTests.cs` checks the values on the dashboards against them (pace 0.617834, change +6.153846 points, physical occupancy 0.900637, 104 available beds).
+
+## 13. Finance (Phase 9)
+
+Fixture: properties FX-A and FX-B, October and November 2026 (both closed), USD. Accounts: 4000 rental revenue (REVENUE, RENT), 4090 concessions (CONTRA_REVENUE, CONCESSION), 5000 payroll (OPERATING_EXPENSE, PAYROLL, controllable), 5400 insurance (OPERATING_EXPENSE, INSURANCE); 6100 has no mapping. Month-end rentable beds: 100 and 50 in both months. Data: `FinanceFixtures.cs` (C#) and `db/fixtures/finance-fixture.sql` (SQL, rolls back).
+
+| Measure | Hand calculation | Value |
+| --- | --- | --- |
+| Actual revenue / concessions / expenses | 294,000 / 17,000 / 142,000 (payroll 112,000, insurance 30,000) | |
+| FIN-001 operating revenue | 294,000 - 17,000 | 277,000 |
+| FIN-002 operating expenses | | 142,000 |
+| FIN-003 NOI | 277,000 - 142,000 | 135,000 |
+| FIN-004 NOI margin | 135,000 / 277,000 | 0.487365 |
+| Average rentable beds | (150 + 150) / 2 months | 150 |
+| FIN-010 / 011 / 012 / 013 per bed | 277,000, 142,000, 135,000, 112,000 over 150 | 1,846.67 / 946.67 / 900 / 746.67 |
+| Budget revenue / concessions / expenses / NOI | 280,000 / 10,000 / 146,000 / 124,000 | |
+| FIN-005 revenue variance | 277,000 - 270,000 | +7,000 favourable |
+| FIN-006 expense variance | 142,000 - 146,000 | -4,000 favourable |
+| FIN-007 NOI variance | 135,000 - 124,000 | +11,000 favourable |
+| FIN-008 NOI variance percent | 11,000 / 124,000 | 0.088710 |
+| FIN-009 actual NOI minus forecast NOI | 135,000 - 128,000 | +7,000 |
+| NOI bridge (rent, concession, insurance, payroll) | +14,000, -7,000, 0, +4,000 | sum 11,000, unexplained 0 |
+| Property NOI vs budget | FX-A 93,000 vs 84,000 (+9,000); FX-B 42,000 vs 40,000 (+2,000) | sum 11,000 |
+| Property NOI margin | 93,000 / 195,000; 42,000 / 82,000 | 0.476923; 0.512195 (portfolio 0.487365, not their mean) |
+| REV-007 receivable balance at 2026-11-30 | 70,000 + 14,000 + 6,000 + 3,000 + 2,000 | 95,000 |
+| REV-010 delinquent rate | (6,000 + 3,000 + 2,000) / 95,000 | 0.115789 (FX-A 0.142857, FX-B 0.04; their mean 0.0914 would be wrong) |
+
+Edge cases: a zero budget gives an amount but no percent (ZeroDenominator) and the favourability of the amount; no budget gives no amount and NOT_APPLICABLE; a basis with no lines is unknown, never 0; an unmapped account (6100, 999) is listed as UNMAPPED, left out of every total, and makes the result PROVISIONAL; a month that is not CLOSED or RESTATED makes it PROVISIONAL; a RESTATED month adds a warning only.
+
+Untuned starting values (Phase 9): `FinanceParameters.MaxPeriodMonths` 36 (longest period a request may ask for); `FinanceParameters.NoiWarningShare` 0.02 (the NOI card turns WARNING when NOI is this share of budget or more below it); `FinanceParameters.RankingLimit` 10 (properties in the NOI ranking); `ReceivablesParameters.DelinquentBuckets` 31_60, 61_90, 90_PLUS (REV-010 numerator). The seeded FY2026 forecast V2 (revenue x0.99, concessions x1.15, expenses x1.02 of budget) is synthetic.
