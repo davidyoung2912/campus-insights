@@ -7,9 +7,9 @@ Status: the repo currently holds the specification and SQL/API package under `do
 ## Stack
 
 - Front end: Vite + React + TypeScript, plain CSS (no CSS framework), React Router, React Hook Form + Zod. `vite-plugin-pwa` for offline/installable support; `viewport-fit=cover` in `index.html` for notched phones.
-- Back end: C# ASP.NET Core REST API (.NET 10 LTS, minimal endpoints with OpenAPI), **Dapper with hand-written parameterized SQL only, no EF Core**. Auth follows `princess` (in-API sign-in, PBKDF2, short-lived JWT access token, rotating refresh token in an httpOnly cookie, validated through `ConfigureJwtBearer`), not an external OIDC provider.
+- Back end: C# ASP.NET Core REST API (.NET 9, SDK 9.0.308, minimal endpoints with OpenAPI), **Dapper with hand-written parameterized SQL only, no EF Core**. Auth follows `princess` (in-API sign-in, PBKDF2, short-lived JWT access token, rotating refresh token in an httpOnly cookie, validated through `ConfigureJwtBearer`), not an external OIDC provider.
 - Look and feel follows `princess`: Figtree via `@fontsource`, `tokens.css`/`themes.css` (light, dark, high contrast), `useDialog`, `applySettings()`.
-- Data: the user's existing SQL Server instance, database `CampusInsights`, schemas `ref`, `stg`, `dw`, `sem`, `app`, `ops`, `audit`. API route root `/api/v1`.
+- Data: the user's existing SQL Server 2022 Developer instance (compatibility level 160), database `CampusInsights`, schemas `ref`, `stg`, `dw`, `sem`, `app`, `ops`, `audit`. API route root `/api/v1`.
 - Oxlint for linting (react, typescript, oxc and jsx-a11y plugins), Vitest for tests.
 - Framework-free logic belongs in plain TypeScript modules separate from React components, so it can be unit tested in a node environment. React does presentation only: KPI and financial calculations live in the SQL semantic layer and C# services, never in the client.
 - English only: do not add non-English strings or worry about translation coverage.
@@ -26,7 +26,7 @@ Status: the repo currently holds the specification and SQL/API package under `do
 
 - Every relational table PK and FK is `BIGINT`. API-addressable entities also have a distinct `UNIQUEIDENTIFIER` public ID (usually `PublicId`).
 - Resolve public GUIDs to internal BIGINT keys only inside the trusted data-access layer after authorization. Never serialize internal BIGINTs in routes, JSON, query strings, exports, notifications, JWT claims, browser state, errors, telemetry or AI tools. (Business measures such as counts and amounts are fine.)
-- SQL scripts are never to drop an existing database automatically; keep DDL conditional and the seed guarded (it runs only when `dw.DimProperty` is empty).
+- The provisioning script is a full reset: it drops and recreates the database named exactly `CampusInsights` (and no other) so a re-run leaves a clean database. Its header must say so. No other script may drop anything.
 - AI services get governed, parameterized tools only: no raw SQL from users or models.
 - Route guards in the client are UX only; authorization is enforced server-side.
 - Secrets (connection string, signing key) go in user-secrets or environment variables, never git.
