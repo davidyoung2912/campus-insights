@@ -1,3 +1,4 @@
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Services;

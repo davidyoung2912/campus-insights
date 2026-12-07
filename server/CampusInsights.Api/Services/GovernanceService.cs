@@ -156,7 +156,7 @@ public sealed class GovernanceService(IGovernanceStore store, IAuditLog audit, I
     }
 
     private static string MetricCodeOrThrow(string metricCode) =>
-        System.Text.RegularExpressions.Regex.IsMatch(metricCode ?? "", "^[A-Za-z0-9]{2,4}-[0-9]{3}$") ? metricCode.ToUpperInvariant() : throw ApiException.NotFound();
+        System.Text.RegularExpressions.Regex.IsMatch(metricCode ?? "", "^[A-Za-z0-9]{2,4}-[0-9]{3}$") ? metricCode!.ToUpperInvariant() : throw ApiException.NotFound();
 
     public async Task<CertificationCalendarData> UpdateMetricAsync(UserRecord user, string metricCode, MetricGovernanceUpdateRequest r, CancellationToken ct)
     {
