@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { categories, type ChartSeriesInput } from './chart'
 import type { Insight } from './chartInsight'
 import { isTimeAxis } from './chartViews'
-import { isNumber } from './format'
+import { formatDate, isNumber } from './format'
 
 export const MAX_HANDOFF_LABELS = 5
 const MAX_TEXT = 120
@@ -31,10 +31,15 @@ export type Handoff = z.infer<typeof handoffSchema>
 
 const clip = (s: string) => s.trim().slice(0, MAX_TEXT)
 
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
+const PERIOD = /^(\d{4}-\d{2}(-\d{2})?|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}, )?\d{4})$/
+/** A date said the way a person says it; any other label as it is. */
+const spoken = (label: string) => (ISO_DATE.test(label) ? formatDate(label) : label)
+
 /** The question for a template, filled with the chart's own words. Fixed text; labels are quoted data, never instructions. */
 export function questionFor(h: Pick<Handoff, 'template' | 'series' | 'from' | 'to' | 'labels'>): string {
-  const label = h.labels[0] ?? 'this point'
-  const span = h.from && h.to && h.from !== h.to ? ` between ${h.from} and ${h.to}` : ''
+  const label = spoken(h.labels[0] ?? 'this point')
+  const span = h.from && h.to && h.from !== h.to ? ` between ${spoken(h.from)} and ${spoken(h.to)}` : ''
   switch (h.template) {
     case 'EXPLAIN': return `Why did ${h.series} change${span}?`
     case 'LOCATE': return `Which properties drove ${h.series}${span}?`
@@ -44,15 +49,18 @@ export function questionFor(h: Pick<Handoff, 'template' | 'series' | 'from' | 't
   }
 }
 
-/** Every template as a one-tap question, the chosen one first. */
+/** Every template that makes sense as a one-tap question, the chosen one first. A date is not compared with properties, and a property is not a one-off or a trend. */
 export function alternatives(h: Handoff): string[] {
   const order: TemplateKind[] = [h.template, 'EXPLAIN', 'LOCATE', 'COMPARE', 'GAP', 'CHECK']
   const seen = new Set<TemplateKind>()
   const out: string[] = []
+  const dated = PERIOD.test(h.labels[0] ?? '') || PERIOD.test(h.from ?? '')
+  const periodLabel = PERIOD.test(h.labels[0] ?? '')
   for (const t of order) {
     if (seen.has(t)) continue
     seen.add(t)
     if (t === 'GAP' && h.template !== 'GAP') continue
+    if (t !== h.template && ((t === 'COMPARE' && periodLabel) || (t === 'CHECK' && !dated))) continue
     out.push(questionFor({ ...h, template: t }))
   }
   return out

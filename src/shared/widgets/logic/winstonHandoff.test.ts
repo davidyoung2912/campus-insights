@@ -32,6 +32,22 @@ describe('buildHandoff', () => {
   })
 })
 
+describe('questions about dates and names', () => {
+  const base = { template: 'LOCATE', series: 'NOI actual', from: '2026-01-01', to: '2026-11-01' } as const
+  const full = (labels: string[], from: string = base.from) => ({ ...base, from, labels, chartTitle: 't', observation: 'o', metricCode: null, returnTo: null })
+  it('says dates in words and never compares a date with properties', () => {
+    const asked = alternatives(full(['2026-01-01']))
+    expect(asked[0]).toBe('Which properties drove NOI actual between Jan 1, 2026 and Nov 1, 2026?')
+    expect(asked).toContain('Is Jan 1, 2026 a one-off or part of a trend?')
+    expect(asked.some((q) => /compare with other properties/.test(q))).toBe(false)
+  })
+  it('does not ask whether a property is a one-off', () => {
+    const asked = alternatives(full(['Bay Court'], 'Bay Court'))
+    expect(asked).toContain('How does Bay Court compare with other properties?')
+    expect(asked.some((q) => /one-off/.test(q))).toBe(false)
+  })
+})
+
 describe('readHandoff', () => {
   const good = buildHandoff('Beds', { text: 'x', marks: [{ label: 'Bay Court' }] }, [rank()])
   it('keeps a plain in-app return path', () => expect(readHandoff({ handoff: buildHandoff('Beds', { text: 'x', marks: [{ label: 'Bay Court' }] }, [rank()], 'OCC-004', '/performance') })?.returnTo).toBe('/performance'))
