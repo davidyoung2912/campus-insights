@@ -61,10 +61,11 @@ PRINT 'Campus Insights verification finished. Every Result column above should r
 GO
 GO
 /* SCOPE: how many properties each demo user can reach through app.fnAllowedProperty (the one scope definition). Expect PASS on every row of the first
-   query. The second lists every user with their count for review (investor and development depend on the seeded vehicle and project). */
+   query. demo.legal holds every ownership vehicle grant (Phase 12 part 4), and a vehicle reaches the properties it owns, so it reaches all 16 (it holds no permission to read them).
+   The second lists every user with their count for review (investor and development depend on the seeded vehicle and project). */
 SELECT x.Subject DemoUser,x.ExpectedProperties,a.Cnt ActualProperties,CASE WHEN a.Cnt=x.ExpectedProperties THEN N'PASS' ELSE N'FAIL' END ScopeResult
 FROM(VALUES(N'demo.analyst',16),(N'demo.coo',16),(N'demo.ceo',16),(N'demo.pm.e001',1),(N'demo.regional.east',4),(N'demo.asset.east',4),
-           (N'demo.facilities',4),(N'demo.partner',4),(N'demo.legal',4))x(Subject,ExpectedProperties)
+           (N'demo.facilities',4),(N'demo.partner',4),(N'demo.legal',16))x(Subject,ExpectedProperties)
 JOIN app.AppUser u ON u.ExternalSubject=x.Subject
 CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()))a
 ORDER BY x.Subject;
