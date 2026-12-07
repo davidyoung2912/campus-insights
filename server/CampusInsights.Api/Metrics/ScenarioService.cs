@@ -32,7 +32,7 @@ public sealed class ScenarioService(IForecastService forecasts, IRenewalService 
         var (from, to) = renewals.ResolvePeriod(asOf, null, null);
         var rent = await renewals.RentAsync(userKey, asOf, from, to, filter, ct);
         var monthlyRent = rent.Metrics.AverageRent.Value;
-        var warnings = new List<string>(pace.Warnings) { ScenarioParameters.Hypothetical };
+        var warnings = new List<string>(pace.Warnings) { BaselineParameters.Hypothetical };
         if (monthlyRent is null) warnings.Add("No average contractual rent exists for this scope, so there is no revenue line.");
         var lines = ScenarioCalculator.Run(new ScenarioBase(beds, target, monthlyRent), input);
         return new ScenarioResult(input, pace.Forecast.YearCode, pace.Forecast.TermStart, monthlyRent is null ? null : rent.CurrencyCode, lines, pace.Properties.Count, pace.Status, pace.Freshness, warnings);
