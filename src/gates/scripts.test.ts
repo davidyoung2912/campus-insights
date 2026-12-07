@@ -66,7 +66,7 @@ describe('secret scan patterns', () => {
     expect(scanText(aws).map((f) => f.id)).toContain('aws-access-key')
     expect(scanText(pem).map((f) => f.id)).toContain('private-key-block')
     expect(scanText(`token: ${jwt}`).map((f) => f.id)).toContain('jwt')
-    expect(scanText('Server=db;Database=x;User Id=app;Password=Sup3rS3cret!;').map((f) => f.id)).toContain('connection-password')
+    expect(scanText('Server=db;Database=x;User Id=app;Password=Sup3rS3cret!;').map((f) => f.id)).toContain('connection-password') // secrets:allow
     expect(scanText('a\nb\nPwd=hunter22hunter').at(0)?.line).toBe(3)
   })
 

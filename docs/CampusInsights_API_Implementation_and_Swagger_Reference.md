@@ -1585,3 +1585,19 @@ All need `ADMIN.DATA`.
 | recoverDataset | `POST /api/v1/ops/dataset-refreshes/{datasetCode}/recover` | 409 when already CURRENT; audited |
 
 The two writes exist for the SCN-010 demonstration on synthetic data. They record a pipeline run and quality results and set the dataset status, so every dashboard reading that dataset shows the same STALE, PARTIAL or UNAVAILABLE label through the existing freshness path. `datasetCode` is a code such as `LEASING`, never an internal key.
+
+### Requirements close-out (Phase 16)
+
+Permissions and scope are in the OpenAPI file (`x-required-permissions`). Writes are audited; a record outside the caller's scope is a 404.
+
+| Area | Routes | Notes |
+|---|---|---|
+| Report delivery (REP-004) | `GET\|POST /reports/{id}/recipients`, `GET /reports/{id}/deliveries`, `GET /report-recipients/candidates\|pending`, `POST /report-recipients/{id}/approve`, `DELETE /report-recipients/{id}` | owner asks, an `ADMIN.ACCESS` holder who is neither owner nor recipient approves; deliveries show QUEUED, DELIVERED or FAILED |
+| Meeting packs (REP-007) | `GET\|POST /meeting-packs`, `PUT /meeting-packs/{id}`, `POST /meeting-packs/{id}/held` | agenda items open allow-listed in-app views; recording a meeting rolls the next date |
+| Report follow-up (REP-008) | `POST /actions` with `reportId` | the report must be the caller's own or approved and shared with them |
+| Partner packs, issues, commitments (P3-003..007) | `GET\|POST /partnerships/{id}/packs`, `POST .../packs/{packId}/approve`, `GET\|POST .../issues`, `POST .../issues/{issueId}/resolve`, `GET .../commitments` | `PARTNER.READ` plus the agreement grant; approving a pack also needs `REPORTS.APPROVE` and someone other than the generator |
+| Project comparison and stage gates (DEV-005..007) | `GET /development/comparison`, `GET\|POST /development/projects/{id}/gates`, `POST .../gates/{gateId}/evidence\|approve\|reject` | project grant required; gates in order; evidence is a reference code, never a link |
+| Collections forecast (REV-005) | `GET /analytics/finance/collections-forecast?horizon=` | `FINANCE.READ`; no forecast without three months of cash |
+
+Earlier close-out parts (exception rules, governance, access delegation and review, property structure, annotations and search) are in the OpenAPI file under their own tags.
+

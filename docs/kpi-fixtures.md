@@ -647,3 +647,34 @@ Written plus rejected always equals read. The dataset's recorded row count is ne
 ### Metric certification
 
 A metric is **certified** when its recorded status is SYNTHETIC_CERTIFIED or CERTIFIED; it **agrees** when the recorded status and version equal the code registry's. OCC-004 recorded SYNTHETIC_CERTIFIED 1.0 against a registry of the same: certified, agrees, no caveats. Recorded UNCERTIFIED against a registry of SYNTHETIC_CERTIFIED: not certified, disagrees, one caveat. A code with no registry entry (for example ZZZ-999) is documented only: not implemented, one caveat.
+
+## 26. Cash collections forecast (Phase 16 part E7, requirement REV-005)
+
+Not a registry KPI: the KPI dictionary already uses REV-005 for other operating revenue. Hand check for `CollectionsCalculator` (`CollectionsForecastTests.cs`). Starting values in `CollectionsParameters` are untuned: history 6 closed months, window 3 months, at least 3 months with cash, default horizon 3, at most 6.
+
+As of 2026-12-07 the last closed month is November 2026 and the history is June to November. Cash applied at one property, USD:
+
+| Month | Receipts | Reversals | Net received |
+|---|---|---|---|
+| Jun | 1,000 | 0 | 1,000 |
+| Jul | 1,200 | 0 | 1,200 |
+| Aug | 1,100 | 0 | 1,100 |
+| Sep | 1,300 | 0 | 1,300 |
+| Oct | 1,200 | 200 | 1,000 |
+| Nov | 1,500 | 0 | 1,500 |
+
+- **Baseline** = (Sep 1,300 + Oct 1,000 + Nov 1,500) / 3 = 3,800 / 3 = **1,266.67** a month, held flat for December, January and February.
+- **Backtest** predicts a month from the three before it: Sep 1,100 against 1,300; Oct 1,200 against 1,000; Nov 1,133.33 against 1,500.
+- **WAPE** = (200 + 200 + 366.67) / (1,300 + 1,000 + 1,500) = 766.67 / 3,800 = **0.2018**, a ratio of sums (the sum of absolute errors over the sum of actuals). No actuals gives no value.
+- A month with no cash applied counts as nothing received, but a forecast needs at least three of the six months to have cash. With only two months of cash there is **no forecast** (never a zero).
+- Gap case: cash only in Aug, Sep and Nov at 900 each gives the window Sep, Oct, Nov = (900 + 0 + 900) / 3 = **600**.
+- Past-due share of receivables is past due over open (a ratio of sums): 100 of 400 = 25%; no open balance gives no value.
+- A horizon of 0 or more than 6 is refused with 400.
+
+### Other Phase 16 rules (hand checks in the unit tests)
+
+- **Meeting cadence** (`ReportCollaborationTests`): weekly adds 7 days; monthly from 31 January lands on 28 February but a roll from the planned date keeps the 31st (31 March); quarterly adds three months.
+- **Stage gates** (`DevelopmentGateTests`): a gate needs every earlier gate approved; a rejected gate can be requested again; approval needs at least one evidence item and a decider who is not the requester.
+- **Project comparison** (`DevelopmentGateTests`): a completed project with budget 480,000, spent 455,000 and no commitments has cost variance -25,000; a milestone finishing on 2025-10-14 against a baseline end of 2025-09-30 is 14 days late; NOI 1,000 baseline and 1,200 measured is +20%; a zero baseline or no measurement gives no value.
+- **Commitment delivery** (`PartnerWorkTests`): delivered over committed per currency as a ratio of sums, for example USD 500 + 1,500 delivered of 1,000 + 3,000 committed = 50%.
+

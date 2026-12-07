@@ -80,5 +80,20 @@ SELECT N'UnmappedLedgerAccounts' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigi
 FROM dw.DimAccount a WHERE NOT EXISTS(SELECT 1 FROM dw.AccountMapping m WHERE m.AccountKey=a.AccountKey AND m.ApprovalStatusCode=N'APPROVED' AND m.EffectiveEndDate IS NULL);
 SELECT N'FinancialPeriodStatusMonths' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,36) ExpectedValue,CASE WHEN COUNT_BIG(*)=36 THEN N'PASS' ELSE N'FAIL' END Result
 FROM dw.FinancialPeriodStatus WHERE PeriodMonthStartDate BETWEEN '2024-01-01' AND '2026-12-01';
+/* PHASE 16 RULES IN THE SEED: a gate is never approved without evidence or decided by its requester; a pack is never approved by its generator; an issue's state matches its resolution date. Each count must be 0. */
+SELECT N'GatesApprovedWithoutEvidence' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ProjectStageGate g WHERE g.StatusCode=N'APPROVED' AND NOT EXISTS(SELECT 1 FROM app.ProjectGateEvidence e WHERE e.ProjectStageGateKey=g.ProjectStageGateKey);
+SELECT N'GatesDecidedByRequester' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ProjectStageGate WHERE DecidedByUserKey=RequestedByUserKey;
+SELECT N'GatesApprovedOutOfOrder' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ProjectStageGate g WHERE g.StatusCode IN(N'APPROVED',N'PENDING') AND EXISTS(SELECT 1 FROM(VALUES(N'FEASIBILITY',1),(N'DESIGN_APPROVAL',2),(N'CONSTRUCTION_START',3),(N'COMPLETION',4))c(Code,Ord)
+  JOIN(VALUES(N'FEASIBILITY',1),(N'DESIGN_APPROVAL',2),(N'CONSTRUCTION_START',3),(N'COMPLETION',4))me(Code,Ord) ON me.Code=g.GateCode AND c.Ord<me.Ord
+  WHERE NOT EXISTS(SELECT 1 FROM app.ProjectStageGate x WHERE x.ProjectKey=g.ProjectKey AND x.GateCode=c.Code AND x.StatusCode=N'APPROVED'));
+SELECT N'PartnerPacksApprovedBySelf' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.PartnerPack WHERE ApprovedByUserKey=GeneratedByUserKey;
+SELECT N'ReportRecipientsApprovedBySelf' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ReportRecipient WHERE ApprovedByUserKey IN(RequestedByUserKey,RecipientUserKey);
+SELECT N'PartnerIssuesInconsistent' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.PartnerIssue WHERE (StatusCode=N'RESOLVED' AND (ResolvedAtUtc IS NULL OR ResolutionNote IS NULL)) OR (StatusCode=N'OPEN' AND ResolvedAtUtc IS NOT NULL);
 SET NOEXEC OFF;
 GO
