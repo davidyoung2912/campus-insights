@@ -5265,6 +5265,173 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.ACCESS
+  /api/v1/properties/{propertyId}/structure:
+    get:
+      summary: "Get the structure of a property"
+      operationId: getPropertyStructure
+      tags:
+      - Portfolio Structure
+      description: "Lifecycle history, managers, legal entities and universities in effect on a date (default today), sites and the configuration they make (scattered-site when there is more than one), approved and proposed annual targets, contacts and document records (metadata only). A confidential legal entity reads Restricted unless the caller holds INVESTOR.READ or LEGAL.READ. An out-of-scope property is a 404."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyStructureDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/propertyId'
+      - name: asOfDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+  /api/v1/properties/{propertyId}/lifecycle:
+    post:
+      summary: "Record a lifecycle change"
+      operationId: recordPropertyLifecycle
+      tags:
+      - Portfolio Structure
+      description: "Closes the open state the day before the new one starts. The state must differ, the date must be after the open state began and at most 365 days ahead. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyStructureDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LifecycleChangeRequest'
+      parameters:
+      - $ref: '#/components/parameters/propertyId'
+  /api/v1/properties/{propertyId}/targets:
+    post:
+      summary: "Propose an annual target"
+      operationId: proposePropertyTarget
+      tags:
+      - Portfolio Structure
+      description: "For OCC-005, OCC-006 or FIN-003 and an academic year. A proposal still waiting for the same measure and year is replaced; an approved target stays in force until the new one is approved. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyStructureDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FORECAST.MANAGE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetProposalRequest'
+      parameters:
+      - $ref: '#/components/parameters/propertyId'
+  /api/v1/properties/{propertyId}/targets/{targetId}/approve:
+    post:
+      summary: "Approve an annual target"
+      operationId: approvePropertyTarget
+      tags:
+      - Portfolio Structure
+      description: "By someone other than the proposer. Replaces any approved target for the same measure and year. Audited; the proposer is notified."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyStructureDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FORECAST.PUBLISH
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetDecisionRequest'
+      parameters:
+      - $ref: '#/components/parameters/propertyId'
+      - $ref: '#/components/parameters/targetIdPath'
+  /api/v1/properties/{propertyId}/targets/{targetId}/reject:
+    post:
+      summary: "Reject an annual target"
+      operationId: rejectPropertyTarget
+      tags:
+      - Portfolio Structure
+      description: "By someone other than the proposer. Audited; the proposer is notified."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PropertyStructureDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FORECAST.PUBLISH
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TargetDecisionRequest'
+      parameters:
+      - $ref: '#/components/parameters/propertyId'
+      - $ref: '#/components/parameters/targetIdPath'
 components:
   securitySchemes:
     bearerAuth:
@@ -5665,6 +5832,13 @@ components:
         format: uuid
     delegationIdPath:
       name: delegationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    targetIdPath:
+      name: targetId
       in: path
       required: true
       schema:
@@ -13588,6 +13762,262 @@ components:
       required:
       - data
       - meta
+      additionalProperties: false
+    LifecycleEntry:
+      type: object
+      properties:
+        stateCode:
+          type: string
+        effectiveStartDate:
+          type: string
+          format: date
+        effectiveEndDate:
+          type: string
+          format: date
+        note:
+          type: string
+        recordedBy:
+          type: string
+        inEffect:
+          type: boolean
+      required:
+      - stateCode
+      - effectiveStartDate
+      - recordedBy
+      - inEffect
+      additionalProperties: false
+    PropertyParty:
+      type: object
+      properties:
+        roleCode:
+          type: string
+          description: "MANAGER, LEGAL_ENTITY or UNIVERSITY_PARTNER."
+        name:
+          type: string
+        relationshipCode:
+          type: string
+        ownershipPercent:
+          type: number
+          format: double
+        effectiveStartDate:
+          type: string
+          format: date
+        effectiveEndDate:
+          type: string
+          format: date
+        inEffect:
+          type: boolean
+        nameRestricted:
+          type: boolean
+      required:
+      - roleCode
+      - name
+      - effectiveStartDate
+      - inEffect
+      - nameRestricted
+      additionalProperties: false
+    PropertySiteData:
+      type: object
+      properties:
+        siteName:
+          type: string
+        siteTypeCode:
+          type: string
+        bedCount:
+          type: integer
+        distanceToCampusKm:
+          type: number
+          format: double
+      required:
+      - siteName
+      - siteTypeCode
+      - bedCount
+      additionalProperties: false
+    PropertyTargetData:
+      type: object
+      properties:
+        targetId:
+          type: string
+          format: uuid
+        academicYearCode:
+          type: string
+        metricCode:
+          type: string
+        metricName:
+          type: string
+        unit:
+          type: string
+        targetValue:
+          type: number
+          format: double
+        statusCode:
+          type: string
+          description: "PROPOSED or APPROVED."
+        proposedByName:
+          type: string
+        proposedAtUtc:
+          type: string
+          format: date-time
+        decidedByName:
+          type: string
+        decidedAtUtc:
+          type: string
+          format: date-time
+        decisionNote:
+          type: string
+        canDecide:
+          type: boolean
+      required:
+      - targetId
+      - academicYearCode
+      - metricCode
+      - metricName
+      - unit
+      - targetValue
+      - statusCode
+      - proposedByName
+      - proposedAtUtc
+      - canDecide
+      additionalProperties: false
+    PropertyContactData:
+      type: object
+      properties:
+        roleCode:
+          type: string
+        name:
+          type: string
+        emailAddress:
+          type: string
+      required:
+      - roleCode
+      - name
+      - emailAddress
+      additionalProperties: false
+    PropertyDocumentData:
+      type: object
+      description: "A record of a document: its title and reference, never its content."
+      properties:
+        documentTypeCode:
+          type: string
+        title:
+          type: string
+        referenceCode:
+          type: string
+        documentDate:
+          type: string
+          format: date
+        validToDate:
+          type: string
+          format: date
+        expired:
+          type: boolean
+      required:
+      - documentTypeCode
+      - title
+      - referenceCode
+      - documentDate
+      - expired
+      additionalProperties: false
+    PropertyStructureData:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        propertyCode:
+          type: string
+        propertyName:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        configurationCode:
+          type: string
+          description: "ON_CAMPUS, OFF_CAMPUS, MIXED_USE, SCATTERED_SITE or UNKNOWN."
+        bedCapacity:
+          type: integer
+        siteBedsReconcile:
+          type: boolean
+        currentLifecycleState:
+          type: string
+        lifecycle:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifecycleEntry'
+        parties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyParty'
+        sites:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertySiteData'
+        targets:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyTargetData'
+        contacts:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyContactData'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyDocumentData'
+      required:
+      - propertyId
+      - propertyCode
+      - propertyName
+      - asOfDate
+      - configurationCode
+      - bedCapacity
+      - siteBedsReconcile
+      - lifecycle
+      - parties
+      - sites
+      - targets
+      - contacts
+      - documents
+      additionalProperties: false
+    PropertyStructureDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PropertyStructureData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LifecycleChangeRequest:
+      type: object
+      properties:
+        stateCode:
+          type: string
+          description: "ACQUISITION, DEVELOPMENT, LEASE_UP, STABILIZED, REPOSITIONING, DISPOSITION or OTHER."
+        effectiveDate:
+          type: string
+          format: date
+        note:
+          type: string
+      additionalProperties: false
+    TargetProposalRequest:
+      type: object
+      properties:
+        academicYearCode:
+          type: string
+        metricCode:
+          type: string
+        targetValue:
+          type: number
+          format: double
+      additionalProperties: false
+    TargetDecisionRequest:
+      type: object
+      properties:
+        note:
+          type: string
       additionalProperties: false
   responses:
     '400': *id003

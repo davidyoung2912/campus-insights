@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -144,3 +144,11 @@ export type DashboardLayoutPayload = { personaCode: string; layoutCode: string; 
 export const getDashboardLayout = (personaCode: string, layoutCode: string, signal?: AbortSignal) =>
   http.get<Envelope<DashboardLayoutPayload>>(`/me/dashboard-layouts/${encodeURIComponent(personaCode)}?layoutCode=${encodeURIComponent(layoutCode)}`, { signal })
 export const saveDashboardLayout = (body: DashboardLayoutPayload) => http.put<Envelope<DashboardLayoutPayload>>(`/me/dashboard-layouts/${encodeURIComponent(body.personaCode)}`, body)
+
+/** Property structure (Phase 16 part E): lifecycle, parties, sites, annual targets, contacts and document records. */
+export const getPropertyStructure = (propertyId: string, asOfDate?: string, signal?: AbortSignal) =>
+  http.get<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/structure${asOfDate ? `?asOfDate=${encodeURIComponent(asOfDate)}` : ''}`, { signal })
+export const recordPropertyLifecycle = (propertyId: string, body: LifecycleChangeRequest) => http.post<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/lifecycle`, body)
+export const proposePropertyTarget = (propertyId: string, body: TargetProposalRequest) => http.post<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/targets`, body)
+export const decidePropertyTarget = (propertyId: string, targetId: string, approve: boolean, note?: string) =>
+  http.post<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/targets/${encodeURIComponent(targetId)}/${approve ? 'approve' : 'reject'}`, note ? { note } : {})

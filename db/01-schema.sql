@@ -657,6 +657,54 @@ IF OBJECT_ID(N'app.AccessReview',N'U') IS NULL CREATE TABLE app.AccessReview(
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AccessReview_Grant' AND object_id=OBJECT_ID(N'app.AccessReview')) CREATE INDEX IX_AccessReview_Grant ON app.AccessReview(UserScopeGrantKey,ReviewedAtUtc DESC);
 GO
+
+/* PROPERTY STRUCTURE (Phase 16 part E). Lifecycle state is effective-dated history (POR-008, DAT-004): one open row per property, a change closes it the day before the new one starts.
+   A site is one place a property's beds sit; more than one site makes the property scattered-site (POR-006). An annual target is proposed by one person and decided by another (POR-007).
+   Contacts and documents are metadata only: a contact is a role and a synthetic name, a document is a title and a reference, never its content (POR-009). Managers, legal entities and
+   universities already come from dw.BridgePropertyManagement, dw.BridgePropertyOwnership and the campus (POR-003). */
+IF OBJECT_ID(N'dw.PropertyLifecycleState',N'U') IS NULL CREATE TABLE dw.PropertyLifecycleState(
+ PropertyLifecycleStateKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, StateCode NVARCHAR(30) NOT NULL, EffectiveStartDate DATE NOT NULL, EffectiveEndDate DATE NULL,
+ NoteText NVARCHAR(300) NULL, RecordedBySubject NVARCHAR(200) NOT NULL, RecordedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_PropertyLifecycleState_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_PropertyLifecycleState_State CHECK(StateCode IN(N'ACQUISITION',N'DEVELOPMENT',N'LEASE_UP',N'STABILIZED',N'REPOSITIONING',N'DISPOSITION',N'OTHER')),
+ CONSTRAINT CK_PropertyLifecycleState_Period CHECK(EffectiveEndDate IS NULL OR EffectiveEndDate>=EffectiveStartDate));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_PropertyLifecycleState_Open' AND object_id=OBJECT_ID(N'dw.PropertyLifecycleState')) CREATE UNIQUE INDEX UX_PropertyLifecycleState_Open ON dw.PropertyLifecycleState(PropertyKey) WHERE EffectiveEndDate IS NULL;
+GO
+IF OBJECT_ID(N'dw.PropertySite',N'U') IS NULL CREATE TABLE dw.PropertySite(
+ PropertySiteKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, SiteName NVARCHAR(160) NOT NULL, SiteTypeCode NVARCHAR(20) NOT NULL, BedCount INT NOT NULL,
+ DistanceToCampusKm DECIMAL(5,2) NULL,
+ CONSTRAINT FK_PropertySite_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT UQ_PropertySite_Name UNIQUE(PropertyKey,SiteName),
+ CONSTRAINT CK_PropertySite_Type CHECK(SiteTypeCode IN(N'ON_CAMPUS',N'OFF_CAMPUS',N'MIXED_USE')),
+ CONSTRAINT CK_PropertySite_Beds CHECK(BedCount>0));
+GO
+IF OBJECT_ID(N'dw.PropertyAnnualTarget',N'U') IS NULL CREATE TABLE dw.PropertyAnnualTarget(
+ PropertyAnnualTargetKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, AcademicYearKey BIGINT NOT NULL,
+ MetricCode NVARCHAR(30) NOT NULL, TargetValue DECIMAL(18,4) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'PROPOSED',
+ ProposedByUserKey BIGINT NOT NULL, ProposedAtUtc DATETIME2(3) NOT NULL, DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, DecisionNote NVARCHAR(300) NULL,
+ CONSTRAINT UQ_PropertyAnnualTarget_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_PropertyAnnualTarget_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_PropertyAnnualTarget_Year FOREIGN KEY(AcademicYearKey) REFERENCES dw.DimAcademicYear(AcademicYearKey),
+ CONSTRAINT FK_PropertyAnnualTarget_Proposer FOREIGN KEY(ProposedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_PropertyAnnualTarget_Decider FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_PropertyAnnualTarget_Status CHECK(StatusCode IN(N'PROPOSED',N'APPROVED',N'REJECTED',N'SUPERSEDED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_PropertyAnnualTarget_Proposed' AND object_id=OBJECT_ID(N'dw.PropertyAnnualTarget')) CREATE UNIQUE INDEX UX_PropertyAnnualTarget_Proposed ON dw.PropertyAnnualTarget(PropertyKey,AcademicYearKey,MetricCode) WHERE StatusCode=N'PROPOSED';
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_PropertyAnnualTarget_Approved' AND object_id=OBJECT_ID(N'dw.PropertyAnnualTarget')) CREATE UNIQUE INDEX UX_PropertyAnnualTarget_Approved ON dw.PropertyAnnualTarget(PropertyKey,AcademicYearKey,MetricCode) WHERE StatusCode=N'APPROVED';
+GO
+IF OBJECT_ID(N'dw.PropertyContact',N'U') IS NULL CREATE TABLE dw.PropertyContact(
+ PropertyContactKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, ContactRoleCode NVARCHAR(40) NOT NULL, ContactName NVARCHAR(120) NOT NULL, EmailAddress NVARCHAR(200) NOT NULL,
+ CONSTRAINT FK_PropertyContact_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT UQ_PropertyContact UNIQUE(PropertyKey,ContactRoleCode));
+GO
+IF OBJECT_ID(N'dw.PropertyDocument',N'U') IS NULL CREATE TABLE dw.PropertyDocument(
+ PropertyDocumentKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, DocumentTypeCode NVARCHAR(40) NOT NULL, Title NVARCHAR(200) NOT NULL, ReferenceCode NVARCHAR(60) NOT NULL,
+ DocumentDate DATE NOT NULL, ValidToDate DATE NULL,
+ CONSTRAINT FK_PropertyDocument_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT UQ_PropertyDocument_Ref UNIQUE(PropertyKey,ReferenceCode));
+GO
 IF OBJECT_ID(N'app.UserPreference',N'U') IS NULL CREATE TABLE app.UserPreference(
  UserPreferenceKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, PreferenceCode NVARCHAR(60) NOT NULL, PreferenceJson NVARCHAR(MAX) NOT NULL,
  UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),

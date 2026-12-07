@@ -701,6 +701,41 @@ BEGIN TRY
   SELECT u.AppUserKey,N'OWNERSHIP_VEHICLE',v.OwnershipVehicleKey,N'ALLOW','2026-01-01',N'demo.seed'
   FROM app.AppUser u CROSS JOIN dw.DimOwnershipVehicle v WHERE (u.ExternalSubject=N'demo.investor' AND v.VehicleCode=N'OV-FUND') OR u.ExternalSubject=N'demo.legal';
 
+  /* Property structure (Phase 16 part E). Lifecycle history is derived from the opening and stabilisation dates; Copperfield House moved to repositioning in July 2026. */
+  INSERT INTO dw.PropertyLifecycleState(PropertyKey,StateCode,EffectiveStartDate,EffectiveEndDate,NoteText,RecordedBySubject)
+  SELECT PropertyKey,N'DEVELOPMENT',DATEADD(YEAR,-2,OpenedDate),DATEADD(DAY,-1,OpenedDate),N'Construction and pre-opening.',N'demo.seed' FROM dw.DimProperty WHERE OpenedDate IS NOT NULL;
+  INSERT INTO dw.PropertyLifecycleState(PropertyKey,StateCode,EffectiveStartDate,EffectiveEndDate,NoteText,RecordedBySubject)
+  SELECT PropertyKey,N'LEASE_UP',OpenedDate,CASE WHEN StabilizedDate IS NULL THEN NULL ELSE DATEADD(DAY,-1,StabilizedDate) END,N'Opened and leasing up.',N'demo.seed' FROM dw.DimProperty WHERE OpenedDate IS NOT NULL;
+  INSERT INTO dw.PropertyLifecycleState(PropertyKey,StateCode,EffectiveStartDate,EffectiveEndDate,NoteText,RecordedBySubject)
+  SELECT PropertyKey,N'STABILIZED',StabilizedDate,CASE WHEN PropertyCode=N'S-004' THEN CONVERT(date,'20260630') ELSE NULL END,N'Reached stabilised occupancy.',N'demo.seed' FROM dw.DimProperty WHERE StabilizedDate IS NOT NULL;
+  INSERT INTO dw.PropertyLifecycleState(PropertyKey,StateCode,EffectiveStartDate,EffectiveEndDate,NoteText,RecordedBySubject)
+  SELECT PropertyKey,N'REPOSITIONING',CONVERT(date,'20260701'),NULL,N'Renovation programme under way.',N'demo.seed' FROM dw.DimProperty WHERE PropertyCode=N'S-004';
+  /* One site per property, except Riverbend Student Village, which is three buildings away from each other (scattered-site). Distances are synthetic starting values. */
+  INSERT INTO dw.PropertySite(PropertyKey,SiteName,SiteTypeCode,BedCount,DistanceToCampusKm)
+  SELECT PropertyKey,PropertyName,CASE WHEN PropertyTypeCode=N'ON_CAMPUS' THEN N'ON_CAMPUS' WHEN PropertyTypeCode=N'MIXED_USE' THEN N'MIXED_USE' ELSE N'OFF_CAMPUS' END,TotalBedCapacity,
+         CASE WHEN PropertyTypeCode=N'ON_CAMPUS' THEN 0 WHEN PropertyTypeCode=N'MIXED_USE' THEN 0.4 ELSE 0.8 END
+  FROM dw.DimProperty WHERE PropertyCode<>N'C-003';
+  INSERT INTO dw.PropertySite(PropertyKey,SiteName,SiteTypeCode,BedCount,DistanceToCampusKm)
+  SELECT p.PropertyKey,v.SiteName,N'OFF_CAMPUS',v.Beds,v.Km FROM dw.DimProperty p CROSS JOIN(VALUES
+   (N'Riverbend North Building',400,0.6),(N'Riverbend Garden Building',300,1.1),(N'Riverbend Annex',200,1.8))v(SiteName,Beds,Km) WHERE p.PropertyCode=N'C-003';
+  INSERT INTO dw.PropertyContact(PropertyKey,ContactRoleCode,ContactName,EmailAddress)
+  SELECT p.PropertyKey,v.RoleCode,v.RoleName+N' ('+p.PropertyCode+N')',LOWER(REPLACE(p.PropertyCode,N'-',N''))+v.Suffix+N'@campusinsights.local'
+  FROM dw.DimProperty p CROSS JOIN(VALUES(N'PROPERTY_MANAGER',N'Demo Property Manager',N'.pm'),(N'LEASING_LEAD',N'Demo Leasing Lead',N'.leasing'),(N'CAMPUS_LIAISON',N'Demo Campus Housing Liaison',N'.campus'))v(RoleCode,RoleName,Suffix);
+  INSERT INTO dw.PropertyDocument(PropertyKey,DocumentTypeCode,Title,ReferenceCode,DocumentDate,ValidToDate)
+  SELECT p.PropertyKey,v.TypeCode,v.Title,N'DOC-'+p.PropertyCode+v.Suffix,v.DocDate,v.ValidTo FROM dw.DimProperty p CROSS JOIN(VALUES
+   (N'BUDGET',N'Operating budget, academic year 2026-27',N'-BUD',CONVERT(date,'20260601'),CONVERT(date,'20270731')),
+   (N'INSURANCE',N'Property insurance certificate',N'-INS',CONVERT(date,'20260101'),CONVERT(date,'20261231')),
+   (N'AGREEMENT',N'Management agreement',N'-MGT',CONVERT(date,'20200101'),NULL))v(TypeCode,Title,Suffix,DocDate,ValidTo);
+  /* Annual targets for academic year 2026-27: occupancy for every property and preleasing for stabilised ones. Lease-up properties are still proposed, waiting for a second person. */
+  INSERT INTO dw.PropertyAnnualTarget(PropertyKey,AcademicYearKey,MetricCode,TargetValue,StatusCode,ProposedByUserKey,ProposedAtUtc,DecidedByUserKey,DecidedAtUtc,DecisionNote)
+  SELECT p.PropertyKey,ay.AcademicYearKey,v.MetricCode,CASE WHEN p.OperatingStageCode=N'LEASE_UP' AND v.MetricCode=N'OCC-005' THEN 85 ELSE v.Value END,
+         CASE WHEN p.OperatingStageCode=N'LEASE_UP' THEN N'PROPOSED' ELSE N'APPROVED' END,pr.AppUserKey,'2026-06-15',
+         CASE WHEN p.OperatingStageCode=N'LEASE_UP' THEN NULL ELSE dc.AppUserKey END,CASE WHEN p.OperatingStageCode=N'LEASE_UP' THEN NULL ELSE '2026-06-20' END,
+         CASE WHEN p.OperatingStageCode=N'LEASE_UP' THEN NULL ELSE N'Agreed with the budget.' END
+  FROM dw.DimProperty p CROSS JOIN dw.DimAcademicYear ay CROSS JOIN(VALUES(N'OCC-005',94.0),(N'OCC-006',90.0))v(MetricCode,Value)
+  JOIN app.AppUser pr ON pr.ExternalSubject=N'demo.asset.east' JOIN app.AppUser dc ON dc.ExternalSubject=N'demo.cfo'
+  WHERE ay.AcademicYearCode=N'2026-27' AND NOT (p.OperatingStageCode=N'LEASE_UP' AND v.MetricCode=N'OCC-006');
+
   /* User preferences and layouts make the PWA shell useful on first login. */
   INSERT INTO app.UserPreference(AppUserKey,PreferenceCode,PreferenceJson)
   SELECT AppUserKey,N'HOME_CONTEXT',N'{"defaultAcademicYearCode":"2026-27","defaultTermType":"FALL","density":"comfortable"}'

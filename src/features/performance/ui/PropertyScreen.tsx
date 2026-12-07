@@ -1,4 +1,4 @@
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { Building2 } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
@@ -23,6 +23,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
       <PageHeader title={name ?? 'Property'} subtext="Leasing and occupancy detail for one property" back icon={Building2} />
       <div className="page">
         <DashboardBody result={result} label="the property detail" />
+        <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link">Structure, targets and records</Link></nav>
       </div>
     </>
   )
