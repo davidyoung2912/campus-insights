@@ -1,17 +1,24 @@
 /*
-Campus Insights - Synthetic Enterprise Seed
-Document CAI-DATA-SEED-001 | Version 1.1 | Database: CampusInsights
-Run after CampusInsights_Provisioning.sql. All records are fictional.
-The seed is atomic. It executes only when dw.DimProperty is empty; otherwise it skips.
-Do not use this script against a database containing real-company data.
+Campus Insights - synthetic enterprise seed (db/seed/01-synthetic-seed.sql)
+Run after db/01-schema.sql, inside the CampusInsights database. All records are fictional.
+The seed is one atomic transaction (it shares variables and a temp table across its steps, so it is deliberately a single file). It runs only
+when dw.DimProperty is empty; otherwise it prints a skip message. To start again, run db/00-drop-all.sql and db/01-schema.sql first.
+Fixed codes and deterministic modulo formulas, no random numbers: a reset reproduces the same data.
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
 GO
-USE [CampusInsights];
+/* Safety guard: run this script inside the CampusInsights database. In the wrong database it prints an error and skips everything after it
+   (SET NOEXEC ON stays on until the last line of the script turns it off). */
+IF DB_NAME() <> N'CampusInsights'
+BEGIN
+ RAISERROR(N'Run this script in the CampusInsights database (sqlcmd -d CampusInsights, or select it in SSMS). Nothing was changed.',16,1);
+ SET NOEXEC ON;
+END
 GO
 SET NOCOUNT ON;
 SET XACT_ABORT ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 /* ATOMIC SYNTHETIC SEED. Uses fixed property/academic/business codes and
    deterministic modulo formulas. Re-run skips seed when properties exist. */
@@ -38,10 +45,10 @@ BEGIN TRY
   FROM stg.IngestionBatch b;
 
   /* 2022-01-01 through 2031-12-31 supports pace milestones for 2023 terms. */
-  ;WITH N AS(SELECT TOP(3652) ROW_NUMBER() OVER(ORDER BY(SELECT NULL))-1 n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
+  ;WITH N AS(SELECT TOP(3653) ROW_NUMBER() OVER(ORDER BY(SELECT NULL))-1 n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
   D AS(SELECT DATEADD(DAY,n,CONVERT(date,'20220101')) DateValue FROM N)
-  INSERT INTO dw.DimDate(DateValue,CalendarYear,CalendarQuarter,MonthNumber,MonthName,DayOfMonth,DayOfWeekNumber,DayName,WeekStartDate,MonthStartDate,MonthEndDate,IsWeekend)
-  SELECT DateValue,YEAR(DateValue),DATEPART(QUARTER,DateValue),MONTH(DateValue),DATENAME(MONTH,DateValue),DAY(DateValue),
+  INSERT INTO dw.DimDate(DateKey,DateValue,CalendarYear,CalendarQuarter,MonthNumber,MonthName,DayOfMonth,DayOfWeekNumber,DayName,WeekStartDate,MonthStartDate,MonthEndDate,IsWeekend)
+  SELECT CONVERT(bigint,YEAR(DateValue))*10000+MONTH(DateValue)*100+DAY(DateValue),DateValue,YEAR(DateValue),DATEPART(QUARTER,DateValue),MONTH(DateValue),DATENAME(MONTH,DateValue),DAY(DateValue),
     ((DATEPART(WEEKDAY,DateValue)+@@DATEFIRST-2)%7)+1,DATENAME(WEEKDAY,DateValue),
     DATEADD(DAY,-(((DATEPART(WEEKDAY,DateValue)+@@DATEFIRST-2)%7)),DateValue),
     DATEFROMPARTS(YEAR(DateValue),MONTH(DateValue),1),EOMONTH(DateValue),
@@ -252,7 +259,7 @@ BEGIN TRY
   ;WITH S AS(SELECT LeaseStageKey,StageCode,StageSequence FROM dw.DimLeaseStage WHERE StageCode IN(N'APPLICATION_STARTED',N'APPLICATION_SUBMITTED',N'APPROVED',N'LEASE_OFFERED',N'EXECUTED'))
   INSERT INTO dw.FactApplicationStageEvent(ApplicationKey,ProspectKey,PropertyKey,LeaseStageKey,EventDateKey,EventAtUtc,OutcomeCode)
   SELECT a.ApplicationKey,a.ProspectKey,a.PropertyKey,s.LeaseStageKey,d.DateKey,
-         DATEADD(HOUR,s.StageSequence*3,DATEADD(DAY,s.StageSequence*2,base.DateValue)),
+         DATEADD(HOUR,s.StageSequence*3,CAST(DATEADD(DAY,s.StageSequence*2,base.DateValue) AS DATETIME2(3))),
          CASE WHEN s.StageCode=N'EXECUTED' AND a.ApplicationKey%5=0 THEN N'EXECUTED' ELSE NULL END
   FROM dw.FactApplication a JOIN dw.DimDate base ON base.DateKey=a.CreatedDateKey CROSS JOIN S s
   JOIN dw.DimDate d ON d.DateValue=DATEADD(DAY,s.StageSequence*2,base.DateValue);
@@ -290,10 +297,10 @@ BEGIN TRY
   SELECT l.LeaseKey,s.PropertyKey,s.UnitKey,s.BedKey,s.BedCount,s.StartDate,s.EndDate,CASE WHEN s.BedKey IS NULL THEN N'UNIT' ELSE N'BED' END
   FROM #LeaseSeed s JOIN dw.FactLeaseAgreement l ON l.LeaseBusinessCode=s.LeaseBusinessCode;
   INSERT INTO dw.FactLeaseEvent(LeaseKey,EventDateKey,EventTypeCode,EventAtUtc,EventReasonCode)
-  SELECT l.LeaseKey,l.ExecutedDateKey,N'LEASE_EXECUTED',DATEADD(HOUR,12,d.DateValue),NULL
+  SELECT l.LeaseKey,l.ExecutedDateKey,N'LEASE_EXECUTED',DATEADD(HOUR,12,CAST(d.DateValue AS DATETIME2(3))),NULL
   FROM dw.FactLeaseAgreement l JOIN dw.DimDate d ON d.DateKey=l.ExecutedDateKey;
   INSERT INTO dw.FactLeaseEvent(LeaseKey,EventDateKey,EventTypeCode,EventAtUtc,EventReasonCode)
-  SELECT l.LeaseKey,d2.DateKey,N'LEASE_CANCELLED',DATEADD(HOUR,12,d2.DateValue),N'SYNTHETIC_COHORT_CANCELLATION'
+  SELECT l.LeaseKey,d2.DateKey,N'LEASE_CANCELLED',DATEADD(HOUR,12,CAST(d2.DateValue AS DATETIME2(3))),N'SYNTHETIC_COHORT_CANCELLATION'
   FROM dw.FactLeaseAgreement l JOIN dw.DimDate d1 ON d1.DateKey=l.ExecutedDateKey
   JOIN dw.DimDate d2 ON d2.DateValue=DATEADD(DAY,20,d1.DateValue) WHERE l.LeaseStatusCode=N'CANCELLED';
 
@@ -349,7 +356,7 @@ BEGIN TRY
   /* Monthly actual transaction facts, 2024-01 through 2026-11. Amount is positive
      magnitude; account classification drives revenue/expense sign in semantic layer. */
   ;WITH Months AS(SELECT DATEFROMPARTS(2024,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2026-11-01'),
-  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,p.PropertyCode,le.LegalEntityKey FROM dw.DimProperty p
+  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,p.PropertyCode,p.PropertyName,le.LegalEntityKey FROM dw.DimProperty p
        JOIN dw.BridgePropertyOwnership bo ON bo.PropertyKey=p.PropertyKey AND bo.EffectiveEndDate IS NULL
        JOIN dw.DimLegalEntity le ON le.LegalEntityKey=bo.LegalEntityKey), A AS(SELECT * FROM dw.DimAccount WHERE AccountCode<>N'7000')
   INSERT INTO dw.FactFinancialTransaction(TransactionCode,PropertyKey,LegalEntityKey,AccountKey,PostingDateKey,AccountingDateKey,CurrencyId,Amount,Description,SourceSystemId,SourceRecordCode)
@@ -439,10 +446,10 @@ BEGIN TRY
   JOIN dw.DimDate od ON od.DateValue=DATEADD(DAY,-(n.n%900),CONVERT(date,'20261201'))
   LEFT JOIN dw.DimDate cd ON cd.DateValue=DATEADD(DAY,-(n.n%900)+(n.n%21)+1,CONVERT(date,'20261201'));
   INSERT INTO dw.FactWorkOrderEvent(WorkOrderKey,EventDateKey,EventAtUtc,EventTypeCode,Notes)
-  SELECT w.WorkOrderKey,w.OpenedDateKey,DATEADD(HOUR,9,d.DateValue),N'OPENED',N'Synthetic work order created.'
+  SELECT w.WorkOrderKey,w.OpenedDateKey,DATEADD(HOUR,9,CAST(d.DateValue AS DATETIME2(3))),N'OPENED',N'Synthetic work order created.'
   FROM dw.FactWorkOrder w JOIN dw.DimDate d ON d.DateKey=w.OpenedDateKey;
   INSERT INTO dw.FactWorkOrderEvent(WorkOrderKey,EventDateKey,EventAtUtc,EventTypeCode,Notes)
-  SELECT w.WorkOrderKey,w.CompletedDateKey,DATEADD(HOUR,16,d.DateValue),N'COMPLETED',N'Synthetic work order completed.'
+  SELECT w.WorkOrderKey,w.CompletedDateKey,DATEADD(HOUR,16,CAST(d.DateValue AS DATETIME2(3))),N'COMPLETED',N'Synthetic work order completed.'
   FROM dw.FactWorkOrder w JOIN dw.DimDate d ON d.DateKey=w.CompletedDateKey WHERE w.CompletedDateKey IS NOT NULL;
 
   /* 900 unit turns */
@@ -477,8 +484,8 @@ BEGIN TRY
     (N'LEASEUP',N'Stabilization milestone',DATEADD(DAY,120,ISNULL(p.BaselineEndDate,CONVERT(date,'20271231'))),0,0)
   )v(MilestoneCode,MilestoneName,BaselineDate,DelayDays,IsCritical);
   INSERT INTO dw.FactCapitalProjectCost(ProjectKey,PropertyKey,CostDateKey,CostTypeCode,CostStatusCode,CostAmount,CurrencyId)
-  SELECT p.ProjectKey,p.PropertyKey,d.DateKey,CASE WHEN n.n%3=0 THEN N'COMMITMENT' WHEN n.n%3=1 THEN N'ACTUAL' ELSE N'PENDING_CHANGE' END,
-         CASE WHEN n.n%3=2 THEN N'PENDING' ELSE N'APPROVED' END,CAST(15000+(n.n%13)*7500 AS DECIMAL(19,4)),cur.CurrencyId
+  SELECT p.ProjectKey,p.PropertyKey,d.DateKey,CASE WHEN p.n%3=0 THEN N'COMMITMENT' WHEN p.n%3=1 THEN N'ACTUAL' ELSE N'PENDING_CHANGE' END,
+         CASE WHEN p.n%3=2 THEN N'PENDING' ELSE N'APPROVED' END,CAST(15000+(p.n%13)*7500 AS DECIMAL(19,4)),cur.CurrencyId
   FROM(SELECT pr.ProjectKey,pr.PropertyKey,ROW_NUMBER() OVER(ORDER BY pr.ProjectKey) n FROM dw.DimProject pr CROSS JOIN(VALUES(1),(2),(3),(4))x(v))p
   JOIN dw.DimDate d ON d.DateValue=DATEADD(DAY,-(p.n*17),CONVERT(date,'20261201')) CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD';
   INSERT INTO dw.FactPartnershipAgreement(AgreementCode,UniversityKey,PropertyKey,AgreementTypeCode,AgreementStatusCode,EffectiveStartDate,IsConfidential)
@@ -539,35 +546,27 @@ BEGIN TRY
    (N'demo.facilities',N'FACILITIES'),(N'demo.procurement',N'PROCUREMENT'),(N'demo.development',N'DEVELOPMENT'),
    (N'demo.investor',N'INVESTOR_REPORTING'),(N'demo.dataadmin',N'DATA_ADMIN'),(N'demo.legal',N'LEGAL_RISK')
   )x(SubjectCode,RoleCode) JOIN app.AppUser u ON u.ExternalSubject=x.SubjectCode JOIN app.Role r ON r.RoleCode=x.RoleCode;
-  /* Generic scope target is a GUID public reference; the API validates its type and existence. */
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'ORGANIZATION',o.PublicId,N'ALLOW','2026-01-01',N'demo.seed'
-  FROM app.AppUser u CROSS JOIN dw.DimOrganization o WHERE u.ExternalSubject IN(N'demo.ceo',N'demo.coo',N'demo.cfo',N'demo.analyst',N'demo.dataadmin') AND o.OrganizationCode=N'CI-MGMT';
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'PROPERTY',p.PublicId,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimProperty p
-  WHERE u.ExternalSubject=N'demo.pm.e001' AND p.PropertyCode=N'E-001';
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'REGION',r.PublicId,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimRegion r
-  WHERE u.ExternalSubject IN(N'demo.regional.east',N'demo.asset.east') AND r.RegionCode=N'EAST';
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'PARTNERSHIP',a.PublicId,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.FactPartnershipAgreement a WHERE u.ExternalSubject=N'demo.partner';
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'PROJECT',p.PublicId,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimProject p WHERE u.ExternalSubject=N'demo.development';
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'ORGANIZATION',o.PublicId,N'ALLOW','2026-01-01',N'demo.seed'
+  /* Scope grants use one typed foreign key per scope type; the database checks the target exists. */
+  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,OrganizationKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
+  SELECT u.AppUserKey,N'ORGANIZATION',o.OrganizationKey,N'ALLOW','2026-01-01',N'demo.seed'
   FROM app.AppUser u CROSS JOIN dw.DimOrganization o
-  WHERE u.ExternalSubject IN(N'demo.leasing',N'demo.marketing',N'demo.procurement') AND o.OrganizationCode=N'CI-MGMT';
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'PROPERTY',p.PublicId,N'ALLOW','2026-01-01',N'demo.seed'
-  FROM app.AppUser u CROSS JOIN dw.DimProperty p
-  WHERE u.ExternalSubject=N'demo.facilities' AND p.PropertyCode IN(N'E-003',N'C-003',N'S-003',N'S-004');
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'OWNERSHIP_VEHICLE',v.PublicId,N'ALLOW','2026-01-01',N'demo.seed'
-  FROM app.AppUser u CROSS JOIN dw.DimOwnershipVehicle v
-  WHERE u.ExternalSubject=N'demo.investor' AND v.VehicleCode=N'OV-FUND';
-  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,TargetPublicId,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
-  SELECT u.AppUserKey,N'PARTNERSHIP',a.PublicId,N'ALLOW','2026-01-01',N'demo.seed'
-  FROM app.AppUser u CROSS JOIN dw.FactPartnershipAgreement a WHERE u.ExternalSubject=N'demo.legal';
+  WHERE u.ExternalSubject IN(N'demo.ceo',N'demo.coo',N'demo.cfo',N'demo.analyst',N'demo.dataadmin',N'demo.leasing',N'demo.marketing',N'demo.procurement')
+    AND o.OrganizationCode=N'CI-MGMT';
+  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,PropertyKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
+  SELECT u.AppUserKey,N'PROPERTY',p.PropertyKey,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimProperty p
+  WHERE (u.ExternalSubject=N'demo.pm.e001' AND p.PropertyCode=N'E-001')
+     OR (u.ExternalSubject=N'demo.facilities' AND p.PropertyCode IN(N'E-003',N'C-003',N'S-003',N'S-004'));
+  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,RegionKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
+  SELECT u.AppUserKey,N'REGION',r.RegionKey,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimRegion r
+  WHERE u.ExternalSubject IN(N'demo.regional.east',N'demo.asset.east') AND r.RegionCode=N'EAST';
+  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,PartnershipAgreementKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
+  SELECT u.AppUserKey,N'PARTNERSHIP',a.PartnershipAgreementKey,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.FactPartnershipAgreement a
+  WHERE u.ExternalSubject IN(N'demo.partner',N'demo.legal');
+  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,ProjectKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
+  SELECT u.AppUserKey,N'PROJECT',p.ProjectKey,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimProject p WHERE u.ExternalSubject=N'demo.development';
+  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,OwnershipVehicleKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
+  SELECT u.AppUserKey,N'OWNERSHIP_VEHICLE',v.OwnershipVehicleKey,N'ALLOW','2026-01-01',N'demo.seed'
+  FROM app.AppUser u CROSS JOIN dw.DimOwnershipVehicle v WHERE u.ExternalSubject=N'demo.investor' AND v.VehicleCode=N'OV-FUND';
 
   /* User preferences and layouts make the PWA shell useful on first login. */
   INSERT INTO app.UserPreference(AppUserKey,PreferenceCode,PreferenceJson)
@@ -655,47 +654,5 @@ BEGIN CATCH
  RAISERROR(N'Campus Insights provisioning / seed failed: %s',16,1,@Err);
 END CATCH;
 GO
-
-/* POST-PROVISIONING SMOKE TESTS AND UX SAMPLE QUERIES */
-SELECT N'PropertyCount' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,16) ExpectedValue,CASE WHEN COUNT_BIG(*)=16 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.DimProperty;
-SELECT N'BedCount' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,11000) ExpectedValue,CASE WHEN COUNT_BIG(*)=11000 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.DimBed;
-SELECT N'CampusCount' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,9) ExpectedValue,CASE WHEN COUNT_BIG(*)=9 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.DimCampus;
-SELECT r.RegionCode,r.RegionName,SUM(p.TotalBedCapacity) BedCapacity FROM dw.DimProperty p JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey GROUP BY r.RegionCode,r.RegionName ORDER BY r.RegionCode;
-SELECT p.PropertyCode,p.PropertyName,p.TotalBedCapacity,COUNT_BIG(b.BedKey) GeneratedBedRows,
- CASE WHEN p.TotalBedCapacity=COUNT_BIG(b.BedKey) THEN N'PASS' ELSE N'FAIL' END Reconciliation
-FROM dw.DimProperty p LEFT JOIN dw.DimBed b ON b.PropertyKey=p.PropertyKey GROUP BY p.PropertyCode,p.PropertyName,p.TotalBedCapacity ORDER BY p.PropertyCode;
-SELECT N'AcademicTerms' CheckName,COUNT_BIG(*) ActualValue FROM dw.DimAcademicTerm;
-SELECT N'Prospects' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactProspect;
-SELECT N'Applications' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactApplication;
-SELECT N'ApplicationStageEvents' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactApplicationStageEvent;
-SELECT N'LeaseChargeSchedule' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactLeaseChargeSchedule;
-SELECT N'ReceivableSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactReceivableSnapshot;
-SELECT N'CashApplications' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactCashApplication;
-SELECT N'DashboardLayouts' CheckName,COUNT_BIG(*) ActualValue FROM app.DashboardLayout;
-SELECT N'Notifications' CheckName,COUNT_BIG(*) ActualValue FROM app.AppNotification;
-SELECT N'LeaseAgreements' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactLeaseAgreement;
-SELECT N'LeasingPaceSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactLeasingPaceSnapshot;
-SELECT N'OperatingSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactPropertyOperatingSnapshot;
-SELECT N'FinancialTransactions' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactFinancialTransaction;
-SELECT N'WorkOrders' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactWorkOrder;
-SELECT N'DemoUsers' CheckName,COUNT_BIG(*) ActualValue FROM app.AppUser;
-
-/* Any row returned by either query is a PK/FK convention violation. */
-SELECT sch.name SchemaName,t.name TableName,c.name ForeignKeyColumn,ty.name SqlType
-FROM sys.foreign_key_columns fkc JOIN sys.tables t ON t.object_id=fkc.parent_object_id
-JOIN sys.schemas sch ON sch.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=fkc.parent_column_id
-JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE ty.name<>N'bigint';
-SELECT sch.name SchemaName,t.name TableName,c.name PrimaryKeyColumn,ty.name SqlType
-FROM sys.key_constraints kc JOIN sys.tables t ON t.object_id=kc.parent_object_id AND kc.type='PK'
-JOIN sys.schemas sch ON sch.schema_id=t.schema_id JOIN sys.index_columns ic ON ic.object_id=t.object_id AND ic.index_id=kc.unique_index_id AND ic.key_ordinal>0
-JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=ic.column_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id
-WHERE ty.name<>N'bigint';
-
-/* User-visible property, occupancy and leasing views project GUIDs, never BIGINT keys. */
-SELECT TOP(16) * FROM sem.vwPropertyDirectory ORDER BY PropertyCode;
-SELECT TOP(16) * FROM sem.vwLatestPropertyOccupancy ORDER BY PropertyCode;
-SELECT TOP(60) * FROM sem.vwLeasingPace WHERE AcademicTermCode IN(N'2026-27-FALL',N'2027-28-FALL') ORDER BY PropertyCode,DaysBeforeTermStart DESC;
-SELECT TOP(12) * FROM sem.vwPortfolioPnlMonthly ORDER BY MonthStartDate DESC;
-SELECT TOP(50) * FROM sem.vwOpenWorkOrders ORDER BY AgeDays DESC;
-PRINT 'Campus Insights provisioning script finished. All rows are synthetic. Review validation results above.';
+SET NOEXEC OFF;
 GO

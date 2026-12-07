@@ -19,7 +19,7 @@ Status: the repo currently holds the specification and SQL/API package under `do
 
 - `00_README_...`, `01_...`, `02_...`, `03_...`: business information model, KPI and financial calculation dictionary, canonical synthetic enterprise and scenario catalogue (16 properties, 11,000 beds, 9 campuses, 4 regions). Read the KPI dictionary before touching any metric.
 - `CampusInsights_Full_Product_Vision...`, `CampusInsights_Master_Functional_Requirements...`, `CampusInsights_Functional_Requirements_and_POC...`, `CampusInsights_Technical_Architecture...`, `CampusInsights_Engineering_Backlog...`: vision, requirements, traceability, POC and technical architecture specs.
-- `CampusInsights_*` and `implementation/`: SQL scripts (`Provisioning_And_Seed.sql` is the recommended first run), OpenAPI 3.1 contract, API reference, persona wireframes (PNGs in `implementation/PNG`), and the engineering runbook.
+- `CampusInsights_*` and `implementation/`: OpenAPI 3.1 contract, API reference, persona wireframes (PNGs in `implementation/PNG`), and the engineering runbook.
 - Company-specific processes and definitions in the docs are assumptions, and every property, university, figure and user is synthetic. Never present them as facts about any real company.
 
 ## Non-negotiable conventions
@@ -42,6 +42,10 @@ Scaffolded in Phase 0; the folders fill in as phases land.
 - `gates/`: guard tests that read the whole source tree (standalone product today; ID exposure, cache and wording later). `testing/`: fixtures and setup.
 - Features import `shared/` and `domain/`; `shared/` must not import a feature.
 - The front end is a thin client: it talks to the server through the typed API client and keeps no data store of its own. Only per-device display settings, the in-memory session, diagnostics and caches stay local. Do not build an in-browser mock API.
+
+## Database
+
+Scripts live in `db/` (run order and commands in `db/README.md`): `00-drop-all.sql` (generated: `npm run db:gen`), `01-schema.sql`, `seed/01-synthetic-seed.sql`, `02-verify.sql`, `03-roles.sql`, `reset-db.ps1`. `npm run db:check` runs the static checks. After editing `01-schema.sql` or the seed, run `npm run db:gen` and `npm run db:check`, then give the user the run list; do not run the scripts.
 
 ## Checks
 

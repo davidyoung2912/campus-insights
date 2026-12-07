@@ -1,0 +1,64 @@
+/*
+Campus Insights - post-provisioning verification (db/02-verify.sql)
+Read-only. Run after db/seed/01-synthetic-seed.sql, inside the CampusInsights database.
+Expect: PropertyCount, BedCount and CampusCount PASS; every property row's Reconciliation PASS; region bed totals 2760 / 2820 / 2460 / 2960;
+the two PK/FK convention queries return no rows; the sample view queries return fictional data.
+*/
+SET NOCOUNT ON;
+GO
+/* Safety guard: run this script inside the CampusInsights database. In the wrong database it prints an error and skips everything after it
+   (SET NOEXEC ON stays on until the last line of the script turns it off). */
+IF DB_NAME() <> N'CampusInsights'
+BEGIN
+ RAISERROR(N'Run this script in the CampusInsights database (sqlcmd -d CampusInsights, or select it in SSMS). Nothing was changed.',16,1);
+ SET NOEXEC ON;
+END
+GO
+SET NOCOUNT ON;
+GO
+/* POST-PROVISIONING SMOKE TESTS AND UX SAMPLE QUERIES */
+SELECT N'PropertyCount' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,16) ExpectedValue,CASE WHEN COUNT_BIG(*)=16 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.DimProperty;
+SELECT N'BedCount' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,11000) ExpectedValue,CASE WHEN COUNT_BIG(*)=11000 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.DimBed;
+SELECT N'CampusCount' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,9) ExpectedValue,CASE WHEN COUNT_BIG(*)=9 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.DimCampus;
+SELECT r.RegionCode,r.RegionName,SUM(p.TotalBedCapacity) BedCapacity FROM dw.DimProperty p JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey GROUP BY r.RegionCode,r.RegionName ORDER BY r.RegionCode;
+SELECT p.PropertyCode,p.PropertyName,p.TotalBedCapacity,COUNT_BIG(b.BedKey) GeneratedBedRows,
+ CASE WHEN p.TotalBedCapacity=COUNT_BIG(b.BedKey) THEN N'PASS' ELSE N'FAIL' END Reconciliation
+FROM dw.DimProperty p LEFT JOIN dw.DimBed b ON b.PropertyKey=p.PropertyKey GROUP BY p.PropertyCode,p.PropertyName,p.TotalBedCapacity ORDER BY p.PropertyCode;
+SELECT N'AcademicTerms' CheckName,COUNT_BIG(*) ActualValue FROM dw.DimAcademicTerm;
+SELECT N'Prospects' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactProspect;
+SELECT N'Applications' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactApplication;
+SELECT N'ApplicationStageEvents' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactApplicationStageEvent;
+SELECT N'LeaseChargeSchedule' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactLeaseChargeSchedule;
+SELECT N'ReceivableSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactReceivableSnapshot;
+SELECT N'CashApplications' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactCashApplication;
+SELECT N'DashboardLayouts' CheckName,COUNT_BIG(*) ActualValue FROM app.DashboardLayout;
+SELECT N'Notifications' CheckName,COUNT_BIG(*) ActualValue FROM app.AppNotification;
+SELECT N'LeaseAgreements' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactLeaseAgreement;
+SELECT N'LeasingPaceSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactLeasingPaceSnapshot;
+SELECT N'OperatingSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactPropertyOperatingSnapshot;
+SELECT N'FinancialTransactions' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactFinancialTransaction;
+SELECT N'WorkOrders' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactWorkOrder;
+SELECT N'DemoUsers' CheckName,COUNT_BIG(*) ActualValue FROM app.AppUser;
+
+/* Any row returned by either query is a PK/FK convention violation. */
+SELECT sch.name SchemaName,t.name TableName,c.name ForeignKeyColumn,ty.name SqlType
+FROM sys.foreign_key_columns fkc JOIN sys.tables t ON t.object_id=fkc.parent_object_id
+JOIN sys.schemas sch ON sch.schema_id=t.schema_id JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=fkc.parent_column_id
+JOIN sys.types ty ON ty.user_type_id=c.user_type_id WHERE ty.name<>N'bigint';
+SELECT sch.name SchemaName,t.name TableName,c.name PrimaryKeyColumn,ty.name SqlType
+FROM sys.key_constraints kc JOIN sys.tables t ON t.object_id=kc.parent_object_id AND kc.type='PK'
+JOIN sys.schemas sch ON sch.schema_id=t.schema_id JOIN sys.index_columns ic ON ic.object_id=t.object_id AND ic.index_id=kc.unique_index_id AND ic.key_ordinal>0
+JOIN sys.columns c ON c.object_id=t.object_id AND c.column_id=ic.column_id JOIN sys.types ty ON ty.user_type_id=c.user_type_id
+WHERE ty.name<>N'bigint';
+
+/* User-visible property, occupancy and leasing views project GUIDs, never BIGINT keys. */
+SELECT TOP(16) * FROM sem.vwPropertyDirectory ORDER BY PropertyCode;
+SELECT TOP(16) * FROM sem.vwLatestPropertyOccupancy ORDER BY PropertyCode;
+SELECT TOP(60) * FROM sem.vwLeasingPace WHERE AcademicTermCode IN(N'2026-27-FALL',N'2027-28-FALL') ORDER BY PropertyCode,DaysBeforeTermStart DESC;
+SELECT TOP(12) * FROM sem.vwPortfolioPnlMonthly ORDER BY MonthStartDate DESC;
+SELECT TOP(50) * FROM sem.vwOpenWorkOrders ORDER BY OpenedDate;
+PRINT 'Campus Insights verification finished. Every Result column above should read PASS; the two convention queries should return no rows.';
+GO
+GO
+SET NOEXEC OFF;
+GO

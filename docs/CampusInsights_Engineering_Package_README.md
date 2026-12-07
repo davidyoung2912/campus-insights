@@ -11,51 +11,30 @@
 
 ## 1. Package contents
 
-| File | Purpose |
+| Path | Purpose |
 |---|---|
-| `CampusInsights_Provisioning_And_Seed.sql` | **Recommended first-run script.** Creates the local `CampusInsights` database if absent, provisions schemas/tables/constraints/indexes/views, seeds the synthetic portfolio and runs post-flight checks. |
-| `CampusInsights_Provisioning.sql` | DDL-only version. Creates the database/schemas/tables/constraints/indexes/views, but does not seed business data. |
-| `CampusInsights_Synthetic_Seed.sql` | Synthetic reference and fact data load. Run after the DDL-only script. It skips if `dw.DimProperty` already contains data. |
-| `CampusInsights_API_OpenAPI_3.1.yaml` | Machine-readable OpenAPI 3.1 contract for Swagger UI, Scalar, Postman/Insomnia and TypeScript client generation. |
-| `CampusInsights_API_Implementation_and_Swagger_Reference.md` | Human-readable API implementation guide, endpoint inventory, permission model, page composition, UX contract and SQL mapping. |
-| `CampusInsights_Engineering_Package_README.md` | This runbook and package index. |
+| `db/` | The SQL scripts and their run order: `00-drop-all.sql`, `01-schema.sql`, `seed/01-synthetic-seed.sql`, `02-verify.sql`, `03-roles.sql`, `reset-db.ps1`. See `db/README.md`. |
+| `docs/CampusInsights_API_OpenAPI_3.1.yaml` | Machine-readable OpenAPI 3.1 contract for Swagger UI, Scalar, Postman/Insomnia and TypeScript client generation. |
+| `docs/CampusInsights_API_Implementation_and_Swagger_Reference.md` | Human-readable API implementation guide, endpoint inventory, permission model, page composition, UX contract and SQL mapping. |
+| `docs/CampusInsights_Engineering_Package_README.md` | This package index. |
 
-## 2. SQL Server prerequisites
+## 2. SQL Server
 
-- SQL Server 2019 or later is the stated minimum for this script baseline.
-- Run in SQL Server Management Studio (SSMS) or Azure Data Studio with SQL script batch support (`GO`).
-- The login must have permission to create a database and schemas, create tables/views/indexes, and insert seed data. Alternatively, create `CampusInsights` manually and grant the required database permissions.
-- A **clean local development database** is strongly recommended for the first run.
-- The seed includes generated dates, synthetic financial data, leasing history, academic calendars, operational data, demo user-role-scope records and dashboard state.
-- No real tenant, employee, applicant, resident, company financial or partner data should be added to this independent demo.
+SQL Server 2022 Developer Edition (compatibility level 160) on the developer's machine, with an empty `CampusInsights` database created once by hand. The scripts never create or drop the database, check the database name before doing anything, and are run by hand with `sqlcmd` or SSMS. No real tenant, employee, applicant, resident, company financial or partner data may be added: everything is fictional.
 
-## 3. Recommended first run: all-in-one
+## 3. Running the scripts
 
-1. Open SSMS or Azure Data Studio and connect to your local SQL Server instance.
-2. Open `CampusInsights_Provisioning_And_Seed.sql`.
-3. Confirm the target server/instance in the query window. The script creates/uses database `[CampusInsights]`.
-4. Execute the entire script, including all `GO` batch separators.
-5. Review the result sets at the end of the script. The expected core counts are:
-   - 16 properties.
-   - 11,000 bed records / bed-equivalent inventory.
-   - 9 campuses.
-   - Four regions with bed totals that reconcile to the portfolio total.
-   - Demo user records and populated leasing, finance and operations facts.
-6. Review the PK/FK type validation queries. They should return **zero rows**.
-7. Review the semantic view samples and confirm they return fictional data.
+Follow `db/README.md`. In short: `./db/reset-db.ps1` drops the Campus Insights objects, creates the schema, loads the seed, runs the verification queries and creates the roles. `npm run db:check` runs static checks of the scripts without a database.
 
-The script uses conditional DDL creation and does not drop an existing database. The synthetic seed is guarded and runs only when `dw.DimProperty` is empty. For a fully clean reset during development, manually drop/recreate the local demo database after confirming that it contains no data you need to keep, then rerun the all-in-one script. The delivered script does not automatically drop any database.
+The expected core results after a reset are:
 
-## 4. Alternative: run provisioning and seed separately
-
-Use this when you want to inspect the schema before loading data:
-
-1. Run `CampusInsights_Provisioning.sql` in SSMS/Azure Data Studio.
-2. Confirm the database and schemas are present.
-3. Run `CampusInsights_Synthetic_Seed.sql`.
-4. Review the seed counts and validation output.
-
-Do not run the seed before the DDL. Do not run both the all-in-one script and the separate provisioning/seed scripts against the same database unless you deliberately intend to verify their guarded rerun behavior.
+- 16 properties.
+- 11,000 bed records / bed-equivalent inventory.
+- 9 campuses.
+- Four regions with bed totals 2,760 / 2,820 / 2,460 / 2,960.
+- Demo user records and populated leasing, finance and operations facts.
+- The two PK/FK type validation queries return **zero rows**.
+- The semantic view samples return fictional data.
 
 ## 5. Database layout
 

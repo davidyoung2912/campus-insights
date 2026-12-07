@@ -4,8 +4,8 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. No p
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
-| 0 | Bootstrap, decisions, document scrub | Repo scaffold, tooling, ADRs, CI gates, standalone docs | Built, awaiting review and commit |
-| 1 | Database baseline | The shipped SQL reorganised, with check scripts and a hand-run guide | Not started |
+| 0 | Bootstrap, decisions, document scrub | Repo scaffold, tooling, ADRs, CI gates, standalone docs | Done |
+| 1 | Database baseline | The shipped SQL reorganised, with check scripts and a hand-run guide | Done (scripts run clean twice on SQL Server 2022; verify checks pass) |
 | 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Not started |
 | 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Not started |
 | 3a | Metric registry and occupancy KPIs | Registry, status model, inventory and occupancy metrics, fixtures | Not started |
@@ -52,7 +52,7 @@ The repo has no code. `docs/` holds about 2 MB of specification, delivered earli
 
 | Asset | What it is | How the plan uses it |
 | --- | --- | --- |
-| `CampusInsights_Provisioning_And_Seed.sql` (1,465 lines), plus the split `Provisioning.sql` (79 tables, 6 `sem` views) and `Synthetic_Seed.sql` | Seven-schema database (`ref`, `stg`, `dw`, `sem`, `app`, `ops`, `audit`), seeded with the 16-property portfolio | Baseline for Phase 1. **Never executed** (`Engineering_Package_README.md` section 10), so Phase 1 is a real verification, not a formality. |
+| The shipped SQL (now `db/01-schema.sql` with 79 tables and 6 `sem` views, and `db/seed/01-synthetic-seed.sql`; originally one all-in-one script plus the same split into two) | Seven-schema database (`ref`, `stg`, `dw`, `sem`, `app`, `ops`, `audit`), seeded with the 16-property portfolio | Baseline for Phase 1. **Never executed** (`Engineering_Package_README.md` section 10), so Phase 1 is a real verification, not a formality. |
 | `CampusInsights_API_OpenAPI_3.1.yaml` | 81 paths, 92 operations, 169 schemas, composite dashboards plus domain analytics | Source of truth for routes and DTOs. Drives the generated TypeScript client and C# contract tests. |
 | `CampusInsights_API_Implementation_and_Swagger_Reference.md` | Envelopes, widget contracts, permission codes, UX state vocabulary, C# module layout | Phase 2 and 4 spec. |
 | `01_Business_Information_Model...`, `02_KPI_and_Financial_Calculation_Dictionary.md` | Entities, fact grains, and KPI definitions (LEA, OCC, REN, REV, FIN, ...) with formulas and aggregation rules | Phase 3 onward; every KPI gets a hand-calculated fixture before it ships. |
@@ -162,6 +162,16 @@ Exit: a clean clone runs `npm ci && npm run lint && npx tsc -b && npm run test &
 - Decide the migration mechanism for changes after the baseline (numbered scripts as in the peer, or DbUp); write it in an ADR. Production-style SQL principals (app, ETL, migration) created here, least privilege.
 
 Exit (confirmed by you): an empty database becomes the full demo database by running the scripts in order, twice in a row; the post-flight checks in the script return the expected counts and zero rows for type violations.
+
+**Phase 1 notes (built 2026-12-06; run clean by the product owner the same day).**
+
+- Layout in `db/`: `00-drop-all.sql` (generated from the schema by `npm run db:gen`), `01-schema.sql`, `seed/01-synthetic-seed.sql`, `02-verify.sql`, `03-roles.sql`, `run-all.sql`, `reset-db.ps1`, `README.md`.
+- **Changes from the plan:** (1) the seed stays one file, not `seed/reference` plus `seed/demo`: it is one atomic transaction that shares variables and a temp table across its steps, and splitting it would lose that. (2) The all-in-one script was dropped, not kept: two copies of the same SQL would drift. `reset-db.ps1` and `run-all.sql` replace it. (3) The scripts no longer contain `CREATE DATABASE` or `USE`; each one checks `DB_NAME()` and, in the wrong database, prints an error and skips the rest (`SET NOEXEC ON`). (4) `PublicId` now defaults to `NEWID()` instead of `NEWSEQUENTIALID()`: clients see the value, and a sequential GUID leaks creation order (`princess` uses `NEWID()` for the same reason). (5) `SET QUOTED_IDENTIFIER ON` was added, and `reset-db.ps1` passes `-I`, because `sqlcmd` turns it off by default. (6) The verification queries moved to `02-verify.sql`, and `03-roles.sql` adds the `ci_api`, `ci_etl` and `ci_migrator` roles (roles only; no logins or users).
+- Static checks (`npm run db:check`, also in CI): ID contract (every PK and FK `BIGINT`, FK type equals the referenced column), creation order against foreign keys, unique `PublicId` on every identity table except six listed bridge and link tables, unique constraint and index names per schema, the drop script is current, every one of the 89 seed `INSERT` statements names real columns and supplies every `NOT NULL` column that has no default, and the seed's 16 properties, names, regions and beds match the catalogue (11,000 beds; 2,760 / 2,820 / 2,460 / 2,960; 9 campuses; 5 academic years). All pass. A negative test (a column changed to `INT`, and a seed column removed) made the checks fail as intended.
+- Proven by the product owner's runs: the scripts run twice in a row on SQL Server 2022 and `02-verify.sql` passes. The first runs found three seed errors (a CTE column, an alias, `DATEADD` hours on a `DATE`) and one verify error; all fixed.
+- Seed gaps against the catalogue are listed in `db/README.md` (no historical leases, identical pace curves each year so the prior-year delta is zero, no engineered scenarios, thin tours, orders and invoices, no failed feeds). They become Phase 3 inputs.
+- **Schema revision 1 (ADR-011), after your first run:** `PublicId` kept on 16 API-named tables only; `DimDate.DateKey` is `YYYYMMDD`; `app.UserScopeGrant` has typed FKs per scope type; `CHECK` constraints on KPI-critical codes; no clock-dependent view columns. The first run found two seed binding errors (a CTE missing `PropertyName`, a wrong alias `n.n`); both fixed, and `db:check` now lints alias and column binding in the seed so that class of error is caught before you run it. The DimDate seed also now covers through 2031-12-31 (it stopped a day short).
+- ADR-010 records the database-change approach (plain numbered scripts). ADR-001 now notes the TypeScript 7 trial.
 
 ### Phase 2: API foundation (two parts)
 

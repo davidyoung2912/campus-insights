@@ -29,4 +29,6 @@ Dependencies are pinned by `package-lock.json`; CI runs `npm ci`. `vite-plugin-p
 
 ## Consequences
 
+TypeScript 7 (the native compiler) was tried on the Phase 0 scaffold on 2026-12-06: `tsc -b`, the build and the tests all passed. It is not adopted yet because `princess` and the docs are on 6.0 and `openapi-typescript` 7.13 (used in Phase 4a) declares a peer dependency of `typescript ^5.x`. Revisit after Phase 4b as its own commit, with a revert if the generated client or any plugin objects.
+
 The docs' version table is superseded by this one. Upgrades (TypeScript 7, .NET 10) are their own change with the full verification run.

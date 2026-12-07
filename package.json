@@ -12,9 +12,11 @@
     "test:coverage": "vitest run --coverage",
     "bundle:check": "node scripts/check-bundle.mjs",
     "standalone:check": "node scripts/check-standalone.mjs",
-    "db:check": "node scripts/not-yet.mjs db:check 1",
+    "db:check": "node scripts/check-schema.mjs && node scripts/check-seed-sql.mjs && node scripts/check-seed.mjs",
     "api:check": "node scripts/not-yet.mjs api:check 2b",
-    "contrast": "node scripts/not-yet.mjs contrast 4a"
+    "contrast": "node scripts/not-yet.mjs contrast 4a",
+    "db:gen": "node scripts/gen-drop-all.mjs",
+    "db:seed:check": "node scripts/check-seed.mjs"
   },
   "dependencies": {
     "@fontsource/figtree": "^5.3.1",

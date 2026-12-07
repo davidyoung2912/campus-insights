@@ -6,7 +6,7 @@
 **Prepared:** December 6, 2026  
 **Status:** Proposed implementation specification; not an existing or approved real-company API  
 **Companion machine-readable contract:** `CampusInsights_API_OpenAPI_3.1.yaml`  
-**Related SQL artifacts:** `CampusInsights_Provisioning_And_Seed.sql`, `CampusInsights_Provisioning.sql`, `CampusInsights_Synthetic_Seed.sql`  
+**Related SQL artifacts:** `db/01-schema.sql`, `db/seed/01-synthetic-seed.sql`, `db/02-verify.sql` (see `db/README.md`)  
 **Product name:** Campus Insights  
 **API base path:** `/api/v1`  
 **Primary stack:** ASP.NET Core / C# / SQL Server / React + TypeScript / JWT bearer tokens from OIDC provider

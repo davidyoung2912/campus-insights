@@ -1,0 +1,116 @@
+// Static checks of db/01-schema.sql, db/00-drop-all.sql and db/seed/01-synthetic-seed.sql: `npm run db:check`. No SQL Server is needed.
+// This is the stand-in for "does the script hang together"; the real proof is you running the scripts (db/README.md).
+//   - every primary key and foreign key column is BIGINT; a foreign key has the same type as the column it references;
+//   - tables are created after the tables their foreign keys point to; every foreign key column and referenced column exists;
+//   - PublicId (unique, UNIQUEIDENTIFIER, default NEWID()) exists on exactly the tables listed in PUBLIC_ID and nowhere else;
+//   - a column named *Key or *Id is BIGINT; a GUID column is named *PublicId (or CorrelationId);
+//   - constraint and index names are unique per schema, every table has a primary key;
+//   - db/00-drop-all.sql is the file `npm run db:gen` would write;
+//   - every INSERT in the seed names an existing table and existing columns, does not set an identity column, and supplies every NOT NULL column
+//     that has no default.
+import { readFileSync } from 'node:fs'
+import { parseIndexNames, parseSchema, read, splitTop, stripComments } from './db-sql.mjs'
+import { buildDropAll } from './gen-drop-all.mjs'
+
+const errors = []
+const fail = (message) => errors.push(message)
+
+/** The only tables with a PublicId: the entities the API names in a route, a filter or a response id. Everything else (facts, bridges, most dimensions,
+ *  reference and audit tables) is reached through one of these or by code, and gets no GUID column or index. Adding a table here is a decision (ADR-002, ADR-011). */
+const PUBLIC_ID = new Set([
+  'dw.DimRegion', 'dw.DimMarket', 'dw.DimCampus', 'dw.DimProperty', 'dw.DimAcademicTerm', 'dw.DimProject', 'dw.FactPartnershipAgreement', 'dw.FactWorkOrder',
+  'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification',
+])
+
+const schemaSql = read('db/01-schema.sql')
+const tables = parseSchema(schemaSql)
+const byName = new Map(tables.map((t) => [t.full, t]))
+if (tables.length === 0) fail('no tables parsed from db/01-schema.sql')
+
+const position = new Map(tables.map((t, i) => [t.full, i]))
+const constraintNames = new Map()
+const noteName = (schema, name, where) => {
+  const key = `${schema}.${name}`
+  if (constraintNames.has(key)) fail(`${where}: constraint or index name ${name} is already used in schema ${schema} (${constraintNames.get(key)})`)
+  else constraintNames.set(key, where)
+}
+
+for (const t of tables) {
+  if (t.pk.length === 0) fail(`${t.full}: no primary key`)
+  for (const c of t.pk) {
+    const col = t.columns.get(c)
+    if (!col) fail(`${t.full}: primary key column ${c} is not declared`)
+    else if (col.type !== 'BIGINT') fail(`${t.full}.${c}: primary key is ${col.type}, must be BIGINT`)
+  }
+  for (const fk of t.fks) {
+    noteName(t.schema, fk.name, `${t.full} foreign key`)
+    const ref = byName.get(fk.refTable)
+    if (!ref) { fail(`${t.full}: ${fk.name} references unknown table ${fk.refTable}`); continue }
+    if ((position.get(fk.refTable) ?? 0) > (position.get(t.full) ?? 0)) fail(`${t.full}: ${fk.name} references ${fk.refTable}, which is created later in the file`)
+    fk.columns.forEach((c, i) => {
+      const col = t.columns.get(c)
+      const refCol = ref.columns.get(fk.refColumns[i])
+      if (!col) return fail(`${t.full}: foreign key column ${c} is not declared`)
+      if (!refCol) return fail(`${t.full}: ${fk.name} references missing column ${fk.refTable}.${fk.refColumns[i]}`)
+      if (col.type !== 'BIGINT') fail(`${t.full}.${c}: foreign key is ${col.type}, must be BIGINT`)
+      if (col.type !== refCol.type) fail(`${t.full}.${c}: ${col.type} does not match ${fk.refTable}.${fk.refColumns[i]} (${refCol.type})`)
+    })
+  }
+  for (const u of t.uniques) {
+    noteName(t.schema, u.name, `${t.full} unique`)
+    for (const c of u.columns) if (!t.columns.has(c)) fail(`${t.full}: unique ${u.name} names undeclared column ${c}`)
+  }
+  for (const name of t.checks) noteName(t.schema, name, `${t.full} constraint`)
+  for (const [name, col] of t.columns) {
+    if (name === 'PublicId') continue
+    // A GUID column is allowed only where it holds a public reference or a correlation id; any other *Key or *Id column is a BIGINT key.
+    if (col.type === 'UNIQUEIDENTIFIER' && !/PublicId$|^CorrelationId$/.test(name)) fail(`${t.full}.${name}: a GUID column must be named *PublicId or CorrelationId`)
+    else if (col.type !== 'UNIQUEIDENTIFIER' && /(Key|Id)$/.test(name) && col.type !== 'BIGINT') fail(`${t.full}.${name}: a *Key or *Id column must be BIGINT (is ${col.type})`)
+  }
+  const pub = t.columns.get('PublicId')
+  if (PUBLIC_ID.has(t.full) && !pub) fail(`${t.full}: listed in PUBLIC_ID but has no PublicId`)
+  if (!PUBLIC_ID.has(t.full) && pub) fail(`${t.full}: has a PublicId but is not in PUBLIC_ID (remove the column, or list the table with a reason)`)
+  if (pub) {
+    if (pub.type !== 'UNIQUEIDENTIFIER') fail(`${t.full}.PublicId is ${pub.type}`)
+    if (!t.uniques.some((u) => u.columns.length === 1 && u.columns[0] === 'PublicId')) fail(`${t.full}: PublicId has no unique constraint`)
+    if (!pub.hasDefault) fail(`${t.full}: PublicId has no default`)
+  }
+}
+for (const t of PUBLIC_ID) if (!byName.has(t)) fail(`PUBLIC_ID lists ${t}, which does not exist`)
+if (/NEWSEQUENTIALID/i.test(stripComments(schemaSql))) fail('PublicId defaults must be NEWID(), not NEWSEQUENTIALID() (clients see the value)')
+for (const i of parseIndexNames(schemaSql)) {
+  if (!byName.has(i.table)) fail(`index ${i.name} is on unknown table ${i.table}`)
+  noteName(i.table.split('.')[0], i.name, `index on ${i.table}`)
+}
+
+// The drop script must be the generated one.
+let dropOnDisk = ''
+try { dropOnDisk = readFileSync(new URL('../db/00-drop-all.sql', import.meta.url), 'utf8') } catch { fail('db/00-drop-all.sql is missing: run npm run db:gen') }
+if (dropOnDisk && dropOnDisk !== buildDropAll()) fail('db/00-drop-all.sql is out of date: run npm run db:gen')
+
+// Seed inserts.
+const seed = stripComments(read('db/seed/01-synthetic-seed.sql'))
+const inserts = [...seed.matchAll(/INSERT\s+INTO\s+(#?\w+(?:\.\w+)?)\s*\(([^)]*)\)/gi)]
+let checked = 0
+for (const m of inserts) {
+  const target = m[1]
+  if (target.startsWith('#')) continue
+  const t = byName.get(target)
+  if (!t) { fail(`seed: INSERT INTO ${target}: no such table in db/01-schema.sql`); continue }
+  checked++
+  const cols = splitTop(m[2])
+  for (const c of cols) {
+    const col = t.columns.get(c)
+    if (!col) fail(`seed: ${target} has no column ${c}`)
+    else if (col.identity) fail(`seed: INSERT INTO ${target} sets identity column ${c}`)
+  }
+  for (const [name, col] of t.columns) {
+    if (!col.nullable && !col.identity && !col.hasDefault && !cols.includes(name)) fail(`seed: INSERT INTO ${target} leaves out NOT NULL column ${name}, which has no default`)
+  }
+}
+
+if (errors.length) {
+  console.error(`db:check failed (${errors.length}):\n${errors.join('\n')}`)
+  process.exit(1)
+}
+console.log(`db:check passed: ${tables.length} tables, ${checked} seed insert statements checked, drop script current.`)
