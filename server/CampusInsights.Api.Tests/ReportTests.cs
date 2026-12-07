@@ -188,7 +188,7 @@ public class ReportApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_report_runs_as_a_job_and_downloads_only_for_its_owner()
     {
         var c = await As("demo.marketing");
-        var report = await c.PostAsync("/api/v1/reports", Body($$"""
+        var report = await c.PostAsync("/api/v1/reports", Body("""
             {"reportName":"Weekly channels","moduleCode":"MARKETING","definition":{"dashboard":"marketing","widget":"marketing-channels","filters":{"asOfDate":"2026-12-06","fromDate":"2026-09-07","toDate":"2026-12-06"}}}
             """));
         Assert.Equal(HttpStatusCode.Created, report.StatusCode);
