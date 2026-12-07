@@ -1,0 +1,88 @@
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
+
+namespace CampusInsights.Api.Tests;
+
+/// <summary>Winston's briefing rules (X4): pure, one fixture per rule.</summary>
+public class WinstonBriefingTests
+{
+    private static readonly DateOnly Today = new(2026, 12, 7);
+
+    private static ExceptionSummary Exc(string severity, string title = "Leasing pace behind", string? property = "Bay Court") =>
+        new(Guid.NewGuid(), severity, "OPEN", title, null, Guid.NewGuid(), property);
+
+    private static ActionItem Act(DateOnly? due, string status = "IN_PROGRESS", string title = "Call the vendor") =>
+        new(Guid.NewGuid(), "ACT-1", null, null, null, null, null, Guid.NewGuid(), title, null, "MEDIUM", status, due, DateTime.UtcNow, null, due is { } d && d < Today);
+
+    [Fact]
+    public void A_quiet_day_has_no_items()
+    {
+        Assert.Empty(WinstonBriefingRules.Build([], [], [], Today, true));
+        Assert.Empty(WinstonBriefingRules.Build([], [], [Act(Today.AddDays(30)), Act(null)], Today, true));
+    }
+
+    [Fact]
+    public void Critical_exceptions_come_before_high_and_carry_a_prefill_proposal_only_when_the_person_may_act()
+    {
+        var c = Exc("CRITICAL");
+        var h = Exc("HIGH");
+        var items = WinstonBriefingRules.Build([c], [h], [], Today, canCreateAction: true);
+        Assert.Equal(new[] { "CRITICAL", "HIGH" }, items.Select(i => i.Severity).ToArray());
+        Assert.Equal($"EXCEPTION:{c.ExceptionId}", items[0].Code);
+        Assert.Equal(BriefingKinds.CreateAction, items[0].Proposal);
+        Assert.Equal(c.ExceptionId, items[0].ExceptionId);
+        Assert.Equal("Leasing pace behind", items[0].Subject);
+        Assert.Null(WinstonBriefingRules.Build([c], [], [], Today, canCreateAction: false)[0].Proposal);
+    }
+
+    [Fact]
+    public void Each_severity_is_capped()
+    {
+        var many = Enumerable.Range(0, 6).Select(_ => Exc("CRITICAL")).ToList();
+        Assert.Equal(WinstonBriefingParameters.ExceptionItemsPerSeverity, WinstonBriefingRules.Build(many, [], [], Today, true).Count);
+    }
+
+    [Fact]
+    public void Overdue_actions_are_one_item_naming_the_oldest_and_a_finished_action_never_counts()
+    {
+        var items = WinstonBriefingRules.Build([], [], [Act(Today.AddDays(-2), title: "Newer"), Act(Today.AddDays(-9), title: "Oldest"), Act(Today.AddDays(-30), "COMPLETED"), Act(Today.AddDays(-30), "CANCELLED")], Today, true);
+        var item = Assert.Single(items);
+        Assert.Equal("ACTIONS_OVERDUE:2", item.Code);
+        Assert.Contains("Oldest", item.Text);
+        Assert.Contains("2 of your actions are overdue", item.Text);
+        Assert.Equal("/work?tab=actions&view=mine", item.Route);
+    }
+
+    [Fact]
+    public void A_single_overdue_action_links_to_itself()
+    {
+        var a = Act(Today.AddDays(-1));
+        var item = Assert.Single(WinstonBriefingRules.Build([], [], [a], Today, true));
+        Assert.Equal($"/work/actions/{a.ActionId}", item.Route);
+    }
+
+    [Fact]
+    public void Due_soon_means_today_through_the_window_and_not_later()
+    {
+        Assert.Single(WinstonBriefingRules.Build([], [], [Act(Today)], Today, true));
+        Assert.Single(WinstonBriefingRules.Build([], [], [Act(Today.AddDays(WinstonBriefingParameters.DueSoonDays))], Today, true));
+        Assert.Empty(WinstonBriefingRules.Build([], [], [Act(Today.AddDays(WinstonBriefingParameters.DueSoonDays + 1))], Today, true));
+    }
+
+    [Fact]
+    public void The_briefing_never_exceeds_five_items_and_every_item_states_its_rule_and_an_in_app_route()
+    {
+        var items = WinstonBriefingRules.Build(Enumerable.Range(0, 3).Select(_ => Exc("CRITICAL")).ToList(), Enumerable.Range(0, 3).Select(_ => Exc("HIGH")).ToList(), [Act(Today.AddDays(-3)), Act(Today)], Today, true);
+        Assert.Equal(WinstonBriefingParameters.MaxItems, items.Count);
+        Assert.All(items, i => { Assert.NotEmpty(i.Rule); Assert.StartsWith("/", i.Route); Assert.DoesNotContain("//", i.Route); });
+    }
+
+    [Fact]
+    public void A_long_or_odd_title_is_cut_and_stripped_of_control_characters()
+    {
+        var e = Exc("HIGH", "x\n" + new string('y', 300));
+        var text = WinstonBriefingRules.Build([], [e], [], Today, true)[0].Text;
+        Assert.DoesNotContain('\n', text);
+        Assert.True(text.Length < 200);
+    }
+}

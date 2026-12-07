@@ -7,6 +7,8 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ListChecks, Plus } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { readDraftException } from '../../../shared/winston/draftState'
+import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { formatAge } from '../../../shared/widgets/logic/format'
 import { ExceptionRow } from './ExceptionRow'
 import { NewActionDialog } from './NewActionDialog'
@@ -32,7 +34,8 @@ export default function WorkScreen() {
   // A drafted title can arrive from Ask Winston in router state: open the dialog with it, once. The person still reviews and saves.
   const location = useLocation()
   const [draftTitle] = useState(() => { const d = (location.state as { draftAction?: unknown } | null)?.draftAction; return typeof d === 'string' && d.trim() ? d.slice(0, 200) : undefined })
-  const [creating, setCreating] = useState(draftTitle !== undefined)
+  const [draftException] = useState(() => readDraftException(location.state))
+  const [creating, setCreating] = useState(draftTitle !== undefined || draftException !== undefined)
   const [raising, setRaising] = useState(false)
   const navigate = useNavigate()
   return (
@@ -44,6 +47,7 @@ export default function WorkScreen() {
         </nav>
         {tab === 'actions' && (
           <>
+            <WinstonBriefing inbox />
             <div className="work-toolbar">
               <nav aria-label="Action views" className="subnav">
                 {ACTION_VIEWS.map((v) => <Link key={v.key} to={`/work?tab=actions&view=${v.key}`} replace aria-current={v.key === view.key ? 'page' : undefined} className="subnav__link">{v.label}</Link>)}
@@ -61,7 +65,7 @@ export default function WorkScreen() {
         )}
         {tab === 'notifications' && <NotificationList />}
         {raising && <NewExceptionDialog onClose={() => setRaising(false)} onCreated={(x) => { setRaising(false); void navigate(`/work/exceptions/${x.exceptionId}`) }} />}
-        {creating && <NewActionDialog draftTitle={draftTitle} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
+        {creating && <NewActionDialog draftTitle={draftTitle} fromException={draftException} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>
   )

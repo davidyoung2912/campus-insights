@@ -2071,7 +2071,7 @@ export interface paths {
         put?: never;
         /**
          * Ask a governed business intelligence question
-         * @description The model, or the deterministic offline assistant when no key is configured, may invoke only the four approved permission-aware tools. No freeform SQL execution. Facts, interpretations, hypotheses and suggested actions are labeled separately.
+         * @description The model, or the deterministic offline assistant when no key is configured, may invoke only the approved permission-aware tools. No freeform SQL execution. Facts, interpretations, hypotheses and suggested actions are labeled separately.
          */
         post: operations["askBusinessIntelligence"];
         delete?: never;
@@ -2344,6 +2344,46 @@ export interface paths {
          * @description What the assistant may do, the only tools it can call, its limits, what it never does, and whether the language model or the offline assistant is answering.
          */
         get: operations["getAiCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/winston/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pages Winston can help on for the signed-in person
+         * @description The page catalogue entries whose permissions the person holds: key, title, route pattern, the dashboard a page snapshot can read and the starter questions. Product text only; nothing here reads data.
+         */
+        get: operations["getWinstonPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/winston/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Winston's briefing for the signed-in person
+         * @description At most five one-sentence items from rules over the person's own open exceptions and assigned actions, each with the rule that raised it. No model is used and nothing is written.
+         */
+        get: operations["getWinstonBriefing"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5495,6 +5535,10 @@ export interface components {
                 fromDate?: string;
                 /** Format: date */
                 toDate?: string;
+                /** @description The page the question was asked from. A key from the Winston page catalogue; validated (422 when unknown or not permitted), never used as a query. */
+                page?: {
+                    pageCode?: string;
+                };
                 /** @description The chart the question was asked from. Display text and a registry metric code only; validated (422 when the metric is unknown or text is too long), never used as a query. */
                 chart?: {
                     widgetKey?: string;
@@ -6481,6 +6525,46 @@ export interface components {
         };
         AiCatalogueDataEnvelope: {
             data: components["schemas"]["AiCatalogueData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        WinstonPageData: {
+            key: string;
+            title: string;
+            route: string;
+            snapshotPage?: string;
+            starters: string[];
+        };
+        WinstonPagesData: {
+            version: number;
+            pages: components["schemas"]["WinstonPageData"][];
+        };
+        WinstonPagesDataEnvelope: {
+            data: components["schemas"]["WinstonPagesData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        BriefingItemData: {
+            code: string;
+            /** @enum {string} */
+            severity: "CRITICAL" | "HIGH" | "MEDIUM";
+            text: string;
+            rule: string;
+            route?: string;
+            /** @enum {string} */
+            proposal?: "CREATE_ACTION";
+            /** Format: uuid */
+            exceptionId?: string;
+            /** Format: uuid */
+            propertyId?: string;
+            /** @description The exception's own title, for prefilling a follow-up action. */
+            subject?: string;
+        };
+        WinstonBriefingData: {
+            /** Format: date */
+            asOf: string;
+            items: components["schemas"]["BriefingItemData"][];
+        };
+        WinstonBriefingDataEnvelope: {
+            data: components["schemas"]["WinstonBriefingData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         AiUsageDataEnvelope: {
@@ -21500,6 +21584,208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AiCatalogueDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getWinstonPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinstonPagesDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getWinstonBriefing: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinstonBriefingDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

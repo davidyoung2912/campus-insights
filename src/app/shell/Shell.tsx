@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
+import { canUseAssistant } from '../../shared/workspace/access'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
+import { useWinstonPages } from '../../features/assistant/hooks/useAssistant'
+import { pageFor } from '../../features/assistant/logic/winstonPages'
 import { sessionStore } from '../../shared/data/deviceStorage'
 import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { CircleHelp, CircleUser, Search } from '../../shared/ui/icons'
+import { CircleHelp, CircleUser, Compass, Search } from '../../shared/ui/icons'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
@@ -17,17 +20,26 @@ import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavi
 import { canReach, rememberScroll, scrollTarget } from '../routes/scrollMemory'
 import { TAB_ICONS } from './icons'
 
+const WinstonSheet = lazy(() => import('../../features/assistant/ui/WinstonSheet'))
+
 /**
  * The app frame: skip link, sticky top bar, context bar, notes, the page (which takes focus on each route change), and the tabs.
  * Tabs come from the workspace navigation, so a tab the persona does not have does not exist for them. Phone: bottom tab bar; from 1024px: left rail.
  */
 export function Shell() {
-  const { workspace, roles, activePersona, setPersona, status, refetch } = useWorkspace()
+  const { workspace, roles, activePersona, setPersona, status, refetch, user } = useWorkspace()
   const location = useLocation()
   const navType = useNavigationType()
   const main = useRef<HTMLElement>(null)
   const [announce, setAnnounce] = useState('')
   const [help, setHelp] = useState(false)
+  // The sheet belongs to the page it was opened on: a link inside it moves to another page and the sheet does not follow.
+  const [winstonAt, setWinstonAt] = useState<string | null>(null)
+  const winston = winstonAt === location.key
+  const winstonOn = canUseAssistant(user?.permissions ?? [])
+  const winstonPages = useWinstonPages(winstonOn)
+  const winstonPage = winstonOn ? pageFor(location.pathname, winstonPages.data?.data.pages ?? []) : undefined
+  const showWinston = !!winstonPage && winstonPage.key !== 'assistant'
   const [welcome, setWelcome] = useState(() => !welcomeSeen())
   const closeWelcome = () => { markWelcomeSeen(); setWelcome(false) }
 
@@ -69,6 +81,7 @@ export function Shell() {
                 {roles.map((r) => <option key={r.roleId} value={r.personaCode ?? r.roleCode}>{r.roleName}</option>)}
               </select>
             )}
+            {showWinston && <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setWinstonAt(location.key)}><Compass aria-hidden="true" /> <span>Winston</span></button>}
             <Link className="topbar__btn" to="/search" aria-label="Search"><Search aria-hidden="true" /></Link>
             <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
             <Link className="topbar__btn" to="/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
@@ -105,6 +118,7 @@ export function Shell() {
       {/* The persona introduction says the same things as the welcome, so the dialog waits until it has been read. */}
       {welcome && location.pathname !== '/welcome' && !welcomeSeen() && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
+      {winston && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} onClose={() => setWinstonAt(null)} /></Suspense>}
     </div>
   )
 }

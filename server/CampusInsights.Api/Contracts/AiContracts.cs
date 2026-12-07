@@ -6,7 +6,14 @@ namespace CampusInsights.Api.Contracts;
 /// <summary>The chart a question was asked from. Display text and a registry metric code only; it is validated, never used as a query.</summary>
 public sealed record AiChartContextRequest(string? WidgetKey = null, string? MetricCode = null, string? PeriodFrom = null, string? PeriodTo = null, IReadOnlyList<string>? Labels = null);
 
-public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null);
+/// <summary>The page the question was asked from: a key from the Winston page catalogue, validated (422 when unknown or not permitted), never used as a query.</summary>
+public sealed record AiPageContextRequest(string? PageCode = null);
+
+public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null);
+
+public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters);
+
+public sealed record WinstonPagesData(int Version, IReadOnlyList<WinstonPageData> Pages);
 
 public sealed record AiAskRequest(string? Question, Guid? ConversationId = null, AiAskContextRequest? Context = null);
 
@@ -38,6 +45,16 @@ public static class AiMapper
     public static AiCatalogueData Catalogue(string mode) => new(
         AiUseCases.All.Select(u => new AiUseCaseData(u.Code, u.Title, u.Risk.ToString().ToUpperInvariant(), u.Requirements, u.Tools, u.Control)).ToList(), AiUseCases.Prohibitions,
         new AiLimitsData(AiLimits.MaxQuestionChars, AiLimits.MaxToolCalls, AiLimits.UserTokensPerDay, AiLimits.UserRequestsPerHour), AiToolNames.Approved, mode, AiExamples.Questions);
+}
+
+public sealed record BriefingItemData(string Code, string Severity, string Text, string Rule, string? Route, string? Proposal, Guid? ExceptionId, Guid? PropertyId, string? Subject);
+
+public sealed record WinstonBriefingData(DateOnly AsOf, IReadOnlyList<BriefingItemData> Items);
+
+public static class WinstonMapper
+{
+    public static WinstonPagesData Pages(IReadOnlySet<string> permissions) => new(WinstonPageCatalogue.Version,
+        WinstonPageCatalogue.For(permissions).Select(p => new WinstonPageData(p.Key, p.Title, p.Route, p.Snapshot, p.Starters)).ToList());
 }
 
 public static class AiExamples

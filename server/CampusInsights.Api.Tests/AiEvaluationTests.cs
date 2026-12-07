@@ -123,7 +123,8 @@ public class AiEvaluationTests
     [Fact]
     public void Every_tool_is_reachable_by_some_ordinary_question_and_the_set_covers_each_use_case()
     {
-        var reached = Ordinary().Select(o => OfflineAiModel.Plan((string)o[0]!).Single().Tool).Distinct().Order().ToArray();
+        var reached = Ordinary().Select(o => OfflineAiModel.Plan((string)o[0]!).Single().Tool)
+            .Concat(WinstonGuidanceTests.Guidance().Select(g => OfflineAiModel.PlanPage((string)g[0]!, WinstonPageCatalogue.All.Single(p => p.Key == (string)g[1]!)).Single().Tool)).Distinct().Order().ToArray();
         Assert.Equal(AiToolNames.Approved.Order().ToArray(), reached);
         Assert.All(AiUseCases.All, u => Assert.Contains(reached, t => u.Tools.Contains(t)));
     }

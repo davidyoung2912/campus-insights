@@ -4,6 +4,7 @@ import { Card } from '../../../shared/ui/Card'
 import { House } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { homeDashboardOf } from '../logic/home'
 import { CockpitHome } from './CockpitHome'
 
@@ -27,6 +28,7 @@ export default function HomeScreen() {
     <>
       <PageHeader title={title} subtext={user ? `Signed in as ${user.displayName}` : 'Your briefing'} icon={House} />
       <div className="page">
+        <WinstonBriefing />
         <Card info>
           <h2>Your workspace</h2>
           <p>

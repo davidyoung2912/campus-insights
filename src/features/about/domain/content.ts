@@ -45,7 +45,7 @@ export const PILLARS: readonly Point[] = [
   { icon: 'shield', title: 'Honest numbers', text: 'A figure that cannot be worked out says so. It is never shown as zero, and a ratio is always a ratio of sums, never an average of averages.' },
   { icon: 'users', title: 'Built for the role', text: 'An executive, a property manager and a finance lead open different homes over the same certified numbers, limited to the properties they are granted.' },
   { icon: 'flow', title: 'From insight to action', text: 'A late pace or an overdue obligation becomes an exception, then an action with an owner, comments and a trail, not a slide in a meeting.' },
-  { icon: 'bot', title: 'Governed answers', text: 'Winston can only call four fixed, scoped tools. No free-text queries, no write path, every answer labelled and audited.' },
+  { icon: 'bot', title: 'Governed answers', text: 'Winston can only call a short list of fixed, scoped tools. No free-text queries, no write path, every answer labelled and audited.' },
   { icon: 'phone', title: 'Works where you do', text: 'Phone first, scaling to tablet and desktop. Installable, three themes, adjustable text size, keyboard and screen-reader support.' },
 ]
 
@@ -161,7 +161,7 @@ export const TRUST_POINTS: readonly Point[] = [
 ]
 
 export const ASSISTANT_POINTS: readonly Point[] = [
-  { icon: 'lock', title: 'Four fixed tools', text: 'Winston reaches data only through four governed tools that call the same scoped services you use. There is no raw SQL, from you or from Winston.' },
+  { icon: 'lock', title: 'Fixed tools', text: 'Winston reaches data only through a short list of governed tools that call the same scoped services you use. There is no raw SQL, from you or from Winston.' },
   { icon: 'users', title: 'It acts as you', text: 'Tools run as the signed-in user, so it can never see a property, project or vehicle that you cannot.' },
   { icon: 'badge', title: 'Answers are labelled', text: 'Each answer carries the evidence it used, its freshness and certification, and what it is not able to say.' },
   { icon: 'key', title: 'Nothing to write with', text: 'No tool takes free text, a query or a write path, and a test fails the build if one ever does.' },

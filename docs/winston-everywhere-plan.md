@@ -2,16 +2,41 @@
 
 | Part | Scope | Status |
 |---|---|---|
-| X0 | Foundations: a page context every screen declares, a server page catalogue, and a Winston launcher in the app frame | planned |
-| X1 | Reads for every page: `page_snapshot`, `glossary_lookup`, `how_do_i`, `work_queue` (offline mode routes them too) | planned |
-| X2 | The proposal framework and the no-risk kinds (open, filter, save a view, note, export, scenario draft, layout) | planned |
-| X3 | Proposals that create shared records (action, comment, exception update, report draft, meeting pack item) and prefilled forms | planned |
-| X4 | The proactive layer: Winston's briefing on Home, a suggestion inbox, a daily digest. Rules, not a model | planned |
+| X0 | Foundations: a page context every screen declares, a server page catalogue, and a Winston launcher in the app frame | built, awaiting your `dotnet` run |
+| X1 | Reads for every page: `page_snapshot`, `glossary_lookup`, `how_do_i`, `work_queue` (offline mode routes them too) | built (widened `metric_lookup` not built), awaiting your `dotnet` run |
+| X2 | The proposal framework and the no-risk kinds (open, filter, save a view, note, export, scenario draft, layout) | not started (open-view next steps already exist from W4) |
+| X3 | Proposals that create shared records (action, comment, exception update, report draft, meeting pack item) and prefilled forms | partly built: action prefilled from an exception (briefing item); the rest not started |
+| X4 | The proactive layer: Winston's briefing on Home, a suggestion inbox, a daily digest. Rules, not a model | built for exceptions and actions (briefing and inbox); approvals, stale data and the daily digest not built; awaiting your `dotnet` run |
 | X5 | Persona packs: starters, jobs, voice and approver briefings per role; the four roles without Winston today | planned |
 | X6 | Guided tours and field help | planned |
 | X7 | Governance, evaluation, measurement, kill switch, accessibility audit, docs | planned |
 
-Resume from this file. Nothing here is built. It builds on `docs/ask-winston-drilldown-plan.md` (W0 to W6, built). Every part that touches the API ends with a "run this" list and waits for the user. Nothing is committed until the user asks.
+Resume from this file. X0, X1 and part of X3 and X4 are built (see "What shipped"); X2, the rest of X3 and X4, X5, X6 and X7 are not. It builds on `docs/ask-winston-drilldown-plan.md` (W0 to W6, built). Every part that touches the API ends with a "run this" list and waits for the user. Nothing is committed until the user asks.
+
+## What shipped (X0, X1, X3 partly, X4 partly)
+
+Decisions taken with the recommended answer: sheet entry point (decision 1, but a centred dialog on every size; the docked right panel from 1024 px is not built), about eight tools (2), client calls the existing endpoint (3), deterministic layer for every role (4), nothing stored on the server (5), no standing instructions (6), dismissals per device (5, 10: briefing before tier 2 forms).
+
+Changes from the plan:
+
+- **No per-screen `useWinstonContext`.** The launcher derives the page from the route (`features/assistant/logic/winstonPages.ts`, matched against the server catalogue's route patterns) and the property from the route parameter, so a screen cannot forget it. A gate (`src/gates/winston.test.ts`) fails when a routed screen has no catalogue entry or the catalogue names a route that does not exist.
+- **Catalogue**: `Domain/WinstonPageCatalogue.cs` (29 pages: title, route pattern, required permissions, the dashboard `page_snapshot` can read, starter questions, a fixed help text). `GET /winston/pages` returns the entries the person's permissions allow; `/ai/ask` takes `context.page.pageCode` and answers 422 for an unknown or unpermitted code alike (`WinstonPageRules`). The field is `pageCode`, not a key, because `src/gates/identifiers.test.ts` reserves `*Key` for internal keys.
+- **Tools** (now eight, `AiToolNames.Approved`): `page_snapshot` (performance, finance, facilities, marketing, through `IDashboardService`, `IFinanceDashboardService` and `IFacilitiesDashboardService`, so the page and Winston cannot disagree; the page's own permissions are checked), `glossary_lookup` (any registry code, quoted), `how_do_i` (the catalogue's fixed help text for a page), `work_queue` (the person's assigned actions, overdue first, and optionally open exceptions). All arguments are enums; the toolbox still has no write dependency. Use case AI-UC-05 covers them.
+- **Not built in X1**: widened `metric_lookup` (any registry code). `page_snapshot` covers the headline measures of four pages instead; development, partnerships, investor, legal, asset, procurement, work approvals and home variants are not readable yet. Approvals are not in `work_queue`.
+- **Offline routing**: `OfflineAiModel.PlanPage(question, page)` routes guidance first (what am I looking at, what does a term mean, how do I, what needs me, what can you do), then falls back to `Plan`. Refused words still apply first. Every starter question on every page is tested to have a plan.
+- **Launcher**: a Winston button in the top bar when the person has `AI.USE` and `PORTFOLIO.READ` and the page has a catalogue entry (not on Ask Winston itself); `features/assistant/ui/WinstonSheet.tsx` (lazy) opens with the page's starters, a question box and the answer cards (`TurnCard.tsx`, extracted from the Ask Winston screen). The sheet closes when the route changes.
+- **Briefing (X4, rules only)**: `Domain/WinstonBriefing.cs` (critical and high open exceptions, overdue actions, actions due within 3 days; at most five items; constants in `WinstonBriefingParameters`, untuned), `Services/WinstonBriefingService.cs`, `GET /winston/briefing` (`PORTFOLIO.READ`, no model, no key). Client: `shared/winston/` (`WinstonBriefing.tsx` on both Home variants and as the inbox on Work, which also lists dismissed items; dismissals in `deviceStorage` by item code, which changes when the situation does). An exception item offers Draft an action, which opens the New action dialog prefilled from the exception (`draftState.ts`, router state, public ids only); the person reviews and saves, so there is no new write path.
+- **Not built in X4**: approvals waiting, stale or failed data, report schedules due, expiring grants, the daily digest notification.
+
+### Run this
+
+1. `dotnet build server/CampusInsights.sln`
+2. `dotnet test server/CampusInsights.sln` (new: `WinstonGuidanceTests`, `WinstonBriefingTests`; changed: `AiTests` for eight tools and the wider toolbox constructor, `AiEvaluationTests` for guidance questions)
+3. No SQL changes.
+
+### Next
+
+X2 (proposal contract, tier 0 and 1 kinds), the rest of X3, the remaining briefing sources and the digest, X5 (persona packs and the four roles without `AI.USE`), X6, X7. The widened `metric_lookup` and more `page_snapshot` pages are the best next reads.
 
 ## Summary
 

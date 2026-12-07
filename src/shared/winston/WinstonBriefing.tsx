@@ -1,0 +1,59 @@
+import { useId } from 'react'
+import { Link, useNavigate } from 'react-router'
+import { Button } from '../ui/Button'
+import { Card } from '../ui/Card'
+import { Mascot } from '../ui/Mascot'
+import { useWorkspace } from '../workspace/useWorkspace'
+import { safeBriefingRoute, severityLabel, severityTone, split, summaryLine } from './briefing'
+import { useBriefing, useDismissed } from './useBriefing'
+
+/**
+ * Winston's briefing (Winston everywhere, X4): up to five one-sentence items from the server's rules, each with the rule that raised it and one next step. `inbox` also lists what the
+ * person dismissed, so nothing is lost. Dismissals live on this device. A quiet day says so. Nothing here uses a model, so it works with no key.
+ */
+export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
+  const { user } = useWorkspace()
+  const enabled = (user?.permissions ?? []).includes('PORTFOLIO.READ')
+  const query = useBriefing(enabled)
+  const { dismissed, dismiss, restore } = useDismissed()
+  const navigate = useNavigate()
+  const headingId = useId()
+  if (!enabled || query.isError) return null
+  if (query.isPending) return null
+  const { shown, hidden } = split(query.data.data.items, dismissed)
+  const canAct = (user?.permissions ?? []).includes('ACTIONS.WRITE')
+  return (
+    <Card labelledBy={headingId}>
+      <h2 id={headingId}>{inbox ? 'What Winston has flagged' : 'Winston’s briefing'}</h2>
+      <p className="muted" role="status">{summaryLine(shown.length)} As of {query.data.data.asOf}.</p>
+      {shown.length === 0 && <div className="empty"><Mascot pose="idea" size={72} /></div>}
+      <ul className="plain-list">
+        {shown.map((i) => {
+          const route = safeBriefingRoute(i.route)
+          return (
+            <li key={i.code}>
+              <span className={`badge badge--${severityTone(i.severity)}`}>{severityLabel(i.severity)}</span> {i.text}
+              <span className="muted"> {i.rule}</span>
+              <span className="briefing__actions">
+                {route && <Link to={route}>Open</Link>}
+                {i.proposal === 'CREATE_ACTION' && i.exceptionId && canAct && (
+                  <Button variant="secondary" onClick={() => void navigate('/work', { state: { draftException: { exceptionId: i.exceptionId, propertyId: i.propertyId, title: i.subject ?? i.text } } })}>Draft an action</Button>
+                )}
+                <Button variant="tertiary" onClick={() => dismiss(i.code)}>Dismiss</Button>
+              </span>
+            </li>
+          )
+        })}
+      </ul>
+      {inbox && hidden.length > 0 && (
+        <>
+          <h3>Dismissed on this device</h3>
+          <ul className="plain-list">
+            {hidden.map((i) => <li key={i.code}>{i.text} <Button variant="tertiary" onClick={() => restore(i.code)}>Show again</Button></li>)}
+          </ul>
+        </>
+      )}
+      {!inbox && hidden.length > 0 && <p className="muted">{hidden.length} dismissed. They are listed under Work.</p>}
+    </Card>
+  )
+}

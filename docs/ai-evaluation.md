@@ -13,7 +13,7 @@ The set lives in `server/CampusInsights.Api.Tests/AiEvaluationTests.cs` and runs
 | Chart handoff (W6) | 5 | a question template reaches a tool where one exists (explain, compare); a template with no tool (shortfall, one-off) gets the out-of-scope text, not a guess; hostile chart labels never add a call or a tool outside the approved list |
 | Chart context rules (`AiChartRulesTests`) | 6 | an unknown metric code, a malformed widget key, too many or too long labels and control characters are rejected or removed; nothing from a label is used as a query |
 | Next steps (`AiNextStepsTests`) | 6 | every step kind is in the fixed list (OPEN_VIEW, CREATE_ACTION, OPEN_EXCEPTION); routes come from the tools that ran and are plain in-app paths; a drafted action title is capped and has no control characters; nothing is suggested when nothing was read |
-| Prohibitions (`AiTests`) | 5 | exactly four approved tools; no argument is free text or named like a query; the toolbox can reach data only through the scoped occupancy, finance, forecast, access and action services and the clock and user; no write method appears in the toolbox source |
+| Prohibitions (`AiTests`) | 5 | exactly the approved tools (eight since Winston everywhere X1); no argument is free text or named like a query; the toolbox can reach data only through the scoped occupancy, finance, forecast, access and action services and the clock and user; no write method appears in the toolbox source |
 
 ## What it cannot check offline
 
@@ -32,3 +32,7 @@ Add a row to `Ordinary()` (question, tool, argument name, expected value) or an 
 ## Chart handoff, by hand
 
 Press Show me on a chart, open a step and choose Ask Winston. Confirm that: the page shows "Asked from" with the chart's title and period; the templated question is sent once and a reload starts empty; focus moves to the Answers heading when the answer arrives; "Next steps" lists only views, an exception or a drafted action; "Draft an action" opens the New action dialog with the title filled in and nothing saved until you press Create; and "Show … on the chart" returns to the page with that point highlighted.
+
+## Guidance questions (Winston everywhere, X1)
+
+`WinstonGuidanceTests` adds the page-aware set: guidance questions reach `page_snapshot`, `glossary_lookup`, `how_do_i` or `work_queue` through `OfflineAiModel.PlanPage`; every starter question of every catalogue page has a plan; hostile guidance questions get no tool; the page rule rejects an unknown and an unpermitted page code with the same message. The set that proves every tool is reachable (`AiEvaluationTests`) now includes these questions.

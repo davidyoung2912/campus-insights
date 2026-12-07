@@ -1,0 +1,141 @@
+using CampusInsights.Api.Auth;
+
+namespace CampusInsights.Api.Domain;
+
+/// <summary>
+/// One page Winston knows about (Winston everywhere, X0). <c>Route</c> is the client route pattern (a guard test keeps it in step with the route table), <c>Permissions</c> are
+/// all required to be offered the page's help, <c>Snapshot</c> names the dashboard <c>page_snapshot</c> can read for this page (or null), <c>Starters</c> are questions the
+/// offline assistant can serve, and <c>Guide</c> is the fixed help corpus <c>how_do_i</c> quotes. Everything here is product text, never user data.
+/// </summary>
+public sealed record WinstonPage(string Key, string Title, string Route, string[] Permissions, string? Snapshot, string[] Starters, string[] Guide);
+
+/// <summary>
+/// The server catalogue of pages (pure, versioned like <c>WorkspaceCatalog</c>). The client sends a page key; <see cref="WinstonPageRules.Check"/> rejects one that is not here.
+/// Role differences are about emphasis only: what Winston reads is always the person's own permission.
+/// </summary>
+public static class WinstonPageCatalogue
+{
+    public const int Version = 1;
+
+    private static readonly string[] None = [];
+    private static readonly string[] Portfolio = [PermissionCodes.PortfolioRead];
+
+    private static WinstonPage P(string key, string title, string route, string[] permissions, string? snapshot, string[] starters, string[] guide) => new(key, title, route, permissions, snapshot, starters, guide);
+
+    public static readonly IReadOnlyList<WinstonPage> All =
+    [
+        P("home", "Home", "/", None, null,
+            ["What needs me today?", "What is leased occupancy overall?", "Summarise my open exceptions"],
+            ["Home is your briefing: the widgets are chosen for your role.", "Tap a widget title or a row to open the detail behind it.", "Use Your workspace to arrange or hide widgets; the arrangement is kept for you."]),
+        P("performance", "Performance", "/performance", Portfolio, "performance",
+            ["What am I looking at here?", "Which properties have the lowest leased occupancy?", "What does leased occupancy mean?"],
+            ["Start with the ranking to see who is ahead and who is behind.", "Open a property from the ranking to see its leasing and occupancy detail.", "Switch a chart between the views offered; only views that read honestly for the data are listed."]),
+        P("property", "Property", "/performance/properties/:propertyId", Portfolio, null,
+            ["How does this property compare with other properties?", "Why did leased occupancy change in the last 30 days?"],
+            ["Each card names its period and when its data was last refreshed.", "The inventory sunburst shows beds by building and floor plan.", "Open the property structure for lifecycle, sites, targets and records."]),
+        P("property-structure", "Property structure", "/performance/properties/:propertyId/structure", Portfolio, null,
+            ["How do I add a note here?", "What does total physical inventory mean?"],
+            ["Beds across sites should add up to the property capacity; a warning appears when they do not.", "Annual targets are proposed by one person and approved by someone else.", "Contacts and document records hold references only, never content."]),
+        P("finance", "Finance", "/finance", [PermissionCodes.FinanceRead], "finance",
+            ["What am I looking at here?", "Why is NOI off?", "Which properties are furthest below NOI budget?"],
+            ["The NOI bridge reconciles to the total in each category.", "A provisional result rests on an unclosed month or an unmapped account.", "Open a property to see its own profit and loss."]),
+        P("finance-property", "Finance property", "/finance/properties/:propertyId", [PermissionCodes.FinanceRead], null,
+            ["What is net operating income?", "Why is NOI off?"],
+            ["Accounts roll up into classes through a dated mapping; an unmapped account makes the result provisional.", "Compare the period with the prior period or budget using the controls at the top."]),
+        P("facilities", "Facilities", "/facilities", [PermissionCodes.OperationsRead], "facilities",
+            ["What am I looking at here?", "What does turn cycle days mean?"],
+            ["Work orders are counted here, not listed.", "Backlog age tells you how long open work has waited; older work is the first to review.", "Completions are counted by the date the work finished."]),
+        P("procurement", "Procurement", "/procurement", [PermissionCodes.FinanceRead], null,
+            ["How do I read vendor spend?"],
+            ["Vendor spend is the actual cost of completed work orders.", "Open a vendor or a property from the table to see the detail."]),
+        P("marketing", "Marketing", "/marketing", [PermissionCodes.LeasingRead], "marketing",
+            ["What am I looking at here?", "What does cost per lease mean?"],
+            ["Marketing is first-source attribution: the first channel a prospect came through gets the credit.", "Compare channels by leases, not leads alone."]),
+        P("asset", "Asset", "/asset", [PermissionCodes.FinanceRead], null,
+            ["How do I read the watchlist?"],
+            ["The watchlist is a rule over finance results; open an asset to see why it is listed."]),
+        P("development", "Development", "/development", [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead], null,
+            ["What does forecast at completion mean?"],
+            ["A project is reached only through a project grant.", "Forecast at completion is a floor, not a promise."]),
+        P("partnerships", "Partnerships", "/partnerships", [PermissionCodes.PartnerRead], null,
+            ["How do I raise an issue with a partner?"],
+            ["An obligation counts as complete only with its evidence.", "Delivery is shown per currency and never added across currencies."]),
+        P("investor", "Investor", "/investor", [PermissionCodes.InvestorRead], null,
+            ["How do I read capital and distributions?"],
+            ["Amounts are per vehicle and never added across currencies.", "A vehicle with no snapshot has no value, not zero."]),
+        P("legal", "Legal", "/legal", [PermissionCodes.LegalRead], null,
+            ["What does the obligation register show?"],
+            ["The register holds dates, owners and statuses only, never document content."]),
+        P("work", "Work", "/work", None, null,
+            ["What needs me today?", "Summarise my open exceptions", "What actions are overdue?"],
+            ["Actions, exceptions and notifications live here.", "Create an action from an exception to give it an owner and a due date.", "Open an item to comment or change its status."]),
+        P("work-action", "Action", "/work/actions/:actionId", None, null,
+            ["What needs me today?", "How do I change an action's status?"],
+            ["Change the status or due date from the action page.", "Comments are kept with the action and visible to people who can see it."]),
+        P("work-exception", "Exception", "/work/exceptions/:exceptionId", None, null,
+            ["Summarise my open exceptions", "How do I create an action from an exception?"],
+            ["Create an action from the exception so it has an owner and a due date.", "An exception states the rule that raised it, not a cause."]),
+        P("analysis", "Analysis", "/analysis", None, null,
+            ["What is the occupancy forecast?", "How sure is the forecast?"],
+            ["The baseline is a pattern from past months, not a published forecast.", "A published version is immutable; a new version supersedes it.", "A saved scenario keeps its inputs only and is recomputed when opened."]),
+        P("assistant", "Ask Winston", "/me/assistant", None, null,
+            ["What can you do?", "What is leased occupancy overall?"],
+            ["Ask a bounded question about approved metrics; every answer names its sources.", "Winston cannot change anything."]),
+        P("data-health", "Data health", "/me/data-health", [PermissionCodes.AdminData], null,
+            ["How do I read data health?"],
+            ["A failed or stale dataset marks every dashboard that reads it."]),
+        P("search", "Search", "/search", None, null,
+            ["How do I find a property?"],
+            ["Search finds pages, properties and records you may see."]),
+        P("meetings", "Meetings", "/me/meetings", None, null,
+            ["How do I build a meeting pack?"],
+            ["A meeting pack is an agenda of in-app views with a cadence; recording a meeting rolls the next date."]),
+        P("access", "Access", "/me/access", [PermissionCodes.AdminAccess], null,
+            ["How do I review access?"],
+            ["Delegation lasts at most 30 days and is decided by someone other than the delegator and the delegate."]),
+        P("governance", "Governance", "/me/governance", None, null,
+            ["What does certified mean?"],
+            ["Governance lists assumptions, freshness classes, integrations and notices."]),
+        P("glossary", "Glossary", "/me/glossary", None, null,
+            ["What does leased occupancy mean?", "What does net operating income mean?"],
+            ["The glossary lists every metric with its definition and formula."]),
+        P("me", "Me", "/me", None, null,
+            ["How do I arrange my Home widgets?"],
+            ["Settings has text size and themes; the arrangement of Home is under Your workspace."]),
+        P("settings", "Settings", "/me/settings", None, null,
+            ["How do I change the text size?"],
+            ["Text size, theme and motion are per device."]),
+        P("reports", "Reports", "/me/reports", [PermissionCodes.ReportsExport], null,
+            ["How do I find my reports?"],
+            ["A report is exported on the server and never shows more than you can see.", "Partner and investor reports need approval by someone other than the author."]),
+        P("welcome", "Welcome", "/welcome", None, null,
+            ["What can you do?"],
+            ["The introduction lists what your role can reach."]),
+    ];
+
+    private static readonly Dictionary<string, WinstonPage> ByKey = All.ToDictionary(p => p.Key, StringComparer.Ordinal);
+
+    public static bool TryGet(string key, out WinstonPage? page) => ByKey.TryGetValue(key, out page);
+
+    public static IReadOnlyList<string> Keys => All.Select(p => p.Key).ToList();
+
+    /// <summary>Pages that <c>page_snapshot</c> can read.</summary>
+    public static IReadOnlyList<string> SnapshotKeys => All.Where(p => p.Snapshot is not null).Select(p => p.Snapshot!).Distinct().ToList();
+
+    /// <summary>The pages a person holding these permissions is offered help for: every permission of a page must be held.</summary>
+    public static IReadOnlyList<WinstonPage> For(IReadOnlySet<string> permissions) => All.Where(p => p.Permissions.All(permissions.Contains)).ToList();
+}
+
+public static class WinstonPageRules
+{
+    public const int MaxKeyChars = 40;
+
+    /// <summary>The page, or a plain message for a 422. A null or empty key means no page context. A page the person may not use is refused the same way as an unknown one.</summary>
+    public static (WinstonPage? Page, string? Problem) Check(string? pageCode, IReadOnlySet<string> permissions)
+    {
+        var key = pageCode?.Trim();
+        if (string.IsNullOrEmpty(key)) return (null, null);
+        if (key.Length > MaxKeyChars || !WinstonPageCatalogue.TryGet(key, out var page) || page is null || !page.Permissions.All(permissions.Contains)) return (null, "That page is not one Winston knows.");
+        return (page, null);
+    }
+}

@@ -464,3 +464,7 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 .slope__row:focus-visible, .calendar__cell:focus-visible, .fan__dot:focus-visible, .bullet__row:focus-visible { outline: 3px solid var(--primary); outline-offset: 2px; }
 .insight-detail__cap--steps { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
 .insight-detail__bulb { width: 1.1rem; height: 1.1rem; flex: none; color: var(--gold-text); }
+
+/* Winston's briefing and sheet (Winston everywhere). */
+.briefing__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-1); }
+.winston-sheet .plain-list { margin: 0; }

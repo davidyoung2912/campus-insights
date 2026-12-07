@@ -12,7 +12,8 @@ import { alternatives, chartContext, questionFor, readHandoff } from '../../../s
 import { canUseAssistant } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAiCatalogue, useAsk } from '../hooks/useAssistant'
-import { MAX_QUESTION_CHARS, askErrorMessage, groundingLine, pushTurn, questionProblem, replaceTurn, safeRoute, segmentLabel, sourceKey, statusWarning, type Turn } from '../logic/assistantModel'
+import { MAX_QUESTION_CHARS, askErrorMessage, pushTurn, questionProblem, replaceTurn, type Turn } from '../logic/assistantModel'
+import { TurnCard } from './TurnCard'
 
 /** Ask a bounded question about approved metrics and see exactly what supports the answer: labelled statements, scope, date, status and the views behind them. */
 export default function AssistantScreen() {
@@ -134,66 +135,5 @@ export default function AssistantScreen() {
         )}
       </div>
     </>
-  )
-}
-
-function TurnCard({ turn, onAsk, onDraft, busy }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; busy: boolean }) {
-  const headingId = useId()
-  const a = turn.answer
-  const warning = a ? statusWarning(a.dataStatus) : null
-  return (
-    <Card labelledBy={headingId}>
-      <h3 id={headingId} className="assistant__question">{turn.question}</h3>
-      {!a && !turn.error && <p role="status">Working on it…</p>}
-      {turn.error && <p role="alert">{turn.error}</p>}
-      {a && (
-        <>
-          {a.notice && <Banner kind="info" title={a.notice} />}
-          <ul className="plain-list">
-            {a.segments.map((s, i) => {
-              const l = segmentLabel(s.kind)
-              return <li key={i}><span className={`badge badge--${l.tone}`} title={l.hint}>{l.label}</span> {s.text}</li>
-            })}
-          </ul>
-          {a.requiresHumanReview && <p className="muted">Draft for your review: this includes an interpretation or a suggestion.</p>}
-          <p className="muted">{groundingLine(a)}</p>
-          {warning && <Banner kind="warning" title={warning} />}
-          {a.sources.length > 0 && (
-            <>
-              <h4>Where this comes from</h4>
-              <ul className="plain-list">
-                {a.sources.map((s) => {
-                  const route = safeRoute(s.route ?? '')
-                  return <li key={sourceKey(s)}>{route ? <Link to={route}>{s.label}</Link> : s.label}{s.metricCode ? ` (${s.metricCode})` : ''}{s.periodLabel ? `, ${s.periodLabel}` : ''}</li>
-                })}
-              </ul>
-            </>
-          )}
-          {(a.nextSteps ?? []).length > 0 && (
-            <>
-              <h4>Next steps</h4>
-              <ul className="plain-list">
-                {(a.nextSteps ?? []).map((n) => {
-                  const route = n.route ? safeRoute(n.route) : null
-                  return (
-                    <li key={`${n.kind}|${n.title}`}>
-                      {n.kind === 'CREATE_ACTION' ? <Button variant="secondary" onClick={() => onDraft(n.title)}>Draft an action: {n.title}</Button>
-                        : route ? <Link to={route}>{n.title}</Link> : n.title}
-                      <span className="muted"> {n.reason}</span>
-                    </li>
-                  )
-                })}
-              </ul>
-            </>
-          )}
-          {(a.suggestedQuestions ?? []).length > 0 && (
-            <ul className="plain-list">
-              {(a.suggestedQuestions ?? []).map((q) => <li key={q}><Button variant="tertiary" disabled={busy} onClick={() => onAsk(q)}>{q}</Button></li>)}
-            </ul>
-          )}
-          <p className="muted">{a.mode === 'MODEL' ? "Written by Winston from the approved tools." : "Listed by Winston's plain mode from the approved tools."}</p>
-        </>
-      )}
-    </Card>
   )
 }

@@ -11,6 +11,7 @@ import { useHomeLayout } from '../hooks/useHomeLayout'
 import { EMPTY_LAYOUT, applyLayout, arrangeWidgets, canDo, isStandalone, moveWidget, orderedKeys, setWidgetVisible, type HomeDashboard, type HomeLayout } from '../logic/home'
 import { Button } from '../../../shared/ui/Button'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
+import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 
 const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', asset: 'the asset briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', procurement: 'the procurement briefing', development: 'the capital projects briefing', partnerships: 'the partnerships briefing', investor: 'the ownership briefing', legal: 'the legal obligations briefing' }
 
@@ -53,6 +54,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
             <Button variant="secondary" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done arranging' : 'Arrange my widgets'}</Button>
           </div>
         )}
+        <WinstonBriefing />
         {editing && <ArrangePanel offered={offered} titles={titles} layout={layout} saving={save.isPending} failed={save.isError} onChange={(l) => save.mutate(l)} />}
         <DashboardBody result={result} label={LABEL[page]} arrange={arrange} />
         {!isStandalone(page) && <ScenarioSwitcher area="home" />}

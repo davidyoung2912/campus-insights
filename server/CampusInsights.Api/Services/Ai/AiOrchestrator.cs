@@ -5,7 +5,7 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services.Ai;
 
-public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null);
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null);
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
@@ -41,7 +41,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
             throw ApiException.RateLimited(over);
         }
 
-        var context = new AiContext(input.PropertyId, input.RegionId, input.Chart);
+        var context = new AiContext(input.PropertyId, input.RegionId, input.Chart, input.Page);
         var tools = toolboxFactory();
         IAiModel chosen = model.IsConfigured ? model : offline;
         string? notice = model.IsConfigured ? null : "Winston is in plain mode, so this answer lists the figures without commentary.";
@@ -77,16 +77,17 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
 
         await usage.RecordAsync(new AiUsageEntry(user.Id, UseCase, chosen.Mode, output.InputTokens, output.OutputTokens, tools.ToolsUsed.Count, outcome), ct);
         await audit.WriteAsync(user.ExternalSubject, "AI_QUESTION_ASKED", "AI_ASSISTANT", null, AuditOutcome.Success,
-            new { mode = chosen.Mode, tools = tools.ToolsUsed, inputTokens = output.InputTokens, outputTokens = output.OutputTokens, outcome, widgetKey = input.Chart?.WidgetKey, metricCode = input.Chart?.MetricCode }, ct);
+            new { mode = chosen.Mode, tools = tools.ToolsUsed, inputTokens = output.InputTokens, outputTokens = output.OutputTokens, outcome, widgetKey = input.Chart?.WidgetKey, metricCode = input.Chart?.MetricCode, pageCode = input.Page?.Key }, ct);
 
         var scope = input.PropertyId is not null ? "The property you selected" : input.RegionId is not null ? "The region you selected" : "Everything you can see";
         return new AiAnswerResult(Guid.NewGuid(), input.ConversationId ?? Guid.NewGuid(), string.Join("\n", segments.Select(s => s.Text)), classification, segments, tools.Sources.DistinctBy(s => (s.Label, s.PeriodLabel)).ToList(),
-            Suggestions(tools.ToolsUsed), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice, AiNextSteps.Build(segments, tools.Sources));
+            Suggestions(tools.ToolsUsed, input.Page), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice, AiNextSteps.Build(segments, tools.Sources));
     }
 
     /// <summary>Follow-up questions the assistant can answer, picked by which tools ran. Fixed text, so nothing here is invented.</summary>
-    private static IReadOnlyList<string> Suggestions(IReadOnlyList<string> used) =>
-        used.Contains(AiToolNames.MetricLookup) ? ["Which properties have the lowest leased occupancy?", "Why did leased occupancy change in the last 30 days?"]
+    private static IReadOnlyList<string> Suggestions(IReadOnlyList<string> used, WinstonPage? page) =>
+        page is { Starters.Length: > 0 } ? page.Starters.Take(3).ToList()
+        : used.Contains(AiToolNames.MetricLookup) ? ["Which properties have the lowest leased occupancy?", "Why did leased occupancy change in the last 30 days?"]
         : used.Contains(AiToolNames.VarianceContributors) ? ["Which properties have the lowest leased occupancy?", "Summarise my open exceptions"]
         : used.Contains(AiToolNames.PropertyComparison) ? ["What is leased occupancy overall?", "Summarise my open exceptions"]
         : ["What is leased occupancy overall?", "Which properties have the highest leased occupancy?"];

@@ -1,5 +1,6 @@
 using System.Text.Json;
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
@@ -15,11 +16,11 @@ public sealed record AiToolOutput(string Json, IReadOnlyList<string> Facts, AiSo
 /// <summary>A pointer to the dashboard or list that supports a claim (AI-005). Public identifiers and routes only.</summary>
 public sealed record AiSource(string SourceType, string Label, string? MetricCode, string Route, string PeriodLabel, Guid? ResourceId = null);
 
-/// <summary>The scope a question was asked in (AI-003): the person's own scope, optionally narrowed by a property or region they picked.</summary>
-public sealed record AiContext(Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null);
+/// <summary>The scope a question was asked in (AI-003): the person's own scope, optionally narrowed by a property or region they picked, and the page they asked from (a catalogue entry, never free text).</summary>
+public sealed record AiContext(Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null);
 
 /// <summary>
-/// The only way the assistant reaches data (AI-002). Four fixed tools, each a thin call to an existing scoped service as the signed-in user. There is no tool that takes SQL,
+/// The only way the assistant reaches data (AI-002). A short list of fixed tools, each a thin call to an existing scoped service as the signed-in user. There is no tool that takes SQL,
 /// names a table, or changes a record, and the tool list is the fixed <see cref="AiToolNames.Approved"/> set. One instance serves one request and remembers what it ran.
 /// </summary>
 public interface IAiToolbox
@@ -32,7 +33,8 @@ public interface IAiToolbox
     Task<AiToolOutput> ExecuteAsync(string name, JsonElement input, AiContext context, CancellationToken ct);
 }
 
-public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IForecastService forecasts, IAccessService access, IActionService actions, ICurrentUser current, IClock clock) : IAiToolbox
+public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IForecastService forecasts, IAccessService access, IActionService actions, ICurrentUser current, IClock clock,
+    IDashboardService dashboards, ILeasingService leasing, IFinanceDashboardService financeDashboard, IFacilitiesDashboardService facilitiesDashboard, IFacilitiesService facilities, IMarketingService marketing) : IAiToolbox
 {
     private const string OccupancyRoute = "/performance";
     private const string ExceptionRoute = "/work";
@@ -55,7 +57,17 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"order\":{\"type\":\"string\",\"enum\":[\"highest\",\"lowest\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"},\"regionId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false}"),
         new(AiToolNames.ExceptionSummary, "Summarise the person's open exceptions (up to a fixed number), as the exceptions list returns them.",
             "{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"string\",\"enum\":[\"LOW\",\"MEDIUM\",\"HIGH\",\"CRITICAL\"]}," + ScopeProps + "},\"additionalProperties\":false}"),
+        new(AiToolNames.PageSnapshot, "Read what a page's own dashboard shows, through the same service the page uses: its headline measures with value, target, prior period and status, and its top ranked rows. Only the pages listed can be read, and only with the access the page needs.",
+            "{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"string\",\"enum\":" + EnumJson(WinstonPageCatalogue.SnapshotKeys) + "}," + ScopeProps + ",\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}},\"required\":[\"page\"],\"additionalProperties\":false}"),
+        new(AiToolNames.GlossaryLookup, "Quote the approved definition, formula, unit and caveat of one metric from the metric registry. Definitions are quoted, never recalled.",
+            "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":" + EnumJson(MetricRegistry.All.Select(m => m.Code).ToList()) + "}},\"required\":[\"metric\"],\"additionalProperties\":false}"),
+        new(AiToolNames.HowDoI, "Quote the product's own help for a page: what it is for and how to do the usual things on it. A fixed help text, not a search.",
+            "{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"string\",\"enum\":" + EnumJson(WinstonPageCatalogue.Keys) + "}},\"required\":[\"page\"],\"additionalProperties\":false}"),
+        new(AiToolNames.WorkQueue, "List the signed-in person's own open actions (overdue first) and, if asked, their open exceptions, as the work lists return them.",
+            "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"all\",\"actions\",\"exceptions\"]}," + ScopeProps + "},\"additionalProperties\":false}"),
     ];
+
+    private static string EnumJson(IReadOnlyList<string> values) => "[" + string.Join(",", values.Select(v => "\"" + v + "\"")) + "]";
 
     public IReadOnlyList<AiToolSpec> Specs => All;
     public IReadOnlyList<string> ToolsUsed => used;
@@ -81,6 +93,10 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             AiToolNames.VarianceContributors => await VarianceAsync(user.Id, IntArg(input, "days") ?? 30, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.PropertyComparison when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiGapByPropertyAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
             AiToolNames.PropertyComparison => await ComparisonAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
+            AiToolNames.PageSnapshot => await SnapshotAsync(user, StrArg(input, "page"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
+            AiToolNames.GlossaryLookup => Glossary(StrArg(input, "metric")),
+            AiToolNames.HowDoI => await HowDoIAsync(StrArg(input, "page"), ct),
+            AiToolNames.WorkQueue => await WorkQueueAsync(user, StrArg(input, "kind"), property, region, ct),
             _ => await ExceptionsAsync(user, StrArg(input, "severity"), property, region, ct),
         };
         if (output.Source is { } s) sources.Add(s);
@@ -262,6 +278,130 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         facts.AddRange(items.Take(5).Select(e => $"{e.SeverityCode}: {e.Title}{(e.PropertyName is null ? "" : $" at {e.PropertyName}")}."));
         var json = JsonSerializer.Serialize(new { count = items.Count, exceptions = items.Select(e => new { exceptionId = e.ExceptionId, e.SeverityCode, e.StatusCode, e.Title, e.PropertyName, e.MetricCode, e.EstimatedExposure, e.CurrencyCode }) }, Json);
         return new AiToolOutput(json, facts, new AiSource("EXCEPTION", "Open exceptions", null, ExceptionRoute, $"as of {today:yyyy-MM-dd}", items[0].ExceptionId));
+    }
+
+
+    // ---- Guidance reads (Winston everywhere, X1): the page itself, a definition, the product's help, the person's own queue ----
+
+    private static readonly Dictionary<string, (string Route, string Permission, string Permission2)> SnapshotPages = new()
+    {
+        ["performance"] = ("/performance", PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead),
+        ["finance"] = ("/finance", PermissionCodes.FinanceRead, PermissionCodes.FinanceRead),
+        ["facilities"] = ("/facilities", PermissionCodes.OperationsRead, PermissionCodes.OperationsRead),
+        ["marketing"] = ("/marketing", PermissionCodes.LeasingRead, PermissionCodes.LeasingRead),
+    };
+
+    /// <summary>What a page's dashboard shows, read through the service the page itself uses, so the two cannot disagree. Needs the page's own permissions; a property outside the person's scope is not found.</summary>
+    private async Task<AiToolOutput> SnapshotAsync(UserRecord user, string? page, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    {
+        if (page is null || !SnapshotPages.TryGetValue(page, out var info)) return Fail("page must be one of " + string.Join(", ", SnapshotPages.Keys) + ".");
+        var permissions = await access.PermissionsAsync(ct);
+        if (!permissions.Contains(info.Permission) || !permissions.Contains(info.Permission2)) return Fail("Your role does not include that page's figures.");
+        var scope = new ScopeContext(RegionIds: filter.RegionId is { } r ? [r] : null, PropertyIds: filter.PropertyId is { } p ? [p] : null);
+        DashboardResult result;
+        switch (page)
+        {
+            case "performance":
+                var year = await leasing.ResolveYearAsync(null, "FALL", date, ct);
+                if (year is null) return Fail("There is no academic year for that date.");
+                var request = new DashboardRequest(date, year, "FALL", filter, (date.AddDays(-LeasingParameters.DefaultCohortDays), date), scope);
+                result = filter.PropertyId is not null ? await dashboards.PropertyAsync(user.Id, request, ct) : await dashboards.LeasingAsync(user.Id, request, ct);
+                break;
+            case "finance":
+                result = await financeDashboard.FinanceAsync(user.Id, date, finance.ResolvePeriod(date, null, null), filter, scope, ct);
+                break;
+            case "facilities":
+                var fp = facilities.ResolvePeriod(date, null, null);
+                result = await facilitiesDashboard.FacilitiesAsync(user.Id, date, fp.From, fp.To, filter, scope, ct);
+                break;
+            default:
+                var mp = marketing.ResolvePeriod(date, null, null);
+                result = await facilitiesDashboard.MarketingAsync(user.Id, date, mp.From, mp.To, filter, scope, ct);
+                break;
+        }
+        if (filter.PropertyId is not null && result.PropertiesInScope == 0) return Fail("That property was not found in your scope.");
+        Note(date, result.Quality.Status);
+        var data = result.Data;
+        var kpis = data.Kpis.Take(AiLimits.ListLimit).ToList();
+        var facts = new List<string> { $"{data.Title} as of {date:yyyy-MM-dd} (status {result.Quality.Status.ToString().ToUpperInvariant()}):" };
+        facts.AddRange(kpis.Select(k => KpiFact(k.Metric, k.Title)));
+        var rankings = data.Widgets.Where(w => w.WidgetType == "RANKING" && w.Items is { Count: > 0 }).Take(2).ToList();
+        foreach (var w in rankings)
+            facts.Add($"{w.Title}: " + string.Join("; ", w.Items!.Take(3).Select(i => $"{Item(i, "label")} {Item(i, "value")}".Trim())) + ".");
+        var json = JsonSerializer.Serialize(new
+        {
+            page, title = data.Title, asOf = date, status = result.Quality.Status.ToString(), warnings = result.Quality.Warnings,
+            measures = kpis.Select(k => new { k.Key, k.Title, metricCode = k.Metric.Code, unit = k.Metric.Unit, value = k.Metric.Value, target = k.Metric.TargetValue, prior = k.Metric.PriorValue, variance = k.Metric.Variance,
+                trend = k.Metric.Trend, favorability = k.Metric.Favorability, certification = k.Metric.CertificationStatus, unavailableReason = k.Metric.UnavailableReason }),
+            rankings = rankings.Select(w => new { w.Title, rows = w.Items!.Take(5).Select(i => new { label = Item(i, "label"), value = Item(i, "value"), unit = Item(i, "unit") }) }),
+        }, Json);
+        return new AiToolOutput(json, facts, new AiSource("DASHBOARD", data.Title, null, info.Route, $"as of {date:yyyy-MM-dd}"));
+    }
+
+    private static string Item(IReadOnlyDictionary<string, object?> row, string key) => row.TryGetValue(key, out var v) && v is not null ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "" : "";
+
+    private static string KpiFact(KpiMetric m, string title)
+    {
+        if (m.Value is not { } v) return $"{title} has no value ({m.UnavailableReason ?? "unavailable"}); it is not zero.";
+        var shown = m.Unit switch
+        {
+            "PERCENT" => AiFormat.Percent(v),
+            "PERCENT_POINTS" => v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " points",
+            "DAYS" => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " days",
+            _ => AiFormat.Count(v),
+        };
+        var text = $"{title} is {shown}";
+        if (m.TargetValue is { } t) text += $" (target {(m.Unit == "PERCENT" ? AiFormat.Percent(t) : AiFormat.Count(t))})";
+        return text + (m.CertificationStatus is "ILLUSTRATIVE" ? "; not yet certified." : ".");
+    }
+
+    private static AiToolOutput Glossary(string? code)
+    {
+        if (code is null || !MetricRegistry.TryGet(code, out var m) || m is null) return Fail("metric must be a registry code such as OCC-004.");
+        var facts = new List<string> { $"{m.Name} ({m.Code}): {m.Definition}", $"Formula: {m.Formula}. Aggregated as {m.AggregationRule.Replace('_', ' ').ToLowerInvariant()}.", $"If the denominator is zero: {m.ZeroDenominatorBehavior}" };
+        var json = JsonSerializer.Serialize(new { metricCode = m.Code, name = m.Name, domain = m.DomainCode, definition = m.Definition, formula = m.Formula, unit = m.UnitCode, aggregation = m.AggregationRule,
+            dateBasis = m.DateBasis, zeroDenominator = m.ZeroDenominatorBehavior, certification = m.CertificationStatusCode, version = m.Version }, Json);
+        return new AiToolOutput(json, facts, new AiSource("DEFINITION", m.Name, m.Code, "/me/glossary", $"definition v{m.Version}"));
+    }
+
+    private async Task<AiToolOutput> HowDoIAsync(string? page, CancellationToken ct)
+    {
+        if (page is null || !WinstonPageCatalogue.TryGet(page, out var entry) || entry is null) return Fail("page must be one of the pages Winston knows.");
+        var permissions = await access.PermissionsAsync(ct);
+        if (!entry.Permissions.All(permissions.Contains)) return Fail("Your role does not include that page.");
+        Note(DateOnly.FromDateTime(clock.UtcNow), MetricStatus.Current);
+        var route = entry.Route.Contains(':') ? "/" + entry.Route.Split('/', StringSplitOptions.RemoveEmptyEntries)[0] : entry.Route;
+        var json = JsonSerializer.Serialize(new { page = entry.Key, title = entry.Title, help = entry.Guide }, Json);
+        return new AiToolOutput(json, entry.Guide.Select(g => $"{entry.Title}: {g}").ToList(), new AiSource("HELP", $"{entry.Title} help", null, route, "product help"));
+    }
+
+    /// <summary>The person's own open work: actions assigned to them, overdue first, and optionally their open exceptions. Scope is applied by the action service.</summary>
+    private async Task<AiToolOutput> WorkQueueAsync(UserRecord user, string? kind, Guid? property, Guid? region, CancellationToken ct)
+    {
+        var want = (kind ?? "all").ToLowerInvariant();
+        if (want is not ("all" or "actions" or "exceptions")) return Fail("kind must be all, actions or exceptions.");
+        var today = DateOnly.FromDateTime(clock.UtcNow);
+        Note(today, MetricStatus.Current);
+        var facts = new List<string>();
+        object? actionJson = null, exceptionJson = null;
+        if (want is "all" or "actions")
+        {
+            var page = await actions.ListActionsAsync(user, new ActionFilter(property, null, null, AssignedToMe: true), null, 100, ct);
+            var live = page.Items.Where(a => a.StatusCode is not (Lifecycle.Completed or Lifecycle.Cancelled)).OrderByDescending(a => a.IsOverdue).ThenBy(a => a.DueDate ?? DateOnly.MaxValue).ToList();
+            var overdue = live.Count(a => a.IsOverdue);
+            facts.Add(live.Count == 0 ? "You have no open actions assigned to you." : $"You have {live.Count} open actions assigned to you, {overdue} overdue.");
+            facts.AddRange(live.Take(3).Select(a => $"{(a.IsOverdue ? "Overdue: " : "")}{a.Title}{(a.DueDate is { } d ? $", due {d:yyyy-MM-dd}" : "")}{(a.PropertyName is null ? "" : $" at {a.PropertyName}")}."));
+            actionJson = new { open = live.Count, overdue, items = live.Take(AiLimits.ListLimit).Select(a => new { actionId = a.ActionId, a.Title, a.PriorityCode, a.StatusCode, a.DueDate, a.IsOverdue, a.PropertyName }) };
+        }
+        if (want is "all" or "exceptions")
+        {
+            var page = await actions.ListExceptionsAsync(user, new ExceptionFilter(region, property, Lifecycle.Open, null), null, AiLimits.ListLimit, ct);
+            facts.Add(page.Items.Count == 0 ? "There are no open exceptions in your scope." : $"There are {page.Items.Count} open exceptions shown (up to {AiLimits.ListLimit}).");
+            facts.AddRange(page.Items.Take(3).Select(e => $"{e.SeverityCode}: {e.Title}{(e.PropertyName is null ? "" : $" at {e.PropertyName}")}."));
+            exceptionJson = new { count = page.Items.Count, items = page.Items.Select(e => new { exceptionId = e.ExceptionId, e.SeverityCode, e.Title, e.PropertyName, e.EstimatedExposure, e.CurrencyCode }) };
+        }
+        var json = JsonSerializer.Serialize(new { actions = actionJson, exceptions = exceptionJson }, Json);
+        return new AiToolOutput(json, facts, new AiSource("WORK", "Your work queue", null, "/work", $"as of {today:yyyy-MM-dd}"));
     }
 
     private void Note(DateOnly date, MetricStatus status)

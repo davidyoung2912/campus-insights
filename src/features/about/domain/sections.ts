@@ -71,7 +71,7 @@ export const OVERVIEW_FAQ: readonly Faq[] = [
   { q: 'Is the data real?', a: 'No. The portfolio of 16 properties, 11,000 beds, 9 campuses and 4 regions, and every university, person and figure, is fictional and synthetic. It is seeded with realistic patterns so the product can show how it behaves in real situations.' },
   { q: 'Does it work on a phone?', a: 'Yes. It is designed phone first, installs like an app, and scales up to a tablet and a desktop with a left rail from 1024 pixels. It offers light, dark and high-contrast themes and three text sizes.' },
   { q: 'Who can see what?', a: 'What anyone sees follows their role and the properties, projects, agreements or vehicles they are granted. The server enforces it and applies it in SQL; the browser only mirrors it for convenience.' },
-  { q: 'Does Winston make things up?', a: 'He is designed on the assumption he could. He can call only four fixed, scoped tools, every answer is labelled Fact, Interpretation or Suggestion with its evidence shown, and he has no way to change anything.' },
+  { q: 'Does Winston make things up?', a: 'He is designed on the assumption he could. He can call only a short, fixed list of scoped tools, every answer is labelled Fact, Interpretation or Suggestion with its evidence shown, and he has no way to change anything.' },
   { q: 'What is it built on?', a: 'A React and TypeScript thin client, a .NET 9 REST API described by an OpenAPI 3.1 contract, and SQL Server 2022 with a semantic layer. All data access is hand-written, parameterised SQL.' },
   { q: 'Could it connect to our own systems?', a: 'This is a standalone demonstration over synthetic data. Connecting real sources is a production step, and the repository records what is still needed in a gate-by-gate production readiness review.' },
 ]
@@ -179,7 +179,7 @@ export const ASK_STEPS: readonly Beat[] = [
   { title: 'You ask', text: 'A question in plain language, kept under a fixed length.' },
   { title: 'The policy checks it', text: 'The request is matched to an approved use case. Anything prohibited, such as SQL, changing a record or personal details, gets a fixed refusal and no tool call.' },
   { title: 'The budget checks it', text: 'Per-user and system allowances are applied, and the dashboards keep working if a limit is reached.' },
-  { title: 'A fixed tool answers', text: 'One of four tools runs as you, through the same scoped services the screens use: occupancy metric lookup, variance contributors, property comparison and exception summary.' },
+  { title: 'A fixed tool answers', text: 'One of a short list of fixed tools runs as you, through the same scoped services the screens use: metric lookup, variance contributors, property comparison, exception summary, what the page shows, a metric definition, the help written for each page and your work queue.' },
   { title: 'The answer is labelled', text: 'Each line is a Fact, an Interpretation or a Suggestion. A suggestion is marked as a draft for your review, and the evidence and as-of date are shown.' },
   { title: 'It is audited', text: 'The request is recorded as counts only. The question and the answer are not stored.' },
 ]

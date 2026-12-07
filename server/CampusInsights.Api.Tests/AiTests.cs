@@ -20,8 +20,8 @@ public class AiTests
     {
         Assert.Equal(AiToolNames.Approved.Order().ToArray(), AiToolbox.All.Select(t => t.Name).Order().ToArray());
         var names = AiToolNames.Approved.ToList();
-        Assert.Equal(4, names.Count);
-        Assert.Equal(new[] { "exception_summary", "metric_lookup", "property_comparison", "variance_contributors" }, names.Order().ToArray());
+        Assert.Equal(8, names.Count);
+        Assert.Equal(new[] { "exception_summary", "glossary_lookup", "how_do_i", "metric_lookup", "page_snapshot", "property_comparison", "variance_contributors", "work_queue" }, names.Order().ToArray());
         Assert.All(AiUseCases.All.SelectMany(u => u.Tools), t => Assert.Contains(t, names));
     }
 
@@ -49,7 +49,8 @@ public class AiTests
     public void The_toolbox_can_reach_data_only_through_the_scoped_services()
     {
         var ctor = typeof(AiToolbox).GetConstructors().Single();
-        var allowed = new[] { typeof(IOccupancyService), typeof(IFinanceService), typeof(IForecastService), typeof(IAccessService), typeof(IActionService), typeof(ICurrentUser), typeof(IClock) };
+        var allowed = new[] { typeof(IOccupancyService), typeof(IFinanceService), typeof(IForecastService), typeof(IAccessService), typeof(IActionService), typeof(ICurrentUser), typeof(IClock),
+            typeof(IDashboardService), typeof(ILeasingService), typeof(IFinanceDashboardService), typeof(IFacilitiesDashboardService), typeof(IFacilitiesService), typeof(IMarketingService) };
         Assert.All(ctor.GetParameters(), p => Assert.Contains(p.ParameterType, allowed));
         // The only way in is ExecuteAsync; there is no method that takes text to run.
         var methods = typeof(IAiToolbox).GetMethods().Select(m => m.Name).ToList();
