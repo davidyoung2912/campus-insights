@@ -1,6 +1,6 @@
 # Campus Insights: implementation plan
 
-Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 3b done; 4a to 7a built.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
+Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 3b done; 4a to 7b built.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
@@ -18,7 +18,7 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phas
 | 6a | PWA and offline policy | Manifest, service worker, data classification, online/stale UI | Built (npm checks pass; needs your look at install and offline in the browser) |
 | 6b | Accessibility, performance, demo release | A11y pass, budgets, reset, demo script (v0.1) | Built (npm checks pass; needs your `dotnet build` and `dotnet test`, and a look in the browser) |
 | 7a | Exceptions and actions API | Rules, lifecycle, assignment, audit, notifications | Built (front-end checks pass; needs your `dotnet build` and `dotnet test`) |
-| 7b | Property manager cockpit | P06 mobile workspace over the action APIs | Not started |
+| 7b | Property manager cockpit | P06 mobile workspace over the action APIs | Built (npm checks pass; needs your look at `/work` with the API running, after the 7a `dotnet` checks) |
 | 8 | Persona workspace framework: executive, COO | Server-driven workspaces, two cockpits | Not started |
 | 9a | Finance KPIs and API | Mapping, P&L, budget, NOI bridge | Not started |
 | 9b | Finance workspace | CFO workspace and drill-down | Not started |
@@ -354,6 +354,12 @@ dotnet test
 Then, as `demo.regional.east`, `POST /api/v1/exceptions` for an East property from `GET /api/v1/properties`, `POST /api/v1/actions` for it assigned to the `demo.pm.e001` user id (from `GET /api/v1/me` as that user), and `PATCH` the action to `COMPLETED` and the exception to `RESOLVED`. Sign in as `demo.pm.e001`: `GET /api/v1/notifications` shows the assignment; `GET /api/v1/exceptions/{id}` of a West exception is 404. Check `audit.AuditEvent` has the rows (`SELECT TOP 20 * FROM audit.AuditEvent ORDER BY AuditEventKey DESC`).
 
 Exit: SCN-004 style story works end to end across two users; audit rows exist; actions cannot be touched out of scope.
+
+**Phase 7b notes (built 2026-12-06; `npm run test`, `lint`, `npx tsc -b`, `build` and `standalone:check` pass; not yet seen in a browser).**
+
+- **Shipped.** The Work tab, `src/features/work/`: `WorkScreen` (Actions, Exceptions, Notifications sections; action views Assigned to me, All in my scope, Overdue, Blocked, Recently completed), `ActionScreen` (`/work/actions/:id`: facts, the moves the lifecycle allows, add a note), `ExceptionScreen` (`/work/exceptions/:id`: facts, moves with an optional note, its actions, new action linked to it), `NewActionDialog` (title, property, priority, due date, details, "Assign to me"). Pure rules in `logic/workRules.ts` (moves mirror `Lifecycle.cs`, view filtering and ordering, due-date check, GUID check) and `logic/problemText.ts` (plain wording for failures), both unit tested. Shared additions: `http.patch`, the work endpoint calls in `shared/api/endpoints.ts`, `queryKeys.work` (one prefix, invalidated after any write), a `Plus` icon. The old placeholder under `features/performance/ui` is gone.
+- **Changes from the plan.** (1) Of the seven P06 screens, 7b delivers P06-S05 (actions and follow-ups) plus exceptions and notifications; the briefing, leasing, occupancy and review screens already exist as the Home and Performance dashboards, and **work orders (P06-S04) wait for Phase 10a** (no work-order data yet). The weekly and monthly review screens (S06, S07) are not built. (2) **No note history:** `GET /actions/{id}` does not return comments, so notes you add show only for the current visit. (3) **Assignment is "Assign to me" only**: there is no user directory endpoint, so reassigning to someone else needs a later endpoint. (4) Overdue, blocked and completed views are filtered in the client from the scope list (page size 100); a "showing the first N" note appears when the server says there is more. (5) Notification links go to `/work/actions/<relatedEntityId>`; the server's `targetRoute` is ignored. (6) Buttons are hidden for moves the lifecycle forbids, but permission is the server's: a refused write shows a plain message and changes nothing. No offline write queue (writes say "you are offline, nothing was saved").
+- **Needs you.** After the 7a `dotnet build` and `dotnet test`: start the API and `npm run dev`, sign in as `demo.regional.east`, create an exception through Swagger for an East property (the UI has no exception-create form), open Work, then raise an action from the exception and assign it to yourself. Sign in as `demo.pm.e001` and check the notification, the action under Assigned to me, a note and Complete.
 
 ### Phase 8: Persona workspace framework: executive and COO (M)
 

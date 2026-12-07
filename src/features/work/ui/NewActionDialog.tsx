@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { createAction } from '../../../shared/api/endpoints'
+import { isApiError } from '../../../shared/api/errors'
+import type { ActionCreateRequest, ActionItem, Level } from '../../../shared/api/types'
+import { Banner } from '../../../shared/ui/Banner'
+import { Button } from '../../../shared/ui/Button'
+import { Dialog } from '../../../shared/ui/Dialog'
+import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { useWorkMutation } from '../hooks/useWork'
+import { isValidDueDate, words } from '../logic/workRules'
+import { problemText } from '../logic/problemText'
+
+const LEVELS: readonly Level[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
+const todayIso = () => new Date().toISOString().slice(0, 10)
+
+interface Props {
+  onClose: () => void
+  onCreated: (a: ActionItem) => void
+  /** Pre-fills from an exception: the property is fixed and the action links to it. */
+  fromException?: { exceptionId: string; propertyId?: string; title: string }
+}
+
+/** Create an action. The title, priority and property are required; "Assign to me" is the only assignment offered (there is no user directory yet). */
+export function NewActionDialog({ onClose, onCreated, fromException }: Props) {
+  const { filters, selection, user } = useWorkspace()
+  const properties = filters?.properties ?? []
+  const [title, setTitle] = useState(fromException ? `Follow up: ${fromException.title}`.slice(0, 200) : '')
+  const [description, setDescription] = useState('')
+  const [priority, setPriority] = useState<Level>('MEDIUM')
+  const [dueDate, setDueDate] = useState('')
+  const [propertyId, setPropertyId] = useState(fromException?.propertyId ?? selection?.propertyId ?? '')
+  const [toMe, setToMe] = useState(true)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const create = useWorkMutation((body: ActionCreateRequest) => createAction(body))
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const found: Record<string, string> = {}
+    if (!title.trim()) found.title = 'Enter a title.'
+    if (!propertyId) found.propertyId = 'Choose a property.'
+    if (!isValidDueDate(dueDate, todayIso())) found.dueDate = 'Use a date that is today or later.'
+    setErrors(found)
+    if (Object.keys(found).length) return
+    create.mutate(
+      { title: title.trim(), description: description.trim() || undefined, priorityCode: priority, dueDate: dueDate || undefined, propertyId, exceptionId: fromException?.exceptionId, assignedToUserId: toMe ? user?.userId : undefined },
+      { onSuccess: (r) => onCreated(r.data) },
+    )
+  }
+
+  const serverFields = create.error && isApiError(create.error) ? Object.values(create.error.fieldErrors ?? {}).flat() : []
+  return (
+    <Dialog title="New action" onClose={onClose}>
+      <form onSubmit={submit} noValidate>
+        {Object.keys(errors).length > 0 && <ErrorSummary title="Fix these before saving" errors={Object.values(errors)} />}
+        <Field label="Title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} error={errors.title} required />
+        <SelectField label="Property" value={propertyId} emptyLabel="Choose a property" disabled={!!fromException?.propertyId} options={properties.map((p) => ({ value: p.propertyId, label: p.propertyName }))} onChange={setPropertyId} />
+        {errors.propertyId && <p className="field__error">{errors.propertyId}</p>}
+        <SelectField label="Priority" value={priority} options={LEVELS.map((l) => ({ value: l, label: words(l) }))} onChange={(v) => setPriority(v as Level)} />
+        <Field label="Due date" type="date" min={todayIso()} value={dueDate} onChange={(e) => setDueDate(e.target.value)} error={errors.dueDate} hint="Optional." />
+        <div className="field">
+          <div className="field__top"><label htmlFor="new-action-desc">Details</label></div>
+          <textarea id="new-action-desc" className="field__input" rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
+        </div>
+        <label className="check-row"><input type="checkbox" checked={toMe} onChange={(e) => setToMe(e.target.checked)} /> Assign to me</label>
+        {create.isError && (
+          <Banner kind="danger" title="The action was not created">
+            <p>{problemText(create.error, 'creating the action')}</p>
+            {serverFields.length > 0 && <ul>{serverFields.map((m) => <li key={m}>{m}</li>)}</ul>}
+          </Banner>
+        )}
+        <div className="dialog__actions">
+          <Button variant="tertiary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Create action'}</Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}

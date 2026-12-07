@@ -31,6 +31,7 @@ export interface Http {
   get<T>(path: string, o?: RequestOptions): Promise<T>
   post<T>(path: string, body?: unknown, o?: RequestOptions): Promise<T>
   put<T>(path: string, body?: unknown, o?: RequestOptions): Promise<T>
+  patch<T>(path: string, body?: unknown, o?: RequestOptions): Promise<T>
   delete<T>(path: string, o?: RequestOptions): Promise<T>
 }
 
@@ -91,6 +92,7 @@ export function createHttp(opts: HttpOptions): Http {
     get: (path, o) => request('GET', path, o),
     post: (path, body, o) => request('POST', path, { ...o, body }),
     put: (path, body, o) => request('PUT', path, { ...o, body }),
+    patch: (path, body, o) => request('PATCH', path, { ...o, body }),
     delete: (path, o) => request('DELETE', path, o),
   }
 }

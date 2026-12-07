@@ -4,7 +4,9 @@ import { screen } from './screen'
 export const Home = screen(() => import('../features/home/ui/HomeScreen'))
 export const Performance = screen(() => import('../features/performance/ui/PerformanceScreen'))
 export const Property = screen(() => import('../features/performance/ui/PropertyScreen'))
-export const Work = screen(() => import('../features/performance/ui/WorkScreen'))
+export const Work = screen(() => import('../features/work/ui/WorkScreen'))
+export const WorkAction = screen(() => import('../features/work/ui/ActionScreen'))
+export const WorkException = screen(() => import('../features/work/ui/ExceptionScreen'))
 export const Analysis = screen(() => import('../features/performance/ui/AnalysisScreen'))
 export const About = screen(() => import('../features/about/ui/AboutScreen'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */

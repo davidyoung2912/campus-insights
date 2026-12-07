@@ -34,3 +34,21 @@ export type DataTableData = S['DataTableWidget']
 export type TableColumn = S['TableColumn']
 export type ExceptionSummary = S['ExceptionSummary']
 export type ActionSummary = S['ActionSummary']
+export type ActionItem = S['ActionItem']
+export type ActionComment = S['ActionComment']
+export type ExceptionDetail = S['ExceptionDetail']
+export type Notification = S['Notification']
+export type PageInfo = S['PageInfo']
+export type ActionCreateRequest = S['ActionCreateRequest']
+export type ActionUpdateRequest = S['ActionUpdateRequest']
+export type ExceptionCreateRequest = S['ExceptionCreateRequest']
+export type ExceptionUpdateRequest = S['ExceptionUpdateRequest']
+export type ActionStatus = NonNullable<ActionUpdateRequest['statusCode']>
+export type ExceptionStatus = ExceptionUpdateRequest['statusCode']
+export type Level = ActionCreateRequest['priorityCode']
+
+/** A page of list results. */
+export interface Page<T> {
+  items: T[]
+  page: PageInfo
+}
