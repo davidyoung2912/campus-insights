@@ -51,7 +51,7 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
             FictionalNotice,
             $"Dashboard: {spec.Dashboard}. Table: {table.Title}.",
             $"As of: {asOf:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
-            "Scope: " + (result.Data.Context.PropertyName is { } name ? name : "every property the exporting user may see, narrowed by the filters below") + ".",
+            "Scope: " + (result.Data.Context.PropertyName is { } scopeName ? scopeName : "every property the exporting user may see, narrowed by the filters below") + ".",
             "Filters: " + (spec.Filters.Count == 0 ? "none" : string.Join(", ", spec.Filters.Select(kv => $"{kv.Key}={kv.Value}"))) + ".",
             $"Data status: {result.Quality.Status}.",
             "Units: " + string.Join("; ", table.Columns.Select(c => $"{c.Label} = {c.DataType}")) + ". PERCENT values are ratios (0.925 is 92.5%). An empty cell has no value.",
