@@ -624,3 +624,26 @@ Question up to 500 characters; at most 4 tool calls per question; 4,000 output t
 ### Offline assistant routing
 
 Exceptions words go to `exception_summary`; movement words ("why", "change", "dropped") to `variance_contributors` (7 days for "week", 90 for "quarter", else 30); ranking words ("compare", "best", "lowest", "properties") to `property_comparison`; everything else to `metric_lookup` (physical, available, offline, rentable and inventory words pick the metric; the default is leased occupancy). The fixed evaluation set (Phase 14b) asserts this table.
+
+## 25. Data operations (Phase 15)
+
+Not KPIs: hand checks for the dataset health rules and the SCN-010 demonstration (`Domain/DataOpsRules.cs`, `DataOpsTests.cs`).
+
+### Status order and overall health
+
+CURRENT 0, UNCERTIFIED 1, PARTIAL 2, STALE 3, UNAVAILABLE 4; the overall status is the worst dataset's. Datasets CURRENT, STALE, PARTIAL, CURRENT with one failing quality rule of three: overall **STALE**, counts STALE 1, PARTIAL 1, CURRENT 2, quality failures **1 of 3**, needs attention. Every dataset CURRENT and every rule passing: overall CURRENT, no attention. A failing rule on otherwise current data still needs attention. No datasets at all is CURRENT, never an error.
+
+### SCN-010 changes (rowsLoaded 11,000)
+
+| Action | Allowed when | Run | Dataset | Rows | Quality |
+|---|---|---|---|---|---|
+| STALE | CURRENT | FAILED | STALE, last refresh unchanged, next expected 26 hours ago | 0 read, 0 written | FAIL, 1 |
+| PARTIAL | CURRENT | PARTIAL | PARTIAL, last refresh now, next expected tomorrow | read 11,000, written **6,600** (60%, `DataOps.PartialKeepPercent`), rejected **4,400** | FAIL, 4,400, "4,400 of 11,000 rows were rejected." |
+| FAILED | CURRENT | FAILED | UNAVAILABLE, last refresh unchanged | 0 | FAIL, 1 |
+| RECOVER | not CURRENT | SUCCEEDED | CURRENT, last refresh now, next expected tomorrow | 11,000 read and written, 0 rejected | PASS, 0 |
+
+Written plus rejected always equals read. The dataset's recorded row count is never changed, so recovery restores nothing it did not take. A change on a dataset in the wrong state returns 409 with the reason and writes nothing (but audits the refusal). The partial percentage is an untuned starting value.
+
+### Metric certification
+
+A metric is **certified** when its recorded status is SYNTHETIC_CERTIFIED or CERTIFIED; it **agrees** when the recorded status and version equal the code registry's. OCC-004 recorded SYNTHETIC_CERTIFIED 1.0 against a registry of the same: certified, agrees, no caveats. Recorded UNCERTIFIED against a registry of SYNTHETIC_CERTIFIED: not certified, disagrees, one caveat. A code with no registry entry (for example ZZZ-999) is documented only: not implemented, one caveat.

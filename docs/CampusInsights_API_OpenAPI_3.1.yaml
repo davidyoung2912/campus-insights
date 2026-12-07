@@ -3676,32 +3676,6 @@ paths:
             schema:
               $ref: '#/components/schemas/AiAskRequest'
       x-idempotency-key-supported: true
-  /api/v1/ops/data-health:
-    get:
-      summary: Get enterprise data health
-      operationId: getDataHealth
-      x-status: planned
-      tags:
-      - Administration & Data Operations
-      description: Get enterprise data health
-      responses:
-        '200':
-          description: Successful response.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataHealthEnvelope'
-        '400': *id003
-        '401': *id004
-        '403': *id005
-        '404': *id006
-        '409': *id007
-        '422': *id008
-        '429': *id009
-        '500': *id001
-        '503': *id002
-      x-required-permissions:
-      - ADMIN.DATA
   /api/v1/ops/request-metrics:
     get:
       summary: Get request metrics
@@ -3727,94 +3701,6 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.DATA
-  /api/v1/ops/dataset-refreshes:
-    get:
-      summary: List dataset refresh status
-      operationId: listDatasetRefreshes
-      x-status: planned
-      tags:
-      - Administration & Data Operations
-      description: List dataset refresh status
-      responses:
-        '200':
-          description: Successful response.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DatasetRefreshPageEnvelope'
-        '400': *id003
-        '401': *id004
-        '403': *id005
-        '404': *id006
-        '409': *id007
-        '422': *id008
-        '429': *id009
-        '500': *id001
-        '503': *id002
-      x-required-permissions:
-      - ADMIN.DATA
-      parameters:
-      - $ref: '#/components/parameters/status'
-      - $ref: '#/components/parameters/pageSize'
-      - $ref: '#/components/parameters/cursor'
-  /api/v1/ops/data-quality-results:
-    get:
-      summary: List data quality results
-      operationId: listDataQualityResults
-      x-status: planned
-      tags:
-      - Administration & Data Operations
-      description: List data quality results
-      responses:
-        '200':
-          description: Successful response.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/DataQualityPageEnvelope'
-        '400': *id003
-        '401': *id004
-        '403': *id005
-        '404': *id006
-        '409': *id007
-        '422': *id008
-        '429': *id009
-        '500': *id001
-        '503': *id002
-      x-required-permissions:
-      - ADMIN.DATA
-      parameters:
-      - $ref: '#/components/parameters/status'
-      - $ref: '#/components/parameters/pageSize'
-      - $ref: '#/components/parameters/cursor'
-  /api/v1/ops/metric-definitions/{metricCode}/certification:
-    get:
-      summary: Get metric certification and tests
-      operationId: getMetricCertification
-      x-status: planned
-      tags:
-      - Administration & Data Operations
-      description: Get metric certification and tests
-      responses:
-        '200':
-          description: Successful response.
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/MetricDefinitionEnvelope'
-        '400': *id003
-        '401': *id004
-        '403': *id005
-        '404': *id006
-        '409': *id007
-        '422': *id008
-        '429': *id009
-        '500': *id001
-        '503': *id002
-      x-required-permissions:
-      - ADMIN.DATA
-      parameters:
-      - $ref: '#/components/parameters/metricCodePath'
   /api/v1/forecasts/baselines/leasing-pace:
     get:
       summary: "Leasing pace baseline forecast"
@@ -4267,6 +4153,197 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.DATA
+  /api/v1/ops/data-health:
+    get:
+      summary: "Enterprise data health"
+      operationId: getDataHealth
+      tags:
+      - Administration & Data Operations
+      description: "The worst dataset status, every dataset with its refresh state and guidance, the data quality picture and the latest pipeline run."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataHealthDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/ops/dataset-refreshes:
+    get:
+      summary: "List dataset refresh state"
+      operationId: listDatasetRefreshes
+      tags:
+      - Administration & Data Operations
+      description: "One row per dataset: status, last refresh, next expected, rows loaded, version and the last run. Optional status filter."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DatasetRefreshListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - $ref: '#/components/parameters/status'
+  /api/v1/ops/pipeline-runs:
+    get:
+      summary: "Pipeline run history"
+      operationId: listPipelineRuns
+      tags:
+      - Administration & Data Operations
+      description: "The most recent pipeline runs, newest first (default 25, at most 100)."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PipelineRunListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/ops/data-quality-results:
+    get:
+      summary: "Latest data quality result per rule"
+      operationId: listDataQualityResults
+      tags:
+      - Administration & Data Operations
+      description: "The latest result of each active rule, with the dataset, severity, failed record count and summary. Optional status filter (PASS, WARN, FAIL)."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataQualityListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - $ref: '#/components/parameters/status'
+  /api/v1/ops/metric-definitions/{metricCode}/certification:
+    get:
+      summary: "Metric certification check"
+      operationId: getMetricCertification
+      tags:
+      - Administration & Data Operations
+      description: "Whether the recorded certification and version of a metric agree with the code that calculates it, with plain caveats. Not found when the metric has no definition."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricCertificationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - $ref: '#/components/parameters/metricCodePath'
+  /api/v1/ops/dataset-refreshes/{datasetCode}/simulate-failure:
+    post:
+      summary: "Start a stale, partial or failed feed (SCN-010 demonstration)"
+      operationId: simulateDatasetFailure
+      tags:
+      - Administration & Data Operations
+      description: "Synthetic data only. Records a pipeline run and a failing quality result and sets the dataset's status, so every dashboard that reads it shows the same status. Refused with 409 unless the dataset is CURRENT. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataOpsChangeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataOpsScenarioRequest'
+      parameters:
+      - $ref: '#/components/parameters/datasetCodePath'
+  /api/v1/ops/dataset-refreshes/{datasetCode}/recover:
+    post:
+      summary: "Recover a dataset (SCN-010 demonstration)"
+      operationId: recoverDataset
+      tags:
+      - Administration & Data Operations
+      description: "Records a successful reload, a passing quality result and sets the dataset CURRENT. Refused with 409 when it is already CURRENT. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataOpsChangeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - $ref: '#/components/parameters/datasetCodePath'
 components:
   securitySchemes:
     bearerAuth:
@@ -4623,6 +4700,12 @@ components:
         type: string
     metricCodePath:
       name: metricCode
+      in: path
+      required: true
+      schema:
+        type: string
+    datasetCodePath:
+      name: datasetCode
       in: path
       required: true
       schema:
@@ -8453,87 +8536,6 @@ components:
       - isRead
       - createdAtUtc
       additionalProperties: false
-    DataHealthData:
-      type: object
-      properties:
-        overallStatus:
-          type: string
-          enum:
-          - HEALTHY
-          - DEGRADED
-          - FAILED
-        lastPipelineRunUtc:
-          type: string
-          format: date-time
-        datasets:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-        openCriticalQualityFailures:
-          type: integer
-          format: int32
-        staleMetricCount:
-          type: integer
-          format: int32
-      required:
-      - overallStatus
-      - datasets
-      additionalProperties: false
-    DatasetRefresh:
-      type: object
-      properties:
-        datasetRefreshId:
-          type: string
-          format: uuid
-        datasetCode:
-          type: string
-        sourceCode:
-          type: string
-        lastRefreshAtUtc:
-          type: string
-          format: date-time
-        nextExpectedAtUtc:
-          type: string
-          format: date-time
-        dataStatusCode:
-          type: string
-        rowsLoaded:
-          type: integer
-          format: int64
-        dataVersion:
-          type: string
-      required:
-      - datasetRefreshId
-      - datasetCode
-      - dataStatusCode
-      additionalProperties: false
-    DataQualityResult:
-      type: object
-      properties:
-        resultId:
-          type: string
-          format: uuid
-        ruleCode:
-          type: string
-        datasetCode:
-          type: string
-        evaluatedAtUtc:
-          type: string
-          format: date-time
-        statusCode:
-          type: string
-        failedRecordCount:
-          type: integer
-          format: int64
-        summary:
-          type: string
-      required:
-      - resultId
-      - ruleCode
-      - statusCode
-      - evaluatedAtUtc
-      additionalProperties: false
     AiSourceReference:
       type: object
       properties:
@@ -9659,39 +9661,6 @@ components:
       - data
       - meta
       additionalProperties: false
-    DataHealthEnvelope:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/DataHealthData'
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
-    DatasetRefreshEnvelope:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/DatasetRefresh'
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
-    DataQualityEnvelope:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/DataQualityResult'
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
     AiAnswerEnvelope:
       type: object
       properties:
@@ -10174,50 +10143,6 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ReportDefinition'
-            page:
-              $ref: '#/components/schemas/PageInfo'
-          required:
-          - items
-          - page
-          additionalProperties: false
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
-    DatasetRefreshPageEnvelope:
-      type: object
-      properties:
-        data:
-          type: object
-          properties:
-            items:
-              type: array
-              items:
-                $ref: '#/components/schemas/DatasetRefresh'
-            page:
-              $ref: '#/components/schemas/PageInfo'
-          required:
-          - items
-          - page
-          additionalProperties: false
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
-    DataQualityPageEnvelope:
-      type: object
-      properties:
-        data:
-          type: object
-          properties:
-            items:
-              type: array
-              items:
-                $ref: '#/components/schemas/DataQualityResult'
             page:
               $ref: '#/components/schemas/PageInfo'
           required:
@@ -11162,6 +11087,344 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AiUsageData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DatasetRefreshData:
+      type: object
+      description: "One dataset's refresh state."
+      properties:
+        datasetCode:
+          type: string
+        sourceCode:
+          type: string
+        sourceName:
+          type: string
+        statusCode:
+          type: string
+          enum:
+          - CURRENT
+          - STALE
+          - PARTIAL
+          - UNCERTIFIED
+          - UNAVAILABLE
+        lastRefreshAtUtc:
+          type: string
+          format: date-time
+        nextExpectedAtUtc:
+          type: string
+          format: date-time
+        rowsLoaded:
+          type: integer
+          format: int64
+        dataVersion:
+          type: string
+        lastRunStatus:
+          type: string
+        lastRunError:
+          type: string
+        guidance:
+          type: string
+      required:
+      - datasetCode
+      - sourceCode
+      - sourceName
+      - statusCode
+      - lastRefreshAtUtc
+      - rowsLoaded
+      - dataVersion
+      - guidance
+      additionalProperties: false
+    PipelineRunData:
+      type: object
+      description: "One pipeline run."
+      properties:
+        pipelineCode:
+          type: string
+        startedAtUtc:
+          type: string
+          format: date-time
+        completedAtUtc:
+          type: string
+          format: date-time
+        statusCode:
+          type: string
+          enum:
+          - RUNNING
+          - SUCCEEDED
+          - PARTIAL
+          - FAILED
+        rowsRead:
+          type: integer
+          format: int64
+        rowsWritten:
+          type: integer
+          format: int64
+        rowsRejected:
+          type: integer
+          format: int64
+        errorSummary:
+          type: string
+      required:
+      - pipelineCode
+      - startedAtUtc
+      - statusCode
+      - rowsRead
+      - rowsWritten
+      - rowsRejected
+      additionalProperties: false
+    DataQualityResultData:
+      type: object
+      description: "The latest result of one data quality rule. No status means the rule has not run."
+      properties:
+        ruleCode:
+          type: string
+        datasetCode:
+          type: string
+        ruleName:
+          type: string
+        severityCode:
+          type: string
+        statusCode:
+          type: string
+          enum:
+          - PASS
+          - WARN
+          - FAIL
+        failedRecordCount:
+          type: integer
+          format: int64
+        resultSummary:
+          type: string
+        evaluatedAtUtc:
+          type: string
+          format: date-time
+      required:
+      - ruleCode
+      - datasetCode
+      - ruleName
+      - severityCode
+      additionalProperties: false
+    StatusCountData:
+      type: object
+      description: "Datasets in one status."
+      properties:
+        statusCode:
+          type: string
+        count:
+          type: integer
+          format: int32
+      required:
+      - statusCode
+      - count
+      additionalProperties: false
+    DataHealthData:
+      type: object
+      description: "Enterprise data health."
+      properties:
+        overallStatus:
+          type: string
+          enum:
+          - CURRENT
+          - STALE
+          - PARTIAL
+          - UNCERTIFIED
+          - UNAVAILABLE
+        needsAttention:
+          type: boolean
+        datasetCounts:
+          type: array
+          items:
+            $ref: '#/components/schemas/StatusCountData'
+        qualityRules:
+          type: integer
+          format: int32
+        qualityFailures:
+          type: integer
+          format: int32
+        datasets:
+          type: array
+          items:
+            $ref: '#/components/schemas/DatasetRefreshData'
+        failingRules:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataQualityResultData'
+        latestRun:
+          $ref: '#/components/schemas/PipelineRunData'
+        notice:
+          type: string
+      required:
+      - overallStatus
+      - needsAttention
+      - datasetCounts
+      - qualityRules
+      - qualityFailures
+      - datasets
+      - failingRules
+      - notice
+      additionalProperties: false
+    DatasetRefreshListData:
+      type: object
+      description: "Dataset refresh rows."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DatasetRefreshData'
+      required:
+      - items
+      additionalProperties: false
+    PipelineRunListData:
+      type: object
+      description: "Pipeline runs, newest first."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PipelineRunData'
+      required:
+      - items
+      additionalProperties: false
+    DataQualityListData:
+      type: object
+      description: "Latest data quality results."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DataQualityResultData'
+      required:
+      - items
+      additionalProperties: false
+    DataOpsScenarioRequest:
+      type: object
+      description: "The kind of feed problem to start."
+      properties:
+        scenario:
+          type: string
+          enum:
+          - STALE
+          - PARTIAL
+          - FAILED
+      required:
+      - scenario
+      additionalProperties: false
+    DataOpsChangeData:
+      type: object
+      description: "The dataset's status after a demonstration change."
+      properties:
+        datasetCode:
+          type: string
+        statusCode:
+          type: string
+        message:
+          type: string
+      required:
+      - datasetCode
+      - statusCode
+      - message
+      additionalProperties: false
+    MetricCertificationData:
+      type: object
+      description: "A metric's certification against the code that calculates it."
+      properties:
+        metricCode:
+          type: string
+        metricName:
+          type: string
+        domainCode:
+          type: string
+        definitionVersion:
+          type: string
+        certificationStatusCode:
+          type: string
+        ownerRoleCode:
+          type: string
+        isCertified:
+          type: boolean
+        implemented:
+          type: boolean
+        registryAgrees:
+          type: boolean
+        registryCertification:
+          type: string
+        caveats:
+          type: array
+          items:
+            type: string
+      required:
+      - metricCode
+      - metricName
+      - definitionVersion
+      - isCertified
+      - implemented
+      - registryAgrees
+      - caveats
+      additionalProperties: false
+    DataHealthDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DataHealthData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DatasetRefreshListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DatasetRefreshListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    PipelineRunListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PipelineRunListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DataQualityListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DataQualityListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MetricCertificationDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MetricCertificationData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DataOpsChangeDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DataOpsChangeData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

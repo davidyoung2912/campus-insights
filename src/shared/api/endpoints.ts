@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  AiAnswerData, AiCatalogueData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  AiAnswerData, AiCatalogueData, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -94,3 +94,11 @@ export const saveSchedule = (id: string, body: { frequencyCode: string; timeZone
 /** The governed assistant (Phase 14). One question, one answer: nothing is kept on the server but a usage count. */
 export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
 export const getAiCatalogue = (signal?: AbortSignal) => http.get<Envelope<AiCatalogueData>>('/ai/catalogue', { signal })
+
+/** Data operations (Phase 15a, ADMIN.DATA): health, run history, quality results, metric certification, and the SCN-010 demonstration. */
+export const getDataHealth = (signal?: AbortSignal) => http.get<Envelope<DataHealthData>>('/ops/data-health', { signal })
+export const listPipelineRuns = (signal?: AbortSignal) => http.get<Envelope<{ items: PipelineRunData[] }>>('/ops/pipeline-runs', { signal })
+export const listDataQualityResults = (signal?: AbortSignal) => http.get<Envelope<{ items: DataQualityResultData[] }>>('/ops/data-quality-results', { signal })
+export const getMetricCertification = (metricCode: string, signal?: AbortSignal) => http.get<Envelope<MetricCertificationData>>(`/ops/metric-definitions/${encodeURIComponent(metricCode)}/certification`, { signal })
+export const simulateDatasetFailure = (datasetCode: string, scenario: DataOpsScenario) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/simulate-failure`, { scenario })
+export const recoverDataset = (datasetCode: string) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/recover`)

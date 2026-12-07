@@ -10,7 +10,7 @@ Resumable: each part is self-contained, so the session can be cleared after any 
 | 13b | Scenario workbench (hypothetical), forecast accuracy report, client Forecast screen | Built (awaiting your `dotnet` run and a database reset) |
 | 14a | AI use cases and risk ratings, curated tools, orchestrator, budgets, prohibitions test | Built (awaiting your `dotnet` run and a database reset) |
 | 14b | Assistant screen, grounding display, evaluation set | Built (awaiting your `dotnet` run) |
-| 15a | Data operations workspace: data health, refresh history, quality results, certification, SCN-010 recovery | TODO |
+| 15a | Data operations workspace: data health, refresh history, quality results, certification, SCN-010 recovery | Built (awaiting your `dotnet` run) |
 | 15b | Load test script, backup and restore drill, runbooks, secret and dependency scanning, accessibility audit, readiness review | TODO |
 
 ## Summary
@@ -47,3 +47,6 @@ Carried over from the 12.5 review (documented with reasons, nothing to build): R
 - The offline router refuses by keyword (SQL, deletes, credentials, personal details, exports, approvals, instruction tampering) and by missing topic: no tool is called and a fixed sentence is returned. A false refusal costs one rephrase.
 - Variance contributors use the exact split of the scope rate (each property's leased beds over scope rentable beds, then against now); the parts sum to the change.
 - Test factory sets `Ai:Enabled=false`, so no test can reach the paid API.
+- **15a.** `Domain/DataOpsRules.cs` (pure: status order, guidance, the SCN-010 plan per action, preconditions), `Data/DataOpsStore.cs` (reads, and one transaction per change: a pipeline run, the dataset's new state, a quality result for each rule on the dataset), `Services/DataOpsService.cs` (audits every change and refusal), `Contracts/DataOpsContracts.cs`, `Endpoints/DataOpsEndpoints.cs` (`/ops/data-health`, `/ops/dataset-refreshes`, `/ops/pipeline-runs`, `/ops/data-quality-results`, `/ops/metric-definitions/{metricCode}/certification`, `POST .../simulate-failure`, `POST .../recover`). The four planned operations were un-planned and their placeholder schemas replaced. No schema change. Client: `features/dataops/` at `/me/data-health` (Me tab, `ADMIN.DATA`). Fixture: `docs/kpi-fixtures.md` section 25; tests `DataOpsTests.cs`.
+  - Not built: the exception rules engine (auto-raising an exception when a dataset goes stale). An exception needs a property and a dataset is not one; it needs a design decision, so it is a gap, not a guess.
+  - Demonstration to run by hand: sign in as `demo.dataadmin`, Me, Data health, start STALE on LEASING; sign in as `demo.coo` and open the leasing dashboard (status STALE); back as the administrator, Recover LEASING.

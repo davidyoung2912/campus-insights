@@ -1569,3 +1569,19 @@ A baseline is labelled `BASELINE` and carries its method text, range and backtes
 | getAiUsage | `GET /api/v1/ops/ai-usage` | `ADMIN.DATA`; today's totals, no per-person detail, no question text |
 
 The answer carries `segments` (each labelled `FACT_SUMMARY`, `INTERPRETATION` or `SUGGESTED_ACTION`), `scopeLabel`, `asOfDate`, `dataStatus`, `sources` (the view that supports each claim) and `mode` (`MODEL` or `OFFLINE`). A suggestion or interpretation sets `requiresHumanReview`. Over budget returns 429 with a plain message and the dashboards keep working; a model failure or refusal falls back to the offline assistant over the same tools and says so in `notice`.
+
+### Data operations (Phase 15a)
+
+All need `ADMIN.DATA`.
+
+| Operation | Route | Notes |
+|---|---|---|
+| getDataHealth | `GET /api/v1/ops/data-health` | worst status, datasets with guidance, quality failures, latest run |
+| listDatasetRefreshes | `GET /api/v1/ops/dataset-refreshes?status=` | one row per dataset |
+| listPipelineRuns | `GET /api/v1/ops/pipeline-runs?limit=` | newest first, default 25, at most 100 |
+| listDataQualityResults | `GET /api/v1/ops/data-quality-results?status=` | latest result per active rule |
+| getMetricCertification | `GET /api/v1/ops/metric-definitions/{metricCode}/certification` | recorded certification against the code registry; 404 for an unknown code |
+| simulateDatasetFailure | `POST /api/v1/ops/dataset-refreshes/{datasetCode}/simulate-failure` | body `{scenario: STALE\|PARTIAL\|FAILED}`; 409 unless the dataset is CURRENT; audited |
+| recoverDataset | `POST /api/v1/ops/dataset-refreshes/{datasetCode}/recover` | 409 when already CURRENT; audited |
+
+The two writes exist for the SCN-010 demonstration on synthetic data. They record a pipeline run and quality results and set the dataset status, so every dashboard reading that dataset shows the same STALE, PARTIAL or UNAVAILABLE label through the existing freshness path. `datasetCode` is a code such as `LEASING`, never an internal key.

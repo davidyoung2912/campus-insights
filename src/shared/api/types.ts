@@ -78,3 +78,12 @@ export type AiSegment = S['AiSegment']
 export type AiSourceReference = S['AiSourceReference']
 export type AiCatalogueData = S['AiCatalogueData']
 export type AiAskRequest = S['AiAskRequest']
+
+export type DataHealthData = S['DataHealthData']
+export type DatasetRefreshData = S['DatasetRefreshData']
+export type PipelineRunData = S['PipelineRunData']
+export type DataQualityResultData = S['DataQualityResultData']
+export type DataOpsChangeData = S['DataOpsChangeData']
+export type MetricCertificationData = S['MetricCertificationData']
+export type DataOpsScenario = S['DataOpsScenarioRequest']['scenario']
+
