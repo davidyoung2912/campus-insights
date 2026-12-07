@@ -666,6 +666,7 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Definition:** Current-period or recent-period expense pace projected over a defined future horizon.
 - **Formula:** Configured run-rate method (e.g. last 3 complete months average × remaining months) with seasonality adjustment where validated.
 - **Caveats:** A simple annualization should not be used for highly seasonal utilities, payroll, turns or academic-cycle costs without clear warning.
+- **As built:** last 3 months ending at the period end, averaged, times the months left in the calendar year; no seasonality adjustment, and the response says so. No value when a month is missing.
 
 ## FIN-015 — Operating Cash Flow
 
@@ -680,6 +681,7 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Definition:** Weighted absolute forecast error across periods/entities for a defined measure.
 - **Formula:** `SUM(ABS(Actual - Forecast)) / SUM(ABS(Actual))` where aggregate actual is non-zero.
 - **Caveats:** State whether forecast snapshot was created at 30/60/90 days or another fixed horizon before period end. WAPE is not suitable when denominator is zero.
+- **As built:** NOI, property by month, closed or restated months only, against the latest forecast version (no frozen horizon, so it flatters the forecast; the response says so).
 
 ## FIN-017 — Forecast Bias
 
@@ -693,6 +695,7 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Definition:** Portion of a forecast period already supported by closed actual data.
 - **Formula:** Actualized periods / total forecast horizon, or actualized amount / full-period forecast where explicitly appropriate.
 - **Caveats:** Use status metadata rather than assuming elapsed days equals actual availability.
+- **As built:** months in the period with a forecast whose period is closed or restated, over months with a forecast.
 
 ---
 
@@ -906,18 +909,21 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Priority:** Must / P0
 - **Formula:** `(Current Period NOI - Comparable Prior Period NOI) / ABS(Comparable Prior Period NOI)` when denominator valid.
 - **Caveats:** Same-store cohort, accounting basis, ownership share and period normalization required.
+- **As built:** same-store cohort of properties with NOI in both periods against the same months a year earlier; not adjusted for ownership share or acquisitions. Shown on the asset dashboard.
 
 ## AST-002 — Underwriting NOI Variance
 
 - **Priority:** Must / P0
 - **Formula:** Actual / forecast NOI - selected underwriting NOI for matching period and basis.
 - **Caveats:** Preserve original underwriting version and mark reforecast/restated assumptions separately.
+- **As built (synthetic data):** sum of actual NOI less sum of the ORIGINAL underwriting NOI over closed property-months that have both; a reforecast version is stored apart and ignored.
 
 ## AST-003 — Asset Plan Milestone Completion
 
 - **Priority:** Should / P1
 - **Formula:** Completed milestones / milestones due or planned in period, with weight only if approved.
 - **Caveats:** A milestone count is not equivalent to business benefit realization.
+- **As built (synthetic data):** unweighted; milestones due in the period (and on or before the as-of date) completed on or before the as-of date.
 
 ## AST-004 — Return on Capital Improvement
 
@@ -925,18 +931,21 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Definition:** Measured incremental benefit attributable to a completed capital project relative to project cost.
 - **Formula:** Approved benefit/cost method (e.g. annualized incremental NOI / invested capital).
 - **Caveats:** Requires pre-project baseline, benefit horizon, realized outcomes and confounder review; not automatically a causal return.
+- **As built (synthetic data):** COMPLETE projects with a measured benefit: sum of (measured less baseline annual NOI) over the approved actual cost to the as-of date. Reached only through project grants.
 
 ## AST-005 — Implied Capitalization Rate
 
 - **Priority:** Bonus / P2
 - **Formula:** Approved forward / trailing NOI divided by an approved value estimate.
 - **Caveats:** Use only authorized value basis; identify NOI period and valuation source. Not a formal appraisal.
+- **As built (synthetic data):** trailing twelve closed months NOI over the latest INTERNAL_ESTIMATE value on or before the as-of date; a property needs both.
 
 ## AST-006 — Debt Service Coverage Ratio (DSCR)
 
 - **Priority:** Bonus / P2
 - **Formula:** Defined net operating cash flow / debt service for matching period.
 - **Caveats:** Requires loan-level data and lender covenant definition; never infer from property NOI without confirming adjustments.
+- **As built (synthetic data):** (NOI less the replacement reserve) over interest plus principal, for months with a debt row; a property with no debt has no ratio. The 1.25x flag is an untuned stand-in, not a covenant.
 
 ## DEV-001 — Project Cost Variance
 

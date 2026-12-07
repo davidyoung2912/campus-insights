@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canExport, canSubmit, exportBlocker, failureWord, hasActiveJob, jobFileName, statusWord } from './reportsModel'
+import { canEdit, canExport, canSubmit, exportBlocker, failureWord, hasActiveJob, jobFileName, statusWord } from './reportsModel'
 import type { ExportJob, ReportDefinition } from '../../../shared/api/types'
 
 const r = (audienceCode: string, approvalStatusCode: string) => ({ reportId: 'x', reportName: 'n', moduleCode: 'FINANCE', definition: {}, audienceCode, approvalStatusCode }) as ReportDefinition
@@ -12,6 +12,10 @@ describe('reportsModel', () => {
     expect(canExport(r('INVESTOR', 'APPROVED'))).toBe(true)
   })
   it('lets only draft or rejected outside reports be submitted', () => {
+    expect(canEdit(r('PARTNER', 'DRAFT'))).toBe(true)
+    expect(canEdit(r('PARTNER', 'PENDING_APPROVAL'))).toBe(false)
+    expect(canEdit(r('INVESTOR', 'APPROVED'))).toBe(false)
+    expect(canEdit(r('INTERNAL', 'APPROVED'))).toBe(true)
     expect(canSubmit(r('PARTNER', 'DRAFT'))).toBe(true)
     expect(canSubmit(r('PARTNER', 'REJECTED'))).toBe(true)
     expect(canSubmit(r('PARTNER', 'PENDING_APPROVAL'))).toBe(false)

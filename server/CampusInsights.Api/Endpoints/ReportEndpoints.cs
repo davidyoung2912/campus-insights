@@ -128,6 +128,33 @@ public static class ReportEndpoints
             return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
         }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getReport").WithTags(viewTag);
 
+        v1.MapPatch("/reports/{reportId:guid}", async (Guid reportId, ReportUpdateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IAuditLog audit,
+            IClock clock, CancellationToken ct) =>
+        {
+            var errors = new Dictionary<string, string[]>();
+            if (body.ReportName is not null && SavedViewRules.ValidateName(body.ReportName) is { } n) errors["reportName"] = [n];
+            if (body.AudienceCode is not null && !ReportApproval.Audiences.Contains(body.AudienceCode)) errors["audienceCode"] = ["The audience must be INTERNAL, PARTNER or INVESTOR."];
+            if (body.ReportName is null && body.Definition is null && body.AudienceCode is null) errors["body"] = ["Give a reportName, a definition or an audienceCode to change."];
+            ExportSpec? spec = null;
+            if (body.Definition is { } definition && ExportSpec.Parse(definition) is var (parsed, problem)) { spec = parsed; if (problem is not null) errors["definition"] = [problem]; }
+            if (errors.Count > 0) throw ApiException.Invalid("The change is not valid.", errors);
+
+            var user = await current.LoadAsync(ct);
+            var report = await store.GetReportAsync(user.Id, reportId, ct) ?? throw ApiException.NotFound();
+            if (!ReportApproval.CanEdit(report.AudienceCode, report.ApprovalStatusCode)) throw ApiException.Conflict("A report that is waiting for approval, or approved, cannot be changed. Make a new report instead.");
+
+            // The same rules as creating one: the author must be allowed to export the dashboard, and an outside audience is a separate grant.
+            var held = await access.PermissionsAsync(ct);
+            if (spec is not null && !ExportCatalog.Required(spec.Dashboard).All(held.Contains)) throw ApiException.Forbidden();
+            var audience = body.AudienceCode ?? report.AudienceCode;
+            if (ReportApproval.AuthorPermission(audience) is { } needed && !held.Contains(needed)) throw ApiException.Forbidden("You do not hold the access needed to write a report for that audience.");
+
+            var updated = await store.UpdateReportAsync(user.Id, reportId, body.ReportName?.Trim(), spec?.ToJson(), body.AudienceCode, ct) ?? throw ApiException.Conflict("The report changed while you were editing it. Reload and try again.");
+            await audit.WriteAsync(user.ExternalSubject, "REPORT_UPDATED", "REPORT", reportId, AuditOutcome.Success,
+                new { renamed = body.ReportName is not null, redefined = spec is not null, audience = body.AudienceCode is null ? null : audience }, ct);
+            return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(updated), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.ReportsExport).WithName("updateReport").WithTags(viewTag);
+
         v1.MapPost("/reports/{reportId:guid}/exports", async (Guid reportId, ExportCreateRequest body, HttpContext http, ICurrentUser current, IAccessService access, IReportStore store, IAuditLog audit,
             IClock clock, CancellationToken ct) =>
         {

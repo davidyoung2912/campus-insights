@@ -28,3 +28,6 @@ public sealed record ActionCreateRequest(string? Title, string? Description, str
 public sealed record ActionUpdateRequest(string? Title, string? Description, string? PriorityCode, string? StatusCode, DateOnly? DueDate, Guid? AssignedToUserId);
 
 public sealed record ActionCommentRequest(string? CommentText);
+
+/// <summary>Someone an action at a property can be assigned to: an active user who can see that property. Public id and display name only.</summary>
+public sealed record ActionAssignee(Guid UserId, string DisplayName);

@@ -36,6 +36,8 @@ public sealed class CockpitActionStore : IActionStore
     public Task<(WriteResult Result, Guid? ActionId)> CreateActionAsync(long userKey, DateTime now, NewAction a, CancellationToken ct) => throw new NotSupportedException();
     public Task<WriteResult> UpdateActionAsync(long userKey, DateTime now, Guid actionId, ActionChange change, CancellationToken ct) => throw new NotSupportedException();
     public Task<CommentRow?> AddCommentAsync(long userKey, DateTime now, Guid actionId, string text, CancellationToken ct) => throw new NotSupportedException();
+    public Task<IReadOnlyList<CommentRow>?> CommentsAsync(long userKey, DateTime now, Guid actionId, int take, CancellationToken ct) => throw new NotSupportedException();
+    public Task<IReadOnlyList<AssigneeRow>?> AssigneesAsync(long userKey, DateTime now, Guid propertyId, int take, CancellationToken ct) => throw new NotSupportedException();
     public Task<(IReadOnlyList<NotificationRow> Items, int Total)> NotificationsAsync(long userKey, bool unreadOnly, int skip, int take, CancellationToken ct) => throw new NotSupportedException();
     public Task<NotificationRow?> MarkNotificationReadAsync(long userKey, DateTime now, Guid notificationId, CancellationToken ct) => throw new NotSupportedException();
 }

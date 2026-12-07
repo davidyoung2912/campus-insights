@@ -1152,6 +1152,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/finance/forecast-quality": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Expense run rate and forecast quality
+         * @description FIN-014 expense run rate and FIN-016 to FIN-018 forecast accuracy, bias and actualized share, for the scope and period. The forecast is the latest version, not one frozen at a fixed horizon; the response says so beside the figures.
+         */
+        get: operations["getForecastQuality"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/asset/investment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Asset investment measures
+         * @description AST-002 underwriting NOI variance, AST-003 asset plan milestone completion, AST-004 return on capital improvement, AST-005 implied capitalization rate and AST-006 debt service coverage, by property and in total. The underwriting, plans, value estimates, debt and project benefits are synthetic demonstration data, and the response says so. Projects are reached only through project grants.
+         */
+        get: operations["getAssetInvestment"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/finance/cash-applications": {
         parameters: {
             query?: never;
@@ -1508,6 +1548,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/actions/assignees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List who an action at a property can be assigned to
+         * @description Active users who can see the property, by display name (public id and name only). A property outside the caller's scope is 404.
+         */
+        get: operations["listActionAssignees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/actions/{actionId}": {
         parameters: {
             query?: never;
@@ -1539,7 +1599,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * List an action's notes, oldest first
+         * @description The notes added to an action (up to 200), oldest first. An action outside the caller's scope is 404.
+         */
+        get: operations["listActionComments"];
         put?: never;
         /**
          * Add an auditable action comment
@@ -2986,29 +3050,26 @@ export interface components {
             direction?: "FAVORABLE" | "UNFAVORABLE" | "NEUTRAL";
             drilldownRoute?: string;
         };
+        /** @description NOI on its own: the figures, the comparison with budget and forecast, the drivers of the budget variance, and each property and month. `definition` states what NOI includes. */
         NoiAnalysisData: {
-            context: components["schemas"]["ScopeContext"];
-            /** Format: date */
-            periodStart?: string;
-            /** Format: date */
-            periodEnd?: string;
-            currencyCode: string;
+            basis: components["schemas"]["FinanceBasisData"];
+            definition: string;
+            /** @description FIN-003 NOI, FIN-004 NOI margin and FIN-012 NOI per bed. */
+            metrics: components["schemas"]["MetricResult"][];
             /** Format: double */
-            grossOperatingRevenue?: number;
+            averageRentableBeds?: number;
+            noiVsBudget: components["schemas"]["VarianceData"];
+            noiVsForecast: components["schemas"]["VarianceData"];
+            drivers: components["schemas"]["BridgeStepData"][];
+            driversReconcile: boolean;
             /** Format: double */
-            contraRevenue?: number;
-            /** Format: double */
-            netOperatingRevenue?: number;
-            /** Format: double */
-            operatingExpenses?: number;
-            /** Format: double */
-            noi?: number;
-            /** Format: double */
-            noiMarginPct?: number;
-            basisDescription: string;
-            includedAccountCodes?: string[];
-            excludedAccountCodes?: string[];
-            certificationStatus?: string;
+            unexplained: number;
+            /** Format: int32 */
+            propertiesInScope: number;
+            /** Format: int32 */
+            propertiesWithData: number;
+            properties: components["schemas"]["FinancePropertyData"][];
+            months: components["schemas"]["FinanceMonthData"][];
         };
         ForecastData: {
             context: components["schemas"]["ScopeContext"];
@@ -3031,20 +3092,130 @@ export interface components {
                 [key: string]: unknown;
             }[];
         };
-        CashFlowData: {
-            context: components["schemas"]["ScopeContext"];
+        AssetPropertyInvestmentData: {
+            property: components["schemas"]["PropertyRef"];
+            /** Format: double */
+            noi?: number;
+            /** Format: double */
+            underwritingNoi?: number;
+            underwritingVariance: components["schemas"]["MetricResult"];
+            /** Format: double */
+            underwritingVariancePercent?: number;
+            /** Format: int32 */
+            milestonesDue: number;
+            /** Format: int32 */
+            milestonesCompleted: number;
+            milestoneCompletion: components["schemas"]["MetricResult"];
+            /** Format: double */
+            valueEstimate?: number;
+            capRate: components["schemas"]["MetricResult"];
+            dscr: components["schemas"]["MetricResult"];
+            belowDscrCovenant: boolean;
+        };
+        AssetProjectReturnData: {
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            /** Format: double */
+            baselineAnnualNoi: number;
+            /** Format: double */
+            measuredAnnualNoi: number;
+            /** Format: date */
+            measuredThroughDate: string;
+            /** Format: double */
+            investedCapital: number;
+            return: components["schemas"]["MetricResult"];
+        };
+        /** @description AST-002 to AST-006. dataBasis says the underwriting, plans, values, debt and project benefits are synthetic; dscrCovenant is an untuned flag threshold. */
+        AssetInvestmentData: {
+            basis: components["schemas"]["FinanceBasisData"];
+            dataBasis: string;
+            /** Format: double */
+            dscrCovenant: number;
+            /** @description AST-002, AST-003, AST-004, AST-005 and AST-006, in that order. A metric without a value says why. */
+            metrics: components["schemas"]["MetricResult"][];
+            /** Format: double */
+            underwritingVariancePercent?: number;
+            /** Format: int32 */
+            underwritingProperties: number;
+            /** Format: int32 */
+            milestoneProperties: number;
+            /** Format: int32 */
+            capRateProperties: number;
+            /** Format: int32 */
+            dscrProperties: number;
+            /** Format: int32 */
+            propertiesBelowCovenant: number;
+            properties: components["schemas"]["AssetPropertyInvestmentData"][];
+            projects: components["schemas"]["AssetProjectReturnData"][];
+        };
+        AssetInvestmentEnvelope: {
+            data: components["schemas"]["AssetInvestmentData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description Expense run rate and forecast quality. forecastBasis and runRateMethod state what the forecast is and how the run rate is projected; show them with the figures. */
+        ForecastAnalysisData: {
+            basis: components["schemas"]["FinanceBasisData"];
+            forecastBasis: string;
+            runRateMethod: string;
+            /** Format: int32 */
+            runRateMonths: number;
+            /** Format: int32 */
+            monthsRemainingInYear: number;
+            /** @description FIN-014, FIN-016, FIN-017 and FIN-018, in that order. A metric without a value says why. */
+            metrics: components["schemas"]["MetricResult"][];
+            /** Format: int32 */
+            comparedMonths: number;
+            /** Format: int32 */
+            comparedPropertyMonths: number;
+            noiVsForecast: components["schemas"]["VarianceData"];
+            months: components["schemas"]["FinanceMonthData"][];
+        };
+        ForecastQualityEnvelope: {
+            data: components["schemas"]["ForecastAnalysisData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description Cash applied. netReceived is rent receipts less reversals; adjustments and other applications are separate because the ledger gives them no sign. */
+        CashTotalsData: {
+            /** Format: double */
+            receipts: number;
+            /** Format: double */
+            reversals: number;
+            /** Format: double */
+            netReceived: number;
+            /** Format: double */
+            adjustments: number;
+            /** Format: double */
+            other: number;
+            /** Format: int32 */
+            entries: number;
+        };
+        CashMonthData: {
+            /** Format: date */
+            month: string;
+            totals: components["schemas"]["CashTotalsData"];
+        };
+        CashPropertyData: {
+            property: components["schemas"]["PropertyRef"];
+            hasData: boolean;
+            totals: components["schemas"]["CashTotalsData"];
+        };
+        /** @description Cash applied to receivables by application date, for the scope and period. A cash-application summary, not operating cash flow (FIN-015). */
+        CashApplicationData: {
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
             currencyCode: string;
-            /** Format: date */
-            fromDate?: string;
-            /** Format: date */
-            toDate?: string;
-            /** Format: double */
-            cashApplied?: number;
-            /** Format: double */
-            reversals?: number;
-            /** Format: double */
-            netCashApplied: number;
-            series?: components["schemas"]["ChartPoint"][];
+            definition: string;
+            total: components["schemas"]["CashTotalsData"];
+            /** Format: int32 */
+            propertiesInScope: number;
+            /** Format: int32 */
+            propertiesWithData: number;
+            months: components["schemas"]["CashMonthData"][];
+            properties: components["schemas"]["CashPropertyData"][];
         };
         ExpenseSummaryData: {
             context: components["schemas"]["ScopeContext"];
@@ -3195,31 +3366,19 @@ export interface components {
             propertiesInScope: number;
             propertiesWithData: number;
         };
+        /** @description One property's financial scorecard: its place on the asset watchlist and why, NOI against budget and forecast, profit and loss, and months. An out-of-scope property is 404. */
         AssetPerformanceData: {
-            property: components["schemas"]["PropertySummary"];
-            /** Format: date */
-            periodStart?: string;
-            /** Format: date */
-            periodEnd?: string;
-            currencyCode: string;
+            property: components["schemas"]["PropertyRef"];
+            onWatchlist: boolean;
+            watchlistReasons: ("NOI_BELOW_BUDGET" | "NEGATIVE_NOI")[];
+            basis: components["schemas"]["FinanceBasisData"];
+            metrics: components["schemas"]["MetricResult"][];
             /** Format: double */
-            noi: number;
-            /** Format: double */
-            budgetNoi?: number;
-            /** Format: double */
-            underwritingNoi?: number;
-            /** Format: double */
-            noiVariance?: number;
-            /** Format: double */
-            occupancyPct?: number;
-            /** Format: double */
-            rentPerBed?: number;
-            /** Format: double */
-            capexActual?: number;
-            /** Format: double */
-            capexBudget?: number;
-            assetPlanStatus?: string;
-            risks?: components["schemas"]["ExceptionSummary"][];
+            averageRentableBeds?: number;
+            noiVsBudget: components["schemas"]["VarianceData"];
+            noiVsForecast: components["schemas"]["VarianceData"];
+            lines: components["schemas"]["PnlLine"][];
+            months: components["schemas"]["FinanceMonthData"][];
         };
         ScenarioData: {
             /** Format: uuid */
@@ -3746,8 +3905,8 @@ export interface components {
             data: components["schemas"]["ReceivablesData"];
             meta: components["schemas"]["ResponseMeta"];
         };
-        CashFlowEnvelope: {
-            data: components["schemas"]["CashFlowData"];
+        CashApplicationEnvelope: {
+            data: components["schemas"]["CashApplicationData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         ExpenseSummaryEnvelope: {
@@ -3788,6 +3947,19 @@ export interface components {
         };
         ActionEnvelope: {
             data: components["schemas"]["ActionItem"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ActionAssignee: {
+            /** Format: uuid */
+            userId: string;
+            displayName: string;
+        };
+        ActionAssigneeListEnvelope: {
+            data: components["schemas"]["ActionAssignee"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ActionCommentListEnvelope: {
+            data: components["schemas"]["ActionComment"][];
             meta: components["schemas"]["ResponseMeta"];
         };
         ActionCommentEnvelope: {
@@ -4188,6 +4360,11 @@ export interface components {
             meanMs: number;
             p95Ms: number;
             maxMs: number;
+            /** @description Mean milliseconds SQL Server spent running commands per request. */
+            meanSqlMs: number;
+            maxSqlMs: number;
+            /** @description Mean server round trips per request. */
+            meanSqlCalls: number;
         };
         HealthEnvelope: {
             data: components["schemas"]["HealthData"];
@@ -10587,6 +10764,238 @@ export interface operations {
             };
         };
     };
+    getForecastQuality: {
+        parameters: {
+            query?: {
+                /** @description Optional requested filter; server validates against caller scope. */
+                regionId?: components["parameters"]["q_regionId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                marketId?: components["parameters"]["q_marketId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                campusId?: components["parameters"]["q_campusId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                propertyId?: components["parameters"]["q_propertyId"];
+                /** @description Inclusive start date, ISO-8601 calendar date. */
+                fromDate?: components["parameters"]["fromDate"];
+                /** @description Inclusive end date, ISO-8601 calendar date. */
+                toDate?: components["parameters"]["toDate"];
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ForecastQualityEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getAssetInvestment: {
+        parameters: {
+            query?: {
+                /** @description Optional requested filter; server validates against caller scope. */
+                regionId?: components["parameters"]["q_regionId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                marketId?: components["parameters"]["q_marketId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                campusId?: components["parameters"]["q_campusId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                propertyId?: components["parameters"]["q_propertyId"];
+                /** @description Inclusive start date, ISO-8601 calendar date. */
+                fromDate?: components["parameters"]["fromDate"];
+                /** @description Inclusive end date, ISO-8601 calendar date. */
+                toDate?: components["parameters"]["toDate"];
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AssetInvestmentEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     getCashApplications: {
         parameters: {
             query?: {
@@ -10618,7 +11027,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["CashFlowEnvelope"];
+                    "application/json": components["schemas"]["CashApplicationEnvelope"];
                 };
             };
             /** @description Validation or filter error. */
@@ -11413,21 +11822,12 @@ export interface operations {
     getAssetPerformance: {
         parameters: {
             query?: {
-                /** @description Optional requested filter; server validates against caller scope. */
-                regionId?: components["parameters"]["q_regionId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                propertyId?: components["parameters"]["q_propertyId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                academicYearId?: components["parameters"]["q_academicYearId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                academicTermId?: components["parameters"]["q_academicTermId"];
                 /** @description Inclusive start date, ISO-8601 calendar date. */
                 fromDate?: components["parameters"]["fromDate"];
                 /** @description Inclusive end date, ISO-8601 calendar date. */
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
-                comparison?: components["parameters"]["comparison"];
             };
             header?: never;
             path: {
@@ -12411,7 +12811,10 @@ export interface operations {
     createException: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional. A retry with the same key (8 to 64 letters, digits, dashes or underscores) inside 10 minutes returns the first result instead of creating a second record. Kept in memory by the API process. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12840,7 +13243,10 @@ export interface operations {
     createAction: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description Optional. A retry with the same key (8 to 64 letters, digits, dashes or underscores) inside 10 minutes returns the first result instead of creating a second record. Kept in memory by the API process. */
+                "Idempotency-Key"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -12857,6 +13263,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listActionAssignees: {
+        parameters: {
+            query: {
+                propertyId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionAssigneeListEnvelope"];
                 };
             };
             /** @description Validation or filter error. */
@@ -13069,6 +13578,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listActionComments: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description actionId public GUID reference. */
+                actionId: components["parameters"]["actionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionCommentListEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

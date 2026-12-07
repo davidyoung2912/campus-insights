@@ -42,6 +42,31 @@ public class RequestMetricsTests
     }
 
     [Fact]
+    public void Sql_time_and_round_trips_are_averaged_per_request()
+    {
+        var m = New();
+        m.Record("GET /api/v1/a", 200, 100, 40, 3);
+        m.Record("GET /api/v1/a", 200, 100, 20, 1);
+        m.Record("GET /api/v1/b", 200, 5);
+        var a = m.Snapshot().Routes.Single(r => r.Route == "GET /api/v1/a");
+        Assert.Equal(30, a.MeanSqlMs);
+        Assert.Equal(40, a.MaxSqlMs);
+        Assert.Equal(2, a.MeanSqlCalls);
+        Assert.Equal(0, m.Snapshot().Routes.Single(r => r.Route == "GET /api/v1/b").MeanSqlMs);
+    }
+
+    [Fact]
+    public void Sql_timing_adds_up_across_connections_in_one_request()
+    {
+        var t = Data.SqlTiming.Begin();
+        t.Add(10, 2);
+        t.Add(5, 1);
+        Assert.Equal(15, t.Milliseconds);
+        Assert.Equal(3, t.Calls);
+        Assert.Same(t, Data.SqlTiming.Current);
+    }
+
+    [Fact]
     public void Percentile_window_keeps_only_recent_requests()
     {
         var m = New();

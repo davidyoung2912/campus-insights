@@ -4,14 +4,15 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public sealed record RouteMetric(string Route, long Count, long ServerErrors, double MeanMs, double P95Ms, double MaxMs);
+/// <summary>SQL figures are per request: mean and maximum milliseconds SQL Server spent on commands, and the mean number of round trips. A route that never reads the database reports 0.</summary>
+public sealed record RouteMetric(string Route, long Count, long ServerErrors, double MeanMs, double P95Ms, double MaxMs, double MeanSqlMs, double MaxSqlMs, double MeanSqlCalls);
 
 public sealed record RequestMetricsData(DateTime SinceUtc, long TotalRequests, IReadOnlyList<RouteMetric> Routes);
 
 /// <summary>
 /// The observability baseline: how many requests each route has served since the process started, how many ended in a 5xx, and how long they took (mean, maximum, and a
 /// 95th percentile over the last <see cref="WindowSize"/> requests of that route). Keys are route patterns such as <c>GET /api/v1/dashboards/property</c>, never the
-/// request path, so no identifier or query value is recorded. In memory only: it resets when the process restarts and is not a replacement for real telemetry.
+/// request path, so no identifier or query value is recorded. SQL time and round trips per request come from <see cref="Data.SqlTiming"/>. In memory only: it resets when the process restarts and is not a replacement for real telemetry.
 /// </summary>
 public sealed class RequestMetrics(IClock clock)
 {
@@ -24,8 +25,8 @@ public sealed class RequestMetrics(IClock clock)
     private readonly DateTime _since = clock.UtcNow;
     private readonly ConcurrentDictionary<string, RouteWindow> _routes = new(StringComparer.Ordinal);
 
-    public void Record(string route, int status, double elapsedMs)
-        => _routes.GetOrAdd(route, _ => new RouteWindow()).Add(status, elapsedMs);
+    public void Record(string route, int status, double elapsedMs, long sqlMs = 0, long sqlCalls = 0)
+        => _routes.GetOrAdd(route, _ => new RouteWindow()).Add(status, elapsedMs, sqlMs, sqlCalls);
 
     public RequestMetricsData Snapshot()
     {
@@ -51,8 +52,11 @@ public sealed class RequestMetrics(IClock clock)
         private long _errors;
         private double _total;
         private double _max;
+        private long _sqlMs;
+        private long _sqlMax;
+        private long _sqlCalls;
 
-        public void Add(int status, double elapsedMs)
+        public void Add(int status, double elapsedMs, long sqlMs, long sqlCalls)
         {
             lock (_gate)
             {
@@ -60,6 +64,9 @@ public sealed class RequestMetrics(IClock clock)
                 if (status >= 500) _errors++;
                 _total += elapsedMs;
                 _max = Math.Max(_max, elapsedMs);
+                _sqlMs += sqlMs;
+                _sqlMax = Math.Max(_sqlMax, sqlMs);
+                _sqlCalls += sqlCalls;
                 _ring[_next] = elapsedMs;
                 _next = (_next + 1) % WindowSize;
                 _filled = Math.Min(_filled + 1, WindowSize);
@@ -71,7 +78,8 @@ public sealed class RequestMetrics(IClock clock)
             lock (_gate)
             {
                 var window = _ring.Take(_filled).Order().ToList();
-                return new RouteMetric(route, _count, _errors, Math.Round(_total / Math.Max(_count, 1), 1), Math.Round(Percentile(window, 95), 1), Math.Round(_max, 1));
+                return new RouteMetric(route, _count, _errors, Math.Round(_total / Math.Max(_count, 1), 1), Math.Round(Percentile(window, 95), 1), Math.Round(_max, 1),
+                    Math.Round(_sqlMs / (double)Math.Max(_count, 1), 1), _sqlMax, Math.Round(_sqlCalls / (double)Math.Max(_count, 1), 1));
             }
         }
     }
@@ -83,6 +91,7 @@ public sealed class RequestTimingMiddleware(RequestDelegate next, RequestMetrics
     public async Task InvokeAsync(HttpContext http)
     {
         var started = Stopwatch.GetTimestamp();
+        var sql = Data.SqlTiming.Begin();
         try
         {
             await next(http);
@@ -94,8 +103,8 @@ public sealed class RequestTimingMiddleware(RequestDelegate next, RequestMetrics
                 var ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 var pattern = (http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(unmatched)";
                 var route = $"{http.Request.Method} {pattern}";
-                metrics.Record(route, http.Response.StatusCode, ms);
-                log.Log(ms >= RequestMetrics.SlowRequestMs ? LogLevel.Warning : LogLevel.Information, "{Route} {Status} {ElapsedMs:0.0} ms", route, http.Response.StatusCode, ms);
+                metrics.Record(route, http.Response.StatusCode, ms, sql.Milliseconds, sql.Calls);
+                log.Log(ms >= RequestMetrics.SlowRequestMs ? LogLevel.Warning : LogLevel.Information, "{Route} {Status} {ElapsedMs:0.0} ms (SQL {SqlMs} ms, {SqlCalls} calls)", route, http.Response.StatusCode, ms, sql.Milliseconds, sql.Calls);
             }
         }
     }

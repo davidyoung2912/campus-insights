@@ -11,6 +11,10 @@ public static class Lifecycle
     public const string Completed = "COMPLETED";
     public const string Cancelled = "CANCELLED";
 
+    /// <summary>The kinds of exception a person can raise by hand: the seeded kinds plus OTHER. A rules engine (Phase 15a) may add kinds; the client mirrors this list in <c>workRules.ts</c>.</summary>
+    public static readonly IReadOnlySet<string> ExceptionTypes = new HashSet<string>(StringComparer.Ordinal)
+        { "LEASING_PACE", "FINANCIAL_VARIANCE", "RENEWAL", "UNIT_TURN", "UTILITY_ANOMALY", "DATA_QUALITY", "OTHER" };
+
     /// <summary>Severity and priority share one scale (the same CHECK constraint values in the schema).</summary>
     public static readonly IReadOnlySet<string> Levels = new HashSet<string>(StringComparer.Ordinal) { "LOW", "MEDIUM", "HIGH", "CRITICAL" };
 

@@ -17,7 +17,7 @@ public sealed class SqlConnectionFactory(string connectionString) : IDbConnectio
         try
         {
             await connection.OpenAsync(ct);
-            return connection;
+            return new TimedConnection(connection, SqlTiming.Current);
         }
         catch
         {

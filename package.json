@@ -13,7 +13,7 @@
     "bundle:check": "node scripts/check-bundle.mjs",
     "standalone:check": "node scripts/check-standalone.mjs",
     "db:check": "node scripts/check-schema.mjs && node scripts/check-seed-sql.mjs && node scripts/check-seed.mjs",
-    "api:check": "node scripts/not-yet.mjs api:check 2b",
+    "api:check": "node scripts/check-api.mjs",
     "contrast": "vitest run src/shared/design",
     "db:gen": "node scripts/gen-drop-all.mjs",
     "db:seed:check": "node scripts/check-seed.mjs",

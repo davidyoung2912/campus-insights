@@ -545,6 +545,8 @@ Conventions that hold for every one of them:
 | `GET /analytics/finance/account-detail` | Authorized financial transaction drill-down | Account transaction table | Restricted financial scope; transactions are not available to every persona. |
 | `GET /analytics/finance/forecast` | Versioned `FactForecastLine` and actuals | Forecast line chart and scenarios | Forecast version/as-of date is mandatory. |
 | `GET /analytics/receivables/aging` | `FactReceivableSnapshot` | Aging buckets and delinquency trend | Resident-level detail excluded by default; aggregate and scope-filtered. |
+| `GET /analytics/asset/investment` | `FactUnderwritingNoi`, `FactAssetPlanMilestone`, `FactPropertyValuation`, `FactDebtService`, `FactProjectBenefit` through `sem.fn*` | AST-002..006 asset investment table and cards | Synthetic demonstration data, stated in the response. Projects need a project grant. |
+| `GET /analytics/finance/forecast-quality` | `FactFinancialTransaction`, `FactBudgetLine`/`FactForecastLine` through `sem.fnFinance*` | FIN-014 run rate and FIN-016..018 accuracy, bias, actualized share | The forecast is the latest version, not a frozen horizon; the run rate is not seasonality adjusted. Both are stated in the response. |
 | `GET /analytics/finance/cash-applications` | `FactCashApplication` | Collections / cash application table and trend | Treat `REVERSAL` application type as negative in net applied calculations; avoid double-counting receipts and allocations. |
 
 ## 8.5 Expense, vendor and facilities
@@ -694,7 +696,7 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 |GET|/api/v1/dashboards/regional|getRegionalDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/property|getPropertyDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/finance|getFinanceDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
-|GET|/api/v1/dashboards/asset|getAssetDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/asset|getAssetDashboard|FINANCE.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/marketing|getMarketingDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/facilities|getFacilitiesDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/development|getDevelopmentDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
@@ -744,6 +746,8 @@ Phase 9 implements summary, profit-and-loss, variance-bridge, account-detail and
 |GET|/api/v1/analytics/finance/account-detail|getAccountDetail|FINANCE.READ|—|AccountDetailEnvelope|
 |GET|/api/v1/analytics/finance/forecast|getFinancialForecast|FINANCE.READ|—|ForecastEnvelope| (not built; stub)
 |GET|/api/v1/analytics/receivables/aging|getReceivablesAging|FINANCE.READ|—|ReceivablesEnvelope|
+|GET|/api/v1/analytics/asset/investment|getAssetInvestment|FINANCE.READ|—|AssetInvestmentEnvelope|
+|GET|/api/v1/analytics/finance/forecast-quality|getForecastQuality|FINANCE.READ|—|ForecastQualityEnvelope|
 |GET|/api/v1/analytics/finance/cash-applications|getCashApplications|FINANCE.READ|—|CashFlowEnvelope| (not built; stub)
 
 ### Operations Analytics
@@ -791,6 +795,8 @@ Phase 9 implements summary, profit-and-loss, variance-bridge, account-detail and
 |POST|/api/v1/actions|createAction|ACTIONS.WRITE|ActionCreateRequest|ActionEnvelope|
 |GET|/api/v1/actions/{actionId}|getAction|PORTFOLIO.READ|—|ActionEnvelope|
 |PATCH|/api/v1/actions/{actionId}|updateAction|ACTIONS.WRITE|ActionUpdateRequest|ActionEnvelope|
+|GET|/api/v1/actions/{actionId}/comments|listActionComments|PORTFOLIO.READ||ActionCommentListEnvelope|
+|GET|/api/v1/actions/assignees?propertyId=|listActionAssignees|PORTFOLIO.READ||ActionAssigneeListEnvelope|
 |POST|/api/v1/actions/{actionId}/comments|addActionComment|ACTIONS.WRITE|ActionCommentRequest|ActionCommentEnvelope|
 
 ### Saved Views & Reports

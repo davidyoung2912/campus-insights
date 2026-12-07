@@ -12,9 +12,9 @@ public class MetricRegistryTests
     private static readonly string[] Leasing =
         ["LEA-001", "LEA-002", "LEA-004", "LEA-005", "LEA-006", "LEA-007", "LEA-008", "LEA-009", "LEA-010", "LEA-011", "LEA-012", "LEA-013", "LEA-015"];
 
-    // Phase 9. FIN-014..018 (run rate, cash flow, forecast accuracy) and REV-001..006, 009, 011, 012 are not built; REV-006 is the basis of FIN-001.
+    // Phase 9. FIN-015 (operating cash flow) and REV-001..006, 009, 011, 012 are not built; REV-006 is the basis of FIN-001. FIN-014, 016, 017 and 018 (run rate, forecast accuracy, bias, actualized share) were added in the Phase 12 close-out, with AST-001 (NOI growth). AST-002..006 (underwriting variance, asset plan, return on capital, cap rate, DSCR) run on synthetic asset data added in the same close-out.
     private static readonly string[] Finance =
-        ["FIN-001", "FIN-002", "FIN-003", "FIN-004", "FIN-005", "FIN-006", "FIN-007", "FIN-008", "FIN-009", "FIN-010", "FIN-011", "FIN-012", "FIN-013", "REV-007", "REV-008", "REV-010"];
+        ["FIN-001", "FIN-002", "FIN-003", "FIN-004", "FIN-005", "FIN-006", "FIN-007", "FIN-008", "FIN-009", "FIN-010", "FIN-011", "FIN-012", "FIN-013", "REV-007", "REV-008", "REV-010", "FIN-014", "FIN-016", "FIN-017", "FIN-018", "AST-001", "AST-002", "AST-003", "AST-004", "AST-005", "AST-006"];
 
     // Phase 10. MNT-005 (preventive maintenance), MNT-009, MNT-010 and MKT-006..008 are not built; OCC-012 is the future availability exposure.
     private static readonly string[] Facilities = ["MNT-001", "MNT-002", "MNT-003", "MNT-004", "MNT-006", "MNT-007", "MNT-008", "OCC-012"];

@@ -34,6 +34,17 @@ public class ReportApprovalRuleTests
     }
 
     [Fact]
+    public void An_outside_report_can_be_edited_only_while_draft_or_rejected_and_an_internal_one_always()
+    {
+        Assert.True(ReportApproval.CanEdit("INTERNAL", "DRAFT"));
+        Assert.True(ReportApproval.CanEdit("INTERNAL", "APPROVED"));
+        Assert.True(ReportApproval.CanEdit("INVESTOR", "DRAFT"));
+        Assert.True(ReportApproval.CanEdit("PARTNER", "REJECTED"));
+        Assert.False(ReportApproval.CanEdit("INVESTOR", "PENDING_APPROVAL"));
+        Assert.False(ReportApproval.CanEdit("PARTNER", "APPROVED"));
+    }
+
+    [Fact]
     public void An_author_never_decides_their_own_report_and_only_pending_reports_are_decided()
     {
         Assert.NotNull(ReportApproval.DecisionProblem("PENDING_APPROVAL", approverIsAuthor: true));
@@ -122,6 +133,28 @@ public class ApprovalApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal("APPROVED", (await Json(await approver.PostAsync($"/api/v1/reports/{id}/approve", Body("{}")))).GetProperty("data").GetProperty("approvalStatusCode").GetString());
         Assert.Equal(HttpStatusCode.Accepted, (await author.PostAsync($"/api/v1/reports/{id}/exports", Body("""{"format":"CSV"}"""))).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await author.PostAsync($"/api/v1/reports/{id}/submit", null)).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_report_can_be_renamed_while_a_draft_but_not_while_waiting_or_after_approval_and_only_by_its_author()
+    {
+        var author = await As("demo.owner");
+        var id = await InvestorReport(author);
+
+        var renamed = await author.PatchAsync($"/api/v1/reports/{id}", Body("""{"reportName":"Owner pack v2"}"""));
+        Assert.Equal(HttpStatusCode.OK, renamed.StatusCode);
+        Assert.Equal("Owner pack v2", (await Json(renamed)).GetProperty("data").GetProperty("reportName").GetString());
+        Assert.Equal(HttpStatusCode.BadRequest, (await author.PatchAsync($"/api/v1/reports/{id}", Body("{}"))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await author.PatchAsync($"/api/v1/reports/{id}", Body("""{"reportName":" "}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await author.PatchAsync($"/api/v1/reports/{id}", Body("""{"audienceCode":"PUBLIC"}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await (await As("demo.cfo")).PatchAsync($"/api/v1/reports/{id}", Body("""{"reportName":"Mine now"}"""))).StatusCode);
+
+        await author.PostAsync($"/api/v1/reports/{id}/submit", null);
+        Assert.Equal(HttpStatusCode.Conflict, (await author.PatchAsync($"/api/v1/reports/{id}", Body("""{"reportName":"Changed while waiting"}"""))).StatusCode);
+
+        await (await As("demo.legal")).PostAsync($"/api/v1/reports/{id}/approve", Body("{}"));
+        Assert.Equal(HttpStatusCode.Conflict, (await author.PatchAsync($"/api/v1/reports/{id}", Body("""{"reportName":"Changed after approval"}"""))).StatusCode);
+        Assert.Equal("Owner pack v2", (await Json(await author.GetAsync($"/api/v1/reports/{id}"))).GetProperty("data").GetProperty("reportName").GetString());
     }
 
     [Fact]

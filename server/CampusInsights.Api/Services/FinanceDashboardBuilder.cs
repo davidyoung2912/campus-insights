@@ -12,11 +12,11 @@ public static class FinanceDashboardBuilder
 {
     public const string PropertyRoutePrefix = "/finance/properties/";
 
-    private static string Money(decimal v) => (v < 0 ? "-" : "") + "$" + Math.Abs(v).ToString("N0", CultureInfo.InvariantCulture);
+    internal static string Money(decimal v) => (v < 0 ? "-" : "") + "$" + Math.Abs(v).ToString("N0", CultureInfo.InvariantCulture);
 
-    private static string Percent(decimal v) => (v * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+    internal static string Percent(decimal v) => (v * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%";
 
-    private static string MonthName(DateOnly d) => d.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
+    internal static string MonthName(DateOnly d) => d.ToString("MMMM yyyy", CultureInfo.InvariantCulture);
 
     private static double? D(decimal? v) => v is null ? null : (double)v.Value;
 
@@ -45,10 +45,10 @@ public static class FinanceDashboardBuilder
             Favorability: favorability, Numerator: v.Numerator, Denominator: v.Denominator, UnavailableReason: v.Reason?.ToString(), ComparisonLabel: label);
     }
 
-    private static KpiCard Card(string key, MetricValue v, MetricStatus status, string? subtitle, Variance? comparison = null, string? comparisonLabel = null, string? severity = null) =>
+    internal static KpiCard Card(string key, MetricValue v, MetricStatus status, string? subtitle, Variance? comparison = null, string? comparisonLabel = null, string? severity = null) =>
         new(key, MetricRegistry.Get(v.MetricCode).Name, Metric(v, status, comparison, comparisonLabel), v.HasValue ? subtitle : "No value for this scope and period", severity);
 
-    private static string? NoiSeverity(Variance v) =>
+    internal static string? NoiSeverity(Variance v) =>
         v is { Amount: { } amount, Comparison: { } budget } && amount < 0m && Math.Abs(amount) >= FinanceParameters.NoiWarningShare * Math.Abs(budget) ? "WARNING" : null;
 
     public static IReadOnlyList<KpiCard> Cards(FinanceResult r, ReceivablesResult ar)
@@ -100,9 +100,9 @@ public static class FinanceDashboardBuilder
 
     // ---- Charts and tables ------------------------------------------------------------------------------------------------------------------------------------------
 
-    private static TableColumn Col(string key, string label, string type, bool numeric = true) => new(key, label, type, numeric ? "RIGHT" : "LEFT", true);
+    internal static TableColumn Col(string key, string label, string type, bool numeric = true) => new(key, label, type, numeric ? "RIGHT" : "LEFT", true);
 
-    private static string Judgement(string favorability) => favorability switch
+    internal static string Judgement(string favorability) => favorability switch
     {
         "FAVORABLE" => "Favourable",
         "UNFAVORABLE" => "Unfavourable",

@@ -38,6 +38,9 @@ export function moveLabel(from: string, to: string): string {
   return VERBS[to] ?? words(to)
 }
 
+/** The kinds of exception a person can raise by hand. Mirrors `Lifecycle.ExceptionTypes` in the API, which is the authority. */
+export const EXCEPTION_TYPES = ['LEASING_PACE', 'FINANCIAL_VARIANCE', 'RENEWAL', 'UNIT_TURN', 'UTILITY_ANOMALY', 'DATA_QUALITY', 'OTHER'] as const
+
 export const words = (code: string): string => code.replaceAll('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())
 
 export const isClosedAction = (status: string): boolean => status === 'COMPLETED' || status === 'CANCELLED'

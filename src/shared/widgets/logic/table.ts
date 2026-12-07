@@ -1,14 +1,14 @@
 /** Table model: sorting, cell text and the phone card layout. Pure. */
 import { formatDate, formatValue, isNumber, NOT_AVAILABLE } from './format'
 
-export type ColumnType = 'TEXT' | 'NUMBER' | 'CURRENCY' | 'PERCENT' | 'DATE' | 'STATUS' | 'LINK'
+export type ColumnType = 'TEXT' | 'NUMBER' | 'CURRENCY' | 'PERCENT' | 'RATIO' | 'DATE' | 'STATUS' | 'LINK'
 export interface ColumnInput { key: string; label: string; dataType: ColumnType; align?: 'LEFT' | 'CENTER' | 'RIGHT'; sortable?: boolean }
 export type Row = Readonly<Record<string, unknown>>
 
 export type SortDir = 'asc' | 'desc'
 export interface Sort { key: string; dir: SortDir }
 
-const numeric = (t: ColumnType) => t === 'NUMBER' || t === 'CURRENCY' || t === 'PERCENT'
+const numeric = (t: ColumnType) => t === 'NUMBER' || t === 'CURRENCY' || t === 'PERCENT' || t === 'RATIO'
 
 /** Text for one cell. A missing value reads "Not available", never 0 or blank. */
 export function cellText(col: ColumnInput, row: Row): string {
@@ -18,6 +18,7 @@ export function cellText(col: ColumnInput, row: Row): string {
     case 'NUMBER': return isNumber(v) ? formatValue(v, 'COUNT') : NOT_AVAILABLE
     case 'CURRENCY': return isNumber(v) ? formatValue(v, 'CURRENCY') : NOT_AVAILABLE
     case 'PERCENT': return isNumber(v) ? formatValue(v, 'PERCENT') : NOT_AVAILABLE
+    case 'RATIO': return isNumber(v) ? formatValue(v, 'RATIO') : NOT_AVAILABLE
     case 'DATE': return formatDate(String(v))
     default: return String(v)
   }

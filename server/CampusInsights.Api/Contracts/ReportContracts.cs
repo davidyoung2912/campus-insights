@@ -16,6 +16,9 @@ public sealed record ReportData(Guid ReportId, string ReportCode, string ReportN
 
 public sealed record ReportCreateRequest(string? ReportName, string? ModuleCode, JsonElement? Definition, string? AudienceCode);
 
+/// <summary>A null field means "no change". The module cannot be changed: make a new report for another module.</summary>
+public sealed record ReportUpdateRequest(string? ReportName, JsonElement? Definition, string? AudienceCode);
+
 public sealed record ScheduleRequest(string? FrequencyCode, string? TimeZoneCode, string? DeliveryModeCode, bool? IsEnabled);
 
 public sealed record ScheduleData(Guid ReportId, string FrequencyCode, string TimeZoneCode, string DeliveryModeCode, bool IsEnabled, DateTime? NextRunAtUtc, DateTime? LastRunAtUtc);

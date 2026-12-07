@@ -1,6 +1,6 @@
 import { http } from '../auth/instance'
 import type {
-  ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
+  ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   ExportJob, FilterContextData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -13,7 +13,7 @@ export const getWorkspace = (personaCode: string | null, signal?: AbortSignal) =
 export const getFilterContext = (signal?: AbortSignal) => http.get<Envelope<FilterContextData>>('/filters/context', { signal })
 
 /** A composite dashboard page (`leasing`, `regional`, `property`, `executive`, `operations` or `finance`): one call per page. The server ignores filters it does not use. */
-export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'development' | 'partnerships' | 'investor' | 'legal'
+export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'asset' | 'development' | 'partnerships' | 'investor' | 'legal'
 export const getDashboard = (page: DashboardPage, filters: Record<string, string>, signal?: AbortSignal) =>
   http.get<Envelope<DashboardData>>(`/dashboards/${page}`, { query: filters, signal })
 
@@ -21,14 +21,19 @@ export const getDashboard = (page: DashboardPage, filters: Record<string, string
 export const listActions = (q: { propertyId?: string; status?: string; assignedToMe?: boolean; pageSize?: number }, signal?: AbortSignal) =>
   http.get<Envelope<Page<ActionItem>>>('/actions', { query: q, signal })
 export const getAction = (id: string, signal?: AbortSignal) => http.get<Envelope<ActionItem>>(`/actions/${id}`, { signal })
-export const createAction = (body: ActionCreateRequest) => http.post<Envelope<ActionItem>>('/actions', body)
+/** `idempotencyKey` makes a retry of the same submit safe: the server returns the first result instead of a second record. */
+export const createAction = (body: ActionCreateRequest, idempotencyKey?: string) =>
+  http.post<Envelope<ActionItem>>('/actions', body, idempotencyKey ? { headers: { 'idempotency-key': idempotencyKey } } : undefined)
+export const listActionAssignees = (propertyId: string, signal?: AbortSignal) => http.get<Envelope<ActionAssignee[]>>('/actions/assignees', { query: { propertyId }, signal })
+export const listActionComments = (id: string, signal?: AbortSignal) => http.get<Envelope<ActionComment[]>>(`/actions/${id}/comments`, { signal })
 export const updateAction = (id: string, body: ActionUpdateRequest) => http.patch<Envelope<ActionItem>>(`/actions/${id}`, body)
 export const addActionComment = (id: string, commentText: string) => http.post<Envelope<ActionComment>>(`/actions/${id}/comments`, { commentText })
 
 export const listExceptions = (q: { propertyId?: string; status?: string; pageSize?: number }, signal?: AbortSignal) =>
   http.get<Envelope<Page<ExceptionSummary>>>('/exceptions', { query: q, signal })
 export const getException = (id: string, signal?: AbortSignal) => http.get<Envelope<ExceptionDetail>>(`/exceptions/${id}`, { signal })
-export const createException = (body: ExceptionCreateRequest) => http.post<Envelope<ExceptionDetail>>('/exceptions', body)
+export const createException = (body: ExceptionCreateRequest, idempotencyKey?: string) =>
+  http.post<Envelope<ExceptionDetail>>('/exceptions', body, idempotencyKey ? { headers: { 'idempotency-key': idempotencyKey } } : undefined)
 export const updateException = (id: string, body: ExceptionUpdateRequest) => http.patch<Envelope<ExceptionDetail>>(`/exceptions/${id}`, body)
 
 export const listNotifications = (q: { unreadOnly?: boolean; pageSize?: number }, signal?: AbortSignal) =>
@@ -48,6 +53,8 @@ export const deleteSavedView = (id: string) => http.delete<void>(`/saved-views/$
 /** Reports, approval, schedules and export jobs (Phase 11 and 12). Every id is a public GUID; a report that is not yours is a 404. */
 export const listReports = (signal?: AbortSignal) => http.get<Envelope<Page<ReportDefinition>>>('/reports', { query: { pageSize: 100 }, signal })
 export const createReport = (body: { reportName: string; moduleCode: string; audienceCode?: string; definition: Record<string, unknown> }) => http.post<Envelope<ReportDefinition>>('/reports', body)
+/** Rename a report. The server refuses it (409) for a PARTNER or INVESTOR report that is waiting for approval or approved. */
+export const renameReport = (id: string, reportName: string) => http.patch<Envelope<ReportDefinition>>(`/reports/${id}`, { reportName })
 export const submitReport = (id: string) => http.post<Envelope<ReportDefinition>>(`/reports/${id}/submit`)
 export const listApprovals = (signal?: AbortSignal) => http.get<Envelope<Page<ReportDefinition>>>('/reports/approvals', { query: { pageSize: 100 }, signal })
 export const approveReport = (id: string) => http.post<Envelope<ReportDefinition>>(`/reports/${id}/approve`, {})

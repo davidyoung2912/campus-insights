@@ -27,6 +27,7 @@ public static class WorkspaceCatalog
         ["work"] = ("Work", "/work", "tasks", PermissionCodes.ActionsWrite),
         ["analysis"] = ("Analysis", "/analysis", "explore", PermissionCodes.PortfolioRead),
         ["finance"] = ("Finance", "/finance", "finance", PermissionCodes.FinanceRead),
+        ["asset"] = ("Assets", "/asset", "asset", PermissionCodes.FinanceRead),
         ["facilities"] = ("Facilities", "/facilities", "facilities", PermissionCodes.OperationsRead),
         ["marketing"] = ("Marketing", "/marketing", "marketing", PermissionCodes.LeasingRead),
         ["partnerships"] = ("Partners", "/partnerships", "partnerships", PermissionCodes.PartnerRead),
@@ -56,6 +57,10 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig Finance = new("FINANCE", 1, "Finance workspace", "/", "finance", ["home", "finance", "work", "me"],
         ["finance-kpis", "finance-basis", "finance-trend", "property-noi-ranking"], new Dictionary<string, string>(), WorkActions);
 
+    /// <summary>The asset manager (P04): NOI against budget and the asset watchlist as Home and as its own tab, beside the leasing Performance tab. Scope is the manager's regions and properties.</summary>
+    public static readonly WorkspaceConfig Asset = new("ASSET_MANAGER", 1, "Asset management workspace", "/", "asset", ["home", "asset", "performance", "work", "me"],
+        ["asset-kpis", "asset-basis", "asset-trend", "asset-watchlist"], new Dictionary<string, string>(), WorkActions);
+
     /// <summary>The facilities persona (P11): the facilities briefing as Home (work-order backlog and SLA, turns, availability exposure) and the same page as its own tab. Facilities roles have no leasing permission, so no Performance or Analysis tab.</summary>
     public static readonly WorkspaceConfig Facilities = new("FACILITIES", 1, "Facilities workspace", "/", "facilities", ["home", "facilities", "work", "me"],
         ["facilities-kpis", "facilities-basis", "backlog-by-age", "priority-sla", "properties-by-backlog"], new Dictionary<string, string>(), WorkActions);
@@ -82,7 +87,7 @@ public static class WorkspaceCatalog
 
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
 
-    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Facilities, Marketing, Development, Partnership, InvestorReporting, LegalRisk];
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Asset, Facilities, Marketing, Development, Partnership, InvestorReporting, LegalRisk];
 
     /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
     public static WorkspaceConfig For(string? personaCode) =>
@@ -104,7 +109,7 @@ public static class WorkspaceCatalog
     public static bool CanOpenHome(WorkspaceConfig config, IReadOnlySet<string> permissions) => config.HomeDashboard switch
     {
         null => false,
-        "finance" => permissions.Contains(PermissionCodes.FinanceRead),
+        "finance" or "asset" => permissions.Contains(PermissionCodes.FinanceRead),
         "facilities" => permissions.Contains(PermissionCodes.OperationsRead),
         "marketing" => permissions.Contains(PermissionCodes.LeasingRead),
         "partnerships" => permissions.Contains(PermissionCodes.PartnerRead),

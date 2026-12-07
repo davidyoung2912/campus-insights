@@ -1232,6 +1232,85 @@ SELECT m.ProjectKey,m.MilestoneCode,m.MilestoneName,m.BaselineDate,m.ForecastDat
        CASE WHEN m.ActualDate<=@AsOfDate THEN m.ActualDate END ActualDate,m.MilestoneStatusCode,m.IsCritical
 FROM dw.FactProjectMilestone m;
 GO
+/* Asset management reference data (Phase 12 close-out). ALL of it is synthetic and illustrative: underwriting NOI, asset-plan milestones, internal value estimates, debt service
+   and measured project benefit are made up for the demonstration and stand for nothing real. Property-grain tables are scoped through app.fnAllowedProperty like every other
+   property fact; the project benefit is reached only through app.fnAllowedProject. */
+IF OBJECT_ID(N'dw.FactUnderwritingNoi',N'U') IS NULL CREATE TABLE dw.FactUnderwritingNoi(
+ UnderwritingNoiKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, VersionCode NVARCHAR(40) NOT NULL,
+ VersionTypeCode NVARCHAR(20) NOT NULL CONSTRAINT CK_UnderwritingNoi_Type CHECK(VersionTypeCode IN(N'ORIGINAL',N'REFORECAST')),
+ MonthStartDate DATE NOT NULL, NoiAmount DECIMAL(19,4) NOT NULL, CurrencyId BIGINT NOT NULL,
+ CONSTRAINT UQ_UnderwritingNoi UNIQUE(PropertyKey,VersionCode,MonthStartDate),
+ CONSTRAINT FK_UnderwritingNoi_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_UnderwritingNoi_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId));
+GO
+IF OBJECT_ID(N'dw.FactAssetPlanMilestone',N'U') IS NULL CREATE TABLE dw.FactAssetPlanMilestone(
+ AssetPlanMilestoneKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MilestoneCode NVARCHAR(50) NOT NULL, MilestoneName NVARCHAR(160) NOT NULL,
+ DueDate DATE NOT NULL, CompletedDate DATE NULL,
+ CONSTRAINT UQ_AssetPlanMilestone UNIQUE(PropertyKey,MilestoneCode),
+ CONSTRAINT FK_AssetPlanMilestone_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'dw.FactPropertyValuation',N'U') IS NULL CREATE TABLE dw.FactPropertyValuation(
+ PropertyValuationKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, ValuationDate DATE NOT NULL, ValueAmount DECIMAL(19,4) NOT NULL,
+ ValuationSourceCode NVARCHAR(30) NOT NULL, CurrencyId BIGINT NOT NULL,
+ CONSTRAINT UQ_PropertyValuation UNIQUE(PropertyKey,ValuationDate),
+ CONSTRAINT FK_PropertyValuation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_PropertyValuation_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId));
+GO
+IF OBJECT_ID(N'dw.FactDebtService',N'U') IS NULL CREATE TABLE dw.FactDebtService(
+ DebtServiceKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, LoanCode NVARCHAR(40) NOT NULL, MonthStartDate DATE NOT NULL,
+ InterestAmount DECIMAL(19,4) NOT NULL, PrincipalAmount DECIMAL(19,4) NOT NULL, ReplacementReserve DECIMAL(19,4) NOT NULL, CurrencyId BIGINT NOT NULL,
+ CONSTRAINT UQ_DebtService UNIQUE(PropertyKey,LoanCode,MonthStartDate),
+ CONSTRAINT FK_DebtService_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DebtService_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId));
+GO
+IF OBJECT_ID(N'dw.FactProjectBenefit',N'U') IS NULL CREATE TABLE dw.FactProjectBenefit(
+ ProjectBenefitKey BIGINT IDENTITY PRIMARY KEY, ProjectKey BIGINT NOT NULL, BaselineAnnualNoi DECIMAL(19,4) NOT NULL, MeasuredAnnualNoi DECIMAL(19,4) NOT NULL,
+ MeasuredThroughDate DATE NOT NULL, CONSTRAINT UQ_ProjectBenefit UNIQUE(ProjectKey,MeasuredThroughDate),
+ CONSTRAINT FK_ProjectBenefit_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey));
+GO
+/* The ORIGINAL underwriting NOI by property and month. A REFORECAST version is kept separate and never replaces the original (AST-002). */
+CREATE OR ALTER FUNCTION sem.fnUnderwritingNoi(@FromMonth DATE,@ToMonth DATE)
+RETURNS TABLE AS RETURN
+SELECT u.PropertyKey,u.MonthStartDate,u.VersionCode,cur.CurrencyCode,u.NoiAmount
+FROM dw.FactUnderwritingNoi u JOIN ref.Currency cur ON cur.CurrencyId=u.CurrencyId
+WHERE u.VersionTypeCode=N'ORIGINAL' AND u.MonthStartDate BETWEEN @FromMonth AND @ToMonth;
+GO
+/* Asset-plan milestones per property: due in the period (and on or before the as-of date) and how many of those were completed on or before the as-of date (AST-003). A completion
+   after the as-of date is hidden: the milestone was still open then. Counts only. */
+CREATE OR ALTER FUNCTION sem.fnAssetPlanMilestones(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT m.PropertyKey,
+       SUM(CASE WHEN m.DueDate BETWEEN @FromDate AND @ToDate AND m.DueDate<=@AsOfDate THEN 1 ELSE 0 END) DueInPeriod,
+       SUM(CASE WHEN m.DueDate BETWEEN @FromDate AND @ToDate AND m.DueDate<=@AsOfDate AND m.CompletedDate<=@AsOfDate THEN 1 ELSE 0 END) CompletedInPeriod
+FROM dw.FactAssetPlanMilestone m GROUP BY m.PropertyKey;
+GO
+/* Each property's latest value estimate on or before the as-of date (AST-005). */
+CREATE OR ALTER FUNCTION sem.fnPropertyValuationAsOf(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT v.PropertyKey,v.ValuationDate,v.ValuationSourceCode,cur.CurrencyCode,v.ValueAmount
+FROM dw.FactPropertyValuation v JOIN ref.Currency cur ON cur.CurrencyId=v.CurrencyId
+WHERE v.ValuationDate=(SELECT MAX(x.ValuationDate) FROM dw.FactPropertyValuation x WHERE x.PropertyKey=v.PropertyKey AND x.ValuationDate<=@AsOfDate);
+GO
+/* Debt service and the replacement reserve by property and month, summed over a property's loans (AST-006). */
+CREATE OR ALTER FUNCTION sem.fnDebtService(@FromMonth DATE,@ToMonth DATE)
+RETURNS TABLE AS RETURN
+SELECT d.PropertyKey,d.MonthStartDate,cur.CurrencyCode,SUM(d.InterestAmount+d.PrincipalAmount) DebtService,SUM(d.ReplacementReserve) ReplacementReserve
+FROM dw.FactDebtService d JOIN ref.Currency cur ON cur.CurrencyId=d.CurrencyId
+WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
+GROUP BY d.PropertyKey,d.MonthStartDate,cur.CurrencyCode;
+GO
+/* Measured benefit and invested capital of COMPLETE capital projects whose benefit was measured on or before the as-of date (AST-004). Invested capital is the approved actual cost
+   to the as-of date, as in sem.fnCapitalProjects. */
+CREATE OR ALTER FUNCTION sem.fnProjectReturns(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT pr.ProjectKey,pr.PropertyKey,b.BaselineAnnualNoi,b.MeasuredAnnualNoi,b.MeasuredThroughDate,cur.CurrencyCode,ISNULL(c.SpentCost,0) InvestedCapital
+FROM dw.DimProject pr
+JOIN dw.FactProjectBenefit b ON b.ProjectKey=pr.ProjectKey AND b.MeasuredThroughDate<=@AsOfDate
+JOIN ref.Currency cur ON cur.CurrencyId=pr.CurrencyId
+OUTER APPLY(SELECT SUM(f.CostAmount) SpentCost FROM dw.FactCapitalProjectCost f JOIN dw.DimDate d ON d.DateKey=f.CostDateKey
+            WHERE f.ProjectKey=pr.ProjectKey AND f.CostTypeCode=N'ACTUAL' AND f.CostStatusCode=N'APPROVED' AND d.DateValue<=@AsOfDate)c
+WHERE pr.ProjectStatusCode=N'COMPLETE' AND b.MeasuredThroughDate=(SELECT MAX(x.MeasuredThroughDate) FROM dw.FactProjectBenefit x WHERE x.ProjectKey=pr.ProjectKey AND x.MeasuredThroughDate<=@AsOfDate);
+GO
 /* Partnership obligations per agreement (Phase 12). An obligation is COMPLETE only when its status is COMPLETE or ACCEPTED AND its evidence status is COMPLETE or ACCEPTED: finished
    work without its evidence does not count (P3-001). Due-in-period counts obligations due between the two dates and on or before the as-of date. OPEN is every obligation not complete;
    OVERDUE is open and due before the as-of date; DUE SOON is open and due from the as-of date through the horizon (starting value, untuned). Counts only. */

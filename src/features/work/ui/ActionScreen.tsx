@@ -8,12 +8,12 @@ import { Card } from '../../../shared/ui/Card'
 import { ListChecks } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { useAction, useWorkMutation } from '../hooks/useWork'
+import { useAction, useActionNotes, useWorkMutation } from '../hooks/useWork'
 import { COMMENT_MAX, isGuid, moveLabel, nextActionStatuses } from '../logic/workRules'
 import { LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
 
-/** One action: its facts, the moves the lifecycle allows, and a note box. Notes you add show below until you leave (history is not in the API yet). */
+/** One action: its facts, the moves the lifecycle allows, and a note box. Notes are listed oldest first. */
 export default function ActionScreen() {
   const { actionId = '' } = useParams()
   if (!isGuid(actionId)) return <NotFound />
@@ -25,7 +25,7 @@ function ActionBody({ id }: { id: string }) {
   const move = useWorkMutation((statusCode: ActionStatus) => updateAction(id, { statusCode }))
   const comment = useWorkMutation((text: string) => addActionComment(id, text))
   const [text, setText] = useState('')
-  const [added, setAdded] = useState<string[]>([])
+  const notes = useActionNotes(id)
   const header = <PageHeader title="Action" subtext="Status, notes and follow-up" back icon={ListChecks} />
   if (query.isPending || query.isError) {
     const gone = query.isError && (query.error as { code?: string }).code === 'notFound'
@@ -37,7 +37,7 @@ function ActionBody({ id }: { id: string }) {
     e.preventDefault()
     const t = text.trim()
     if (!t || tooLong) return
-    comment.mutate(t, { onSuccess: () => { setAdded((l) => [t, ...l]); setText('') } })
+    comment.mutate(t, { onSuccess: () => setText('') })
   }
   return (
     <>
@@ -69,11 +69,18 @@ function ActionBody({ id }: { id: string }) {
             <Button type="submit" disabled={comment.isPending || !text.trim() || tooLong}>{comment.isPending ? 'Saving' : 'Add note'}</Button>
           </form>
           {comment.isError && <Banner kind="danger" title="The note was not saved"><p>{problemText(comment.error, 'saving the note')}</p></Banner>}
-          {added.length > 0 && (
-            <>
-              <h3>Added in this visit</h3>
-              <ul className="notes" aria-live="polite">{added.map((n, i) => <li key={`${i}-${n.length}`} className="item">{n}</li>)}</ul>
-            </>
+          <h3>Notes</h3>
+          {notes.isError && <Banner kind="warning" title="Notes could not be loaded"><p>{problemText(notes.error, 'loading the notes')}</p></Banner>}
+          {notes.isSuccess && notes.data.data.length === 0 && <p className="item__meta">No notes yet.</p>}
+          {notes.isSuccess && notes.data.data.length > 0 && (
+            <ul className="notes" aria-live="polite">
+              {notes.data.data.map((n) => (
+                <li key={n.commentId} className="item">
+                  <p>{n.commentText}</p>
+                  <p className="item__meta">{n.authorName ?? 'Someone'} · {n.createdAtUtc.slice(0, 10)}</p>
+                </li>
+              ))}
+            </ul>
           )}
         </Card>
       </div>

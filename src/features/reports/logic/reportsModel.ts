@@ -17,6 +17,9 @@ const needsApproval = (r: ReportDefinition): boolean => (r.audienceCode ?? 'INTE
 /** An internal report can always be exported; an outside one only once approved. The server enforces the same rule. */
 export const canExport = (r: ReportDefinition): boolean => !needsApproval(r) || r.approvalStatusCode === 'APPROVED'
 
+/** An outside report waiting for a decision, or approved, cannot change; any other report can be renamed. The server enforces it. */
+export const canEdit = (r: ReportDefinition): boolean => !needsApproval(r) || r.approvalStatusCode === 'DRAFT' || r.approvalStatusCode === 'REJECTED'
+
 export const canSubmit = (r: ReportDefinition): boolean => needsApproval(r) && (r.approvalStatusCode === 'DRAFT' || r.approvalStatusCode === 'REJECTED')
 
 /** Why a report cannot be exported yet, in words, or null. A disabled button always has this beside it. */

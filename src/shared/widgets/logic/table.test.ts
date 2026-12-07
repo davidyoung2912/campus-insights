@@ -15,6 +15,12 @@ describe('table', () => {
     expect(cellText(cols[1], rows[1])).toBe('Not available')
     expect(cellText(cols[2], rows[2])).toBe('Not available')
   })
+  it('formats a ratio column as a multiple, right aligned, and a missing one as not available', () => {
+    const dscr: ColumnInput = { key: 'dscr', label: 'DSCR', dataType: 'RATIO' }
+    expect(cellText(dscr, { dscr: 1.4833 })).toBe('1.48x')
+    expect(cellText(dscr, { dscr: null })).toBe('Not available')
+    expect(alignOf(dscr)).toBe('right')
+  })
   it('sorts with missing values last in both directions', () => {
     expect(sortRows(rows, cols, { key: 'occ', dir: 'asc' }).map((r) => r.name)).toEqual(['Birch', 'Cedar', 'Aspen'])
     expect(sortRows(rows, cols, { key: 'occ', dir: 'desc' }).map((r) => r.name)).toEqual(['Cedar', 'Birch', 'Aspen'])

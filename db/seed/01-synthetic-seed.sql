@@ -195,7 +195,8 @@ BEGIN TRY
    (N'PRJ-C004',N'Summit Commons Phase 2',N'C-004',N'DEVELOPMENT',N'AT_RISK',CONVERT(date,'20250101'),CONVERT(date,'20270930'),12500000),
    (N'PRJ-S004',N'Copperfield House Renovation',N'S-004',N'RENOVATION',N'IN_PROGRESS',CONVERT(date,'20260601'),CONVERT(date,'20271231'),4200000),
    (N'PRJ-W003',N'Southbank Landing Lease-up',N'W-003',N'STABILIZATION',N'IN_PROGRESS',CONVERT(date,'20260101'),CONVERT(date,'20280831'),18000000),
-   (N'PRJ-E004',N'Foundry Lofts Stabilization',N'E-004',N'STABILIZATION',N'IN_PROGRESS',CONVERT(date,'20250701'),CONVERT(date,'20270831'),1600000)
+   (N'PRJ-E004',N'Foundry Lofts Stabilization',N'E-004',N'STABILIZATION',N'IN_PROGRESS',CONVERT(date,'20250701'),CONVERT(date,'20270831'),1600000),
+   (N'PRJ-E002',N'Maple Row Unit Refresh',N'E-002',N'RENOVATION',N'COMPLETE',CONVERT(date,'20250101'),CONVERT(date,'20250930'),480000)
   )v(Code,Name,PropertyCode,TypeCode,StatusCode,StartDate,EndDate,Budget) JOIN dw.DimProperty p ON p.PropertyCode=v.PropertyCode
   CROSS JOIN ref.Currency c WHERE c.CurrencyCode='USD';
   INSERT INTO dw.DimScenario(ScenarioCode,ScenarioName,ScenarioTypeCode,Description)
@@ -510,6 +511,52 @@ BEGIN TRY
          CASE WHEN p.n%3=2 THEN N'PENDING' ELSE N'APPROVED' END,CAST(15000+(p.n%13)*7500 AS DECIMAL(19,4)),cur.CurrencyId
   FROM(SELECT pr.ProjectKey,pr.PropertyKey,ROW_NUMBER() OVER(ORDER BY pr.ProjectKey) n FROM dw.DimProject pr CROSS JOIN(VALUES(1),(2),(3),(4))x(v))p
   JOIN dw.DimDate d ON d.DateValue=DATEADD(DAY,-(p.n*17),CONVERT(date,'20261201')) CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD';
+  /* Asset management data (Phase 12 close-out). All synthetic best guesses for the demonstration: underwriting NOI is the 2026-27 budget NOI scaled by a fixed per-property factor
+     (0.94 to 1.06), so some properties run ahead of underwriting and some behind; asset plans are five milestones a property, a few late or open; value estimates capitalise the
+     2026 budget NOI at 5.5% to 6.75%; 12 of 16 properties carry debt sized at a 1.30 to 1.60 coverage on budget NOI, and four are unlevered (no debt row, so no DSCR, never 0);
+     one completed project (PRJ-E002, Maple Row Unit Refresh) has a measured NOI benefit against its actual cost. A few properties also carry a reforecast underwriting version,
+     which AST-002 ignores. */
+  ;WITH B AS(SELECT bl.PropertyKey,d.MonthStartDate,SUM(CASE WHEN a.IsOperatingRevenue=1 THEN bl.BudgetAmount WHEN a.IsContraRevenue=1 OR a.StatementSectionCode=N'EXPENSE' THEN -bl.BudgetAmount ELSE 0 END) Noi
+             FROM dw.FactBudgetLine bl JOIN dw.DimDate d ON d.DateKey=bl.PeriodDateKey JOIN dw.DimAccount a ON a.AccountKey=bl.AccountKey
+             JOIN dw.DimPlanVersion pv ON pv.PlanVersionKey=bl.PlanVersionKey AND pv.PlanTypeCode=N'BUDGET' WHERE d.MonthStartDate BETWEEN '2026-01-01' AND '2027-12-01' GROUP BY bl.PropertyKey,d.MonthStartDate)
+  INSERT INTO dw.FactUnderwritingNoi(PropertyKey,VersionCode,VersionTypeCode,MonthStartDate,NoiAmount,CurrencyId)
+  SELECT B.PropertyKey,v.VersionCode,v.TypeCode,B.MonthStartDate,CAST(B.Noi*v.Factor AS DECIMAL(19,4)),cur.CurrencyId
+  FROM B CROSS APPLY(VALUES(N'UW-2024-ORIGINAL',N'ORIGINAL',0.94+(B.PropertyKey%7)*0.02),(N'UW-2026-REFORECAST',N'REFORECAST',0.97+(B.PropertyKey%7)*0.02))v(VersionCode,TypeCode,Factor)
+  CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD' AND (v.TypeCode=N'ORIGINAL' OR B.PropertyKey%4=0);
+
+  INSERT INTO dw.FactAssetPlanMilestone(PropertyKey,MilestoneCode,MilestoneName,DueDate,CompletedDate)
+  SELECT p.PropertyKey,v.Code,v.Name,v.DueDate,
+         CASE WHEN v.DueDate>'2026-12-01' OR (p.PropertyKey+v.N)%5=0 THEN NULL ELSE DATEADD(DAY,-((p.PropertyKey+v.N)%4)*6,v.DueDate) END
+  FROM dw.DimProperty p CROSS APPLY(VALUES
+    (1,N'RENEWAL_PUSH',N'Renewal campaign launched',CONVERT(date,'20260331')),(2,N'EXPENSE_PROGRAM',N'Expense reduction program in place',CONVERT(date,'20260630')),
+    (3,N'CAPEX_REFRESH',N'Common-area refresh complete',CONVERT(date,'20260930')),(4,N'RATE_STRATEGY',N'Next-year rate strategy approved',CONVERT(date,'20261115')),
+    (5,N'YEAR_END_REVIEW',N'Year-end asset review held',CONVERT(date,'20261231')))v(N,Code,Name,DueDate);
+
+  ;WITH Y AS(SELECT bl.PropertyKey,SUM(CASE WHEN a.IsOperatingRevenue=1 THEN bl.BudgetAmount WHEN a.IsContraRevenue=1 OR a.StatementSectionCode=N'EXPENSE' THEN -bl.BudgetAmount ELSE 0 END) AnnualNoi
+             FROM dw.FactBudgetLine bl JOIN dw.DimDate d ON d.DateKey=bl.PeriodDateKey JOIN dw.DimAccount a ON a.AccountKey=bl.AccountKey
+             JOIN dw.DimPlanVersion pv ON pv.PlanVersionKey=bl.PlanVersionKey AND pv.PlanTypeCode=N'BUDGET' WHERE d.MonthStartDate BETWEEN '2026-01-01' AND '2026-12-01' GROUP BY bl.PropertyKey)
+  INSERT INTO dw.FactPropertyValuation(PropertyKey,ValuationDate,ValueAmount,ValuationSourceCode,CurrencyId)
+  SELECT Y.PropertyKey,v.ValuationDate,CAST(Y.AnnualNoi/(0.055+(Y.PropertyKey%6)*0.0025+v.CapShift) AS DECIMAL(19,4)),N'INTERNAL_ESTIMATE',cur.CurrencyId
+  FROM Y CROSS APPLY(VALUES(CONVERT(date,'20251231'),0.0025),(CONVERT(date,'20260630'),0.0))v(ValuationDate,CapShift) CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD';
+
+  ;WITH B AS(SELECT bl.PropertyKey,pp.PropertyCode,d.MonthStartDate,SUM(CASE WHEN a.IsOperatingRevenue=1 THEN bl.BudgetAmount WHEN a.IsContraRevenue=1 OR a.StatementSectionCode=N'EXPENSE' THEN -bl.BudgetAmount ELSE 0 END) Noi
+             FROM dw.FactBudgetLine bl JOIN dw.DimDate d ON d.DateKey=bl.PeriodDateKey JOIN dw.DimAccount a ON a.AccountKey=bl.AccountKey JOIN dw.DimProperty pp ON pp.PropertyKey=bl.PropertyKey
+             JOIN dw.DimPlanVersion pv ON pv.PlanVersionKey=bl.PlanVersionKey AND pv.PlanTypeCode=N'BUDGET' WHERE d.MonthStartDate BETWEEN '2026-01-01' AND '2026-12-01' GROUP BY bl.PropertyKey,pp.PropertyCode,d.MonthStartDate)
+  INSERT INTO dw.FactDebtService(PropertyKey,LoanCode,MonthStartDate,InterestAmount,PrincipalAmount,ReplacementReserve,CurrencyId)
+  SELECT B.PropertyKey,N'LN-'+B.PropertyCode,B.MonthStartDate,CAST(B.Noi/(1.3+(B.PropertyKey%4)*0.1)*0.7 AS DECIMAL(19,4)),CAST(B.Noi/(1.3+(B.PropertyKey%4)*0.1)*0.3 AS DECIMAL(19,4)),
+         CAST(B.Noi*0.04 AS DECIMAL(19,4)),cur.CurrencyId
+  FROM B CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD' AND B.PropertyKey%4<>3;
+
+  INSERT INTO dw.FactCapitalProjectCost(ProjectKey,PropertyKey,CostDateKey,CostTypeCode,CostStatusCode,CostAmount,CurrencyId)
+  SELECT pr.ProjectKey,pr.PropertyKey,d.DateKey,N'ACTUAL',N'APPROVED',CAST(455000 AS DECIMAL(19,4)),cur.CurrencyId
+  FROM dw.DimProject pr JOIN dw.DimDate d ON d.DateValue='2025-09-15' CROSS JOIN ref.Currency cur WHERE pr.ProjectCode=N'PRJ-E002' AND cur.CurrencyCode='USD';
+  ;WITH Y AS(SELECT bl.PropertyKey,SUM(CASE WHEN a.IsOperatingRevenue=1 THEN bl.BudgetAmount WHEN a.IsContraRevenue=1 OR a.StatementSectionCode=N'EXPENSE' THEN -bl.BudgetAmount ELSE 0 END) AnnualNoi
+             FROM dw.FactBudgetLine bl JOIN dw.DimDate d ON d.DateKey=bl.PeriodDateKey JOIN dw.DimAccount a ON a.AccountKey=bl.AccountKey
+             JOIN dw.DimPlanVersion pv ON pv.PlanVersionKey=bl.PlanVersionKey AND pv.PlanTypeCode=N'BUDGET' WHERE d.MonthStartDate BETWEEN '2026-01-01' AND '2026-12-01' GROUP BY bl.PropertyKey)
+  INSERT INTO dw.FactProjectBenefit(ProjectKey,BaselineAnnualNoi,MeasuredAnnualNoi,MeasuredThroughDate)
+  SELECT pr.ProjectKey,CAST(Y.AnnualNoi*0.84 AS DECIMAL(19,4)),CAST(Y.AnnualNoi*1.02 AS DECIMAL(19,4)),'2026-09-30'
+  FROM dw.DimProject pr JOIN Y ON Y.PropertyKey=pr.PropertyKey WHERE pr.ProjectCode=N'PRJ-E002';
+
   INSERT INTO dw.FactPartnershipAgreement(AgreementCode,UniversityKey,PropertyKey,AgreementTypeCode,AgreementStatusCode,EffectiveStartDate,IsConfidential)
   SELECT v.Code,u.UniversityKey,p.PropertyKey,v.TypeCode,N'ACTIVE','2020-01-01',1 FROM(VALUES
    (N'P3-JUNIPER',N'UNI-C01',N'C-001',N'P3'),(N'P3-CEDAR',N'UNI-E02',N'E-003',N'JV'),
@@ -620,6 +667,10 @@ BEGIN TRY
   WHERE u.ExternalSubject IN(N'demo.partner',N'demo.legal');
   INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,ProjectKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
   SELECT u.AppUserKey,N'PROJECT',p.ProjectKey,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimProject p WHERE u.ExternalSubject=N'demo.development';
+  /* The East asset manager reaches the East projects only through grants of their own (a project is never reached through region access). */
+  INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,ProjectKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
+  SELECT u.AppUserKey,N'PROJECT',pr.ProjectKey,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimProject pr JOIN dw.DimProperty p ON p.PropertyKey=pr.PropertyKey
+  JOIN dw.DimRegion r ON r.RegionKey=p.RegionKey AND r.RegionCode=N'EAST' WHERE u.ExternalSubject=N'demo.asset.east';
   INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,OwnershipVehicleKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
   SELECT u.AppUserKey,N'OWNERSHIP_VEHICLE',v.OwnershipVehicleKey,N'ALLOW','2026-01-01',N'demo.seed'
   FROM app.AppUser u CROSS JOIN dw.DimOwnershipVehicle v WHERE (u.ExternalSubject=N'demo.investor' AND v.VehicleCode=N'OV-FUND') OR u.ExternalSubject=N'demo.legal';
@@ -720,6 +771,16 @@ BEGIN TRY
         (N'REV-007',N'Accounts Receivable Balance',N'FINANCE',N'Open receivable balance at the latest snapshot on or before the as-of date, summed over the properties in scope. Aggregates only.',N'SUM(OpenBalance) at each property''s latest snapshot',N'CURRENCY',N'SEMI_ADDITIVE_SUM',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'REV-008',N'Aged Receivables',N'FINANCE',N'Open receivable balance by age bucket (current, 1-30, 31-60, 61-90, 90+ days) at the latest snapshot. Aggregates only.',N'SUM(OpenBalance) by AgingBucketCode at each property''s latest snapshot',N'CURRENCY',N'SEMI_ADDITIVE_SUM',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'REV-010',N'Delinquent Balance Rate',N'FINANCE',N'Receivables 31 or more days past due as a share of the open receivable balance (the denominator is shown).',N'Open balance in buckets 31_60, 61_90 and 90_PLUS / Open balance in all buckets',N'PERCENT',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-014',N'Expense Run Rate',N'FINANCE',N'Operating expenses projected for the months left in the calendar year: the average monthly operating expenses of the last 3 months of the period, times the months remaining after the period ends. A simple average with no seasonality adjustment.',N'(Operating expenses of the last 3 months / 3) x Months remaining in the calendar year',N'CURRENCY',N'SUM_OF_DIFFERENCE',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-016',N'Forecast Accuracy (WAPE)',N'FINANCE',N'Weighted absolute percentage error of the latest forecast NOI against actual NOI, over the closed property-months that have both. The forecast is the latest version, not one frozen 30, 60 or 90 days before period end.',N'SUM(ABS(Actual NOI - Forecast NOI)) / SUM(ABS(Actual NOI))',N'PERCENT',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-017',N'Forecast Bias',N'FINANCE',N'Signed forecast error as a share of actual NOI, on the same property-months as forecast accuracy. Positive means the forecast was above actual; negative means below.',N'SUM(Forecast NOI - Actual NOI) / SUM(ABS(Actual NOI))',N'PERCENT',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'FIN-018',N'Actualized Forecast Share',N'FINANCE',N'Share of the months in the period that have a forecast whose actual NOI is closed. Status metadata decides: a month is actualized only when its period is closed or restated and it has ledger lines.',N'Months with a forecast and closed actuals / Months with a forecast',N'PERCENT',N'RATIO_OF_SUMS',N'FINANCE',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'AST-001',N'NOI Growth',N'ASSET',N'Growth in NOI against the same months a year earlier, over the same-store cohort: the properties with a NOI in both periods. Not adjusted for ownership share or acquisitions.',N'(Sum of current NOI - Sum of prior-year NOI) / ABS(Sum of prior-year NOI)',N'PERCENT',N'RATIO_OF_SUMS',N'ASSET_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'AST-002',N'Underwriting NOI Variance',N'ASSET',N'Actual NOI less the original underwriting NOI for the same properties and months. A reforecast underwriting version is kept separate and never replaces the original. Positive is favourable.',N'Sum of actual NOI - Sum of original underwriting NOI',N'CURRENCY',N'SUM_OF_DIFFERENCE',N'ASSET_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'AST-003',N'Asset Plan Milestone Completion',N'ASSET',N'Share of the asset plan milestones due in the period that were completed on or before the as-of date. A milestone count is not a measure of benefit realized.',N'Milestones completed / Milestones due in the period',N'PERCENT',N'RATIO_OF_SUMS',N'ASSET_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'AST-004',N'Return on Capital Improvement',N'ASSET',N'Measured annual NOI benefit of completed capital projects over the capital invested in them. A measured association, not a proven cause.',N'Sum of (Measured annual NOI - Baseline annual NOI) / Sum of invested capital',N'PERCENT',N'RATIO_OF_SUMS',N'ASSET_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'AST-005',N'Implied Capitalization Rate',N'ASSET',N'Trailing twelve months NOI over the latest value estimate. The estimate is an internal figure, not an appraisal.',N'Sum of trailing twelve months NOI / Sum of latest value estimates',N'PERCENT',N'RATIO_OF_SUMS',N'ASSET_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'AST-006',N'Debt Service Coverage Ratio (DSCR)',N'ASSET',N'Net operating cash flow (NOI less the replacement reserve) over debt service (interest and principal), for the months with a loan. A property with no debt has no ratio.',N'Sum of (NOI - Replacement reserve) / Sum of debt service',N'RATIO',N'RATIO_OF_SUMS',N'ASSET_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'MNT-001',N'Open Work Orders',N'FACILITIES',N'Count of distinct work orders open at the as-of date: opened on or before it, not cancelled and not completed on or before it. A work order is one row, never an event row.',N'COUNT(DISTINCT WorkOrderKey) where opened <= as-of and not cancelled and (no completion or completion > as-of)',N'COUNT',N'SEMI_ADDITIVE_SUM',N'FACILITIES',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'MNT-002',N'Work Order Backlog Age',N'FACILITIES',N'Average age in days of the open work orders at the as-of date (as-of date less opened date), with the count older than the SLA target for its priority shown beside it.',N'SUM(AsOf - OpenedDate) / Open Work Orders',N'DAYS',N'RATIO_OF_SUMS',N'FACILITIES',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'MNT-003',N'Work Order SLA Compliance',N'FACILITIES',N'Share of work orders completed in the period that were completed within the target days for their priority (starting values, untuned). Open work orders already past their target are reported separately and never dropped.',N'On-time completed work orders / Completed work orders',N'PERCENT',N'RATIO_OF_SUMS',N'FACILITIES',N'SYNTHETIC_CERTIFIED',N'1.0'),

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { actionViewFrom, applyActionView, isGuid, isValidDueDate, moveLabel, nextActionStatuses, nextExceptionStatuses } from './workRules'
+import { EXCEPTION_TYPES, actionViewFrom, applyActionView, isGuid, isValidDueDate, moveLabel, nextActionStatuses, nextExceptionStatuses, words } from './workRules'
 import type { ActionItem } from '../../../shared/api/types'
 
 const a = (o: Partial<ActionItem>): ActionItem => ({ actionId: 'x', title: 't', priorityCode: 'MEDIUM', statusCode: 'OPEN', createdAtUtc: '2026-01-01T00:00:00Z', ...o })
@@ -50,6 +50,14 @@ describe('due date', () => {
     expect(isValidDueDate('2026-12-05', '2026-12-06')).toBe(false)
     expect(isValidDueDate('2027-02-30', '2026-12-06')).toBe(false)
     expect(isValidDueDate('12/12/2027', '2026-12-06')).toBe(false)
+  })
+})
+
+describe('exception types', () => {
+  it('lists the kinds the API accepts, each readable as words', () => {
+    expect(EXCEPTION_TYPES).toContain('OTHER')
+    expect(new Set(EXCEPTION_TYPES).size).toBe(EXCEPTION_TYPES.length)
+    expect(words('UTILITY_ANOMALY')).toBe('Utility anomaly')
   })
 })
 

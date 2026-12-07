@@ -16,6 +16,7 @@ public static class MetricRegistry
     public const string OccupancyDomain = "OCCUPANCY";
     public const string LeasingDomain = "LEASING";
     public const string FinanceDomain = "FINANCE";
+    public const string AssetDomain = "ASSET";
     public const string FacilitiesDomain = "FACILITIES";
     public const string MarketingDomain = "MARKETING";
     public const string DevelopmentDomain = "DEVELOPMENT";
@@ -64,6 +65,16 @@ public static class MetricRegistry
     public const string ReceivablesBalance = "REV-007";
     public const string AgedReceivables = "REV-008";
     public const string DelinquentRate = "REV-010";
+    public const string ExpenseRunRate = "FIN-014";
+    public const string ForecastAccuracy = "FIN-016";
+    public const string ForecastBias = "FIN-017";
+    public const string ActualizedForecastShare = "FIN-018";
+    public const string NoiGrowth = "AST-001";
+    public const string UnderwritingNoiVariance = "AST-002";
+    public const string MilestoneCompletion = "AST-003";
+    public const string ReturnOnCapitalImprovement = "AST-004";
+    public const string ImpliedCapRate = "AST-005";
+    public const string DebtServiceCoverage = "AST-006";
 
     public const string OpenWorkOrders = "MNT-001";
     public const string WorkOrderBacklogAge = "MNT-002";
@@ -236,6 +247,46 @@ public static class MetricRegistry
             "Receivables 31 or more days past due as a share of the open receivable balance (the denominator is shown).",
             "Open balance in buckets 31_60, 61_90 and 90_PLUS / Open balance in all buckets", "PERCENT", "RATIO_OF_SUMS",
             "FINANCE", SyntheticCertified, Version, "Latest receivable snapshot on or before the as-of date; threshold DelinquentBuckets (untuned).", "UNAVAILABLE (no value, never 0) when the open balance is 0."),
+        new(ExpenseRunRate, "Expense Run Rate", FinanceDomain,
+            "Operating expenses projected for the months left in the calendar year: the average monthly operating expenses of the last 3 months of the period, times the months remaining after the period ends. A simple average with no seasonality adjustment.",
+            "(Operating expenses of the last 3 months / 3) x Months remaining in the calendar year", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; the last 3 months ending at the period end, each with a ledger line.", "UNAVAILABLE (no value, never 0) when the period has fewer than 3 months or one of the last 3 has no ledger line. 0 months remaining is a true 0."),
+        new(ForecastAccuracy, "Forecast Accuracy (WAPE)", FinanceDomain,
+            "Weighted absolute percentage error of the latest forecast NOI against actual NOI, over the closed property-months that have both. The forecast is the latest version, not one frozen 30, 60 or 90 days before period end.",
+            "SUM(ABS(Actual NOI - Forecast NOI)) / SUM(ABS(Actual NOI))", "PERCENT", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; closed or restated months only; property by month.", "UNAVAILABLE (N/A, never 0) when no closed property-month has both, or the actual NOI is 0 in total."),
+        new(ForecastBias, "Forecast Bias", FinanceDomain,
+            "Signed forecast error as a share of actual NOI, on the same property-months as forecast accuracy. Positive means the forecast was above actual; negative means below.",
+            "SUM(Forecast NOI - Actual NOI) / SUM(ABS(Actual NOI))", "PERCENT", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; closed or restated months only; property by month.", "UNAVAILABLE (N/A, never 0) when no closed property-month has both, or the actual NOI is 0 in total."),
+        new(ActualizedForecastShare, "Actualized Forecast Share", FinanceDomain,
+            "Share of the months in the period that have a forecast whose actual NOI is closed. Status metadata decides: a month is actualized only when its period is closed or restated and it has ledger lines.",
+            "Months with a forecast and closed actuals / Months with a forecast", "PERCENT", "RATIO_OF_SUMS",
+            "FINANCE", SyntheticCertified, Version, "Accounting date month; period status from the financial period calendar.", "UNAVAILABLE (N/A, never 0) when no month in the period has a forecast."),
+        new(NoiGrowth, "NOI Growth", AssetDomain,
+            "Growth in NOI against the same months a year earlier, over the same-store cohort: the properties with a NOI in both periods. Not adjusted for ownership share or acquisitions.",
+            "(Sum of current NOI - Sum of prior-year NOI) / ABS(Sum of prior-year NOI)", "PERCENT", "RATIO_OF_SUMS",
+            "ASSET_MANAGER", SyntheticCertified, Version, "Accounting date month; the period and the same months of the previous year.", "UNAVAILABLE (N/A, never 0) when no property has a NOI in both periods, or the prior-year NOI of the cohort is 0."),
+        new(UnderwritingNoiVariance, "Underwriting NOI Variance", AssetDomain,
+            "Actual NOI less the original underwriting NOI for the same properties and months. A reforecast underwriting version is kept separate and never replaces the original. Positive is favourable.",
+            "Sum of actual NOI - Sum of original underwriting NOI", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "ASSET_MANAGER", SyntheticCertified, Version, "Accounting date month; closed or restated months that have both an actual and an underwriting NOI.", "UNAVAILABLE (no value, never 0) when no property-month has both."),
+        new(MilestoneCompletion, "Asset Plan Milestone Completion", AssetDomain,
+            "Share of the asset plan milestones due in the period that were completed on or before the as-of date. A milestone count is not a measure of benefit realized.",
+            "Milestones completed / Milestones due in the period", "PERCENT", "RATIO_OF_SUMS",
+            "ASSET_MANAGER", SyntheticCertified, Version, "Milestone due date within the period and on or before the as-of date; completion date on or before the as-of date.", "UNAVAILABLE (N/A, never 0) when no milestone is due in the period."),
+        new(ReturnOnCapitalImprovement, "Return on Capital Improvement", AssetDomain,
+            "Measured annual NOI benefit of completed capital projects over the capital invested in them. A measured association, not a proven cause.",
+            "Sum of (Measured annual NOI - Baseline annual NOI) / Sum of invested capital", "PERCENT", "RATIO_OF_SUMS",
+            "ASSET_MANAGER", SyntheticCertified, Version, "Latest benefit measurement on or before the as-of date; invested capital is the approved actual cost to the as-of date.", "UNAVAILABLE (N/A, never 0) when there is no completed project with a measured benefit in the caller's project grants, or invested capital is 0."),
+        new(ImpliedCapRate, "Implied Capitalization Rate", AssetDomain,
+            "Trailing twelve months NOI over the latest value estimate. The estimate is an internal figure, not an appraisal.",
+            "Sum of trailing twelve months NOI / Sum of latest value estimates", "PERCENT", "RATIO_OF_SUMS",
+            "ASSET_MANAGER", SyntheticCertified, Version, "Twelve closed months ending at the period end; the latest value estimate on or before the as-of date.", "UNAVAILABLE (N/A, never 0) when no property has twelve closed months of NOI and a value estimate."),
+        new(DebtServiceCoverage, "Debt Service Coverage Ratio (DSCR)", AssetDomain,
+            "Net operating cash flow (NOI less the replacement reserve) over debt service (interest and principal), for the months with a loan. A property with no debt has no ratio.",
+            "Sum of (NOI - Replacement reserve) / Sum of debt service", "RATIO", "RATIO_OF_SUMS",
+            "ASSET_MANAGER", SyntheticCertified, Version, "Accounting date month; closed or restated months that have both a NOI and a debt service row.", "UNAVAILABLE (N/A, never 0) when no property has debt in the period, or debt service is 0."),
         new(OpenWorkOrders, "Open Work Orders", FacilitiesDomain,
             "Count of distinct work orders open at the as-of date: opened on or before it, not cancelled and not completed on or before it. A work order is one row, never an event row.",
             "COUNT(DISTINCT WorkOrderKey) where opened <= as-of and not cancelled and (no completion or completion > as-of)", "COUNT", "SEMI_ADDITIVE_SUM",

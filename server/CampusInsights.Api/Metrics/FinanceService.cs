@@ -20,7 +20,7 @@ public sealed record FinanceResult(DateOnly AsOf, FinancePeriod Period, string C
     Variance RevenueVsBudget, Variance ExpensesVsBudget, Variance NoiVsBudget, Variance NoiVsForecast, IReadOnlyList<string> BudgetVersions, IReadOnlyList<string> ForecastVersions,
     IReadOnlyList<PnlRow> Pnl, NoiBridge Bridge, IReadOnlyList<AccountRow> Accounts, IReadOnlyList<FinanceMonth> Months, IReadOnlyList<FinancePropertyResult> Properties,
     IReadOnlyList<PeriodStatusCount> PeriodStatuses, IReadOnlyList<string> UnmappedAccounts, int PropertiesInScope, int PropertiesWithData,
-    MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion)
+    MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion, FinanceForecastMetrics Forecasting)
 {
     public AnalyticsQuality Quality => new(Status, Freshness, Warnings);
 }
@@ -131,6 +131,7 @@ public sealed class FinanceService(IFinanceStore store, IReferenceStore referenc
         var metrics = FinanceCalculator.Metrics(actualTotals, bedBasis);
         var properties = facts.Properties.Select(p => FinanceCalculator.PropertyResult(p, actuals, budget)).ToList();
 
+        var months = FinanceCalculator.Months(period.FromMonth, period.ToMonth, actuals, budget, forecast, facts.Periods);
         return new FinanceResult(asOf, period, currency, actualTotals, budgetTotals, forecastTotals, metrics,
             FinanceCalculator.Compare(Direction.HigherIsFavorable, Net(actualTotals, t => t.NetRevenue), Net(budgetTotals, t => t.NetRevenue)),
             FinanceCalculator.Compare(Direction.LowerIsFavorable, Net(actualTotals, t => t.Expenses), Net(budgetTotals, t => t.Expenses)),
@@ -138,8 +139,8 @@ public sealed class FinanceService(IFinanceStore store, IReferenceStore referenc
             FinanceCalculator.Compare(Direction.HigherIsFavorable, Net(actualTotals, t => t.Noi), Net(forecastTotals, t => t.Noi)),
             Versions(budget), Versions(forecast),
             FinanceCalculator.Pnl(actuals, budget, forecast), FinanceCalculator.Bridge(actuals, budget), FinanceCalculator.Accounts(actuals, budget, forecast),
-            FinanceCalculator.Months(period.FromMonth, period.ToMonth, actuals, budget, forecast, facts.Periods), properties, statuses, unmapped,
-            inScope, withActuals.Count, status, freshness, warnings, MetricRegistry.Version);
+            months, properties, statuses, unmapped,
+            inScope, withActuals.Count, status, freshness, warnings, MetricRegistry.Version, FinanceForecastCalculator.Compute(period.ToMonth, actuals, forecast, months));
     }
 
     public async Task<ReceivablesResult> ReceivablesAsync(long userKey, DateOnly asOf, OccupancyFilter filter, CancellationToken ct)

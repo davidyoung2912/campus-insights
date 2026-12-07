@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getAction, getException, listActions, listExceptions, listNotifications } from '../../../shared/api/endpoints'
+import { getAction, getException, listActionAssignees, listActionComments, listActions, listExceptions, listNotifications } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -36,6 +36,18 @@ export function useNotifications() {
 export function useAction(id: string) {
   const { owner } = useWorkspace()
   return useQuery({ queryKey: queryKeys.work(owner, 'action', { id }), queryFn: ({ signal }) => getAction(id, signal) })
+}
+
+/** The notes on an action, oldest first. Refreshed after any work write (same key prefix). */
+export function useActionNotes(id: string) {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.work(owner, 'action-notes', { id }), queryFn: ({ signal }) => listActionComments(id, signal) })
+}
+
+/** Who an action at this property can go to; waits until a property is chosen. */
+export function useAssignees(propertyId: string) {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.work(owner, 'assignees', { propertyId }), queryFn: ({ signal }) => listActionAssignees(propertyId, signal), enabled: propertyId !== '' })
 }
 
 export function useException(id: string) {

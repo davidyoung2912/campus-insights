@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { approveReport, createReportExport, createSavedView, deleteSavedView, downloadJob, rejectReport, saveSchedule, submitReport, type ExportFormat } from '../../../shared/api/endpoints'
+import { approveReport, createReportExport, createSavedView, deleteSavedView, downloadJob, rejectReport, renameReport, saveSchedule, submitReport, type ExportFormat } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import type { ExportJob, ReportDefinition, SavedView } from '../../../shared/api/types'
 import { filterFromSelection, MODULES, moduleLabel, moduleRoute, selectionFromFilter } from '../../../shared/context/savedViewModel'
@@ -13,7 +13,7 @@ import { FileText } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useApprovals, useJobs, useReportMutation, useReports, useSavedViews, useSchedule } from '../hooks/useReports'
-import { audienceWord, exportBlocker, failureWord, FORMATS, FREQUENCIES, jobFileName, canSubmit, statusWord } from '../logic/reportsModel'
+import { audienceWord, exportBlocker, failureWord, FORMATS, FREQUENCIES, jobFileName, canEdit, canSubmit, statusWord } from '../logic/reportsModel'
 
 const problem = (e: unknown): string =>
   isApiError(e) ? (e.code === 'forbidden' ? 'Your role cannot do that.' : e.code === 'conflict' ? 'That is not possible in the report\'s current state.' : e.code === 'offline' ? 'You are offline.' : 'That did not work. Try again.') : 'That did not work. Try again.'
@@ -97,12 +97,24 @@ function ReportRow({ report }: { report: ReportDefinition }) {
   const [frequency, setFrequency] = useState('WEEKLY')
   const run = useReportMutation((f: ExportFormat) => createReportExport(report.reportId, f))
   const submit = useReportMutation(() => submitReport(report.reportId))
+  const [renaming, setRenaming] = useState(false)
+  const [name, setName] = useState(report.reportName)
+  const rename = useReportMutation((n: string) => renameReport(report.reportId, n))
   const schedule = useReportMutation((enabled: boolean) => saveSchedule(report.reportId, { frequencyCode: frequency, timeZoneCode: Intl.DateTimeFormat().resolvedOptions().timeZone, isEnabled: enabled }))
   const current = useSchedule(report.reportId)
   const blocker = exportBlocker(report)
   const sched = current.data?.data
   return (
     <div className="report-row">
+      {renaming ? (
+        <form className="button-row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) rename.mutate(name.trim(), { onSuccess: () => setRenaming(false) }) }}>
+          <Field label="Report name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} />
+          <Button type="submit" disabled={rename.isPending || !name.trim()}>{rename.isPending ? 'Saving' : 'Save name'}</Button>
+          <Button variant="tertiary" onClick={() => { setRenaming(false); setName(report.reportName) }}>Cancel</Button>
+        </form>
+      ) : (
+        <p>{canEdit(report) && <Button variant="tertiary" onClick={() => setRenaming(true)}>Rename</Button>} </p>
+      )}
       <p><strong>{report.reportName}</strong> <span className="muted">· {moduleLabel(report.moduleCode)} · {audienceWord(report.audienceCode ?? 'INTERNAL')} · {statusWord(report.approvalStatusCode ?? 'DRAFT')}</span></p>
       <div className="button-row">
         <SelectField label="Format" value={format} options={FORMATS} onChange={(v) => setFormat(v as ExportFormat)} />
@@ -118,7 +130,7 @@ function ReportRow({ report }: { report: ReportDefinition }) {
         </div>
       )}
       {sched?.isEnabled && sched.nextRunAtUtc && <p className="muted">Runs {FREQUENCIES.find((f) => f.value === sched.frequencyCode)?.label.toLowerCase()}; next {new Date(sched.nextRunAtUtc).toLocaleString()}. A notice appears when it is ready.</p>}
-      {(run.isError || submit.isError || schedule.isError) && <Banner kind="danger" title={problem(run.error ?? submit.error ?? schedule.error)} />}
+      {(run.isError || submit.isError || schedule.isError || rename.isError) && <Banner kind="danger" title={problem(run.error ?? submit.error ?? schedule.error ?? rename.error)} />}
       {run.isSuccess && <p role="status" className="muted">Export queued. It appears under Recent exports.</p>}
     </div>
   )

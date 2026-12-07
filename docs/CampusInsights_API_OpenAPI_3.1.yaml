@@ -1513,6 +1513,7 @@ paths:
     get:
       summary: Get contractual-to-effective rent analysis
       operationId: getRentRealization
+      x-status: planned
       tags:
       - Leasing Analytics
       description: Get contractual-to-effective rent analysis
@@ -1644,6 +1645,7 @@ paths:
     get:
       summary: Get renewal summary
       operationId: getRenewalSummary
+      x-status: planned
       tags:
       - Renewal Analytics
       description: Get renewal summary
@@ -1876,6 +1878,7 @@ paths:
     get:
       summary: Get versioned financial forecast
       operationId: getFinancialForecast
+      x-status: planned
       tags:
       - Financial Analytics
       description: Get versioned financial forecast
@@ -1940,6 +1943,72 @@ paths:
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
       - $ref: '#/components/parameters/comparison'
+  /api/v1/analytics/finance/forecast-quality:
+    get:
+      summary: Expense run rate and forecast quality
+      operationId: getForecastQuality
+      tags:
+      - Financial Analytics
+      description: FIN-014 expense run rate and FIN-016 to FIN-018 forecast accuracy, bias and actualized share, for the scope and period. The forecast is the latest version, not one frozen at a fixed horizon; the response says so beside the figures.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ForecastQualityEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
+      - $ref: '#/components/parameters/asOfDate'
+  /api/v1/analytics/asset/investment:
+    get:
+      summary: Asset investment measures
+      operationId: getAssetInvestment
+      tags:
+      - Financial Analytics
+      description: AST-002 underwriting NOI variance, AST-003 asset plan milestone completion, AST-004 return on capital improvement, AST-005 implied capitalization rate and AST-006 debt service coverage, by property and in total. The underwriting, plans, value estimates, debt and project benefits are synthetic demonstration data, and the response says so. Projects are reached only through project grants.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssetInvestmentEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/analytics/finance/cash-applications:
     get:
       summary: Get cash application summary
@@ -1953,7 +2022,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/CashFlowEnvelope'
+                $ref: '#/components/schemas/CashApplicationEnvelope'
         '400': *id003
         '401': *id004
         '403': *id005
@@ -1978,6 +2047,7 @@ paths:
     get:
       summary: Get expense summary
       operationId: getExpenseSummary
+      x-status: planned
       tags:
       - Operations Analytics
       description: Get expense summary
@@ -2012,6 +2082,7 @@ paths:
     get:
       summary: Get vendor spend and performance
       operationId: getVendorPerformance
+      x-status: planned
       tags:
       - Operations Analytics
       description: Get vendor spend and performance
@@ -2206,19 +2277,15 @@ paths:
       x-required-permissions:
       - FINANCE.READ
       parameters:
-      - $ref: '#/components/parameters/q_regionId'
-      - $ref: '#/components/parameters/q_propertyId'
-      - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
+      - $ref: '#/components/parameters/propertyId'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
-      - $ref: '#/components/parameters/propertyId'
   /api/v1/assets/{propertyId}/scenarios:
     get:
       summary: List property scenarios
       operationId: listAssetScenarios
+      x-status: planned
       tags:
       - Asset & Development
       description: List property scenarios
@@ -2247,6 +2314,7 @@ paths:
     post:
       summary: Create asset sensitivity scenario
       operationId: createAssetScenario
+      x-status: planned
       tags:
       - Asset & Development
       description: Create asset sensitivity scenario
@@ -2489,6 +2557,13 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ExceptionCreateRequest'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Optional. A retry with the same key (8 to 64 letters, digits, dashes or underscores) inside 10 minutes returns the first result instead of creating a second record. Kept in memory by the API process.
+        schema:
+          type: string
       x-idempotency-key-supported: true
   /api/v1/exceptions/{exceptionId}:
     get:
@@ -2616,7 +2691,46 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ActionCreateRequest'
+      parameters:
+      - name: Idempotency-Key
+        in: header
+        required: false
+        description: Optional. A retry with the same key (8 to 64 letters, digits, dashes or underscores) inside 10 minutes returns the first result instead of creating a second record. Kept in memory by the API process.
+        schema:
+          type: string
       x-idempotency-key-supported: true
+  /api/v1/actions/assignees:
+    get:
+      summary: List who an action at a property can be assigned to
+      operationId: listActionAssignees
+      tags:
+      - Exceptions & Actions
+      description: Active users who can see the property, by display name (public id and name only). A property outside the caller's scope is 404.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionAssigneeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - name: propertyId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
   /api/v1/actions/{actionId}:
     get:
       summary: Get action detail
@@ -2677,6 +2791,32 @@ paths:
             schema:
               $ref: '#/components/schemas/ActionUpdateRequest'
   /api/v1/actions/{actionId}/comments:
+    get:
+      summary: List an action's notes, oldest first
+      operationId: listActionComments
+      tags:
+      - Exceptions & Actions
+      description: The notes added to an action (up to 200), oldest first. An action outside the caller's scope is 404.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCommentListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/actionId'
     post:
       summary: Add an auditable action comment
       operationId: addActionComment
@@ -2709,7 +2849,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ActionCommentRequest'
-      x-idempotency-key-supported: true
   /api/v1/saved-views:
     get:
       summary: List user saved views
@@ -2769,7 +2908,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/SavedViewRequest'
-      x-idempotency-key-supported: true
   /api/v1/saved-views/{viewId}:
     get:
       summary: Get saved view
@@ -2910,7 +3048,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReportCreateRequest'
-      x-idempotency-key-supported: true
   /api/v1/reports/approvals:
     get:
       summary: List reports waiting for approval
@@ -3108,7 +3245,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ExportCreateRequest'
-      x-idempotency-key-supported: true
   /api/v1/reports/{reportId}/schedule:
     get:
       summary: Get report schedule
@@ -3382,11 +3518,11 @@ paths:
       - PORTFOLIO.READ
       parameters:
       - $ref: '#/components/parameters/notificationId'
-      x-idempotency-key-supported: true
   /api/v1/ai/ask:
     post:
       summary: Ask a governed business intelligence question
       operationId: askBusinessIntelligence
+      x-status: planned
       tags:
       - AI Business Intelligence
       description: The model may invoke only permission-aware approved analytics tools. No freeform SQL execution.
@@ -3420,6 +3556,7 @@ paths:
     get:
       summary: Get enterprise data health
       operationId: getDataHealth
+      x-status: planned
       tags:
       - Administration & Data Operations
       description: Get enterprise data health
@@ -3470,6 +3607,7 @@ paths:
     get:
       summary: List dataset refresh status
       operationId: listDatasetRefreshes
+      x-status: planned
       tags:
       - Administration & Data Operations
       description: List dataset refresh status
@@ -3499,6 +3637,7 @@ paths:
     get:
       summary: List data quality results
       operationId: listDataQualityResults
+      x-status: planned
       tags:
       - Administration & Data Operations
       description: List data quality results
@@ -3528,6 +3667,7 @@ paths:
     get:
       summary: Get metric certification and tests
       operationId: getMetricCertification
+      x-status: planned
       tags:
       - Administration & Data Operations
       description: Get metric certification and tests
@@ -6168,51 +6308,60 @@ components:
       additionalProperties: false
     NoiAnalysisData:
       type: object
+      description: "NOI on its own: the figures, the comparison with budget and forecast, the drivers of the budget variance, and each property and month. `definition` states what NOI includes."
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        periodStart:
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        definition:
           type: string
-          format: date
-        periodEnd:
-          type: string
-          format: date
-        currencyCode:
-          type: string
-        grossOperatingRevenue:
+        metrics:
+          type: array
+          description: FIN-003 NOI, FIN-004 NOI margin and FIN-012 NOI per bed.
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        averageRentableBeds:
           type: number
           format: double
-        contraRevenue:
-          type: number
-          format: double
-        netOperatingRevenue:
-          type: number
-          format: double
-        operatingExpenses:
-          type: number
-          format: double
-        noi:
-          type: number
-          format: double
-        noiMarginPct:
-          type: number
-          format: double
-        basisDescription:
-          type: string
-        includedAccountCodes:
+        noiVsBudget:
+          $ref: '#/components/schemas/VarianceData'
+        noiVsForecast:
+          $ref: '#/components/schemas/VarianceData'
+        drivers:
           type: array
           items:
-            type: string
-        excludedAccountCodes:
+            $ref: '#/components/schemas/BridgeStepData'
+        driversReconcile:
+          type: boolean
+        unexplained:
+          type: number
+          format: double
+        propertiesInScope:
+          type: integer
+          format: int32
+        propertiesWithData:
+          type: integer
+          format: int32
+        properties:
           type: array
           items:
-            type: string
-        certificationStatus:
-          type: string
+            $ref: '#/components/schemas/FinancePropertyData'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceMonthData'
       required:
-      - context
-      - currencyCode
-      - basisDescription
+      - basis
+      - definition
+      - metrics
+      - noiVsBudget
+      - noiVsForecast
+      - drivers
+      - driversReconcile
+      - unexplained
+      - propertiesInScope
+      - propertiesWithData
+      - properties
+      - months
       additionalProperties: false
     ForecastData:
       type: object
@@ -6255,36 +6404,301 @@ components:
       - forecastVersionId
       - series
       additionalProperties: false
-    CashFlowData:
+    AssetPropertyInvestmentData:
       type: object
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        currencyCode:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        noi:
+          type: number
+          format: double
+        underwritingNoi:
+          type: number
+          format: double
+        underwritingVariance:
+          $ref: '#/components/schemas/MetricResult'
+        underwritingVariancePercent:
+          type: number
+          format: double
+        milestonesDue:
+          type: integer
+          format: int32
+        milestonesCompleted:
+          type: integer
+          format: int32
+        milestoneCompletion:
+          $ref: '#/components/schemas/MetricResult'
+        valueEstimate:
+          type: number
+          format: double
+        capRate:
+          $ref: '#/components/schemas/MetricResult'
+        dscr:
+          $ref: '#/components/schemas/MetricResult'
+        belowDscrCovenant:
+          type: boolean
+      required:
+      - property
+      - underwritingVariance
+      - milestonesDue
+      - milestonesCompleted
+      - milestoneCompletion
+      - capRate
+      - dscr
+      - belowDscrCovenant
+      additionalProperties: false
+    AssetProjectReturnData:
+      type: object
+      properties:
+        projectId:
           type: string
-        fromDate:
+          format: uuid
+        projectCode:
+          type: string
+        projectName:
+          type: string
+        baselineAnnualNoi:
+          type: number
+          format: double
+        measuredAnnualNoi:
+          type: number
+          format: double
+        measuredThroughDate:
           type: string
           format: date
-        toDate:
+        investedCapital:
+          type: number
+          format: double
+        return:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - projectId
+      - projectCode
+      - projectName
+      - baselineAnnualNoi
+      - measuredAnnualNoi
+      - measuredThroughDate
+      - investedCapital
+      - return
+      additionalProperties: false
+    AssetInvestmentData:
+      type: object
+      description: "AST-002 to AST-006. dataBasis says the underwriting, plans, values, debt and project benefits are synthetic; dscrCovenant is an untuned flag threshold."
+      properties:
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        dataBasis:
           type: string
-          format: date
-        cashApplied:
+        dscrCovenant:
+          type: number
+          format: double
+        metrics:
+          type: array
+          description: AST-002, AST-003, AST-004, AST-005 and AST-006, in that order. A metric without a value says why.
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        underwritingVariancePercent:
+          type: number
+          format: double
+        underwritingProperties:
+          type: integer
+          format: int32
+        milestoneProperties:
+          type: integer
+          format: int32
+        capRateProperties:
+          type: integer
+          format: int32
+        dscrProperties:
+          type: integer
+          format: int32
+        propertiesBelowCovenant:
+          type: integer
+          format: int32
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssetPropertyInvestmentData'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssetProjectReturnData'
+      required:
+      - basis
+      - dataBasis
+      - dscrCovenant
+      - metrics
+      - underwritingProperties
+      - milestoneProperties
+      - capRateProperties
+      - dscrProperties
+      - propertiesBelowCovenant
+      - properties
+      - projects
+      additionalProperties: false
+    AssetInvestmentEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AssetInvestmentData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ForecastAnalysisData:
+      type: object
+      description: "Expense run rate and forecast quality. forecastBasis and runRateMethod state what the forecast is and how the run rate is projected; show them with the figures."
+      properties:
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        forecastBasis:
+          type: string
+        runRateMethod:
+          type: string
+        runRateMonths:
+          type: integer
+          format: int32
+        monthsRemainingInYear:
+          type: integer
+          format: int32
+        metrics:
+          type: array
+          description: FIN-014, FIN-016, FIN-017 and FIN-018, in that order. A metric without a value says why.
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        comparedMonths:
+          type: integer
+          format: int32
+        comparedPropertyMonths:
+          type: integer
+          format: int32
+        noiVsForecast:
+          $ref: '#/components/schemas/VarianceData'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceMonthData'
+      required:
+      - basis
+      - forecastBasis
+      - runRateMethod
+      - runRateMonths
+      - monthsRemainingInYear
+      - metrics
+      - comparedMonths
+      - comparedPropertyMonths
+      - noiVsForecast
+      - months
+      additionalProperties: false
+    ForecastQualityEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ForecastAnalysisData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CashTotalsData:
+      type: object
+      description: "Cash applied. netReceived is rent receipts less reversals; adjustments and other applications are separate because the ledger gives them no sign."
+      properties:
+        receipts:
           type: number
           format: double
         reversals:
           type: number
           format: double
-        netCashApplied:
+        netReceived:
           type: number
           format: double
-        series:
+        adjustments:
+          type: number
+          format: double
+        other:
+          type: number
+          format: double
+        entries:
+          type: integer
+          format: int32
+      required:
+      - receipts
+      - reversals
+      - netReceived
+      - adjustments
+      - other
+      - entries
+      additionalProperties: false
+    CashMonthData:
+      type: object
+      properties:
+        month:
+          type: string
+          format: date
+        totals:
+          $ref: '#/components/schemas/CashTotalsData'
+      required:
+      - month
+      - totals
+      additionalProperties: false
+    CashPropertyData:
+      type: object
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasData:
+          type: boolean
+        totals:
+          $ref: '#/components/schemas/CashTotalsData'
+      required:
+      - property
+      - hasData
+      - totals
+      additionalProperties: false
+    CashApplicationData:
+      type: object
+      description: "Cash applied to receivables by application date, for the scope and period. A cash-application summary, not operating cash flow (FIN-015)."
+      properties:
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        currencyCode:
+          type: string
+        definition:
+          type: string
+        total:
+          $ref: '#/components/schemas/CashTotalsData'
+        propertiesInScope:
+          type: integer
+          format: int32
+        propertiesWithData:
+          type: integer
+          format: int32
+        months:
           type: array
           items:
-            $ref: '#/components/schemas/ChartPoint'
+            $ref: '#/components/schemas/CashMonthData'
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/CashPropertyData'
       required:
-      - context
+      - periodStart
+      - periodEnd
       - currencyCode
-      - netCashApplied
+      - definition
+      - total
+      - propertiesInScope
+      - propertiesWithData
+      - months
+      - properties
       additionalProperties: false
     ExpenseSummaryData:
       type: object
@@ -6669,51 +7083,50 @@ components:
       additionalProperties: false
     AssetPerformanceData:
       type: object
+      description: "One property's financial scorecard: its place on the asset watchlist and why, NOI against budget and forecast, profit and loss, and months. An out-of-scope property is 404."
       properties:
         property:
-          $ref: '#/components/schemas/PropertySummary'
-        periodStart:
-          type: string
-          format: date
-        periodEnd:
-          type: string
-          format: date
-        currencyCode:
-          type: string
-        noi:
-          type: number
-          format: double
-        budgetNoi:
-          type: number
-          format: double
-        underwritingNoi:
-          type: number
-          format: double
-        noiVariance:
-          type: number
-          format: double
-        occupancyPct:
-          type: number
-          format: double
-        rentPerBed:
-          type: number
-          format: double
-        capexActual:
-          type: number
-          format: double
-        capexBudget:
-          type: number
-          format: double
-        assetPlanStatus:
-          type: string
-        risks:
+          $ref: '#/components/schemas/PropertyRef'
+        onWatchlist:
+          type: boolean
+        watchlistReasons:
           type: array
           items:
-            $ref: '#/components/schemas/ExceptionSummary'
+            type: string
+            enum:
+            - NOI_BELOW_BUDGET
+            - NEGATIVE_NOI
+        basis:
+          $ref: '#/components/schemas/FinanceBasisData'
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        averageRentableBeds:
+          type: number
+          format: double
+        noiVsBudget:
+          $ref: '#/components/schemas/VarianceData'
+        noiVsForecast:
+          $ref: '#/components/schemas/VarianceData'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/PnlLine'
+        months:
+          type: array
+          items:
+            $ref: '#/components/schemas/FinanceMonthData'
       required:
       - property
-      - currencyCode
-      - noi
+      - onWatchlist
+      - watchlistReasons
+      - basis
+      - metrics
+      - noiVsBudget
+      - noiVsForecast
+      - lines
+      - months
       additionalProperties: false
     ScenarioData:
       type: object
@@ -7963,11 +8376,11 @@ components:
       - data
       - meta
       additionalProperties: false
-    CashFlowEnvelope:
+    CashApplicationEnvelope:
       type: object
       properties:
         data:
-          $ref: '#/components/schemas/CashFlowData'
+          $ref: '#/components/schemas/CashApplicationData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
@@ -8078,6 +8491,44 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ActionItem'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ActionAssignee:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+      required:
+      - userId
+      - displayName
+      additionalProperties: false
+    ActionAssigneeListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionAssignee'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ActionCommentListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionComment'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
@@ -8871,6 +9322,14 @@ components:
           type: number
         maxMs:
           type: number
+        meanSqlMs:
+          type: number
+          description: Mean milliseconds SQL Server spent running commands per request.
+        maxSqlMs:
+          type: number
+        meanSqlCalls:
+          type: number
+          description: Mean server round trips per request.
       required:
       - route
       - count
@@ -8878,6 +9337,9 @@ components:
       - meanMs
       - p95Ms
       - maxMs
+      - meanSqlMs
+      - maxSqlMs
+      - meanSqlCalls
       additionalProperties: false
     HealthEnvelope:
       type: object

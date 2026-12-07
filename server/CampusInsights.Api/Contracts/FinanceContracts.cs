@@ -53,8 +53,57 @@ public sealed record WatchlistItemData(PropertyRef Property, IReadOnlyList<strin
 /// <summary><c>NoiShortfall</c> is the untuned threshold the rule used (0.05 = 5% below budget), so a reader can see the rule with the list.</summary>
 public sealed record AssetWatchlistData(decimal NoiShortfall, int PropertiesInScope, int PropertiesWithData, IReadOnlyList<WatchlistItemData> Items);
 
+/// <summary>Cash applied, in the basis currency. <c>NetReceived</c> is receipts less reversals; adjustments and other applications stand alone because the ledger gives them no sign.</summary>
+public sealed record CashTotalsData(decimal Receipts, decimal Reversals, decimal NetReceived, decimal Adjustments, decimal Other, int Entries);
+
+public sealed record CashMonthData(DateOnly Month, CashTotalsData Totals);
+
+public sealed record CashPropertyData(PropertyRef Property, bool HasData, CashTotalsData Totals);
+
+public sealed record CashApplicationData(DateOnly PeriodStart, DateOnly PeriodEnd, string CurrencyCode, string Definition, CashTotalsData Total, int PropertiesInScope, int PropertiesWithData,
+    IReadOnlyList<CashMonthData> Months, IReadOnlyList<CashPropertyData> Properties);
+
+/// <summary>NOI on its own: the figures, how it compares with budget and forecast, what drove the budget variance, and each property and month. <c>Definition</c> states what NOI includes.</summary>
+public sealed record NoiAnalysisData(FinanceBasisData Basis, string Definition, IReadOnlyList<MetricResult> Metrics, decimal? AverageRentableBeds, VarianceData NoiVsBudget, VarianceData NoiVsForecast,
+    IReadOnlyList<BridgeStepData> Drivers, bool DriversReconcile, decimal Unexplained, int PropertiesInScope, int PropertiesWithData, IReadOnlyList<FinancePropertyData> Properties,
+    IReadOnlyList<FinanceMonthData> Months);
+
+/// <summary>One property's financial scorecard: whether it is on the asset watchlist and why, its NOI against budget and forecast, its profit and loss and its months.</summary>
+public sealed record AssetPerformanceData(PropertyRef Property, bool OnWatchlist, IReadOnlyList<string> WatchlistReasons, FinanceBasisData Basis, IReadOnlyList<MetricResult> Metrics,
+    decimal? AverageRentableBeds, VarianceData NoiVsBudget, VarianceData NoiVsForecast, IReadOnlyList<PnlLineData> Lines, IReadOnlyList<FinanceMonthData> Months);
+
+/// <summary>
+/// Expense run rate and forecast quality. <c>ForecastBasis</c> says what the forecast is (the latest version, not frozen at a fixed horizon) and <c>RunRateMethod</c> how the run rate is
+/// projected (a simple average, no seasonality adjustment); both are always shown beside the figures.
+/// </summary>
+public sealed record ForecastAnalysisData(FinanceBasisData Basis, string ForecastBasis, string RunRateMethod, int RunRateMonths, int MonthsRemainingInYear, IReadOnlyList<MetricResult> Metrics,
+    int ComparedMonths, int ComparedPropertyMonths, VarianceData NoiVsForecast, IReadOnlyList<FinanceMonthData> Months);
+
+/// <summary>One property's asset investment figures: underwriting variance, plan milestones, value estimate, implied cap rate and DSCR. A figure without its inputs has no value.</summary>
+public sealed record AssetPropertyInvestmentData(PropertyRef Property, decimal? Noi, decimal? UnderwritingNoi, MetricResult UnderwritingVariance, decimal? UnderwritingVariancePercent,
+    int MilestonesDue, int MilestonesCompleted, MetricResult MilestoneCompletion, decimal? ValueEstimate, MetricResult CapRate, MetricResult Dscr, bool BelowDscrCovenant);
+
+/// <summary>A completed capital project with its measured annual NOI benefit and the capital invested (AST-004). Reached only through a project grant.</summary>
+public sealed record AssetProjectReturnData(Guid ProjectId, string ProjectCode, string ProjectName, decimal BaselineAnnualNoi, decimal MeasuredAnnualNoi, DateOnly MeasuredThroughDate,
+    decimal InvestedCapital, MetricResult Return);
+
+/// <summary>AST-002 to AST-006. <c>DataBasis</c> says that underwriting, plans, values, debt and benefits are synthetic; <c>DscrCovenant</c> is the untuned flag threshold.</summary>
+public sealed record AssetInvestmentData(FinanceBasisData Basis, string DataBasis, decimal DscrCovenant, IReadOnlyList<MetricResult> Metrics, decimal? UnderwritingVariancePercent,
+    int UnderwritingProperties, int MilestoneProperties, int CapRateProperties, int DscrProperties, int PropertiesBelowCovenant,
+    IReadOnlyList<AssetPropertyInvestmentData> Properties, IReadOnlyList<AssetProjectReturnData> Projects);
+
 public static class FinanceMapper
 {
+    public const string AssetDataBasisText = "Underwriting NOI, asset plan milestones, value estimates, debt service and project benefits are synthetic demonstration data. Underwriting is the original version (a reforecast is kept apart); value is an internal estimate, not an appraisal; coverage is NOI less a replacement reserve over debt service.";
+
+    public const string ForecastBasisText = "The latest forecast version (current, else working) for each fiscal year, base case. It is not a forecast frozen 30, 60 or 90 days before period end, so accuracy is flattering until forecast versions are snapshotted.";
+    public const string RunRateMethodText = "Average monthly operating expenses of the last 3 months of the period times the months left in the calendar year. A simple average with no seasonality adjustment: utilities, payroll, turns and academic-cycle costs are seasonal.";
+
+    public const string NoiDefinition = "Operating revenue net of concessions, less operating expenses. Capital items and accounts without an approved mapping are not in NOI.";
+    public const string CashDefinition = "Cash applied to receivables by application date. Net received is rent receipts less reversals. This is not operating cash flow.";
+
+    public static CashTotalsData Map(CashTotals t) => new(t.Receipts, t.Reversals, t.NetReceived, t.Adjustments, t.Other, t.Entries);
+
     public const string ActualBasisText = "Monthly ledger totals by accounting date; each account is classed by the approved mapping in effect on the first day of the month.";
     public const string ForecastScenario = "BASE";
 

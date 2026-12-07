@@ -26,6 +26,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeAnalyticsStore Analytics { get; } = new();
     public CockpitActionStore Actions { get; } = new();
     public FixtureFinanceStore Finance { get; } = new();
+    public FixtureCashApplicationStore CashApplications { get; } = new();
+    public FixtureAssetInvestmentStore AssetInvestments { get; } = new();
     public FixtureFacilitiesStore Facilities { get; } = new();
     public FixtureMarketingStore Marketing { get; } = new();
     /// <summary>Only user key 107 (demo.development) holds PROJECT grants; the asset manager (108) has the finance and operations permissions and still sees no project.</summary>
@@ -81,6 +83,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IActionStore>();
             services.RemoveAll<IFinanceStore>();
             services.AddSingleton<IFinanceStore>(Finance);
+            services.RemoveAll<ICashApplicationStore>();
+            services.AddSingleton<ICashApplicationStore>(CashApplications);
+            services.RemoveAll<IAssetInvestmentStore>();
+            services.AddSingleton<IAssetInvestmentStore>(AssetInvestments);
             services.RemoveAll<IFacilitiesStore>();
             services.RemoveAll<IMarketingStore>();
             services.AddSingleton<IFacilitiesStore>(Facilities);

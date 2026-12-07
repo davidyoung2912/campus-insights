@@ -19,6 +19,7 @@ const KNOWN: Readonly<Record<string, { area: Area; icon: TabIcon }>> = {
   work: { area: 'pink', icon: 'tasks' },
   analysis: { area: 'gold', icon: 'explore' },
   finance: { area: 'gold', icon: 'finance' },
+  asset: { area: 'gold', icon: 'finance' },
   facilities: { area: 'teal', icon: 'facilities' },
   marketing: { area: 'gold', icon: 'marketing' },
   development: { area: 'teal', icon: 'development' },

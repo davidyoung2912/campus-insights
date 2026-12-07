@@ -44,12 +44,22 @@ DROP FUNCTION IF EXISTS app.fnAllowedAgreement;
 DROP FUNCTION IF EXISTS app.fnAllowedVehicle;
 DROP FUNCTION IF EXISTS sem.fnCapitalProjects;
 DROP FUNCTION IF EXISTS sem.fnProjectMilestones;
+DROP FUNCTION IF EXISTS sem.fnUnderwritingNoi;
+DROP FUNCTION IF EXISTS sem.fnAssetPlanMilestones;
+DROP FUNCTION IF EXISTS sem.fnPropertyValuationAsOf;
+DROP FUNCTION IF EXISTS sem.fnDebtService;
+DROP FUNCTION IF EXISTS sem.fnProjectReturns;
 DROP FUNCTION IF EXISTS sem.fnPartnershipObligations;
 DROP FUNCTION IF EXISTS sem.fnOwnershipPosition;
 DROP FUNCTION IF EXISTS sem.fnLegalObligations;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS dw.FactProjectBenefit;
+DROP TABLE IF EXISTS dw.FactDebtService;
+DROP TABLE IF EXISTS dw.FactPropertyValuation;
+DROP TABLE IF EXISTS dw.FactAssetPlanMilestone;
+DROP TABLE IF EXISTS dw.FactUnderwritingNoi;
 DROP TABLE IF EXISTS dw.FinancialPeriodStatus;
 DROP TABLE IF EXISTS dw.AccountMapping;
 DROP TABLE IF EXISTS audit.AuditEvent;

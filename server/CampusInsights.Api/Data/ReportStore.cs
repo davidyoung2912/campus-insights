@@ -38,6 +38,11 @@ public interface IReportStore
     Task<IReadOnlyList<ReportRow>> ListReportsAsync(long userKey, int take, CancellationToken ct);
     Task<ReportRow?> GetReportAsync(long userKey, Guid reportId, CancellationToken ct);
     Task<ReportRow> CreateReportAsync(long userKey, string name, string moduleCode, string definitionJson, string audienceCode, CancellationToken ct);
+    /// <summary>
+    /// Changes the caller's own report; a null argument is left as it is. Applies only while the report is INTERNAL or still a draft or rejected, so an approved or waiting outside report is
+    /// never changed (even if it moved on since the caller read it). Null when no such report is the caller's, or it is no longer editable.
+    /// </summary>
+    Task<ReportRow?> UpdateReportAsync(long userKey, Guid reportId, string? name, string? definitionJson, string? audienceCode, CancellationToken ct);
     /// <summary>Moves the caller's own report from <paramref name="from"/> to <paramref name="to"/>; false when it is not theirs or not in that state.</summary>
     Task<bool> TransitionOwnAsync(long userKey, Guid reportId, string[] from, string to, CancellationToken ct);
     /// <summary>Reports waiting for approval, oldest first, across authors (the approver's queue).</summary>
@@ -150,6 +155,19 @@ public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
             VALUES (@userKey, @code, @name, @moduleCode, @definitionJson, @audienceCode, N'DRAFT');
             SELECT {ReportColumns} FROM app.ReportDefinition r JOIN @id i ON i.PublicId = r.PublicId
             """, new { userKey, code, name, moduleCode, definitionJson, audienceCode }, cancellationToken: ct));
+    }
+
+    public async Task<ReportRow?> UpdateReportAsync(long userKey, Guid reportId, string? name, string? definitionJson, string? audienceCode, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.QuerySingleOrDefaultAsync<ReportRow>(new CommandDefinition($"""
+            DECLARE @changed INT;
+            UPDATE app.ReportDefinition
+            SET ReportName = COALESCE(@name, ReportName), DefinitionJson = COALESCE(@definitionJson, DefinitionJson), AudienceCode = COALESCE(@audienceCode, AudienceCode)
+            WHERE PublicId = @reportId AND AppUserKey = @userKey AND (AudienceCode = N'INTERNAL' OR ApprovalStatusCode IN (N'DRAFT', N'REJECTED'));
+            SET @changed = @@ROWCOUNT;
+            SELECT {ReportColumns} FROM app.ReportDefinition r WHERE r.PublicId = @reportId AND r.AppUserKey = @userKey AND @changed > 0;
+            """, new { userKey, reportId, name, definitionJson, audienceCode }, cancellationToken: ct));
     }
 
     public async Task<bool> TransitionOwnAsync(long userKey, Guid reportId, string[] from, string to, CancellationToken ct)

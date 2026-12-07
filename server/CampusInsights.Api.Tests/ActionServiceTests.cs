@@ -90,8 +90,21 @@ public class ActionServiceTests
             return Task.FromResult(WriteResult.Ok);
         }
 
+        public List<CommentRow> Comments { get; } = [];
+
         public Task<CommentRow?> AddCommentAsync(long userKey, DateTime now, Guid id, string text, CancellationToken ct)
-            => Task.FromResult<CommentRow?>(Actions.TryGetValue(id, out var a) && a.PropertyId == InScope ? new CommentRow { CommentId = Guid.NewGuid(), ActionId = id, CommentText = text, CreatedAtUtc = now } : null);
+        {
+            if (!(Actions.TryGetValue(id, out var a) && a.PropertyId == InScope)) return Task.FromResult<CommentRow?>(null);
+            var row = new CommentRow { CommentId = Guid.NewGuid(), ActionId = id, CommentText = text, CreatedAtUtc = now };
+            Comments.Add(row);
+            return Task.FromResult<CommentRow?>(row);
+        }
+
+        public Task<IReadOnlyList<CommentRow>?> CommentsAsync(long userKey, DateTime now, Guid id, int take, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<CommentRow>?>(Actions.TryGetValue(id, out var a) && a.PropertyId == InScope ? Comments.Where(c => c.ActionId == id).Take(take).ToList() : null);
+
+        public Task<IReadOnlyList<AssigneeRow>?> AssigneesAsync(long userKey, DateTime now, Guid propertyId, int take, CancellationToken ct)
+            => Task.FromResult<IReadOnlyList<AssigneeRow>?>(propertyId == InScope ? [new AssigneeRow { UserId = Guid.NewGuid(), DisplayName = "Demo Manager" }] : null);
 
         public Task<(IReadOnlyList<NotificationRow> Items, int Total)> NotificationsAsync(long userKey, bool unreadOnly, int skip, int take, CancellationToken ct)
             => Task.FromResult<(IReadOnlyList<NotificationRow>, int)>(([], 0));
@@ -249,6 +262,35 @@ public class ActionServiceTests
         Assert.DoesNotContain("Called", System.Text.Json.JsonSerializer.Serialize(audited.Metadata));
         Assert.Equal(400, (await Fails(() => svc.AddCommentAsync(User, a.ActionId, new(" "), Ct))).Status);
         Assert.Equal(404, (await Fails(() => svc.AddCommentAsync(User, Guid.NewGuid(), new("x"), Ct))).Status);
+    }
+
+    [Fact]
+    public async Task An_exception_type_outside_the_vocabulary_is_refused_and_every_listed_type_is_accepted()
+    {
+        var bad = await Fails(() => Service().CreateExceptionAsync(User, new("MADE_UP_KIND", "HIGH", InScope, null, null, "x", null, null, null), Ct));
+        Assert.Contains("exceptionTypeCode", bad.Errors!.Keys);
+        foreach (var type in Lifecycle.ExceptionTypes)
+            Assert.Equal(type, (await Service().CreateExceptionAsync(User, new(type, "LOW", InScope, null, null, "x", null, null, null), Ct)).ExceptionTypeCode);
+    }
+
+    [Fact]
+    public async Task Notes_are_listed_for_an_action_in_scope_and_out_of_scope_is_not_found()
+    {
+        var svc = Service();
+        var a = await svc.CreateActionAsync(User, new("Fix it", null, "MEDIUM", null, null, InScope, null, null), Ct);
+        await svc.AddCommentAsync(User, a.ActionId, new("First note"), Ct);
+        await svc.AddCommentAsync(User, a.ActionId, new("Second note"), Ct);
+        var notes = await svc.ListCommentsAsync(User, a.ActionId, Ct);
+        Assert.Equal(["First note", "Second note"], notes.Select(n => n.CommentText).ToArray());
+        Assert.Equal(404, (await Fails(() => svc.ListCommentsAsync(User, Guid.NewGuid(), Ct))).Status);
+    }
+
+    [Fact]
+    public async Task Assignees_are_listed_for_a_property_in_scope_only()
+    {
+        var svc = Service();
+        Assert.Single(await svc.ListAssigneesAsync(User, InScope, Ct));
+        Assert.Equal(404, (await Fails(() => svc.ListAssigneesAsync(User, Guid.NewGuid(), Ct))).Status);
     }
 
     [Fact]

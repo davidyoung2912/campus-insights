@@ -1,4 +1,5 @@
 using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Tests;
 
@@ -55,6 +56,15 @@ public sealed class InMemoryReportStore : IReportStore
         var row = new ReportRow(Guid.NewGuid(), "RPT-" + _reports.Count, name, moduleCode, definitionJson, audienceCode, "DRAFT", DateTime.UtcNow);
         _reports.Add(new Report(userKey, row));
         return Task.FromResult(row);
+    }
+
+    public Task<ReportRow?> UpdateReportAsync(long userKey, Guid reportId, string? name, string? definitionJson, string? audienceCode, CancellationToken ct)
+    {
+        var i = _reports.FindIndex(r => r.Owner == userKey && r.Row.ReportId == reportId && ReportApproval.CanEdit(r.Row.AudienceCode, r.Row.ApprovalStatusCode));
+        if (i < 0) return Task.FromResult<ReportRow?>(null);
+        var row = _reports[i].Row with { ReportName = name ?? _reports[i].Row.ReportName, DefinitionJson = definitionJson ?? _reports[i].Row.DefinitionJson, AudienceCode = audienceCode ?? _reports[i].Row.AudienceCode };
+        _reports[i] = _reports[i] with { Row = row };
+        return Task.FromResult<ReportRow?>(row);
     }
 
     public Task<bool> TransitionOwnAsync(long userKey, Guid reportId, string[] from, string to, CancellationToken ct)

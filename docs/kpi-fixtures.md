@@ -273,6 +273,59 @@ Edge cases: a zero budget gives an amount but no percent (ZeroDenominator) and t
 
 Untuned starting values (Phase 9): `FinanceParameters.MaxPeriodMonths` 36 (longest period a request may ask for); `FinanceParameters.NoiWarningShare` 0.02 (the NOI card turns WARNING when NOI is this share of budget or more below it); `FinanceParameters.RankingLimit` 10 (properties in the NOI ranking); `ReceivablesParameters.DelinquentBuckets` 31_60, 61_90, 90_PLUS (REV-010 numerator). The seeded FY2026 forecast V2 (revenue x0.99, concessions x1.15, expenses x1.02 of budget) is synthetic.
 
+### 13b. Cash applications (Phase 12 close-out)
+
+Not a registry metric: a summary of `dw.FactCashApplication` by application month. Net received is rent receipts less reversals; adjustments and other applications are shown on their own (the ledger gives them no sign). Fixture in `AssetAndCashTests.cs`, over the same two properties and months as section 13.
+
+| Month | Property | Type | Sum | Entries |
+| --- | --- | --- | --- | --- |
+| October 2026 | FX-A | RENT_RECEIPT | 1,000 | 3 |
+| October 2026 | FX-A | REVERSAL | 200 | 1 |
+| November 2026 | FX-A | RENT_RECEIPT | 2,000 | 4 |
+| November 2026 | FX-B | RENT_RECEIPT | 500 | 2 |
+| November 2026 | FX-A | ADJUSTMENT | 50 | 1 |
+
+Expected: receipts 3,500; reversals 200; **net received 3,300**; adjustments 50; 11 entries. October net received 800, November 2,500. The asset watchlist threshold stays at section 15.
+
+## 13c. Run rate, forecast quality and NOI growth (Phase 12 close-out)
+
+Fixture: the section 13 finance fixture (FX-A, FX-B, October and November 2026, forecast version FX-FORECAST-V2). Property-month NOI, actual / forecast: FX-A Oct 45,000 / 44,000; FX-A Nov 48,000 / 44,000; FX-B Oct 20,000 / 20,000; FX-B Nov 22,000 / 20,000.
+
+| Measure | Hand calculation | Value |
+| --- | --- | --- |
+| FIN-016 forecast accuracy (both months closed) | (1,000 + 4,000 + 0 + 2,000) / 135,000 | 0.051852 (4 property-months, 2 months) |
+| FIN-017 forecast bias | (44,000 + 44,000 + 20,000 + 20,000 - 135,000) / 135,000 = -7,000 / 135,000 | -0.051852 (forecast below actual) |
+| FIN-018 actualized share | 2 closed months with a forecast / 2 months with a forecast | 1 |
+| FIN-016 with November PROVISIONAL | (1,000 + 0) / (45,000 + 20,000); only October is compared | 0.015385 (2 property-months) |
+| FIN-018 with November PROVISIONAL | 1 / 2 | 0.5 |
+| FIN-014 run rate, September 68,000, October 71,000, November 71,000 | (68,000 + 71,000 + 71,000) / 3 x 1 month left | 70,000 |
+| FIN-014 at June with 60,000 in each of April, May, June | 60,000 x 6 months left | 360,000 |
+| FIN-014 at December | any average x 0 months left | 0 (a true 0) |
+| AST-001 NOI growth: FX-A 93,000 now, 80,000 a year earlier; FX-B 42,000 and 40,000 | (135,000 - 120,000) / 120,000 | 0.125 (not the mean of 0.1625 and 0.05) |
+| AST-001 with FX-B having no prior-year NOI | (93,000 - 80,000) / 80,000, cohort of 1, 1 left out | 0.1625 |
+
+Edge cases: no forecast line or no closed month gives no accuracy and no bias (never 0); a total actual NOI of 0 gives ZeroDenominator; a run rate needs 3 months each with ledger lines, else it has no value; no property with NOI in both periods gives no growth, and a prior cohort total of 0 gives ZeroDenominator.
+
+Untuned starting values: `ForecastParameters.RunRateMonths` 3. Two limits are stated in every response: the forecast is the latest version (not one frozen 30, 60 or 90 days before period end, so FIN-016 and FIN-017 flatter the forecast until versions are snapshotted), and the run rate is a simple average with no seasonality adjustment (the dictionary asks for a warning on seasonal costs; the response carries it). AST-001 is not adjusted for ownership share or acquisitions.
+
+## 13d. Asset investment (Phase 12 close-out, synthetic data)
+
+Fixture: the section 13 finance fixture (FX-A, FX-B, October and November 2026, both closed). Property NOI, actual / original underwriting: FX-A Oct 45,000 / 44,000, Nov 48,000 / 50,000; FX-B Oct 20,000 / 21,000, Nov 22,000 / 19,000. Plan milestones due in the period: FX-A 4 (3 done), FX-B 2 (2 done). FX-A value estimate 1,200,000 (FX-B none). FX-A debt service 30,000 a month with a 2,000 reserve (FX-B no debt). Completed projects: PRJ-1 baseline 150,000, measured 195,000, invested 450,000; PRJ-2 baseline 100,000, measured 90,000, invested 50,000.
+
+| Measure | Hand calculation | Value |
+| --- | --- | --- |
+| AST-002 underwriting NOI variance | (93,000 + 42,000) - (94,000 + 40,000); FX-A -1,000, FX-B +2,000 | +1,000 (0.007463 of underwriting) |
+| AST-002 with November not closed | (45,000 + 20,000) - (44,000 + 21,000) | 0 |
+| AST-003 milestone completion | (3 + 2) / (4 + 2) | 0.833333 (FX-A 0.75; not the mean of 0.75 and 1) |
+| AST-004 return on capital | ((195,000 - 150,000) + (90,000 - 100,000)) / (450,000 + 50,000) | 0.07 (PRJ-1 0.1, PRJ-2 -0.2; not their mean) |
+| AST-005 implied cap rate | 12 months of 40,000 = 480,000 / a value of 8,000,000 | 0.06; with the fixture's two ledger months, no value |
+| AST-006 DSCR | ((45,000 - 2,000) + (48,000 - 2,000)) / (30,000 + 30,000) | 1.483333 (FX-A only; FX-B has no debt) |
+| AST-006 with debt service 40,000 a month | 89,000 / 80,000 | 1.1125, below the 1.25 flag |
+
+Edge cases: nothing due is no completion rate (ZeroDenominator), not 100%; a project with 0 invested capital has no return; a month missing from the twelve gives no cap rate; no debt gives no coverage; a month that is not closed is left out of AST-002, AST-005 and AST-006.
+
+Untuned starting values: `AssetInvestmentParameters.DscrCovenant` 1.25 (a stand-in for a lender covenant, which the demo data does not hold) and `TrailingMonths` 12. The seed derives synthetic underwriting (budget NOI times 0.94 to 1.06 by property), value estimates (2026 budget NOI over a 5.5% to 6.75% cap), debt (budget NOI over a 1.30 to 1.60 coverage, four properties unlevered), asset plans and one completed project (PRJ-E002); none of it stands for anything real. Scope: the property data is scoped through `app.fnAllowedProperty`; projects only through `app.fnAllowedProject`, so a user without a project grant has no AST-004. `db/fixtures/asset-fixture.sql` checks the SQL functions.
+
 ## 14. Facilities and marketing (Phase 10)
 
 SQL fixture: `db/fixtures/facilities-fixture.sql` (one property, FX-F; as-of 2026-12-06, period 2026-09-07 to 2026-12-06; SLA targets 1, 3, 7, 14 days). API fixture: `FacilitiesFixtures` (two properties, FX-A and FX-B; the numbers below are the API fixture's, which exercise the ratio of sums across properties). Both are hand-calculated.

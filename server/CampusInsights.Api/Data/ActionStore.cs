@@ -48,6 +48,12 @@ public sealed class CommentRow
     public DateTime CreatedAtUtc { get; set; }
 }
 
+public sealed class AssigneeRow
+{
+    public Guid UserId { get; set; }
+    public string DisplayName { get; set; } = "";
+}
+
 public sealed class NotificationRow
 {
     public Guid NotificationId { get; set; }
@@ -86,6 +92,10 @@ public interface IActionStore
     Task<(WriteResult Result, Guid? ActionId)> CreateActionAsync(long userKey, DateTime now, NewAction a, CancellationToken ct);
     Task<WriteResult> UpdateActionAsync(long userKey, DateTime now, Guid actionId, ActionChange change, CancellationToken ct);
     Task<CommentRow?> AddCommentAsync(long userKey, DateTime now, Guid actionId, string text, CancellationToken ct);
+    /// <summary>The action's notes, oldest first; null when the action is out of scope or does not exist.</summary>
+    Task<IReadOnlyList<CommentRow>?> CommentsAsync(long userKey, DateTime now, Guid actionId, int take, CancellationToken ct);
+    /// <summary>Active users who can see the property, by name; null when the property is out of the caller's scope.</summary>
+    Task<IReadOnlyList<AssigneeRow>?> AssigneesAsync(long userKey, DateTime now, Guid propertyId, int take, CancellationToken ct);
 
     Task<(IReadOnlyList<NotificationRow> Items, int Total)> NotificationsAsync(long userKey, bool unreadOnly, int skip, int take, CancellationToken ct);
     Task<NotificationRow?> MarkNotificationReadAsync(long userKey, DateTime now, Guid notificationId, CancellationToken ct);
@@ -309,6 +319,39 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
             await NotifyAsync(c, tx, other, "ACTION_COMMENT", "New comment on an action", action.Title, actionId, now, ct);
         await tx.CommitAsync(ct);
         return row;
+    }
+
+    public async Task<IReadOnlyList<CommentRow>?> CommentsAsync(long userKey, DateTime now, Guid actionId, int take, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var visible = await c.ExecuteScalarAsync<int>(new CommandDefinition("""
+            SELECT COUNT(*) FROM app.ActionItem a JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = a.PropertyKey WHERE a.PublicId = @actionId
+            """, new { userKey, now, actionId }, cancellationToken: ct));
+        if (visible == 0) return null;
+        return (await c.QueryAsync<CommentRow>(new CommandDefinition("""
+            SELECT TOP (@take) k.PublicId AS CommentId, a.PublicId AS ActionId, u.DisplayName AS AuthorName, k.CommentText, k.CreatedAtUtc
+            FROM app.ActionComment k
+            JOIN app.ActionItem a ON a.ActionItemKey = k.ActionItemKey
+            JOIN app.AppUser u ON u.AppUserKey = k.AppUserKey
+            WHERE a.PublicId = @actionId
+            ORDER BY k.CreatedAtUtc, k.ActionCommentKey
+            """, new { actionId, take }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<IReadOnlyList<AssigneeRow>?> AssigneesAsync(long userKey, DateTime now, Guid propertyId, int take, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var propertyKey = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition("""
+            SELECT p.PropertyKey FROM dw.DimProperty p JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = p.PropertyKey WHERE p.PublicId = @propertyId
+            """, new { userKey, now, propertyId }, cancellationToken: ct));
+        if (propertyKey is null) return null;
+        return (await c.QueryAsync<AssigneeRow>(new CommandDefinition("""
+            SELECT TOP (@take) u.PublicId AS UserId, u.DisplayName
+            FROM app.AppUser u
+            WHERE u.UserStatusCode = N'ACTIVE'
+              AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = @propertyKey)
+            ORDER BY u.DisplayName, u.AppUserKey
+            """, new { now, propertyKey, take }, cancellationToken: ct))).ToList();
     }
 
     public async Task<(IReadOnlyList<NotificationRow> Items, int Total)> NotificationsAsync(long userKey, bool unreadOnly, int skip, int take, CancellationToken ct)

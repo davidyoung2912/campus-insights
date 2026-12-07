@@ -10,6 +10,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatAge } from '../../../shared/widgets/logic/format'
 import { ExceptionRow } from './ExceptionRow'
 import { NewActionDialog } from './NewActionDialog'
+import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
 import { problemText } from '../logic/problemText'
 
@@ -29,6 +30,7 @@ export default function WorkScreen() {
   const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'actions'
   const view = actionViewFrom(params.get('view'))
   const [creating, setCreating] = useState(false)
+  const [raising, setRaising] = useState(false)
   const navigate = useNavigate()
   return (
     <>
@@ -48,8 +50,14 @@ export default function WorkScreen() {
             <ActionList assignedToMe={view.assignedToMe} view={view.key} />
           </>
         )}
-        {tab === 'exceptions' && <ExceptionList />}
+        {tab === 'exceptions' && (
+          <>
+            <div className="work-toolbar"><Button icon={Plus} onClick={() => setRaising(true)}>Raise exception</Button></div>
+            <ExceptionList />
+          </>
+        )}
         {tab === 'notifications' && <NotificationList />}
+        {raising && <NewExceptionDialog onClose={() => setRaising(false)} onCreated={(x) => { setRaising(false); void navigate(`/work/exceptions/${x.exceptionId}`) }} />}
         {creating && <NewActionDialog onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>

@@ -18,6 +18,14 @@ public static class ActionEndpoints
         const string read = PermissionCodes.PortfolioRead;
         const string write = PermissionCodes.ActionsWrite;
 
+        v1.MapGet("/actions/assignees", async (Guid propertyId, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
+            => Results.Ok(Envelope.Of(http, clock, await svc.ListAssigneesAsync(await current.LoadAsync(ct), propertyId, ct))))
+            .RequirePermission(read).WithName("listActionAssignees").WithTags(tag);
+
+        v1.MapGet("/actions/{actionId:guid}/comments", async (Guid actionId, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
+            => Results.Ok(Envelope.Of(http, clock, await svc.ListCommentsAsync(await current.LoadAsync(ct), actionId, ct), DataStatuses.Illustrative)))
+            .RequirePermission(read).WithName("listActionComments").WithTags(tag);
+
         v1.MapGet("/exceptions", async (Guid? regionId, Guid? propertyId, string? status, string? severity, int? pageSize, string? cursor, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
             => Results.Ok(Envelope.Of(http, clock, await svc.ListExceptionsAsync(await current.LoadAsync(ct), new ExceptionFilter(regionId, propertyId, status, severity), cursor, pageSize, ct), DataStatuses.Illustrative)))
             .RequirePermission(read).WithName("listExceptions").WithTags(tag);
@@ -26,9 +34,10 @@ public static class ActionEndpoints
             => Results.Ok(Envelope.Of(http, clock, await svc.GetExceptionAsync(await current.LoadAsync(ct), exceptionId, ct), DataStatuses.Illustrative)))
             .RequirePermission(read).WithName("getException").WithTags(tag);
 
-        v1.MapPost("/exceptions", async (ExceptionCreateRequest body, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/exceptions", async (ExceptionCreateRequest body, HttpContext http, ICurrentUser current, IActionService svc, IIdempotencyGuard idem, IClock clock, CancellationToken ct) =>
         {
-            var created = await svc.CreateExceptionAsync(await current.LoadAsync(ct), body, ct);
+            var user = await current.LoadAsync(ct);
+            var created = await idem.RunAsync(user.Id, "createException", http.Request.Headers["Idempotency-Key"].FirstOrDefault(), () => svc.CreateExceptionAsync(user, body, ct));
             return Results.Created($"/api/v1/exceptions/{created.ExceptionId}", Envelope.Of(http, clock, created, DataStatuses.Illustrative));
         }).RequirePermission(write).WithName("createException").WithTags(tag);
 
@@ -44,9 +53,10 @@ public static class ActionEndpoints
             => Results.Ok(Envelope.Of(http, clock, await svc.GetActionAsync(await current.LoadAsync(ct), actionId, ct), DataStatuses.Illustrative)))
             .RequirePermission(read).WithName("getAction").WithTags(tag);
 
-        v1.MapPost("/actions", async (ActionCreateRequest body, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/actions", async (ActionCreateRequest body, HttpContext http, ICurrentUser current, IActionService svc, IIdempotencyGuard idem, IClock clock, CancellationToken ct) =>
         {
-            var created = await svc.CreateActionAsync(await current.LoadAsync(ct), body, ct);
+            var user = await current.LoadAsync(ct);
+            var created = await idem.RunAsync(user.Id, "createAction", http.Request.Headers["Idempotency-Key"].FirstOrDefault(), () => svc.CreateActionAsync(user, body, ct));
             return Results.Created($"/api/v1/actions/{created.ActionId}", Envelope.Of(http, clock, created, DataStatuses.Illustrative));
         }).RequirePermission(write).WithName("createAction").WithTags(tag);
 

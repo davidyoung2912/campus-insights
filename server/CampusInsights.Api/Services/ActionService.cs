@@ -18,6 +18,8 @@ public interface IActionService
     Task<ActionItem> CreateActionAsync(UserRecord user, ActionCreateRequest request, CancellationToken ct);
     Task<ActionItem> UpdateActionAsync(UserRecord user, Guid actionId, ActionUpdateRequest request, CancellationToken ct);
     Task<ActionComment> AddCommentAsync(UserRecord user, Guid actionId, ActionCommentRequest request, CancellationToken ct);
+    Task<IReadOnlyList<ActionComment>> ListCommentsAsync(UserRecord user, Guid actionId, CancellationToken ct);
+    Task<IReadOnlyList<ActionAssignee>> ListAssigneesAsync(UserRecord user, Guid propertyId, CancellationToken ct);
 
     Task<PagedData<Notification>> ListNotificationsAsync(UserRecord user, bool unreadOnly, string? cursor, int? pageSize, CancellationToken ct);
     Task<Notification> MarkNotificationReadAsync(UserRecord user, Guid notificationId, CancellationToken ct);
@@ -33,7 +35,6 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
 
-    [GeneratedRegex("^[A-Z][A-Z0-9_]{0,39}$")] private static partial Regex CodePattern();
 
     private static string NewCode(string prefix) => $"{prefix}-M-{Guid.NewGuid():N}"[..16].ToUpperInvariant();
 
@@ -59,7 +60,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         if (r.ProjectId is not null) errors["projectId"] = ["Project exceptions are not supported yet."];
         if (r.PropertyId is null) errors["propertyId"] = ["A property is required."];
         var type = r.ExceptionTypeCode?.Trim().ToUpperInvariant();
-        if (type is null || !CodePattern().IsMatch(type)) errors["exceptionTypeCode"] = ["Use capital letters, digits and underscores, up to 40 characters."];
+        if (type is null || !Lifecycle.ExceptionTypes.Contains(type)) errors["exceptionTypeCode"] = [$"Use one of {string.Join(", ", Lifecycle.ExceptionTypes.Order())}."];
         var severity = r.SeverityCode?.Trim().ToUpperInvariant();
         if (severity is null || !Lifecycle.Levels.Contains(severity)) errors["severityCode"] = [$"Use one of {string.Join(", ", Lifecycle.Levels)}."];
         var title = r.Title?.Trim();
@@ -180,6 +181,21 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
     }
 
     // ---- notifications ----
+
+    public const int MaxComments = 200;
+    public const int MaxAssignees = 100;
+
+    public async Task<IReadOnlyList<ActionComment>> ListCommentsAsync(UserRecord user, Guid actionId, CancellationToken ct)
+    {
+        var rows = await store.CommentsAsync(user.Id, clock.UtcNow, actionId, MaxComments, ct) ?? throw ApiException.NotFound();
+        return rows.Select(r => new ActionComment(r.CommentId, r.ActionId, r.AuthorName, r.CommentText, r.CreatedAtUtc)).ToList();
+    }
+
+    public async Task<IReadOnlyList<ActionAssignee>> ListAssigneesAsync(UserRecord user, Guid propertyId, CancellationToken ct)
+    {
+        var rows = await store.AssigneesAsync(user.Id, clock.UtcNow, propertyId, MaxAssignees, ct) ?? throw ApiException.NotFound();
+        return rows.Select(r => new ActionAssignee(r.UserId, r.DisplayName)).ToList();
+    }
 
     public async Task<PagedData<Notification>> ListNotificationsAsync(UserRecord user, bool unreadOnly, string? cursor, int? pageSize, CancellationToken ct)
     {
