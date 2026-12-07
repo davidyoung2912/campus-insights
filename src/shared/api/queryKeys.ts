@@ -30,5 +30,7 @@ export const queryKeys = {
   filterContext: (o: KeyOwner) => [...root(o), 'filters', 'context'] as const,
   /** Work lists and records (actions, exceptions, notifications). `work(o)` alone is the prefix to invalidate after a change. */
   work: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'work', ...rest] as const,
+  /** Saved views, reports, schedules and export jobs. `reports(o)` alone is the prefix to invalidate after a change. */
+  reports: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'reports', ...rest] as const,
   analytics: (o: KeyOwner, name: string, filters: AnalyticsFilters = {}) => [...root(o), 'analytics', name, normaliseFilters(filters)] as const,
 }

@@ -9,11 +9,17 @@ public sealed record ReportRow(Guid ReportId, string ReportCode, string ReportNa
 public sealed record JobRow(Guid JobId, Guid? ReportId, string ExportTypeCode, string ExportStatusCode, string RequestJson, string? ResultFileName, DateTime CreatedAtUtc, DateTime? CompletedAtUtc,
     DateTime? ExpiresAtUtc, string? FailureCode);
 
+/// <summary>A report's schedule. One per report; addressed through the report's public id.</summary>
+public sealed record ScheduleRow(Guid ReportId, string FrequencyCode, string TimeZoneCode, string DeliveryModeCode, bool IsEnabled, DateTime? NextRunAtUtc, DateTime? LastRunAtUtc);
+
+/// <summary>A schedule that is due, with its owner's internal key (server side only).</summary>
+public sealed record DueSchedule(long ScheduleKey, long UserKey, Guid ReportId, string FrequencyCode, string TimeZoneCode, DateTime NextRunAtUtc);
+
 /// <summary>A report waiting for a decision, with its author's internal key (server side only, never serialised) so the approver can be checked against the author.</summary>
 public sealed record ReportForDecision(ReportRow Report, long AuthorKey);
 
 /// <summary>A queued job as the runner sees it. The owner's internal key stays on the server: it is never serialised.</summary>
-public sealed record QueuedJob(long JobKey, long UserKey, Guid JobId, Guid? ReportId, string RequestJson);
+public sealed record QueuedJob(long JobKey, long UserKey, Guid JobId, Guid? ReportId, string ExportType, string RequestJson);
 
 /// <summary>Saved views: private to their owner, or shared (readable by anyone signed in with portfolio access; only the owner may change or delete). A view holds filters only, never data.</summary>
 public interface ISavedViewStore
@@ -39,6 +45,15 @@ public interface IReportStore
     Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct);
     /// <summary>Records a decision on a report that is still PENDING_APPROVAL; false when it has moved on.</summary>
     Task<bool> DecideAsync(Guid reportId, string status, CancellationToken ct);
+    Task<IReadOnlyList<JobRow>> ListJobsAsync(long userKey, Guid? reportId, int take, CancellationToken ct);
+    /// <summary>Creates or replaces the schedule of the caller's own report; null when the report is not theirs.</summary>
+    Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, CancellationToken ct);
+    Task<ScheduleRow?> GetScheduleAsync(long userKey, Guid reportId, CancellationToken ct);
+    Task<IReadOnlyList<DueSchedule>> ListDueSchedulesAsync(DateTime now, int max, CancellationToken ct);
+    /// <summary>Moves a due schedule on, only if it is still due at <paramref name="expected"/> (so two runners cannot both fire it).</summary>
+    Task<bool> AdvanceScheduleAsync(long scheduleKey, DateTime expected, DateTime next, DateTime now, CancellationToken ct);
+    /// <summary>An in-app notice for the owner of a finished export.</summary>
+    Task NotifyAsync(long userKey, string type, string title, string summary, string route, Guid relatedId, CancellationToken ct);
     /// <summary>Queues a job for the caller's own report; null when the report is not theirs.</summary>
     Task<JobRow?> CreateJobAsync(long userKey, Guid reportId, string exportType, string requestJson, CancellationToken ct);
     Task<JobRow?> GetJobAsync(long userKey, Guid jobId, CancellationToken ct);
@@ -167,6 +182,64 @@ public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
             new { reportId, status }, cancellationToken: ct)) > 0;
     }
 
+    public async Task<IReadOnlyList<JobRow>> ListJobsAsync(long userKey, Guid? reportId, int take, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<JobRow>(new CommandDefinition($"""
+            SELECT TOP (@take) {JobColumns} FROM app.ExportJob j LEFT JOIN app.ReportDefinition r ON r.ReportDefinitionKey = j.ReportDefinitionKey
+            WHERE j.AppUserKey = @userKey AND (@reportId IS NULL OR r.PublicId = @reportId) ORDER BY j.CreatedAtUtc DESC, j.ExportJobKey DESC
+            """, new { userKey, reportId, take }, cancellationToken: ct))).ToList();
+    }
+
+    private const string ScheduleColumns = "r.PublicId AS ReportId, s.FrequencyCode, s.TimeZoneCode, s.DeliveryModeCode, s.IsEnabled, s.NextRunAtUtc, s.LastRunAtUtc";
+
+    public async Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var key = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition("SELECT ReportDefinitionKey FROM app.ReportDefinition WHERE PublicId = @reportId AND AppUserKey = @userKey", new { reportId, userKey }, cancellationToken: ct));
+        if (key is null) return null;
+        var code = "SCH-" + Guid.NewGuid().ToString("N")[..12].ToUpperInvariant();
+        await c.ExecuteAsync(new CommandDefinition("""
+            MERGE app.ReportSchedule AS t USING (SELECT @key AS ReportDefinitionKey) AS src ON t.ReportDefinitionKey = src.ReportDefinitionKey
+            WHEN MATCHED THEN UPDATE SET FrequencyCode = @frequency, TimeZoneCode = @timeZone, DeliveryModeCode = @delivery, IsEnabled = @enabled, NextRunAtUtc = @nextRunAtUtc
+            WHEN NOT MATCHED THEN INSERT (ReportDefinitionKey, CreatedByUserKey, ScheduleCode, FrequencyCode, TimeZoneCode, NextRunAtUtc, IsEnabled, DeliveryModeCode)
+                VALUES (@key, @userKey, @code, @frequency, @timeZone, @nextRunAtUtc, @enabled, @delivery);
+            """, new { key, userKey, code, frequency, timeZone, delivery, enabled, nextRunAtUtc }, cancellationToken: ct));
+        return await GetScheduleAsync(userKey, reportId, ct);
+    }
+
+    public async Task<ScheduleRow?> GetScheduleAsync(long userKey, Guid reportId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.QuerySingleOrDefaultAsync<ScheduleRow>(new CommandDefinition($"""
+            SELECT {ScheduleColumns} FROM app.ReportSchedule s JOIN app.ReportDefinition r ON r.ReportDefinitionKey = s.ReportDefinitionKey WHERE r.PublicId = @reportId AND r.AppUserKey = @userKey
+            """, new { reportId, userKey }, cancellationToken: ct));
+    }
+
+    public async Task<IReadOnlyList<DueSchedule>> ListDueSchedulesAsync(DateTime now, int max, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<DueSchedule>(new CommandDefinition("""
+            SELECT TOP (@max) s.ReportScheduleKey AS ScheduleKey, r.AppUserKey AS UserKey, r.PublicId AS ReportId, s.FrequencyCode, s.TimeZoneCode, s.NextRunAtUtc
+            FROM app.ReportSchedule s JOIN app.ReportDefinition r ON r.ReportDefinitionKey = s.ReportDefinitionKey
+            WHERE s.IsEnabled = 1 AND s.NextRunAtUtc IS NOT NULL AND s.NextRunAtUtc <= @now ORDER BY s.NextRunAtUtc
+            """, new { now, max }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<bool> AdvanceScheduleAsync(long scheduleKey, DateTime expected, DateTime next, DateTime now, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteAsync(new CommandDefinition("UPDATE app.ReportSchedule SET NextRunAtUtc = @next, LastRunAtUtc = @now WHERE ReportScheduleKey = @scheduleKey AND NextRunAtUtc = @expected",
+            new { scheduleKey, expected, next, now }, cancellationToken: ct)) > 0;
+    }
+
+    public async Task NotifyAsync(long userKey, string type, string title, string summary, string route, Guid relatedId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId) VALUES(@userKey, @type, @title, LEFT(@summary, 500), @route, @relatedId)",
+            new { userKey, type, title, summary, route, relatedId }, cancellationToken: ct));
+    }
+
     public async Task<JobRow?> CreateJobAsync(long userKey, Guid reportId, string exportType, string requestJson, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
@@ -191,11 +264,11 @@ public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<QueuedJob>(new CommandDefinition("""
-            DECLARE @c TABLE (JobKey BIGINT, UserKey BIGINT, JobId UNIQUEIDENTIFIER, ReportDefinitionKey BIGINT, RequestJson NVARCHAR(MAX));
+            DECLARE @c TABLE (JobKey BIGINT, UserKey BIGINT, JobId UNIQUEIDENTIFIER, ReportDefinitionKey BIGINT, ExportType NVARCHAR(20), RequestJson NVARCHAR(MAX));
             ;WITH next AS (SELECT TOP (@max) * FROM app.ExportJob WITH (ROWLOCK, READPAST, UPDLOCK) WHERE ExportStatusCode = N'QUEUED' ORDER BY ExportJobKey)
             UPDATE next SET ExportStatusCode = N'RUNNING'
-            OUTPUT inserted.ExportJobKey, inserted.AppUserKey, inserted.PublicId, inserted.ReportDefinitionKey, inserted.RequestJson INTO @c;
-            SELECT c.JobKey, c.UserKey, c.JobId, r.PublicId AS ReportId, c.RequestJson FROM @c c LEFT JOIN app.ReportDefinition r ON r.ReportDefinitionKey = c.ReportDefinitionKey ORDER BY c.JobKey;
+            OUTPUT inserted.ExportJobKey, inserted.AppUserKey, inserted.PublicId, inserted.ReportDefinitionKey, inserted.ExportTypeCode, inserted.RequestJson INTO @c;
+            SELECT c.JobKey, c.UserKey, c.JobId, r.PublicId AS ReportId, c.ExportType, c.RequestJson FROM @c c LEFT JOIN app.ReportDefinition r ON r.ReportDefinitionKey = c.ReportDefinitionKey ORDER BY c.JobKey;
             """, new { max }, cancellationToken: ct))).ToList();
     }
 

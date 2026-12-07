@@ -7,15 +7,23 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public sealed record ExportFile(string FileName, string Content, int Rows);
+/// <summary>A rendered export: the bytes, how to serve them, and how many data rows they hold.</summary>
+public sealed record ExportFile(string FileName, byte[] Bytes, string ContentType, int Rows);
+
+public static class ExportFormats
+{
+    public const string Csv = "CSV", Xlsx = "XLSX", Pdf = "PDF";
+    public static readonly IReadOnlySet<string> All = new HashSet<string>([Csv, Xlsx, Pdf], StringComparer.Ordinal);
+    public static string Extension(string format) => format switch { Xlsx => "xlsx", Pdf => "pdf", _ => "csv" };
+}
 
 public interface IExportService
 {
     /// <summary>
-    /// One dashboard table as CSV for <paramref name="user"/>. The caller's permissions and scope are checked on every call (a run and a download are both calls), by the same services and
+    /// One dashboard table as CSV, XLSX or PDF for <paramref name="user"/>. The caller's permissions and scope are checked on every call (a run and a download are both calls), by the same services and
     /// stores that build the dashboard, so an export can never show more than the dashboard would.
     /// </summary>
-    Task<ExportFile> CsvAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct);
+    Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct);
 }
 
 public sealed class ExportService(ILeasingService leasing, IDashboardService dashboards, IFinanceService finance, IFinanceDashboardService financeDashboards, IFacilitiesService facilities,
@@ -23,8 +31,9 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
 {
     public const string FictionalNotice = "Campus Insights export. Every property, figure and user is fictional synthetic demonstration data.";
 
-    public async Task<ExportFile> CsvAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct)
+    public async Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct)
     {
+        if (!ExportFormats.All.Contains(format)) throw ApiException.Invalid("That export format is not available.");
         if (!ExportCatalog.Dashboards.ContainsKey(spec.Dashboard)) throw ApiException.Invalid("That dashboard cannot be exported.");
         if (!ExportCatalog.Required(spec.Dashboard).All(permissions.Contains)) throw ApiException.Forbidden();
 
@@ -50,9 +59,23 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         comments.AddRange(result.Quality.Warnings.Select(w => "Note: " + w));
 
         var rows = table.Rows.Select(r => (IReadOnlyList<object?>)table.Columns.Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList()).ToList();
-        var csv = CsvWriter.Write(comments, table.Columns.Select(c => c.Label).ToList(), rows);
-        return new ExportFile($"campus-insights-{spec.Dashboard}-{spec.Widget}-{asOf:yyyyMMdd}.csv", csv, rows.Count);
+        var headers = table.Columns.Select(c => c.Label).ToList();
+        var name = $"campus-insights-{spec.Dashboard}-{spec.Widget}-{asOf:yyyyMMdd}.{ExportFormats.Extension(format)}";
+        switch (format)
+        {
+            case ExportFormats.Xlsx:
+                return new ExportFile(name, XlsxWriter.Write(table.Title, comments, headers, rows), XlsxWriter.ContentType, rows.Count);
+            case ExportFormats.Pdf:
+                return new ExportFile(name, PdfWriter.Write(table.Title, comments, headers, rows.Select(r => (IReadOnlyList<string>)r.Select(Display).ToList()).ToList()), PdfWriter.ContentType, rows.Count);
+            default:
+                // A byte-order mark so a spreadsheet reads the UTF-8 correctly.
+                var csv = CsvWriter.Write(comments, headers, rows);
+                return new ExportFile(name, [.. new System.Text.UTF8Encoding(true).GetPreamble(), .. System.Text.Encoding.UTF8.GetBytes(csv)], "text/csv; charset=utf-8", rows.Count);
+        }
     }
+
+    /// <summary>A cell as printed text for the PDF (the same value formats the CSV uses).</summary>
+    private static string Display(object? v) => v switch { null => "", string s => s, _ => CsvWriter.Cell(v) };
 
     private async Task<DashboardResult> LoadAsync(UserRecord user, ExportSpec spec, AnalyticsQuery q, DateOnly asOf, string termType, OccupancyFilter filter, ScopeContext scope, CancellationToken ct)
     {

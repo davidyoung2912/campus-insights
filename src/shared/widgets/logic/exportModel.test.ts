@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { csvFileName, exportFilters, exportableTables } from './exportModel'
+import { csvFileName, exportFilters, exportableTables, reportModule } from './exportModel'
 import type { Widget } from '../../api/types'
 
 const w = (key: string, extra: Partial<Widget> = {}) => ({ key, widgetType: 'TABLE', title: key, ...extra }) as Widget
@@ -19,5 +19,9 @@ describe('exportModel', () => {
   })
   it('makes a safe file name', () => {
     expect(csvFileName('Marketing', 'channels/../x', '2026-12-06')).toBe('campus-insights-marketing-channels-x-2026-12-06.csv')
+  })
+  it('names the module of a report', () => {
+    expect(reportModule('finance')).toBe('FINANCE')
+    expect(reportModule('regional')).toBe('PORTFOLIO')
   })
 })

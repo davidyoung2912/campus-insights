@@ -3,7 +3,7 @@ import { authProvider } from '../../../shared/auth/instance'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { CircleUser, LogOut, Settings } from '../../../shared/ui/icons'
+import { CircleUser, FileText, LogOut, Settings } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 
 /** Me: the profile, display settings and sign-out. Metric definitions, data health and help join this page in later phases. */
@@ -24,6 +24,7 @@ export default function MeScreen() {
           {user && user.roles.length > 0 && <p className="muted">Personas: {user.roles.map((r) => r.roleName).join(', ')}</p>}
         </Card>
         <div className="button-stack">
+          <LinkButton to="/me/reports" variant="secondary" icon={FileText}>Reports and views</LinkButton>
           <LinkButton to="/me/settings" variant="secondary" icon={Settings}>Display settings</LinkButton>
           <Button variant="secondary" icon={LogOut} onClick={() => void signOut()}>Sign out</Button>
         </div>

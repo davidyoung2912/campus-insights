@@ -34,7 +34,27 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
         await using (var claim = scopes.CreateAsyncScope())
             jobs = await claim.ServiceProvider.GetRequiredService<IReportStore>().ClaimQueuedAsync(BatchSize, ct);
         foreach (var job in jobs) await RunJobAsync(job, ct);
-        return jobs.Count;
+        return jobs.Count + await QueueDueSchedulesAsync(ct);
+    }
+
+    /// <summary>Turns every due schedule into a queued job for its owner (the job then runs on the next pass, with the same checks as any other). Returns how many were queued.</summary>
+    public async Task<int> QueueDueSchedulesAsync(CancellationToken ct)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var store = scope.ServiceProvider.GetRequiredService<IReportStore>();
+        var now = clock.UtcNow;
+        var queued = 0;
+        foreach (var due in await store.ListDueSchedulesAsync(now, BatchSize, ct))
+        {
+            var zone = ScheduleRules.Zone(due.TimeZoneCode);
+            if (zone is null) continue;
+            if (!await store.AdvanceScheduleAsync(due.ScheduleKey, due.NextRunAtUtc, ScheduleRules.Next(due.FrequencyCode, zone, due.NextRunAtUtc, now), now, ct)) continue;
+            var report = await store.GetForDecisionAsync(due.ReportId, ct);
+            if (report is null) continue;
+            await store.CreateJobAsync(due.UserKey, due.ReportId, ExportFormats.Csv, report.Report.DefinitionJson, ct);
+            queued++;
+        }
+        return queued;
     }
 
     private async Task RunJobAsync(QueuedJob job, CancellationToken ct)
@@ -62,7 +82,7 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
                     var report = job.ReportId is { } rid ? await store.GetForDecisionAsync(rid, ct) : null;
                     if (report is not null && (!ReportApproval.MayExport(report.Report.AudienceCode, report.Report.ApprovalStatusCode)
                         || (ReportApproval.AuthorPermission(report.Report.AudienceCode) is { } needed && !permissions.Contains(needed)))) throw ApiException.Forbidden();
-                    fileName = (await sp.GetRequiredService<IExportService>().CsvAsync(user, permissions, spec, ct)).FileName;
+                    fileName = (await sp.GetRequiredService<IExportService>().RenderAsync(user, permissions, spec, job.ExportType, ct)).FileName;
                 }
             }
         }
@@ -75,6 +95,8 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
 
         var now = clock.UtcNow;
         await store.CompleteJobAsync(job.JobKey, failure is null ? "SUCCEEDED" : "FAILED", failure is null ? fileName : null, failure, now, failure is null ? now + ReportMapper.JobLifetime : null, ct);
+        if (failure is null)
+            await store.NotifyAsync(job.UserKey, "EXPORT_READY", "Your export is ready", "A report you exported is ready to download.", "/me/reports", job.JobId, ct);
         await audit.WriteAsync(actor, failure is null ? "EXPORT_COMPLETED" : "EXPORT_FAILED", "EXPORT_JOB", job.JobId, failure is null ? AuditOutcome.Success : AuditOutcome.Failure,
             failure is null ? null : new { failure }, ct);
     }

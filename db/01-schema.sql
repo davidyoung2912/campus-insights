@@ -666,6 +666,8 @@ IF OBJECT_ID(N'app.ReportSchedule',N'U') IS NULL CREATE TABLE app.ReportSchedule
  CONSTRAINT FK_ReportSchedule_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey),
  CONSTRAINT FK_ReportSchedule_User FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ReportSchedule_Report' AND object_id=OBJECT_ID(N'app.ReportSchedule')) CREATE UNIQUE INDEX UX_ReportSchedule_Report ON app.ReportSchedule(ReportDefinitionKey);
+GO
 IF OBJECT_ID(N'app.ExportJob',N'U') IS NULL CREATE TABLE app.ExportJob(
  ExportJobKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL,
  ReportDefinitionKey BIGINT NULL, ExportTypeCode NVARCHAR(20) NOT NULL, ExportStatusCode NVARCHAR(30) NOT NULL,

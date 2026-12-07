@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  FilterContextData, Notification, Page, SavedView, UserContext, WorkspaceData,
+  ExportJob, FilterContextData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -35,11 +35,26 @@ export const listNotifications = (q: { unreadOnly?: boolean; pageSize?: number }
   http.get<Envelope<Page<Notification>>>('/notifications', { query: q, signal })
 export const markNotificationRead = (id: string) => http.post<Envelope<Notification>>(`/notifications/${id}/read`)
 
-/** One dashboard table as a CSV file, built by the server under the caller's permissions and scope. */
-export const downloadTableCsv = (dashboard: string, widget: string, filters: Record<string, string>, signal?: AbortSignal) =>
-  http.getBlob('/exports/table', { query: { dashboard, widget, ...filters }, signal })
+/** One dashboard table as a file (CSV, XLSX or PDF), built by the server under the caller's permissions and scope. */
+export type ExportFormat = 'CSV' | 'XLSX' | 'PDF'
+export const downloadTable = (dashboard: string, widget: string, filters: Record<string, string>, format: ExportFormat = 'CSV', signal?: AbortSignal) =>
+  http.getBlob('/exports/table', { query: { dashboard, widget, format, ...filters }, signal })
 
 /** Saved views hold filters only. A shared view belongs to its owner (`isOwner`); others may read it. */
 export const listSavedViews = (moduleCode?: string, signal?: AbortSignal) => http.get<Envelope<Page<SavedView>>>('/saved-views', { query: { moduleCode }, signal })
 export const createSavedView = (body: { viewName: string; moduleCode: string; filter: Record<string, string>; isShared?: boolean }) => http.post<Envelope<SavedView>>('/saved-views', body)
 export const deleteSavedView = (id: string) => http.delete<void>(`/saved-views/${id}`)
+
+/** Reports, approval, schedules and export jobs (Phase 11 and 12). Every id is a public GUID; a report that is not yours is a 404. */
+export const listReports = (signal?: AbortSignal) => http.get<Envelope<Page<ReportDefinition>>>('/reports', { query: { pageSize: 100 }, signal })
+export const createReport = (body: { reportName: string; moduleCode: string; audienceCode?: string; definition: Record<string, unknown> }) => http.post<Envelope<ReportDefinition>>('/reports', body)
+export const submitReport = (id: string) => http.post<Envelope<ReportDefinition>>(`/reports/${id}/submit`)
+export const listApprovals = (signal?: AbortSignal) => http.get<Envelope<Page<ReportDefinition>>>('/reports/approvals', { query: { pageSize: 100 }, signal })
+export const approveReport = (id: string) => http.post<Envelope<ReportDefinition>>(`/reports/${id}/approve`, {})
+export const rejectReport = (id: string, reason: string) => http.post<Envelope<ReportDefinition>>(`/reports/${id}/reject`, { reason })
+export const createReportExport = (id: string, format: ExportFormat) => http.post<Envelope<ExportJob>>(`/reports/${id}/exports`, { format })
+export const listJobs = (signal?: AbortSignal) => http.get<Envelope<Page<ExportJob>>>('/jobs', { query: { pageSize: 20 }, signal })
+export const downloadJob = (id: string) => http.getBlob(`/jobs/${id}/download`)
+export const getSchedule = (id: string, signal?: AbortSignal) => http.get<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { signal })
+export const saveSchedule = (id: string, body: { frequencyCode: string; timeZoneCode: string; isEnabled: boolean }) =>
+  http.put<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { ...body, deliveryModeCode: 'IN_APP' })

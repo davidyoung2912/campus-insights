@@ -16,3 +16,6 @@ export function csvFileName(page: string, widget: string, asOf: string): string 
   const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
   return `campus-insights-${clean(page)}-${clean(widget)}-${clean(asOf)}.csv`
 }
+
+/** The module a report made from this dashboard belongs to. */
+export const reportModule = (page: string): string => (({ leasing: 'LEASING', finance: 'FINANCE', facilities: 'FACILITIES', marketing: 'MARKETING' }) as Record<string, string>)[page] ?? 'PORTFOLIO'

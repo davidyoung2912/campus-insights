@@ -79,6 +79,43 @@ public sealed class InMemoryReportStore : IReportStore
         return Task.FromResult(true);
     }
 
+    private readonly List<(long Owner, ScheduleRow Row, long Key)> _schedules = [];
+    private readonly List<(long Owner, string Type, string Title, Guid Related)> _notes = [];
+    public IReadOnlyList<(long Owner, string Type, string Title, Guid Related)> Notices => _notes;
+
+    public Task<IReadOnlyList<JobRow>> ListJobsAsync(long userKey, Guid? reportId, int take, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<JobRow>>(_jobs.Where(j => j.Owner == userKey && (reportId is null || j.ReportId == reportId)).Select(j => j.Row).Reverse().Take(take).ToList());
+
+    public Task<ScheduleRow?> SaveScheduleAsync(long userKey, Guid reportId, string frequency, string timeZone, string delivery, bool enabled, DateTime? nextRunAtUtc, CancellationToken ct)
+    {
+        if (!_reports.Any(r => r.Owner == userKey && r.Row.ReportId == reportId)) return Task.FromResult<ScheduleRow?>(null);
+        var i = _schedules.FindIndex(s => s.Row.ReportId == reportId);
+        var key = i >= 0 ? _schedules[i].Key : _schedules.Count + 1;
+        var row = new ScheduleRow(reportId, frequency, timeZone, delivery, enabled, nextRunAtUtc, i >= 0 ? _schedules[i].Row.LastRunAtUtc : null);
+        if (i >= 0) _schedules[i] = (userKey, row, key); else _schedules.Add((userKey, row, key));
+        return Task.FromResult<ScheduleRow?>(row);
+    }
+
+    public Task<ScheduleRow?> GetScheduleAsync(long userKey, Guid reportId, CancellationToken ct) =>
+        Task.FromResult(_schedules.Where(s => s.Owner == userKey && s.Row.ReportId == reportId).Select(s => s.Row).FirstOrDefault());
+
+    public Task<IReadOnlyList<DueSchedule>> ListDueSchedulesAsync(DateTime now, int max, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<DueSchedule>>(_schedules.Where(s => s.Row.IsEnabled && s.Row.NextRunAtUtc <= now).Take(max).Select(s => new DueSchedule(s.Key, s.Owner, s.Row.ReportId, s.Row.FrequencyCode, s.Row.TimeZoneCode, s.Row.NextRunAtUtc!.Value)).ToList());
+
+    public Task<bool> AdvanceScheduleAsync(long scheduleKey, DateTime expected, DateTime next, DateTime now, CancellationToken ct)
+    {
+        var i = _schedules.FindIndex(s => s.Key == scheduleKey && s.Row.NextRunAtUtc == expected);
+        if (i < 0) return Task.FromResult(false);
+        _schedules[i] = _schedules[i] with { Row = _schedules[i].Row with { NextRunAtUtc = next, LastRunAtUtc = now } };
+        return Task.FromResult(true);
+    }
+
+    public Task NotifyAsync(long userKey, string type, string title, string summary, string route, Guid relatedId, CancellationToken ct)
+    {
+        _notes.Add((userKey, type, title, relatedId));
+        return Task.CompletedTask;
+    }
+
     public Task<JobRow?> CreateJobAsync(long userKey, Guid reportId, string exportType, string requestJson, CancellationToken ct)
     {
         if (!_reports.Any(r => r.Owner == userKey && r.Row.ReportId == reportId)) return Task.FromResult<JobRow?>(null);
@@ -97,7 +134,7 @@ public sealed class InMemoryReportStore : IReportStore
             if (_jobs[i].Row.ExportStatusCode == "QUEUED")
             {
                 _jobs[i] = _jobs[i] with { Row = _jobs[i].Row with { ExportStatusCode = "RUNNING" } };
-                claimed.Add(new QueuedJob(_jobs[i].Key, _jobs[i].Owner, _jobs[i].Row.JobId, _jobs[i].ReportId, _jobs[i].Row.RequestJson));
+                claimed.Add(new QueuedJob(_jobs[i].Key, _jobs[i].Owner, _jobs[i].Row.JobId, _jobs[i].ReportId, _jobs[i].Row.ExportTypeCode, _jobs[i].Row.RequestJson));
             }
         return Task.FromResult<IReadOnlyList<QueuedJob>>(claimed);
     }

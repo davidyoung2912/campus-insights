@@ -55,3 +55,5 @@ export interface Page<T> {
 
 export type SavedView = S['SavedView']
 export type ExportJob = S['ExportJob']
+export type ReportDefinition = S['ReportDefinition']
+export type ReportSchedule = S['ScheduleData']

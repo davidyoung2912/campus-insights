@@ -16,6 +16,10 @@ public sealed record ReportData(Guid ReportId, string ReportCode, string ReportN
 
 public sealed record ReportCreateRequest(string? ReportName, string? ModuleCode, JsonElement? Definition, string? AudienceCode);
 
+public sealed record ScheduleRequest(string? FrequencyCode, string? TimeZoneCode, string? DeliveryModeCode, bool? IsEnabled);
+
+public sealed record ScheduleData(Guid ReportId, string FrequencyCode, string TimeZoneCode, string DeliveryModeCode, bool IsEnabled, DateTime? NextRunAtUtc, DateTime? LastRunAtUtc);
+
 public sealed record ReportDecisionRequest(string? Reason);
 
 public sealed record ExportCreateRequest(string? Format, JsonElement? Filters, bool? IncludeDetails);
@@ -24,6 +28,9 @@ public sealed record ExportJobData(Guid JobId, Guid? ReportId, string ExportType
 
 public static class ReportMapper
 {
+    public static ScheduleData Map(ScheduleRow s) => new(s.ReportId, s.FrequencyCode, s.TimeZoneCode, s.DeliveryModeCode, s.IsEnabled,
+        s.NextRunAtUtc is { } n ? DateTime.SpecifyKind(n, DateTimeKind.Utc) : null, s.LastRunAtUtc is { } l ? DateTime.SpecifyKind(l, DateTimeKind.Utc) : null);
+
     /// <summary>How long a finished export stays downloadable (untuned starting value).</summary>
     public static readonly TimeSpan JobLifetime = TimeSpan.FromHours(24);
 

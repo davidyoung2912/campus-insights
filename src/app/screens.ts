@@ -17,3 +17,4 @@ export const About = screen(() => import('../features/about/ui/AboutScreen'))
 export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null
 export const Me = screen(() => import('../features/me/ui/MeScreen'))
 export const MeSettings = screen(() => import('../features/me/ui/SettingsScreen'))
+export const Reports = screen(() => import('../features/reports/ui/ReportsScreen'))

@@ -1639,12 +1639,36 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Get report schedule
+         * @description The schedule of the caller's own report.
+         */
+        get: operations["getReportSchedule"];
         /**
          * Create or update report schedule
          * @description Create or update report schedule
          */
         put: operations["saveReportSchedule"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my export jobs
+         * @description The caller's recent export jobs, newest first, optionally for one report.
+         */
+        get: operations["listJobs"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -3481,14 +3505,35 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        ScheduleData: {
+            /** Format: uuid */
+            reportId: string;
+            frequencyCode: string;
+            timeZoneCode: string;
+            deliveryModeCode: string;
+            isEnabled: boolean;
+            /** Format: date-time */
+            nextRunAtUtc?: string;
+            /** Format: date-time */
+            lastRunAtUtc?: string;
+        };
+        ReportScheduleEnvelope: {
+            data: components["schemas"]["ScheduleData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ExportJobPageEnvelope: {
+            data: {
+                items: components["schemas"]["ExportJob"][];
+                page: components["schemas"]["PageInfo"];
+            };
+            meta: components["schemas"]["ResponseMeta"];
+        };
         ReportScheduleRequest: {
             /** @enum {string} */
             frequencyCode: "DAILY" | "WEEKLY" | "MONTHLY" | "QUARTERLY";
             timeZoneCode: string;
-            /** Format: date-time */
-            nextRunAtUtc?: string;
             /** @enum {string} */
-            deliveryModeCode: "IN_APP" | "EMAIL_LINK";
+            deliveryModeCode: "IN_APP";
             isEnabled?: boolean;
         };
         UserContextEnvelope: {
@@ -13706,6 +13751,83 @@ export interface operations {
             };
         };
     };
+    getReportSchedule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description reportId public GUID reference. */
+                reportId: components["parameters"]["reportId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportScheduleEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     saveReportSchedule: {
         parameters: {
             query?: never;
@@ -13728,7 +13850,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ReportEnvelope"];
+                    "application/json": components["schemas"]["ReportScheduleEnvelope"];
                 };
             };
             /** @description Validation or filter error. */
@@ -13805,6 +13927,75 @@ export interface operations {
             };
             /** @description Required dependency is unavailable. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listJobs: {
+        parameters: {
+            query?: {
+                reportId?: string;
+                /** @description Maximum interactive page size (1–100). */
+                pageSize?: components["parameters"]["pageSize"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExportJobPageEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -13937,6 +14128,8 @@ export interface operations {
                 };
                 content: {
                     "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
                 };
             };
             /** @description Validation or filter error. */
@@ -14036,6 +14229,7 @@ export interface operations {
                 fromDate?: string;
                 toDate?: string;
                 asOfDate?: string;
+                format?: "CSV" | "XLSX" | "PDF";
             };
             header?: never;
             path?: never;
@@ -14043,13 +14237,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description The CSV file. */
+            /** @description The file in the requested format. */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
                     "text/csv": string;
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                    "application/pdf": string;
                 };
             };
             /** @description Validation or filter error. */
