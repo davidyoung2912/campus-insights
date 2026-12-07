@@ -1559,3 +1559,13 @@ A baseline is labelled `BASELINE` and carries its method text, range and backtes
 | evaluateScenario | `POST /api/v1/forecasts/scenarios/evaluate` | `PORTFOLIO.READ`, `LEASING.READ`, `FORECAST.MANAGE`; HYPOTHETICAL, not stored |
 | createScenario, listScenarios, getScenario, deleteScenario | `/api/v1/forecasts/scenarios[/{scenarioId}]` | same; owner only; a saved scenario keeps inputs, and opening it recomputes under the caller's current scope |
 | getForecastAccuracy | `GET /api/v1/forecasts/accuracy` | `PORTFOLIO.READ`; published versions scored against actuals (FCT-003) |
+
+### Governed assistant (Phase 14a)
+
+| Operation | Route | Permission |
+|---|---|---|
+| askBusinessIntelligence | `POST /api/v1/ai/ask` | `PORTFOLIO.READ`, `AI.USE`; one question, one answer, nothing stored but a usage row |
+| getAiCatalogue | `GET /api/v1/ai/catalogue` | `AI.USE`; use cases, approved tools, limits, prohibitions, and which mode is answering |
+| getAiUsage | `GET /api/v1/ops/ai-usage` | `ADMIN.DATA`; today's totals, no per-person detail, no question text |
+
+The answer carries `segments` (each labelled `FACT_SUMMARY`, `INTERPRETATION` or `SUGGESTED_ACTION`), `scopeLabel`, `asOfDate`, `dataStatus`, `sources` (the view that supports each claim) and `mode` (`MODEL` or `OFFLINE`). A suggestion or interpretation sets `requiresHumanReview`. Over budget returns 429 with a plain message and the dashboards keep working; a model failure or refusal falls back to the offline assistant over the same tools and says so in `notice`.

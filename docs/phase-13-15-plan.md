@@ -7,9 +7,9 @@ Resumable: each part is self-contained, so the session can be cleared after any 
 | Part | Scope | Status |
 |---|---|---|
 | 13a | Forecast version lifecycle (draft, reviewed, published, immutable), leasing-pace and occupancy baselines with backtests and bands, registry rows | Built (awaiting your `dotnet` run and a database reset) |
-| 13b | Scenario workbench (hypothetical), forecast accuracy report, client Forecast screen | TODO |
-| 14a | AI use cases and risk ratings, curated tools, orchestrator, budgets, prohibitions test | TODO |
-| 14b | Assistant screen, grounding display, evaluation set | TODO |
+| 13b | Scenario workbench (hypothetical), forecast accuracy report, client Forecast screen | Built (awaiting your `dotnet` run and a database reset) |
+| 14a | AI use cases and risk ratings, curated tools, orchestrator, budgets, prohibitions test | Built (awaiting your `dotnet` run and a database reset) |
+| 14b | Assistant screen, grounding display, evaluation set | Built (awaiting your `dotnet` run) |
 | 15a | Data operations workspace: data health, refresh history, quality results, certification, SCN-010 recovery | TODO |
 | 15b | Load test script, backup and restore drill, runbooks, secret and dependency scanning, accessibility audit, readiness review | TODO |
 
@@ -36,3 +36,14 @@ Carried over from the 12.5 review (documented with reasons, nothing to build): R
 ## What shipped
 
 - **13a.** `Metrics/ForecastModels.cs` (pure `LeasingPaceForecaster`, `OccupancyForecaster`, `BacktestSummary`; FCT-001..003), `ForecastStore.cs`, `ForecastService.cs`, `Domain/ForecastLifecycle.cs`, `Data/ForecastVersionStore.cs`, `Contracts/ForecastContracts.cs`, `Endpoints/ForecastEndpoints.cs` (`/forecasts/baselines/*`, `/forecasts/versions*`). Schema: `app.ForecastVersion`, `app.ForecastVersionProperty` and an immutability trigger. Seed: permissions `FORECAST.MANAGE`, `FORECAST.PUBLISH`, `AI.USE` (the last for Phase 14), FCT registry rows. Client: `features/forecast/` replaces the Analysis placeholder (baseline cards, version list with review/publish/discard). Fixture: `docs/kpi-fixtures.md` section 23; tests `ForecastTests.cs`.
+- **13b.** `Metrics/ScenarioCalculator.cs` (pure what-if on the pace baseline), `ScenarioService.cs`, `Domain/ScenarioRules.cs`, `Metrics/ForecastAccuracy.cs` (WAPE and bias of published versions against actuals, scored only over properties still in the caller's scope), `Endpoints/ScenarioEndpoints.cs` (`/forecasts/scenarios*`, `/forecasts/accuracy`). Schema: `app.ForecastScenario` (inputs only, owner only; figures recomputed on open). Client: Scenario and Accuracy sections on the Analysis screen. Fixture: `docs/kpi-fixtures.md` section 23; tests `ScenarioTests.cs`.
+- **14a.** `Domain/AiPolicy.cs` (use cases with risk, prohibitions, limits, budget and question rules; pure), `Metrics/AiEvidence.cs` (exact contributor ranking, answer labelling parser, number formats), `Services/Ai/AiToolbox.cs` (the only four tools, each a thin call to a scoped service as the signed-in user), `AiModels.cs` (Claude Messages API through the official C# SDK with a manual tool loop, and the deterministic offline router), `AiOrchestrator.cs` (validation, budgets, labelling, grounding, audit, fallback), `AiUsageStore.cs`, `Contracts/AiContracts.cs`, `Endpoints/AiEndpoints.cs` (`POST /ai/ask`, `GET /ai/catalogue`, `GET /ops/ai-usage`). Schema: `ops.AiUsage` (counts only, no question or answer text). Tests: `AiTests.cs` including the prohibitions test (exactly four approved tools; no free-text or query-like argument; the toolbox constructor can only take the occupancy and action services, the user and the clock; no write method in its source), integration checks in `IdentifierExposureTests.cs`.
+- **14b.** `features/assistant/` (`logic/assistantModel.ts`, `hooks/useAssistant.ts`, `ui/AssistantScreen.tsx`, route `/me/assistant`, linked from Me and from Analysis). Every answer shows labelled statements, scope, as-of date, data status, sources as in-app links and the mode. `docs/ai-evaluation.md` and `AiEvaluationTests.cs` hold the fixed evaluation set (offline).
+
+### Decisions made while building 14
+
+- The model is the configured id (default `claude-sonnet-5-5`). The call sets no `tool_choice`, no sampling settings and no prefill, and echoes thinking blocks back unchanged. **Not done:** the server-side `fallbacks` beta and `effort` setting, because I could not verify the C# type names without compiling; a refusal or failure falls back to the offline assistant instead. Add them once the build is green if wanted.
+- The orchestrator is single-turn: `conversationId` is echoed, nothing is kept. Follow-ups are fixed suggested questions.
+- The offline router refuses by keyword (SQL, deletes, credentials, personal details, exports, approvals, instruction tampering) and by missing topic: no tool is called and a fixed sentence is returned. A false refusal costs one rephrase.
+- Variance contributors use the exact split of the scope rate (each property's leased beds over scope rentable beds, then against now); the parts sum to the change.
+- Test factory sets `Ai:Enabled=false`, so no test can reach the paid API.

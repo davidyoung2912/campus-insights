@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  AiAnswerData, AiCatalogueData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -90,3 +90,7 @@ export const downloadJob = (id: string) => http.getBlob(`/jobs/${id}/download`)
 export const getSchedule = (id: string, signal?: AbortSignal) => http.get<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { signal })
 export const saveSchedule = (id: string, body: { frequencyCode: string; timeZoneCode: string; isEnabled: boolean }) =>
   http.put<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { ...body, deliveryModeCode: 'IN_APP' })
+
+/** The governed assistant (Phase 14). One question, one answer: nothing is kept on the server but a usage count. */
+export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
+export const getAiCatalogue = (signal?: AbortSignal) => http.get<Envelope<AiCatalogueData>>('/ai/catalogue', { signal })

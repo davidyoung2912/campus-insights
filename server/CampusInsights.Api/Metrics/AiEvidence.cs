@@ -1,0 +1,89 @@
+using System.Globalization;
+
+namespace CampusInsights.Api.Metrics;
+
+/// <summary>One property's share of a change in leased occupancy, in percentage points of the whole scope (0.012 is 1.2 points).</summary>
+public sealed record OccupancyContributor(Guid PropertyId, string PropertyCode, string PropertyName, decimal PointChange);
+
+public sealed record OccupancyVariance(decimal FromRate, decimal ToRate, decimal Change, IReadOnlyList<OccupancyContributor> Contributors, decimal Unexplained);
+
+/// <summary>
+/// Ranked contributors to the movement in leased occupancy between two dates (AI-007). Pure. The scope rate is leased over rentable, so its change splits exactly:
+/// each property contributes (its leased beds / scope rentable now) less (its leased beds / scope rentable then), and the contributions add up to the change.
+/// A property with no figure on one date contributes from the other date only. No answer when either date has no scope rate.
+/// </summary>
+public static class OccupancyVarianceRanker
+{
+    public static OccupancyVariance? Rank(OccupancyResult from, OccupancyResult to, int limit)
+    {
+        var f = from.Metrics.LeasedOccupancy;
+        var t = to.Metrics.LeasedOccupancy;
+        if (f.Value is not { } fromRate || t.Value is not { } toRate || f.Denominator is not { } r0 || t.Denominator is not { } r1 || r0 == 0 || r1 == 0) return null;
+
+        var then = from.Properties.ToDictionary(p => p.PropertyId, p => p.Metrics.LeasedOccupancy.Numerator ?? 0m);
+        var now = to.Properties.ToDictionary(p => p.PropertyId, p => p.Metrics.LeasedOccupancy.Numerator ?? 0m);
+        var names = to.Properties.Concat(from.Properties).GroupBy(p => p.PropertyId).ToDictionary(g => g.Key, g => g.First());
+
+        var all = names.Keys.Select(id =>
+        {
+            var n1 = now.GetValueOrDefault(id);
+            var n0 = then.GetValueOrDefault(id);
+            var p = names[id];
+            return new OccupancyContributor(id, p.PropertyCode, p.PropertyName, n1 / r1 - n0 / r0);
+        }).ToList();
+
+        var change = toRate - fromRate;
+        var ranked = all.OrderByDescending(c => Math.Abs(c.PointChange)).ThenBy(c => c.PropertyCode, StringComparer.Ordinal).Take(limit).ToList();
+        return new OccupancyVariance(fromRate, toRate, change, ranked, change - all.Sum(c => c.PointChange));
+    }
+}
+
+/// <summary>The three kinds of statement an answer may contain (AI-004). Anything the model does not label is treated as INTERPRETATION, the cautious reading.</summary>
+public static class AiAnswerKinds
+{
+    public const string Fact = "FACT_SUMMARY";
+    public const string Interpretation = "INTERPRETATION";
+    public const string Suggestion = "SUGGESTED_ACTION";
+}
+
+public sealed record AiSegment(string Kind, string Text);
+
+public static class AiAnswerParser
+{
+    private static readonly (string Prefix, string Kind)[] Labels =
+    [
+        ("FACT:", AiAnswerKinds.Fact),
+        ("INTERPRETATION:", AiAnswerKinds.Interpretation),
+        ("SUGGESTION:", AiAnswerKinds.Suggestion),
+    ];
+
+    /// <summary>One segment per non-empty line. A line starting with a label takes it (any case); a line with none is an INTERPRETATION.</summary>
+    public static IReadOnlyList<AiSegment> Parse(string? text)
+    {
+        var result = new List<AiSegment>();
+        foreach (var raw in (text ?? "").Split('\n'))
+        {
+            var line = raw.Trim().TrimStart('-', '*', ' ');
+            if (line.Length == 0) continue;
+            var kind = AiAnswerKinds.Interpretation;
+            foreach (var (prefix, k) in Labels)
+                if (line.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) { kind = k; line = line[prefix.Length..].Trim(); break; }
+            if (line.Length > 0) result.Add(new AiSegment(kind, line));
+        }
+        return result;
+    }
+
+    /// <summary>The most cautious kind present: a suggestion outranks an interpretation, which outranks a plain fact summary.</summary>
+    public static string Overall(IReadOnlyList<AiSegment> segments) =>
+        segments.Any(s => s.Kind == AiAnswerKinds.Suggestion) ? AiAnswerKinds.Suggestion
+        : segments.Any(s => s.Kind == AiAnswerKinds.Interpretation) ? AiAnswerKinds.Interpretation
+        : AiAnswerKinds.Fact;
+}
+
+/// <summary>Number formats used in sentences the server writes itself, fixed so tests and the offline assistant read the same.</summary>
+public static class AiFormat
+{
+    public static string Percent(decimal ratio) => (ratio * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+    public static string Points(decimal ratio) => (ratio * 100m).ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " points";
+    public static string Count(decimal n) => n.ToString("#,##0", CultureInfo.InvariantCulture);
+}

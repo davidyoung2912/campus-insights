@@ -2051,7 +2051,7 @@ export interface paths {
         put?: never;
         /**
          * Ask a governed business intelligence question
-         * @description The model may invoke only permission-aware approved analytics tools. No freeform SQL execution. Facts, interpretations, hypotheses and suggested actions are labeled separately.
+         * @description The model, or the deterministic offline assistant when no key is configured, may invoke only the four approved permission-aware tools. No freeform SQL execution. Facts, interpretations, hypotheses and suggested actions are labeled separately.
          */
         post: operations["askBusinessIntelligence"];
         delete?: never;
@@ -2384,6 +2384,46 @@ export interface paths {
          * @description Published versions in the caller's scope scored against actuals once their target date has passed (FCT-003).
          */
         get: operations["getForecastAccuracy"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ai/catalogue": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approved AI use cases, tools, limits and prohibitions
+         * @description What the assistant may do, the only tools it can call, its limits, what it never does, and whether the language model or the offline assistant is answering.
+         */
+        get: operations["getAiCatalogue"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/ai-usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * AI usage totals for today
+         * @description Requests, tokens, refusals and fallbacks today, with no per-person detail and no question text.
+         */
+        get: operations["getAiUsage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4048,6 +4088,13 @@ export interface components {
             estimatedCost?: number;
             requiresHumanReview?: boolean;
             dataStatus: string;
+            segments: components["schemas"]["AiSegment"][];
+            /** @enum {string} */
+            mode: "MODEL" | "OFFLINE";
+            /** Format: date */
+            asOfDate?: string;
+            scopeLabel: string;
+            notice?: string;
         };
         ActionCreateRequest: {
             title: string;
@@ -5103,6 +5150,70 @@ export interface components {
         };
         ForecastAccuracyDataEnvelope: {
             data: components["schemas"]["ForecastAccuracyData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description One labelled statement of an answer. */
+        AiSegment: {
+            /** @enum {string} */
+            kind: "FACT_SUMMARY" | "INTERPRETATION" | "SUGGESTED_ACTION";
+            text: string;
+        };
+        /** @description An approved AI use case. */
+        AiUseCaseData: {
+            code: string;
+            title: string;
+            /** @enum {string} */
+            risk: "LOW" | "MEDIUM";
+            requirements?: string;
+            tools: string[];
+            control: string;
+        };
+        /** @description Assistant limits (untuned starting values). */
+        AiLimitsData: {
+            /** Format: int32 */
+            maxQuestionChars: number;
+            /** Format: int32 */
+            maxToolCalls: number;
+            /** Format: int32 */
+            userTokensPerDay: number;
+            /** Format: int32 */
+            userRequestsPerHour: number;
+        };
+        /** @description The assistant's governance in one place. */
+        AiCatalogueData: {
+            useCases: components["schemas"]["AiUseCaseData"][];
+            prohibitions: string[];
+            limits: components["schemas"]["AiLimitsData"];
+            tools: string[];
+            /** @enum {string} */
+            mode: "MODEL" | "OFFLINE";
+            exampleQuestions: string[];
+        };
+        /** @description Today's assistant usage, totals only. */
+        AiUsageData: {
+            /** Format: date-time */
+            sinceUtc: string;
+            /** Format: int32 */
+            requests: number;
+            /** Format: int32 */
+            inputTokens: number;
+            /** Format: int32 */
+            outputTokens: number;
+            /** Format: int32 */
+            refused: number;
+            /** Format: int32 */
+            fallbacks: number;
+            /** Format: int32 */
+            distinctUsers: number;
+            /** Format: int32 */
+            systemTokensLimitPerDay: number;
+        };
+        AiCatalogueDataEnvelope: {
+            data: components["schemas"]["AiCatalogueData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        AiUsageDataEnvelope: {
+            data: components["schemas"]["AiUsageData"];
             meta: components["schemas"]["ResponseMeta"];
         };
     };
@@ -19243,6 +19354,208 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastAccuracyDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getAiCatalogue: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiCatalogueDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getAiUsage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AiUsageDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

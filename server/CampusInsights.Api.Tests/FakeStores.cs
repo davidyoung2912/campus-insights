@@ -10,7 +10,7 @@ public sealed class FakeIdentityStore(InMemoryUserStore users) : IIdentityStore
 {
     private static readonly Dictionary<string, string[]> PermissionsByRole = new()
     {
-        ["ANALYST"] = ["ACTIONS.WRITE", "FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
+        ["ANALYST"] = ["ACTIONS.WRITE", "AI.USE", "FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
         ["COO"] = ["ACTIONS.WRITE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
         ["CFO"] = ["FINANCE.READ", "FORECAST.PUBLISH", "PORTFOLIO.READ"],
         ["DATA_ADMIN"] = ["ADMIN.ACCESS", "ADMIN.DATA"],
@@ -158,3 +158,37 @@ public sealed class FakeAnalyticsStore : IOccupancyStore, ILeasingStore
         => Task.FromResult(new[] { KpiFixtures.S, KpiFixtures.A, KpiFixtures.W, KpiFixtures.Z, KpiFixtures.N }.Count(p => Visible(userKey, p, f)));
 }
 
+
+/// <summary>Keeps assistant usage in memory so the tests never need a database.</summary>
+public sealed class InMemoryAiUsageStore : CampusInsights.Api.Services.Ai.IAiUsageStore
+{
+    private readonly List<(DateTime At, CampusInsights.Api.Services.Ai.AiUsageEntry Entry)> rows = [];
+
+    public Task<CampusInsights.Api.Domain.AiUsageTotals> TotalsAsync(long userKey, DateTime nowUtc, CancellationToken ct)
+    {
+        lock (rows)
+        {
+            var today = rows.Where(r => r.At >= nowUtc.Date).ToList();
+            return Task.FromResult(new CampusInsights.Api.Domain.AiUsageTotals(
+                today.Where(r => r.Entry.UserKey == userKey).Sum(r => r.Entry.InputTokens + r.Entry.OutputTokens),
+                today.Count(r => r.Entry.UserKey == userKey && r.At >= nowUtc.AddHours(-1)),
+                today.Sum(r => r.Entry.InputTokens + r.Entry.OutputTokens)));
+        }
+    }
+
+    public Task RecordAsync(CampusInsights.Api.Services.Ai.AiUsageEntry entry, CancellationToken ct)
+    {
+        lock (rows) rows.Add((DateTime.UtcNow, entry));
+        return Task.CompletedTask;
+    }
+
+    public Task<CampusInsights.Api.Services.Ai.AiUsageSummary> SummaryAsync(DateTime sinceUtc, CancellationToken ct)
+    {
+        lock (rows)
+        {
+            var r = rows.Where(x => x.At >= sinceUtc).Select(x => x.Entry).ToList();
+            return Task.FromResult(new CampusInsights.Api.Services.Ai.AiUsageSummary(r.Count, r.Sum(x => x.InputTokens), r.Sum(x => x.OutputTokens), r.Count(x => x.Outcome == "REFUSED"),
+                r.Count(x => x.Outcome == "FALLBACK"), r.Select(x => x.UserKey).Distinct().Count()));
+        }
+    }
+}

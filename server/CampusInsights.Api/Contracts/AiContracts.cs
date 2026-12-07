@@ -1,0 +1,47 @@
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Services.Ai;
+
+namespace CampusInsights.Api.Contracts;
+
+public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null);
+
+public sealed record AiAskRequest(string? Question, Guid? ConversationId = null, AiAskContextRequest? Context = null);
+
+public sealed record AiSegmentData(string Kind, string Text);
+
+public sealed record AiSourceData(string SourceType, string Label, string? MetricCode, Guid? ResourceId, string Route, string PeriodLabel);
+
+/// <summary>The answer with its grounding: scope, as-of date, status, the labelled statements and the views that support them. No question text is stored; the answer is not kept.</summary>
+public sealed record AiAnswerData(Guid AnswerId, Guid ConversationId, string AnswerText, string AnswerClassification, IReadOnlyList<AiSegmentData> Segments, IReadOnlyList<AiSourceData> Sources,
+    IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, double EstimatedCost, bool RequiresHumanReview, string DataStatus,
+    string Mode, DateOnly? AsOfDate, string ScopeLabel, string? Notice = null);
+
+public sealed record AiUseCaseData(string Code, string Title, string Risk, string Requirements, IReadOnlyList<string> Tools, string Control);
+
+public sealed record AiLimitsData(int MaxQuestionChars, int MaxToolCalls, int UserTokensPerDay, int UserRequestsPerHour);
+
+public sealed record AiCatalogueData(IReadOnlyList<AiUseCaseData> UseCases, IReadOnlyList<string> Prohibitions, AiLimitsData Limits, IReadOnlyList<string> Tools, string Mode, IReadOnlyList<string> ExampleQuestions);
+
+public sealed record AiUsageData(DateTime SinceUtc, int Requests, int InputTokens, int OutputTokens, int Refused, int Fallbacks, int DistinctUsers, int SystemTokensLimitPerDay);
+
+public static class AiMapper
+{
+    public static AiAnswerData Map(AiAnswerResult r) => new(r.AnswerId, r.ConversationId, r.AnswerText, r.Classification, r.Segments.Select(s => new AiSegmentData(s.Kind, s.Text)).ToList(),
+        r.Sources.Select(s => new AiSourceData(s.SourceType, s.Label, s.MetricCode, s.ResourceId, s.Route, s.PeriodLabel)).ToList(), r.SuggestedQuestions, r.ToolsUsed, r.InputTokens, r.OutputTokens,
+        (double)r.EstimatedCost, r.RequiresHumanReview, r.DataStatus, r.Mode, r.AsOf, r.ScopeLabel, r.Notice);
+
+    public static AiCatalogueData Catalogue(string mode) => new(
+        AiUseCases.All.Select(u => new AiUseCaseData(u.Code, u.Title, u.Risk.ToString().ToUpperInvariant(), u.Requirements, u.Tools, u.Control)).ToList(), AiUseCases.Prohibitions,
+        new AiLimitsData(AiLimits.MaxQuestionChars, AiLimits.MaxToolCalls, AiLimits.UserTokensPerDay, AiLimits.UserRequestsPerHour), AiToolNames.Approved, mode, AiExamples.Questions);
+}
+
+public static class AiExamples
+{
+    public static readonly IReadOnlyList<string> Questions =
+    [
+        "What is leased occupancy overall?",
+        "Which properties have the lowest leased occupancy?",
+        "Why did leased occupancy change in the last 30 days?",
+        "Summarise my open exceptions",
+    ];
+}

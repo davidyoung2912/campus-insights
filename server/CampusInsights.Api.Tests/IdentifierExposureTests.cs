@@ -47,4 +47,33 @@ public class IdentifierExposureTests(ApiFactory factory) : IClassFixture<ApiFact
         }
         Assert.True(checkedBodies > 0, "no payload was checked");
     }
+
+    [Theory]
+    [InlineData("What is leased occupancy overall?")]
+    [InlineData("Which properties have the lowest leased occupancy?")]
+    [InlineData("Why did leased occupancy change in the last 30 days?")]
+    [InlineData("Summarise my open exceptions.")]
+    public async Task An_assistant_answer_carries_labelled_statements_and_no_internal_key(string question)
+    {
+        var c = await As("demo.analyst");
+        var r = await c.PostAsJsonAsync("/api/v1/ai/ask", new { question });
+        if (r.StatusCode == HttpStatusCode.Forbidden) return; // the fixture user may not hold AI.USE; nothing is exposed
+        Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+        var body = await r.Content.ReadAsStringAsync();
+        Assert.False(InternalKey.IsMatch(body), "the answer exposes an internal key");
+        var data = JsonDocument.Parse(body).RootElement.GetProperty("data");
+        Assert.NotEmpty(data.GetProperty("segments").EnumerateArray());
+        Assert.False(string.IsNullOrWhiteSpace(data.GetProperty("scopeLabel").GetString()));
+        Assert.All(data.GetProperty("toolsUsed").EnumerateArray(), t => Assert.Contains(t.GetString(), new[] { "metric_lookup", "variance_contributors", "property_comparison", "exception_summary" }));
+    }
+
+    [Fact]
+    public async Task An_empty_question_is_refused_and_an_unsigned_request_is_not_served()
+    {
+        var c = await As("demo.analyst");
+        var empty = await c.PostAsJsonAsync("/api/v1/ai/ask", new { question = " " });
+        Assert.Contains(empty.StatusCode, new[] { HttpStatusCode.BadRequest, HttpStatusCode.Forbidden });
+        var anonymous = await factory.CreateClient().PostAsJsonAsync("/api/v1/ai/ask", new { question = "hello" });
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+    }
 }

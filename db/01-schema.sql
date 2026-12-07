@@ -793,6 +793,14 @@ IF OBJECT_ID(N'app.ForecastScenario',N'U') IS NULL CREATE TABLE app.ForecastScen
  CONSTRAINT CK_ForecastScenario_Json CHECK(ISJSON(ParametersJson)=1));
 GO
 
+/* AI USAGE (Phase 14a). One row per assistant request: who, how many tokens, which tools, how it ended. No question text and no answer text is stored. Feeds the per-user and system budgets. */
+IF OBJECT_ID(N'ops.AiUsage',N'U') IS NULL CREATE TABLE ops.AiUsage(
+ AiUsageKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, UseCaseCode VARCHAR(20) NOT NULL, ModeCode VARCHAR(12) NOT NULL, InputTokens INT NOT NULL DEFAULT 0, OutputTokens INT NOT NULL DEFAULT 0,
+ ToolCalls INT NOT NULL DEFAULT 0, OutcomeCode VARCHAR(20) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_AiUsage_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_AiUsage_Mode CHECK(ModeCode IN ('MODEL','OFFLINE')));
+GO
+
 /* INDEXES SUPPORTING THE FIRST UX AND API QUERIES */
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimProperty_RegionMarket' AND object_id=OBJECT_ID(N'dw.DimProperty')) CREATE INDEX IX_DimProperty_RegionMarket ON dw.DimProperty(RegionKey,MarketKey) INCLUDE(PropertyCode,PropertyName,TotalBedCapacity,TargetRentableBeds,OperatingStageCode);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimUnit_Property' AND object_id=OBJECT_ID(N'dw.DimUnit')) CREATE INDEX IX_DimUnit_Property ON dw.DimUnit(PropertyKey) INCLUDE(BuildingKey,FloorPlanKey,BedCapacity,IsRentable);
@@ -814,6 +822,7 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AppNotification_UserRead
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_StgInbound_BatchStatus' AND object_id=OBJECT_ID(N'stg.InboundRecord')) CREATE INDEX IX_StgInbound_BatchStatus ON stg.InboundRecord(IngestionBatchKey,ValidationStatusCode);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_RefreshToken_UserFamily' AND object_id=OBJECT_ID(N'app.RefreshToken')) CREATE INDEX IX_RefreshToken_UserFamily ON app.RefreshToken(AppUserKey,FamilyPublicId) INCLUDE(UsedAtUtc,RevokedAtUtc,ExpiresAtUtc);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_User' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_User ON app.UserScopeGrant(AppUserKey,GrantTypeCode,ScopeTypeCode) INCLUDE(OrganizationKey,RegionKey,PropertyKey,OwnershipVehicleKey,ProjectKey,PartnershipAgreementKey,EffectiveStartUtc,EffectiveEndUtc);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AiUsage_UserDate' AND object_id=OBJECT_ID(N'ops.AiUsage')) CREATE INDEX IX_AiUsage_UserDate ON ops.AiUsage(AppUserKey,CreatedAtUtc DESC) INCLUDE(InputTokens,OutputTokens);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DatasetRefresh_Status' AND object_id=OBJECT_ID(N'ops.DatasetRefresh')) CREATE INDEX IX_DatasetRefresh_Status ON ops.DatasetRefresh(DataStatusCode,LastRefreshAtUtc DESC);
 GO
 

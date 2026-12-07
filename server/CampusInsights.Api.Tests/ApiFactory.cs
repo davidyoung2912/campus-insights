@@ -2,6 +2,7 @@ using System.Data.Common;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Metrics;
+using CampusInsights.Api.Services.Ai;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -73,6 +74,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.UseSetting("Auth:LoginAttemptsPerMinute", "1000");
         builder.UseSetting("Jobs:RunnerEnabled", "false");
+        builder.UseSetting("Ai:Enabled", "false"); // the offline assistant answers; no test reaches the paid model
         builder.UseSetting("RateLimit:RequestsPerMinute", "100000");
         builder.ConfigureServices(services =>
         {
@@ -111,6 +113,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IInvestorStore>(Investor);
             services.RemoveAll<ILegalStore>();
             services.AddSingleton<ILegalStore>(Legal);
+            services.RemoveAll<IAiUsageStore>();
+            services.AddSingleton<IAiUsageStore, InMemoryAiUsageStore>();
             services.RemoveAll<ISavedViewStore>();
             services.RemoveAll<IReportStore>();
             services.AddSingleton<ISavedViewStore>(SavedViews);

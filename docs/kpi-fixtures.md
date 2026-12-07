@@ -604,3 +604,23 @@ Base: 850 forecast leased beds, 1,000 target beds, average contractual rent 800 
 ### Forecast accuracy (published versions)
 
 A published pace version that forecast 850 beds and found 900 at term start: WAPE 50 / 900 = **5.56%**, bias -50 / 900 = **-5.56%** (forecast too low). Occupancy months are due at month end and scored as rates; pace is in beds; the two are summarised apart and never added. A version whose target date has not passed has no error (never 0) and an actualized share of 0.
+
+## 24. Governed assistant (Phase 14)
+
+Nothing here is a KPI: the assistant reports metrics that already have fixtures. These hand checks cover the one calculation it adds (ranked contributors) and its limits.
+
+### AI-007 contributors to a movement in leased occupancy
+
+Scope rate = leased beds over rentable beds. A property contributes (its leased beds / scope rentable now) less (its leased beds / scope rentable then); the contributions add up to the change exactly.
+
+- Then: A 80 of 100, B 50 of 100 (65.0%). Now: A 90 of 100, B 60 of 100 (75.0%). Change **+10.0 points**; A contributes 90/200 - 80/200 = **+5.0**, B 60/200 - 50/200 = **+5.0**.
+- Rentable beds change: then as above (200 rentable); now A 90 of 100, B 50 of 80 (140 of 180 = 77.8%). Change **+12.78 points**; A = 90/180 - 80/200 = **+10.0**, B = 50/180 - 50/200 = **+2.78**; unexplained 0.
+- A date with no scope rate gives no answer (never 0 points). The list is cut to the top 8 by size of contribution.
+
+### Limits (UNTUNED starting values, `AiLimits`)
+
+Question up to 500 characters; at most 4 tool calls per question; 4,000 output tokens per request (thinking included); 60,000 tokens and 30 requests an hour per person per day/hour; 1,000,000 tokens a day for everyone; lists of 8. Estimated cost uses list prices for the default model ($2 / $10 per million tokens) and is an estimate only. Over any limit the request is refused with a 429 and a plain message.
+
+### Offline assistant routing
+
+Exceptions words go to `exception_summary`; movement words ("why", "change", "dropped") to `variance_contributors` (7 days for "week", 90 for "quarter", else 30); ranking words ("compare", "best", "lowest", "properties") to `property_comparison`; everything else to `metric_lookup` (physical, available, offline, rentable and inventory words pick the metric; the default is leased occupancy). The fixed evaluation set (Phase 14b) asserts this table.

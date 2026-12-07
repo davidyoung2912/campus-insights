@@ -31,4 +31,6 @@ public sealed class ApiException(string code, string title, int status, IReadOnl
         => new(ErrorCodes.NotFound, title, StatusCodes.Status404NotFound);
     public static ApiException Conflict(string title = "The request conflicts with the current state.")
         => new(ErrorCodes.Conflict, title, StatusCodes.Status409Conflict);
+    public static ApiException RateLimited(string title = "Too many requests. Try again shortly.")
+        => new(ErrorCodes.RateLimited, title, StatusCodes.Status429TooManyRequests);
 }

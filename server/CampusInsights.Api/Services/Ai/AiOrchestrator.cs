@@ -1,0 +1,93 @@
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Metrics;
+
+namespace CampusInsights.Api.Services.Ai;
+
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId);
+
+public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
+    IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
+    string Mode, DateOnly? AsOf, string ScopeLabel, string? Notice);
+
+public interface IAiOrchestrator
+{
+    Task<AiAnswerResult> AskAsync(UserRecord user, AiAskInput input, CancellationToken ct);
+}
+
+/// <summary>
+/// One governed question (AI-001..AI-010). It checks the question and the budgets, lets the model or the offline assistant call the approved tools, labels the answer into
+/// facts, interpretation and suggestions, adds scope, as-of date and sources from what the tools actually ran, records usage and audits the request. A model failure or
+/// refusal never fails the request: the offline assistant answers from the same tools and the notice says why.
+/// </summary>
+public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offline, Func<IAiToolbox> toolboxFactory, IAiUsageStore usage, IAuditLog audit, IClock clock, ILogger<AiOrchestrator> log) : IAiOrchestrator
+{
+    /// <summary>Estimated list prices per million tokens for the default model, for the cost estimate only. UNTUNED and not billing data.</summary>
+    private const decimal InputUsdPerMillion = 2m;
+    private const decimal OutputUsdPerMillion = 10m;
+    private const string UseCase = "AI-UC-01";
+
+    public async Task<AiAnswerResult> AskAsync(UserRecord user, AiAskInput input, CancellationToken ct)
+    {
+        if (AiQuestionRules.Problem(input.Question) is { } bad) throw ApiException.Invalid(bad, new Dictionary<string, string[]> { ["question"] = [bad] });
+        var question = input.Question!.Trim();
+
+        var totals = await usage.TotalsAsync(user.Id, clock.UtcNow, ct);
+        if (AiBudget.Problem(totals) is { } over)
+        {
+            await usage.RecordAsync(new AiUsageEntry(user.Id, UseCase, "OFFLINE", 0, 0, 0, "OVER_BUDGET"), ct);
+            await audit.WriteAsync(user.ExternalSubject, "AI_QUESTION_REFUSED", "AI_ASSISTANT", null, AuditOutcome.Denied, new { reason = "budget" }, ct);
+            throw ApiException.RateLimited(over);
+        }
+
+        var context = new AiContext(input.PropertyId, input.RegionId);
+        var tools = toolboxFactory();
+        IAiModel chosen = model.IsConfigured ? model : offline;
+        string? notice = model.IsConfigured ? null : "The language model is not configured, so this answer lists the figures without commentary.";
+        var outcome = "ANSWERED";
+        AiModelOutput output;
+        try
+        {
+            output = await chosen.AnswerAsync(question, context, tools, ct);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException && ReferenceEquals(chosen, model))
+        {
+            // AI-010: the model is unavailable, declined or failed. Say so, and answer from the same tools without it.
+            log.LogWarning(ex, "AI model path failed; answering offline");
+            outcome = ex is AiModelDeclinedException ? "REFUSED" : "FALLBACK";
+            notice = ex is AiModelDeclinedException d ? d.Message + " Showing the figures without commentary." : "The language model is unavailable right now, so this answer lists the figures without commentary.";
+            chosen = offline;
+            tools = toolboxFactory();
+            output = await offline.AnswerAsync(question, context, tools, ct);
+        }
+
+        var segments = AiAnswerParser.Parse(output.Text);
+        if (segments.Count == 0) segments = [new AiSegment(AiAnswerKinds.Fact, "No answer could be produced for that question from the approved metrics.")];
+        var classification = AiAnswerParser.Overall(segments);
+        var status = tools.WorstStatus switch
+        {
+            null or "CURRENT" => DataStatuses.Current,
+            "STALE" => DataStatuses.Stale,
+            "PARTIAL" => DataStatuses.Partial,
+            "FAILED" => DataStatuses.Unavailable,
+            _ => DataStatuses.Illustrative,
+        };
+        var cost = Math.Round((output.InputTokens * InputUsdPerMillion + output.OutputTokens * OutputUsdPerMillion) / 1_000_000m, 4);
+
+        await usage.RecordAsync(new AiUsageEntry(user.Id, UseCase, chosen.Mode, output.InputTokens, output.OutputTokens, tools.ToolsUsed.Count, outcome), ct);
+        await audit.WriteAsync(user.ExternalSubject, "AI_QUESTION_ASKED", "AI_ASSISTANT", null, AuditOutcome.Success,
+            new { mode = chosen.Mode, tools = tools.ToolsUsed, inputTokens = output.InputTokens, outputTokens = output.OutputTokens, outcome }, ct);
+
+        var scope = input.PropertyId is not null ? "The property you selected" : input.RegionId is not null ? "The region you selected" : "Everything you can see";
+        return new AiAnswerResult(Guid.NewGuid(), input.ConversationId ?? Guid.NewGuid(), string.Join("\n", segments.Select(s => s.Text)), classification, segments, tools.Sources.DistinctBy(s => (s.Label, s.PeriodLabel)).ToList(),
+            Suggestions(tools.ToolsUsed), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice);
+    }
+
+    /// <summary>Follow-up questions the assistant can answer, picked by which tools ran. Fixed text, so nothing here is invented.</summary>
+    private static IReadOnlyList<string> Suggestions(IReadOnlyList<string> used) =>
+        used.Contains(AiToolNames.MetricLookup) ? ["Which properties have the lowest leased occupancy?", "Why did leased occupancy change in the last 30 days?"]
+        : used.Contains(AiToolNames.VarianceContributors) ? ["Which properties have the lowest leased occupancy?", "Summarise my open exceptions"]
+        : used.Contains(AiToolNames.PropertyComparison) ? ["What is leased occupancy overall?", "Summarise my open exceptions"]
+        : ["What is leased occupancy overall?", "Which properties have the highest leased occupancy?"];
+}
