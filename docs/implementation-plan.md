@@ -12,7 +12,7 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phas
 | 3b | Leasing KPIs and endpoints | Pace, funnel, cancellations, prior-year delta, endpoints | Done (`dotnet test` and `db/fixtures/leasing-fixture.sql` passed for the product owner, 2026-12-06) |
 | 4a | Front-end foundation | Scaffold styling, generated client, sign-in, shell, context bar | Built (npm checks pass; needs your look in the browser with the API running) |
 | 4b | Shared widgets | KPI, chart, table, trust badge, state components, widget gallery | Built (npm checks pass; needs your look at `/dev/widgets` in the browser) |
-| 5a | Slice APIs | Composite leasing, regional and property dashboards | Not started |
+| 5a | Slice APIs | Composite leasing, regional and property dashboards | Built (front-end checks pass; needs your `dotnet build` and `dotnet test`) |
 | 5b | Analyst workspace | Leasing analyst screens | Not started |
 | 5c | Regional manager and property detail | Regional and property screens, scenario switcher, release gate R3 | Not started |
 | 6a | PWA and offline policy | Manifest, service worker, data classification, online/stale UI | Not started |
@@ -245,6 +245,20 @@ Exit: a signed-in user sees the shell with a real `/me` and `/workspace`, the co
   - *Gallery:* `/dev/widgets` (`src/features/gallery`), registered only when `import.meta.env.DEV`; the production build emits no gallery chunk. Pick any state to wrap every widget in it. Fixtures are in `features/gallery/fixtures.ts`.
 - **Changes from the plan.** (1) Requested during this phase and added outside the plan: an **About page** (`/about`, an executive summary) opened from the logo in the sign-in page, top bar and desktop rail, with Back returning to where you came from (the sign-in page when signed out; the router now wraps the signed-out screens too). The "shares one public demo password" sentence was removed from the sign-in page, and the logo has a hover grow and shadow. (2) The password reveal button now sits inside the field border, and the Me page buttons stack on separate lines. (3) **Charts are not interactive yet: this is a requirement, scheduled for Phase 5b** (see the 5b note below). Today they have a written summary and a "View as a table" disclosure only, no tooltips or zoom; `SCATTER` is in the API enum and is not drawn (it falls back to a line). (4) `ExceptionList` and `ActionQueue` take the typed `ExceptionSummary` and `ActionSummary` shapes; `RANKING` items are read from the widget's free-form `items` by `label` or `name`, `value`, `unit`, `note` and `route`, which the API contract does not yet fix (decide in Phase 5a). (5) `PERCENT` on `MetricValue` is assumed to be a ratio as a decimal, as for `MetricResult`; the server's `displayValue` wins when present.
 - **Needs you (not browser-tested by me).** `npm run dev`, sign in, open `/dev/widgets` and check each state at phone, tablet and desktop widths in all three themes; click the logo on the sign-in page and in the shell.
+
+**Phase 5a notes (built 2026-12-06; `api:gen`, `api:gen:check`, `npm run test`, `lint`, `npx tsc -b` and `standalone:check` pass; the .NET build and tests are yours to run, per `CLAUDE.md`).**
+
+- **Shipped.** `GET /dashboards/leasing`, `/dashboards/regional`, `/dashboards/property` (`Endpoints/DashboardEndpoints.cs`), one call per page. `DashboardService` composes `ILeasingService` and `IOccupancyService` (it has no store and no calculation, so scope is enforced exactly where the services enforce it) and merges their quality: the weakest status and freshness win, each warning appears once. `DashboardBuilder` is pure and turns results into `DashboardData`: KPI cards with prior-year variance, trend and favourability (pace only), a pace-curve line chart, an occupancy-trend line chart, a stage-aging bar chart, a pace ranking, a property comparison table and a funnel table. Lease execution (pace, net leased, leased occupancy) and physical occupancy are separate cards on the property page. Contracts are in `Contracts/DashboardContracts.cs`; OpenAPI, the generated `schema.d.ts`, the API reference (5.2.1) and `docs/kpi-fixtures.md` section 12 are updated. Tests: `DashboardTests.cs` (builder, merge, permissions, values from the fixtures, scope and 404s, no internal keys).
+- **Decisions.** (1) The RANKING item shape the 4b note left open is fixed: `{ label, value, unit, note, route, propertyId }`, documented on `Widget.items`. (2) Property route for ranking and table links is `/performance/properties/{propertyId}`, which Phase 5c implements. (3) All three need `PORTFOLIO.READ` and `LEASING.READ` (the plan table said `PORTFOLIO.READ` only; the pages contain leasing metrics, and the analytics endpoints already require `LEASING.READ`). (4) `property` requires `propertyId` (400 without it); an out-of-scope or unknown one is 404. (5) The OpenAPI parameters for these three changed from `academicTermId` and `comparison` (never implemented) to the analytics query. (6) `MetricValue` gained `PERCENT_POINTS` and `unavailableReason`. (7) `priorityExceptions` and `actionQueue` are absent until Phase 7. (8) No funnel chart: the funnel stages have different eligible cohorts, so a nested-bar funnel would mislead; it is a table plus the two conversion rates. Presentation constants (`DashboardParameters`) are untuned.
+- **Needs you.** Run list below.
+
+```
+cd server
+dotnet build
+dotnet test
+```
+
+No SQL script changes in this part. Optional smoke test: sign in as an analyst and open `/api/v1/dashboards/leasing`, `/regional`, and `/property?propertyId=<a property id from /properties>` in the API's Swagger UI.
 
 ### Phase 5: Vertical slice, analyst, regional manager, property detail (three parts)
 

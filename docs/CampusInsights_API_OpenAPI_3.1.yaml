@@ -798,7 +798,7 @@ paths:
       - Dashboards
       description: Page-level composite endpoint for the Leasing workspace. Returns role-filtered KPI cards, chart/table
         widgets, exceptions and action queue in one response. The server composes reusable domain services; it does
-        not run one endpoint per widget.
+        not run one endpoint per widget. Built in Phase 5a from the leasing and occupancy services; the as-of date defaults to today, fromDate and toDate set the funnel period, and an out-of-scope or unknown propertyId is a 404 that reveals nothing.
       responses:
         '200':
           description: Successful response.
@@ -817,15 +817,17 @@ paths:
         '503': *id002
       x-required-permissions:
       - PORTFOLIO.READ
+      - LEASING.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
       - $ref: '#/components/parameters/q_propertyId'
       - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
+      - $ref: '#/components/parameters/q_termType'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
   /api/v1/dashboards/regional:
     get:
       summary: Get Regional manager dashboard
@@ -834,7 +836,7 @@ paths:
       - Dashboards
       description: Page-level composite endpoint for the Regional manager workspace. Returns role-filtered KPI cards,
         chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services;
-        it does not run one endpoint per widget.
+        it does not run one endpoint per widget. Built in Phase 5a from the leasing and occupancy services; the as-of date defaults to today, fromDate and toDate set the funnel period, and an out-of-scope or unknown propertyId is a 404 that reveals nothing.
       responses:
         '200':
           description: Successful response.
@@ -853,15 +855,17 @@ paths:
         '503': *id002
       x-required-permissions:
       - PORTFOLIO.READ
+      - LEASING.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
       - $ref: '#/components/parameters/q_propertyId'
       - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
+      - $ref: '#/components/parameters/q_termType'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
   /api/v1/dashboards/property:
     get:
       summary: Get Property manager dashboard
@@ -870,7 +874,7 @@ paths:
       - Dashboards
       description: Page-level composite endpoint for the Property manager workspace. Returns role-filtered KPI cards,
         chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services;
-        it does not run one endpoint per widget.
+        it does not run one endpoint per widget. Built in Phase 5a from the leasing and occupancy services; the as-of date defaults to today, fromDate and toDate set the funnel period, and an out-of-scope or unknown propertyId is a 404 that reveals nothing.
       responses:
         '200':
           description: Successful response.
@@ -889,15 +893,23 @@ paths:
         '503': *id002
       x-required-permissions:
       - PORTFOLIO.READ
+      - LEASING.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
-      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - name: propertyId
+        in: query
+        required: true
+        description: The property (public id). Required for this dashboard.
+        schema:
+          type: string
+          format: uuid
       - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
+      - $ref: '#/components/parameters/q_termType'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
   /api/v1/dashboards/finance:
     get:
       summary: Get Finance dashboard
@@ -3645,6 +3657,7 @@ components:
           - COUNT
           - BEDS
           - PERCENT
+          - PERCENT_POINTS
           - CURRENCY
           - DAYS
           - HOURS
@@ -3694,6 +3707,9 @@ components:
           format: double
         freshness:
           $ref: '#/components/schemas/MetricFreshness'
+        unavailableReason:
+          type: string
+          description: Why value is absent (NoData or ZeroDenominator). A metric without a value is never 0.
         comparisonLabel:
           type: string
         drilldownRoute:
@@ -3908,6 +3924,7 @@ components:
         text:
           type: string
         items:
+          description: For RANKING, each item has label, value (a number, absent when there is none), unit, note, route (an internal app path) and propertyId (a public id).
           type: array
           items:
             type: object

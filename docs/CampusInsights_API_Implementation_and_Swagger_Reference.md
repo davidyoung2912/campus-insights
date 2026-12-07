@@ -327,6 +327,10 @@ Use a dashboard endpoint for initial page render; use dedicated analytics endpoi
 
 Each widget has a stable `key`, type, title, explanatory text, priority, visibility flag and one relevant payload (`kpis`, `chart`, `table`, `items` or narrative `text`). `route` is a frontend-deep-link suggestion, not an authorization shortcut.
 
+### 5.2.1 Built dashboards (Phase 5a)
+
+`GET /dashboards/leasing`, `/dashboards/regional` and `/dashboards/property` need `PORTFOLIO.READ` and `LEASING.READ`. They take the analytics query (`regionId`, `marketId`, `campusId`, `propertyId`, `academicYearId`, `termType`, `asOfDate`, `fromDate`, `toDate`); `property` requires `propertyId`. An out-of-scope or unknown property, or an unknown academic year, is a 404 that reveals nothing. `meta.dataStatus`, `freshness` and `warnings` are the weakest of the parts the page was built from. Widget keys: `pace-curve` (LINE), `pace-ranking` (RANKING), `property-comparison` and `funnel` (TABLE), `stage-aging` (BAR), `occupancy-trend` (LINE), `inventory` (KPI_STRIP). A RANKING item is `{ label, value, unit, note, route, propertyId }`; its `route` is `/performance/properties/{propertyId}`, the property detail screen of Phase 5c. `priorityExceptions` and `actionQueue` are absent until Phase 7.
+
 ## 5.3 KPI card contract
 
 A `KpiCard` includes:

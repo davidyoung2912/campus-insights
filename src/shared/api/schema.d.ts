@@ -501,7 +501,7 @@ export interface paths {
         };
         /**
          * Get Leasing dashboard
-         * @description Page-level composite endpoint for the Leasing workspace. Returns role-filtered KPI cards, chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services; it does not run one endpoint per widget.
+         * @description Page-level composite endpoint for the Leasing workspace. Returns role-filtered KPI cards, chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services; it does not run one endpoint per widget. Built in Phase 5a from the leasing and occupancy services; the as-of date defaults to today, fromDate and toDate set the funnel period, and an out-of-scope or unknown propertyId is a 404 that reveals nothing.
          */
         get: operations["getLeasingDashboard"];
         put?: never;
@@ -521,7 +521,7 @@ export interface paths {
         };
         /**
          * Get Regional manager dashboard
-         * @description Page-level composite endpoint for the Regional manager workspace. Returns role-filtered KPI cards, chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services; it does not run one endpoint per widget.
+         * @description Page-level composite endpoint for the Regional manager workspace. Returns role-filtered KPI cards, chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services; it does not run one endpoint per widget. Built in Phase 5a from the leasing and occupancy services; the as-of date defaults to today, fromDate and toDate set the funnel period, and an out-of-scope or unknown propertyId is a 404 that reveals nothing.
          */
         get: operations["getRegionalDashboard"];
         put?: never;
@@ -541,7 +541,7 @@ export interface paths {
         };
         /**
          * Get Property manager dashboard
-         * @description Page-level composite endpoint for the Property manager workspace. Returns role-filtered KPI cards, chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services; it does not run one endpoint per widget.
+         * @description Page-level composite endpoint for the Property manager workspace. Returns role-filtered KPI cards, chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services; it does not run one endpoint per widget. Built in Phase 5a from the leasing and occupancy services; the as-of date defaults to today, fromDate and toDate set the funnel period, and an out-of-scope or unknown propertyId is a 404 that reveals nothing.
          */
         get: operations["getPropertyDashboard"];
         put?: never;
@@ -1836,7 +1836,7 @@ export interface components {
             /** Format: double */
             value?: number;
             /** @enum {string} */
-            unit: "COUNT" | "BEDS" | "PERCENT" | "CURRENCY" | "DAYS" | "HOURS" | "RATIO" | "SCORE";
+            unit: "COUNT" | "BEDS" | "PERCENT" | "PERCENT_POINTS" | "CURRENCY" | "DAYS" | "HOURS" | "RATIO" | "SCORE";
             displayValue?: string;
             /** Format: double */
             targetValue?: number;
@@ -1857,6 +1857,8 @@ export interface components {
             /** Format: double */
             denominator?: number;
             freshness?: components["schemas"]["MetricFreshness"];
+            /** @description Why value is absent (NoData or ZeroDenominator). A metric without a value is never 0. */
+            unavailableReason?: string;
             comparisonLabel?: string;
             drilldownRoute?: string;
         };
@@ -1935,6 +1937,7 @@ export interface components {
             chart?: components["schemas"]["ChartWidget"];
             table?: components["schemas"]["DataTableWidget"];
             text?: string;
+            /** @description For RANKING, each item has label, value (a number, absent when there is none), unit, note, route (an internal app path) and propertyId (a public id). */
             items?: {
                 [key: string]: unknown;
             }[];
@@ -6165,18 +6168,21 @@ export interface operations {
                 /** @description Optional requested filter; server validates against caller scope. */
                 regionId?: components["parameters"]["q_regionId"];
                 /** @description Optional requested filter; server validates against caller scope. */
+                marketId?: components["parameters"]["q_marketId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                campusId?: components["parameters"]["q_campusId"];
+                /** @description Optional requested filter; server validates against caller scope. */
                 propertyId?: components["parameters"]["q_propertyId"];
                 /** @description Optional requested filter; server validates against caller scope. */
                 academicYearId?: components["parameters"]["q_academicYearId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                academicTermId?: components["parameters"]["q_academicTermId"];
+                /** @description Academic term type, for example FALL. With academicYearId it identifies one term per campus. */
+                termType?: components["parameters"]["q_termType"];
                 /** @description Inclusive start date, ISO-8601 calendar date. */
                 fromDate?: components["parameters"]["fromDate"];
                 /** @description Inclusive end date, ISO-8601 calendar date. */
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
-                comparison?: components["parameters"]["comparison"];
             };
             header?: never;
             path?: never;
@@ -6282,18 +6288,21 @@ export interface operations {
                 /** @description Optional requested filter; server validates against caller scope. */
                 regionId?: components["parameters"]["q_regionId"];
                 /** @description Optional requested filter; server validates against caller scope. */
+                marketId?: components["parameters"]["q_marketId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                campusId?: components["parameters"]["q_campusId"];
+                /** @description Optional requested filter; server validates against caller scope. */
                 propertyId?: components["parameters"]["q_propertyId"];
                 /** @description Optional requested filter; server validates against caller scope. */
                 academicYearId?: components["parameters"]["q_academicYearId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                academicTermId?: components["parameters"]["q_academicTermId"];
+                /** @description Academic term type, for example FALL. With academicYearId it identifies one term per campus. */
+                termType?: components["parameters"]["q_termType"];
                 /** @description Inclusive start date, ISO-8601 calendar date. */
                 fromDate?: components["parameters"]["fromDate"];
                 /** @description Inclusive end date, ISO-8601 calendar date. */
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
-                comparison?: components["parameters"]["comparison"];
             };
             header?: never;
             path?: never;
@@ -6395,22 +6404,25 @@ export interface operations {
     };
     getPropertyDashboard: {
         parameters: {
-            query?: {
+            query: {
                 /** @description Optional requested filter; server validates against caller scope. */
                 regionId?: components["parameters"]["q_regionId"];
                 /** @description Optional requested filter; server validates against caller scope. */
-                propertyId?: components["parameters"]["q_propertyId"];
+                marketId?: components["parameters"]["q_marketId"];
+                /** @description Optional requested filter; server validates against caller scope. */
+                campusId?: components["parameters"]["q_campusId"];
+                /** @description The property (public id). Required for this dashboard. */
+                propertyId: string;
                 /** @description Optional requested filter; server validates against caller scope. */
                 academicYearId?: components["parameters"]["q_academicYearId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                academicTermId?: components["parameters"]["q_academicTermId"];
+                /** @description Academic term type, for example FALL. With academicYearId it identifies one term per campus. */
+                termType?: components["parameters"]["q_termType"];
                 /** @description Inclusive start date, ISO-8601 calendar date. */
                 fromDate?: components["parameters"]["fromDate"];
                 /** @description Inclusive end date, ISO-8601 calendar date. */
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
-                comparison?: components["parameters"]["comparison"];
             };
             header?: never;
             path?: never;

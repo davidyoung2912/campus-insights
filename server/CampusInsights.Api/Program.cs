@@ -43,6 +43,7 @@ services.AddScoped<IOccupancyStore, DapperOccupancyStore>();
 services.AddScoped<IOccupancyService, OccupancyService>();
 services.AddScoped<ILeasingStore, DapperLeasingStore>();
 services.AddScoped<ILeasingService, LeasingService>();
+services.AddScoped<IDashboardService, DashboardService>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
@@ -131,6 +132,7 @@ v1.MapAuthEndpoints();
 v1.MapIdentityEndpoints();
 v1.MapReferenceEndpoints();
 v1.MapAnalyticsEndpoints();
+v1.MapDashboardEndpoints();
 
 app.Run();
 

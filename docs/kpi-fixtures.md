@@ -236,3 +236,8 @@ Snapshots are semi-additive: counts add across properties on one date and never 
 | `LeasingParameters.DefaultCohortDays` | 90 | funnel and stage-aging default period |
 | `LeasingParameters.MaxPaceSnapshotAgeDays` | 100 | leasing staleness |
 | `MetricStatusResolver.MaxSnapshotAgeDays` | 35 | occupancy staleness (from 3a) |
+| `DashboardParameters.PaceBehindWarningPoints` | 5 | pace card gets a WARNING at this many points or more behind last year (Phase 5a) |
+| `DashboardParameters.FlatBandPoints` | 0.05 | a prior-year pace change smaller than this reads as flat (Phase 5a) |
+| `DashboardParameters.RankingLimit` | 10 | properties listed in the pace ranking widget (Phase 5a) |
+
+The composite dashboards (Phase 5a) calculate nothing: every card, chart point and table cell is a value from the calculators in sections 1 to 10, so the fixtures above are their fixtures. `DashboardTests.cs` checks the values on the dashboards against them (pace 0.617834, change +6.153846 points, physical occupancy 0.900637, 104 available beds).

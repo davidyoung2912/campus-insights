@@ -1,0 +1,107 @@
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Metrics;
+
+namespace CampusInsights.Api.Services;
+
+/// <summary>A composite dashboard with the single quality (status, freshness, warnings) of everything it was built from.</summary>
+public sealed record DashboardResult(DashboardData Data, AnalyticsQuality Quality, bool HasValue, int PropertiesInScope);
+
+/// <param name="Cohort">The funnel and stage-aging period, already validated.</param>
+public sealed record DashboardRequest(DateOnly AsOf, AcademicYearRef Year, string TermTypeCode, OccupancyFilter Filter, (DateOnly From, DateOnly To) Cohort, ScopeContext Scope);
+
+public interface IDashboardService
+{
+    Task<DashboardResult> LeasingAsync(long userKey, DashboardRequest r, CancellationToken ct);
+    Task<DashboardResult> RegionalAsync(long userKey, DashboardRequest r, CancellationToken ct);
+    Task<DashboardResult> PropertyAsync(long userKey, DashboardRequest r, CancellationToken ct);
+}
+
+/// <summary>
+/// Composes the leasing and occupancy services into page-level dashboards (one request per page, not one per widget). It adds no calculation and no data access of its own,
+/// so scope is enforced exactly where the services enforce it. The reads run one after another: the services share one scoped database connection per request.
+/// </summary>
+public sealed class DashboardService(ILeasingService leasing, IOccupancyService occupancy) : IDashboardService
+{
+    public async Task<DashboardResult> LeasingAsync(long userKey, DashboardRequest r, CancellationToken ct)
+    {
+        var summary = await leasing.SummaryAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, r.Filter, ct);
+        var pace = await leasing.PaceAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, r.Filter, ct);
+        var funnel = await leasing.FunnelAsync(userKey, r.AsOf, r.Cohort.From, r.Cohort.To, r.Filter, ct);
+        var aging = await leasing.StageAgingAsync(userKey, r.AsOf, r.Cohort.From, r.Cohort.To, r.Filter, ct);
+        var cancellations = await leasing.CancellationsAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, null, null, r.Filter, ct);
+        var occ = await occupancy.OccupancyAsync(userKey, r.AsOf, r.Filter, ct);
+        var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf), r.AsOf, r.Filter, ct);
+        var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, pace, trend, funnel, aging, cancellations);
+        return Result(DashboardBuilder.Leasing(inputs, r.Scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
+            summary.Quality, pace.Quality, funnel.Quality, aging.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings));
+    }
+
+    public async Task<DashboardResult> RegionalAsync(long userKey, DashboardRequest r, CancellationToken ct)
+    {
+        var summary = await leasing.SummaryAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, r.Filter, ct);
+        var cancellations = await leasing.CancellationsAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, null, null, r.Filter, ct);
+        var occ = await occupancy.OccupancyAsync(userKey, r.AsOf, r.Filter, ct);
+        var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf), r.AsOf, r.Filter, ct);
+        var preleasing = await occupancy.PreleasingAsync(userKey, r.AsOf, r.Year.AcademicYearId, r.TermTypeCode, r.Filter, ct);
+        var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, Trend: trend, Cancellations: cancellations, Preleasing: preleasing);
+        return Result(DashboardBuilder.Regional(inputs, r.Scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
+            summary.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings),
+            Quality(preleasing.Status, preleasing.Freshness, preleasing.Warnings));
+    }
+
+    public async Task<DashboardResult> PropertyAsync(long userKey, DashboardRequest r, CancellationToken ct)
+    {
+        if (r.Filter.PropertyId is null) throw ApiException.Invalid("propertyId is required.");
+        var summary = await leasing.SummaryAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, r.Filter, ct);
+        // An out-of-scope or unknown property matches nothing: 404, the same as a property that does not exist.
+        if (summary.PropertiesInScope == 0) throw ApiException.NotFound();
+        var pace = await leasing.PaceAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, r.Filter, ct);
+        var funnel = await leasing.FunnelAsync(userKey, r.AsOf, r.Cohort.From, r.Cohort.To, r.Filter, ct);
+        var cancellations = await leasing.CancellationsAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, null, null, r.Filter, ct);
+        var occ = await occupancy.OccupancyAsync(userKey, r.AsOf, r.Filter, ct);
+        var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf), r.AsOf, r.Filter, ct);
+        var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, pace, trend, funnel, null, cancellations);
+        var name = summary.Properties.FirstOrDefault()?.Row.PropertyName;
+        var scope = r.Scope with { PropertyName = name };
+        return Result(DashboardBuilder.Property(inputs, scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue || occ.Metrics.PhysicalOccupancy.HasValue,
+            summary.Quality, pace.Quality, funnel.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings));
+    }
+
+    /// <summary>The trend window: the last twelve months ending on the as-of date.</summary>
+    private static DateOnly TrendFrom(DateOnly asOf) => asOf.AddMonths(-11);
+
+    private static AnalyticsQuality Quality(MetricStatus status, DataFreshness freshness, IReadOnlyList<string> warnings) => new(status, freshness, warnings);
+
+    private static DashboardResult Result(DashboardData data, int inScope, bool hasValue, params AnalyticsQuality[] parts) =>
+        new(data, Merge(parts), hasValue, inScope);
+
+    // ---- Merging quality ------------------------------------------------------------------------------------------------------------------------------------------
+
+    /// <summary>The page is only as good as its weakest part: the worst status and freshness win, and every warning is kept once.</summary>
+    public static AnalyticsQuality Merge(IReadOnlyList<AnalyticsQuality> parts)
+    {
+        var status = parts.Select(p => p.Status).MaxBy(s => Severity(s));
+        var freshness = parts.Select(p => p.Freshness).MaxBy(f => Rank(f.Status))!;
+        return new AnalyticsQuality(status, freshness, parts.SelectMany(p => p.Warnings).Distinct(StringComparer.Ordinal).ToList());
+    }
+
+    private static int Severity(MetricStatus s) => s switch
+    {
+        MetricStatus.Failed => 5,
+        MetricStatus.Stale => 4,
+        MetricStatus.Partial => 3,
+        MetricStatus.Provisional => 2,
+        MetricStatus.Current => 1,
+        _ => 0,
+    };
+
+    private static int Rank(string status) => status switch
+    {
+        DataStatuses.Unavailable => 4,
+        DataStatuses.Stale => 3,
+        DataStatuses.Partial => 2,
+        DataStatuses.Uncertified => 1,
+        _ => 0,
+    };
+}

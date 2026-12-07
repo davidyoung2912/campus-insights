@@ -1,0 +1,42 @@
+namespace CampusInsights.Api.Contracts;
+
+// Composite dashboards (Phase 5a). The shapes match DashboardData in the OpenAPI file. Every id is a public GUID; a value without a number is null with a reason, never 0.
+// PERCENT is a ratio as a decimal (0.925 is 92.5%); PERCENT_POINTS is already in points. Routes are internal app paths only.
+
+/// <summary>A metric on a card (<c>MetricValue</c> in the contract). Named differently from the calculator's MetricValue, which never leaves the server.</summary>
+public sealed record KpiMetric(string Code, string Label, string Unit, decimal? Value, string CertificationStatus, string DefinitionVersion, decimal? TargetValue = null,
+    decimal? PriorValue = null, decimal? Variance = null, string? VarianceUnit = null, string? Trend = null, string? Favorability = null, decimal? Numerator = null,
+    decimal? Denominator = null, string? UnavailableReason = null, string? ComparisonLabel = null, string? DrilldownRoute = null);
+
+public sealed record KpiCard(string Key, string Title, KpiMetric Metric, string? Subtitle = null, string? Severity = null, string? Route = null);
+
+public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null);
+
+public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IReadOnlyList<ChartPoint> Points);
+
+public sealed record ChartWidget(string WidgetType, string Title, IReadOnlyList<ChartSeries> Series, string? Description = null, string? XAxisLabel = null, string? YAxisLabel = null,
+    string? EmptyMessage = null, string? Route = null);
+
+public sealed record TableColumn(string Key, string Label, string DataType, string? Align = null, bool? Sortable = null);
+
+public sealed record DataTableWidget(string Title, IReadOnlyList<TableColumn> Columns, IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows, string WidgetType = "TABLE", int? TotalRows = null,
+    string? Route = null);
+
+/// <summary>
+/// One tile of a dashboard. A RANKING widget's <c>items</c> have a fixed shape: <c>label</c>, <c>value</c> (a number or absent), <c>unit</c>, <c>note</c>, <c>route</c> and
+/// <c>propertyId</c> (a public GUID).
+/// </summary>
+public sealed record Widget(string Key, string WidgetType, string Title, int? Priority = null, bool? Visible = null, string? Description = null, IReadOnlyList<KpiCard>? Kpis = null,
+    ChartWidget? Chart = null, DataTableWidget? Table = null, string? Text = null, IReadOnlyList<IReadOnlyDictionary<string, object?>>? Items = null, string? Route = null);
+
+public sealed record ExceptionSummary(Guid ExceptionId, string SeverityCode, string StatusCode, string Title, string? ExceptionCode = null, Guid? PropertyId = null, string? PropertyName = null,
+    string? MetricCode = null, DateTime? DetectedAtUtc = null, double? EstimatedExposure = null, string? CurrencyCode = null);
+
+public sealed record ActionSummary(Guid ActionId, string Title, string PriorityCode, string StatusCode, DateOnly? DueDate = null, string? AssignedToName = null, Guid? PropertyId = null,
+    string? PropertyName = null, bool? IsOverdue = null);
+
+public sealed record QuickAction(string Key, string Label, string Route, string? ActionCode = null, bool? Enabled = null);
+
+public sealed record DashboardData(string DashboardCode, string PersonaCode, string Title, ScopeContext Context, IReadOnlyList<KpiCard> Kpis, IReadOnlyList<Widget> Widgets,
+    string? Subtitle = null, IReadOnlyList<string>? AvailableFilters = null, IReadOnlyList<ExceptionSummary>? PriorityExceptions = null, IReadOnlyList<ActionSummary>? ActionQueue = null,
+    IReadOnlyList<QuickAction>? QuickActions = null, string? LastUpdatedText = null);

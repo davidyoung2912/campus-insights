@@ -51,6 +51,8 @@ Scripts live in `db/` (run order and commands in `db/README.md`): `00-drop-all.s
 
 The metric registry, status model and calculators live here (Phase 3a: OCC-001..007; Phase 3b: LEA-001, 002, 004..013, 015, the leasing and occupancy services, and the eight `/analytics/leasing|occupancy/*` endpoints in `Endpoints/AnalyticsEndpoints.cs`). Counts come from `sem` functions and views, every ratio is computed once in C# as a ratio of sums, a ratio without a value is UNAVAILABLE (never 0), and every metric has a hand-calculated fixture in `docs/kpi-fixtures.md`. `db/fixtures/` holds SQL fixture checks the user runs (`occupancy-fixture.sql`, `leasing-fixture.sql`); they roll back. Starting-value constants for the leasing windows are in `LeasingParameters` and listed in `docs/kpi-fixtures.md` section 12.
 
+Phase 5a adds the composite pages: `Services/DashboardService.cs` (composes the leasing and occupancy services; merges their quality to the weakest), `Services/DashboardBuilder.cs` (pure: results to `DashboardData`, no calculation of its own), `Contracts/DashboardContracts.cs` and `Endpoints/DashboardEndpoints.cs` (`/dashboards/leasing|regional|property`, sharing the helpers in `AnalyticsEndpoints`).
+
 ## Checks
 
 `npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `api:check` is a named placeholder.

@@ -152,7 +152,7 @@ public static partial class AnalyticsEndpoints
 
     private static DateOnly Today(IClock clock) => DateOnly.FromDateTime(clock.UtcNow);
 
-    private static (DateOnly AsOf, string TermType, OccupancyFilter Filter) Common(AnalyticsQuery q, IClock clock)
+    internal static (DateOnly AsOf, string TermType, OccupancyFilter Filter) Common(AnalyticsQuery q, IClock clock)
     {
         var termType = (q.TermType ?? DefaultTermType).Trim().ToUpperInvariant();
         if (!TermTypePattern().IsMatch(termType)) throw ApiException.Invalid("termType must be 2 to 20 letters or underscores, for example FALL.");
@@ -160,7 +160,7 @@ public static partial class AnalyticsEndpoints
     }
 
     /// <summary>The cohort period: the dates given, else the default number of days ending on the as-of date. It cannot reach past the as-of date.</summary>
-    private static (DateOnly From, DateOnly To) Cohort(AnalyticsQuery q, DateOnly asOf)
+    internal static (DateOnly From, DateOnly To) Cohort(AnalyticsQuery q, DateOnly asOf)
     {
         var to = q.ToDate ?? asOf;
         var from = q.FromDate ?? to.AddDays(-LeasingParameters.DefaultCohortDays);
@@ -170,22 +170,24 @@ public static partial class AnalyticsEndpoints
         return (from, to);
     }
 
-    private static async Task<AcademicYearRef> RequireYearAsync(ILeasingService svc, AnalyticsQuery q, string termType, DateOnly asOf, CancellationToken ct)
+    internal static async Task<AcademicYearRef> RequireYearAsync(ILeasingService svc, AnalyticsQuery q, string termType, DateOnly asOf, CancellationToken ct)
         => await svc.ResolveYearAsync(q.AcademicYearId, termType, asOf, ct) ?? throw ApiException.NotFound();
 
     /// <summary>A property filter that matches nothing in the caller's scope looks exactly like an unknown property: 404, no detail.</summary>
-    private static void RequireProperty(AnalyticsQuery q, int propertiesInScope)
+    internal static void RequireProperty(AnalyticsQuery q, int propertiesInScope)
     {
         if (q.PropertyId is not null && propertiesInScope == 0) throw ApiException.NotFound();
     }
 
     private static PropertyRef Ref(Guid id, string code, string name) => new(id, code, name);
 
-    private static IResult Respond<T>(HttpContext http, IClock clock, T data, AnalyticsQuality quality, bool hasValue, DateOnly asOf, OccupancyFilter f)
+    internal static ScopeContext ScopeOf(OccupancyFilter f) => new(RegionIds: f.RegionId is { } r ? [r] : null, MarketIds: f.MarketId is { } m ? [m] : null, CampusIds: f.CampusId is { } c ? [c] : null,
+        PropertyIds: f.PropertyId is { } p ? [p] : null);
+
+    internal static IResult Respond<T>(HttpContext http, IClock clock, T data, AnalyticsQuality quality, bool hasValue, DateOnly asOf, OccupancyFilter f)
     {
         var freshness = quality.Freshness with { Status = MetricStatusResolver.ToDataStatus(quality.Status, hasValue) };
-        var scope = new ScopeContext(RegionIds: f.RegionId is { } r ? [r] : null, MarketIds: f.MarketId is { } m ? [m] : null, CampusIds: f.CampusId is { } c ? [c] : null,
-            PropertyIds: f.PropertyId is { } p ? [p] : null);
+        var scope = ScopeOf(f);
         return Results.Ok(AnalyticEnvelope.Of(http, clock, data, freshness, DateTime.SpecifyKind(asOf.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc), scope,
             MetricRegistry.Version, quality.Warnings.ToArray()));
     }
