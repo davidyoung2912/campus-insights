@@ -1,6 +1,6 @@
 # Campus Insights: implementation plan
 
-Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 12 built (see the table for what each still needs from you); 13 to 15 not started.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
+Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 12 built (see the table for what each still needs from you); 12.5 gap close-out built (see `docs/phase-12-5-gap-plan.md`); 13 to 15 not started.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
@@ -23,7 +23,7 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phas
 | 9a | Finance KPIs and API | Mapping, P&L, budget, NOI bridge | Done (user built, tested and ran the fixture) |
 | 9b | Finance workspace | CFO workspace and drill-down | Built (browser look pending) |
 | 10a | Operations and facilities | Work orders, turns, readiness | Done (user built, tested and ran the fixture) |
-| 10b | Marketing and regional completion | Channels, cost funnel, remaining P05 screens | Partly built (marketing done; P05-S04 to S06 not built) |
+| 10b | Marketing and regional completion | Channels, cost funnel, remaining P05 screens | Built (marketing and the regional screens; renewals and rent cards added in 12.5) |
 | 11a | Saved views and exports | Saved views, CSV, XLSX, PDF, print | Done |
 | 11b | Report jobs and schedules | Jobs and schedules in the API's hosted runner | Done; separate Worker project deferred (2026-12-07) |
 | 12a | Asset and development | Asset watchlist, capital projects | Done (user built and tested) |

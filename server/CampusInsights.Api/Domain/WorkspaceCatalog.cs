@@ -30,6 +30,7 @@ public static class WorkspaceCatalog
         ["asset"] = ("Assets", "/asset", "asset", PermissionCodes.FinanceRead),
         ["facilities"] = ("Facilities", "/facilities", "facilities", PermissionCodes.OperationsRead),
         ["marketing"] = ("Marketing", "/marketing", "marketing", PermissionCodes.LeasingRead),
+        ["procurement"] = ("Procurement", "/procurement", "procurement", PermissionCodes.FinanceRead),
         ["partnerships"] = ("Partners", "/partnerships", "partnerships", PermissionCodes.PartnerRead),
         ["development"] = ("Projects", "/development", "development", PermissionCodes.FinanceRead),
         ["investor"] = ("Ownership", "/investor", "investor", PermissionCodes.InvestorRead),
@@ -69,6 +70,10 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig Marketing = new("MARKETING", 1, "Marketing workspace", "/", "marketing", ["home", "marketing", "performance", "me"],
         ["marketing-kpis", "marketing-basis", "channels-by-cost", "marketing-channels"], new Dictionary<string, string>(), WorkActions);
 
+    /// <summary>The procurement persona (P12): vendor spend concentration and SLA, utility cost and controllable expense variance as Home and as its own tab. The role holds no leasing permission, so no Performance tab.</summary>
+    public static readonly WorkspaceConfig Procurement = new("PROCUREMENT", 1, "Procurement workspace", "/", "procurement", ["home", "procurement", "work", "me"],
+        ["procurement-kpis", "procurement-basis", "vendor-spend", "property-expenses"], new Dictionary<string, string>(), WorkActions);
+
     /// <summary>The development persona (P13): capital project cost and schedule as Home and as its own tab. The projects are reached only through the persona's PROJECT scope grants.</summary>
     public static readonly WorkspaceConfig Development = new("DEVELOPMENT", 1, "Development workspace", "/", "development", ["home", "development", "work", "me"],
         ["development-kpis", "development-basis", "capital-projects", "critical-milestones"], new Dictionary<string, string>(), WorkActions);
@@ -87,7 +92,7 @@ public static class WorkspaceCatalog
 
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
 
-    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Asset, Facilities, Marketing, Development, Partnership, InvestorReporting, LegalRisk];
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Asset, Facilities, Marketing, Procurement, Development, Partnership, InvestorReporting, LegalRisk];
 
     /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
     public static WorkspaceConfig For(string? personaCode) =>
@@ -112,6 +117,7 @@ public static class WorkspaceCatalog
         "finance" or "asset" => permissions.Contains(PermissionCodes.FinanceRead),
         "facilities" => permissions.Contains(PermissionCodes.OperationsRead),
         "marketing" => permissions.Contains(PermissionCodes.LeasingRead),
+        "procurement" => permissions.Contains(PermissionCodes.FinanceRead),
         "partnerships" => permissions.Contains(PermissionCodes.PartnerRead),
         "investor" => permissions.Contains(PermissionCodes.InvestorRead),
         "legal" => permissions.Contains(PermissionCodes.LegalRead),

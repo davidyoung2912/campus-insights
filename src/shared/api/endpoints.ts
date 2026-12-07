@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  ExportJob, FilterContextData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  ExportJob, FilterContextData, ForecastAnalysisData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -13,9 +13,16 @@ export const getWorkspace = (personaCode: string | null, signal?: AbortSignal) =
 export const getFilterContext = (signal?: AbortSignal) => http.get<Envelope<FilterContextData>>('/filters/context', { signal })
 
 /** A composite dashboard page (`leasing`, `regional`, `property`, `executive`, `operations` or `finance`): one call per page. The server ignores filters it does not use. */
-export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'asset' | 'development' | 'partnerships' | 'investor' | 'legal'
+export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'procurement' | 'asset' | 'development' | 'partnerships' | 'investor' | 'legal'
 export const getDashboard = (page: DashboardPage, filters: Record<string, string>, signal?: AbortSignal) =>
   http.get<Envelope<DashboardData>>(`/dashboards/${page}`, { query: filters, signal })
+
+/** Renewals and rent realization (Phase 12.5): two analytics reads shown as cards on the leasing and regional views. */
+export const getRenewalSummary = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<RenewalSummaryData>>('/analytics/renewals/summary', { query: filters, signal })
+export const getRentRealization = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<RentRealizationData>>('/analytics/leasing/rent-realization', { query: filters, signal })
+
+/** Forecast quality (FIN-014, FIN-016..018): shown as cards beneath the finance dashboard. */
+export const getForecastQuality = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<ForecastAnalysisData>>('/analytics/finance/forecast-quality', { query: filters, signal })
 
 /** Actions and exceptions (Phase 7a API). Ids are public GUIDs; a record outside the user's scope is a 404. */
 export const listActions = (q: { propertyId?: string; status?: string; assignedToMe?: boolean; pageSize?: number }, signal?: AbortSignal) =>

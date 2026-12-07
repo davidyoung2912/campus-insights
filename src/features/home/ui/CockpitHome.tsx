@@ -9,7 +9,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import type { DashboardData } from '../../../shared/api/types'
 import { arrangeWidgets, canDo, isStandalone, type HomeDashboard } from '../logic/home'
 
-const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', asset: 'the asset briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', development: 'the capital projects briefing', partnerships: 'the partnerships briefing', investor: 'the ownership briefing', legal: 'the legal obligations briefing' }
+const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', asset: 'the asset briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', procurement: 'the procurement briefing', development: 'the capital projects briefing', partnerships: 'the partnerships briefing', investor: 'the ownership briefing', legal: 'the legal obligations briefing' }
 
 const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
   executive: <Link to="/performance" className="subnav__link">Performance detail</Link>,
@@ -18,6 +18,7 @@ const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
   asset: <Link to="/asset" className="subnav__link">Asset workspace</Link>,
   facilities: <Link to="/facilities" className="subnav__link">Facilities workspace</Link>,
   marketing: <Link to="/marketing" className="subnav__link">Marketing workspace</Link>,
+  procurement: <Link to="/procurement" className="subnav__link">Procurement workspace</Link>,
   partnerships: <Link to="/partnerships" className="subnav__link">Partnership obligations</Link>,
   investor: <Link to="/investor" className="subnav__link">Ownership reporting</Link>,
   legal: <Link to="/legal" className="subnav__link">Obligation register</Link>,

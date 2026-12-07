@@ -30,10 +30,24 @@ public class MetricRegistryTests
     // Phase 12 part 4. INV-001 (report reconciliation status) is a status, not a number, and is not built.
     private static readonly string[] InvestorAndLegal = ["INV-002", "INV-003", "LEG-001"];
 
+    // Phase 12.5 part A. REN-007 (renewal rent change) and REN-008 (retention) are not built: nothing links a renewal to the lease it replaces, and the cohort has no separate retention policy.
+    // REV-004..006, 009, 011 and 012 need the ledger and receipts and wait for part D.
+    private static readonly string[] RenewalsAndRent =
+        ["REN-001", "REN-002", "REN-003", "REN-004", "REN-005", "REN-006", "REN-009", "LEA-016", "LEA-017", "LEA-018", "REV-001", "REV-002", "REV-003"];
+
+    // Phase 12.5 part B. OCC-009 (vacancy days) is not built: bed allocations are not sequenced per bed, so there is no move-out to next move-in gap to measure.
+    private static readonly string[] Pipeline = ["OCC-008", "OCC-010", "OCC-011", "OCC-013", "LEA-014", "LEA-019", "LEA-020"];
+
+    // Phase 12.5 part C.
+    private static readonly string[] Enterprise = ["ENT-001", "ENT-002", "ENT-003", "ENT-004"];
+
+    // Phase 12.5 part D. EXP-001, 002, 004, 005, 007 and 009 are not built: purchase orders, invoices, contracts and utility meters are not in the data.
+    private static readonly string[] Expenses = ["EXP-003", "EXP-006", "EXP-008", "EXP-010"];
+
     [Fact]
     public void Registry_holds_the_occupancy_leasing_finance_facilities_and_marketing_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership).Concat(InvestorAndLegal), MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership).Concat(InvestorAndLegal).Concat(RenewalsAndRent).Concat(Pipeline).Concat(Enterprise).Concat(Expenses), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 

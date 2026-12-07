@@ -449,3 +449,122 @@ Edge cases: nothing committed or contributed is a zero denominator (no value); a
 Vehicles are ordered most overdue first, then by code (Fund, JV, P3, Single). Fixtures: `server/CampusInsights.Api.Tests/InvestorLegalTests.cs` and `db/fixtures/investor-legal-fixture.sql`. Reading is only through an `OWNERSHIP_VEHICLE` grant (`app.fnAllowedVehicle`): a region or portfolio grant reaches no vehicle.
 
 Untuned starting values (Phase 12 part 4): `LegalParameters.DueSoonDays` 30. INV-001 (report reconciliation status) is a status, not a number, and is not built.
+
+## 19. Renewals and rent (Phase 12.5 part A)
+
+As-of 2026-12-06, period 2026-09-07 to 2026-12-06, maturity window 90 days. Two properties. Renewals are the latest cohort snapshot per property on or before the as-of date; every ratio is a ratio of sums.
+
+| Property | Eligible | Offers | Accepted | Executed | Declined | Pending | Mature |
+|---|---|---|---|---|---|---|---|
+| A | 100 | 90 | 60 | 50 | 20 | 10 | yes |
+| B | 50 | 40 | 30 | 20 | 5 | 5 | no |
+| **All** | 150 | 130 | 90 | 70 | 25 | 15 | |
+
+| Measure | Working | Result |
+|---|---|---|
+| REN-001 to 004 | the sums above | 150, 130, 90, 70 |
+| REN-005 conversion | 70 / 150 (not the mean of 0.5 and 0.4, which is 0.45) | 0.46667; A 0.5, B 0.4; PROVISIONAL (B is immature) |
+| REN-006 offer rate | 130 / 150 | 0.86667 |
+| REN-009 maturity | 1 mature cohort / 2 cohorts | 0.5 |
+| No cohort in scope | no eligible beds | no value (ZeroDenominator), never 0 |
+
+Rent, one currency (USD).
+
+| Property | In-force leases | In-force beds | In-force monthly rent | Scheduled base rent (period) | Concessions (period) | Bed-months |
+|---|---|---|---|---|---|---|
+| A | 10 | 12 | 6,000 | 18,000 | 1,000 | 36 |
+| B | 5 | 5 | 2,500 | 7,500 | 0 | 15 |
+| **All** | 15 | 17 | 8,500 | 25,500 | 1,000 | 51 |
+
+| Measure | Working | Result |
+|---|---|---|
+| LEA-016 average contractual rent per leased bed | 8,500 / 17 | 500 |
+| LEA-017 effective rent per bed-month | (25,500 - 1,000) / 51 | 480.39 |
+| LEA-018 concession rate | 1,000 / 25,500 | 0.03922 |
+| REV-001 contractual scheduled rent | 18,000 + 7,500 | 25,500 |
+| REV-002 scheduled concessions | 1,000 + 0 | 1,000 |
+| REV-003 effective contractual rent | 25,500 - 1,000 | 24,500 |
+
+SQL fixture (`db/fixtures/renewals-fixture.sql`, property FX-R): latest snapshot on or before the as-of date is used (a later one is ignored); leases in force 2 (a cancelled lease is excluded), beds 3,
+monthly rent 1,500; scheduled rent in the period 2,500 (a charge before the period and one after the as-of date are excluded), concessions 100, bed-months 5. Fixtures: `RenewalTests.cs`.
+
+Untuned starting values (Phase 12.5 part A): `RenewalParameters.MaturityDays` 90, default period 90 days. Not built: REN-007 (nothing links a renewal to the lease it replaces) and REN-008 (the cohort carries no
+separate retention policy, so it would repeat REN-005).
+
+## 20. Readiness, lead response and lead-to-lease (Phase 12.5 part B)
+
+As-of 2026-12-06, period 2026-09-07 to 2026-12-06, vacancy horizon 60 days, aging 30 days, lead window 120 days. Two properties; every ratio is a ratio of sums.
+
+| Measure | Property A | Property B | Working | All |
+|---|---|---|---|---|
+| OCC-008 expected vacancy beds | 10 (3 leases) | 2 (1 lease) | 10 + 2 | 12 |
+| OCC-010 readiness rate (beds due / on time) | 15 / 12 | 9 / 9 | 21 / 24 (not the mean of 0.8 and 1.0) | 0.875 |
+| OCC-011 average days to ready (turns, cycle days) | 6, 54 | 4, 36 | 90 / 10 | 9 |
+| OCC-013 inventory utilization (occupied / rentable) | 270 / 300 | 180 / 200 | 450 / 500 | 0.9 |
+| LEA-014 open application age (apps, age days) | 10, 200 (4 aging) | 5, 100 (1 aging) | 300 / 15 | 20 days |
+| LEA-019 lead response (responses, minutes) | 20, 1,200 | 10, 600 | 1,800 / 60 / 30 | 1.0 hour |
+| LEA-020 lead-to-lease (mature, converted, immature) | 30, 6, 10 | 10, 4, 10 | 10 / 40; 20 still inside their window | 0.25 |
+
+No source rows (nothing due, no snapshot, no open application, no response, no mature prospect) gives no value (ZeroDenominator), never 0.
+
+SQL fixture (`db/fixtures/pipeline-fixture.sql`, property FX-P): two leases end inside the horizon (6 beds; a cancelled lease, a later end and an end on the as-of date are excluded); turns due 3 (9 beds), 3 beds
+ready on time, 2 ready with 28 cycle days; 3 snapshots in the period (265 of 300 beds); open applications 3 with total age 126 (10 + 96 + 20), 1 aging; 2 responses totalling 180 minutes (a later one, a follow-up,
+an earlier one and one with no response are excluded); lead-to-lease: 4 prospects whose window ended in the period, 1 converted (a lease after the window and a cancelled lease do not count), 2 still inside the window.
+Fixtures: `PipelineTests.cs`.
+
+Untuned starting values (Phase 12.5 part B): `PipelineParameters.ExpectedVacancyHorizonDays` 60, `ApplicationAgingDays` 30, `LeadWindowDays` 120, default period 90 days. Not built: OCC-009 (vacancy days: bed allocations are not
+sequenced per bed, so there is no move-out to next move-in gap). OCC-008 is projected lease expiration only (no notices are recorded). The seed now links each non-cancelled lease to an earlier prospect of the same property.
+
+## 21. Exceptions and actions (Phase 12.5 part C)
+
+As-of 2026-12-06, period 2026-09-07 to 2026-12-06. Two properties, USD. Exposure is the stated estimate on exceptions open at the as-of date; every ratio is a ratio of sums.
+
+| Measure | Property A | Property B | Working | All |
+|---|---|---|---|---|
+| ENT-001 exception exposure (open; with estimate) | 4 open (3), 30,000 | 2 open (1), 5,000 | 30,000 + 5,000; 2 exceptions have no estimate and are counted, not valued at 0 | 35,000 |
+| ENT-002 action overdue rate (overdue / open with a due date) | 3 / 10 | 2 / 5 | 5 / 15 (not the mean of 0.3 and 0.4) | 0.3333 |
+| ENT-003 time to acknowledge (responded, minutes) | 2, 600 | 2, 300 | 900 / 60 / 4 | 3.75 hours |
+| ENT-004 time to resolve (resolved, minutes) | 3, 4,320 | 1, 1,440 | 5,760 / 60 / 4 | 24 hours |
+
+No exceptions or dated actions give no value (ZeroDenominator) for the three ratios, never 0; exposure with nothing open is a true 0.
+
+SQL fixture (`db/fixtures/enterprise-fixture.sql`, property FX-X): 3 open exceptions, 2 with an estimate, exposure 15,000 (a resolved, a dismissed and a later exception are excluded); 3 first responses totalling 1,260
+minutes (an exception nobody touched is not in the average); 1 resolution in the period of 3,600 minutes (one after the as-of date is excluded); 3 open actions with a due date, 2 overdue (one with no due date, one complete
+and one created after the as-of date are excluded). Fixtures: `EnterpriseTests.cs`.
+
+Untuned starting values (Phase 12.5 part C): default period 90 days. Status is the latest recorded one (no status history table), the first response is the first `EXCEPTION_STATUS_CHANGED` audit event, overlap
+between exceptions is not detected, and exceptions or actions with no property are not reached by this property-scoped read.
+
+## 22. Expenses and vendors (Phase 12.5 part D)
+
+As-of 2026-12-06, period 2026-09-07 to 2026-12-06, SLA targets as MNT-003 (1, 3, 7, 14 days). Two properties, USD. Vendor spend is the actual cost of work orders completed in the period; every ratio is a ratio of sums.
+
+| Vendor | Property A (completed, on time, spend) | Property B | All (spend, share) | On time |
+|---|---|---|---|---|
+| V1 | 10, 8, 6,000 | none | 6,000, 0.60 | 8 of 10 |
+| V2 | 5, 5, 2,000 | 3, 1, 1,000 | 3,000, 0.30 | 6 of 8 |
+| V3 | none | 2, 2, 500 | 500, 0.05 | 2 of 2 |
+| V4 | none | 2, 1, 500 | 500, 0.05 | 1 of 2 |
+| **All** | | | 10,000 | 17 of 22 |
+
+| Property | Controllable actual | Controllable budget | Utilities | Rentable bed-months | Closed months |
+|---|---|---|---|---|---|
+| A | 120,000 | 100,000 | 30,000 | 3,000 | 3 |
+| B | 40,000 | 50,000 | 10,000 | 1,000 | 3 |
+| **All** | 160,000 | 150,000 | 40,000 | 4,000 | |
+
+| Measure | Working | Result |
+|---|---|---|
+| EXP-003 vendor spend concentration | top 3 vendors (V1, V2, V3 or V4 by order) 6,000 + 3,000 + 500 = 9,500 / 10,000 | 0.95 |
+| EXP-010 vendor SLA compliance | 17 / 22 | 0.77273 |
+| EXP-006 utility cost per rentable bed-month | 40,000 / 4,000 | 10.00 |
+| EXP-008 controllable expense variance | (160,000 - 150,000) / 150,000 (A is +20%, B is -20%; the portfolio rate is not their mean) | +0.06667 (over budget) |
+
+No vendor spend, no closed month or a zero controllable budget gives no value (ZeroDenominator), never 0.
+
+SQL fixture (`db/fixtures/procurement-fixture.sql`, property FX-V): vendor A completed 2 (1 on time) at 1,500, vendor B completed 1 (on time) at 250; a work order with no vendor, one completed after the as-of date,
+one still open and one completed before the period are excluded. `sem.fnExpenseControl` composes `sem.fnFinanceActuals` and `sem.fnFinanceBudget` (proven by `finance-fixture.sql`) with the closed-month filter. Fixtures:
+`ProcurementTests.cs`.
+
+Untuned starting values (Phase 12.5 part D): `ExpenseParameters.TopVendorCount` 3, vendor table limit 10, default period 90 days; SLA targets are `FacilitiesParameters`. Not built: EXP-001, 002 (purchase orders), EXP-004
+(contracts), EXP-005 (invoices), EXP-007 (utility meters) and EXP-009 (price variance): none of those records are in the data.

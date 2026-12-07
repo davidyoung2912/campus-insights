@@ -96,6 +96,42 @@ public static class MetricRegistry
     public const string DistributionsToPaidIn = "INV-003";
     public const string LegalObligationCompletion = "LEG-001";
 
+    public const string RevenueDomain = "REVENUE";
+    public const string RenewalDomain = "RENEWALS";
+    public const string RenewalEligibleBeds = "REN-001";
+    public const string RenewalOffersIssued = "REN-002";
+    public const string RenewalAcceptedBeds = "REN-003";
+    public const string RenewalExecutedBeds = "REN-004";
+    public const string RenewalConversionRate = "REN-005";
+    public const string RenewalOfferRate = "REN-006";
+    public const string RenewalCohortMaturity = "REN-009";
+    public const string AverageContractualRent = "LEA-016";
+    public const string EffectiveRentPerBedMonth = "LEA-017";
+    public const string ConcessionRate = "LEA-018";
+    public const string ContractualScheduledRent = "REV-001";
+    public const string ScheduledConcessions = "REV-002";
+    public const string EffectiveContractualRent = "REV-003";
+
+    public const string ExpectedVacancyBeds = "OCC-008";
+    public const string TurnReadinessRate = "OCC-010";
+    public const string AverageDaysToReady = "OCC-011";
+    public const string InventoryUtilization = "OCC-013";
+    public const string OpenApplicationAge = "LEA-014";
+    public const string LeadResponseTime = "LEA-019";
+    public const string LeadToLeaseConversion = "LEA-020";
+
+    public const string EnterpriseDomain = "ENTERPRISE";
+    public const string ExceptionExposure = "ENT-001";
+    public const string ActionOverdueRate = "ENT-002";
+    public const string TimeToAcknowledge = "ENT-003";
+    public const string TimeToResolve = "ENT-004";
+
+    public const string ExpensesDomain = "EXPENSES";
+    public const string VendorSpendConcentration = "EXP-003";
+    public const string UtilityCostPerBed = "EXP-006";
+    public const string ControllableExpenseVariance = "EXP-008";
+    public const string VendorSlaCompliance = "EXP-010";
+
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
     private const string CountZero = "A true 0 is a value; a property with no snapshot contributes nothing and lowers coverage.";
@@ -363,6 +399,118 @@ public static class MetricRegistry
             "Share of the register obligations due on or before the as-of date that are complete: both the work and its evidence are complete or accepted. The register holds dates, owners and statuses only, never document content or legal interpretation.",
             "Complete obligations due to date / All obligations due to date", "PERCENT", "RATIO_OF_SUMS",
             "LEGAL", SyntheticCertified, Version, "Obligation due date on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no obligation is due yet."),
+        new(RenewalEligibleBeds, "Renewal-Eligible Beds", RenewalDomain,
+            "Beds in the property's latest renewal cohort that meet the renewal eligibility rules, from the cohort snapshot on or before the as-of date. Bed grain; the cohort is the latest one per property.",
+            "EligibleBeds at the latest cohort snapshot on or before the as-of date", "COUNT", "SEMI_ADDITIVE_SUM",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Latest cohort snapshot on or before the as-of date.", "A true 0 is a value; a property with no cohort contributes nothing and lowers coverage."),
+        new(RenewalOffersIssued, "Renewal Offers Issued", RenewalDomain,
+            "Eligible beds with a renewal offer sent, from the latest cohort snapshot. Bed grain.",
+            "OffersSentBeds at the latest cohort snapshot on or before the as-of date", "COUNT", "SEMI_ADDITIVE_SUM",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Latest cohort snapshot on or before the as-of date.", "A true 0 is a value; a property with no cohort contributes nothing and lowers coverage."),
+        new(RenewalAcceptedBeds, "Renewal Accepted Beds", RenewalDomain,
+            "Eligible beds whose renewal offer was accepted, from the latest cohort snapshot. Accepted is not executed.",
+            "AcceptedBeds at the latest cohort snapshot on or before the as-of date", "COUNT", "SEMI_ADDITIVE_SUM",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Latest cohort snapshot on or before the as-of date.", "A true 0 is a value; a property with no cohort contributes nothing and lowers coverage."),
+        new(RenewalExecutedBeds, "Executed Renewal Beds", RenewalDomain,
+            "Eligible beds covered by an executed renewal agreement, from the latest cohort snapshot. Bed grain.",
+            "ExecutedRenewalBeds at the latest cohort snapshot on or before the as-of date", "COUNT", "SEMI_ADDITIVE_SUM",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Latest cohort snapshot on or before the as-of date.", "A true 0 is a value; a property with no cohort contributes nothing and lowers coverage."),
+        new(RenewalConversionRate, "Renewal Conversion Rate", RenewalDomain,
+            "Share of the eligible bed cohort converted to executed renewals. Pending beds stay pending, not declined. PROVISIONAL while any cohort in scope has not passed its maturity window (REN-009).",
+            "Executed renewal beds / Renewal-eligible beds", "PERCENT", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Latest cohort snapshot on or before the as-of date; maturity window of 90 days (untuned) from the snapshot.", "UNAVAILABLE (no value, never 0) when there are no eligible beds."),
+        new(RenewalOfferRate, "Renewal Offer Rate", RenewalDomain,
+            "Share of the eligible beds that have been issued a renewal offer as of the cohort snapshot.",
+            "Eligible beds offered / Renewal-eligible beds", "PERCENT", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Latest cohort snapshot on or before the as-of date.", "UNAVAILABLE (no value, never 0) when there are no eligible beds."),
+        new(RenewalCohortMaturity, "Renewal Cohort Maturity", RenewalDomain,
+            "Share of the property cohorts in scope that have passed the maturity window (starting value 90 days, untuned) since their latest snapshot. It decides whether a conversion rate is certified or provisional.",
+            "Mature cohorts / Cohorts", "PERCENT", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Latest cohort snapshot date plus the maturity window, against the as-of date.", "UNAVAILABLE (no value, never 0) when no property in scope has a cohort."),
+        new(AverageContractualRent, "Average Contractual Monthly Rent per Leased Bed", LeasingDomain,
+            "Contractual monthly rent of the leases in force at the as-of date over the beds they allocate: executed on or before the as-of date, not cancelled, running on it. A unit lease carries the unit's rent and its allocated beds. One currency per answer.",
+            "Sum of monthly contractual rent of in-force leases / Sum of allocated beds of in-force leases", "CURRENCY", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Leases executed on or before the as-of date, not cancelled, and running on the as-of date.", "UNAVAILABLE (no value, never 0) when no lease is in force."),
+        new(EffectiveRentPerBedMonth, "Effective Rent per Bed-Month", LeasingDomain,
+            "Scheduled base rent less the concessions scheduled in the same period, over the lease bed-months of the base-rent charges in the period. Fees and utilities are excluded; kept separate from recognised revenue. One-time concessions are measured in the month they are scheduled, not amortised.",
+            "(Scheduled base rent - Scheduled concessions) / Lease bed-months", "CURRENCY", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Charge date between the period dates and on or before the as-of date; leases executed by the as-of date and not cancelled.", "UNAVAILABLE (no value, never 0) when there are no bed-months."),
+        new(ConcessionRate, "Concession Rate", LeasingDomain,
+            "Concessions scheduled in the period relative to the scheduled base rent of the same period. One-time credits are measured in their scheduled month, not amortised across the lease term.",
+            "Scheduled concessions / Scheduled base rent", "PERCENT", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Charge date between the period dates and on or before the as-of date; leases executed by the as-of date and not cancelled.", "UNAVAILABLE (no value, never 0) when scheduled base rent is 0."),
+        new(ContractualScheduledRent, "Contractual Scheduled Rent", RevenueDomain,
+            "Scheduled base rent of the leases executed by the as-of date and not cancelled, for charges dated in the period, in one currency. Contractual, not recognised revenue.",
+            "SUM(base-rent charge amount)", "CURRENCY", "SUM",
+            "FINANCE", SyntheticCertified, Version, "Charge date between the period dates and on or before the as-of date.", "A true 0 is a value; a property with no charge rows contributes nothing and lowers coverage."),
+        new(ScheduledConcessions, "Scheduled Concessions", RevenueDomain,
+            "Concession charges scheduled in the period for the leases executed by the as-of date and not cancelled, in one currency, shown as a positive amount.",
+            "SUM(concession charge amount)", "CURRENCY", "SUM",
+            "FINANCE", SyntheticCertified, Version, "Charge date between the period dates and on or before the as-of date.", "A true 0 is a value; a property with no charge rows contributes nothing and lowers coverage."),
+        new(EffectiveContractualRent, "Effective Contractual Rent", RevenueDomain,
+            "Scheduled contractual rent less scheduled concessions for the period, in one currency. Contractual, not recognised revenue (REV-004 is the ledger measure).",
+            "Contractual scheduled rent - Scheduled concessions", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "FINANCE", SyntheticCertified, Version, "Charge date between the period dates and on or before the as-of date.", "A true 0 is a value; a property with no charge rows contributes nothing and lowers coverage."),
+        new(ExpectedVacancyBeds, "Notice / Expected Vacancy Beds", OccupancyDomain,
+            "Beds on executed, non-cancelled leases that end within the horizon after the as-of date (starting value 60 days, untuned). This is projected lease expiration only: the data holds no move-out notices, so a confirmed notice is not separated from it, and a renewal is not netted off.",
+            "SUM(allocated beds) of leases with an end date after the as-of date and within the horizon", "COUNT", "SEMI_ADDITIVE_SUM",
+            "PROPERTY_MANAGER", SyntheticCertified, Version, "Lease end date after the as-of date and within the horizon; lease executed on or before the as-of date.", "A true 0 is a value; a property with no leases contributes nothing and lowers coverage."),
+        new(TurnReadinessRate, "Unit / Bed Readiness Rate", OccupancyDomain,
+            "Share of the beds in unit turns that were due to be ready in the period that were ready on or before the required-ready date. Bed grain (unit bed capacity); the denominator is the scheduled readiness population, not all inventory. Differs from MNT-008, which is by units that became ready in the period.",
+            "Beds ready on or before the required date / Beds due to be ready", "PERCENT", "RATIO_OF_SUMS",
+            "PROPERTY_MANAGER", SyntheticCertified, Version, "Required-ready date between the period dates and on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no turn was due."),
+        new(AverageDaysToReady, "Average Days to Ready", OccupancyDomain,
+            "Average calendar days from turn start to ready date for the unit turns that became ready in the period. The same calculation as MNT-006, published under this code so occupancy views can cite it.",
+            "SUM(ReadyDate - TurnStartDate) / Ready turns", "DAYS", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Ready date between the period dates and on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no turn became ready."),
+        new(InventoryUtilization, "Inventory Utilization", OccupancyDomain,
+            "Occupied rentable beds over rentable beds, summed across the monthly operating snapshots dated in the period. Monthly snapshots stand in for bed-days, so this is occupied bed-months over rentable bed-months, not a daily count.",
+            "SUM(physically occupied beds) / SUM(rentable beds) over the snapshots in the period", "PERCENT", "RATIO_OF_SUMS",
+            "ASSET_MANAGER", SyntheticCertified, Version, "Snapshot date between the period dates and on or before the as-of date.", "UNAVAILABLE (no value, never 0) when there is no snapshot or no rentable bed in the period."),
+        new(OpenApplicationAge, "Open Application Age", LeasingDomain,
+            "Average calendar days since the latest stage event of the applications still open at the as-of date (created on or before it, not decided or ended on or before it). The count older than the aging threshold (starting value 30 days, untuned) is shown beside it. Calendar days only; no pause policy is recorded.",
+            "SUM(AsOf - latest stage event date) / Open applications", "DAYS", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "As of the as-of date: created on or before it, not decided on or before it, not withdrawn or declined.", "UNAVAILABLE (no value, never 0) when there are no open applications."),
+        new(LeadResponseTime, "Lead Response Time", LeasingDomain,
+            "Average elapsed calendar hours from an inquiry to its first recorded response, for inquiry events dated in the period. The median and 90th percentile (in minutes) are shown beside it. Business-hours variants are not built: the source records calendar minutes only.",
+            "SUM(response minutes) / 60 / Inquiries with a response", "HOURS", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Inquiry event date between the period dates and on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no inquiry has a recorded response."),
+        new(LeadToLeaseConversion, "Lead-to-Lease Conversion", LeasingDomain,
+            "Share of the prospects whose lead window (120 days from first inquiry, untuned) ended in the period that executed a non-cancelled lease within the window. An end-to-end cohort measure, not the product of the stage rates. Prospects still inside their window are counted apart and never treated as lost.",
+            "Distinct mature prospects with a lease executed within the window / Distinct mature prospects", "PERCENT", "RATIO_OF_SUMS",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Window end date (first inquiry date plus the window) between the period dates and on or before the as-of date; lease executed within the window after the first inquiry.", "UNAVAILABLE (no value, never 0) when no prospect in the period is mature."),
+        new(ExceptionExposure, "Exception Exposure", EnterpriseDomain,
+            "Sum of the estimated exposure on exceptions open at the as-of date (open or in progress) that carry an estimate, in the property's currency. Exceptions with no estimate are counted apart, not valued at 0. Overlap between exceptions is not detected, so the sum is an upper bound.",
+            "SUM(EstimatedExposure) of open exceptions with an estimate", "CURRENCY", "SUM",
+            "COO", SyntheticCertified, Version, "Latest recorded status: open or in progress, detected on or before the as-of date.", "A true 0 is a value; a property with no open exception contributes nothing and lowers coverage."),
+        new(ActionOverdueRate, "Action Overdue Rate", EnterpriseDomain,
+            "Share of the open actions that have a due date that are past it. Open means open, in progress or blocked; cancelled and completed actions are out. Count and rate are both shown.",
+            "Open actions past due date / Open actions with a due date", "PERCENT", "RATIO_OF_SUMS",
+            "COO", SyntheticCertified, Version, "Latest recorded status; due date before the as-of date; created on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no open action has a due date."),
+        new(TimeToAcknowledge, "Time to Acknowledge Exception", EnterpriseDomain,
+            "Average calendar hours from an exception being detected to its first status change (the first response, taken from the audit trail), for exceptions detected in the period. An exception nobody has touched is not in the average. Calendar time only.",
+            "SUM(first status change - detected) / 60 / Exceptions with a response", "HOURS", "RATIO_OF_SUMS",
+            "COO", SyntheticCertified, Version, "Detected date between the period dates; first status change on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no exception detected in the period has had a response."),
+        new(TimeToResolve, "Time to Resolve Exception", EnterpriseDomain,
+            "Average calendar hours from an exception being detected to its resolution, for exceptions resolved in the period. A reopened exception counts only for its latest resolution. A median needs row-level data and is not built.",
+            "SUM(resolved - detected) / 60 / Resolved exceptions", "HOURS", "RATIO_OF_SUMS",
+            "COO", SyntheticCertified, Version, "Resolved date between the period dates and on or before the as-of date; status resolved.", "UNAVAILABLE (no value, never 0) when no exception was resolved in the period."),
+        new(VendorSpendConcentration, "Vendor Spend Concentration", ExpensesDomain,
+            "Share of the actual work-order cost completed in the period that sits with the top three vendors (starting value, untuned). Spend is the actual cost of completed work orders with a vendor, the only place a vendor is recorded against cost; purchase orders and invoices are not in the data. One currency per answer.",
+            "Spend with the top 3 vendors / Spend with all vendors", "PERCENT", "RATIO_OF_SUMS",
+            "PROCUREMENT", SyntheticCertified, Version, "Work order completion date between the period dates and on or before the as-of date.", "UNAVAILABLE (no value, never 0) when there is no vendor spend."),
+        new(UtilityCostPerBed, "Utility Cost per Rentable Bed", ExpensesDomain,
+            "Utilities expense (approved operating-expense accounts in the utilities category) per rentable bed per month, for the closed or restated months in the period. Rentable bed-months come from the monthly operating snapshots. Meter consumption is not in the data.",
+            "Utilities actual expense / Rentable bed-months", "CURRENCY", "RATIO_OF_SUMS",
+            "PROCUREMENT", SyntheticCertified, Version, "Closed or restated accounting months between the period month starts; monthly snapshot rentable beds of the same months.", "UNAVAILABLE (no value, never 0) when there are no closed months or no rentable beds."),
+        new(ControllableExpenseVariance, "Controllable Expense Variance", ExpensesDomain,
+            "Actual controllable operating expense less the approved budget for it, over that budget, for the closed or restated months in the period. Positive means over budget, which is unfavourable for an expense.",
+            "(Controllable actual - Controllable budget) / Controllable budget", "PERCENT", "RATIO_OF_SUMS",
+            "PROCUREMENT", SyntheticCertified, Version, "Closed or restated accounting months between the period month starts.", "UNAVAILABLE (no value, never 0) when the controllable budget is 0 or there is no closed month."),
+        new(VendorSlaCompliance, "Vendor SLA Compliance", ExpensesDomain,
+            "Share of the work orders completed in the period by vendors that were completed within the target days for their priority (starting values shared with MNT-003, untuned). Work orders with no vendor are not in it.",
+            "On-time vendor work orders / Completed vendor work orders", "PERCENT", "RATIO_OF_SUMS",
+            "PROCUREMENT", SyntheticCertified, Version, "Work order completion date between the period dates and on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no vendor completed a work order."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

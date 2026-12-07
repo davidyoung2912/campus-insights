@@ -1,6 +1,6 @@
 /** The icons the app uses, in one place (lucide). Components import from here, so the set stays small and visible. */
 export {
-  ArrowDown, Download, HardHat, Handshake, PiggyBank, Scale, FileText, Printer, Building2, ArrowLeft, ArrowRight, ArrowUp, Bell, ChartColumn, Circle, CircleAlert, CircleCheck, CircleHelp, Minus, CircleUser, Compass, Eye, EyeOff, House, Info, Landmark, ListChecks, Megaphone, Plus, LogOut, Wrench,
+  ArrowDown, Download, HardHat, ShoppingCart, Handshake, PiggyBank, Scale, FileText, Printer, Building2, ArrowLeft, ArrowRight, ArrowUp, Bell, ChartColumn, Circle, CircleAlert, CircleCheck, CircleHelp, Minus, CircleUser, Compass, Eye, EyeOff, House, Info, Landmark, ListChecks, Megaphone, Plus, LogOut, Wrench,
   OctagonAlert, RefreshCw, Search, Settings, SlidersHorizontal, TriangleAlert, WifiOff, X,
 } from 'lucide-react'
 export type { LucideIcon } from 'lucide-react'

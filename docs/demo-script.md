@@ -1,4 +1,4 @@
-# Demo script (v0.1)
+# Demo script (v0.2)
 
 All data is fictional and synthetic (a fictional operator, "Northstar Student Living", 16 properties, 11,000 beds). Say so at the start; the welcome dialog and Help say it too. Nothing below describes a real company.
 
@@ -27,6 +27,10 @@ The catalogue's storyline (`docs/03_...`, section 12) has ten steps. Steps 1 to 
 | Trust | any | Turn the network off and reload (preview build). | The app opens, says it is offline, and shows no figures. No data is cached on the device. |
 
 | Finance (Phase 9) | `demo.cfo` | Home is the finance briefing. Open Finance: read the basis line, the NOI bridge (the parts add up to the total), the profit and loss, then open the lowest property in the ranking and its accounts. | Every figure names its period, currency, budget version and certification. An unmapped account or an unclosed month turns the result provisional rather than being hidden. Account detail is by ledger account, with no resident or transaction identity. |
+
+| Renewals and rent (12.5) | `demo.analyst` | Performance, leasing view. Scroll to **Renewals and rent**. | Renewal conversion and offer rate are rates of beds; a rate stays provisional until every cohort is past its maturity window. Rent is contractual, not recognised revenue. |
+| Forecast quality (12.5) | `demo.cfo` | Finance, below the dashboard: **Forecast quality**. | Accuracy and bias use the latest forecast version, and the basis sentence says so. |
+| Procurement (12.5) | `demo.procurement` | Home, then the Procurement tab. Read the briefing and the vendor table. | Vendor spend is the cost of completed work orders, the only place a vendor meets cost. Expense measures use closed months only. |
 
 Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, asset, partnership, AI assistant, data administrator) arrive in later phases and should not be promised.
 

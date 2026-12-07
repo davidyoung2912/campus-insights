@@ -1056,6 +1056,41 @@ paths:
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
       - $ref: '#/components/parameters/comparison'
+  /api/v1/dashboards/procurement:
+    get:
+      summary: Get Procurement dashboard
+      operationId: getProcurementDashboard
+      tags:
+      - Dashboards
+      description: Page-level composite endpoint for the Procurement workspace. Returns role-filtered KPI cards,
+        chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services;
+        it does not run one endpoint per widget.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/dashboards/development:
     get:
       summary: Get Development dashboard
@@ -1513,7 +1548,6 @@ paths:
     get:
       summary: Get contractual-to-effective rent analysis
       operationId: getRentRealization
-      x-status: planned
       tags:
       - Leasing Analytics
       description: Get contractual-to-effective rent analysis
@@ -1537,13 +1571,12 @@ paths:
       - LEASING.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
       - $ref: '#/components/parameters/q_propertyId'
-      - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
   /api/v1/analytics/occupancy/summary:
     get:
       summary: Get occupancy summary
@@ -1645,7 +1678,6 @@ paths:
     get:
       summary: Get renewal summary
       operationId: getRenewalSummary
-      x-status: planned
       tags:
       - Renewal Analytics
       description: Get renewal summary
@@ -1669,13 +1701,109 @@ paths:
       - LEASING.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
       - $ref: '#/components/parameters/q_propertyId'
-      - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
+      - $ref: '#/components/parameters/asOfDate'
+  /api/v1/analytics/occupancy/readiness:
+    get:
+      summary: Get occupancy readiness, expected vacancy and utilization
+      operationId: getOccupancyReadiness
+      tags:
+      - Occupancy Analytics
+      description: Get occupancy readiness, expected vacancy and utilization
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OccupancyReadinessEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - $ref: '#/components/parameters/q_propertyId'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
+  /api/v1/analytics/enterprise/exceptions-and-actions:
+    get:
+      summary: Get exception exposure, action overdue rate and response times
+      operationId: getExceptionsAndActions
+      tags:
+      - Enterprise Analytics
+      description: Get exception exposure, action overdue rate and response times
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionsAndActionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
+      - $ref: '#/components/parameters/asOfDate'
+  /api/v1/analytics/leasing/lead-performance:
+    get:
+      summary: Get open application age, lead response and lead-to-lease
+      operationId: getLeadPerformance
+      tags:
+      - Leasing Analytics
+      description: Get open application age, lead response and lead-to-lease
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadPerformanceEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/fromDate'
+      - $ref: '#/components/parameters/toDate'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/analytics/finance/summary:
     get:
       summary: Get financial summary
@@ -2047,7 +2175,6 @@ paths:
     get:
       summary: Get expense summary
       operationId: getExpenseSummary
-      x-status: planned
       tags:
       - Operations Analytics
       description: Get expense summary
@@ -2071,18 +2198,16 @@ paths:
       - FINANCE.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
       - $ref: '#/components/parameters/q_propertyId'
-      - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
   /api/v1/analytics/vendors/performance:
     get:
       summary: Get vendor spend and performance
       operationId: getVendorPerformance
-      x-status: planned
       tags:
       - Operations Analytics
       description: Get vendor spend and performance
@@ -2106,13 +2231,12 @@ paths:
       - FINANCE.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
       - $ref: '#/components/parameters/q_propertyId'
-      - $ref: '#/components/parameters/q_academicYearId'
-      - $ref: '#/components/parameters/q_academicTermId'
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
-      - $ref: '#/components/parameters/comparison'
   /api/v1/analytics/facilities/work-orders:
     get:
       summary: Get work-order backlog and SLA
@@ -5715,76 +5839,415 @@ components:
       - totalAvailableBeds
       - items
       additionalProperties: false
-    RentRealizationData:
+    RentPropertyData:
       type: object
+      description: "One property's contractual rent figures (the in-force average, the effective rent per bed-month and the concession rate)."
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        contractualRent:
-          type: number
-          format: double
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasData:
+          type: boolean
+        inForceBeds:
+          type: integer
+        averageRent:
+          $ref: '#/components/schemas/MetricResult'
+        effectiveRent:
+          $ref: '#/components/schemas/MetricResult'
+        concessionRate:
+          $ref: '#/components/schemas/MetricResult'
         scheduledRent:
           type: number
           format: double
         concessions:
           type: number
           format: double
-        effectiveRent:
-          type: number
-          format: double
+      required:
+      - property
+      - hasData
+      - inForceBeds
+      - averageRent
+      - effectiveRent
+      - concessionRate
+      - scheduledRent
+      - concessions
+      additionalProperties: false
+    RentRealizationData:
+      type: object
+      description: "Contractual rent (LEA-016..018, REV-001..003): not recognised revenue, one currency per answer, concessions measured in the month scheduled."
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
         currencyCode:
           type: string
-        rentPerBed:
+        rentBasis:
+          type: string
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        inForceLeases:
+          type: integer
+        inForceBeds:
+          type: integer
+        propertiesInScope:
+          type: integer
+        propertiesWithData:
+          type: integer
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/RentPropertyData'
+      required:
+      - asOfDate
+      - periodStart
+      - periodEnd
+      - currencyCode
+      - rentBasis
+      - metrics
+      - inForceLeases
+      - inForceBeds
+      - propertiesInScope
+      - propertiesWithData
+      - properties
+      additionalProperties: false
+    RenewalPropertyData:
+      type: object
+      description: "One property's latest renewal cohort. A property with no cohort has hasCohort false and null rates."
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasCohort:
+          type: boolean
+        cohortMature:
+          type: boolean
+        eligibleBeds:
+          type: integer
+        executedBeds:
+          type: integer
+        pendingBeds:
+          type: integer
+        declinedBeds:
+          type: integer
+        conversionRate:
+          $ref: '#/components/schemas/MetricResult'
+        offerRate:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - property
+      - hasCohort
+      - cohortMature
+      - eligibleBeds
+      - executedBeds
+      - pendingBeds
+      - declinedBeds
+      - conversionRate
+      - offerRate
+      additionalProperties: false
+    ReadinessPropertyData:
+      type: object
+      description: "One property's expected vacancy, readiness rate and utilization."
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasData:
+          type: boolean
+        expiringLeases:
+          type: integer
+        expectedVacancy:
+          $ref: '#/components/schemas/MetricResult'
+        readinessRate:
+          $ref: '#/components/schemas/MetricResult'
+        utilization:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - property
+      - hasData
+      - expiringLeases
+      - expectedVacancy
+      - readinessRate
+      - utilization
+      additionalProperties: false
+    OccupancyReadinessData:
+      type: object
+      description: "Expected vacancy, turn readiness and utilization (OCC-008, 010, 011, 013). Expected vacancy is projected lease expiration only."
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        vacancyHorizonDays:
+          type: integer
+        vacancyBasis:
+          type: string
+        utilizationBasis:
+          type: string
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        expiringLeases:
+          type: integer
+        dueTurns:
+          type: integer
+        readyTurns:
+          type: integer
+        propertiesInScope:
+          type: integer
+        propertiesWithData:
+          type: integer
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessPropertyData'
+      required:
+      - asOfDate
+      - periodStart
+      - periodEnd
+      - vacancyHorizonDays
+      - vacancyBasis
+      - utilizationBasis
+      - metrics
+      - expiringLeases
+      - dueTurns
+      - readyTurns
+      - propertiesInScope
+      - propertiesWithData
+      - properties
+      additionalProperties: false
+    LeadPropertyData:
+      type: object
+      description: "One property's open application age, response time and lead-to-lease."
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasData:
+          type: boolean
+        openApplications:
+          type: integer
+        agingApplications:
+          type: integer
+        applicationAge:
+          $ref: '#/components/schemas/MetricResult'
+        responseTime:
+          $ref: '#/components/schemas/MetricResult'
+        leadToLease:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - property
+      - hasData
+      - openApplications
+      - agingApplications
+      - applicationAge
+      - responseTime
+      - leadToLease
+      additionalProperties: false
+    LeadPerformanceData:
+      type: object
+      description: "Open application age, lead response time and lead-to-lease (LEA-014, 019, 020). Calendar time only; immature prospects are counted apart, never as lost."
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        agingDays:
+          type: integer
+        windowDays:
+          type: integer
+        basis:
+          type: string
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        openApplications:
+          type: integer
+        agingApplications:
+          type: integer
+        responsesInPeriod:
+          type: integer
+        medianResponseMinutes:
           type: number
           format: double
-        leaseMonths:
+        p90ResponseMinutes:
+          type: number
+          format: double
+        matureProspects:
           type: integer
-          format: int32
+        immatureProspects:
+          type: integer
+        propertiesInScope:
+          type: integer
+        propertiesWithData:
+          type: integer
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeadPropertyData'
       required:
-      - context
+      - asOfDate
+      - periodStart
+      - periodEnd
+      - agingDays
+      - windowDays
+      - basis
+      - metrics
+      - openApplications
+      - agingApplications
+      - responsesInPeriod
+      - matureProspects
+      - immatureProspects
+      - propertiesInScope
+      - propertiesWithData
+      - properties
+      additionalProperties: false
+    EnterprisePropertyData:
+      type: object
+      description: "One property's open exceptions, exposure, overdue actions and response times."
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasData:
+          type: boolean
+        openExceptions:
+          type: integer
+        openWithoutEstimate:
+          type: integer
+        exposure:
+          $ref: '#/components/schemas/MetricResult'
+        overdueActions:
+          type: integer
+        actionOverdueRate:
+          $ref: '#/components/schemas/MetricResult'
+        timeToAcknowledge:
+          $ref: '#/components/schemas/MetricResult'
+        timeToResolve:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - property
+      - hasData
+      - openExceptions
+      - openWithoutEstimate
+      - exposure
+      - overdueActions
+      - actionOverdueRate
+      - timeToAcknowledge
+      - timeToResolve
+      additionalProperties: false
+    ExceptionsAndActionsData:
+      type: object
+      description: "Exception exposure, action overdue rate and response times (ENT-001..004). Status is the latest recorded one; calendar time only."
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        currencyCode:
+          type: string
+        basis:
+          type: string
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/MetricResult'
+        openExceptions:
+          type: integer
+        openWithoutEstimate:
+          type: integer
+        openActionsWithDue:
+          type: integer
+        overdueActions:
+          type: integer
+        acknowledgedInPeriod:
+          type: integer
+        resolvedInPeriod:
+          type: integer
+        propertiesInScope:
+          type: integer
+        propertiesWithData:
+          type: integer
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/EnterprisePropertyData'
+      required:
+      - asOfDate
+      - periodStart
+      - periodEnd
       - currencyCode
+      - basis
+      - metrics
+      - openExceptions
+      - openWithoutEstimate
+      - openActionsWithDue
+      - overdueActions
+      - acknowledgedInPeriod
+      - resolvedInPeriod
+      - propertiesInScope
+      - propertiesWithData
+      - properties
       additionalProperties: false
     RenewalSummaryData:
       type: object
+      description: "Renewals (REN-001..006, 009): the latest cohort per property at bed grain; a rate is provisional until every cohort is past its maturity window."
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        eligibleBeds:
+        asOfDate:
+          type: string
+          format: date
+        cohortBasis:
+          type: string
+        maturityDays:
           type: integer
-          format: int32
-        offersSentBeds:
-          type: integer
-          format: int32
-        acceptedBeds:
-          type: integer
-          format: int32
-        executedRenewalBeds:
-          type: integer
-          format: int32
-        declinedBeds:
-          type: integer
-          format: int32
-        pendingBeds:
-          type: integer
-          format: int32
-        offerCoveragePct:
-          type: number
-          format: double
-        acceptancePct:
-          type: number
-          format: double
-        executionPct:
-          type: number
-          format: double
-        cohorts:
+        metrics:
           type: array
           items:
-            type: object
-            additionalProperties: true
+            $ref: '#/components/schemas/MetricResult'
+        pendingBeds:
+          type: integer
+        declinedBeds:
+          type: integer
+        allCohortsMature:
+          type: boolean
+        propertiesInScope:
+          type: integer
+        propertiesWithData:
+          type: integer
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenewalPropertyData'
       required:
-      - context
-      - eligibleBeds
-      - offersSentBeds
+      - asOfDate
+      - cohortBasis
+      - maturityDays
+      - metrics
+      - pendingBeds
+      - declinedBeds
+      - allCohortsMature
+      - propertiesInScope
+      - propertiesWithData
+      - properties
       additionalProperties: false
     PeriodStatusData:
       type: object
@@ -6700,63 +7163,157 @@ components:
       - months
       - properties
       additionalProperties: false
+    ExpensePropertyData:
+      type: object
+      description: "One property's utility cost per bed-month and controllable expense variance."
+      properties:
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        hasData:
+          type: boolean
+        utilityCostPerBed:
+          $ref: '#/components/schemas/MetricResult'
+        controllableVariance:
+          $ref: '#/components/schemas/MetricResult'
+        controllableActual:
+          type: number
+          format: double
+        controllableBudget:
+          type: number
+          format: double
+      required:
+      - property
+      - hasData
+      - utilityCostPerBed
+      - controllableVariance
+      - controllableActual
+      - controllableBudget
+      additionalProperties: false
     ExpenseSummaryData:
       type: object
+      description: "Utility cost per rentable bed-month (EXP-006) and controllable expense variance (EXP-008) for the closed or restated months in the period."
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
+        asOfDate:
+          type: string
+          format: date
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
         currencyCode:
           type: string
-        actualExpenses:
-          type: number
-          format: double
-        budgetExpenses:
-          type: number
-          format: double
-        variance:
-          type: number
-          format: double
-        controllableExpense:
-          type: number
-          format: double
-        controllableVariance:
-          type: number
-          format: double
-        expensePerBed:
-          type: number
-          format: double
-        categories:
+        expenseBasis:
+          type: string
+        metrics:
           type: array
           items:
-            $ref: '#/components/schemas/VarianceContributor'
+            $ref: '#/components/schemas/MetricResult'
+        controllableActual:
+          type: number
+          format: double
+        controllableBudget:
+          type: number
+          format: double
+        utilityActual:
+          type: number
+          format: double
+        closedMonths:
+          type: integer
+        propertiesInScope:
+          type: integer
+        propertiesWithData:
+          type: integer
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExpensePropertyData'
       required:
-      - context
+      - asOfDate
+      - periodStart
+      - periodEnd
       - currencyCode
-      - actualExpenses
+      - expenseBasis
+      - metrics
+      - controllableActual
+      - controllableBudget
+      - utilityActual
+      - closedMonths
+      - propertiesInScope
+      - propertiesWithData
+      - properties
+      additionalProperties: false
+    VendorData:
+      type: object
+      description: "One vendor's work-order spend, share and SLA. The vendor is identified by its business code; work orders are counted, never listed."
+      properties:
+        vendorCode:
+          type: string
+        vendorName:
+          type: string
+        vendorCategoryCode:
+          type: string
+        spend:
+          type: number
+          format: double
+        share:
+          $ref: '#/components/schemas/MetricResult'
+        completedWorkOrders:
+          type: integer
+        slaCompliance:
+          $ref: '#/components/schemas/MetricResult'
+      required:
+      - vendorCode
+      - vendorName
+      - vendorCategoryCode
+      - spend
+      - share
+      - completedWorkOrders
+      - slaCompliance
       additionalProperties: false
     VendorPerformanceData:
       type: object
+      description: "Vendor spend concentration (EXP-003) and vendor SLA compliance (EXP-010) over completed work orders. Purchase orders and invoices are not in the data."
       properties:
-        context:
-          $ref: '#/components/schemas/ScopeContext'
-        vendors:
+        asOfDate:
+          type: string
+          format: date
+        periodStart:
+          type: string
+          format: date
+        periodEnd:
+          type: string
+          format: date
+        currencyCode:
+          type: string
+        vendorBasis:
+          type: string
+        metrics:
           type: array
           items:
-            type: object
-            additionalProperties: true
+            $ref: '#/components/schemas/MetricResult'
         totalSpend:
           type: number
           format: double
-        openCommitments:
-          type: number
-          format: double
-        slaCompliancePct:
-          type: number
-          format: double
-        currencyCode:
-          type: string
+        topVendorCount:
+          type: integer
+        vendorCount:
+          type: integer
+        vendors:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorData'
       required:
-      - context
+      - asOfDate
+      - periodStart
+      - periodEnd
+      - currencyCode
+      - vendorBasis
+      - metrics
+      - totalSpend
+      - topVendorCount
+      - vendorCount
       - vendors
       additionalProperties: false
     AgeBucketsData:
@@ -8221,6 +8778,39 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/AvailabilityData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    OccupancyReadinessEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/OccupancyReadinessData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LeadPerformanceEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeadPerformanceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ExceptionsAndActionsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ExceptionsAndActionsData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

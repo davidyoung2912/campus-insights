@@ -12,6 +12,7 @@ export const Investor = screen(() => import('../features/investor/ui/InvestorScr
 export const Legal = screen(() => import('../features/legal/ui/LegalScreen'))
 export const Asset = screen(() => import('../features/asset/ui/AssetScreen'))
 export const Development = screen(() => import('../features/development/ui/DevelopmentScreen'))
+export const Procurement = screen(() => import('../features/facilities/ui/ProcurementScreen'))
 export const Marketing = screen(() => import('../features/facilities/ui/MarketingScreen'))
 export const Work = screen(() => import('../features/work/ui/WorkScreen'))
 export const WorkAction = screen(() => import('../features/work/ui/ActionScreen'))

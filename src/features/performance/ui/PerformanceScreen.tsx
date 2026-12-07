@@ -8,6 +8,7 @@ import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { viewFrom, type PerformanceView } from '../logic/pages'
 import { scenarioChoices } from '../logic/scenarios'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
+import { RentalCards } from './RentalCards'
 import { ScenarioSwitcher } from './ScenarioSwitcher'
 
 const VIEWS: readonly { key: PerformanceView; label: string; subtext: string }[] = [
@@ -36,6 +37,7 @@ export default function PerformanceScreen() {
           {VIEWS.map((v) => <Link key={v.key} to={`/performance?view=${v.key}`} replace aria-current={v.key === view ? 'page' : undefined} className="subnav__link">{v.label}</Link>)}
         </nav>
         <DashboardBody result={result} label={`the ${current.label.toLowerCase()} dashboard`} />
+        <RentalCards />
         {selection && choices.some((c) => c.propertyId) && (
           <ScenarioSwitcher choices={choices} propertyId={selection.propertyId} onPick={(propertyId) => setSelection({ ...selection, propertyId, regionId: filters?.properties.find((p) => p.propertyId === propertyId)?.regionId })} onClear={() => setSelection({ ...selection, propertyId: undefined })} />
         )}

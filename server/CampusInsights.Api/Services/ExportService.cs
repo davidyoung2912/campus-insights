@@ -28,7 +28,7 @@ public interface IExportService
 
 public sealed class ExportService(ILeasingService leasing, IDashboardService dashboards, IFinanceService finance, IFinanceDashboardService financeDashboards, IFacilitiesService facilities,
     IMarketingService marketing, IFacilitiesDashboardService facilitiesDashboards, IDevelopmentDashboardService developmentDashboards, IPartnershipDashboardService partnershipDashboards, IPartnershipService partnerships, IInvestorDashboardService investorDashboards,
-    ILegalDashboardService legalDashboards, IClock clock) : IExportService
+    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IClock clock) : IExportService
 {
     public const string FictionalNotice = "Campus Insights export. Every property, figure and user is fictional synthetic demonstration data.";
 
@@ -99,6 +99,11 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
             {
                 var (from, to) = facilities.ResolvePeriod(asOf, q.FromDate, q.ToDate);
                 return await facilitiesDashboards.FacilitiesAsync(user.Id, asOf, from, to, filter, scope, ct);
+            }
+            case "procurement":
+            {
+                var (from, to) = expenses.ResolvePeriod(asOf, q.FromDate, q.ToDate);
+                return await procurementDashboards.ProcurementAsync(user.Id, asOf, from, to, filter, scope, ct);
             }
             case "marketing":
             {

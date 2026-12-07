@@ -30,6 +30,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FixtureAssetInvestmentStore AssetInvestments { get; } = new();
     public FixtureFacilitiesStore Facilities { get; } = new();
     public FixtureMarketingStore Marketing { get; } = new();
+    public FixtureRenewalStore Renewals { get; } = new();
+    public FixturePipelineStore Pipeline { get; } = new();
+    public FixtureEnterpriseStore Enterprise { get; } = new();
+    public FixtureExpenseStore Expenses { get; } = new();
     /// <summary>Only user key 107 (demo.development) holds PROJECT grants; the asset manager (108) has the finance and operations permissions and still sees no project.</summary>
     public FixtureDevelopmentStore Development { get; } = new() { Granted = { 107L } };
     /// <summary>Only user key 110 (demo.partner) holds PARTNERSHIP grants; the asset manager (108) holds PARTNER.READ and still sees no agreement.</summary>
@@ -91,6 +95,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IMarketingStore>();
             services.AddSingleton<IFacilitiesStore>(Facilities);
             services.AddSingleton<IMarketingStore>(Marketing);
+            services.RemoveAll<IRenewalStore>();
+            services.AddSingleton<IRenewalStore>(Renewals);
+            services.RemoveAll<IPipelineStore>();
+            services.AddSingleton<IPipelineStore>(Pipeline);
+            services.RemoveAll<IEnterpriseStore>();
+            services.AddSingleton<IEnterpriseStore>(Enterprise);
+            services.RemoveAll<IExpenseStore>();
+            services.AddSingleton<IExpenseStore>(Expenses);
             services.RemoveAll<IDevelopmentStore>();
             services.AddSingleton<IDevelopmentStore>(Development);
             services.RemoveAll<IPartnershipStore>();

@@ -52,6 +52,18 @@ DROP FUNCTION IF EXISTS sem.fnProjectReturns;
 DROP FUNCTION IF EXISTS sem.fnPartnershipObligations;
 DROP FUNCTION IF EXISTS sem.fnOwnershipPosition;
 DROP FUNCTION IF EXISTS sem.fnLegalObligations;
+DROP FUNCTION IF EXISTS sem.fnRenewalCohorts;
+DROP FUNCTION IF EXISTS sem.fnLeaseRent;
+DROP FUNCTION IF EXISTS sem.fnExpectedVacancy;
+DROP FUNCTION IF EXISTS sem.fnTurnReadiness;
+DROP FUNCTION IF EXISTS sem.fnInventoryUtilization;
+DROP FUNCTION IF EXISTS sem.fnOpenApplications;
+DROP FUNCTION IF EXISTS sem.fnLeadResponse;
+DROP FUNCTION IF EXISTS sem.fnLeadResponseMinutes;
+DROP FUNCTION IF EXISTS sem.fnLeadToLease;
+DROP FUNCTION IF EXISTS sem.fnExceptionActivity;
+DROP FUNCTION IF EXISTS sem.fnVendorSpend;
+DROP FUNCTION IF EXISTS sem.fnExpenseControl;
 GO
 
 /* Tables, children before the tables they reference */

@@ -1357,5 +1357,187 @@ FROM dw.FactLegalObligation o
 CROSS APPLY(SELECT CASE WHEN o.ObligationStatusCode IN(N'COMPLETE',N'ACCEPTED') AND o.EvidenceStatusCode IN(N'COMPLETE',N'ACCEPTED') THEN 1 ELSE 0 END IsComplete)k
 GROUP BY o.OwnershipVehicleKey;
 GO
+/* Phase 12.5 part A: renewals and rent. A renewal cohort row is a cumulative snapshot of one cohort, so the latest row on or before the as-of date is the
+   cohort as it stood; the property's latest cohort is the one reported. A cohort is MATURE when its snapshot is at least @MaturityDays old (REN-009). */
+CREATE OR ALTER FUNCTION sem.fnRenewalCohorts(@AsOfDate DATE,@MaturityDays INT)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,
+  CASE WHEN e.RenewalEventKey IS NULL THEN 0 ELSE 1 END HasCohort,
+  CASE WHEN e.RenewalEventKey IS NOT NULL AND DATEADD(DAY,@MaturityDays,e.EventDate)<=@AsOfDate THEN 1 ELSE 0 END IsMature,
+  COALESCE(e.EligibleBeds,0) EligibleBeds, COALESCE(e.OffersSentBeds,0) OffersSentBeds, COALESCE(e.AcceptedBeds,0) AcceptedBeds,
+  COALESCE(e.ExecutedRenewalBeds,0) ExecutedRenewalBeds, COALESCE(e.DeclinedBeds,0) DeclinedBeds, COALESCE(e.PendingBeds,0) PendingBeds
+FROM dw.DimProperty p
+OUTER APPLY(SELECT TOP(1) r.RenewalEventKey,r.EligibleBeds,r.OffersSentBeds,r.AcceptedBeds,r.ExecutedRenewalBeds,r.DeclinedBeds,r.PendingBeds,d.DateValue EventDate
+            FROM dw.FactRenewalEvent r JOIN dw.DimDate d ON d.DateKey=r.EventDateKey
+            WHERE r.PropertyKey=p.PropertyKey AND d.DateValue<=@AsOfDate
+            ORDER BY d.DateValue DESC,r.RenewalEventKey DESC) e;
+GO
+/* Contractual rent. In-force leases: executed on or before the as-of date, not cancelled, and running on it; the monthly rent is the lease's (a unit lease carries
+   the unit's rent and its allocated beds). Period charges: scheduled base rent and concession rows dated in the period (and on or before the as-of date) for leases
+   executed by the as-of date and not cancelled; bed-months are the allocated beds of each base-rent row. Contractual only: recognised revenue is the finance domain. */
+CREATE OR ALTER FUNCTION sem.fnLeaseRent(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,cu.CurrencyCode,x.InForceLeases,x.InForceBeds,x.InForceMonthlyRent,y.ScheduledRent,y.Concessions,y.BedMonths
+FROM dw.DimProperty p
+JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+CROSS APPLY(SELECT COUNT(*) InForceLeases,COALESCE(SUM(CAST(l.AllocatedBedCount AS INT)),0) InForceBeds,COALESCE(SUM(l.ContractualMonthlyRent),0) InForceMonthlyRent
+            FROM dw.FactLeaseAgreement l
+            JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey JOIN dw.DimDate sd ON sd.DateKey=l.LeaseStartDateKey JOIN dw.DimDate ed ON ed.DateKey=l.LeaseEndDateKey
+            WHERE l.PropertyKey=p.PropertyKey AND l.LeaseStatusCode<>N'CANCELLED' AND ex.DateValue<=@AsOfDate AND sd.DateValue<=@AsOfDate AND ed.DateValue>=@AsOfDate) x
+CROSS APPLY(SELECT
+    COALESCE(SUM(CASE WHEN c.ChargeTypeCode=N'BASE_RENT' THEN c.ChargeAmount ELSE 0 END),0) ScheduledRent,
+    COALESCE(SUM(CASE WHEN c.IsConcession=1 THEN c.ChargeAmount ELSE 0 END),0) Concessions,
+    COALESCE(SUM(CASE WHEN c.ChargeTypeCode=N'BASE_RENT' THEN CAST(l.AllocatedBedCount AS INT) ELSE 0 END),0) BedMonths
+            FROM dw.FactLeaseChargeSchedule c
+            JOIN dw.FactLeaseAgreement l ON l.LeaseKey=c.LeaseKey
+            JOIN dw.DimDate cd ON cd.DateKey=c.ChargeDateKey JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey
+            WHERE l.PropertyKey=p.PropertyKey AND l.LeaseStatusCode<>N'CANCELLED' AND ex.DateValue<=@AsOfDate
+              AND cd.DateValue BETWEEN @FromDate AND @ToDate AND cd.DateValue<=@AsOfDate) y;
+GO
+/* Phase 12.5 part B: occupancy and leasing leftovers. Counts and sums only; the ratios are computed in C#. */
+/* OCC-008: beds on non-cancelled leases that END within the horizon after the as-of date. This is PROJECTED lease expiration only: the data holds no move-out notices, so a confirmed
+   notice is not separated from it. */
+CREATE OR ALTER FUNCTION sem.fnExpectedVacancy(@AsOfDate DATE,@HorizonDays INT)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.ExpiringLeases,x.ExpiringBeds
+FROM dw.DimProperty p
+CROSS APPLY(SELECT COUNT(*) ExpiringLeases,COALESCE(SUM(CAST(l.AllocatedBedCount AS INT)),0) ExpiringBeds
+            FROM dw.FactLeaseAgreement l
+            JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey JOIN dw.DimDate ed ON ed.DateKey=l.LeaseEndDateKey
+            WHERE l.PropertyKey=p.PropertyKey AND l.LeaseStatusCode NOT IN(N'CANCELLED',N'OFFERED') AND ex.DateValue<=@AsOfDate
+              AND ed.DateValue>@AsOfDate AND ed.DateValue<=DATEADD(DAY,@HorizonDays,@AsOfDate)) x;
+GO
+/* OCC-010 and OCC-011: unit turns whose required-ready date fell in the period and on or before the as-of date (the due population), the beds they hold (unit bed capacity),
+   how many were ready on time, and the cycle days of the turns that became ready in the period. */
+CREATE OR ALTER FUNCTION sem.fnTurnReadiness(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.DueTurns,x.DueBeds,x.ReadyOnTimeTurns,x.ReadyOnTimeBeds,y.ReadyTurns,y.TotalCycleDays
+FROM dw.DimProperty p
+CROSS APPLY(SELECT COUNT(*) DueTurns,COALESCE(SUM(CAST(u.BedCapacity AS INT)),0) DueBeds,
+    COALESCE(SUM(CASE WHEN rd.DateValue IS NOT NULL AND rd.DateValue<=@AsOfDate AND rd.DateValue<=t.RequiredReadyDate THEN 1 ELSE 0 END),0) ReadyOnTimeTurns,
+    COALESCE(SUM(CASE WHEN rd.DateValue IS NOT NULL AND rd.DateValue<=@AsOfDate AND rd.DateValue<=t.RequiredReadyDate THEN CAST(u.BedCapacity AS INT) ELSE 0 END),0) ReadyOnTimeBeds
+            FROM dw.FactUnitTurn t JOIN dw.DimUnit u ON u.UnitKey=t.UnitKey LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+            WHERE t.PropertyKey=p.PropertyKey AND t.RequiredReadyDate BETWEEN @FromDate AND @ToDate AND t.RequiredReadyDate<=@AsOfDate) x
+CROSS APPLY(SELECT COUNT(*) ReadyTurns,COALESCE(SUM(DATEDIFF(DAY,sd.DateValue,rd.DateValue)),0) TotalCycleDays
+            FROM dw.FactUnitTurn t JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey
+            WHERE t.PropertyKey=p.PropertyKey AND rd.DateValue BETWEEN @FromDate AND @ToDate AND rd.DateValue<=@AsOfDate) y;
+GO
+/* OCC-013: occupied and rentable beds summed over the monthly operating snapshots dated in the period (on or before the as-of date). Monthly snapshots stand in for bed-days:
+   the ratio is occupied bed-months over rentable bed-months, not a daily count. */
+CREATE OR ALTER FUNCTION sem.fnInventoryUtilization(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.Snapshots,x.OccupiedBeds,x.RentableBeds
+FROM dw.DimProperty p
+CROSS APPLY(SELECT COUNT(*) Snapshots,COALESCE(SUM(CAST(s.PhysicalOccupiedBeds AS BIGINT)),0) OccupiedBeds,COALESCE(SUM(CAST(s.RentableBeds AS BIGINT)),0) RentableBeds
+            FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
+            WHERE s.PropertyKey=p.PropertyKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate) x;
+GO
+/* LEA-014: applications still open at the as-of date (created on or before it, not decided or ended on or before it) with the days since their latest stage event on or before it
+   (the creation date when none), and how many are older than @AgingDays. */
+CREATE OR ALTER FUNCTION sem.fnOpenApplications(@AsOfDate DATE,@AgingDays INT)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.OpenApplications,x.TotalAgeDays,x.OverAgingCount
+FROM dw.DimProperty p
+CROSS APPLY(SELECT COUNT(*) OpenApplications,COALESCE(SUM(k.AgeDays),0) TotalAgeDays,COALESCE(SUM(CASE WHEN k.AgeDays>@AgingDays THEN 1 ELSE 0 END),0) OverAgingCount
+            FROM dw.FactApplication a JOIN dw.DimDate cd ON cd.DateKey=a.CreatedDateKey
+            LEFT JOIN dw.DimDate dd ON dd.DateKey=a.DecisionDateKey
+            CROSS APPLY(SELECT DATEDIFF(DAY,COALESCE((SELECT MAX(sd.DateValue) FROM dw.FactApplicationStageEvent e JOIN dw.DimDate sd ON sd.DateKey=e.EventDateKey
+                                                      WHERE e.ApplicationKey=a.ApplicationKey AND sd.DateValue<=@AsOfDate),cd.DateValue),@AsOfDate) AgeDays) k
+            WHERE a.PropertyKey=p.PropertyKey AND cd.DateValue<=@AsOfDate AND (dd.DateValue IS NULL OR dd.DateValue>@AsOfDate)
+              AND a.ApplicationStatusCode NOT IN(N'APPROVED',N'WITHDRAWN',N'DECLINED',N'DENIED',N'CANCELLED',N'EXECUTED')) x;
+GO
+/* LEA-019: first responses on inquiry events dated in the period (on or before the as-of date): the count and the sum of minutes; calendar minutes only, business hours are not recorded. */
+CREATE OR ALTER FUNCTION sem.fnLeadResponse(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.Responses,x.TotalMinutes
+FROM dw.DimProperty p
+CROSS APPLY(SELECT COUNT(*) Responses,COALESCE(SUM(CAST(e.ResponseMinutes AS BIGINT)),0) TotalMinutes
+            FROM dw.FactLeadEvent e JOIN dw.DimDate d ON d.DateKey=e.EventDateKey
+            WHERE e.PropertyKey=p.PropertyKey AND e.ResponseMinutes IS NOT NULL AND e.EventTypeCode IN(N'WEB_INQUIRY',N'PHONE_INQUIRY')
+              AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate) x;
+GO
+CREATE OR ALTER FUNCTION sem.fnLeadResponseMinutes(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT e.PropertyKey,e.ResponseMinutes Minutes
+FROM dw.FactLeadEvent e JOIN dw.DimDate d ON d.DateKey=e.EventDateKey
+WHERE e.ResponseMinutes IS NOT NULL AND e.EventTypeCode IN(N'WEB_INQUIRY',N'PHONE_INQUIRY') AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate;
+GO
+/* LEA-020: the cohort is the prospects whose lead window (@WindowDays from the first inquiry) ENDED in the period (on or before the as-of date), so every prospect in it is mature.
+   Converted = a distinct such prospect with a non-cancelled lease executed within the window. Prospects whose window is still open at the as-of date are counted apart (ImmatureProspects). */
+CREATE OR ALTER FUNCTION sem.fnLeadToLease(@FromDate DATE,@ToDate DATE,@AsOfDate DATE,@WindowDays INT)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.MatureProspects,x.ConvertedProspects,y.ImmatureProspects
+FROM dw.DimProperty p
+CROSS APPLY(SELECT COUNT(*) MatureProspects,COALESCE(SUM(m.Converted),0) ConvertedProspects
+            FROM(SELECT CASE WHEN EXISTS(
+                    SELECT 1 FROM dw.FactLeaseAgreement l JOIN dw.DimDate ex ON ex.DateKey=l.ExecutedDateKey
+                    WHERE l.ProspectKey=pr.ProspectKey AND l.LeaseStatusCode<>N'CANCELLED' AND ex.DateValue>=fd.DateValue AND ex.DateValue<=DATEADD(DAY,@WindowDays,fd.DateValue)) THEN 1 ELSE 0 END Converted
+                 FROM dw.FactProspect pr JOIN dw.DimDate fd ON fd.DateKey=pr.FirstInquiryDateKey
+                 WHERE pr.PropertyKey=p.PropertyKey AND DATEADD(DAY,@WindowDays,fd.DateValue) BETWEEN @FromDate AND @ToDate AND DATEADD(DAY,@WindowDays,fd.DateValue)<=@AsOfDate) m) x
+CROSS APPLY(SELECT COUNT(*) ImmatureProspects
+            FROM dw.FactProspect pr JOIN dw.DimDate fd ON fd.DateKey=pr.FirstInquiryDateKey
+            WHERE pr.PropertyKey=p.PropertyKey AND fd.DateValue<=@AsOfDate AND DATEADD(DAY,@WindowDays,fd.DateValue)>@AsOfDate) y;
+GO
+/* Phase 12.5 part C: exception and action measures. Status is the latest recorded one (there is no status history table); the first response to an exception is its first status-change audit event. */
+CREATE OR ALTER FUNCTION sem.fnExceptionActivity(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,cu.CurrencyCode,x.OpenExceptions,x.OpenWithExposure,x.OpenExposure,y.AcknowledgedCount,y.AcknowledgeMinutes,z.ResolvedCount,z.ResolveMinutes,w.OpenActionsWithDue,w.OverdueActions
+FROM dw.DimProperty p
+JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+CROSS APPLY(SELECT COUNT(*) OpenExceptions,
+    COALESCE(SUM(CASE WHEN q.EstimatedExposure IS NOT NULL AND q.SameCurrency=1 THEN 1 ELSE 0 END),0) OpenWithExposure,
+    COALESCE(SUM(CASE WHEN q.SameCurrency=1 THEN q.EstimatedExposure ELSE 0 END),0) OpenExposure
+            FROM(SELECT e.EstimatedExposure,CASE WHEN e.CurrencyId IS NULL OR e.CurrencyId=p.CurrencyId THEN 1 ELSE 0 END SameCurrency
+                 FROM app.Exception e
+                 WHERE e.PropertyKey=p.PropertyKey AND e.StatusCode IN(N'OPEN',N'IN_PROGRESS') AND CAST(e.DetectedAtUtc AS DATE)<=@AsOfDate) q) x
+CROSS APPLY(SELECT COUNT(*) AcknowledgedCount,COALESCE(SUM(CAST(DATEDIFF(MINUTE,e.DetectedAtUtc,a.FirstAt) AS BIGINT)),0) AcknowledgeMinutes
+            FROM app.Exception e
+            CROSS APPLY(SELECT MIN(v.OccurredAtUtc) FirstAt FROM audit.AuditEvent v
+                        WHERE v.ResourceTypeCode=N'EXCEPTION' AND v.ResourcePublicId=e.PublicId AND v.EventTypeCode=N'EXCEPTION_STATUS_CHANGED' AND v.OccurredAtUtc>=e.DetectedAtUtc) a
+            WHERE e.PropertyKey=p.PropertyKey AND a.FirstAt IS NOT NULL AND CAST(e.DetectedAtUtc AS DATE) BETWEEN @FromDate AND @ToDate AND CAST(a.FirstAt AS DATE)<=@AsOfDate) y
+CROSS APPLY(SELECT COUNT(*) ResolvedCount,COALESCE(SUM(CAST(DATEDIFF(MINUTE,e.DetectedAtUtc,e.ResolvedAtUtc) AS BIGINT)),0) ResolveMinutes
+            FROM app.Exception e
+            WHERE e.PropertyKey=p.PropertyKey AND e.StatusCode=N'RESOLVED' AND e.ResolvedAtUtc IS NOT NULL AND e.ResolvedAtUtc>=e.DetectedAtUtc
+              AND CAST(e.ResolvedAtUtc AS DATE) BETWEEN @FromDate AND @ToDate AND CAST(e.ResolvedAtUtc AS DATE)<=@AsOfDate) z
+CROSS APPLY(SELECT COUNT(*) OpenActionsWithDue,COALESCE(SUM(CASE WHEN a.DueDate<@AsOfDate THEN 1 ELSE 0 END),0) OverdueActions
+            FROM app.ActionItem a
+            WHERE a.PropertyKey=p.PropertyKey AND a.StatusCode IN(N'OPEN',N'IN_PROGRESS',N'BLOCKED') AND a.DueDate IS NOT NULL AND CAST(a.CreatedAtUtc AS DATE)<=@AsOfDate) w;
+GO
+/* Phase 12.5 part D: expenses and vendors. Vendor spend is the actual cost of work orders completed in the period (the only place a vendor is recorded against cost); counts and sums only. */
+CREATE OR ALTER FUNCTION sem.fnVendorSpend(@FromDate DATE,@ToDate DATE,@AsOfDate DATE,@CriticalDays INT,@HighDays INT,@MediumDays INT,@LowDays INT)
+RETURNS TABLE AS RETURN
+SELECT w.PropertyKey,v.VendorCode,v.VendorName,v.VendorCategoryCode,cu.CurrencyCode,
+       COUNT(*) CompletedCount,
+       SUM(CASE WHEN r.Days<=CASE w.PriorityCode WHEN N'CRITICAL' THEN @CriticalDays WHEN N'HIGH' THEN @HighDays WHEN N'MEDIUM' THEN @MediumDays ELSE @LowDays END THEN 1 ELSE 0 END) OnTimeCount,
+       SUM(COALESCE(w.ActualCost,0)) SpendAmount
+FROM dw.FactWorkOrder w
+JOIN dw.DimVendor v ON v.VendorKey=w.VendorKey
+JOIN dw.DimProperty p ON p.PropertyKey=w.PropertyKey
+JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+JOIN dw.DimDate od ON od.DateKey=w.OpenedDateKey
+JOIN dw.DimDate cd ON cd.DateKey=w.CompletedDateKey
+CROSS APPLY(SELECT DATEDIFF(DAY,od.DateValue,cd.DateValue) Days)r
+WHERE w.StatusCode=N'COMPLETED' AND cd.DateValue BETWEEN @FromDate AND @ToDate AND cd.DateValue<=@AsOfDate
+GROUP BY w.PropertyKey,v.VendorCode,v.VendorName,v.VendorCategoryCode,cu.CurrencyCode;
+GO
+/* EXP-006 and EXP-008: controllable operating expense against budget, utilities per rentable bed-month, for the CLOSED (or restated) months between the two month starts only. Months not
+   closed are left out and counted by the caller. Amounts are in the property's currency; rentable bed-months are the monthly snapshot rentable beds of those months. */
+CREATE OR ALTER FUNCTION sem.fnExpenseControl(@FromMonth DATE,@ToMonth DATE)
+RETURNS TABLE AS RETURN
+WITH M AS(SELECT s.PeriodMonthStartDate MonthStart FROM dw.FinancialPeriodStatus s
+          WHERE s.PeriodMonthStartDate BETWEEN @FromMonth AND @ToMonth AND s.PeriodStatusCode IN(N'CLOSED',N'RESTATED')),
+Act AS(SELECT x.PropertyKey,SUM(CASE WHEN x.IsControllable=1 THEN x.Amount ELSE 0 END) ControllableActual,SUM(CASE WHEN x.CategoryCode=N'UTILITIES' THEN x.Amount ELSE 0 END) UtilityActual
+       FROM sem.fnFinanceActuals(@FromMonth,@ToMonth) x JOIN M ON M.MonthStart=x.MonthStartDate
+       WHERE x.NoiClassCode=N'OPERATING_EXPENSE' GROUP BY x.PropertyKey),
+Bud AS(SELECT x.PropertyKey,SUM(x.Amount) ControllableBudget
+       FROM sem.fnFinanceBudget(@FromMonth,@ToMonth) x JOIN M ON M.MonthStart=x.MonthStartDate
+       WHERE x.NoiClassCode=N'OPERATING_EXPENSE' AND x.IsControllable=1 GROUP BY x.PropertyKey),
+Beds AS(SELECT s.PropertyKey,SUM(CAST(s.RentableBeds AS BIGINT)) RentableBedMonths
+        FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey JOIN M ON M.MonthStart=d.MonthStartDate GROUP BY s.PropertyKey)
+SELECT p.PropertyKey,cu.CurrencyCode,COALESCE(a.ControllableActual,0) ControllableActual,COALESCE(b.ControllableBudget,0) ControllableBudget,COALESCE(a.UtilityActual,0) UtilityActual,
+       COALESCE(s.RentableBedMonths,0) RentableBedMonths,(SELECT COUNT(*) FROM M) ClosedMonths
+FROM dw.DimProperty p JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
+LEFT JOIN Act a ON a.PropertyKey=p.PropertyKey LEFT JOIN Bud b ON b.PropertyKey=p.PropertyKey LEFT JOIN Beds s ON s.PropertyKey=p.PropertyKey;
+GO
 SET NOEXEC OFF;
 GO

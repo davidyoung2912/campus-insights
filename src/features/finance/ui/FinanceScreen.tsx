@@ -1,5 +1,6 @@
 import { contextSummary } from '../../../shared/context/contextModel'
 import { Landmark } from '../../../shared/ui/icons'
+import { ForecastQualityCards } from './ForecastQualityCards'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
@@ -19,6 +20,7 @@ export default function FinanceScreen() {
       <PageHeader title="Finance" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
         <DashboardBody exportPage="finance" result={result} label="the finance workspace" />
+        <ForecastQualityCards />
       </div>
     </>
   )
