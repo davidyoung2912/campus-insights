@@ -160,10 +160,10 @@ public class FacilitiesApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public void The_dashboard_builder_never_invents_a_number()
+    public async Task The_dashboard_builder_never_invents_a_number()
     {
-        var r = new FacilitiesService(new FixtureFacilitiesStore(), new FakeReferenceStore(), new SystemClockStub()).FacilitiesAsync(101, new DateOnly(2026, 12, 6), new DateOnly(2026, 9, 7),
-            new DateOnly(2026, 12, 6), new(), CancellationToken.None).GetAwaiter().GetResult();
+        var r = await new FacilitiesService(new FixtureFacilitiesStore(), new FakeReferenceStore(), new SystemClockStub()).FacilitiesAsync(101, new DateOnly(2026, 12, 6), new DateOnly(2026, 9, 7),
+            new DateOnly(2026, 12, 6), new(), CancellationToken.None);
         var cards = FacilitiesDashboardBuilder.FacilitiesCards(r);
         Assert.Equal(6, cards.Count);
         Assert.Equal("WARNING", cards[0].Severity);
