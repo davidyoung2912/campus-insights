@@ -9,6 +9,7 @@ import { HelpSheet } from '../../shared/ui/HelpSheet'
 import { CircleHelp, CircleUser } from '../../shared/ui/icons'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
+import { ServiceNotices } from '../../shared/ui/ServiceNotices'
 import { UpdateBanner } from '../../shared/ui/UpdateBanner'
 import { WelcomeDialog } from '../../shared/ui/WelcomeDialog'
 import { markWelcomeSeen, welcomeSeen } from '../../shared/welcome/welcome'
@@ -90,6 +91,7 @@ export function Shell() {
         <div className="shell__notes">
           <OfflineNote />
           <UpdateBanner />
+          <ServiceNotices />
           {status.workspace === 'error' && (
             <Banner kind="warning" title="Your workspace could not load" action={<Button variant="secondary" onClick={refetch}>Try again</Button>}>
               Only Home and Me are shown until it loads. Nothing was changed.

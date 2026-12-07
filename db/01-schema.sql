@@ -752,7 +752,10 @@ IF OBJECT_ID(N'ops.MetricDefinition',N'U') IS NULL CREATE TABLE ops.MetricDefini
  MetricName NVARCHAR(140) NOT NULL, DomainCode NVARCHAR(40) NOT NULL, DefinitionText NVARCHAR(1000) NOT NULL,
  FormulaText NVARCHAR(1000) NOT NULL, UnitCode NVARCHAR(30) NOT NULL, AggregationRule NVARCHAR(60) NOT NULL,
  OwnerRoleCode NVARCHAR(50) NOT NULL, CertificationStatusCode NVARCHAR(30) NOT NULL, DefinitionVersion NVARCHAR(20) NOT NULL,
- IsActive BIT NOT NULL DEFAULT(1), CONSTRAINT UQ_MetricDefinition_CodeVersion UNIQUE(MetricCode,DefinitionVersion));
+ IsActive BIT NOT NULL DEFAULT(1),
+ StewardRoleCode NVARCHAR(50) NOT NULL DEFAULT N'DATA_STEWARD', CustodianRoleCode NVARCHAR(50) NOT NULL DEFAULT N'DATA_ENGINEERING',
+ LastReviewedOn DATE NULL, ReviewCycleDays INT NOT NULL DEFAULT(180),
+ CONSTRAINT UQ_MetricDefinition_CodeVersion UNIQUE(MetricCode,DefinitionVersion), CONSTRAINT CK_MetricDefinition_Cycle CHECK(ReviewCycleDays BETWEEN 7 AND 730));
 GO
 IF OBJECT_ID(N'audit.AuditEvent',N'U') IS NULL CREATE TABLE audit.AuditEvent(
  AuditEventKey BIGINT IDENTITY PRIMARY KEY, ActorSubject NVARCHAR(200) NOT NULL,
@@ -815,6 +818,49 @@ IF OBJECT_ID(N'ops.AiUsage',N'U') IS NULL CREATE TABLE ops.AiUsage(
  ToolCalls INT NOT NULL DEFAULT 0, OutcomeCode VARCHAR(20) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
  CONSTRAINT FK_AiUsage_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_AiUsage_Mode CHECK(ModeCode IN ('MODEL','OFFLINE')));
+GO
+
+/* GOVERNANCE (Phase 16 part C). Freshness classes and dataset ownership (OPS-002, GOV-001), service notices (OPS-003), the assumption register (GOV-003), the business
+   glossary (GOV-005) and effective-dated mappings (DAT-008). Every class limit, review cycle and mapping is a starting value an administrator can change. */
+IF OBJECT_ID(N'ops.FreshnessClass',N'U') IS NULL CREATE TABLE ops.FreshnessClass(
+ FreshnessClassKey BIGINT IDENTITY PRIMARY KEY, ClassCode NVARCHAR(30) NOT NULL, ClassName NVARCHAR(80) NOT NULL, MaxAgeHours INT NOT NULL,
+ CONSTRAINT UQ_FreshnessClass_Code UNIQUE(ClassCode), CONSTRAINT CK_FreshnessClass_Hours CHECK(MaxAgeHours BETWEEN 1 AND 87600));
+GO
+IF OBJECT_ID(N'ops.DatasetGovernance',N'U') IS NULL CREATE TABLE ops.DatasetGovernance(
+ DatasetGovernanceKey BIGINT IDENTITY PRIMARY KEY, DatasetCode NVARCHAR(80) NOT NULL, BusinessOwnerRoleCode NVARCHAR(50) NOT NULL, DataStewardRoleCode NVARCHAR(50) NOT NULL,
+ TechnicalCustodianRoleCode NVARCHAR(50) NOT NULL, FreshnessClassKey BIGINT NOT NULL, CriticalStaleHours INT NULL,
+ CONSTRAINT UQ_DatasetGovernance_Dataset UNIQUE(DatasetCode),
+ CONSTRAINT FK_DatasetGovernance_Class FOREIGN KEY(FreshnessClassKey) REFERENCES ops.FreshnessClass(FreshnessClassKey),
+ CONSTRAINT CK_DatasetGovernance_Critical CHECK(CriticalStaleHours IS NULL OR CriticalStaleHours BETWEEN 1 AND 87600));
+GO
+IF OBJECT_ID(N'ops.ServiceNotice',N'U') IS NULL CREATE TABLE ops.ServiceNotice(
+ ServiceNoticeKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), SeverityCode NVARCHAR(20) NOT NULL, Title NVARCHAR(160) NOT NULL,
+ Body NVARCHAR(1000) NOT NULL, RunbookCode NVARCHAR(80) NULL, StartsAtUtc DATETIME2(3) NOT NULL, EndsAtUtc DATETIME2(3) NULL, ResolvedAtUtc DATETIME2(3) NULL,
+ CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ServiceNotice_PublicId UNIQUE(PublicId), CONSTRAINT FK_ServiceNotice_User FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ServiceNotice_Severity CHECK(SeverityCode IN(N'INFO',N'WARNING',N'INCIDENT')),
+ CONSTRAINT CK_ServiceNotice_Dates CHECK(EndsAtUtc IS NULL OR EndsAtUtc>StartsAtUtc));
+GO
+IF OBJECT_ID(N'ops.Assumption',N'U') IS NULL CREATE TABLE ops.Assumption(
+ AssumptionKey BIGINT IDENTITY PRIMARY KEY, AssumptionCode NVARCHAR(30) NOT NULL, AreaCode NVARCHAR(40) NOT NULL, Statement NVARCHAR(600) NOT NULL,
+ SourceDocument NVARCHAR(160) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'ASSUMED', OwnerRoleCode NVARCHAR(50) NOT NULL, ReviewedOn DATE NULL,
+ UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_Assumption_Code UNIQUE(AssumptionCode), CONSTRAINT CK_Assumption_Status CHECK(StatusCode IN(N'ASSUMED',N'VERIFIED',N'RETIRED')));
+GO
+IF OBJECT_ID(N'ops.GlossaryTerm',N'U') IS NULL CREATE TABLE ops.GlossaryTerm(
+ GlossaryTermKey BIGINT IDENTITY PRIMARY KEY, Term NVARCHAR(80) NOT NULL, Definition NVARCHAR(600) NOT NULL, MetricCode NVARCHAR(60) NULL, Synonyms NVARCHAR(300) NULL,
+ CONSTRAINT UQ_GlossaryTerm_Term UNIQUE(Term));
+GO
+IF OBJECT_ID(N'dw.MappingEntry',N'U') IS NULL CREATE TABLE dw.MappingEntry(
+ MappingEntryKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), MappingTypeCode NVARCHAR(20) NOT NULL, SourceCode NVARCHAR(40) NOT NULL,
+ SourceValue NVARCHAR(120) NOT NULL, TargetCode NVARCHAR(120) NOT NULL, EffectiveStartDate DATE NOT NULL, EffectiveEndDate DATE NULL,
+ ApprovalStatusCode NVARCHAR(20) NOT NULL DEFAULT N'APPROVED', CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_MappingEntry_PublicId UNIQUE(PublicId),
+ CONSTRAINT CK_MappingEntry_Type CHECK(MappingTypeCode IN(N'PROPERTY',N'VENDOR',N'CAMPAIGN',N'STATUS')),
+ CONSTRAINT CK_MappingEntry_Approval CHECK(ApprovalStatusCode IN(N'APPROVED',N'PENDING',N'RETIRED')),
+ CONSTRAINT CK_MappingEntry_Dates CHECK(EffectiveEndDate IS NULL OR EffectiveEndDate>=EffectiveStartDate));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MappingEntry_Lookup' AND object_id=OBJECT_ID(N'dw.MappingEntry')) CREATE INDEX IX_MappingEntry_Lookup ON dw.MappingEntry(MappingTypeCode,SourceCode,SourceValue) INCLUDE(TargetCode,EffectiveStartDate,EffectiveEndDate,ApprovalStatusCode);
 GO
 
 /* INDEXES SUPPORTING THE FIRST UX AND API QUERIES */

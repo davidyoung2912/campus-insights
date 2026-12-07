@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  AiAnswerData, AiCatalogueData, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -105,3 +105,23 @@ export const listExceptionRules = (signal?: AbortSignal) => http.get<Envelope<{ 
 export const updateExceptionRule = (ruleCode: string, body: ExceptionRuleUpdateRequest) => http.patch<Envelope<ExceptionRuleData>>(`/ops/exception-rules/${encodeURIComponent(ruleCode)}`, body)
 export const runExceptionRules = (asOfDate?: string) => http.post<Envelope<ExceptionRuleRunData>>('/ops/exception-rules/run', asOfDate ? { asOfDate } : {})
 export const recoverDataset = (datasetCode: string) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/recover`)
+
+/** Governance (Phase 16 part C). Active notices are read by everyone signed in; the glossary and assumptions need PORTFOLIO.READ; the rest need ADMIN.DATA. */
+export const listActiveServiceNotices = (signal?: AbortSignal) => http.get<Envelope<{ items: ServiceNoticeData[] }>>('/service-notices', { signal })
+export const listServiceNotices = (signal?: AbortSignal) => http.get<Envelope<{ items: ServiceNoticeData[] }>>('/ops/service-notices', { signal })
+export const createServiceNotice = (body: ServiceNoticeCreateRequest) => http.post<Envelope<ServiceNoticeData>>('/ops/service-notices', body)
+export const resolveServiceNotice = (noticeId: string) => http.post<Envelope<ServiceNoticeData>>(`/ops/service-notices/${noticeId}/resolve`)
+export const getDataGovernance = (signal?: AbortSignal) => http.get<Envelope<DataGovernanceData>>('/ops/data-governance', { signal })
+export const updateFreshnessClass = (classCode: string, body: { maxAgeHours?: number; className?: string }) => http.patch<Envelope<DataGovernanceData>>(`/ops/data-governance/classes/${encodeURIComponent(classCode)}`, body)
+export const updateDatasetGovernance = (datasetCode: string, body: DatasetGovernanceUpdateRequest) => http.patch<Envelope<DataGovernanceData>>(`/ops/data-governance/datasets/${encodeURIComponent(datasetCode)}`, body)
+export const getCertificationCalendar = (signal?: AbortSignal) => http.get<Envelope<CertificationCalendarData>>('/ops/certification-calendar', { signal })
+export const recordMetricReview = (metricCode: string) => http.post<Envelope<CertificationCalendarData>>(`/ops/metric-definitions/${encodeURIComponent(metricCode)}/review`)
+export const listAssumptions = (signal?: AbortSignal) => http.get<Envelope<AssumptionListData>>('/governance/assumptions', { signal })
+export const updateAssumption = (code: string, statusCode: string) => http.patch<Envelope<AssumptionListData>>(`/ops/assumptions/${encodeURIComponent(code)}`, { statusCode })
+export const searchGlossary = (search: string, signal?: AbortSignal) => http.get<Envelope<GlossaryData>>('/governance/glossary', { query: { search: search || undefined }, signal })
+export const getLineage = (signal?: AbortSignal) => http.get<Envelope<LineageData>>('/ops/lineage', { signal })
+export const listSourceContracts = (signal?: AbortSignal) => http.get<Envelope<{ items: SourceContract[] }>>('/ops/source-contracts', { signal })
+export const listMappings = (type: string | undefined, signal?: AbortSignal) => http.get<Envelope<MappingListData>>('/ops/mappings', { query: { type }, signal })
+export const createMapping = (body: MappingCreateRequest) => http.post<Envelope<unknown>>('/ops/mappings', body)
+export const endMapping = (mappingId: string, effectiveEndDate: string) => http.post<Envelope<MappingListData>>(`/ops/mappings/${mappingId}/end`, { effectiveEndDate })
+export const getDataQualityScorecard = (signal?: AbortSignal) => http.get<Envelope<ScorecardData>>('/ops/data-quality-scorecard', { signal })

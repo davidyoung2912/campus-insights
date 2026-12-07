@@ -4433,6 +4433,564 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ExceptionRuleRunRequest'
+  /api/v1/service-notices:
+    get:
+      summary: "List active service notices"
+      operationId: listActiveServiceNotices
+      tags:
+      - Governance
+      description: "The notices that are in effect now: information, warning or incident, with the runbook they refer to. Any signed-in person can read them; the app shows them as a banner."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceNoticeListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/ops/service-notices:
+    get:
+      summary: "List all service notices"
+      operationId: listServiceNotices
+      tags:
+      - Governance
+      description: "Active and resolved notices, most serious first."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceNoticeListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+    post:
+      summary: "Raise a service notice"
+      operationId: createServiceNotice
+      tags:
+      - Governance
+      description: "Raises an information, warning or incident notice with an optional runbook reference and end time. Audited."
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceNoticeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceNoticeCreateRequest'
+  /api/v1/ops/service-notices/{noticeId}/resolve:
+    post:
+      summary: "Resolve a service notice"
+      operationId: resolveServiceNotice
+      tags:
+      - Governance
+      description: "Ends a notice now. 404 when it does not exist or is already resolved. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceNoticeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - $ref: '#/components/parameters/noticeIdPath'
+  /api/v1/ops/data-governance:
+    get:
+      summary: "Dataset ownership and freshness"
+      operationId: getDataGovernance
+      tags:
+      - Governance
+      description: "Each dataset with its business owner, data steward, technical custodian, freshness class and age against the class limit or the dataset's own critical limit."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataGovernanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/ops/data-governance/classes/{classCode}:
+    patch:
+      summary: "Change a freshness class"
+      operationId: updateFreshnessClass
+      tags:
+      - Governance
+      description: "Changes the name or the longest age (hours) a dataset in the class may reach before it is overdue. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataGovernanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FreshnessClassUpdateRequest'
+      parameters:
+      - $ref: '#/components/parameters/classCodePath'
+  /api/v1/ops/data-governance/datasets/{datasetCode}:
+    patch:
+      summary: "Change a dataset's ownership or freshness class"
+      operationId: updateDatasetGovernance
+      tags:
+      - Governance
+      description: "Sets the dataset's class, its own critical stale limit (or clears it), or its owner, steward or custodian role. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DataGovernanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DatasetGovernanceUpdateRequest'
+      parameters:
+      - $ref: '#/components/parameters/datasetCodePath'
+  /api/v1/ops/certification-calendar:
+    get:
+      summary: "Metric certification review calendar"
+      operationId: getCertificationCalendar
+      tags:
+      - Governance
+      description: "Every metric with its owner, steward, custodian, last review and next review date; overdue and never-reviewed first."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CertificationCalendarDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/ops/metric-definitions/{metricCode}/governance:
+    patch:
+      summary: "Change a metric's owner, steward, custodian or review cycle"
+      operationId: updateMetricGovernance
+      tags:
+      - Governance
+      description: "A missing field means no change. The cycle is 7 to 730 days. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CertificationCalendarDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetricGovernanceUpdateRequest'
+      parameters:
+      - $ref: '#/components/parameters/metricCodePath'
+  /api/v1/ops/metric-definitions/{metricCode}/review:
+    post:
+      summary: "Record a metric review"
+      operationId: recordMetricReview
+      tags:
+      - Governance
+      description: "Records that the metric's definition was reviewed today, which sets its next review date. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CertificationCalendarDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - $ref: '#/components/parameters/metricCodePath'
+  /api/v1/governance/assumptions:
+    get:
+      summary: "Assumption register"
+      operationId: listAssumptions
+      tags:
+      - Governance
+      description: "The business rules and synthetic defaults that are assumed rather than verified, with their status and source document."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssumptionListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/ops/assumptions/{assumptionCode}:
+    patch:
+      summary: "Review an assumption"
+      operationId: updateAssumption
+      tags:
+      - Governance
+      description: "Sets the assumption to ASSUMED, VERIFIED or RETIRED and records today as the review date. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssumptionListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssumptionUpdateRequest'
+      parameters:
+      - $ref: '#/components/parameters/assumptionCodePath'
+  /api/v1/governance/glossary:
+    get:
+      summary: "Business glossary"
+      operationId: searchGlossary
+      tags:
+      - Governance
+      description: "Terms with definitions, the metric each defines and the approved synonyms. A search matches a term, a synonym or a definition; an exact term or synonym ranks first."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GlossaryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/v1/ops/lineage:
+    get:
+      summary: "Metric lineage"
+      operationId: getLineage
+      tags:
+      - Governance
+      description: "For each metric (or one metric): its datasets, source systems, warehouse tables and semantic functions. A metric whose domain has no lineage entry is marked undocumented."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LineageDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: metricCode
+        in: query
+        required: false
+        schema:
+          type: string
+  /api/v1/ops/source-contracts:
+    get:
+      summary: "Source integration contracts"
+      operationId: listSourceContracts
+      tags:
+      - Governance
+      description: "The agreed shape of each source feed: datasets, delivery frequency, key and required fields and the rejection rule. Specified only: the demonstration is loaded by script."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SourceContractListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/ops/mappings:
+    get:
+      summary: "Effective-dated mappings"
+      operationId: listMappings
+      tags:
+      - Governance
+      description: "Property, vendor, campaign and status mappings with their effective dates, and which are in effect on the as-of date."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: type
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: asOfDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
+    post:
+      summary: "Create a mapping"
+      operationId: createMapping
+      tags:
+      - Governance
+      description: "Creates an approved mapping from a start date. Refused with 409 when an approved mapping for the same type, source and value overlaps. Audited."
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MappingCreateRequest'
+  /api/v1/ops/mappings/{mappingId}/end:
+    post:
+      summary: "End a mapping"
+      operationId: endMapping
+      tags:
+      - Governance
+      description: "Sets the end date of a mapping that has none. Refused with 409 when it already ends or starts after the date. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MappingListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MappingEndRequest'
+      parameters:
+      - $ref: '#/components/parameters/mappingIdPath'
+  /api/v1/ops/data-quality-scorecard:
+    get:
+      summary: "Data quality scorecard"
+      operationId: getDataQualityScorecard
+      tags:
+      - Governance
+      description: "Pass rates of the latest quality results by domain and by source, all results by month, and a live coverage check per property: which of occupancy, pace, finance and receivables have data within the coverage window."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ScorecardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: asOfDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
 components:
   securitySchemes:
     bearerAuth:
@@ -4805,6 +5363,32 @@ components:
       required: true
       schema:
         type: string
+    classCodePath:
+      name: classCode
+      in: path
+      required: true
+      schema:
+        type: string
+    assumptionCodePath:
+      name: assumptionCode
+      in: path
+      required: true
+      schema:
+        type: string
+    noticeIdPath:
+      name: noticeId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    mappingIdPath:
+      name: mappingId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
   schemas:
     DataFreshness:
       type: object
@@ -11718,6 +12302,714 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ExceptionRuleRunData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ServiceNoticeData:
+      type: object
+      properties:
+        noticeId:
+          type: string
+          format: uuid
+        severityCode:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        runbookCode:
+          type: string
+        startsAtUtc:
+          type: string
+          format: date-time
+        endsAtUtc:
+          type: string
+          format: date-time
+        resolvedAtUtc:
+          type: string
+          format: date-time
+        isActive:
+          type: boolean
+      required:
+      - noticeId
+      - severityCode
+      - title
+      - body
+      - startsAtUtc
+      - isActive
+      additionalProperties: false
+    ServiceNoticeDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceNoticeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ServiceNoticeListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ServiceNoticeData'
+      required:
+      - items
+      additionalProperties: false
+    ServiceNoticeListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ServiceNoticeListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ServiceNoticeCreateRequest:
+      type: object
+      properties:
+        severityCode:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        runbookCode:
+          type: string
+        startsAtUtc:
+          type: string
+          format: date-time
+        endsAtUtc:
+          type: string
+          format: date-time
+      required:
+      - severityCode
+      - title
+      - body
+      additionalProperties: false
+    FreshnessClassData:
+      type: object
+      properties:
+        classCode:
+          type: string
+        className:
+          type: string
+        maxAgeHours:
+          type: integer
+      required:
+      - classCode
+      - className
+      - maxAgeHours
+      additionalProperties: false
+    DatasetGovernanceData:
+      type: object
+      properties:
+        datasetCode:
+          type: string
+        sourceCode:
+          type: string
+        businessOwnerRoleCode:
+          type: string
+        dataStewardRoleCode:
+          type: string
+        technicalCustodianRoleCode:
+          type: string
+        freshnessClassCode:
+          type: string
+        criticalStaleHours:
+          type: integer
+        lastRefreshAtUtc:
+          type: string
+          format: date-time
+        statusCode:
+          type: string
+        ageHours:
+          type: number
+          format: double
+        limitHours:
+          type: integer
+        limitSource:
+          type: string
+          description: "CLASS or DATASET."
+        isOverdue:
+          type: boolean
+      required:
+      - datasetCode
+      - sourceCode
+      - businessOwnerRoleCode
+      - dataStewardRoleCode
+      - technicalCustodianRoleCode
+      - freshnessClassCode
+      - lastRefreshAtUtc
+      - statusCode
+      - ageHours
+      - limitHours
+      - limitSource
+      - isOverdue
+      additionalProperties: false
+    DataGovernanceData:
+      type: object
+      properties:
+        datasets:
+          type: array
+          items:
+            $ref: '#/components/schemas/DatasetGovernanceData'
+        classes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FreshnessClassData'
+        overdueCount:
+          type: integer
+      required:
+      - datasets
+      - classes
+      - overdueCount
+      additionalProperties: false
+    DataGovernanceDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DataGovernanceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FreshnessClassUpdateRequest:
+      type: object
+      properties:
+        className:
+          type: string
+        maxAgeHours:
+          type: integer
+      additionalProperties: false
+    DatasetGovernanceUpdateRequest:
+      type: object
+      description: "A missing field means no change."
+      properties:
+        freshnessClassCode:
+          type: string
+        criticalStaleHours:
+          type: integer
+        clearCriticalStaleHours:
+          type: boolean
+        businessOwnerRoleCode:
+          type: string
+        dataStewardRoleCode:
+          type: string
+        technicalCustodianRoleCode:
+          type: string
+      additionalProperties: false
+    CertificationCalendarItem:
+      type: object
+      properties:
+        metricCode:
+          type: string
+        metricName:
+          type: string
+        domainCode:
+          type: string
+        certificationStatusCode:
+          type: string
+        ownerRoleCode:
+          type: string
+        stewardRoleCode:
+          type: string
+        custodianRoleCode:
+          type: string
+        lastReviewedOn:
+          type: string
+          format: date
+        reviewCycleDays:
+          type: integer
+        nextReviewOn:
+          type: string
+          format: date
+        daysUntilDue:
+          type: integer
+        reviewStatusCode:
+          type: string
+          description: "OK, DUE_SOON, OVERDUE or NEVER_REVIEWED."
+      required:
+      - metricCode
+      - metricName
+      - domainCode
+      - certificationStatusCode
+      - ownerRoleCode
+      - stewardRoleCode
+      - custodianRoleCode
+      - reviewCycleDays
+      - reviewStatusCode
+      additionalProperties: false
+    CertificationCalendarData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CertificationCalendarItem'
+        overdue:
+          type: integer
+        dueSoon:
+          type: integer
+        neverReviewed:
+          type: integer
+      required:
+      - items
+      - overdue
+      - dueSoon
+      - neverReviewed
+      additionalProperties: false
+    CertificationCalendarDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CertificationCalendarData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MetricGovernanceUpdateRequest:
+      type: object
+      properties:
+        ownerRoleCode:
+          type: string
+        stewardRoleCode:
+          type: string
+        custodianRoleCode:
+          type: string
+        reviewCycleDays:
+          type: integer
+      additionalProperties: false
+    AssumptionData:
+      type: object
+      properties:
+        assumptionCode:
+          type: string
+        areaCode:
+          type: string
+        statement:
+          type: string
+        sourceDocument:
+          type: string
+        statusCode:
+          type: string
+        ownerRoleCode:
+          type: string
+        reviewedOn:
+          type: string
+          format: date
+      required:
+      - assumptionCode
+      - areaCode
+      - statement
+      - sourceDocument
+      - statusCode
+      - ownerRoleCode
+      additionalProperties: false
+    AssumptionListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AssumptionData'
+        assumed:
+          type: integer
+        verified:
+          type: integer
+        retired:
+          type: integer
+      required:
+      - items
+      - assumed
+      - verified
+      - retired
+      additionalProperties: false
+    AssumptionListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AssumptionListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AssumptionUpdateRequest:
+      type: object
+      properties:
+        statusCode:
+          type: string
+      required:
+      - statusCode
+      additionalProperties: false
+    GlossaryTermData:
+      type: object
+      properties:
+        term:
+          type: string
+        definition:
+          type: string
+        metricCode:
+          type: string
+        synonyms:
+          type: array
+          items:
+            type: string
+      required:
+      - term
+      - definition
+      - synonyms
+      additionalProperties: false
+    GlossaryData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GlossaryTermData'
+      required:
+      - items
+      additionalProperties: false
+    GlossaryDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/GlossaryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LineageItem:
+      type: object
+      properties:
+        metricCode:
+          type: string
+        metricName:
+          type: string
+        domainCode:
+          type: string
+        datasets:
+          type: array
+          items:
+            type: string
+        sourceSystems:
+          type: array
+          items:
+            type: string
+        warehouseObjects:
+          type: array
+          items:
+            type: string
+        semanticObjects:
+          type: array
+          items:
+            type: string
+        documented:
+          type: boolean
+      required:
+      - metricCode
+      - metricName
+      - domainCode
+      - datasets
+      - sourceSystems
+      - warehouseObjects
+      - semanticObjects
+      - documented
+      additionalProperties: false
+    LineageData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/LineageItem'
+        undocumented:
+          type: integer
+      required:
+      - items
+      - undocumented
+      additionalProperties: false
+    LineageDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LineageData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SourceContract:
+      type: object
+      properties:
+        sourceCode:
+          type: string
+        purpose:
+          type: string
+        datasets:
+          type: array
+          items:
+            type: string
+        deliveryFrequency:
+          type: string
+        keyFields:
+          type: array
+          items:
+            type: string
+        requiredFields:
+          type: array
+          items:
+            type: string
+        rejectionRule:
+          type: string
+        contractVersion:
+          type: string
+      required:
+      - sourceCode
+      - purpose
+      - datasets
+      - deliveryFrequency
+      - keyFields
+      - requiredFields
+      - rejectionRule
+      - contractVersion
+      additionalProperties: false
+    SourceContractListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SourceContract'
+      required:
+      - items
+      additionalProperties: false
+    SourceContractListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SourceContractListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MappingData:
+      type: object
+      properties:
+        mappingId:
+          type: string
+          format: uuid
+        mappingTypeCode:
+          type: string
+        sourceCode:
+          type: string
+        sourceValue:
+          type: string
+        targetCode:
+          type: string
+        effectiveStartDate:
+          type: string
+          format: date
+        effectiveEndDate:
+          type: string
+          format: date
+        approvalStatusCode:
+          type: string
+        inEffect:
+          type: boolean
+      required:
+      - mappingId
+      - mappingTypeCode
+      - sourceCode
+      - sourceValue
+      - targetCode
+      - effectiveStartDate
+      - approvalStatusCode
+      - inEffect
+      additionalProperties: false
+    MappingDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MappingData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MappingListData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MappingData'
+      required:
+      - asOfDate
+      - items
+      additionalProperties: false
+    MappingListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MappingListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MappingCreateRequest:
+      type: object
+      properties:
+        mappingTypeCode:
+          type: string
+        sourceCode:
+          type: string
+        sourceValue:
+          type: string
+        targetCode:
+          type: string
+        effectiveStartDate:
+          type: string
+          format: date
+      required:
+      - mappingTypeCode
+      - sourceCode
+      - sourceValue
+      - targetCode
+      - effectiveStartDate
+      additionalProperties: false
+    MappingEndRequest:
+      type: object
+      properties:
+        effectiveEndDate:
+          type: string
+          format: date
+      required:
+      - effectiveEndDate
+      additionalProperties: false
+    ScorecardRow:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        results:
+          type: integer
+        passed:
+          type: integer
+        warned:
+          type: integer
+        failed:
+          type: integer
+        passRatePct:
+          type: number
+          format: double
+          description: "Passed over results, a ratio of sums; absent when there are no results."
+      required:
+      - key
+      - label
+      - results
+      - passed
+      - warned
+      - failed
+      additionalProperties: false
+    PropertyCoverageRow:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        latestOccupancy:
+          type: string
+          format: date
+        latestPace:
+          type: string
+          format: date
+        latestFinance:
+          type: string
+          format: date
+        latestReceivable:
+          type: string
+          format: date
+        domainsCovered:
+          type: integer
+        domainsExpected:
+          type: integer
+        statusCode:
+          type: string
+          description: "COMPLETE, PARTIAL or MISSING."
+      required:
+      - propertyId
+      - propertyName
+      - domainsCovered
+      - domainsExpected
+      - statusCode
+      additionalProperties: false
+    ScorecardData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        coverageWindowDays:
+          type: integer
+        byDomain:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScorecardRow'
+        bySource:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScorecardRow'
+        byPeriod:
+          type: array
+          items:
+            $ref: '#/components/schemas/ScorecardRow'
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PropertyCoverageRow'
+      required:
+      - asOfDate
+      - coverageWindowDays
+      - byDomain
+      - bySource
+      - byPeriod
+      - properties
+      additionalProperties: false
+    ScorecardDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ScorecardData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

@@ -96,6 +96,8 @@ services.AddScoped<IDataOpsStore, DapperDataOpsStore>();
 services.AddScoped<IDataOpsService, DataOpsService>();
 services.AddScoped<IExceptionRuleStore, DapperExceptionRuleStore>();
 services.AddScoped<IExceptionRuleService, ExceptionRuleService>();
+services.AddScoped<IGovernanceStore, DapperGovernanceStore>();
+services.AddScoped<IGovernanceService, GovernanceService>();
 services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();
@@ -210,6 +212,7 @@ v1.MapAiEndpoints();
 v1.MapOpsEndpoints();
 v1.MapDataOpsEndpoints();
 v1.MapExceptionRuleEndpoints();
+v1.MapGovernanceEndpoints();
 v1.MapActionEndpoints();
 
 app.Run();

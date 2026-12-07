@@ -849,6 +849,59 @@ BEGIN TRY
         (N'FCT-001',N'Leasing Pace Forecast',N'FORECAST',N'Forecast net leased beds at term start for the next term with a pace snapshot, from the latest milestone: this term''s net leased beds scaled by how much earlier terms grew from the same milestone to term start. The range is the lowest to the highest of the earlier terms'' implied results. A baseline until a version of it is published; it is not a fitted model.',N'Current net leased beds x (SUM earlier terms'' beds at term start / SUM earlier terms'' beds at the same milestone)',N'BEDS',N'SEMI_ADDITIVE_SUM',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'FCT-002',N'Occupancy Forecast',N'FORECAST',N'Forecast physical occupancy of rentable beds for each of the coming months: the same month a year earlier plus the change in occupancy between the latest month and the same month a year before it, held between 0% and 100%. The range is the largest miss of the same method at that horizon in the past. A baseline until a version of it is published.',N'Occupancy(month - 12) + (Occupancy(latest) - Occupancy(latest - 12)); occupancy = SUM occupied beds / SUM rentable beds',N'PERCENT',N'RATIO_OF_SUMS',N'COO',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'FCT-003',N'Forecast Backtest Error (WAPE)',N'FORECAST',N'How far a baseline would have missed in the past: the sum of absolute differences between what the method predicted from earlier data and what happened, over the sum of what happened. Bias, the signed version, is shown beside it. For a published version the same measure is taken against actuals once they exist (the forecast accuracy report).',N'SUM(|predicted - actual|) / SUM(actual)',N'PERCENT',N'RATIO_OF_SUMS',N'COO',N'SYNTHETIC_CERTIFIED',N'1.0');
+  /* Governance (Phase 16 part C). The data is synthetic and static, so every dataset gets the monthly class: a daily class would show it overdue for ever. */
+  UPDATE ops.MetricDefinition SET LastReviewedOn='2026-12-01' WHERE CertificationStatusCode=N'SYNTHETIC_CERTIFIED';
+  INSERT INTO ops.FreshnessClass(ClassCode,ClassName,MaxAgeHours) VALUES
+   (N'DAILY',N'Daily feed',36),(N'WEEKLY',N'Weekly feed',192),(N'MONTHLY',N'Monthly feed',840),(N'REFERENCE',N'Reference data',8760);
+  INSERT INTO ops.DatasetGovernance(DatasetCode,BusinessOwnerRoleCode,DataStewardRoleCode,TechnicalCustodianRoleCode,FreshnessClassKey)
+  SELECT v.DatasetCode,v.Owner,N'DATA_STEWARD',N'DATA_ENGINEERING',c.FreshnessClassKey
+  FROM(VALUES(N'PROPERTY_MASTER',N'COO',N'REFERENCE'),(N'INVENTORY',N'PROPERTY_MANAGER',N'MONTHLY'),(N'LEASING',N'LEASING_MANAGER',N'MONTHLY'),
+              (N'LEASING_FUNNEL',N'LEASING_MANAGER',N'MONTHLY'),(N'FINANCIAL_ACTUALS',N'FINANCE',N'MONTHLY'),(N'BUDGET_FORECAST',N'FINANCE',N'MONTHLY'),
+              (N'FACILITIES',N'OPERATIONS',N'MONTHLY'),(N'MARKETING',N'MARKETING',N'MONTHLY'),(N'DEVELOPMENT',N'DEVELOPMENT',N'MONTHLY'),
+              (N'PARTNERSHIPS',N'PARTNERSHIPS',N'MONTHLY'),(N'OWNERSHIP',N'INVESTOR_RELATIONS',N'MONTHLY'),(N'LEGAL',N'LEGAL',N'MONTHLY'))v(DatasetCode,Owner,ClassCode)
+  JOIN ops.FreshnessClass c ON c.ClassCode=v.ClassCode;
+  INSERT INTO ops.Assumption(AssumptionCode,AreaCode,Statement,SourceDocument,OwnerRoleCode,ReviewedOn) VALUES
+   (N'ASM-001',N'DATA',N'Every property, university, person, figure and user is synthetic. Nothing is real data or a statement about a real company.',N'docs/03_Canonical_Synthetic_Enterprise_and_Scenario_Catalogue.md',N'COO','2026-12-01'),
+   (N'ASM-002',N'FACILITIES',N'Work order target days by priority are 1 (critical), 3 (high), 7 (medium) and 14 (low). Untuned starting values.',N'docs/kpi-fixtures, section 14',N'OPERATIONS',NULL),
+   (N'ASM-003',N'LEASING',N'The leasing windows (cancellation cohort and funnel stage windows) are starting values, named constants in LeasingParameters.',N'docs/kpi-fixtures, section 12',N'LEASING_MANAGER',NULL),
+   (N'ASM-004',N'FINANCE',N'A balance 31 or more days past due is delinquent (REV-010). The bucket boundaries are a starting value.',N'docs/kpi-fixtures, section 13',N'FINANCE',NULL),
+   (N'ASM-005',N'FINANCE',N'An account counts toward NOI only through an approved, effective-dated account mapping; an unmapped account makes the result provisional.',N'docs/02_KPI_and_Financial_Calculation_Dictionary.md',N'FINANCE','2026-12-01'),
+   (N'ASM-006',N'MARKETING',N'Marketing attribution is first-source: the first recorded channel gets the lead. Multi-touch attribution is not modelled.',N'docs/kpi-fixtures, section 14',N'MARKETING',NULL),
+   (N'ASM-007',N'EXPENSES',N'Vendor spend is the actual cost of completed work orders, the only place a vendor is recorded against cost.',N'docs/kpi-fixtures, section 22',N'FINANCE',NULL),
+   (N'ASM-008',N'FORECAST',N'Baseline forecasts are pace-ratio and seasonal-drift projections with backtests. They are baselines, not predictions of record.',N'docs/phase-13-15-plan.md',N'FINANCE',NULL),
+   (N'ASM-009',N'ASSET',N'Underwriting NOI, valuations, debt service and project benefits are synthetic best-guess data.',N'docs/kpi-fixtures, section 13c',N'ASSET_MANAGER',NULL),
+   (N'ASM-010',N'EXCEPTIONS',N'Exception rule thresholds are untuned starting values. One exception per rule, property and month.',N'docs/requirements-closeout-plan.md',N'COO',NULL),
+   (N'ASM-011',N'DATA',N'A dataset feed problem is a demonstration an administrator starts; a partial load keeps 60 percent of the rows.',N'docs/phase-13-15-plan.md',N'DATA_STEWARD','2026-12-01'),
+   (N'ASM-012',N'PORTFOLIO',N'Sixteen properties, 11,000 beds, nine campuses and four regions are the canonical synthetic enterprise.',N'docs/03_Canonical_Synthetic_Enterprise_and_Scenario_Catalogue.md',N'COO','2026-12-01');
+  INSERT INTO ops.GlossaryTerm(Term,Definition,MetricCode,Synonyms) VALUES
+   (N'Bed',N'The unit of inventory: one person''s place in a unit, room or apartment. Occupancy is counted in beds, not units.',N'OCC-001',N'space;bedspace'),
+   (N'Rentable bed',N'A bed counted as available to lease under the inventory policy at the snapshot date.',N'OCC-002',N'leasable bed'),
+   (N'Offline bed',N'A bed excluded from rentable inventory for an approved reason, such as renovation.',N'OCC-003',N'down bed;out of service bed'),
+   (N'Physical occupancy',N'Beds physically occupied as a share of rentable beds, a ratio of sums.',N'OCC-005',N'occupancy;physical occ'),
+   (N'Leased occupancy',N'Beds leased as a share of rentable beds, whether or not the resident has moved in.',N'OCC-004',N'leased occ'),
+   (N'Preleasing',N'Net leased beds for a future term as a share of the property''s target beds.',N'OCC-006',N'pre-leasing;prelease'),
+   (N'Net leased beds',N'Gross leased beds less cancelled leased beds.',N'LEA-009',N'net leases'),
+   (N'Leasing pace',N'Net leased beds at a number of days before term start, compared with target and with the same day last year.',N'LEA-010',N'pace;pre-lease pace'),
+   (N'Target attainment',N'Net leased beds as a share of the target beds at the same point in the leasing cycle.',N'LEA-011',N'attainment'),
+   (N'Cancellation rate',N'Cancelled leased beds as a share of gross leased beds.',N'LEA-015',N'cancels'),
+   (N'Renewal conversion',N'Leases renewed as a share of the leases that came up for renewal in the cohort.',N'REN-005',N'renewal rate;retention'),
+   (N'NOI',N'Net operating income: operating revenue less operating expense, through approved account mappings.',N'FIN-003',N'net operating income'),
+   (N'Delinquent balance',N'The part of the receivable balance 31 or more days past due.',N'REV-010',N'arrears;past due'),
+   (N'Work order backlog',N'Work orders opened and not completed or cancelled at the as-of date.',N'MNT-001',N'open work orders;maintenance backlog'),
+   (N'Unit turn',N'Preparing a unit between residents. A turn is ready when its beds can be leased.',N'MNT-006',N'turnover;make ready'),
+   (N'Exception',N'A flagged condition that needs a person''s attention, raised by a rule or by a person, with severity and status.',NULL,N'alert;flag'),
+   (N'Action',N'A task with an owner, due date and status, often raised for an exception.',NULL,N'task;follow-up'),
+   (N'Certified metric',N'A metric whose calculation has passed its hand-calculated fixture. Certified here means certified for the synthetic demonstration.',NULL,N'approved metric'),
+   (N'Provisional',N'A figure that may change: an unmapped account or an unclosed month is behind it.',NULL,N'preliminary'),
+   (N'Stale',N'A dataset that did not arrive in its expected window. Dashboards say so and hold back current-period interpretation.',NULL,N'late data'),
+   (N'Exposure',N'The estimated amount at risk on an exception. Overlap between exceptions is not detected, so a sum is an upper bound.',N'ENT-001',N'at risk amount'),
+   (N'Baseline forecast',N'A transparent projection from history with a backtest, labelled as a baseline. A published version is a reviewed snapshot of one.',N'FCT-001',N'forecast');
+  INSERT INTO dw.MappingEntry(MappingTypeCode,SourceCode,SourceValue,TargetCode,EffectiveStartDate) VALUES
+   (N'STATUS',N'SYN-LEASE',N'ACTIVE',N'EXECUTED','2024-01-01'),(N'STATUS',N'SYN-LEASE',N'VOID',N'CANCELLED','2024-01-01'),
+   (N'STATUS',N'SYN-MAINT',N'DONE',N'COMPLETED','2024-01-01'),(N'STATUS',N'SYN-MAINT',N'WAITING',N'ON_HOLD','2024-01-01'),
+   (N'CAMPAIGN',N'SYN-MKT',N'GOOGLE_SEARCH',N'PAID_SEARCH','2024-01-01'),(N'CAMPAIGN',N'SYN-MKT',N'FB_ADS',N'PAID_SOCIAL','2024-01-01'),
+   (N'VENDOR',N'SYN-MAINT',N'ACME-HVAC',N'VENDOR-HVAC-01','2024-01-01'),
+   (N'PROPERTY',N'SYN-PMS',N'LEGACY-W004',N'W-004','2024-01-01');
   INSERT INTO app.SavedView(AppUserKey,ViewCode,ViewName,ModuleCode,FilterJson,IsShared)
   SELECT AppUserKey,N'LEASING-EAST-PACE',N'East Region Leasing Pace',N'LEASING',N'{"regionCode":"EAST","academicYearCode":"2026-27","termType":"FALL"}',1
   FROM app.AppUser WHERE ExternalSubject=N'demo.analyst';
