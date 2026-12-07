@@ -47,6 +47,7 @@ public sealed class ActionRow
     public decimal? ExpectedOutcomeAmount { get; set; }
     public decimal? ActualOutcomeAmount { get; set; }
     public string? OutcomeNote { get; set; }
+    public Guid? ReportId { get; set; }
 }
 
 public sealed class CommentRow
@@ -81,12 +82,12 @@ public sealed record ExceptionFilter(Guid? RegionId, Guid? PropertyId, string? S
 public sealed record ActionFilter(Guid? PropertyId, string? Status, string? Priority, bool AssignedToMe);
 public sealed record NewException(string Code, string TypeCode, string Severity, Guid PropertyId, string? MetricCode, string Title, string? Description, decimal? Exposure);
 public sealed record NewAction(string Code, string Title, string? Description, string Priority, DateOnly? DueDate, Guid? PropertyId, Guid? ExceptionId, Guid? AssigneeId,
-    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null);
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, Guid? ReportId = null);
 /// <summary>Null fields are left as they are. <c>ExpectedStatus</c> is the status the caller read: if it has moved since, nothing is written (a conflict).</summary>
 public sealed record ActionChange(string ExpectedStatus, string? Title, string? Description, string? Priority, string? Status, DateOnly? DueDate, Guid? AssigneeId, DateTime? CompletedAtUtc, bool ClearCompleted,
     string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null);
 
-public enum WriteResult { Ok, NotFound, Conflict, InvalidAssignee, InvalidLink }
+public enum WriteResult { Ok, NotFound, Conflict, InvalidAssignee, InvalidLink, ReportNotApproved }
 
 /// <summary>
 /// Exceptions, actions, comments and notifications. Every read joins <c>app.fnAllowedProperty</c>, so an out-of-scope row is never returned, and every write re-checks
@@ -148,12 +149,14 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
         JOIN app.AppUser cr ON cr.AppUserKey = a.CreatedByUserKey
         LEFT JOIN app.AppUser asg ON asg.AppUserKey = a.AssignedToUserKey
         LEFT JOIN app.Exception e ON e.ExceptionKey = a.ExceptionKey
+        LEFT JOIN app.ActionReportLink arl ON arl.ActionItemKey = a.ActionItemKey
+        LEFT JOIN app.ReportDefinition rl ON rl.ReportDefinitionKey = arl.ReportDefinitionKey
         """;
 
     private const string ActionColumns = """
         SELECT a.PublicId AS ActionId, a.ActionCode, e.PublicId AS ExceptionId, p.PublicId AS PropertyId, p.PropertyName, asg.PublicId AS AssignedToUserId,
                asg.DisplayName AS AssignedToName, cr.PublicId AS CreatedByUserId, a.Title, a.Description, a.PriorityCode, a.StatusCode, a.DueDate, a.CreatedAtUtc, a.CompletedAtUtc,
-               a.InitiativeCode, a.PlanGoal, a.ExpectedOutcomeAmount, a.ActualOutcomeAmount, a.OutcomeNote
+               a.InitiativeCode, a.PlanGoal, a.ExpectedOutcomeAmount, a.ActualOutcomeAmount, a.OutcomeNote, rl.PublicId AS ReportId
         """;
 
     public async Task<(IReadOnlyList<ExceptionRow> Items, int Total)> ExceptionsAsync(long userKey, DateTime now, ExceptionFilter f, int skip, int take, CancellationToken ct)
@@ -255,6 +258,19 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
         }
         if (propertyKey is null) return (WriteResult.InvalidLink, null);
 
+        long? reportKey = null;
+        if (n.ReportId is { } reportId)
+        {
+            // A follow-up action comes from a report the caller can see (their own, or one shared with them) and that may be used: an outside report only once approved.
+            var rep = await c.QuerySingleOrDefaultAsync<(long Key, string Audience, string Status)?>(new CommandDefinition("""
+                SELECT r.ReportDefinitionKey AS [Key], r.AudienceCode AS Audience, r.ApprovalStatusCode AS [Status] FROM app.ReportDefinition r
+                WHERE r.PublicId = @reportId AND (r.AppUserKey = @userKey OR EXISTS(SELECT 1 FROM app.ReportRecipient rr WHERE rr.ReportDefinitionKey = r.ReportDefinitionKey AND rr.RecipientUserKey = @userKey AND rr.StatusCode = N'APPROVED'))
+                """, new { reportId, userKey }, tx, cancellationToken: ct));
+            if (rep is null) return (WriteResult.NotFound, null);
+            if (!CampusInsights.Api.Domain.ReportApproval.MayExport(rep.Value.Audience, rep.Value.Status)) return (WriteResult.ReportNotApproved, null);
+            reportKey = rep.Value.Key;
+        }
+
         long? assigneeKey = null;
         if (n.AssigneeId is { } assigneeId)
         {
@@ -272,6 +288,8 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
             """, new { code = n.Code, exceptionKey, propertyKey, assigneeKey, userKey, title = n.Title, description = n.Description, priority = n.Priority, dueDate = n.DueDate, now,
                 initiativeCode = n.InitiativeCode, planGoal = n.PlanGoal, expectedOutcome = n.ExpectedOutcomeAmount }, tx, cancellationToken: ct));
 
+        if (reportKey is not null)
+            await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.ActionReportLink(ActionItemKey, ReportDefinitionKey, LinkedAtUtc) SELECT a.ActionItemKey, @reportKey, @now FROM app.ActionItem a WHERE a.PublicId = @id", new { reportKey, now, id }, tx, cancellationToken: ct));
         if (assigneeKey is not null && assigneeKey != userKey) await NotifyAsync(c, tx, assigneeKey.Value, "ACTION_ASSIGNED", "An action was assigned to you", n.Title, id, now, ct);
         await tx.CommitAsync(ct);
         return (WriteResult.Ok, id);

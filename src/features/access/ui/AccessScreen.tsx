@@ -10,7 +10,7 @@ import { formatDate } from '../../../shared/widgets/logic/format'
 import { canAdministerAccess } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import {
-  useAccessDomains, useAccessReview, useCancelDelegation, useDecideDelegation, useDelegations, usePeople, useRecordReview, useRequestDelegation, useRevokeDelegation,
+  useAccessDomains, useAccessReview, useApproveRecipient, usePendingRecipients, useCancelDelegation, useDecideDelegation, useDelegations, usePeople, useRecordReview, useRequestDelegation, useRevokeDelegation,
 } from '../hooks/useAccess'
 import { delegationProblems, domainText, expiryInstant, flagText, statusView } from '../logic/accessModel'
 import { changeProblem } from '../logic/problem'
@@ -29,6 +29,7 @@ export default function AccessScreen() {
       <div className="page">
         {canRequest && <RequestForm />}
         <DelegationList isAdmin={isAdmin} />
+        {isAdmin && <RecipientApprovals />}
         {isAdmin && <ReviewSection />}
         {isAdmin && <DomainSection />}
       </div>
@@ -192,6 +193,38 @@ function DomainSection() {
           </table>
         </div>
       )}
+    </section>
+  )
+}
+
+function RecipientApprovals() {
+  const q = usePendingRecipients(true)
+  const approve = useApproveRecipient()
+  const { user } = useWorkspace()
+  const items = q.data?.data.items ?? []
+  return (
+    <section aria-labelledby="rcp-heading" className="page__section">
+      <h2 id="rcp-heading">Report recipients waiting for approval</h2>
+      <p className="muted">A report owner asked for these people to receive a scheduled report in the app. You cannot approve one you asked for, or one for yourself.</p>
+      {q.isError && <p role="alert">The queue could not be loaded.</p>}
+      {q.isSuccess && items.length === 0 && <p>Nothing is waiting.</p>}
+      {items.length > 0 && (
+        <div className="table-wrap">
+          <table className="table">
+            <caption className="visually-hidden">Recipients waiting for approval</caption>
+            <thead><tr><th scope="col">Report</th><th scope="col">Recipient</th><th scope="col">Asked by</th><th scope="col">Asked</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+              {items.map((r) => (
+                <tr key={r.recipientId}>
+                  <th scope="row">{r.reportName}</th><td>{r.recipientName}</td><td>{r.requestedByName}</td><td>{formatDate(r.requestedAtUtc)}</td>
+                  <td>{r.canApprove ? <Button disabled={approve.isPending} onClick={() => approve.mutate(r.recipientId)}>Approve {r.recipientName} for {r.reportName}</Button> : <span className="muted">{r.recipientUserId === user?.userId ? 'This is you' : 'Someone else decides'}</span>}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {approve.isError && <Banner kind="danger" title="The approval was not recorded">{changeProblem(approve.error)}</Banner>}
     </section>
   )
 }

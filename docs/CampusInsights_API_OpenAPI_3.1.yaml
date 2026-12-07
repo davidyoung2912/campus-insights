@@ -5557,6 +5557,309 @@ paths:
         required: false
         schema:
           type: string
+  /api/v1/reports/{reportId}/recipients:
+    get:
+      summary: "List a report's recipients"
+      operationId: listReportRecipients
+      tags:
+      - Report Delivery & Meetings
+      description: "The report owner (or an access administrator) sees who has been asked for and who is approved."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipientListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - $ref: '#/components/parameters/reportId'
+    post:
+      summary: "Ask for a recipient"
+      operationId: addReportRecipient
+      tags:
+      - Report Delivery & Meetings
+      description: "The owner names an active colleague in the employee domain. The request waits for an access administrator who is neither the owner nor the recipient. At most 20 recipients. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipientListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecipientAddRequest'
+      parameters:
+      - $ref: '#/components/parameters/reportId'
+  /api/v1/reports/{reportId}/deliveries:
+    get:
+      summary: "List a report's deliveries"
+      operationId: listReportDeliveries
+      tags:
+      - Report Delivery & Meetings
+      description: "Each scheduled run records one in-app delivery per approved recipient: queued, delivered or failed. The run is under the recipient's own access, so a recipient who lacks a permission the report needs gets a failed delivery, not the owner's data."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      parameters:
+      - $ref: '#/components/parameters/reportId'
+  /api/v1/report-recipients/pending:
+    get:
+      summary: "List recipients waiting for approval"
+      operationId: listPendingReportRecipients
+      tags:
+      - Report Delivery & Meetings
+      description: "The access administrator's queue."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipientListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/report-recipients/{recipientId}/approve:
+    post:
+      summary: "Approve a recipient"
+      operationId: approveReportRecipient
+      tags:
+      - Report Delivery & Meetings
+      description: "Refused for the person who asked and for the recipient. Audited; the recipient is notified."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecipientListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+      parameters:
+      - $ref: '#/components/parameters/recipientIdPath'
+  /api/v1/report-recipients/{recipientId}:
+    delete:
+      summary: "Remove a recipient"
+      operationId: removeReportRecipient
+      tags:
+      - Report Delivery & Meetings
+      description: "By the report owner or an access administrator; anyone else gets 404. Audited."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - $ref: '#/components/parameters/recipientIdPath'
+  /api/v1/meeting-packs:
+    get:
+      summary: "List your meeting packs"
+      operationId: listMeetingPacks
+      tags:
+      - Report Delivery & Meetings
+      description: "Recurring agendas of in-app views, with the next meeting and the last meetings held."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingPackListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+    post:
+      summary: "Create a meeting pack"
+      operationId: createMeetingPack
+      tags:
+      - Report Delivery & Meetings
+      description: "A title, a weekly, monthly or quarterly cadence, the next meeting date and one to twelve agenda items, each opening an allow-listed in-app view, one of your own reports, or both."
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingPackListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingPackRequest'
+  /api/v1/meeting-packs/{packId}:
+    put:
+      summary: "Change a meeting pack"
+      operationId: updateMeetingPack
+      tags:
+      - Report Delivery & Meetings
+      description: "Replaces the title, cadence, next date and agenda; isActive false retires it."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingPackListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingPackRequest'
+      parameters:
+      - $ref: '#/components/parameters/packIdPath'
+  /api/v1/meeting-packs/{packId}/held:
+    post:
+      summary: "Record that a meeting was held"
+      operationId: recordMeetingHeld
+      tags:
+      - Report Delivery & Meetings
+      description: "Keeps the date, who recorded it and notes, and moves the next meeting on by the cadence to the first planned date after the day held."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MeetingPackListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeetingHeldRequest'
+      parameters:
+      - $ref: '#/components/parameters/packIdPath'
+  /api/v1/report-recipients/candidates:
+    get:
+      summary: "List who a report can be sent to"
+      operationId: listReportRecipientCandidates
+      tags:
+      - Report Delivery & Meetings
+      description: "Active people in the employee domain other than the caller, by public id and name."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
 components:
   securitySchemes:
     bearerAuth:
@@ -5971,6 +6274,20 @@ components:
         format: uuid
     annotationIdPath:
       name: annotationId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    recipientIdPath:
+      name: recipientId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    packIdPath:
+      name: packId
       in: path
       required: true
       schema:
@@ -9594,6 +9911,10 @@ components:
           format: double
         outcomeNote:
           type: string
+        reportId:
+          type: string
+          format: uuid
+          description: "The report this action follows up, when it was created from one."
       required:
       - actionId
       - title
@@ -9957,6 +10278,10 @@ components:
         expectedOutcomeAmount:
           type: number
           format: double
+        reportId:
+          type: string
+          format: uuid
+          description: "A report the caller owns or receives, to follow up. An outside report must be approved."
       required:
       - title
       - priorityCode
@@ -14283,6 +14608,239 @@ components:
       required:
       - data
       - meta
+      additionalProperties: false
+    RecipientData:
+      type: object
+      properties:
+        recipientId:
+          type: string
+          format: uuid
+        reportId:
+          type: string
+          format: uuid
+        reportName:
+          type: string
+        recipientUserId:
+          type: string
+          format: uuid
+        recipientName:
+          type: string
+        statusCode:
+          type: string
+          description: "REQUESTED or APPROVED."
+        requestedByName:
+          type: string
+        requestedAtUtc:
+          type: string
+          format: date-time
+        approvedByName:
+          type: string
+        approvedAtUtc:
+          type: string
+          format: date-time
+        canApprove:
+          type: boolean
+      required:
+      - recipientId
+      - reportId
+      - reportName
+      - recipientUserId
+      - recipientName
+      - statusCode
+      - requestedByName
+      - requestedAtUtc
+      - canApprove
+      additionalProperties: false
+    RecipientListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipientData'
+      required:
+      - items
+      additionalProperties: false
+    RecipientListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/RecipientListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    RecipientAddRequest:
+      type: object
+      properties:
+        recipientUserId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    DeliveryData:
+      type: object
+      properties:
+        recipientName:
+          type: string
+        channelCode:
+          type: string
+        queuedAtUtc:
+          type: string
+          format: date-time
+        statusCode:
+          type: string
+          description: "QUEUED, DELIVERED or FAILED."
+        failureCode:
+          type: string
+      required:
+      - recipientName
+      - channelCode
+      - queuedAtUtc
+      - statusCode
+      additionalProperties: false
+    DeliveryListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryData'
+      required:
+      - items
+      additionalProperties: false
+    DeliveryListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DeliveryListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AgendaItemData:
+      type: object
+      properties:
+        position:
+          type: integer
+        title:
+          type: string
+        viewRoute:
+          type: string
+        reportId:
+          type: string
+          format: uuid
+      required:
+      - position
+      - title
+      additionalProperties: false
+    MeetingHeldData:
+      type: object
+      properties:
+        heldOn:
+          type: string
+          format: date
+        heldByName:
+          type: string
+        notes:
+          type: string
+      required:
+      - heldOn
+      - heldByName
+      additionalProperties: false
+    MeetingPackData:
+      type: object
+      properties:
+        packId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        cadenceCode:
+          type: string
+        nextMeetingDate:
+          type: string
+          format: date
+        isActive:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgendaItemData'
+        held:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingHeldData'
+      required:
+      - packId
+      - title
+      - cadenceCode
+      - nextMeetingDate
+      - isActive
+      - items
+      - held
+      additionalProperties: false
+    MeetingPackListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MeetingPackData'
+      required:
+      - items
+      additionalProperties: false
+    MeetingPackListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MeetingPackListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AgendaItemRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        viewRoute:
+          type: string
+        reportId:
+          type: string
+          format: uuid
+      additionalProperties: false
+    MeetingPackRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        cadenceCode:
+          type: string
+          description: "WEEKLY, MONTHLY or QUARTERLY."
+        nextMeetingDate:
+          type: string
+          format: date
+        isActive:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgendaItemRequest'
+      additionalProperties: false
+    MeetingHeldRequest:
+      type: object
+      properties:
+        heldOn:
+          type: string
+          format: date
+        notes:
+          type: string
       additionalProperties: false
   responses:
     '400': *id003

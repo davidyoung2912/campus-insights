@@ -53,6 +53,8 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
             if (report is null) continue;
             await store.CreateJobAsync(due.UserKey, due.ReportId, ExportFormats.Csv, report.Report.DefinitionJson, ct);
             queued++;
+            // Each approved recipient gets a job of their own and a delivery record: the run is under the recipient's access, never the owner's.
+            queued += await scope.ServiceProvider.GetRequiredService<IReportCollabStore>().QueueDeliveriesAsync(due.ReportId, report.Report.DefinitionJson, ExportFormats.Csv, now, ct);
         }
         return queued;
     }
@@ -96,7 +98,7 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
         var now = clock.UtcNow;
         await store.CompleteJobAsync(job.JobKey, failure is null ? "SUCCEEDED" : "FAILED", failure is null ? fileName : null, failure, now, failure is null ? now + ReportMapper.JobLifetime : null, ct);
         if (failure is null)
-            await store.NotifyAsync(job.UserKey, "EXPORT_READY", "Your export is ready", "A report you exported is ready to download.", "/me/reports", job.JobId, ct);
+            await store.NotifyAsync(job.UserKey, "EXPORT_READY", "Your report is ready", "A report you exported, or one scheduled for you, is ready to download.", "/me/reports", job.JobId, ct);
         await audit.WriteAsync(actor, failure is null ? "EXPORT_COMPLETED" : "EXPORT_FAILED", "EXPORT_JOB", job.JobId, failure is null ? AuditOutcome.Success : AuditOutcome.Failure,
             failure is null ? null : new { failure }, ct);
     }

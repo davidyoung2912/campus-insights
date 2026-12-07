@@ -12,6 +12,7 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileText } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ReportSharing } from './ReportSharing'
 import { useApprovals, useJobs, useReportMutation, useReports, useSavedViews, useSchedule } from '../hooks/useReports'
 import { audienceWord, exportBlocker, failureWord, FORMATS, FREQUENCIES, jobFileName, canEdit, canSubmit, statusWord } from '../logic/reportsModel'
 
@@ -132,6 +133,7 @@ function ReportRow({ report }: { report: ReportDefinition }) {
       {sched?.isEnabled && sched.nextRunAtUtc && <p className="muted">Runs {FREQUENCIES.find((f) => f.value === sched.frequencyCode)?.label.toLowerCase()}; next {new Date(sched.nextRunAtUtc).toLocaleString()}. A notice appears when it is ready.</p>}
       {(run.isError || submit.isError || schedule.isError || rename.isError) && <Banner kind="danger" title={problem(run.error ?? submit.error ?? schedule.error ?? rename.error)} />}
       {run.isSuccess && <p role="status" className="muted">Export queued. It appears under Recent exports.</p>}
+      <ReportSharing report={report} />
     </div>
   )
 }

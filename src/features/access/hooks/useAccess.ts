@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  cancelAccessDelegation, decideAccessDelegation, getAccessReview, listAccessDelegations, listAccessDomains, listAccessPeople, recordAccessReview, requestAccessDelegation, revokeAccessDelegation,
+  approveReportRecipient, listPendingReportRecipients, cancelAccessDelegation, decideAccessDelegation, getAccessReview, listAccessDelegations, listAccessDomains, listAccessPeople, recordAccessReview, requestAccessDelegation, revokeAccessDelegation,
 } from '../../../shared/api/endpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { DelegationCreateRequest } from '../../../shared/api/types'
@@ -22,6 +22,8 @@ function useChange<A, R>(fn: (a: A) => Promise<R>) {
   return useMutation({ mutationFn: fn, onSuccess: () => qc.invalidateQueries() })
 }
 
+export const usePendingRecipients = (enabled: boolean) => useRead('recipients', listPendingReportRecipients, enabled)
+export const useApproveRecipient = () => useChange((id: string) => approveReportRecipient(id))
 export const useRequestDelegation = () => useChange((b: DelegationCreateRequest) => requestAccessDelegation(b))
 export const useDecideDelegation = () => useChange((a: { id: string; approve: boolean; note?: string }) => decideAccessDelegation(a.id, a.approve, a.note))
 export const useCancelDelegation = () => useChange((id: string) => cancelAccessDelegation(id))

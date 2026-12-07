@@ -11,7 +11,7 @@ public sealed record ExceptionDetail(Guid ExceptionId, string ExceptionCode, str
 
 public sealed record ActionItem(Guid ActionId, string ActionCode, Guid? ExceptionId, Guid? PropertyId, string? PropertyName, Guid? AssignedToUserId, string? AssignedToName,
     Guid CreatedByUserId, string Title, string? Description, string PriorityCode, string StatusCode, DateOnly? DueDate, DateTime CreatedAtUtc, DateTime? CompletedAtUtc, bool IsOverdue,
-    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null);
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null, Guid? ReportId = null);
 
 public sealed record ActionComment(Guid CommentId, Guid ActionId, string? AuthorName, string CommentText, DateTime CreatedAtUtc);
 
@@ -26,7 +26,7 @@ public sealed record ExceptionUpdateRequest(string? StatusCode, string? Note);
 
 /// <summary><c>InitiativeCode</c>, <c>PlanGoal</c> and <c>ExpectedOutcomeAmount</c> link the action to a business-plan initiative and the financial outcome it is expected to deliver (ACT-006). The amount is in the property's currency.</summary>
 public sealed record ActionCreateRequest(string? Title, string? Description, string? PriorityCode, DateOnly? DueDate, Guid? AssignedToUserId, Guid? PropertyId, Guid? ProjectId, Guid? ExceptionId,
-    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null);
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, Guid? ReportId = null);
 
 /// <summary>A null field means "no change". A due date or assignee cannot be cleared in this release; reassign or set a new date.</summary>
 /// <summary><c>ActualOutcomeAmount</c> and <c>OutcomeNote</c> record the realised result and are accepted only in the request that completes the action (ACT-007).</summary>

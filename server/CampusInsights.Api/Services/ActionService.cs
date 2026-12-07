@@ -130,7 +130,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
 
         var (result, id) = await store.CreateActionAsync(user.Id, clock.UtcNow, new NewAction(NewCode("ACT"), title!, Clean(r.Description), priority!, r.DueDate, r.PropertyId, r.ExceptionId, r.AssignedToUserId,
-            Clean(r.InitiativeCode)?.ToUpperInvariant(), Clean(r.PlanGoal), r.ExpectedOutcomeAmount), ct);
+            Clean(r.InitiativeCode)?.ToUpperInvariant(), Clean(r.PlanGoal), r.ExpectedOutcomeAmount, r.ReportId), ct);
         Throw(result);
         await audit.WriteAsync(user.ExternalSubject, "ACTION_CREATED", "ACTION", id, AuditOutcome.Success, new { priority, assignedToUserId = r.AssignedToUserId, exceptionId = r.ExceptionId, propertyId = r.PropertyId }, ct);
         return await GetActionAsync(user, id!.Value, ct);
@@ -268,6 +268,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
             case WriteResult.Ok: return;
             case WriteResult.NotFound: throw ApiException.NotFound();
             case WriteResult.Conflict: throw ApiException.Conflict("The action changed while you were updating it. Reload and try again.");
+            case WriteResult.ReportNotApproved: throw ApiException.Conflict("That report is not approved yet, so actions cannot follow it up.");
             case WriteResult.InvalidAssignee: throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["assignedToUserId"] = ["That person cannot be assigned: they are not active or cannot see this property."] });
             default: throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["propertyId"] = ["The property does not match the exception, or none was given."] });
         }
@@ -280,7 +281,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
 
     private static ActionItem ToItem(ActionRow r, DateOnly today) => new(r.ActionId, r.ActionCode, r.ExceptionId, r.PropertyId, r.PropertyName, r.AssignedToUserId, r.AssignedToName, r.CreatedByUserId, r.Title, r.Description,
         r.PriorityCode, r.StatusCode, r.DueDate, r.CreatedAtUtc, r.CompletedAtUtc, Lifecycle.IsOverdue(r.StatusCode, r.DueDate, today),
-        r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount, r.ActualOutcomeAmount, r.OutcomeNote);
+        r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount, r.ActualOutcomeAmount, r.OutcomeNote, r.ReportId);
 
     private static Notification ToNotification(NotificationRow r) => new(r.NotificationId, r.TypeCode, r.Title, r.Summary, r.TargetRoute, r.RelatedEntityId, r.IsRead, r.CreatedAtUtc, r.ReadAtUtc);
 }

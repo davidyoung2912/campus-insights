@@ -726,6 +726,14 @@ BEGIN TRY
    (N'BUDGET',N'Operating budget, academic year 2026-27',N'-BUD',CONVERT(date,'20260601'),CONVERT(date,'20270731')),
    (N'INSURANCE',N'Property insurance certificate',N'-INS',CONVERT(date,'20260101'),CONVERT(date,'20261231')),
    (N'AGREEMENT',N'Management agreement',N'-MGT',CONVERT(date,'20200101'),NULL))v(TypeCode,Title,Suffix,DocDate,ValidTo);
+  /* Collaboration examples: a weekly meeting pack and a property note, both from the demo COO. */
+  INSERT INTO app.MeetingPack(OwnerUserKey,Title,CadenceCode,NextMeetingDate,CreatedAtUtc)
+  SELECT u.AppUserKey,N'Monday portfolio review',N'WEEKLY',CONVERT(date,'20261214'),'2026-12-01' FROM app.AppUser u WHERE u.ExternalSubject=N'demo.coo';
+  INSERT INTO app.MeetingAgendaItem(MeetingPackKey,Position,Title,ViewRoute)
+  SELECT mp.MeetingPackKey,v.Pos,v.Title,v.Route FROM app.MeetingPack mp CROSS JOIN(VALUES
+   (1,N'Occupancy and preleasing',N'/performance'),(2,N'Open exceptions and actions',N'/work'),(3,N'Facilities backlog',N'/facilities'))v(Pos,Title,Route) WHERE mp.Title=N'Monday portfolio review';
+  INSERT INTO app.Annotation(AuthorUserKey,PropertyKey,BodyText,CreatedAtUtc)
+  SELECT u.AppUserKey,p.PropertyKey,N'Scattered-site leasing is tracked per building, so review the three sites together.','2026-12-01' FROM app.AppUser u CROSS JOIN dw.DimProperty p WHERE u.ExternalSubject=N'demo.coo' AND p.PropertyCode=N'C-003';
   /* Annual targets for academic year 2026-27: occupancy for every property and preleasing for stabilised ones. Lease-up properties are still proposed, waiting for a second person. */
   INSERT INTO dw.PropertyAnnualTarget(PropertyKey,AcademicYearKey,MetricCode,TargetValue,StatusCode,ProposedByUserKey,ProposedAtUtc,DecidedByUserKey,DecidedAtUtc,DecisionNote)
   SELECT p.PropertyKey,ay.AcademicYearKey,v.MetricCode,CASE WHEN p.OperatingStageCode=N'LEASE_UP' AND v.MetricCode=N'OCC-005' THEN 85 ELSE v.Value END,

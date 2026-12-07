@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -163,3 +163,16 @@ export const listAnnotations = (filter: { propertyId?: string; metricCode?: stri
 export const createAnnotation = (body: AnnotationCreateRequest) => http.post<Envelope<AnnotationData>>('/annotations', body)
 export const removeAnnotation = (id: string) => http.delete<void>(`/annotations/${encodeURIComponent(id)}`)
 export const searchAcrossDomains = (q: string, signal?: AbortSignal) => http.get<Envelope<SearchData>>(`/search?q=${encodeURIComponent(q)}`, { signal })
+
+/** Report recipients, deliveries and meeting packs (Phase 16 part E). */
+export const listReportRecipients = (reportId: string, signal?: AbortSignal) => http.get<Envelope<{ items: RecipientData[] }>>(`/reports/${encodeURIComponent(reportId)}/recipients`, { signal })
+export const addReportRecipient = (reportId: string, recipientUserId: string) => http.post<Envelope<{ items: RecipientData[] }>>(`/reports/${encodeURIComponent(reportId)}/recipients`, { recipientUserId })
+export const listReportDeliveries = (reportId: string, signal?: AbortSignal) => http.get<Envelope<{ items: DeliveryData[] }>>(`/reports/${encodeURIComponent(reportId)}/deliveries`, { signal })
+export const listReportRecipientCandidates = (signal?: AbortSignal) => http.get<Envelope<{ items: PersonData[] }>>('/report-recipients/candidates', { signal })
+export const listPendingReportRecipients = (signal?: AbortSignal) => http.get<Envelope<{ items: RecipientData[] }>>('/report-recipients/pending', { signal })
+export const approveReportRecipient = (recipientId: string) => http.post<Envelope<{ items: RecipientData[] }>>(`/report-recipients/${encodeURIComponent(recipientId)}/approve`)
+export const removeReportRecipient = (recipientId: string) => http.delete<void>(`/report-recipients/${encodeURIComponent(recipientId)}`)
+export const listMeetingPacks = (signal?: AbortSignal) => http.get<Envelope<{ items: MeetingPackData[] }>>('/meeting-packs', { signal })
+export const createMeetingPack = (body: MeetingPackRequest) => http.post<Envelope<{ items: MeetingPackData[] }>>('/meeting-packs', body)
+export const updateMeetingPack = (packId: string, body: MeetingPackRequest) => http.put<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}`, body)
+export const recordMeetingHeld = (packId: string, body: { heldOn: string; notes?: string }) => http.post<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}/held`, body)
