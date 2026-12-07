@@ -6,6 +6,8 @@ export const Performance = screen(() => import('../features/performance/ui/Perfo
 export const Property = screen(() => import('../features/performance/ui/PropertyScreen'))
 export const Finance = screen(() => import('../features/finance/ui/FinanceScreen'))
 export const FinanceProperty = screen(() => import('../features/finance/ui/FinancePropertyScreen'))
+export const Facilities = screen(() => import('../features/facilities/ui/FacilitiesScreen'))
+export const Marketing = screen(() => import('../features/facilities/ui/MarketingScreen'))
 export const Work = screen(() => import('../features/work/ui/WorkScreen'))
 export const WorkAction = screen(() => import('../features/work/ui/ActionScreen'))
 export const WorkException = screen(() => import('../features/work/ui/ExceptionScreen'))

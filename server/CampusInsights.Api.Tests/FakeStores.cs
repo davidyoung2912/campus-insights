@@ -14,6 +14,8 @@ public sealed class FakeIdentityStore(InMemoryUserStore users) : IIdentityStore
         ["COO"] = ["ACTIONS.WRITE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
         ["CFO"] = ["FINANCE.READ", "PORTFOLIO.READ"],
         ["DATA_ADMIN"] = ["ADMIN.ACCESS", "ADMIN.DATA"],
+        ["FACILITIES"] = ["ACTIONS.WRITE", "OPERATIONS.READ", "PORTFOLIO.READ"],
+        ["MARKETING"] = ["LEASING.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
     };
 
     private readonly Dictionary<(long, string), JsonObject> _layouts = [];

@@ -8,7 +8,7 @@ public sealed record MetricDefinitionEntry(
 
 /// <summary>
 /// The metric registry in code. A metric is certified here only when its hand-calculated fixture in docs/kpi-fixtures.md passes. 3a registers OCC-001..007;
-/// 3b adds the leasing metrics LEA-001, 002, 004..013 and 015 (LEA-003 tours completed is not modelled: the seed records bookings only); Phase 9 adds FIN-001..013 and REV-007, 008, 010. Where a definition is a ratio the aggregation rule is RATIO_OF_SUMS: sums of numerators over sums of denominators,
+/// 3b adds the leasing metrics LEA-001, 002, 004..013 and 015 (LEA-003 tours completed is not modelled: the seed records bookings only); Phase 9 adds FIN-001..013 and REV-007, 008, 010; Phase 10 adds MNT-001..004, 006..008, OCC-012 and MKT-001..005. Where a definition is a ratio the aggregation rule is RATIO_OF_SUMS: sums of numerators over sums of denominators,
 /// never an average of property percentages.
 /// </summary>
 public static class MetricRegistry
@@ -16,6 +16,8 @@ public static class MetricRegistry
     public const string OccupancyDomain = "OCCUPANCY";
     public const string LeasingDomain = "LEASING";
     public const string FinanceDomain = "FINANCE";
+    public const string FacilitiesDomain = "FACILITIES";
+    public const string MarketingDomain = "MARKETING";
     public const string SyntheticCertified = "SYNTHETIC_CERTIFIED";
     public const string Illustrative = "ILLUSTRATIVE";
     public const string Version = "1.0";
@@ -58,6 +60,20 @@ public static class MetricRegistry
     public const string ReceivablesBalance = "REV-007";
     public const string AgedReceivables = "REV-008";
     public const string DelinquentRate = "REV-010";
+
+    public const string OpenWorkOrders = "MNT-001";
+    public const string WorkOrderBacklogAge = "MNT-002";
+    public const string WorkOrderSlaCompliance = "MNT-003";
+    public const string AverageResolutionTime = "MNT-004";
+    public const string TurnCycleTime = "MNT-006";
+    public const string TurnCostPerUnit = "MNT-007";
+    public const string ReadyByDateRate = "MNT-008";
+    public const string FutureAvailabilityExposure = "OCC-012";
+    public const string MarketingSpend = "MKT-001";
+    public const string CostPerLead = "MKT-002";
+    public const string CostPerApplication = "MKT-003";
+    public const string CostPerExecutedLease = "MKT-004";
+    public const string ChannelLeadToLease = "MKT-005";
 
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
@@ -210,6 +226,58 @@ public static class MetricRegistry
             "Receivables 31 or more days past due as a share of the open receivable balance (the denominator is shown).",
             "Open balance in buckets 31_60, 61_90 and 90_PLUS / Open balance in all buckets", "PERCENT", "RATIO_OF_SUMS",
             "FINANCE", SyntheticCertified, Version, "Latest receivable snapshot on or before the as-of date; threshold DelinquentBuckets (untuned).", "UNAVAILABLE (no value, never 0) when the open balance is 0."),
+        new(OpenWorkOrders, "Open Work Orders", FacilitiesDomain,
+            "Count of distinct work orders open at the as-of date: opened on or before it, not cancelled and not completed on or before it. A work order is one row, never an event row.",
+            "COUNT(DISTINCT WorkOrderKey) where opened <= as-of and not cancelled and (no completion or completion > as-of)", "COUNT", "SEMI_ADDITIVE_SUM",
+            "FACILITIES", SyntheticCertified, Version, "As of the as-of date: opened on or before it, not cancelled, no completion on or before it.", "A true 0 is a value; a property with no source rows contributes nothing and lowers coverage."),
+        new(WorkOrderBacklogAge, "Work Order Backlog Age", FacilitiesDomain,
+            "Average age in days of the open work orders at the as-of date (as-of date less opened date), with the count older than the SLA target for its priority shown beside it.",
+            "SUM(AsOf - OpenedDate) / Open Work Orders", "DAYS", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "As of the as-of date: opened on or before it, not cancelled, no completion on or before it.", "UNAVAILABLE (no value, never 0) when there are no open work orders."),
+        new(WorkOrderSlaCompliance, "Work Order SLA Compliance", FacilitiesDomain,
+            "Share of work orders completed in the period that were completed within the target days for their priority (starting values, untuned). Open work orders already past their target are reported separately and never dropped.",
+            "On-time completed work orders / Completed work orders", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Completion date between the period dates (and on or before the as-of date).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(AverageResolutionTime, "Average Work Order Resolution Time", FacilitiesDomain,
+            "Average days from opened date to completion date for the work orders completed in the period (an average; a median needs row-level data).",
+            "SUM(CompletedDate - OpenedDate) / Completed work orders", "DAYS", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Completion date between the period dates (and on or before the as-of date).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(TurnCycleTime, "Turn Cycle Time", FacilitiesDomain,
+            "Average days from turn start to ready date for the unit turns that became ready in the period. The median and 90th percentile are reported beside it.",
+            "SUM(ReadyDate - TurnStartDate) / Ready turns", "DAYS", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Turns with a ready date between the period dates (and on or before the as-of date).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(TurnCostPerUnit, "Turn Cost per Unit / Bed", FacilitiesDomain,
+            "Directly attributed turn cost per unit turned, for the unit turns that became ready in the period. Units are the grain; a per-bed cost is a separate measure and is not built.",
+            "SUM(TurnCost) / Ready turns", "CURRENCY", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Turns with a ready date between the period dates (and on or before the as-of date).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(ReadyByDateRate, "Ready-by-Date Rate", FacilitiesDomain,
+            "Share of the unit turns that became ready in the period that were ready on or before their required-ready date. Turns still open past their required date are reported separately.",
+            "Turns ready on or before RequiredReadyDate / Ready turns", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Turns with a ready date between the period dates (and on or before the as-of date).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(FutureAvailabilityExposure, "Future Availability Exposure", OccupancyDomain,
+            "Units whose turn is not yet ready and whose required-ready date has passed or falls within the exposure horizon (starting value, untuned), with the beds they hold. A forecast of readiness, not of leasing: it does not net lease commitments.",
+            "COUNT(open turns where RequiredReadyDate <= as-of + horizon)", "COUNT", "SEMI_ADDITIVE_SUM",
+            "PROPERTY_MANAGER", SyntheticCertified, Version, "As of the as-of date: turns started on or before it and not ready by it.", "A true 0 is a value; a property with no source rows contributes nothing and lowers coverage."),
+        new(MarketingSpend, "Marketing Spend", MarketingDomain,
+            "Marketing spend dated in the period, in one currency, for the scope.",
+            "SUM(SpendAmount)", "CURRENCY", "SUM_OF_DIFFERENCE",
+            "MARKETING", SyntheticCertified, Version, "Spend date, first inquiry date and application created date between the period dates; first-source attribution.", "A true 0 is a value; a property with no source rows contributes nothing and lowers coverage."),
+        new(CostPerLead, "Cost per Lead", MarketingDomain,
+            "Spend over the unique prospects first inquiring in the period (cost per unique prospect). The inquiry events are shown beside it; the denominator is always named.",
+            "Marketing Spend / Unique prospects", "CURRENCY", "RATIO_OF_SUMS",
+            "MARKETING", SyntheticCertified, Version, "Spend date, first inquiry date and application created date between the period dates; first-source attribution.", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(CostPerApplication, "Cost per Application", MarketingDomain,
+            "Spend over the applications created in the period by prospects of the channel (first-source attribution).",
+            "Marketing Spend / Applications created", "CURRENCY", "RATIO_OF_SUMS",
+            "MARKETING", SyntheticCertified, Version, "Spend date, first inquiry date and application created date between the period dates; first-source attribution.", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(CostPerExecutedLease, "Cost per Executed Lease", MarketingDomain,
+            "Spend over the executed lease agreements that came from the applications created in the period (first-source attribution, not lagged). Cost per leased bed is a separate measure and is not built.",
+            "Marketing Spend / Executed lease agreements", "CURRENCY", "RATIO_OF_SUMS",
+            "MARKETING", SyntheticCertified, Version, "Spend date, first inquiry date and application created date between the period dates; first-source attribution.", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(ChannelLeadToLease, "Channel Lead-to-Lease Conversion", MarketingDomain,
+            "Executed lease agreements over the unique prospects first inquiring in the period, per channel and overall. A period cohort that is not windowed: recent prospects have had little time to convert.",
+            "Executed lease agreements / Unique prospects", "PERCENT", "RATIO_OF_SUMS",
+            "MARKETING", SyntheticCertified, Version, "Spend date, first inquiry date and application created date between the period dates; first-source attribution.", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

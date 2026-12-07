@@ -1,0 +1,24 @@
+import { contextSummary } from '../../../shared/context/contextModel'
+import { Megaphone } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
+import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+
+/**
+ * Marketing: spend by channel and what it bought (cost per lead, application and executed lease), in one composite call. The attribution rule is the server's and is printed in
+ * the briefing widget, because a cost per lease depends on it.
+ */
+export default function MarketingScreen() {
+  const { filters, selection } = useWorkspace()
+  const result = useDashboard('marketing')
+  const base = 'Channel spend and cost per lead, application and lease'
+  return (
+    <>
+      <PageHeader title="Marketing" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Megaphone} />
+      <div className="page">
+        <DashboardBody result={result} label="the marketing workspace" />
+      </div>
+    </>
+  )
+}

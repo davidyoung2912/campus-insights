@@ -17,6 +17,11 @@ describe('tabsFromNavigation', () => {
     expect(tabs[1]).toMatchObject({ area: 'teal', icon: 'chart' })
     expect(tabs[2]).toMatchObject({ area: 'plum', icon: 'user' })
   })
+  it('gives the facilities and marketing tabs their own icons', () => {
+    expect(tabsFromNavigation([{ key: 'facilities', label: 'Facilities', route: '/facilities' }])[0]).toMatchObject({ area: 'teal', icon: 'facilities' })
+    expect(tabsFromNavigation([{ key: 'marketing', label: 'Marketing', route: '/marketing' }])[0]).toMatchObject({ area: 'gold', icon: 'marketing' })
+  })
+
   it('gives the finance tab its own icon', () => {
     expect(tabsFromNavigation([{ key: 'finance', label: 'Finance', route: '/finance' }])[0]).toMatchObject({ area: 'gold', icon: 'finance' })
   })

@@ -1047,6 +1047,107 @@ JOIN dw.FactReceivableSnapshot r ON r.PropertyKey=l.PropertyKey AND r.SnapshotDa
 JOIN ref.Currency cur ON cur.CurrencyId=r.CurrencyId
 GROUP BY r.PropertyKey,l.SnapshotDate,r.AgingBucketCode,cur.CurrencyCode;
 GO
+/* FACILITIES SEMANTIC FUNCTIONS (Phase 10a, MNT-001..004, 006..008, OCC-012). Internal query surfaces for the API's facilities store: they return the property's
+   internal key (never serialized) so the store can join app.fnAllowedProperty, and they return COUNTS and DAY SUMS only. Every average and rate is computed once,
+   in C# (FacilitiesCalculator), as a ratio of sums. A work order is one row of dw.FactWorkOrder, never an event row. The SLA targets (days by priority) are
+   parameters (FacilitiesParameters in the API, untuned). A work order is OPEN at the as-of date when it was opened on or before it, is not cancelled, and has no
+   completion on or before it. */
+CREATE OR ALTER FUNCTION sem.fnWorkOrderBacklog(@AsOfDate DATE,@CriticalDays INT,@HighDays INT,@MediumDays INT,@LowDays INT)
+RETURNS TABLE AS RETURN
+SELECT w.PropertyKey,w.PriorityCode,
+       COUNT(*) OpenCount,
+       SUM(a.AgeDays) TotalAgeDays,
+       SUM(CASE WHEN a.AgeDays>CASE w.PriorityCode WHEN N'CRITICAL' THEN @CriticalDays WHEN N'HIGH' THEN @HighDays WHEN N'MEDIUM' THEN @MediumDays ELSE @LowDays END THEN 1 ELSE 0 END) OverdueCount,
+       SUM(CASE WHEN a.AgeDays<=7 THEN 1 ELSE 0 END) Age0To7,
+       SUM(CASE WHEN a.AgeDays BETWEEN 8 AND 14 THEN 1 ELSE 0 END) Age8To14,
+       SUM(CASE WHEN a.AgeDays BETWEEN 15 AND 30 THEN 1 ELSE 0 END) Age15To30,
+       SUM(CASE WHEN a.AgeDays>30 THEN 1 ELSE 0 END) Age31Plus,
+       SUM(CASE WHEN w.StatusCode=N'ON_HOLD' THEN 1 ELSE 0 END) OnHoldCount
+FROM dw.FactWorkOrder w
+JOIN dw.DimDate od ON od.DateKey=w.OpenedDateKey
+LEFT JOIN dw.DimDate cd ON cd.DateKey=w.CompletedDateKey
+CROSS APPLY(SELECT DATEDIFF(DAY,od.DateValue,@AsOfDate) AgeDays)a
+WHERE od.DateValue<=@AsOfDate AND w.StatusCode<>N'CANCELLED' AND (cd.DateValue IS NULL OR cd.DateValue>@AsOfDate)
+GROUP BY w.PropertyKey,w.PriorityCode;
+GO
+/* Completed work orders (status COMPLETED, completion date between the two dates and on or before the as-of date), per property and priority: how many, how many
+   within the SLA target, and the sum of resolution days (completion date less opened date). */
+CREATE OR ALTER FUNCTION sem.fnWorkOrderCompletions(@FromDate DATE,@ToDate DATE,@AsOfDate DATE,@CriticalDays INT,@HighDays INT,@MediumDays INT,@LowDays INT)
+RETURNS TABLE AS RETURN
+SELECT w.PropertyKey,w.PriorityCode,
+       COUNT(*) CompletedCount,
+       SUM(CASE WHEN r.Days<=CASE w.PriorityCode WHEN N'CRITICAL' THEN @CriticalDays WHEN N'HIGH' THEN @HighDays WHEN N'MEDIUM' THEN @MediumDays ELSE @LowDays END THEN 1 ELSE 0 END) OnTimeCount,
+       SUM(r.Days) TotalResolutionDays
+FROM dw.FactWorkOrder w
+JOIN dw.DimDate od ON od.DateKey=w.OpenedDateKey
+JOIN dw.DimDate cd ON cd.DateKey=w.CompletedDateKey
+CROSS APPLY(SELECT DATEDIFF(DAY,od.DateValue,cd.DateValue) Days)r
+WHERE w.StatusCode=N'COMPLETED' AND cd.DateValue BETWEEN @FromDate AND @ToDate AND cd.DateValue<=@AsOfDate
+GROUP BY w.PropertyKey,w.PriorityCode;
+GO
+/* Unit turns per property (MNT-006..008, OCC-012). READY turns are those with a ready date between the two dates and on or before the as-of date. OPEN turns are
+   those started on or before the as-of date and not ready by it; an open turn is OVERDUE when its required-ready date is before the as-of date, and DUE SOON when
+   it falls within the horizon after it. Beds come from the unit's bed capacity. Units, not beds, are the turn grain; beds are shown for exposure only. */
+CREATE OR ALTER FUNCTION sem.fnUnitTurns(@FromDate DATE,@ToDate DATE,@AsOfDate DATE,@HorizonDays INT)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,x.ReadyTurns,x.TotalCycleDays,x.ReadyOnTime,x.TotalTurnCost,x.OpenTurns,x.OpenTurnBeds,x.OverdueOpenTurns,x.OverdueOpenBeds,x.DueSoonTurns,x.DueSoonBeds
+FROM dw.DimProperty p
+CROSS APPLY(SELECT
+  (SELECT COUNT(*) FROM dw.FactUnitTurn t JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND rd.DateValue BETWEEN @FromDate AND @ToDate AND rd.DateValue<=@AsOfDate) ReadyTurns,
+  (SELECT COALESCE(SUM(DATEDIFF(DAY,sd.DateValue,rd.DateValue)),0) FROM dw.FactUnitTurn t JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND rd.DateValue BETWEEN @FromDate AND @ToDate AND rd.DateValue<=@AsOfDate) TotalCycleDays,
+  (SELECT COUNT(*) FROM dw.FactUnitTurn t JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND rd.DateValue BETWEEN @FromDate AND @ToDate AND rd.DateValue<=@AsOfDate AND rd.DateValue<=t.RequiredReadyDate) ReadyOnTime,
+  (SELECT COALESCE(SUM(t.TurnCost),0) FROM dw.FactUnitTurn t JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND rd.DateValue BETWEEN @FromDate AND @ToDate AND rd.DateValue<=@AsOfDate) TotalTurnCost,
+  (SELECT COUNT(*) FROM dw.FactUnitTurn t JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND sd.DateValue<=@AsOfDate AND (rd.DateValue IS NULL OR rd.DateValue>@AsOfDate)) OpenTurns,
+  (SELECT COALESCE(SUM(u.BedCapacity),0) FROM dw.FactUnitTurn t JOIN dw.DimUnit u ON u.UnitKey=t.UnitKey JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND sd.DateValue<=@AsOfDate AND (rd.DateValue IS NULL OR rd.DateValue>@AsOfDate)) OpenTurnBeds,
+  (SELECT COUNT(*) FROM dw.FactUnitTurn t JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND sd.DateValue<=@AsOfDate AND (rd.DateValue IS NULL OR rd.DateValue>@AsOfDate) AND t.RequiredReadyDate<@AsOfDate) OverdueOpenTurns,
+  (SELECT COALESCE(SUM(u.BedCapacity),0) FROM dw.FactUnitTurn t JOIN dw.DimUnit u ON u.UnitKey=t.UnitKey JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND sd.DateValue<=@AsOfDate AND (rd.DateValue IS NULL OR rd.DateValue>@AsOfDate) AND t.RequiredReadyDate<@AsOfDate) OverdueOpenBeds,
+  (SELECT COUNT(*) FROM dw.FactUnitTurn t JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND sd.DateValue<=@AsOfDate AND (rd.DateValue IS NULL OR rd.DateValue>@AsOfDate)
+      AND t.RequiredReadyDate BETWEEN @AsOfDate AND DATEADD(DAY,@HorizonDays,@AsOfDate)) DueSoonTurns,
+  (SELECT COALESCE(SUM(u.BedCapacity),0) FROM dw.FactUnitTurn t JOIN dw.DimUnit u ON u.UnitKey=t.UnitKey JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey LEFT JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey
+    WHERE t.PropertyKey=p.PropertyKey AND sd.DateValue<=@AsOfDate AND (rd.DateValue IS NULL OR rd.DateValue>@AsOfDate)
+      AND t.RequiredReadyDate BETWEEN @AsOfDate AND DATEADD(DAY,@HorizonDays,@AsOfDate)) DueSoonBeds)x
+WHERE p.IsActive=1;
+GO
+/* One row per ready turn (same selection as fnUnitTurns) with its cycle days, so the API can take the median and 90th percentile (MNT-006). */
+CREATE OR ALTER FUNCTION sem.fnTurnCycleDays(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT t.PropertyKey,DATEDIFF(DAY,sd.DateValue,rd.DateValue) Days
+FROM dw.FactUnitTurn t JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey JOIN dw.DimDate sd ON sd.DateKey=t.TurnStartDateKey
+WHERE rd.DateValue BETWEEN @FromDate AND @ToDate AND rd.DateValue<=@AsOfDate;
+GO
+/* MARKETING SEMANTIC FUNCTION (Phase 10b, MKT-001..005). One row per property and lead source (channel) with spend in the period and the outcomes ATTRIBUTED to that
+   source by FIRST-SOURCE attribution: a prospect belongs to the lead source it was recorded with, and its applications and executed leases follow it. Spend is
+   dated by spend date; prospects by first inquiry date; applications by created date; executed leases are those applications with an EXECUTED outcome on or before the
+   as-of date. The cohorts are NOT lagged against spend and recent applications have had little time to convert, so cost per lease is understated in volume and
+   overstated in cost for the latest weeks. Counts and amounts only; the ratios are computed in C# (MarketingCalculator). */
+CREATE OR ALTER FUNCTION sem.fnMarketingChannels(@FromDate DATE,@ToDate DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT p.PropertyKey,ls.LeadSourceCode,ls.LeadSourceName,ls.ChannelGroupCode,cur.CurrencyCode,
+       COALESCE(sp.Spend,0) Spend,COALESCE(pr.Prospects,0) Prospects,COALESCE(ev.InquiryEvents,0) InquiryEvents,COALESCE(ap.Applications,0) Applications,COALESCE(ap.Leases,0) Leases
+FROM dw.DimProperty p CROSS JOIN dw.DimLeadSource ls
+CROSS JOIN(SELECT TOP(1) CurrencyCode FROM ref.Currency WHERE CurrencyCode=N'USD')cur
+OUTER APPLY(SELECT SUM(m.SpendAmount) Spend FROM dw.FactMarketingSpend m JOIN dw.DimDate d ON d.DateKey=m.SpendDateKey JOIN ref.Currency c ON c.CurrencyId=m.CurrencyId
+            WHERE m.PropertyKey=p.PropertyKey AND m.LeadSourceKey=ls.LeadSourceKey AND c.CurrencyCode=cur.CurrencyCode AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)sp
+OUTER APPLY(SELECT COUNT(*) Prospects FROM dw.FactProspect x JOIN dw.DimDate d ON d.DateKey=x.FirstInquiryDateKey
+            WHERE x.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)pr
+OUTER APPLY(SELECT COUNT(*) InquiryEvents FROM dw.FactLeadEvent e JOIN dw.FactProspect x ON x.ProspectKey=e.ProspectKey JOIN dw.DimDate d ON d.DateKey=e.EventDateKey
+            WHERE e.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND e.EventTypeCode IN(N'WEB_INQUIRY',N'PHONE_INQUIRY') AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)ev
+OUTER APPLY(SELECT COUNT(*) Applications,
+                   SUM(CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplicationStageEvent se JOIN dw.DimLeaseStage st ON st.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
+                                        WHERE se.ApplicationKey=a.ApplicationKey AND st.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED' AND sd.DateValue<=@AsOfDate) THEN 1 ELSE 0 END) Leases
+            FROM dw.FactApplication a JOIN dw.FactProspect x ON x.ProspectKey=a.ProspectKey JOIN dw.DimDate d ON d.DateKey=a.CreatedDateKey
+            WHERE a.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)ap
+WHERE p.IsActive=1;
+GO
 GO
 SET NOEXEC OFF;
 GO

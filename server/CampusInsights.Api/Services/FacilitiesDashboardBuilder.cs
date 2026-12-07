@@ -1,0 +1,222 @@
+using System.Globalization;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Metrics;
+
+namespace CampusInsights.Api.Services;
+
+/// <summary>
+/// Turns a facilities result or a marketing result into a <see cref="DashboardData"/>. Framework-free and pure, so it is tested without a database. It never calculates a
+/// metric: every number is a calculator result, shown or arranged. A figure without a value stays null with its reason.
+/// </summary>
+public static class FacilitiesDashboardBuilder
+{
+    private static string Money(decimal v) => (v < 0 ? "-" : "") + "$" + Math.Abs(v).ToString("N0", CultureInfo.InvariantCulture);
+
+    private static string Days(decimal v) => v.ToString("0.0", CultureInfo.InvariantCulture) + (v == 1m ? " day" : " days");
+
+    private static string Percent(decimal v) => (v * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+
+    private static string Date(DateOnly d) => d.ToString("d MMMM yyyy", CultureInfo.InvariantCulture);
+
+    private static TableColumn Col(string key, string label, string type, bool numeric = true) => new(key, label, type, numeric ? "RIGHT" : "LEFT", true);
+
+    private static KpiCard Card(string key, MetricValue v, MetricStatus status, string? subtitle, string? severity = null) =>
+        new(key, MetricRegistry.Get(v.MetricCode).Name, FinanceDashboardBuilder.Metric(v, status), v.HasValue ? subtitle : "No value for this scope and period", severity);
+
+    // ---- Facilities -------------------------------------------------------------------------------------------------------------------------------------------------
+
+    public static IReadOnlyList<KpiCard> FacilitiesCards(FacilitiesResult r)
+    {
+        var m = r.Metrics;
+        return
+        [
+            Card("open-work-orders", m.OpenWorkOrders, r.Status, $"{r.OverdueOpen} past target, {r.OnHold} on hold", r.OverdueOpen > 0 ? "WARNING" : null),
+            Card("backlog-age", m.BacklogAge, r.Status, "Average age of open work orders"),
+            Card("sla", m.SlaCompliance, r.Status, m.SlaCompliance is { Numerator: { } ontime, Denominator: { } done } ? $"{ontime:N0} of {done:N0} completed work orders within target" : null),
+            Card("turn-cycle", m.TurnCycleTime, r.Status, r.Percentiles.Median is { } med && r.Percentiles.P90 is { } p90 ? $"Median {Days(med)}, 90th percentile {Days(p90)}" : null),
+            Card("ready-by-date", m.ReadyByDateRate, r.Status, m.ReadyByDateRate is { Numerator: { } ok, Denominator: { } all } ? $"{ok:N0} of {all:N0} turns ready by their required date" : null),
+            Card("exposure", m.FutureAvailabilityExposure, r.Status, $"{r.Exposure.ExposedBeds:N0} beds in units late or due within {FacilitiesParameters.ExposureHorizonDays} days", r.Exposure.OverdueTurns > 0 ? "WARNING" : null),
+        ];
+    }
+
+    public static string FacilitiesBriefing(FacilitiesResult r)
+    {
+        if (r.PropertiesWithData == 0) return "There are no work orders or unit turns for this scope and period.";
+        var m = r.Metrics;
+        var text = $"{m.OpenWorkOrders.Value:N0} work orders are open";
+        text += m.BacklogAge.Value is { } age ? $", {Days(age)} old on average" : "";
+        text += r.OverdueOpen > 0 ? $"; {r.OverdueOpen:N0} of them are past their target." : ".";
+        text += m.SlaCompliance.Value is { } sla ? $" {Percent(sla)} of work completed in the period met its target." : " No work was completed in the period, so there is no SLA rate.";
+        text += $" {r.Exposure.OpenTurns:N0} unit turns are open";
+        text += r.Exposure.OverdueTurns > 0 ? $", {r.Exposure.OverdueTurns:N0} of them past their required-ready date." : ", none of them late.";
+        return text;
+    }
+
+    public static string FacilitiesBasis(FacilitiesResult r) =>
+        $"Open work orders and open turns are as of {Date(r.AsOf)}. Completed work orders and ready turns are those finished between {Date(r.From)} and {Date(r.To)}. {FacilitiesMapper.SlaBasis} The data is synthetic.";
+
+    public static Widget AgeTable(FacilitiesResult r)
+    {
+        var a = r.Ages;
+        var rows = new[] { ("Up to 7 days", a.Age0To7), ("8 to 14 days", a.Age8To14), ("15 to 30 days", a.Age15To30), ("Over 30 days", a.Age31Plus) }
+            .Select(x => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?> { ["age"] = x.Item1, ["open"] = x.Item2 }).ToList();
+        var table = new DataTableWidget("Open work orders by age", [Col("age", "Age", "TEXT", false), Col("open", "Open work orders", "COUNT")], rows, TotalRows: rows.Count);
+        return new Widget("backlog-by-age", "TABLE", "Open work orders by age", 30, true, "Each open work order is counted once, in the bucket for its age on the as-of date.", Table: table);
+    }
+
+    public static Widget PriorityTable(FacilitiesResult r)
+    {
+        var rows = r.Priorities.Select(p => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+        {
+            ["priority"] = FacilitiesParameters.Label(p.PriorityCode), ["target"] = p.TargetDays, ["open"] = p.Open, ["overdue"] = p.Overdue, ["age"] = p.BacklogAge.Value,
+            ["completed"] = p.Completed, ["sla"] = p.SlaCompliance.Value,
+        }).ToList();
+        var table = new DataTableWidget("Backlog and SLA by priority",
+        [
+            Col("priority", "Priority", "TEXT", false), Col("target", "Target days", "COUNT"), Col("open", "Open", "COUNT"), Col("overdue", "Past target", "COUNT"),
+            Col("age", "Average age (days)", "DAYS"), Col("completed", "Completed in period", "COUNT"), Col("sla", "Within target", "PERCENT"),
+        ], rows, TotalRows: rows.Count);
+        return new Widget("priority-sla", "TABLE", "Backlog and SLA by priority", 40, true, "Open work past its target stays in the backlog; the within-target rate covers completed work only.", Table: table);
+    }
+
+    public static Widget? PropertyRanking(FacilitiesResult r, bool singleProperty)
+    {
+        if (singleProperty) return null;
+        var items = r.Properties.Where(p => p.HasData).OrderByDescending(p => p.Overdue).ThenByDescending(p => p.Open).ThenBy(p => p.Property.PropertyCode, StringComparer.Ordinal)
+            .Take(FacilitiesParameters.RankingLimit)
+            .Select(p => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+            {
+                ["label"] = p.Property.PropertyName, ["value"] = p.Overdue, ["unit"] = "COUNT",
+                ["note"] = $"{p.Open:N0} open" + (p.BacklogAge.Value is { } age ? $", {Days(age)} average age" : "") + (p.OverdueOpenTurns > 0 ? $", {p.OverdueOpenTurns:N0} turns late" : ""),
+                ["propertyId"] = p.Property.PropertyId,
+            }).ToList();
+        return new Widget("properties-by-backlog", "RANKING", "Properties by work orders past target", 50, true, "Most open work orders past their target first.", Items: items);
+    }
+
+    public static Widget PropertyTable(FacilitiesResult r)
+    {
+        var rows = r.Properties.OrderBy(p => p.Property.PropertyName, StringComparer.Ordinal).Select(p => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+        {
+            ["property"] = p.Property.PropertyName, ["open"] = p.HasData ? p.Open : null, ["overdue"] = p.HasData ? p.Overdue : null, ["age"] = p.BacklogAge.Value, ["sla"] = p.SlaCompliance.Value,
+            ["ready"] = p.ReadyByDateRate.Value, ["late"] = p.HasData ? p.OverdueOpenTurns : null,
+        }).ToList();
+        var table = new DataTableWidget("Property facilities",
+        [
+            Col("property", "Property", "TEXT", false), Col("open", "Open work orders", "COUNT"), Col("overdue", "Past target", "COUNT"), Col("age", "Average age (days)", "DAYS"),
+            Col("sla", "Within target", "PERCENT"), Col("ready", "Turns ready by date", "PERCENT"), Col("late", "Turns late", "COUNT"),
+        ], rows, TotalRows: rows.Count);
+        return new Widget("property-facilities", "TABLE", "Property facilities", 60, true, "Each rate is that property's own; the portfolio rate is a ratio of sums, not an average of these. A blank means the property has no data.", Table: table);
+    }
+
+    public static DashboardData Facilities(FacilitiesResult r, ScopeContext scope)
+    {
+        var cards = FacilitiesCards(r);
+        var widgets = new List<Widget>
+        {
+            new("facilities-kpis", "KPI_STRIP", "Facilities scorecard", 10, true, "Work-order backlog and SLA, unit turns and availability exposure.", Kpis: cards),
+            new("facilities-basis", "NARRATIVE", "Briefing and basis", 20, true, Text: FacilitiesBriefing(r) + " " + FacilitiesBasis(r)),
+            AgeTable(r), PriorityTable(r),
+        };
+        if (PropertyRanking(r, scope.PropertyIds is { Length: > 0 }) is { } ranking) widgets.Add(ranking);
+        widgets.Add(PropertyTable(r));
+        var title = scope.PropertyName ?? "Facilities";
+        var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with work orders or turns, {Date(r.From)} to {Date(r.To)}";
+        return new DashboardData("FACILITIES", "P11", title, scope, cards, widgets.OrderBy(w => w.Priority ?? int.MaxValue).ToList(), subtitle,
+            ["regionId", "marketId", "campusId", "propertyId", "asOfDate", "fromDate", "toDate"], LastUpdatedText: $"Data as of {Date(r.AsOf)}");
+    }
+
+    // ---- Marketing --------------------------------------------------------------------------------------------------------------------------------------------------
+
+    public static IReadOnlyList<KpiCard> MarketingCards(MarketingResult r)
+    {
+        var m = r.Metrics;
+        return
+        [
+            Card("spend", m.Spend, r.Status, $"{r.Channels.Count} channels, amounts in {r.CurrencyCode}"),
+            Card("cost-per-lead", m.CostPerLead, r.Status, $"Per unique prospect ({m.Prospects:N0}); {m.InquiryEvents:N0} inquiry events"),
+            Card("cost-per-application", m.CostPerApplication, r.Status, $"Over {m.Applications:N0} applications"),
+            Card("cost-per-lease", m.CostPerExecutedLease, r.Status, $"Over {m.Leases:N0} executed leases"),
+            Card("lead-to-lease", m.LeadToLease, r.Status, m.LeadToLease is { Numerator: { } l, Denominator: { } p } ? $"{l:N0} leases from {p:N0} prospects" : null),
+        ];
+    }
+
+    public static string MarketingBriefing(MarketingResult r)
+    {
+        var m = r.Metrics;
+        if (!m.Spend.HasValue && m.Prospects == 0) return "There is no marketing spend or prospect activity for this scope and period.";
+        var text = m.Spend.Value is { } spend ? $"Marketing spend is {Money(spend)}" : "There is no marketing spend";
+        text += m.CostPerLead.Value is { } cpl ? $", or {Money(cpl)} per unique prospect." : ".";
+        var priced = r.Channels.Where(c => c.Metrics.CostPerLead.HasValue).OrderBy(c => c.Metrics.CostPerLead.Value).ToList();
+        if (priced.Count >= 2)
+            text += $" {priced[0].LeadSourceName} is the cheapest source per prospect ({Money(priced[0].Metrics.CostPerLead.Value!.Value)}) and {priced[^1].LeadSourceName} the dearest ({Money(priced[^1].Metrics.CostPerLead.Value!.Value)}).";
+        return text;
+    }
+
+    public static Widget ChannelTable(MarketingResult r)
+    {
+        var rows = r.Channels.Select(c => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+        {
+            ["channel"] = c.LeadSourceName, ["group"] = c.ChannelGroupCode, ["spend"] = c.Metrics.Spend.Value, ["prospects"] = c.Metrics.Prospects, ["costPerLead"] = c.Metrics.CostPerLead.Value,
+            ["applications"] = c.Metrics.Applications, ["costPerApplication"] = c.Metrics.CostPerApplication.Value, ["leases"] = c.Metrics.Leases, ["costPerLease"] = c.Metrics.CostPerExecutedLease.Value,
+            ["conversion"] = c.Metrics.LeadToLease.Value,
+        }).ToList();
+        var table = new DataTableWidget("Marketing channels",
+        [
+            Col("channel", "Channel", "TEXT", false), Col("group", "Group", "TEXT", false), Col("spend", "Spend", "CURRENCY"), Col("prospects", "Prospects", "COUNT"), Col("costPerLead", "Cost per lead", "CURRENCY"),
+            Col("applications", "Applications", "COUNT"), Col("costPerApplication", "Cost per application", "CURRENCY"), Col("leases", "Executed leases", "COUNT"), Col("costPerLease", "Cost per lease", "CURRENCY"),
+            Col("conversion", "Lead to lease", "PERCENT"),
+        ], rows, TotalRows: rows.Count);
+        return new Widget("marketing-channels", "TABLE", "Marketing channels", 40, true, "Each cost is that channel's spend over its own outcomes; the overall cost is total spend over total outcomes, not an average of these. A blank has no value.", Table: table);
+    }
+
+    public static Widget? ChannelRanking(MarketingResult r)
+    {
+        var items = r.Channels.Where(c => c.Metrics.CostPerLead.HasValue).OrderBy(c => c.Metrics.CostPerLead.Value).ThenBy(c => c.LeadSourceCode, StringComparer.Ordinal)
+            .Select(c => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
+            {
+                ["label"] = c.LeadSourceName, ["value"] = c.Metrics.CostPerLead.Value, ["unit"] = "CURRENCY",
+                ["note"] = $"{c.Metrics.Prospects:N0} prospects, " + (c.Metrics.LeadToLease.Value is { } conv ? $"{Percent(conv)} lead to lease" : "no lead-to-lease rate"),
+            }).ToList();
+        return items.Count == 0 ? null : new Widget("channels-by-cost", "RANKING", "Channels by cost per lead", 30, true, "Cheapest per unique prospect first. Cost per lead is not value: see the lease columns before shifting spend.", Items: items);
+    }
+
+    public static DashboardData Marketing(MarketingResult r, ScopeContext scope)
+    {
+        var cards = MarketingCards(r);
+        var widgets = new List<Widget>
+        {
+            new("marketing-kpis", "KPI_STRIP", "Marketing scorecard", 10, true, "Spend and what it bought, by first-source attribution.", Kpis: cards),
+            new("marketing-basis", "NARRATIVE", "Briefing and attribution", 20, true, Text: $"{MarketingBriefing(r)} Period {Date(r.From)} to {Date(r.To)}. {MarketingParameters.AttributionBasis} The data is synthetic."),
+        };
+        if (ChannelRanking(r) is { } ranking) widgets.Add(ranking);
+        widgets.Add(ChannelTable(r));
+        var title = scope.PropertyName ?? "Marketing";
+        var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with spend or prospects, {Date(r.From)} to {Date(r.To)}";
+        return new DashboardData("MARKETING", "P09", title, scope, cards, widgets.OrderBy(w => w.Priority ?? int.MaxValue).ToList(), subtitle,
+            ["regionId", "marketId", "campusId", "propertyId", "asOfDate", "fromDate", "toDate"], LastUpdatedText: $"Data as of {Date(r.AsOf)}");
+    }
+}
+
+public interface IFacilitiesDashboardService
+{
+    Task<DashboardResult> FacilitiesAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, ScopeContext scope, CancellationToken ct);
+
+    Task<DashboardResult> MarketingAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, ScopeContext scope, CancellationToken ct);
+}
+
+/// <summary>Composes the facilities and marketing results into their dashboards. It adds no calculation and no data access of its own, so scope is enforced where the stores enforce it.</summary>
+public sealed class FacilitiesDashboardService(IFacilitiesService facilities, IMarketingService marketing) : IFacilitiesDashboardService
+{
+    public async Task<DashboardResult> FacilitiesAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, ScopeContext scope, CancellationToken ct)
+    {
+        var result = await facilities.FacilitiesAsync(userKey, asOf, from, to, filter, ct);
+        var named = filter.PropertyId is not null && result.Properties.Count == 1 ? scope with { PropertyName = result.Properties[0].Property.PropertyName } : scope;
+        return new DashboardResult(FacilitiesDashboardBuilder.Facilities(result, named), result.Quality, result.PropertiesWithData > 0, result.PropertiesInScope);
+    }
+
+    public async Task<DashboardResult> MarketingAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, ScopeContext scope, CancellationToken ct)
+    {
+        var result = await marketing.ChannelsAsync(userKey, asOf, from, to, filter, ct);
+        return new DashboardResult(FacilitiesDashboardBuilder.Marketing(result, scope), result.Quality, result.Metrics.Spend.HasValue, result.PropertiesInScope);
+    }
+}

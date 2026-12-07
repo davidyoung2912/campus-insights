@@ -1,4 +1,4 @@
-import { useCallback } from 'react'
+import { useCallback, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { contextSummary } from '../../../shared/context/contextModel'
 import { House } from '../../../shared/ui/icons'
@@ -9,7 +9,15 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import type { DashboardData } from '../../../shared/api/types'
 import { arrangeWidgets, canDo, type HomeDashboard } from '../logic/home'
 
-const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing' }
+const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing' }
+
+const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
+  executive: <Link to="/performance" className="subnav__link">Performance detail</Link>,
+  operations: <Link to="/performance" className="subnav__link">Performance detail</Link>,
+  finance: <Link to="/finance" className="subnav__link">Finance workspace</Link>,
+  facilities: <Link to="/facilities" className="subnav__link">Facilities workspace</Link>,
+  marketing: <Link to="/marketing" className="subnav__link">Marketing workspace</Link>,
+}
 
 /**
  * Home for a persona whose workspace configuration names a cockpit: one composite call, then the widgets the configuration lists, in its order. Everything shown is the
@@ -27,7 +35,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
       <div className="page">
         <DashboardBody result={result} label={LABEL[page]} arrange={arrange} />
         <nav aria-label="Go further" className="subnav">
-          {page === 'finance' ? <Link to="/finance" className="subnav__link">Finance workspace</Link> : <Link to="/performance" className="subnav__link">Performance detail</Link>}
+          {DETAIL[page]}
           {canDo(workspace, 'action.update') && <Link to="/work" className="subnav__link">Exceptions and actions</Link>}
         </nav>
       </div>

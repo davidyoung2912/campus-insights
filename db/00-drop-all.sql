@@ -34,6 +34,11 @@ DROP FUNCTION IF EXISTS sem.fnFinanceActuals;
 DROP FUNCTION IF EXISTS sem.fnFinanceBudget;
 DROP FUNCTION IF EXISTS sem.fnFinanceForecast;
 DROP FUNCTION IF EXISTS sem.fnReceivablesAsOf;
+DROP FUNCTION IF EXISTS sem.fnWorkOrderBacklog;
+DROP FUNCTION IF EXISTS sem.fnWorkOrderCompletions;
+DROP FUNCTION IF EXISTS sem.fnUnitTurns;
+DROP FUNCTION IF EXISTS sem.fnTurnCycleDays;
+DROP FUNCTION IF EXISTS sem.fnMarketingChannels;
 GO
 
 /* Tables, children before the tables they reference */

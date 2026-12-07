@@ -1100,10 +1100,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List authorized work orders and backlog
-         * @description List authorized work orders and backlog
+         * Get work-order backlog and SLA
+         * @description Open work orders by age and priority, SLA compliance and resolution time. Work orders are counted, never listed.
          */
-        get: operations["getWorkOrders"];
+        get: operations["getWorkOrderBacklog"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1120,7 +1120,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get unit turn performance and risk
+         * Get unit turn performance and exposure
          * @description Get unit turn performance and risk
          */
         get: operations["getUnitTurns"];
@@ -1132,7 +1132,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/analytics/facilities/maintenance-sla": {
+    "/api/v1/analytics/facilities/availability-exposure": {
         parameters: {
             query?: never;
             header?: never;
@@ -1140,10 +1140,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Get maintenance SLA performance
-         * @description Get maintenance SLA performance
+         * Get future availability exposure
+         * @description Open unit turns that are late or due within the horizon (OCC-012).
          */
-        get: operations["getMaintenanceSla"];
+        get: operations["getAvailabilityExposure"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2812,108 +2812,124 @@ export interface components {
             slaCompliancePct?: number;
             currencyCode?: string;
         };
-        WorkOrderRow: {
-            /** Format: uuid */
-            workOrderId: string;
-            workOrderCode?: string;
-            /** Format: uuid */
-            propertyId: string;
-            propertyName?: string;
-            categoryCode?: string;
-            priorityCode?: string;
-            statusCode: string;
-            /** Format: date */
-            openedDate?: string;
-            /** Format: int32 */
-            ageDays?: number;
-            /** Format: double */
-            estimatedCost?: number;
-            /** Format: double */
-            actualCost?: number;
-            summary?: string;
+        /** @description Open work orders by age on the as-of date. */
+        AgeBucketsData: {
+            days0To7: number;
+            days8To14: number;
+            days15To30: number;
+            days31Plus: number;
         };
+        /** @description Backlog and SLA for one priority. */
+        PriorityData: {
+            priorityCode: string;
+            label: string;
+            targetDays: number;
+            open: number;
+            overdue: number;
+            backlogAge: components["schemas"]["MetricResult"];
+            completedInPeriod: number;
+            slaCompliance: components["schemas"]["MetricResult"];
+        };
+        /** @description One property's facilities figures. */
+        FacilitiesPropertyData: {
+            property: components["schemas"]["PropertyRef"];
+            hasData: boolean;
+            openWorkOrders: number;
+            overdueOpenWorkOrders: number;
+            backlogAge: components["schemas"]["MetricResult"];
+            slaCompliance: components["schemas"]["MetricResult"];
+            readyByDateRate: components["schemas"]["MetricResult"];
+            overdueOpenTurns: number;
+            dueSoonTurns: number;
+        };
+        /** @description Work-order backlog and SLA (MNT-001..004). Work orders are counted, never listed. */
         WorkOrderData: {
-            context: components["schemas"]["ScopeContext"];
-            /** Format: int32 */
-            openCount: number;
-            /** Format: int32 */
-            overdueCount?: number;
-            /** Format: double */
-            medianAgeDays?: number;
-            /** Format: double */
-            slaCompliancePct?: number;
-            items: components["schemas"]["WorkOrderRow"][];
+            /** Format: date */
+            asOfDate: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            metrics: components["schemas"]["MetricResult"][];
+            ages: components["schemas"]["AgeBucketsData"];
+            onHold: number;
+            overdueOpen: number;
+            slaBasis: string;
+            priorities: components["schemas"]["PriorityData"][];
+            propertiesInScope: number;
+            propertiesWithData: number;
+            properties: components["schemas"]["FacilitiesPropertyData"][];
         };
-        UnitTurnRow: {
-            /** Format: uuid */
-            unitTurnId: string;
-            /** Format: uuid */
-            propertyId: string;
-            /** Format: uuid */
-            unitId?: string;
-            /** Format: date */
-            moveOutDate?: string;
-            /** Format: date */
-            turnStartDate?: string;
-            /** Format: date */
-            readyDate?: string;
-            /** Format: date */
-            requiredReadyDate?: string;
-            statusCode: string;
-            /** Format: double */
-            turnCost?: number;
-            /** Format: int32 */
-            cycleDays?: number;
-            /** @enum {string} */
-            readinessRisk?: "ON_TRACK" | "AT_RISK" | "LATE" | "UNKNOWN";
-        };
+        /** @description Unit-turn performance (MNT-006..008). */
         TurnData: {
-            context: components["schemas"]["ScopeContext"];
-            /** Format: int32 */
-            turnCount: number;
-            /** Format: int32 */
-            readyCount?: number;
-            /** Format: int32 */
-            inProgressCount?: number;
+            /** Format: date */
+            asOfDate: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            metrics: components["schemas"]["MetricResult"][];
             /** Format: double */
             medianCycleDays?: number;
             /** Format: double */
-            readyByDatePct?: number;
-            items: components["schemas"]["UnitTurnRow"][];
+            p90CycleDays?: number;
+            openTurns: number;
+            overdueOpenTurns: number;
+            propertiesInScope: number;
+            propertiesWithData: number;
+            properties: components["schemas"]["FacilitiesPropertyData"][];
         };
-        MaintenanceSlaData: {
-            context: components["schemas"]["ScopeContext"];
-            /** Format: int32 */
-            eligibleWorkOrders: number;
-            /** Format: int32 */
-            completedOnTime?: number;
-            /** Format: int32 */
-            overdueOpen?: number;
-            /** Format: double */
-            slaCompliancePct?: number;
-            byPriority?: {
-                [key: string]: unknown;
-            }[];
+        /** @description Open turns late or due soon at one property. */
+        ExposurePropertyData: {
+            property: components["schemas"]["PropertyRef"];
+            overdueOpenTurns: number;
+            dueSoonTurns: number;
         };
-        MarketingChannelData: {
-            context: components["schemas"]["ScopeContext"];
-            currencyCode?: string;
-            channels: {
-                [key: string]: unknown;
-            }[];
-            /** Format: double */
-            totalSpend?: number;
-            /** Format: int32 */
-            attributedLeads?: number;
-            /** Format: int32 */
-            applications?: number;
-            /** Format: int32 */
-            executedLeases?: number;
-            /** Format: double */
-            costPerLead?: number;
-            /** Format: double */
-            costPerLease?: number;
-            attributionMethod: string;
+        /** @description Future availability exposure (OCC-012): open turns late or due within the horizon. */
+        ExposureData: {
+            /** Format: date */
+            asOfDate: string;
+            horizonDays: number;
+            exposure: components["schemas"]["MetricResult"];
+            openTurns: number;
+            openTurnBeds: number;
+            overdueTurns: number;
+            overdueBeds: number;
+            dueSoonTurns: number;
+            dueSoonBeds: number;
+            propertiesInScope: number;
+            propertiesWithData: number;
+            properties: components["schemas"]["ExposurePropertyData"][];
+        };
+        /** @description One marketing channel (lead source). */
+        ChannelData: {
+            leadSourceCode: string;
+            leadSourceName: string;
+            channelGroupCode: string;
+            metrics: components["schemas"]["MetricResult"][];
+            prospects: number;
+            inquiryEvents: number;
+            applications: number;
+            executedLeases: number;
+        };
+        /** @description Marketing spend and attributed outcomes by channel (MKT-001..005), first-source attribution. */
+        MarketingChannelsData: {
+            /** Format: date */
+            asOfDate: string;
+            /** Format: date */
+            periodStart: string;
+            /** Format: date */
+            periodEnd: string;
+            currencyCode: string;
+            attributionBasis: string;
+            metrics: components["schemas"]["MetricResult"][];
+            prospects: number;
+            inquiryEvents: number;
+            applications: number;
+            executedLeases: number;
+            channels: components["schemas"]["ChannelData"][];
+            propertiesInScope: number;
+            propertiesWithData: number;
         };
         AssetPerformanceData: {
             property: components["schemas"]["PropertySummary"];
@@ -3502,12 +3518,12 @@ export interface components {
             data: components["schemas"]["TurnData"];
             meta: components["schemas"]["ResponseMeta"];
         };
-        MaintenanceSlaEnvelope: {
-            data: components["schemas"]["MaintenanceSlaData"];
+        ExposureEnvelope: {
+            data: components["schemas"]["ExposureData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         MarketingChannelEnvelope: {
-            data: components["schemas"]["MarketingChannelData"];
+            data: components["schemas"]["MarketingChannelsData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         AssetPerformanceEnvelope: {
@@ -3598,13 +3614,6 @@ export interface components {
         NotificationPageEnvelope: {
             data: {
                 items: components["schemas"]["Notification"][];
-                page: components["schemas"]["PageInfo"];
-            };
-            meta: components["schemas"]["ResponseMeta"];
-        };
-        WorkOrderPageEnvelope: {
-            data: {
-                items: components["schemas"]["WorkOrderRow"][];
                 page: components["schemas"]["PageInfo"];
             };
             meta: components["schemas"]["ResponseMeta"];
@@ -9867,7 +9876,7 @@ export interface operations {
             };
         };
     };
-    getWorkOrders: {
+    getWorkOrderBacklog: {
         parameters: {
             query?: {
                 /** @description Optional requested filter; server validates against caller scope. */
@@ -9885,10 +9894,6 @@ export interface operations {
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
                 comparison?: components["parameters"]["comparison"];
-                status?: components["parameters"]["status"];
-                severity?: components["parameters"]["severity"];
-                /** @description Maximum interactive page size (1–100). */
-                pageSize?: components["parameters"]["pageSize"];
                 /** @description Opaque server-issued pagination cursor; never a raw database key. */
                 cursor?: components["parameters"]["cursor"];
             };
@@ -10008,8 +10013,6 @@ export interface operations {
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
                 comparison?: components["parameters"]["comparison"];
-                /** @description Maximum interactive page size (1–100). */
-                pageSize?: components["parameters"]["pageSize"];
                 /** @description Opaque server-issued pagination cursor; never a raw database key. */
                 cursor?: components["parameters"]["cursor"];
             };
@@ -10111,7 +10114,7 @@ export interface operations {
             };
         };
     };
-    getMaintenanceSla: {
+    getAvailabilityExposure: {
         parameters: {
             query?: {
                 /** @description Optional requested filter; server validates against caller scope. */
@@ -10142,7 +10145,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MaintenanceSlaEnvelope"];
+                    "application/json": components["schemas"]["ExposureEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

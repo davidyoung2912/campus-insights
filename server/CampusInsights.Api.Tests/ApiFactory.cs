@@ -26,6 +26,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeAnalyticsStore Analytics { get; } = new();
     public CockpitActionStore Actions { get; } = new();
     public FixtureFinanceStore Finance { get; } = new();
+    public FixtureFacilitiesStore Facilities { get; } = new();
+    public FixtureMarketingStore Marketing { get; } = new();
 
     public ApiFactory()
     {
@@ -34,6 +36,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Users.Add(Guid.Parse("22222222-2222-2222-2222-222222222222"), "demo.coo", "Demo COO", "demo.coo@campusinsights.local", DemoHash, "COO");
         Users.Add(Guid.Parse("33333333-3333-3333-3333-333333333333"), "demo.cfo", "Demo Finance", "demo.cfo@campusinsights.local", DemoHash, "CFO");
         Users.Add(Guid.Parse("44444444-4444-4444-4444-444444444444"), "demo.dataadmin", "Demo Data Administrator", "demo.dataadmin@campusinsights.local", DemoHash, "DATA_ADMIN");
+        Users.Add(Guid.Parse("55555555-5555-5555-5555-555555555555"), "demo.facilities", "Demo Facilities", "demo.facilities@campusinsights.local", DemoHash, "FACILITIES");
+        Users.Add(Guid.Parse("66666666-6666-6666-6666-666666666666"), "demo.marketing", "Demo Marketing", "demo.marketing@campusinsights.local", DemoHash, "MARKETING");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -56,6 +60,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IActionStore>();
             services.RemoveAll<IFinanceStore>();
             services.AddSingleton<IFinanceStore>(Finance);
+            services.RemoveAll<IFacilitiesStore>();
+            services.RemoveAll<IMarketingStore>();
+            services.AddSingleton<IFacilitiesStore>(Facilities);
+            services.AddSingleton<IMarketingStore>(Marketing);
             services.AddSingleton<IActionStore>(Actions);
             services.AddSingleton<IIdentityStore>(Identity);
             services.AddSingleton<IReferenceStore>(Reference);

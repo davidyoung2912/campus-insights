@@ -16,10 +16,15 @@ public class MetricRegistryTests
     private static readonly string[] Finance =
         ["FIN-001", "FIN-002", "FIN-003", "FIN-004", "FIN-005", "FIN-006", "FIN-007", "FIN-008", "FIN-009", "FIN-010", "FIN-011", "FIN-012", "FIN-013", "REV-007", "REV-008", "REV-010"];
 
+    // Phase 10. MNT-005 (preventive maintenance), MNT-009, MNT-010 and MKT-006..008 are not built; OCC-012 is the future availability exposure.
+    private static readonly string[] Facilities = ["MNT-001", "MNT-002", "MNT-003", "MNT-004", "MNT-006", "MNT-007", "MNT-008", "OCC-012"];
+
+    private static readonly string[] Marketing = ["MKT-001", "MKT-002", "MKT-003", "MKT-004", "MKT-005"];
+
     [Fact]
-    public void Registry_holds_the_occupancy_leasing_and_finance_metrics_with_unique_codes()
+    public void Registry_holds_the_occupancy_leasing_finance_facilities_and_marketing_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance), MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 

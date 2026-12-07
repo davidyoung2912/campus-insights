@@ -8,7 +8,7 @@ import { WorkspaceProvider } from '../shared/workspace/WorkspaceProvider'
 import { NotFound } from '../shared/ui/NotFound'
 import { SignInScreen } from '../shared/ui/SignInScreen'
 import { PageLoading } from '../shared/ui/Skeleton'
-import { About, Analysis, Finance, FinanceProperty, Home, Me, MeSettings, Performance, Property, WidgetGallery, Work, WorkAction, WorkException } from './screens'
+import { About, Analysis, Facilities, Finance, FinanceProperty, Marketing, Home, Me, MeSettings, Performance, Property, WidgetGallery, Work, WorkAction, WorkException } from './screens'
 import { Shell } from './shell/Shell'
 
 const queryClient = createQueryClient()
@@ -37,6 +37,8 @@ export default function App() {
                 <Route path="performance/properties/:propertyId" element={<Property />} />
                 <Route path="finance" element={<Finance />} />
                 <Route path="finance/properties/:propertyId" element={<FinanceProperty />} />
+                <Route path="facilities" element={<Facilities />} />
+                <Route path="marketing" element={<Marketing />} />
                 <Route path="work" element={<Work />} />
                 <Route path="work/actions/:actionId" element={<WorkAction />} />
                 <Route path="work/exceptions/:exceptionId" element={<WorkException />} />

@@ -27,6 +27,8 @@ public static class WorkspaceCatalog
         ["work"] = ("Work", "/work", "tasks", PermissionCodes.ActionsWrite),
         ["analysis"] = ("Analysis", "/analysis", "explore", PermissionCodes.PortfolioRead),
         ["finance"] = ("Finance", "/finance", "finance", PermissionCodes.FinanceRead),
+        ["facilities"] = ("Facilities", "/facilities", "facilities", PermissionCodes.OperationsRead),
+        ["marketing"] = ("Marketing", "/marketing", "marketing", PermissionCodes.LeasingRead),
         ["me"] = ("Me", "/me", "user", null),
     };
 
@@ -43,16 +45,24 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig Executive = new("EXECUTIVE", 1, "Executive cockpit", "/", "executive", AllTabs,
         ["executive-kpis", "executive-briefing", "portfolio-scorecard", "material-movements", "occupancy-trend", "exception-queue"], PriorYear, WorkActions);
 
-    public static readonly WorkspaceConfig Coo = new("COO", 1, "Operations cockpit", "/", "operations", AllTabs,
+    public static readonly WorkspaceConfig Coo = new("COO", 2, "Operations cockpit", "/", "operations", ["home", "performance", "facilities", "work", "analysis", "me"],
         ["operations-kpis", "operations-briefing", "properties-needing-attention", "property-comparison", "occupancy-trend", "exception-queue", "action-queue"], PriorYear, WorkActions);
 
     /// <summary>The finance persona (P03): the finance briefing as Home, the full Finance workspace as its own tab. Performance and Analysis are leasing and occupancy screens a finance role has no permission for, so they are not offered.</summary>
     public static readonly WorkspaceConfig Finance = new("FINANCE", 1, "Finance workspace", "/", "finance", ["home", "finance", "work", "me"],
         ["finance-kpis", "finance-basis", "finance-trend", "property-noi-ranking"], new Dictionary<string, string>(), WorkActions);
 
+    /// <summary>The facilities persona (P11): the facilities briefing as Home (work-order backlog and SLA, turns, availability exposure) and the same page as its own tab. Facilities roles have no leasing permission, so no Performance or Analysis tab.</summary>
+    public static readonly WorkspaceConfig Facilities = new("FACILITIES", 1, "Facilities workspace", "/", "facilities", ["home", "facilities", "work", "me"],
+        ["facilities-kpis", "facilities-basis", "backlog-by-age", "priority-sla", "properties-by-backlog"], new Dictionary<string, string>(), WorkActions);
+
+    /// <summary>The marketing persona (P09): channel spend and cost per lead, application and lease as Home, and the same page as its own tab, beside the leasing Performance tab.</summary>
+    public static readonly WorkspaceConfig Marketing = new("MARKETING", 1, "Marketing workspace", "/", "marketing", ["home", "marketing", "performance", "me"],
+        ["marketing-kpis", "marketing-basis", "channels-by-cost", "marketing-channels"], new Dictionary<string, string>(), WorkActions);
+
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
 
-    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance];
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Facilities, Marketing];
 
     /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
     public static WorkspaceConfig For(string? personaCode) =>
@@ -75,6 +85,8 @@ public static class WorkspaceCatalog
     {
         null => false,
         "finance" => permissions.Contains(PermissionCodes.FinanceRead),
+        "facilities" => permissions.Contains(PermissionCodes.OperationsRead),
+        "marketing" => permissions.Contains(PermissionCodes.LeasingRead),
         _ => permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead),
     };
 }

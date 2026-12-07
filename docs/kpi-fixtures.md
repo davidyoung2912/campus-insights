@@ -272,3 +272,46 @@ Fixture: properties FX-A and FX-B, October and November 2026 (both closed), USD.
 Edge cases: a zero budget gives an amount but no percent (ZeroDenominator) and the favourability of the amount; no budget gives no amount and NOT_APPLICABLE; a basis with no lines is unknown, never 0; an unmapped account (6100, 999) is listed as UNMAPPED, left out of every total, and makes the result PROVISIONAL; a month that is not CLOSED or RESTATED makes it PROVISIONAL; a RESTATED month adds a warning only.
 
 Untuned starting values (Phase 9): `FinanceParameters.MaxPeriodMonths` 36 (longest period a request may ask for); `FinanceParameters.NoiWarningShare` 0.02 (the NOI card turns WARNING when NOI is this share of budget or more below it); `FinanceParameters.RankingLimit` 10 (properties in the NOI ranking); `ReceivablesParameters.DelinquentBuckets` 31_60, 61_90, 90_PLUS (REV-010 numerator). The seeded FY2026 forecast V2 (revenue x0.99, concessions x1.15, expenses x1.02 of budget) is synthetic.
+
+## 14. Facilities and marketing (Phase 10)
+
+SQL fixture: `db/fixtures/facilities-fixture.sql` (one property, FX-F; as-of 2026-12-06, period 2026-09-07 to 2026-12-06; SLA targets 1, 3, 7, 14 days). API fixture: `FacilitiesFixtures` (two properties, FX-A and FX-B; the numbers below are the API fixture's, which exercise the ratio of sums across properties). Both are hand-calculated.
+
+**Work orders (API fixture).** Open: A has 1 critical (age 4, past target) and 3 medium (ages 5, 10, 15; the last two past target, one on hold); B has 2 high (ages 20, 30, both past target) and 1 low (age 40, past target). Completed in the period: A 2 critical (1 on time, 3 days) and 6 medium (5 on time, 24 days); B 2 high (0 on time, 10 days).
+
+| Measure | Hand calculation | Value |
+| --- | --- | --- |
+| MNT-001 open work orders | 1 + 3 + 2 + 1 | 7 |
+| MNT-002 backlog age | (4 + 30 + 50 + 40) / 7 | 17.714286 days |
+| Open past target; on hold | 1 + 2 + 2 + 1; 1 | 6; 1 |
+| Age buckets 0-7 / 8-14 / 15-30 / 31+ | 2 / 1 / 3 / 1 | adds to 7 |
+| MNT-003 SLA compliance | (1 + 5 + 0) / (2 + 6 + 2) | 0.6 (critical 0.5, high 0, medium 0.833333, low no value) |
+| MNT-004 average resolution time | (3 + 24 + 10) / 10 | 3.7 days |
+| Property A / B backlog age | 34 / 4; 90 / 3 | 8.5; 30 (portfolio 17.71, not their mean 19.25) |
+
+**Turns (API fixture).** A: 4 ready, 40 cycle days, 3 on time, cost 2,000, 2 open (6 beds), 1 late (3 beds), 1 due soon (2 beds). B: 6 ready, 66 cycle days, 6 on time, cost 3,000, none open.
+
+| Measure | Hand calculation | Value |
+| --- | --- | --- |
+| MNT-006 turn cycle time | (40 + 66) / 10 | 10.6 days (median 10, 90th percentile 15 as fixed in the store fixture) |
+| MNT-007 turn cost per unit | 5,000 / 10 | 500 |
+| MNT-008 ready-by-date rate | (3 + 6) / 10 | 0.9 (A 0.75, B 1.0) |
+| OCC-012 future availability exposure | 1 late + 1 due soon | 2 units, 5 beds (open: 2 units, 6 beds) |
+
+**Marketing (API fixture).** A web: spend 1,000, 50 prospects, 80 inquiry events, 20 applications, 10 leases; A referral: 200, 10, 12, 6, 4; B web: 500, 30, 40, 10, 5; B referral: 0, 5, 5, 2, 1.
+
+| Measure | Hand calculation | Value |
+| --- | --- | --- |
+| MKT-001 spend | 1,000 + 200 + 500 + 0 | 1,700 |
+| MKT-002 cost per lead | 1,700 / 95 prospects | 17.894737 |
+| MKT-003 cost per application | 1,700 / 38 | 44.736842 |
+| MKT-004 cost per executed lease | 1,700 / 20 | 85 |
+| MKT-005 lead-to-lease | 20 / 95 | 0.210526 |
+| Web channel | spend 1,500; 80 prospects; 30 applications; 15 leases | 18.75 per lead, 50 per application, 100 per lease, 0.1875 |
+| Referral channel | spend 200; 15 prospects; 8 applications; 5 leases | 13.333333, 25, 40, 0.333333 |
+
+Edge cases: a ratio of nothing has no value (no completed work gives no SLA rate; a priority with no completions has none; no ready turns gives no cycle time); a property with no work orders or turns is counted as missing, not as a perfect score; a cost with no spend has no value (never 0); a channel with spend and no leases has a cost per lead but no cost per lease; a channel with no spend still has its lead-to-lease rate.
+
+**Attribution and basis.** Marketing outcomes use first-source attribution: a prospect belongs to the lead source it was first recorded with and its applications and executed leases follow it. Spend is dated by spend date, prospects by first inquiry date, applications by created date. The cohorts are not lagged against spend and recent applications have had little time to become leases, so the latest weeks understate leases. Work-order status is the latest recorded one: a completion after the as-of date counts the order as open on it; a later cancellation is not undone.
+
+Untuned starting values (Phase 10): `FacilitiesParameters.CriticalSlaDays` 1, `HighSlaDays` 3, `MediumSlaDays` 7, `LowSlaDays` 14; `DefaultPeriodDays` 90 and `MaxPeriodDays` 1100 (also `MarketingParameters`); `ExposureHorizonDays` 14 (an open turn due within this many days counts as exposure); `RankingLimit` 10. The age buckets (7, 14, 30 days) are fixed in `sem.fnWorkOrderBacklog`.

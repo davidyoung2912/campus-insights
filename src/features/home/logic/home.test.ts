@@ -10,6 +10,8 @@ describe('homeDashboardOf', () => {
     expect(homeDashboardOf({ homeDashboard: 'executive' })).toBe('executive')
     expect(homeDashboardOf({ homeDashboard: 'operations' })).toBe('operations')
     expect(homeDashboardOf({ homeDashboard: 'finance' })).toBe('finance')
+    expect(homeDashboardOf({ homeDashboard: 'facilities' })).toBe('facilities')
+    expect(homeDashboardOf({ homeDashboard: 'marketing' })).toBe('marketing')
     expect(homeDashboardOf({ homeDashboard: 'mystery' })).toBeNull()
     expect(homeDashboardOf({})).toBeNull()
     expect(homeDashboardOf(undefined)).toBeNull()
