@@ -21,7 +21,7 @@ public static class AiUseCases
             "Labelled INTERPRETATION or SUGGESTED_ACTION, apart from the facts it rests on; the user decides."),
     ];
 
-    /// <summary>Plain statements of what the assistant is not allowed to do. Shown on the Assistant screen and checked by tests.</summary>
+    /// <summary>Plain statements of what the assistant is not allowed to do. Shown on the Ask Winston screen and checked by tests.</summary>
     public static readonly IReadOnlyList<string> Prohibitions =
     [
         "It cannot write or run SQL, and it has no tool that reads a table or a view directly.",
@@ -65,8 +65,8 @@ public static class AiBudget
     /// <summary>A reason the request must not run, or null. The caller turns it into the AI-010 fallback message.</summary>
     public static string? Problem(AiUsageTotals u)
     {
-        if (u.SystemTokensToday >= AiLimits.SystemTokensPerDay) return "The assistant has reached its daily limit for everyone. The dashboards still work; try the assistant again tomorrow.";
-        if (u.UserTokensToday >= AiLimits.UserTokensPerDay) return "You have used your assistant allowance for today. The dashboards still work; try again tomorrow.";
+        if (u.SystemTokensToday >= AiLimits.SystemTokensPerDay) return "Winston has reached his daily limit for everyone. The dashboards still work; try Winston again tomorrow.";
+        if (u.UserTokensToday >= AiLimits.UserTokensPerDay) return "You have used your Winston allowance for today. The dashboards still work; try again tomorrow.";
         if (u.UserRequestsLastHour >= AiLimits.UserRequestsPerHour) return "That is a lot of questions in an hour. Wait a little and ask again.";
         return null;
     }

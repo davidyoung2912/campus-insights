@@ -159,7 +159,7 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Me holds your profile, your settings and the tools that belong to you.',
     'Display settings change text size, theme, contrast and motion on this device.',
     'Reports and views lists your saved views, exports and approvals.',
-    'The Assistant answers questions about approved metrics and shows what supports each answer.',
+    'Ask Winston answers questions about approved metrics and shows what supports each answer.',
     'Data health, governance and access appear here only if your role includes them.',
     'Sign out when you finish on a shared device.',
   ],
@@ -180,11 +180,11 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'A report you wrote can be edited only while it is a draft or has been rejected.',
   ],
   '/me/assistant': [
-    'The assistant answers questions about approved metrics. It cannot see anything you cannot.',
+    'Winston answers questions about approved metrics. He cannot see anything you cannot.',
     'Every answer shows what supports it, so you can check it.',
     'It reads data through fixed tools. It never runs free-form queries and never changes data.',
     'Answers are labelled so you can tell a fact from an interpretation.',
-    'With no language model connected, a built-in offline assistant answers instead.',
+    'With no language model connected, Winston\'s built-in offline mode answers instead.',
     'Check before you act: use the evidence shown, not the wording alone.',
   ],
   '/me/data-health': [

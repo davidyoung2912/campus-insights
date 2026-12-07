@@ -21,7 +21,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'product', label: 'Product', title: 'One platform, every part of the portfolio', summary: 'Leasing, finance, operations, assets, partners and investors in one place.' },
   { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.' },
-  { path: 'assistant', label: 'Assistant', title: 'An assistant that stays inside the rules', summary: 'Answers from certified numbers, as you, with nothing it can write.' },
+  { path: 'assistant', label: 'Ask Winston', title: 'An assistant that stays inside the rules', summary: 'Answers from certified numbers, as you, with nothing it can write.' },
   { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.' },
   { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },

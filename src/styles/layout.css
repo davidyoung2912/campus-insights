@@ -119,7 +119,8 @@
 /* Sign-in: a single narrow column, the logo centred above the one h1. */
 .page.signin, main.signin { max-width: 34rem; }
 main.signin { margin-inline: auto; }
-.signin__intro { color: var(--text-muted); }
+.signin__intro { color: var(--text-muted); font-weight: 700; }
+.signin__tagline { margin: 0 0 var(--space-4); font-size: var(--fs-title); text-align: center; text-transform: uppercase; letter-spacing: 0.14em; font-weight: 700; color: var(--text); }
 .signin__divided { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 8px solid var(--primary-dark); }
 .signin__learn { margin: var(--space-4) 0 0; }
 .demo-accounts__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }

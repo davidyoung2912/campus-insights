@@ -69,8 +69,8 @@ export function SignInScreen() {
     <>
       <main className="page signin" id="main" ref={main} tabIndex={-1}>
         <Link to="/about" className="signin__about" aria-label="About Campus Insights"><Logo className="signin__logo" decorative /></Link>
-        <h1>Campus Insights</h1>
-        <p className="signin__intro">Student-housing operating intelligence. This is a demonstration sign-in over fictional data.</p>
+        <p className="signin__tagline">Student-Housing Analytics</p>
+        <h1 className="visually-hidden">Campus Insights</h1>
         {ended && <Banner kind="info" title="Your session ended"><p>You were signed out. Sign in again to continue.</p></Banner>}
         <ErrorSummary title="Please fix the following" errors={problems} />
         <Card>

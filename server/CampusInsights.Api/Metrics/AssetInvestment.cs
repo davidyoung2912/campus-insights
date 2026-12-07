@@ -153,9 +153,9 @@ public sealed class DapperAssetInvestmentStore(IDbConnectionFactory db) : IAsset
             """, args, cancellationToken: ct))).ToList();
 
         var milestones = (await c.QueryAsync<MilestoneCountRow>(new CommandDefinition($"""
-            SELECT p.PublicId AS PropertyId, ISNULL(m.DueInPeriod, 0) AS DueInPeriod, ISNULL(m.CompletedInPeriod, 0) AS CompletedInPeriod
+            SELECT p.PublicId AS PropertyId, ISNULL(ms.DueInPeriod, 0) AS DueInPeriod, ISNULL(ms.CompletedInPeriod, 0) AS CompletedInPeriod
             {ScopeSql.ScopedProperties}
-            JOIN sem.fnAssetPlanMilestones(@fromMonth, @toEnd, @asOf) m ON m.PropertyKey = p.PropertyKey
+            JOIN sem.fnAssetPlanMilestones(@fromMonth, @toEnd, @asOf) ms ON ms.PropertyKey = p.PropertyKey
             WHERE {ScopeSql.Filters}
             ORDER BY p.PropertyCode
             """, args, cancellationToken: ct))).ToList();

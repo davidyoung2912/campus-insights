@@ -44,8 +44,8 @@ export default function AssistantScreen() {
   if (!allowed) {
     return (
       <>
-        <PageHeader title="Assistant" subtext="Ask about approved metrics" icon={Compass} back />
-        <div className="page"><Card><Mascot pose="permissions" size={96} /><p>Your role does not include the assistant. The dashboards and reports still work.</p></Card></div>
+        <PageHeader title="Ask Winston" subtext="Winston is off duty for your role, but the dashboards are all yours." icon={Compass} back />
+        <div className="page"><Card><Mascot pose="permissions" size={96} /><p>Your role does not include Winston. The dashboards and reports still work.</p></Card></div>
       </>
     )
   }
@@ -54,10 +54,10 @@ export default function AssistantScreen() {
   const examples = info?.exampleQuestions ?? []
   return (
     <>
-      <PageHeader title="Assistant" subtext="Ask about approved metrics. Every answer shows what supports it." icon={Compass} back />
+      <PageHeader title="Ask Winston" subtext="Winston the owl reads the certified numbers as you, shows his working, and points you to what to do next." icon={Compass} back />
       <div className="page">
         {info?.mode === 'OFFLINE' && <Banner kind="info" title="No language model is connected">Answers list the figures from the same approved tools, without commentary.</Banner>}
-        <Banner kind="warning" title="Check before you act">The assistant reads approved metrics only and cannot change anything. Interpretations and suggestions are the assistant&apos;s reading, not calculated facts.</Banner>
+        <Banner kind="warning" title="Check before you act">Winston reads approved metrics only and cannot change anything. His interpretations and suggestions are a reading, not calculated facts.</Banner>
 
         <Card>
           <form onSubmit={(e) => { e.preventDefault(); submit(text) }} noValidate>
@@ -94,7 +94,7 @@ export default function AssistantScreen() {
               <ul>{info.prohibitions.map((p) => <li key={p}>{p}</li>)}</ul>
               <h3>Approved uses</h3>
               <ul>{info.useCases.map((u) => <li key={u.code}><strong>{u.title}</strong> <span className={`badge ${u.risk === 'LOW' ? 'badge--good' : 'badge--watch'}`}>{u.risk === 'LOW' ? 'Low risk' : 'Medium risk'}</span><br /><span className="muted">{u.control}</span></li>)}</ul>
-              <p className="muted">Up to {info.limits.maxToolCalls} lookups per question, {info.limits.userRequestsPerHour} questions an hour and a daily allowance per person. Past a limit the assistant stops and the dashboards keep working.</p>
+              <p className="muted">Up to {info.limits.maxToolCalls} lookups per question, {info.limits.userRequestsPerHour} questions an hour and a daily allowance per person. Past a limit Winston stops and the dashboards keep working.</p>
             </Card>
           </section>
         )}
@@ -140,7 +140,7 @@ function TurnCard({ turn, onAsk, busy }: { turn: Turn; onAsk: (q: string) => voi
               {(a.suggestedQuestions ?? []).map((q) => <li key={q}><Button variant="tertiary" disabled={busy} onClick={() => onAsk(q)}>{q}</Button></li>)}
             </ul>
           )}
-          <p className="muted">{a.mode === 'MODEL' ? 'Written by a language model from the approved tools.' : 'Listed by the offline assistant from the approved tools.'}</p>
+          <p className="muted">{a.mode === 'MODEL' ? 'Written by a language model from the approved tools.' : "Listed by Winston's offline mode from the approved tools."}</p>
         </>
       )}
     </Card>
