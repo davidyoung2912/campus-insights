@@ -166,6 +166,9 @@ export const ASSISTANT_POINTS: readonly Point[] = [
   { icon: 'badge', title: 'Answers are labelled', text: 'Each answer carries the evidence it used, its freshness and certification, and what it is not able to say.' },
   { icon: 'key', title: 'Nothing to write with', text: 'No tool takes free text, a query or a write path, and a test fails the build if one ever does.' },
   { icon: 'data', title: 'Budgeted and audited', text: 'Every request is checked, counted against a budget and audited. Usage records counts only, never the question or the answer.' },
+  { icon: 'badge', title: 'On every page', text: 'Winston opens from the top bar with help and starter questions for the page you are on, and for your role.' },
+  { icon: 'flow', title: 'Looks out for you', text: 'A short briefing on Home lists what needs you, from fixed rules over what you can already see. A quiet day says so.' },
+  { icon: 'users', title: 'It prepares, you confirm', text: 'Winston can set up a step such as an action, a note or a report draft. You review it, and nothing happens until you confirm. Approving and publishing stay with you.' },
   { icon: 'bot', title: 'Works with no key', text: 'When the fuller mode is unavailable, Winston’s plain mode answers from the same tools. The demonstration never depends on a network.' },
 ]
 

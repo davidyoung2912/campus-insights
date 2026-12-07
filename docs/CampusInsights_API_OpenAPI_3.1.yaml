@@ -13645,6 +13645,38 @@ components:
           items:
             type: string
             format: uuid
+        reportId:
+          type: string
+          format: uuid
+        recipientUserId:
+          type: string
+          format: uuid
+        frequencyCode:
+          type: string
+        timeZoneCode:
+          type: string
+        actionStatusCode:
+          type: string
+          enum:
+          - OPEN
+          - IN_PROGRESS
+          - BLOCKED
+          - COMPLETED
+          - CANCELLED
+        dueDate:
+          type: string
+          format: date
+        assigneeUserId:
+          type: string
+          format: uuid
+        modelCode:
+          type: string
+        packId:
+          type: string
+          format: uuid
+        heldOn:
+          type: string
+          format: date
       additionalProperties: false
     WinstonProposalRequest:
       type: object
@@ -13667,6 +13699,13 @@ components:
           - PARTNER_ISSUE
           - GATE_EVIDENCE
           - BULK_ACTIONS
+          - SUBMIT_REPORT
+          - REQUEST_RECIPIENT
+          - SET_SCHEDULE
+          - UPDATE_ACTION
+          - MARK_NOTIFICATIONS_READ
+          - FORECAST_VERSION
+          - RECORD_MEETING
         params:
           $ref: '#/components/schemas/WinstonProposalParams'
       required:
@@ -13741,6 +13780,13 @@ components:
           - PARTNER_ISSUE
           - GATE_EVIDENCE
           - BULK_ACTIONS
+          - SUBMIT_REPORT
+          - REQUEST_RECIPIENT
+          - SET_SCHEDULE
+          - UPDATE_ACTION
+          - MARK_NOTIFICATIONS_READ
+          - FORECAST_VERSION
+          - RECORD_MEETING
         outcome:
           type: string
           enum:

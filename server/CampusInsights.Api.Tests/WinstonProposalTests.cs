@@ -1,6 +1,7 @@
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
+using CampusInsights.Api.Services;
 
 namespace CampusInsights.Api.Tests;
 
@@ -124,6 +125,34 @@ public class WinstonProposalTests
         var both = AuditVia.Metadata(new { status = "OPEN" }, true)!;
         Assert.Contains("\"status\":\"OPEN\"", both);
         Assert.Contains("\"via\":\"WINSTON\"", both);
+    }
+
+    [Fact]
+    public void The_report_action_forecast_and_meeting_steps_check_their_fields()
+    {
+        var all = new HashSet<string>(Everything) { PermissionCodes.LeasingRead, PermissionCodes.ForecastManage };
+        string? Problem(string kind, ProposalParams p) => WinstonProposalRules.Preview(kind, p, all, None).Problem;
+        var id = Guid.NewGuid();
+        Assert.Null(Problem(ProposalKinds.SubmitReport, new ProposalParams(ReportId: id)));
+        Assert.NotNull(Problem(ProposalKinds.RequestRecipient, new ProposalParams(ReportId: id)));
+        Assert.Null(Problem(ProposalKinds.SetSchedule, new ProposalParams(ReportId: id, FrequencyCode: "WEEKLY", TimeZoneCode: "America/Denver")));
+        Assert.NotNull(Problem(ProposalKinds.SetSchedule, new ProposalParams(ReportId: id, FrequencyCode: "HOURLY", TimeZoneCode: "America/Denver")));
+        Assert.Null(Problem(ProposalKinds.UpdateAction, new ProposalParams(ActionId: id, DueDate: new DateOnly(2026, 12, 31))));
+        Assert.NotNull(Problem(ProposalKinds.UpdateAction, new ProposalParams(ActionId: id)));
+        Assert.Null(Problem(ProposalKinds.MarkNotificationsRead, new ProposalParams()));
+        Assert.NotNull(Problem(ProposalKinds.ForecastVersion, new ProposalParams(ModelCode: "RENT")));
+        Assert.NotNull(Problem(ProposalKinds.RecordMeeting, new ProposalParams(PackId: id)));
+    }
+
+    [Fact]
+    public async Task A_report_the_person_does_not_have_is_refused_at_review()
+    {
+        var check = new WinstonProposalCheck(null!, new InMemoryReportStore(), null!, null!, null!);
+        var user = new InMemoryUserStore();
+        user.Add(Guid.NewGuid(), "someone", "Some One", "someone@campusinsights.local", "hash", "ANALYST");
+        var record = user.Get("someone");
+        Assert.Equal(WinstonProposalCheck.Unreachable, await check.ProblemAsync(record, ProposalKinds.SubmitReport, new ProposalParams(ReportId: Guid.NewGuid()), default));
+        Assert.Null(await check.ProblemAsync(record, ProposalKinds.MarkNotificationsRead, new ProposalParams(), default));
     }
 
     [Fact]

@@ -116,6 +116,7 @@ services.AddScoped<IDevelopmentGateService, DevelopmentGateService>();
 services.AddScoped<ICollectionsForecastService, CollectionsForecastService>();
 services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 services.AddScoped<IWinstonBriefingService, WinstonBriefingService>();
+services.AddScoped<IWinstonProposalCheck, WinstonProposalCheck>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();
 services.AddScoped<IExportService, ExportService>();

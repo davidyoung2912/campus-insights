@@ -32,6 +32,19 @@ The catalogue's storyline (`docs/03_...`, section 12) has ten steps. Steps 1 to 
 | Forecast quality (12.5) | `demo.cfo` | Finance, below the dashboard: **Forecast quality**. | Accuracy and bias use the latest forecast version, and the basis sentence says so. |
 | Procurement (12.5) | `demo.procurement` | Home, then the Procurement tab. Read the briefing and the vendor table. | Vendor spend is the cost of completed work orders, the only place a vendor meets cost. Expense measures use closed months only. |
 
+## Winston
+
+Winston's button is in the top bar. With no model key it answers in plain mode, which is enough for this walk-through. Say that Winston reads only what the signed-in person can already see, and that nothing changes until they confirm.
+
+| Step | Sign in as | Do | What to say |
+| --- | --- | --- | --- |
+| Briefing | `demo.pm.e001` | On Home, read Winston's briefing and follow one item. | It is a set of fixed rules over your own exceptions, actions and figures, not a model's opinion. Dismissing an item is remembered on this device. |
+| Explain | `demo.regional.east` | On Performance, press **Explain** on a headline figure, then **Why?** on a ranking row. | The question is asked for you, and the answer names its sources. |
+| Page help | `demo.cfo` | On Finance, open Winston and choose **Walk me through it**, or a starter question. | Each page has its own help and starters. On a wide screen the panel sits beside the page. |
+| Prepare a step | `demo.analyst` | On Performance, open Winston, type `save this view`, press **Review**, then **Confirm**. | A typed command opens the step. Review says what will happen and what will not; Confirm uses the same endpoint the screen uses. |
+| From an exception | `demo.pm.e001` | On Work, open Winston and choose **Create actions for several exceptions**; tick two and review. | At most ten, each with its own title, created only when confirmed and marked in the audit trail as prepared by Winston. |
+| The limit | `demo.cfo` | Ask `approve this report`. | Winston never approves, publishes or decides. |
+
 ## Stories in the data (richer seed)
 
 The seed gives each property its own profile (see `db/README.md`), so these stories from the scenario catalogue (`docs/03_...`) now show in the figures. Each persona's screen has a **Demo scenarios** card (below its dashboard) that lists the stories for that screen and jumps the context bar to the property; a story whose property is outside the signed-in user's scope reads "Not in your scope", and a user who can reach none sees no card. Look for them with any role that can reach the property:

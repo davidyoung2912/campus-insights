@@ -6648,10 +6648,27 @@ export interface components {
             gateId?: string;
             referenceCode?: string;
             exceptionIds?: string[];
+            /** Format: uuid */
+            reportId?: string;
+            /** Format: uuid */
+            recipientUserId?: string;
+            frequencyCode?: string;
+            timeZoneCode?: string;
+            /** @enum {string} */
+            actionStatusCode?: "OPEN" | "IN_PROGRESS" | "BLOCKED" | "COMPLETED" | "CANCELLED";
+            /** Format: date */
+            dueDate?: string;
+            /** Format: uuid */
+            assigneeUserId?: string;
+            modelCode?: string;
+            /** Format: uuid */
+            packId?: string;
+            /** Format: date */
+            heldOn?: string;
         };
         WinstonProposalRequest: {
             /** @enum {string} */
-            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS";
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS" | "SUBMIT_REPORT" | "REQUEST_RECIPIENT" | "SET_SCHEDULE" | "UPDATE_ACTION" | "MARK_NOTIFICATIONS_READ" | "FORECAST_VERSION" | "RECORD_MEETING";
             params?: components["schemas"]["WinstonProposalParams"];
         };
         ProposalPreviewData: {
@@ -6672,7 +6689,7 @@ export interface components {
         };
         ProposalOutcomeRequest: {
             /** @enum {string} */
-            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS";
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS" | "SUBMIT_REPORT" | "REQUEST_RECIPIENT" | "SET_SCHEDULE" | "UPDATE_ACTION" | "MARK_NOTIFICATIONS_READ" | "FORECAST_VERSION" | "RECORD_MEETING";
             /** @enum {string} */
             outcome: "OFFERED" | "CONFIRMED" | "DISMISSED";
             /** @description A Winston page code, or omitted. */

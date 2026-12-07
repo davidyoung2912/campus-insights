@@ -9,6 +9,7 @@ import { DockPanel } from '../../../shared/ui/DockPanel'
 import { Compass } from '../../../shared/ui/icons'
 import type { AskRequest } from '../../../shared/winston/askContext'
 import { isKind, KIND_LABEL, seedFor, type ProposalKind } from '../../../shared/winston/proposals'
+import { typedStep } from '../../../shared/winston/typedStep'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAsk } from '../hooks/useAssistant'
@@ -35,10 +36,12 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
   const [problem, setProblem] = useState<string | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
   const counter = useRef(0)
-  const [reviewing, setReviewing] = useState<ProposalKind | null>(null)
+  // `n` makes asking for the same step again start it afresh.
+  const [reviewing, setReviewing] = useState<{ kind: ProposalKind; n: number } | null>(null)
+  const review = (kind: ProposalKind) => setReviewing((last) => ({ kind, n: (last?.n ?? 0) + 1 }))
   // Only kinds the server offers here and this page can seed (for example a comment needs an action in the address).
   const offered = page.proposals.filter(isKind).flatMap((kind) => { const seed = seedFor(kind, page, location.pathname); return seed ? [{ kind, seed }] : [] })
-  const current = offered.find((o) => o.kind === reviewing)
+  const current = offered.find((o) => o.kind === reviewing?.kind)
   // Docked beside the page on wide screens, a dialog below that.
   const Frame = useWide() ? DockPanel : Dialog
   const scope = selection ? dashboardQuery(selection) : {}
@@ -49,6 +52,13 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
     const p = questionProblem(question)
     setProblem(p)
     if (p) return
+    // A command such as "save this view" opens its review; it is not sent anywhere.
+    const step = typedStep(question, offered.map((o) => o.kind))
+    if (step) {
+      review(step)
+      setText('')
+      return
+    }
     const id = `w${++counter.current}`
     setTurns((t) => pushTurn(t, { id, question: question.trim() }))
     setText('')
@@ -87,13 +97,13 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
         </section>}
         <PageTour title={page.title} steps={page.guide} />
         {current ? (
-          <ProposalReview key={current.kind} kind={current.kind} seed={current.seed} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />
+          <ProposalReview key={`${current.kind}-${reviewing?.n}`} kind={current.kind} seed={current.seed} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />
         ) : offered.length > 0 && (
           <section aria-labelledby="winston-prepare-h">
             <h3 id="winston-prepare-h">What I can prepare here</h3>
             <p className="muted">You review each step; nothing happens until you confirm.</p>
             <ul className="plain-list">
-              {offered.map((o) => <li key={o.kind}><Button variant="secondary" onClick={() => setReviewing(o.kind)}>{KIND_LABEL[o.kind]}</Button></li>)}
+              {offered.map((o) => <li key={o.kind}><Button variant="secondary" onClick={() => review(o.kind)}>{KIND_LABEL[o.kind]}</Button></li>)}
             </ul>
           </section>
         )}

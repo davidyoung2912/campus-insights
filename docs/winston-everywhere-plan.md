@@ -61,6 +61,15 @@ Changes from the plan:
 
 Restricted-scope tools (needs the decision on investor and legal data), and the browser, screen reader and model-key checks.
 
+## Fourth pass (2026-12-07)
+
+- **Typed requests** (`shared/winston/typedStep.ts`): a command at the start of a sentence opens the matching step in the sheet and is not sent as a question. Fixed wording only; the full Ask Winston screen does not do this.
+- **More steps:** submit a report, ask for a recipient, schedule a report (Reports); change an action's status, due date or owner; mark notifications read (up to 100, Work); start a forecast version (Analysis); record a meeting as held (Meetings). This replaces the "Next" list above where they overlap.
+- **Review checks the record** (`Services/WinstonProposalCheck.cs`): reachable and in the right state. Not checked: saved view, scenario, forecast version and table steps, which have no record yet.
+- **Demo script and About pages** now cover Winston.
+- **Code review** of the four passes fixed: one failing briefing source blanked the whole briefing; focus was lost when a step opened; a finished step could not be reopened by typing; ratio, hour and score units would have been rounded to whole numbers (no headline card used them yet). The review was a read of the riskier files, not a line-by-line audit, and nothing has run in a browser.
+- Built and tests passing (your run); no SQL change.
+
 ## Summary
 
 Today Winston is one page (`/me/assistant`) the person has to go and find, with a handoff from chart observations. The aim is the opposite: Winston is already there on every screen, knows what the person is looking at and what their role is for, says the useful thing without being asked (briefly, and only from rules we can check), and when the useful thing is "do this", offers to do it in one confirmation.

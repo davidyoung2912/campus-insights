@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { addActionComment, addProjectGateEvidence, countWinstonProposal, createAction, createAnnotation, createPartnerIssue, createReport, createSavedView, createScenario, downloadTable, saveDashboardLayout, getDashboard, listMeetingPacks, previewWinstonProposal, updateException, updateMeetingPack, type DashboardPage } from '../../../shared/api/endpoints'
+import { useNavigate } from 'react-router'
+import { addActionComment, addProjectGateEvidence, addReportRecipient, createForecastVersion, listNotifications, markNotificationRead, recordMeetingHeld, saveSchedule, submitReport, updateAction, countWinstonProposal, createAction, createAnnotation, createPartnerIssue, createReport, createSavedView, createScenario, downloadTable, saveDashboardLayout, getDashboard, listMeetingPacks, previewWinstonProposal, updateException, updateMeetingPack, type DashboardPage } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { viaWinston } from '../../../shared/api/http'
 import type { MeetingPackData, ProposalOutcomeRequest, ProposalPreviewData, WinstonProposalParams } from '../../../shared/api/types'
@@ -31,6 +31,24 @@ type Context = { pack: MeetingPackData | undefined; filters: Record<string, stri
 
 async function confirm(kind: ProposalKind, p: WinstonProposalParams, { pack, filters, personaCode }: Context): Promise<void> {
   switch (kind) {
+    case 'SUBMIT_REPORT':
+      await submitReport(p.reportId!)
+      return
+    case 'REQUEST_RECIPIENT':
+      await addReportRecipient(p.reportId!, p.recipientUserId!)
+      return
+    case 'SET_SCHEDULE':
+      await saveSchedule(p.reportId!, { frequencyCode: p.frequencyCode!, timeZoneCode: p.timeZoneCode!, isEnabled: true })
+      return
+    case 'UPDATE_ACTION':
+      await updateAction(p.actionId!, { statusCode: p.actionStatusCode, dueDate: p.dueDate, assignedToUserId: p.assigneeUserId })
+      return
+    case 'FORECAST_VERSION':
+      await createForecastVersion({ modelCode: p.modelCode as 'LEASING_PACE' | 'OCCUPANCY', regionId: filters.regionId, marketId: filters.marketId, campusId: filters.campusId, propertyId: filters.propertyId })
+      return
+    case 'RECORD_MEETING':
+      await recordMeetingHeld(p.packId!, { heldOn: p.heldOn!, ...(p.text ? { notes: p.text } : {}) })
+      return
     case 'SAVE_SCENARIO':
       await createScenario({ name: p.title!, paceShiftPoints: p.paceShiftPoints!, rentChangePercent: p.rentChangePercent!, offlineBeds: p.offlineBeds!, regionId: filters.regionId, marketId: filters.marketId, campusId: filters.campusId, propertyId: filters.propertyId })
       return
@@ -79,7 +97,6 @@ async function confirm(kind: ProposalKind, p: WinstonProposalParams, { pack, fil
 export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind: ProposalKind; seed: WinstonProposalParams; pageCode: string; onDone: () => void; onLeave: () => void }) {
   const [params, setParams] = useState(seed)
   const [preview, setPreview] = useState<ProposalPreviewData | null>(null)
-  const [packId, setPackId] = useState('')
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState(false)
@@ -88,8 +105,10 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
   const textId = useId()
   const titleId = useId()
   const statusId = useId()
-  const packSelectId = useId()
   const headingId = useId()
+  // The button or the typed command that opened the review is gone or above it, so focus moves to the review.
+  const heading = useRef<HTMLHeadingElement>(null)
+  useEffect(() => heading.current?.focus(), [])
   const tableId = useId()
   const { selection, user } = useWorkspace()
   const [bulk, setBulk] = useState<BulkChoice>(new Map())
@@ -101,7 +120,7 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
   const tables = dashboard.data ? exportableTables(dashboard.data.data.widgets) : []
   const counted = useRef(false)
   const packs = useQuery({ queryKey: ['winston', 'meeting-packs'], queryFn: ({ signal }) => listMeetingPacks(signal), enabled: kind === 'ADD_MEETING_ITEM', staleTime: 0, gcTime: 0 })
-  const pack = packs.data?.data.items.find((x) => x.packId === packId)
+  const pack = packs.data?.data.items.find((x) => x.packId === params.packId)
 
   useEffect(() => {
     if (counted.current) return
@@ -112,7 +131,7 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
   const set = (patch: WinstonProposalParams) => { setParams((p) => ({ ...p, ...patch })); setPreview(null); setProblem(null) }
 
   const review = async () => {
-    const missing = missingField(kind, params) ?? (kind === 'ADD_MEETING_ITEM' && !pack ? 'Choose a meeting pack.' : null)
+    const missing = missingField(kind, params)
     if (missing) { setProblem(missing); return }
     setBusy(true)
     setProblem(null)
@@ -133,11 +152,17 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
     setProblem(null)
     try {
       if (kind === 'BULK_ACTIONS') await createEach()
+      else if (kind === 'MARK_NOTIFICATIONS_READ') await readAll()
       else await viaWinston(() => confirm(kind, p, { pack, filters, personaCode: user?.activeRoleCode ?? '' }))
       count(kind, 'CONFIRMED', pageCode)
       setDone(true)
       await client.invalidateQueries()
     } catch (e) { setProblem(message(e)) } finally { setBusy(false) }
+  }
+
+  const readAll = async () => {
+    const unread = (await listNotifications({ unreadOnly: true, pageSize: 100 })).data.items
+    for (const n of unread) await viaWinston(() => markNotificationRead(n.notificationId))
   }
 
   const createEach = async () => {
@@ -158,10 +183,10 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
 
   return (
     <section aria-labelledby={headingId} className="stack winston-review">
-      <h3 id={headingId}>{KIND_LABEL[kind]}</h3>
+      <h3 id={headingId} ref={heading} tabIndex={-1}>{KIND_LABEL[kind]}</h3>
       {done ? (
         <>
-          <p role="status">{kind === 'EXPORT_TABLE' ? 'Download started.' : 'Done. It is saved under your name.'}</p>
+          <p role="status">{kind === 'EXPORT_TABLE' ? 'Download started.' : 'Done.'}</p>
           <Button variant="secondary" onClick={onDone}>Back</Button>
         </>
       ) : (
@@ -187,30 +212,19 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
             </div>
           )}
           {dashboard.isError && <p role="alert">{message(dashboard.error)}</p>}
-          <ProposalFields kind={kind} params={params} set={set} bulk={bulk} setBulk={setBulk} filters={filters} />
+          <ProposalFields kind={kind} params={params} set={set} bulk={bulk} setBulk={setBulk} filters={filters} onLeave={onLeave} />
           {TITLED.includes(kind) && (
             <div className="field">
               <div className="field__top"><label htmlFor={titleId}>Title</label></div>
               <input id={titleId} className="field__input" maxLength={200} value={params.title ?? ''} onChange={(e) => set({ title: e.target.value })} />
             </div>
           )}
-          {(kind === 'COMMENT_ACTION' || kind === 'ANNOTATE' || kind === 'UPDATE_EXCEPTION') && (
+          {(kind === 'COMMENT_ACTION' || kind === 'ANNOTATE' || kind === 'UPDATE_EXCEPTION' || kind === 'RECORD_MEETING') && (
             <div className="field">
               <div className="field__top"><label htmlFor={textId}>{kind === 'COMMENT_ACTION' ? 'Comment' : kind === 'ANNOTATE' ? 'Note' : 'Note (optional)'}</label></div>
               <textarea id={textId} className="field__input" rows={3} maxLength={1000} value={params.text ?? ''} onChange={(e) => set({ text: e.target.value })} />
             </div>
           )}
-          {kind === 'ADD_MEETING_ITEM' && packs.data && packs.data.data.items.length === 0 && <p>You have no meeting pack yet. <Link to="/me/meetings" onClick={onLeave}>Create one first</Link>.</p>}
-          {kind === 'ADD_MEETING_ITEM' && (packs.data?.data.items.length ?? 0) > 0 && (
-            <div className="field">
-              <div className="field__top"><label htmlFor={packSelectId}>Meeting pack</label></div>
-              <select id={packSelectId} className="field__input" value={packId} onChange={(e) => { setPackId(e.target.value); setPreview(null); setProblem(null) }}>
-                <option value="">Choose a pack</option>
-                {packs.data!.data.items.map((x) => <option key={x.packId} value={x.packId}>{x.title}</option>)}
-              </select>
-            </div>
-          )}
-          {packs.isError && <p role="alert">{message(packs.error)}</p>}
           {preview && (
             <div role="status">
               <ul className="plain-list">{preview.lines.map((l) => <li key={l}>{l}</li>)}</ul>

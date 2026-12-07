@@ -56,9 +56,12 @@ public static class AiEndpoints
             .RequirePermission(PermissionCodes.PortfolioRead).WithName("getWinstonBriefing").WithTags(Tag);
 
         // A proposal is checked here and nothing else: it says what confirming would do. The client then calls the existing endpoint with the person's own token, so this route writes nothing.
-        v1.MapPost("/winston/proposals/preview", async (WinstonProposalRequest body, HttpContext http, IAccessService access, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/winston/proposals/preview", async (WinstonProposalRequest body, HttpContext http, ICurrentUser current, IAccessService access, IWinstonProposalCheck check, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
         {
-            var (preview, problem) = WinstonProposalRules.Preview(body.Kind, body.Params ?? new ProposalParams(), await access.PermissionsAsync(ct), winston.Value.DisabledSet());
+            var parameters = body.Params ?? new ProposalParams();
+            var (preview, problem) = WinstonProposalRules.Preview(body.Kind, parameters, await access.PermissionsAsync(ct), winston.Value.DisabledSet());
+            // Only once the fields and the permission pass: can this person reach the record, and is it in the right state.
+            if (preview is not null && await check.ProblemAsync(await current.LoadAsync(ct), preview.Kind, parameters, ct) is { } unreachable) (preview, problem) = (null, unreachable);
             if (preview is null) throw ApiException.Invalid(problem!, new Dictionary<string, string[]> { ["kind"] = [problem!] });
             return Results.Ok(Envelope.Of(http, clock, new ProposalPreviewData(preview.Kind, preview.Title, preview.Tier, preview.Effect, preview.Lines, preview.Editable, preview.WillNot, preview.Route), DataStatuses.Illustrative));
         }).RequirePermission().WithName("previewWinstonProposal").WithTags(Tag);

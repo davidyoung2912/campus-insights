@@ -35,6 +35,13 @@ public static class ProposalKinds
     public const string PartnerIssue = "PARTNER_ISSUE";
     public const string GateEvidence = "GATE_EVIDENCE";
     public const string BulkActions = "BULK_ACTIONS";
+    public const string SubmitReport = "SUBMIT_REPORT";
+    public const string RequestRecipient = "REQUEST_RECIPIENT";
+    public const string SetSchedule = "SET_SCHEDULE";
+    public const string UpdateAction = "UPDATE_ACTION";
+    public const string MarkNotificationsRead = "MARK_NOTIFICATIONS_READ";
+    public const string ForecastVersion = "FORECAST_VERSION";
+    public const string RecordMeeting = "RECORD_MEETING";
 }
 
 /// <summary>One kind Winston may propose. <c>Tier</c> 0 moves around, 1 changes personal state, 2 creates or changes a shared record, 3 is a governed decision (navigation only).</summary>
@@ -46,7 +53,10 @@ public sealed record ProposalParams(Guid? ActionId = null, Guid? ExceptionId = n
     string? ModuleCode = null, string? Dashboard = null, string? WidgetKey = null,
     decimal? PaceShiftPoints = null, decimal? RentChangePercent = null, int? OfflineBeds = null,
     Guid? AgreementId = null, string? SeverityCode = null, Guid? ProjectId = null, Guid? GateId = null, string? ReferenceCode = null,
-    IReadOnlyList<Guid>? ExceptionIds = null);
+    IReadOnlyList<Guid>? ExceptionIds = null,
+    Guid? ReportId = null, Guid? RecipientUserId = null, string? FrequencyCode = null, string? TimeZoneCode = null,
+    string? ActionStatusCode = null, DateOnly? DueDate = null, Guid? AssigneeUserId = null,
+    string? ModelCode = null, Guid? PackId = null, DateOnly? HeldOn = null);
 
 /// <summary>What confirming would do, in words, before anything happens. <c>Editable</c> names the fields the person can change in the review sheet.</summary>
 public sealed record ProposalPreview(string Kind, string Title, int Tier, string Effect, IReadOnlyList<string> Lines, IReadOnlyList<string> Editable, string WillNot, string? Route);
@@ -78,6 +88,13 @@ public static class WinstonProposalCatalogue
         new(ProposalKinds.PartnerIssue, "Raise a partner issue", 2, ProposalEffects.Write, [PermissionCodes.PartnerRead], "POST /partnerships/{id}/issues", "It records one issue on the agreement; it sends nothing to the partner."),
         new(ProposalKinds.GateEvidence, "Add stage gate evidence", 2, ProposalEffects.Write, [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead], "POST /development/projects/{id}/gates/{gateId}/evidence", "It records a title and a reference code. It never approves the gate."),
         new(ProposalKinds.BulkActions, "Create actions for several exceptions", 2, ProposalEffects.Write, [PermissionCodes.ActionsWrite], "POST /actions, once for each", "Only the ones you tick are created, now. Nothing runs later and no owner is assigned."),
+        new(ProposalKinds.SubmitReport, "Submit a report for approval", 2, ProposalEffects.Write, [PermissionCodes.ReportsExport], "POST /reports/{id}/submit", "It sends the report to be reviewed. Someone else decides; nothing is approved or exported."),
+        new(ProposalKinds.RequestRecipient, "Ask for a report recipient", 2, ProposalEffects.Write, [PermissionCodes.ReportsExport], "POST /reports/{id}/recipients", "It is a request. An access administrator decides, and nothing is delivered until they do."),
+        new(ProposalKinds.SetSchedule, "Schedule a report", 2, ProposalEffects.Write, [PermissionCodes.ReportsExport], "PUT /reports/{id}/schedule", "Delivery stays inside the app. It adds no recipient."),
+        new(ProposalKinds.UpdateAction, "Update an action", 2, ProposalEffects.Write, [PermissionCodes.ActionsWrite], "PATCH /actions/{id}", "It changes only what you filled in on this one action."),
+        new(ProposalKinds.MarkNotificationsRead, "Mark notifications read", 1, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "POST /notifications/{id}/read, once for each", "It marks your own notifications only; the items behind them are unchanged."),
+        new(ProposalKinds.ForecastVersion, "Start a forecast version", 2, ProposalEffects.Write, [PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead, PermissionCodes.ForecastManage], "POST /forecasts/versions", "It stores a draft of the baseline. It is not reviewed or published."),
+        new(ProposalKinds.RecordMeeting, "Record a meeting as held", 2, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "POST /meeting-packs/{id}/held", "It records the date and your notes and moves the next meeting on."),
     ];
 
     private static readonly Dictionary<string, ProposalKind> ByCode = All.ToDictionary(k => k.Code, StringComparer.Ordinal);
@@ -97,7 +114,9 @@ public static class WinstonProposalCatalogue
     private static readonly Dictionary<string, string[]> OfferedOnPage = new(StringComparer.Ordinal)
     {
         ["home"] = [ProposalKinds.AddMeetingItem, ProposalKinds.ResetHome],
-        ["work"] = [ProposalKinds.BulkActions],
+        ["work"] = [ProposalKinds.BulkActions, ProposalKinds.MarkNotificationsRead],
+        ["reports"] = [ProposalKinds.SubmitReport, ProposalKinds.RequestRecipient, ProposalKinds.SetSchedule],
+        ["meetings"] = [ProposalKinds.RecordMeeting],
         ["development"] = [ProposalKinds.GateEvidence],
         ["partnerships"] = [ProposalKinds.PartnerIssue],
         ["performance"] = DashboardKinds,
@@ -106,9 +125,9 @@ public static class WinstonProposalCatalogue
         ["facilities"] = DashboardKinds,
         ["marketing"] = DashboardKinds,
         ["procurement"] = DashboardKinds,
-        ["work-action"] = [ProposalKinds.CommentAction],
+        ["work-action"] = [ProposalKinds.CommentAction, ProposalKinds.UpdateAction],
         ["work-exception"] = [ProposalKinds.CreateAction, ProposalKinds.UpdateException],
-        ["analysis"] = [ProposalKinds.SaveScenario, ProposalKinds.AddMeetingItem],
+        ["analysis"] = [ProposalKinds.SaveScenario, ProposalKinds.ForecastVersion, ProposalKinds.AddMeetingItem],
     };
 
     /// <summary>The proposal kinds offered on a page to a person holding these permissions, minus any switched off.</summary>
@@ -209,6 +228,42 @@ public static class WinstonProposalRules
                 var chosen = p.ExceptionIds?.Distinct().Count() ?? 0;
                 if (chosen is 0 or > WinstonProposalCatalogue.MaxBulk) return (null, $"Choose 1 to {WinstonProposalCatalogue.MaxBulk} exceptions.");
                 lines = [$"Creates {chosen} action{(chosen == 1 ? "" : "s")}, one for each exception you ticked."]; editable = [];
+                break;
+            case ProposalKinds.SubmitReport:
+                if (p.ReportId is null) return (null, "Choose a report.");
+                lines = ["Submits the report you chose for approval."]; editable = [];
+                break;
+            case ProposalKinds.RequestRecipient:
+                if (p.ReportId is null || p.RecipientUserId is null) return (null, "Choose a report and a person.");
+                lines = ["Asks for that person to receive the report."]; editable = [];
+                break;
+            case ProposalKinds.SetSchedule:
+                if (p.ReportId is null) return (null, "Choose a report.");
+                if (p.FrequencyCode is null || !ScheduleRules.Frequencies.Contains(p.FrequencyCode)) return (null, "Use DAILY, WEEKLY, MONTHLY or QUARTERLY.");
+                if (ScheduleRules.Zone(p.TimeZoneCode) is null) return (null, "Use a time zone id such as America/Denver.");
+                lines = [$"Runs the report {p.FrequencyCode.ToLowerInvariant()}, on {p.TimeZoneCode} time, and delivers it in the app."]; editable = ["frequencyCode"];
+                break;
+            case ProposalKinds.UpdateAction:
+                if (p.ActionId is null) return (null, "An update needs an action.");
+                if (p.ActionStatusCode is not null && !Lifecycle.ActionStatuses.Contains(p.ActionStatusCode)) return (null, "That is not an action status.");
+                lines = [];
+                if (p.ActionStatusCode is not null) lines.Add($"Sets the status to {p.ActionStatusCode}.");
+                if (p.DueDate is { } due) lines.Add($"Sets the due date to {due:yyyy-MM-dd}.");
+                if (p.AssigneeUserId is not null) lines.Add("Gives the action to the person you chose.");
+                if (lines.Count == 0) return (null, "Change the status, the due date or the owner.");
+                editable = ["actionStatusCode", "dueDate", "assigneeUserId"];
+                break;
+            case ProposalKinds.MarkNotificationsRead:
+                lines = ["Marks up to 100 of your unread notifications as read."]; editable = [];
+                break;
+            case ProposalKinds.ForecastVersion:
+                if (p.ModelCode is null || !ForecastLifecycle.Models.Contains(p.ModelCode)) return (null, "Use LEASING_PACE or OCCUPANCY.");
+                lines = [$"Stores a draft {(p.ModelCode == ForecastLifecycle.LeasingPace ? "leasing pace" : "occupancy")} forecast version for your current filters."]; editable = ["modelCode"];
+                break;
+            case ProposalKinds.RecordMeeting:
+                if (p.PackId is null || p.HeldOn is not { } held) return (null, "Choose a meeting pack and the date it was held.");
+                if (text is { Length: > ReportCollaboration.MaxNotesLength }) return (null, "The notes are too long.");
+                lines = [$"Records the meeting as held on {held:yyyy-MM-dd}.", text is null ? "No notes." : $"Notes: {text}"]; editable = ["text"];
                 break;
             default:
                 if (!InApp(p.Route) || !ReportCollaboration.AgendaRoutes.Contains(p.Route!, StringComparer.Ordinal)) return (null, "That view cannot be added to a meeting pack.");

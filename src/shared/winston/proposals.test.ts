@@ -3,6 +3,15 @@ import { cleanParams, isKind, missingField, priorityFor, routeIds, seedFor } fro
 
 const id = '11111111-2222-3333-4444-555555555555'
 
+describe('report, action and meeting steps', () => {
+  it('say what is still missing', () => {
+    expect(missingField('SUBMIT_REPORT', {})).toBe('Choose a report.')
+    expect(missingField('UPDATE_ACTION', { actionId: 'a' })).toBe('Change the status, the due date or the owner.')
+    expect(missingField('ADD_MEETING_ITEM', { title: 'Finance', route: '/finance' })).toBe('Choose a meeting pack.')
+    expect(missingField('RECORD_MEETING', { packId: 'p' })).toBe('Choose a meeting pack and the date it was held.')
+  })
+})
+
 describe('later steps', () => {
   it('say what is still missing', () => {
     expect(missingField('PARTNER_ISSUE', { title: 'Late' })).toBe('Choose an agreement.')

@@ -24,6 +24,13 @@ export const KIND_LABEL: Record<ProposalKind, string> = {
   PARTNER_ISSUE: 'Raise a partner issue',
   GATE_EVIDENCE: 'Add stage gate evidence',
   BULK_ACTIONS: 'Create actions for several exceptions',
+  SUBMIT_REPORT: 'Submit a report for approval',
+  REQUEST_RECIPIENT: 'Ask for a report recipient',
+  SET_SCHEDULE: 'Schedule a report',
+  UPDATE_ACTION: 'Change status, due date or owner',
+  MARK_NOTIFICATIONS_READ: 'Mark my notifications read',
+  FORECAST_VERSION: 'Start a forecast version',
+  RECORD_MEETING: 'Record a meeting as held',
 }
 
 /** The most records one review sheet creates together (the server holds the same limit). */
@@ -86,6 +93,17 @@ export function seedFor(kind: ProposalKind, page: Pick<WinstonPageData, 'key' | 
       return { title: '', referenceCode: '' }
     case 'BULK_ACTIONS':
       return { exceptionIds: [] }
+    case 'SUBMIT_REPORT':
+    case 'REQUEST_RECIPIENT':
+    case 'MARK_NOTIFICATIONS_READ':
+    case 'RECORD_MEETING':
+      return {}
+    case 'SET_SCHEDULE':
+      return { frequencyCode: 'WEEKLY', timeZoneCode: Intl.DateTimeFormat().resolvedOptions().timeZone }
+    case 'UPDATE_ACTION':
+      return ids.actionId ? { actionId: ids.actionId } : null
+    case 'FORECAST_VERSION':
+      return { modelCode: 'LEASING_PACE' }
     default:
       return null
   }
@@ -105,6 +123,11 @@ export function missingField(kind: ProposalKind, p: WinstonProposalParams): stri
   if (kind === 'GATE_EVIDENCE' && !p.referenceCode?.trim()) return 'Give the document reference code.'
   if (kind === 'SAVE_SCENARIO' && [p.paceShiftPoints, p.rentChangePercent, p.offlineBeds].some((n) => n === undefined)) return 'Fill in all three numbers.'
   if (kind === 'BULK_ACTIONS' && !p.exceptionIds?.length) return 'Tick at least one exception.'
+  if ((kind === 'SUBMIT_REPORT' || kind === 'SET_SCHEDULE' || kind === 'REQUEST_RECIPIENT') && !p.reportId) return 'Choose a report.'
+  if (kind === 'REQUEST_RECIPIENT' && !p.recipientUserId) return 'Choose a person.'
+  if (kind === 'UPDATE_ACTION' && !p.actionStatusCode && !p.dueDate && !p.assigneeUserId) return 'Change the status, the due date or the owner.'
+  if (kind === 'ADD_MEETING_ITEM' && !p.packId) return 'Choose a meeting pack.'
+  if (kind === 'RECORD_MEETING' && !(p.packId && p.heldOn)) return 'Choose a meeting pack and the date it was held.'
   return null
 }
 

@@ -404,6 +404,9 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             "PERCENT" => AiFormat.Percent(v),
             "PERCENT_POINTS" => v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " points",
             "DAYS" => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " days",
+            "HOURS" => v.ToString("0.#", System.Globalization.CultureInfo.InvariantCulture) + " hours",
+            "RATIO" => v.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) + "x",
+            "SCORE" => v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
             _ => AiFormat.Count(v),
         };
         var text = $"{title} is {shown}";
