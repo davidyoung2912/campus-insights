@@ -1,13 +1,13 @@
 # Campus Insights: implementation plan
 
-Status: **Revised 2026-12-06 after review; decisions in section 8 answered. No phase started.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
+Status: **Revised 2026-12-06 after review; decisions in section 8 answered. Phases 0 to 2 done.** Each phase (and each lettered part of a phase) ends with a commit (when asked) and a stop, so you can `/clear` and start the next one with "Start Phase 2a of docs/implementation-plan.md". Record what shipped, and what changed from the plan, in the Phase notes at the end of each phase as it lands.
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
 | 0 | Bootstrap, decisions, document scrub | Repo scaffold, tooling, ADRs, CI gates, standalone docs | Done |
 | 1 | Database baseline | The shipped SQL reorganised, with check scripts and a hand-run guide | Done (scripts run clean twice on SQL Server 2022; verify checks pass) |
-| 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Code written, awaiting user build and test |
-| 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Code written, awaiting user build and test |
+| 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Done (user built and tested) |
+| 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Done (user built and tested) |
 | 3a | Metric registry and occupancy KPIs | Registry, status model, inventory and occupancy metrics, fixtures | Not started |
 | 3b | Leasing KPIs and endpoints | Pace, funnel, cancellations, prior-year delta, endpoints | Not started |
 | 4a | Front-end foundation | Scaffold styling, generated client, sign-in, shell, context bar | Not started |
@@ -364,7 +364,7 @@ Answered since then (2026-12-06): SQL Server 2022 Developer 16.0.1000.6 on Windo
 
 No open items remain before Phase 0. Phase 1 will give you the exact scripts and run order to execute.
 
-### Phase 2a/2b notes (code written, not yet built)
+### Phase 2a/2b notes (built and tested by the user, 2026-12-06)
 
 - **One API project, not D6's multi-project layout.** `server/CampusInsights.Api` (folders `Auth`, `Contracts`, `Data`, `Domain`, `Endpoints`, `Services`) plus `CampusInsights.Api.Tests`. Split later only if a second host appears.
 - **Auth** is a port of `princess` (PBKDF2-SHA512 600k, 15-minute JWT with `sub` and `role` only, rotating single-use refresh token in `app.RefreshToken` with family revoke on reuse, opt-in httpOnly cookie guarded by `X-CI-Cookie`). Lockout after 5 failures in 15 minutes and the login rate limit are untuned starting values.
