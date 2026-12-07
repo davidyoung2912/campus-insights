@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { formatValue } from '../logic/format'
 import { waterfall, type BridgeRowInput } from '../logic/waterfall'
 
@@ -8,6 +9,7 @@ const PAD = { left: 8, right: 8, top: 22, bottom: 44 }
 /** A bridge as a waterfall. The SVG is decorative: the bridge table beside it carries every value as text. Increases and decreases differ by label sign and position, not colour alone. */
 export function WaterfallChart({ rows }: { rows: BridgeRowInput[] }) {
   const w = waterfall(rows)
+  const [hot, setHot] = useState<number | null>(null)
   if (!w) return null
   const span = w.max - w.min || 1
   const y = (v: number) => PAD.top + (H - PAD.top - PAD.bottom) * (1 - (v - w.min) / span)
@@ -22,8 +24,11 @@ export function WaterfallChart({ rows }: { rows: BridgeRowInput[] }) {
         const height = Math.max(2, Math.abs(y(b.from) - y(b.to)))
         const sign = b.kind === 'up' ? '+' : ''
         return (
-          <g key={i}>
-            <rect x={x} y={top} width={band * 0.7} height={height} rx="3" fill={fill[b.kind]} fillOpacity="0.9" />
+          <g key={i} className={`waterfall__bar${hot === i ? ' is-hot' : ''}${hot !== null && hot !== i ? ' is-dim' : ''}`} style={{ ['--i' as string]: i }}
+            onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHot(i) }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null) }} onClick={() => setHot(hot === i ? null : i)}>
+            <title>{`${b.label}: ${sign}${formatValue(b.value, 'CURRENCY')}`}</title>
+            <rect x={x - band * 0.15} y={PAD.top - 20} width={band} height={H - PAD.top - PAD.bottom + 20} fill="transparent" />
+            <rect x={x} y={top} width={band * 0.7} height={height} rx="3" fill={fill[b.kind]} fillOpacity="0.9" className="waterfall__rect" />
             <text x={x + band * 0.35} y={top - 5} textAnchor="middle" className="waterfall__value">{sign}{formatValue(b.value, 'CURRENCY', { compact: true })}</text>
             <text x={x + band * 0.35} y={H - 26} textAnchor="middle" className="waterfall__label">{b.label.length > 14 ? `${b.label.slice(0, 13)}…` : b.label}</text>
           </g>

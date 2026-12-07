@@ -141,6 +141,46 @@ export function labelStride(count: number, maxLabels: number): number {
   return Math.max(1, Math.ceil(count / Math.max(1, maxLabels)))
 }
 
+/** Average width of one axis-label character in chart units (the tick font is about 12px). */
+export const TICK_CHAR_WIDTH = 6.6
+/** Fewest characters a printed axis label may be squeezed to before labels are skipped instead. */
+export const TICK_MIN_CHARS = 7
+
+/** The axis text for a label: a long label such as "Lease Offered: 290 completed" keeps only what names the category (the value stays in the readout and the table). */
+export const tickName = (label: string): string => { const i = label.indexOf(': '); return i > 0 ? label.slice(0, i) : label }
+
+/** Greedy word wrap to at most `maxLines` lines of `chars` characters, ending the last line with an ellipsis when text is cut. */
+export function wrapTick(text: string, chars: number, maxLines = 2): string[] {
+  const words = text.split(/\s+/).filter(Boolean)
+  const lines: string[] = []
+  let cur = ''
+  let cut = false
+  for (const w of words) {
+    const next = cur ? `${cur} ${w}` : w
+    if (next.length <= chars) { cur = next; continue }
+    if (cur) lines.push(cur)
+    if (lines.length === maxLines) { cur = ''; cut = true; break }
+    cur = w
+  }
+  if (cur && lines.length < maxLines) lines.push(cur)
+  else if (cur) cut = true
+  const fit = lines.map((l) => (l.length > chars ? `${l.slice(0, Math.max(1, chars - 1))}…` : l))
+  if (cut && fit.length) { const last = fit[fit.length - 1]; if (!last.endsWith('…')) fit[fit.length - 1] = `${last.slice(0, Math.max(1, chars - 1))}…` }
+  return fit
+}
+
+/** How to print the x-axis labels so they never overlap: every `stride`th label, wrapped to what its slot holds, and whether any needs two lines. */
+export function tickLayout(labels: readonly string[], slot: number, maxLabels = 8): { stride: number; lines: string[][]; twoLines: boolean } {
+  const names = labels.map(tickName)
+  let stride = labelStride(names.length, maxLabels)
+  const charsFor = (st: number) => Math.floor((slot * st) / TICK_CHAR_WIDTH)
+  const longest = Math.max(0, ...names.map((n) => n.length))
+  while (stride < names.length && charsFor(stride) < Math.min(TICK_MIN_CHARS, longest)) stride++
+  const chars = Math.max(3, charsFor(stride))
+  const lines = names.map((n) => wrapTick(n, chars))
+  return { stride, lines, twoLines: lines.some((l, i) => i % stride === 0 && l.length > 1) }
+}
+
 export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot' }
 
 /** A sentence for screen readers: what the chart is, then each series' range and latest value. Missing points are said, not hidden. */

@@ -19,4 +19,4 @@ export function treemapTiles(series: ChartSeriesInput | undefined, width: number
 }
 
 /** Whether a tile is big enough to print its label inside (otherwise the legend list carries it). */
-export const tileFitsLabel = (t: Tile): boolean => t.width >= 56 && t.height >= 28
+export const tileFitsLabel = (t: Tile): boolean => t.width >= 64 && t.height >= 34

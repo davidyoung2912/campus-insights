@@ -49,8 +49,8 @@
 .donut__legend li { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
 .treemap { display: grid; gap: var(--space-3); }
 .treemap__svg { display: block; width: 100%; height: auto; max-height: 20rem; }
-.treemap__label { fill: #fff; font-size: 12px; font-weight: 700; paint-order: stroke; stroke: rgb(0 0 0 / 0.55); stroke-width: 3px; }
-.treemap__value { fill: #fff; font-size: 11px; paint-order: stroke; stroke: rgb(0 0 0 / 0.55); stroke-width: 3px; }
+.treemap__label { fill: #fff; font-size: 16px; font-weight: 700; paint-order: stroke; stroke: rgb(0 0 0 / 0.55); stroke-width: 3.5px; }
+.treemap__value { fill: #fff; font-size: 15px; font-weight: 600; paint-order: stroke; stroke: rgb(0 0 0 / 0.55); stroke-width: 3.5px; }
 .heat { border-collapse: separate; border-spacing: 2px; width: 100%; font-variant-numeric: tabular-nums; }
 .heat th { padding: var(--space-1) var(--space-2); font-size: var(--fs-caption); font-weight: 600; text-align: left; white-space: nowrap; }
 .heat thead th { text-align: center; }
@@ -202,3 +202,101 @@
 .sunburst__svg { display: block; width: 100%; height: auto; }
 @media (max-width: 40rem) { .sunburst { grid-template-columns: 1fr; } }
 .focus-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--teal); border-radius: var(--radius-card); background: var(--teal-tint); }
+
+/* ---- Chart life: entry animations, hover and touch lift, shadows, Show Me highlights. Every motion stops under reduced motion (see the end of this block). ---- */
+@keyframes chart-rise { from { transform: scaleY(0); opacity: 0.2; } to { transform: scaleY(1); opacity: 1; } }
+@keyframes chart-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes chart-reveal { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes chart-pop-in { from { transform: scale(0.82); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes chart-ring { 0% { stroke-opacity: 1; transform: scale(1); } 70% { stroke-opacity: 0.15; transform: scale(1.7); } 100% { stroke-opacity: 0; transform: scale(1.7); } }
+@keyframes chart-glow { 0%, 100% { filter: drop-shadow(0 0 0 transparent); } 50% { filter: drop-shadow(0 0 10px var(--primary)); } }
+
+/* Dim everything that is not being shown. */
+.chart[data-spot='true'] .spot-able:not(.is-spot) { opacity: 0.28; }
+.spot-able { transition: opacity 0.25s var(--ease, ease), transform 0.2s var(--ease, ease), box-shadow 0.2s var(--ease, ease), filter 0.2s var(--ease, ease); }
+.is-spot { animation: chart-glow 1.6s ease-in-out 2; }
+li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-offset: 2px; border-radius: var(--radius-card); }
+
+/* Insight panel: the owl, what stands out, the Show Me button. */
+.chart__hint { display: flex; align-items: center; gap: var(--space-3); color: var(--text); }
+.chart__hint-icon { flex: none; width: 4rem; height: 4rem; object-fit: contain; }
+.chart__hint-body { display: grid; gap: var(--space-1); min-width: 0; }
+.chart__insight { margin: 0; font-weight: 600; color: var(--text); }
+.chart__insight-more { margin: 0; }
+.chart__hint-actions { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: var(--space-2); margin-top: var(--space-1); width: fit-content; max-width: 100%; }
+.btn.chart__show { min-height: 2.5rem; padding: 0 var(--space-3); font-size: 1rem; font-weight: 700; gap: var(--space-1); width: fit-content; }
+.btn.chart__show .btn__icon { width: 1.25rem; height: 1.25rem; }
+.chart__readout--insight { margin-top: var(--space-3); }
+
+/* Columns, areas and lines. */
+.chart__bar { transform-box: fill-box; transform-origin: bottom; animation: chart-rise 0.55s var(--ease, ease) backwards; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.18)); transition: transform 0.18s var(--ease, ease), filter 0.18s var(--ease, ease); }
+.chart__bar.is-hot { transform: translateY(-4px) scaleX(1.06); filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.32)) brightness(1.08); }
+.chart__reveal { animation: chart-reveal 0.9s var(--ease, ease) backwards; }
+.chart__focus-dot { filter: drop-shadow(0 3px 4px rgb(0 0 0 / 0.35)); }
+.chart__spot-band { fill: var(--primary); fill-opacity: 0.14; }
+.chart__spot-line { stroke: var(--primary); stroke-width: 2; stroke-dasharray: 4 3; }
+.chart__spot-ring { transform-box: fill-box; transform-origin: center; animation: chart-ring 1.4s ease-out infinite; }
+.chart__plot { border-radius: var(--radius-card); cursor: crosshair; }
+
+/* Bars and funnel rows: a gradient with a shine, grow in, then lift with a shadow when pointed at, touched or focused inside. */
+.hbars__row, .funnel__step, .ranking__item { padding: var(--space-1) var(--space-2); border-radius: var(--radius-card); transition: transform 0.18s var(--ease, ease), box-shadow 0.18s var(--ease, ease), background-color 0.18s; }
+.hbars__row:is(:hover, :focus-within, :active), .funnel__step:is(:hover, :focus-within, :active), .ranking__item:is(:hover, :focus-within, :active), .donut__item:is(:hover, .is-hot) { transform: translateX(4px); background: var(--sky-tint, var(--surface-warm)); box-shadow: 0 6px 14px -6px rgb(0 0 0 / 0.35); }
+.hbars__bar, .funnel__bar, .ranking__bar { background: linear-gradient(90deg, color-mix(in srgb, var(--primary) 78%, #fff), var(--primary)); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.35), 0 2px 4px rgb(0 0 0 / 0.18); transform-origin: left; animation: chart-grow 0.7s var(--ease, ease) backwards; animation-delay: calc(var(--i, 0) * 60ms); transition: filter 0.18s, box-shadow 0.18s; }
+.hbars__row:is(:hover, :active) .hbars__bar, .funnel__step:is(:hover, :active) .funnel__bar, .ranking__item:is(:hover, :active) .ranking__bar { filter: brightness(1.12) saturate(1.2); box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.45), 0 4px 10px rgb(0 0 0 / 0.3); }
+.hbars__track, .funnel__track, .ranking__track { box-shadow: inset 0 1px 3px rgb(0 0 0 / 0.14); }
+.hbars__row:is(:hover, :active) .hbars__value, .funnel__step:is(:hover, :active) .funnel__value, .ranking__item:is(:hover, :active) .ranking__value { color: var(--primary); }
+
+/* Donut: sweep in, slices lift with a shadow, the centre follows, the legend lights up with its slice. */
+.donut__svg { overflow: visible; filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.16)); }
+.donut__enter { transform-origin: 110px 110px; animation: chart-pop-in 0.6s var(--ease, ease) backwards; }
+.donut__hit { cursor: pointer; }
+.donut__slice { transition: transform 0.2s var(--ease, ease), filter 0.2s var(--ease, ease), opacity 0.25s; }
+.donut__slice:hover, .donut__slice.is-hot { filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.4)) brightness(1.1); }
+.donut__svg:has(.donut__slice.is-hot) .donut__slice:not(.is-hot) { opacity: 0.55; }
+.donut__centre { animation: chart-pop-in 0.2s var(--ease, ease); transform-origin: 110px 110px; }
+.donut__item { padding: var(--space-1) var(--space-2); border-radius: var(--radius-card); transition: transform 0.18s var(--ease, ease), background-color 0.18s, box-shadow 0.18s; }
+
+/* Treemap, scatter, sankey, sunburst, waterfall, heat map. */
+.treemap__tile { cursor: pointer; transition: transform 0.2s var(--ease, ease), filter 0.2s; transform-box: fill-box; transform-origin: center; }
+.treemap__tile:hover, .treemap__tile.is-hot { transform: scale(1.025); filter: drop-shadow(0 8px 10px rgb(0 0 0 / 0.45)) brightness(1.1); }
+.treemap__svg:has(.treemap__tile.is-hot) .treemap__tile:not(.is-hot) { opacity: 0.6; }
+.scatter__dot { cursor: pointer; transform-box: fill-box; transform-origin: center; transition: transform 0.18s var(--ease, ease), filter 0.18s; filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.3)); animation: chart-pop-in 0.5s var(--ease, ease) backwards; }
+.scatter__dot:hover, .scatter__dot.is-hot { transform: scale(1.7); filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.45)); fill-opacity: 1; }
+.scatter__tipbox { fill: var(--text); fill-opacity: 0.92; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.35)); }
+.scatter__tiplabel { fill: var(--bg); font-size: 11px; font-weight: 700; }
+.scatter__tipvalue { fill: var(--bg); font-size: 10px; }
+.sankey__link { cursor: pointer; transition: stroke-opacity 0.2s, filter 0.2s; }
+.sankey__link:hover, .sankey__link.is-hot, .sankey__link.is-spot { stroke-opacity: 0.8; filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35)); }
+.sunburst__enter { transform-origin: 0 0; animation: chart-pop-in 0.6s var(--ease, ease) backwards; }
+.sunburst__arc { cursor: pointer; transition: transform 0.2s var(--ease, ease), filter 0.2s, opacity 0.25s; }
+.sunburst__arc:hover, .sunburst__arc.is-hot { transform: scale(1.04); filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.45)) brightness(1.1); }
+.sunburst__arc.is-dim { opacity: 0.4; }
+.sunburst__svg { overflow: visible; }
+.sunburst__name { fill: var(--text); font-size: 13px; font-weight: 700; }
+.waterfall { overflow: visible; }
+.waterfall__bar { cursor: pointer; transition: opacity 0.2s; }
+.waterfall__bar.is-dim { opacity: 0.4; }
+.waterfall__rect { transform-box: fill-box; transform-origin: bottom; animation: chart-rise 0.55s var(--ease, ease) backwards; animation-delay: calc(var(--i, 0) * 60ms); filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.2)); transition: transform 0.18s var(--ease, ease), filter 0.18s; }
+.waterfall__bar:hover .waterfall__rect, .waterfall__bar.is-hot .waterfall__rect { transform: translateY(-4px) scaleX(1.06); filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.35)) brightness(1.1); }
+.heat__cell { transition: transform 0.15s var(--ease, ease), box-shadow 0.15s; }
+.heat__cell:not(.heat__cell--na):is(:hover, :active) { transform: scale(1.12); z-index: 2; box-shadow: 0 8px 14px -4px rgb(0 0 0 / 0.4); outline: 2px solid var(--primary); }
+.kpi__spark { transition: transform 0.2s var(--ease, ease), filter 0.2s; transform-origin: left center; }
+.kpi:hover .kpi__spark { transform: scale(1.12); filter: drop-shadow(0 3px 3px rgb(0 0 0 / 0.25)); }
+
+@media (prefers-reduced-motion: reduce) {
+  .chart__bar, .chart__reveal, .donut__enter, .scatter__dot, .sunburst__enter, .waterfall__rect, .hbars__bar, .funnel__bar, .ranking__bar, .is-spot, .chart__spot-ring, .donut__centre { animation: none; }
+  :is(.chart__bar.is-hot, .treemap__tile:hover, .treemap__tile.is-hot, .scatter__dot:hover, .scatter__dot.is-hot, .sunburst__arc:hover, .sunburst__arc.is-hot, .waterfall__bar:hover .waterfall__rect, .waterfall__bar.is-hot .waterfall__rect, .heat__cell:hover, .kpi:hover .kpi__spark) { transform: none; }
+  :is(.hbars__row, .funnel__step, .ranking__item, .donut__item):is(:hover, :focus-within, :active, .is-hot) { transform: none; }
+}
+:root[data-motion='reduced'] :is(.chart__bar, .chart__reveal, .donut__enter, .scatter__dot, .sunburst__enter, .waterfall__rect, .hbars__bar, .funnel__bar, .ranking__bar, .is-spot, .chart__spot-ring, .donut__centre) { animation: none; }
+:root[data-motion='reduced'] :is(.chart__bar.is-hot, .treemap__tile:hover, .treemap__tile.is-hot, .scatter__dot:hover, .scatter__dot.is-hot, .sunburst__arc:hover, .sunburst__arc.is-hot, .waterfall__bar:hover .waterfall__rect, .waterfall__bar.is-hot .waterfall__rect, .heat__cell:hover, .kpi:hover .kpi__spark, .hbars__row:hover, .funnel__step:hover, .ranking__item:hover, .donut__item:hover) { transform: none; }
+
+/* View and range chips draw in one after another, and the chosen one pops when it is pressed. */
+@keyframes chip-in { from { transform: translateY(8px) scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes chip-pop { 0% { transform: scale(0.9); } 55% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.chart__views .chip { animation: chip-in 0.4s var(--ease, ease) backwards; animation-delay: calc(var(--i, 0) * 70ms); transition: transform 0.15s var(--ease, ease), box-shadow 0.15s; }
+.chart__views .chip[aria-pressed='true'] { animation: chip-pop 0.3s var(--ease, ease); box-shadow: 0 4px 10px -3px rgb(0 0 0 / 0.35); }
+.chart__views .chip:is(:hover, :active) { transform: translateY(-2px); box-shadow: 0 6px 12px -4px rgb(0 0 0 / 0.35); }
+@media (prefers-reduced-motion: reduce) { .chart__views .chip, .chart__views .chip[aria-pressed='true'] { animation: none; } .chart__views .chip:hover { transform: none; } }
+:root[data-motion='reduced'] .chart__views .chip, :root[data-motion='reduced'] .chart__views .chip[aria-pressed='true'] { animation: none; }
+:root[data-motion='reduced'] .chart__views .chip:hover { transform: none; }
