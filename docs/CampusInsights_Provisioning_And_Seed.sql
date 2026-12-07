@@ -6,7 +6,7 @@ Target: SQL Server 2019+; statically reviewed, run against your local instance b
 This is a comprehensive local/demo bootstrap and synthetic-seed script, not a production migration framework.
 It creates schemas, tables, constraints, indexes, views, reference rows and a
 synthetic 16-property / 11,000-bed data set. It does not connect to or use any
-Campus Apartments internal data. Existing non-empty databases are not dropped.
+real-company internal data. Existing non-empty databases are not dropped.
 
 NON-NEGOTIABLE ID CONTRACT
 - Every relational PK and FK column is BIGINT.

@@ -1,11 +1,11 @@
-# Campus Apartments Enterprise PWA
+# Campus Insights
 ## Canonical Synthetic Enterprise & Scenario Catalogue
 
-**Document ID:** CA-EIP-SYN-001  
+**Document ID:** CI-SYN-001  
 **Version:** 1.0 — Fictional development dataset baseline  
 **Prepared:** December 6, 2026  
-**Status:** Synthetic only; not a representation of Campus Apartments' properties, employees, financials or operating performance  
-**Companions:** CA-EIP-BIM-001 (Business Information Model & Analytical Specification); CA-EIP-KPI-001 (KPI & Financial Calculation Dictionary)
+**Status:** Synthetic only; not a representation of a real company's properties, employees, financials or operating performance  
+**Companions:** CI-BIM-001 (Business Information Model & Analytical Specification); CI-KPI-001 (KPI & Financial Calculation Dictionary)
 
 ---
 
@@ -13,7 +13,7 @@
 
 This document defines one coherent fictional student-housing enterprise to serve as the canonical data model and demonstration environment for the proposed PWA. It supplies fictional regions, markets, university names, properties, rentable bed counts, ownership/management patterns, academic calendars, financial assumptions, historical data volumes, engineered anomalies and demonstration storylines.
 
-The synthetic company, all property/campus/vendor/person references, all counts and all financial values in this document are invented for software development. They are not Campus Apartments data, do not describe its portfolio and must not be used as market benchmarks, valuation assumptions or business claims. The product may be demonstrated as a **student-housing operating-intelligence concept** to a prospective audience, but the synthetic company must remain clearly labeled as fictional.
+The synthetic company, all property/campus/vendor/person references, all counts and all financial values in this document are invented for software development. They are not a real company data, do not describe its portfolio and must not be used as market benchmarks, valuation assumptions or business claims. The product may be demonstrated as a **student-housing operating-intelligence concept** to a prospective audience, but the synthetic company must remain clearly labeled as fictional.
 
 No real resident, applicant, employee, vendor or investor personal data should be used. Synthetic identities must be opaque and generated. Avoid generating realistic sensitive attributes or storing personally identifying data where the application only needs aggregated metrics.
 
@@ -755,12 +755,12 @@ The synthetic enterprise model is ready for physical design when:
 
 | Attribute | Value |
 |---|---|
-| Document ID | CA-EIP-SYN-001 |
+| Document ID | CI-SYN-001 |
 | Version | 1.0 |
 | Status | Fictional development data baseline |
 | Owner | Product / Data Architecture (proposed) |
 | Fixed seed | To be set in generator configuration and recorded in each batch |
 | Currency | USD for first synthetic release; model supports additional currencies |
 | Baseline snapshot | 2026-12-01 (fictional data context) |
-| Companion | CA-EIP-BIM-001 and CA-EIP-KPI-001 |
+| Companion | CI-BIM-001 and CI-KPI-001 |
 

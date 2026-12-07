@@ -5,7 +5,7 @@ Target: SQL Server 2019+; statically reviewed, run against your local instance b
 
 This script provisions the local/demo schemas, tables, constraints, indexes and semantic views only.
 It does not load the synthetic portfolio; run CampusInsights_Synthetic_Seed.sql after this script. It does not connect to or use any
-Campus Apartments internal data. Existing non-empty databases are not dropped.
+real-company internal data. Existing non-empty databases are not dropped.
 
 NON-NEGOTIABLE ID CONTRACT
 - Every relational PK and FK column is BIGINT.

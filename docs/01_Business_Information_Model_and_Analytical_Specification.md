@@ -1,12 +1,12 @@
-# Campus Apartments Enterprise PWA
+# Campus Insights
 ## Business Information Model & Analytical Specification
 
-**Document ID:** CA-EIP-BIM-001  
+**Document ID:** CI-BIM-001  
 **Version:** 1.0 — Assumption-Based Enterprise Baseline  
 **Prepared:** December 6, 2026  
-**Status:** Proposed business and analytical model; not authorized, approved or validated by Campus Apartments  
-**Companion documents:** CA-EIP-KPI-001 (KPI & Financial Calculation Dictionary); CA-EIP-SYN-001 (Canonical Synthetic Enterprise & Scenario Catalogue)  
-**Upstream baseline:** CA-EIP-VIS-002 (Full Product Vision); CA-EIP-MFR-001 (Master Functional Requirements & Traceability Specification)
+**Status:** Proposed business and analytical model; not authorized, approved or validated by a real company  
+**Companion documents:** CI-KPI-001 (KPI & Financial Calculation Dictionary); CI-SYN-001 (Canonical Synthetic Enterprise & Scenario Catalogue)  
+**Upstream baseline:** CI-VIS-002 (Full Product Vision); CI-MFR-001 (Master Functional Requirements & Traceability Specification)
 
 ---
 
@@ -16,7 +16,7 @@ This document defines the business concepts, entity relationships, event and sna
 
 It is the business-facing bridge between the product requirements and subsequent physical data architecture. It deliberately does **not** commit to a final SQL Server implementation, table naming convention, index strategy, microservice decomposition or source-system integration design. Those decisions belong in the technical architecture stage after the business model is reviewed.
 
-No internal Campus Apartments data, spreadsheets, process documents, employee interviews, system credentials or non-public financial information have been used. The proposed business structure is based on common student-housing operating concepts, the prior product research and explicit design assumptions. Every company-specific workflow, title, source system, business rule, contract obligation and KPI definition must be validated through authorized discovery before production use.
+No internal real-company data, spreadsheets, process documents, employee interviews, system credentials or non-public financial information have been used. The proposed business structure is based on common student-housing operating concepts, the prior product research and explicit design assumptions. Every company-specific workflow, title, source system, business rule, contract obligation and KPI definition must be validated through authorized discovery before production use.
 
 ### Evidence and confidence labels
 
@@ -217,7 +217,7 @@ The entity list below is a logical starting point. It is intentionally broader t
 | Entity | Proposed grain | Key relationships | Purpose / important attributes |
 |---|---|---|---|
 | Organization | One organization / legal or operating unit per effective version | Parent organization; property assignments; ownership relationships | Management company, operating entity, department, investment vehicle or partner organization. Include organization type, status, effective dates and stable business ID. |
-| Organization Unit | One department / team / operating unit per effective version | Parent organization unit; employee assignment | Supports proposed role ownership, reporting responsibility and action routing. Avoid hard-coding actual Campus Apartments departments before validation. |
+| Organization Unit | One department / team / operating unit per effective version | Parent organization unit; employee assignment | Supports proposed role ownership, reporting responsibility and action routing. Avoid hard-coding actual a real company departments before validation. |
 | User / Employee Reference | One internal application identity; optional pseudonymous employee mapping | Role assignments; scope assignments | Application account and approved role mapping. POC uses synthetic users only; do not store unnecessary HR personal data. |
 | Persona Role | One reusable responsibility profile | User-role assignment; permission policy | Executive, COO, CFO/FP&A, asset, regional, property, leasing, analyst, marketing, university partnership, facilities, procurement, development, investor reporting, IT/data and legal/risk. |
 | Role Assignment | One user-to-role assignment with effective period | User; role; approver | Supports multiple concurrent roles, delegation, effective dates and expiry. |
@@ -609,7 +609,7 @@ Each KPI definition must include:
 | Version / effective date | Preserves historical meaning |
 | Tests | Deterministic fixture and reconciliation cases |
 
-The companion CA-EIP-KPI-001 provides the initial dictionary and calculation test suite.
+The companion CI-KPI-001 provides the initial dictionary and calculation test suite.
 
 ## 8.3 Aggregation standards
 
@@ -632,7 +632,7 @@ Every material result should return: metric IDs/versions; selected scope; date/p
 
 ## 9.1 Candidate source domains
 
-The following are source *types*, not claims that Campus Apartments uses any specific vendor or product.
+The following are source *types*, not claims that a real company uses any specific vendor or product.
 
 | Business data | Candidate source type | Proposed data owner | Ingestion / quality considerations |
 |---|---|---|---|
@@ -746,7 +746,7 @@ Do not discard source account or journal identifiers when mapping to common cate
 
 ## 11.2 Suggested high-level management P&L taxonomy
 
-This is a neutral illustrative taxonomy, not Campus Apartments' actual chart of accounts:
+This is a neutral illustrative taxonomy, not a real company's actual chart of accounts:
 
 - Rental income / scheduled rent.
 - Concessions and rental credits.
@@ -869,17 +869,17 @@ The highest-value shared concepts are property, rentable inventory, academic ter
 
 # 15. Canonical synthetic enterprise: model contract
 
-A separate companion document, CA-EIP-SYN-001, defines the fictional demonstration company, 16 properties, regions, academic calendars, operating assumptions, data volumes and deliberately engineered business scenarios. This business model document establishes the rules that the synthetic dataset must follow.
+A separate companion document, CI-SYN-001, defines the fictional demonstration company, 16 properties, regions, academic calendars, operating assumptions, data volumes and deliberately engineered business scenarios. This business model document establishes the rules that the synthetic dataset must follow.
 
 ## 15.1 Synthetic data rules
 
 - Use entirely fictional company, property, campus, employee, vendor, prospect and resident-surrogate names.
-- Do not use Campus Apartments' internal or confidential information.
+- Do not use a real company's internal or confidential information.
 - Do not use actual resident or applicant personal data.
 - Use stable deterministic identifiers and a fixed random seed so all modules produce reproducible results.
 - Every generated source record must include synthetic source name, synthetic source ID, batch ID and generated timestamp.
 - Label all displayed financial figures as fictional demonstration data.
-- Synthetic financial values are not market benchmarks, underwriting advice or claims about Campus Apartments.
+- Synthetic financial values are not market benchmarks, underwriting advice or claims about a real company.
 - Generate both normal operating data and controlled anomalies / exceptions to demonstrate how the product works.
 
 ## 15.2 Canonical model acceptance
@@ -901,7 +901,7 @@ The synthetic environment is accepted when:
 
 # 16. Traceability to the master functional requirement domains
 
-The business model must support, at minimum, the following requirement prefixes from CA-EIP-MFR-001. The traceability matrix should be expanded to individual requirement IDs in the detailed backlog.
+The business model must support, at minimum, the following requirement prefixes from CI-MFR-001. The traceability matrix should be expanded to individual requirement IDs in the detailed backlog.
 
 | Requirements domain | Business model elements | Required analytical outputs |
 |---|---|---|
@@ -993,7 +993,7 @@ Prioritize validation of the following before declaring the model company-ready:
 | G6 — Analytics certification | Named metric owners and product | KPI definitions, tests, aggregation and certification status approved |
 | G7 — Technical handoff | Architecture, engineering, QA, data engineering | Physical logical mapping, API contract and implementation backlog can be derived without unresolved critical ambiguities |
 
-A signoff may approve the model as an assumption-based design for a synthetic product without representing Campus Apartments endorsement. Company-specific production approval requires authorized discovery and formal sponsorship.
+A signoff may approve the model as an assumption-based design for a synthetic product without representing real-company endorsement. Company-specific production approval requires authorized discovery and formal sponsorship.
 
 ---
 
@@ -1013,7 +1013,7 @@ This stage is complete when:
 - Source ownership, provenance, lineage and quality contracts are defined.
 - Security classifications and analytical grain constraints are documented.
 - A canonical synthetic enterprise can exercise the core relationships and scenarios.
-- Every requirement domain in CA-EIP-MFR-001 maps to one or more business concepts / analytical subject areas.
+- Every requirement domain in CI-MFR-001 maps to one or more business concepts / analytical subject areas.
 - Open questions and assumptions have named owners or explicit validation gates.
 
 ---
@@ -1041,11 +1041,11 @@ Once this model is reviewed, the next technical package should contain:
 
 | Attribute | Value |
 |---|---|
-| Document ID | CA-EIP-BIM-001 |
+| Document ID | CI-BIM-001 |
 | Version | 1.0 |
 | Status | Proposed / assumption-based |
 | Owner | Product / Business Architecture (proposed) |
 | Review cadence | At each major domain-model or KPI governance change |
 | Change control | Version business definitions; do not silently change certified KPI meaning |
-| Companion | CA-EIP-KPI-001 and CA-EIP-SYN-001 |
+| Companion | CI-KPI-001 and CI-SYN-001 |
 

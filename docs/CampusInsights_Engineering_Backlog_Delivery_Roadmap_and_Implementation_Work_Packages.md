@@ -1,18 +1,18 @@
-# Campus Apartments Enterprise PWA
+# Campus Insights
 ## Engineering Backlog, Delivery Roadmap & Implementation Work Packages
 
-**Document ID:** CA-EIP-EBL-001  
+**Document ID:** CI-EBL-001  
 **Version:** 1.0 — Assumption-Based Engineering Baseline  
 **Prepared:** December 6, 2026  
-**Status:** Proposed engineering plan; not authorized, approved or validated by Campus Apartments  
+**Status:** Proposed engineering plan; not authorized, approved or validated by a real company  
 **Primary audience:** Product owner, business analyst, solution architect, data engineer, backend engineer, frontend engineer, QA, security and demonstration stakeholders  
 **Upstream product documents:**
-- CA-EIP-VIS-002 — Full Product Vision, Persona Operating Model & Enterprise Functional Requirements
-- CA-EIP-MFR-001 — Master Functional Requirements & Traceability Specification
-- CA-EIP-BIM-001 — Business Information Model & Analytical Specification
-- CA-EIP-KPI-001 — Enterprise KPI & Financial Calculation Dictionary
-- CA-EIP-SYN-001 — Canonical Synthetic Enterprise & Scenario Catalogue
-- CA-EIP-TAI-001 — Technical Architecture & Implementation Specification
+- CI-VIS-002 — Full Product Vision, Persona Operating Model & Enterprise Functional Requirements
+- CI-MFR-001 — Master Functional Requirements & Traceability Specification
+- CI-BIM-001 — Business Information Model & Analytical Specification
+- CI-KPI-001 — Enterprise KPI & Financial Calculation Dictionary
+- CI-SYN-001 — Canonical Synthetic Enterprise & Scenario Catalogue
+- CI-TAI-001 — Technical Architecture & Implementation Specification
 
 **Technology baseline:** SQL Server / SQL data warehouse; C# and ASP.NET Core REST API; React + TypeScript responsive PWA; JWT bearer access tokens issued by an OIDC/OAuth 2.0 identity provider; governed AI tool orchestration.
 
@@ -32,12 +32,12 @@ This first slice is intentionally narrow but architecturally complete. It valida
 
 ## 0.1 Delivery principles
 
-1. **Requirements traceability:** every meaningful backlog item references one or more requirement IDs from CA-EIP-MFR-001 and the applicable business/KPI model.
+1. **Requirements traceability:** every meaningful backlog item references one or more requirement IDs from CI-MFR-001 and the applicable business/KPI model.
 2. **One shared data truth:** every role workspace consumes the same certified metrics and business definitions.
 3. **No numeric database IDs at the client boundary:** every PK/FK is BIGINT internally; every client-addressable entity uses a separate GUID public reference.
 4. **JWT, not a custom authentication protocol:** the identity provider authenticates users and issues JWT access tokens; the API validates tokens and enforces authorization.
 5. **Secure by default:** deny by default, least privilege, scope-aware API/data access and positive/negative authorization tests.
-6. **Synthetic data only:** use the canonical fictional Northstar Student Living data set, not real Campus Apartments data or copied real resident/employee information.
+6. **Synthetic data only:** use the canonical fictional Northstar Student Living data set, not real-company data or copied real resident/employee information.
 7. **Read-only integration first:** source integration is read-only by default; write-back requires an approved, separately scoped work package.
 8. **Metric correctness precedes AI:** AI may explain certified results but must not originate financial calculations or unrestricted SQL.
 9. **Operational integrity is a feature:** stale, partial, failed or uncertified data states must be visible and must not be silently presented as current.
@@ -45,7 +45,7 @@ This first slice is intentionally narrow but architecturally complete. It valida
 
 ## 0.2 Important scope boundary
 
-The plan is designed for a fictional demonstration product using industry-derived assumptions. It does not assert that Campus Apartments uses any named technology, database, accounting platform, property-management system, role hierarchy or workflow. Company-specific source mappings, access policy, retention, partner disclosures and financial definitions remain validation items until authorized discovery is possible.
+The plan is designed for a fictional demonstration product using industry-derived assumptions. It does not assert that a real company uses any named technology, database, accounting platform, property-management system, role hierarchy or workflow. Company-specific source mappings, access policy, retention, partner disclosures and financial definitions remain validation items until authorized discovery is possible.
 
 ## 0.3 Planning vocabulary
 
@@ -306,7 +306,7 @@ The API response contains GUID references and business values only. No `Property
 | E00-S03 Establish traceability fields in work tracker | P0 | Add requirement IDs, persona, KPI, entity, API, test and release references to stories. | New stories cannot enter Ready without mandatory traceability fields or documented N/A. | MFR requirements framework |
 | E00-S04 Create assumption and validation register | P0 | Track industry assumptions and company-specific unknowns. | Each assumption has confidence, owner, impact and validation status; synthetic assumptions are visibly labelled. | MFR AS register; BIM assumptions |
 | E00-S05 Define change-control workflow | P1 | Control changes to business definitions and requirement scope. | KPI or data-model changes identify affected stories, tests, APIs and reports; approval recorded. | GOV; DAT |
-| E00-S06 Define demo-content disclaimers | P0 | Prevent synthetic content from being mistaken for company facts. | UI and exported reports label the environment and data as fictional; no Campus Apartments branding implies endorsement. | SYN; legal/risk |
+| E00-S06 Define demo-content disclaimers | P0 | Prevent synthetic content from being mistaken for company facts. | UI and exported reports label the environment and data as fictional; no real-company branding implies endorsement. | SYN; legal/risk |
 
 ---
 
@@ -1096,7 +1096,7 @@ The project should be considered to have moved from planning into active impleme
 9. React analyst/regional workspace displays API-backed leasing/occupancy metrics and drilldown.
 10. The complete vertical slice passes end-to-end, data quality, identifier leakage and responsive tests.
 
-This is the correct moment to invite selected reviewers to assess the product concept and demonstration—while continuing to describe the product as an independent, assumption-based prototype rather than an authorized Campus Apartments project.
+This is the correct moment to invite selected reviewers to assess the product concept and demonstration—while continuing to describe the product as an independent, assumption-based prototype rather than an authorized a real company project.
 
 ---
 
@@ -1111,7 +1111,7 @@ This is the correct moment to invite selected reviewers to assess the product co
 **Delivery horizon:** H0–H5  
 **Persona(s):**  
 **Decision supported:**  
-**Requirement traceability:** CA-EIP-MFR-001: [IDs]  
+**Requirement traceability:** CI-MFR-001: [IDs]  
 **Business entities:**  
 **KPI IDs:**  
 **Dependencies:**  
@@ -1204,7 +1204,7 @@ Given ... When ... Then ...
 
 | Attribute | Value |
 |---|---|
-| Document ID | CA-EIP-EBL-001 |
+| Document ID | CI-EBL-001 |
 | Version | 1.0 |
 | Status | Proposed engineering baseline |
 | Prepared | December 6, 2026 |
@@ -1212,9 +1212,9 @@ Given ... When ... Then ...
 | Engineering owner | TBD — proposed role |
 | Data owner | TBD — proposed role |
 | Security owner | TBD — proposed role |
-| Approval | Not approved by Campus Apartments |
+| Approval | Not approved by a real company |
 | Supersedes | None |
-| Upstream baseline | CA-EIP-VIS-002, CA-EIP-MFR-001, CA-EIP-BIM-001, CA-EIP-KPI-001, CA-EIP-SYN-001, CA-EIP-TAI-001 |
+| Upstream baseline | CI-VIS-002, CI-MFR-001, CI-BIM-001, CI-KPI-001, CI-SYN-001, CI-TAI-001 |
 | Next review | Before implementation kickoff and when source/hosting/identity decisions are validated |
 
 **End of document.**

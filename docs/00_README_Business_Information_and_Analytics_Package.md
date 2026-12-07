@@ -1,23 +1,23 @@
-# Campus Apartments Enterprise PWA — Business Information & Analytics Package
+# Campus Insights — Business Information & Analytics Package
 
-**Package ID:** CA-EIP-BIM-PACK-001  
+**Package ID:** CI-BIM-PACK-001  
 **Version:** 1.0  
 **Prepared:** December 6, 2026  
-**Status:** Assumption-based product design; not authorized or validated by Campus Apartments.
+**Status:** Assumption-based product design; not authorized or validated by a real company.
 
 ## Purpose
 
 This package is the next stage in the proposed Student Housing Enterprise Operating Intelligence Platform definition. It establishes the business vocabulary, entity relationships, KPI calculation standards and one coherent synthetic enterprise before physical SQL schema, API and UI architecture are designed.
 
-All company-specific processes, source systems, accounting policies, job responsibilities and data definitions remain assumptions until validated through authorized discovery. All fictional properties, universities, financial figures, users and scenarios are synthetic and must not be represented as Campus Apartments facts.
+All company-specific processes, source systems, accounting policies, job responsibilities and data definitions remain assumptions until validated through authorized discovery. All fictional properties, universities, financial figures, users and scenarios are synthetic and must not be represented as a real company facts.
 
 ## Documents
 
 | Sequence | Document | ID | Purpose |
 |---|---|---|---|
-| 1 | [Business Information Model & Analytical Specification](01_Business_Information_Model_and_Analytical_Specification.md) | CA-EIP-BIM-001 | Enterprise entities, relationships, temporal concepts, fact grains, dimensions, data provenance and persona coverage |
-| 2 | [Enterprise KPI & Financial Calculation Dictionary](02_KPI_and_Financial_Calculation_Dictionary.md) | CA-EIP-KPI-001 | Proposed metric definitions, formulas, aggregation rules, caveats, ownership and deterministic tests |
-| 3 | [Canonical Synthetic Enterprise & Scenario Catalogue](03_Canonical_Synthetic_Enterprise_and_Scenario_Catalogue.md) | CA-EIP-SYN-001 | Fictional company, 16-property portfolio, 11,000-bed inventory, data-generation rules and engineered demo scenarios |
+| 1 | [Business Information Model & Analytical Specification](01_Business_Information_Model_and_Analytical_Specification.md) | CI-BIM-001 | Enterprise entities, relationships, temporal concepts, fact grains, dimensions, data provenance and persona coverage |
+| 2 | [Enterprise KPI & Financial Calculation Dictionary](02_KPI_and_Financial_Calculation_Dictionary.md) | CI-KPI-001 | Proposed metric definitions, formulas, aggregation rules, caveats, ownership and deterministic tests |
+| 3 | [Canonical Synthetic Enterprise & Scenario Catalogue](03_Canonical_Synthetic_Enterprise_and_Scenario_Catalogue.md) | CI-SYN-001 | Fictional company, 16-property portfolio, 11,000-bed inventory, data-generation rules and engineered demo scenarios |
 
 ## Recommended reading order
 
@@ -47,7 +47,7 @@ The new documents do not replace those baselines. They deepen their business and
 
 ## What this package is not
 
-It is not a production data dictionary, approved Campus Apartments accounting policy, legal entity register, source-system mapping, official NOI definition, confirmed security policy or physical SQL design. Such details require authorized discovery and owner approval.
+It is not a production data dictionary, approved real-company accounting policy, legal entity register, source-system mapping, official NOI definition, confirmed security policy or physical SQL design. Such details require authorized discovery and owner approval.
 
 ## Next development stage
 

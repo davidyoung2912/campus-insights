@@ -4,14 +4,14 @@
 **Document ID:** CAI-API-001  
 **Version:** 1.0 — UX-oriented API contract baseline  
 **Prepared:** December 6, 2026  
-**Status:** Proposed implementation specification; not an existing or approved Campus Apartments API  
+**Status:** Proposed implementation specification; not an existing or approved real-company API  
 **Companion machine-readable contract:** `CampusInsights_API_OpenAPI_3.1.yaml`  
 **Related SQL artifacts:** `CampusInsights_Provisioning_And_Seed.sql`, `CampusInsights_Provisioning.sql`, `CampusInsights_Synthetic_Seed.sql`  
 **Product name:** Campus Insights  
 **API base path:** `/api/v1`  
 **Primary stack:** ASP.NET Core / C# / SQL Server / React + TypeScript / JWT bearer tokens from OIDC provider
 
-> **Important boundary:** This is a proposed API contract for the independent Campus Insights synthetic demonstration product. It is not an API specification supplied by Campus Apartments. All names, entities, example IDs, values and data are fictional. No Campus Apartments internal systems or data are connected.
+> **Important boundary:** This is a proposed API contract for the independent Campus Insights synthetic demonstration product. It is not an API specification supplied by a real company. All names, entities, example IDs, values and data are fictional. No a real company internal systems or data are connected.
 
 ---
 
@@ -163,7 +163,7 @@ Re-check authorization when an export runs and when its download is requested. R
 | `REPORTS.EXPORT` | Create report definitions, exports, schedules and retrieve export jobs. |
 | `ADMIN.DATA` | Read restricted pipeline, dataset refresh, data quality and metric certification status. |
 
-These are permission codes in the proposed product. The eventual Campus Apartments permission names, role-to-permission mapping and approval process must be validated. The SQL seed creates synthetic roles and grants for demo purposes only.
+These are permission codes in the proposed product. The eventual real-company permission names, role-to-permission mapping and approval process must be validated. The SQL seed creates synthetic roles and grants for demo purposes only.
 
 ## 3.5 HTTP security behavior
 

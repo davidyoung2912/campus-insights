@@ -1,10 +1,10 @@
-# Campus Apartments Enterprise PWA
+# Campus Insights
 ## Full Product Vision, Persona Operating Model & Enterprise Functional Requirements
 
 **Document type:** Long-term product definition and enterprise requirements analysis  
 **Version:** 2.0 — Full Product Vision  
 **Prepared:** December 6, 2026  
-**Status:** Industry-assumption product blueprint; not an authorized Campus Apartments requirements document  
+**Status:** Industry-assumption product blueprint; not an authorized real-company requirements document  
 **Relationship to earlier documents:** Extends the *Enterprise PWA Research & Proposal* and the *Functional Requirements & Proof-of-Concept Specification*. It broadens the product from a demonstrator into a multi-year enterprise operating-intelligence platform.  
 **Technology direction:** SQL data platform / warehouse, C# and .NET REST APIs, React + TypeScript responsive PWA, with AI-assisted analytics under governed cost and security controls.
 
@@ -31,11 +31,11 @@ The platform should support the current business before attempting to transform 
 
 ## 1.2 Why a full product vision is justified
 
-Campus Apartments publicly describes itself as a vertically integrated student-housing company operating across acquisitions, development, management and on-/off-campus housing. Its website reports more than $2.0 billion in assets under management, activity across 50+ colleges and universities, 500+ employees and 15+ states. Its university-partner page reports $650 million+ of P3 development, 6,000+ P3 beds delivered and 20,000+ student beds managed. These are company-published public figures and should be treated as directional snapshots, not independently reconciled operating data. [C1][C2]
+A real company publicly describes itself as a vertically integrated student-housing company operating across acquisitions, development, management and on-/off-campus housing. Its website reports more than $2.0 billion in assets under management, activity across 50+ colleges and universities, 500+ employees and 15+ states. Its university-partner page reports $650 million+ of P3 development, 6,000+ P3 beds delivered and 20,000+ student beds managed. These are company-published public figures and should be treated as directional snapshots, not independently reconciled operating data. [C1][C2]
 
 The company's public leadership roster also identifies executive responsibilities for operations, finance, information technology, investments, development, people and legal. This does not prove the exact internal organization chart or workflows, but it is a strong signal that a comprehensive product vision should extend beyond leasing analysis. [C1]
 
-The wider market reinforces the value of granular property- and campus-level intelligence. Yardi Matrix's October 2026 student-housing report describes a market with uneven performance: more than 31,000 dedicated off-campus beds delivered during 2026, 20% above 2025; estimated occupancy of 92.1% under its revised methodology; 1.6% year-over-year advertised rent growth; and 0.5% average same-store leasing-season rent growth. It reports materially different outcomes between markets and between properties, and notes that new supply weighed on occupancy in some university markets. Those data are for the Yardi 200 research universe and must not be applied directly to Campus Apartments. They illustrate why a company-wide average alone can conceal local risks and opportunities. [C3]
+The wider market reinforces the value of granular property- and campus-level intelligence. Yardi Matrix's October 2026 student-housing report describes a market with uneven performance: more than 31,000 dedicated off-campus beds delivered during 2026, 20% above 2025; estimated occupancy of 92.1% under its revised methodology; 1.6% year-over-year advertised rent growth; and 0.5% average same-store leasing-season rent growth. It reports materially different outcomes between markets and between properties, and notes that new supply weighed on occupancy in some university markets. Those data are for the Yardi 200 research universe and must not be applied directly to a real company. They illustrate why a company-wide average alone can conceal local risks and opportunities. [C3]
 
 ## 1.3 Product vision statement
 
@@ -69,7 +69,7 @@ The wider market reinforces the value of granular property- and campus-level int
 
 ## 2.1 What is publicly supportable
 
-- Campus Apartments describes itself as vertically integrated and publicly identifies acquisitions, development and management as business activities. [C1]
+- A real company describes itself as vertically integrated and publicly identifies acquisitions, development and management as business activities. [C1]
 - The public company overview describes garden-style, mid-rise, high-rise, mixed-use and urban scattered-site assets, and reports portfolio and employee scale. [C1]
 - Its university-partnership page describes P3 activity and publishes development and managed-bed figures. It also shows project-level attributes such as location, on-campus status, units/beds, completion, financing and development cost. [C2]
 - The public leadership list identifies executive functions covering operations, finance, technology, investments, development, people and legal. [C1]
@@ -92,7 +92,7 @@ All persona definitions are **role hypotheses**. During authorized discovery, ea
 
 | Label | Definition | Use |
 |---|---|---|
-| Public fact | Explicitly reported by Campus Apartments or a named public source | May be cited with date and context |
+| Public fact | Explicitly reported by a real company or a named public source | May be cited with date and context |
 | Industry signal | Published market or software-industry observation | Explains why a capability may matter; not proof of company need |
 | Design assumption | Reasonable operating hypothesis | Suitable for synthetic data and proposed workflows |
 | Validation required | Depends on internal data, policy, system, contract or role details | Must not be represented as established fact |
@@ -189,7 +189,7 @@ The original ten personas remain the foundation. The full product expands the ro
 
 ## 4.3 Role clarity versus actual titles
 
-The public company website lists senior leadership functions that include CEO, President/Chief Investment Officer, COO, CFO, CIO, investment, development, people and legal. Those titles establish plausible functional domains, but these are product roles, not a statement that Campus Apartments uses the exact same reporting structure or job titles. [C1]
+The public company website lists senior leadership functions that include CEO, President/Chief Investment Officer, COO, CFO, CIO, investment, development, people and legal. Those titles establish plausible functional domains, but these are product roles, not a statement that a real company uses the exact same reporting structure or job titles. [C1]
 
 ## 4.4 The operating cadence model
 
@@ -545,7 +545,7 @@ Responsibilities may include managing paid search, social, listing services, web
 
 ## 14.1 Business role and responsibilities
 
-University partnership management is strategically relevant for a company that publicly promotes university partnerships and P3 development. Campus Apartments' public site describes partnership projects and publishes project attributes such as campus location, beds/units, completion date, financing and development cost. [C2]
+University partnership management is strategically relevant for a company that publicly promotes university partnerships and P3 development. A real company's public site describes partnership projects and publishes project attributes such as campus location, beds/units, completion date, financing and development cost. [C2]
 
 This persona may maintain university relationships and governance routines; track contractual deliverables and reporting obligations; coordinate information across operator, owner, lender and university; monitor outcomes against the partnership business case; manage service-level, availability, occupancy, maintenance and student-experience commitments where agreements include them; prepare operating, financial and capital reports; and coordinate renewals, amendments or new opportunities.
 
@@ -1416,7 +1416,7 @@ External reports require authorized approval. Forecasts retain model version, fe
 
 ## 28.2 Illustrative benefit formulas
 
-These formulas support business-case development. They are not estimates of Campus Apartments' actual savings or financial performance.
+These formulas support business-case development. They are not estimates of a real company's actual savings or financial performance.
 
 **Analyst time returned**  
 `Annual hours returned = reports per period × hours saved per report × periods per year`  
@@ -1692,17 +1692,9 @@ Start with the highest-frequency, highest-friction workflows and expand only whe
 
 These sources inform public-company context, current market conditions and the competitive technology boundary. They do not substitute for internal discovery or vendor diligence. Reviewed December 6, 2026; publication/update dates are shown where available.
 
-**[C1] Campus Apartments — About / Company Overview and Leadership**  
-https://www.campusapartments.com/about  
-Company-published history, vertically integrated model, portfolio mix, scale indicators and leadership functions. Figures are self-reported and may change.
-
-**[C2] Campus Apartments — University Partners**  
-https://www.campusapartments.com/university-partners  
-Company-published P3 and managed-bed indicators, project examples and university-partner value proposition. The page shows separate resident and investor login paths; this is not proof of underlying system architecture.
-
 **[C3] Yardi Matrix — Student Housing Market Report, October 2026**  
 https://www.yardimatrix.com/blog/student-housing-market-report/  
-The page reviewed is dated September 22, 2026 and reports Yardi 200 2026 market data, including preliminary/revised occupancy methodology, new supply, advertised rent and same-store leasing-season rent growth. This research universe is not Campus Apartments' portfolio.
+The page reviewed is dated September 22, 2026 and reports Yardi 200 2026 market data, including preliminary/revised occupancy methodology, new supply, advertised rent and same-store leasing-season rent growth. This research universe is not a real company's portfolio.
 
 **[C4] Yardi — Voyager Student Housing**  
 https://www.yardi.com/product/voyager-student-housing/  
@@ -1714,11 +1706,11 @@ Vendor overview of marketing, leasing, resident services, operations, accounting
 
 ## Research limitations
 
-- Campus Apartments' exact internal systems, warehouse design, spreadsheet inventory, processes, KPIs and role responsibilities are not publicly verified.
+- a real company's exact internal systems, warehouse design, spreadsheet inventory, processes, KPIs and role responsibilities are not publicly verified.
 - Market statistics are third-party snapshots, not forecasts or company benchmarks.
 - Vendor pages are vendor descriptions, not independent evaluations of implementations or outcomes.
 - No confidential or non-public company data has been used.
-- No conclusion is made that Campus Apartments has a specific unmet need until its employees validate it.
+- No conclusion is made that a real company has a specific unmet need until its employees validate it.
 
 ---
 

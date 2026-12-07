@@ -7,7 +7,7 @@
 **API route root:** `/api/v1`  
 **Data:** Entirely fictional synthetic student-housing demonstration data
 
-> This is an independent technical demonstration package. It is not supplied, authorized or validated by Campus Apartments and contains no Campus Apartments internal data. Do not connect these scripts or this proposed API to any company system without explicit authorization.
+> This is an independent technical demonstration package. It is not supplied, authorized or validated by a real company and contains no real-company internal data. Do not connect these scripts or this proposed API to any company system without explicit authorization.
 
 ## 1. Package contents
 
@@ -158,4 +158,4 @@ Dashboard response models are page-ready: KPI cards, chart widgets, table widget
 
 ## 12. File integrity and safe use
 
-Keep this package together under version control. When changing a SQL table or API field, update the business/data dictionary, OpenAPI contract, API implementation guide, migrations, seed data and automated tests together. Never edit production data through the synthetic seed script. Never use live Campus Apartments credentials/data in an independent local demo.
+Keep this package together under version control. When changing a SQL table or API field, update the business/data dictionary, OpenAPI contract, API implementation guide, migrations, seed data and automated tests together. Never edit production data through the synthetic seed script. Never use live a real company credentials/data in an independent local demo.

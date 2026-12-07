@@ -1,11 +1,11 @@
-# Campus Apartments Enterprise PWA
+# Campus Insights
 ## Enterprise KPI & Financial Calculation Dictionary
 
-**Document ID:** CA-EIP-KPI-001  
+**Document ID:** CI-KPI-001  
 **Version:** 1.0 — Proposed semantic baseline  
 **Prepared:** December 6, 2026  
-**Status:** Assumption-based; not approved or certified by Campus Apartments  
-**Companion:** CA-EIP-BIM-001 (Business Information Model & Analytical Specification); CA-EIP-SYN-001 (Canonical Synthetic Enterprise & Scenario Catalogue)
+**Status:** Assumption-based; not approved or certified by a real company  
+**Companion:** CI-BIM-001 (Business Information Model & Analytical Specification); CI-SYN-001 (Canonical Synthetic Enterprise & Scenario Catalogue)
 
 ---
 
@@ -15,7 +15,7 @@ This dictionary establishes a common language and calculation contract for the p
 
 It is designed to prevent a common enterprise analytics failure: different departments calculating similarly named metrics in different spreadsheets, then debating the number rather than the business issue.
 
-**Important:** These are proposed product definitions. They are not claims about Campus Apartments' current KPI definitions. Before production certification, Finance, Leasing, Property Operations, Asset Management, Marketing or another accountable business owner must approve the relevant definition, mapping and test results.
+**Important:** These are proposed product definitions. They are not claims about a real company's current KPI definitions. Before production certification, Finance, Leasing, Property Operations, Asset Management, Marketing or another accountable business owner must approve the relevant definition, mapping and test results.
 
 ## 1. Metric governance standard
 
@@ -1295,10 +1295,10 @@ This dictionary is ready for technical design when:
 
 | Attribute | Value |
 |---|---|
-| Document ID | CA-EIP-KPI-001 |
+| Document ID | CI-KPI-001 |
 | Version | 1.0 |
 | Status | Proposed / provisional |
 | Owner | Product analytics / Finance and Operations metric owners (proposed) |
 | Change control | New version for semantic changes |
-| Companion | CA-EIP-BIM-001 and CA-EIP-SYN-001 |
+| Companion | CI-BIM-001 and CI-SYN-001 |
 

@@ -4,7 +4,7 @@
 **Version:** 0.1 --- Conceptual UX baseline\
 **Date:** December 6, 2026\
 **Status:** Proposed design for an independent synthetic demonstration;
-not approved or validated by Campus Apartments.
+not approved or validated by a real company.
 
 ## Purpose
 

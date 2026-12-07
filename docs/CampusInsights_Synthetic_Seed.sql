@@ -3,7 +3,7 @@ Campus Insights - Synthetic Enterprise Seed
 Document CAI-DATA-SEED-001 | Version 1.1 | Database: CampusInsights
 Run after CampusInsights_Provisioning.sql. All records are fictional.
 The seed is atomic. It executes only when dw.DimProperty is empty; otherwise it skips.
-Do not use this script against a database containing real Campus Apartments data.
+Do not use this script against a database containing real-company data.
 */
 SET NOCOUNT ON;
 SET XACT_ABORT ON;

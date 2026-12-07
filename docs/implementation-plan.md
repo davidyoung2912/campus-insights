@@ -4,7 +4,7 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. No p
 
 | Phase | Name | Output | Status |
 | --- | --- | --- | --- |
-| 0 | Bootstrap, decisions, document scrub | Repo scaffold, tooling, ADRs, CI gates, standalone docs | Not started |
+| 0 | Bootstrap, decisions, document scrub | Repo scaffold, tooling, ADRs, CI gates, standalone docs | Built, awaiting review and commit |
 | 1 | Database baseline | The shipped SQL reorganised, with check scripts and a hand-run guide | Not started |
 | 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Not started |
 | 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Not started |
@@ -57,7 +57,7 @@ The repo has no code. `docs/` holds about 2 MB of specification, delivered earli
 | `CampusInsights_API_Implementation_and_Swagger_Reference.md` | Envelopes, widget contracts, permission codes, UX state vocabulary, C# module layout | Phase 2 and 4 spec. |
 | `01_Business_Information_Model...`, `02_KPI_and_Financial_Calculation_Dictionary.md` | Entities, fact grains, and KPI definitions (LEA, OCC, REN, REV, FIN, ...) with formulas and aggregation rules | Phase 3 onward; every KPI gets a hand-calculated fixture before it ships. |
 | `03_Canonical_Synthetic_Enterprise_and_Scenario_Catalogue.md` | Fictional "Northstar Student Living": 16 properties, 11,000 beds, 15 scenarios (SCN-001..015), 16 demo users, a 10-step demo storyline | Test fixtures, demo script and scenario switcher. |
-| `Campus_Apartments_..._Technical_Architecture...md` | Architecture, stack baseline, security, AI, CI/CD | Phase 0 ADRs. |
+| `CampusInsights_Technical_Architecture...md` | Architecture, stack baseline, security, AI, CI/CD | Phase 0 ADRs. |
 | `..._Engineering_Backlog_Delivery_Roadmap...md` | 20 epics, work packages WP-00..07, release gates | Phase structure below follows it. |
 | `CampusInsights_Persona_UX_Wireframes_and_Cadence.md`, `..._Phase2_Property_and_Regional_Manager_Wireframes.md`, `implementation/PNG/` (18 images) | Shell, 16 persona workspaces, P05 and P06 screen specs (P05-S01..06, P06-S01..07) | UI specs for Phases 4, 5, 7, 8. |
 | `..._Master_Functional_Requirements_and_Traceability...md` (5,644 lines), `Full_Product_Vision`, `Functional_Requirements_and_POC`, `Research_and_Proposal`, `Executive_...` | Requirement IDs, persona narrative, positioning | Referenced for traceability only. I did not treat the 5,600-line master spec as build scope. |
@@ -120,6 +120,17 @@ Sizes are rough: S is one sitting, M is a long one, L may be split into a/b part
 - Update `CLAUDE.md`: no real-company wording, the verification split in principle 8, Dapper only, `princess`-style auth.
 
 Exit: a clean clone runs `npm ci && npm run lint && npx tsc -b && npm run test && npm run build`; CI is green; no secret is needed.
+
+**Phase 0 notes (built 2026-12-06).**
+
+- Scaffold matches `princess` (`src/app`, `features`, `shared`, `domain`, `gates`, `testing`, `assets`, `styles`), with `strict` TypeScript added. Placeholder `App`, `ErrorBoundary` and CSS only; the real visual foundation is Phase 4a. `vite-plugin-pwa` is deliberately not installed yet (Phase 6a); the build-only CSP plugin is.
+- Versions pinned in ADR-001 after checking the npm registry. TypeScript stays at 6.0.3 although 7.0.2 is the registry's latest.
+- ADR-001 to ADR-008 written in `docs/adr/`.
+- CI (`.github/workflows/ci.yml`): standalone check, lint, `tsc -b`, coverage tests, build, bundle check, `npm audit`, and a gitleaks job. The API job is a commented stub until Phase 2a. `db:check`, `api:check` and `contrast` are named placeholders (`scripts/not-yet.mjs`).
+- Document scrub: removed the executive proposal, the research-and-proposal document, the executive presentation and its montage image (all about a real company; recoverable from git history at commit `958f513`); removed the seven duplicate files in `docs/implementation/` (the PNG folder stays); renamed `*_Enterprise_PWA_*` files to `CampusInsights_*`; replaced the operator's name in the remaining docs and SQL comments with generic wording; document ids `CA-EIP-*` became `CI-*`; `Northstar.*` project names became `CampusInsights.*`. `npm run standalone:check` enforces it.
+- Known leftovers: the Full Product Vision and Master Functional Requirements still contain anonymised passages summarising that company's public profile ("a real company publicly describes itself ..."), and the Yardi market citations. They are harmless but worth trimming.
+- `README.md` converted from UTF-16 to a real UTF-8 README.
+- Checks run and passing: `standalone:check`, `lint`, `tsc -b`, `test`, `build`, `bundle:check`, `npm audit`. Not run (no CI here): gitleaks.
 
 ### Phase 1: Database baseline (M)
 

@@ -1,0 +1,39 @@
+{
+  "name": "campus-insights",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "bundle:check": "node scripts/check-bundle.mjs",
+    "standalone:check": "node scripts/check-standalone.mjs",
+    "db:check": "node scripts/not-yet.mjs db:check 1",
+    "api:check": "node scripts/not-yet.mjs api:check 2b",
+    "contrast": "node scripts/not-yet.mjs contrast 4a"
+  },
+  "dependencies": {
+    "@fontsource/figtree": "^5.3.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.3"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.4",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "@vitest/coverage-v8": "^5.1.2",
+    "oxlint": "^1.96.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

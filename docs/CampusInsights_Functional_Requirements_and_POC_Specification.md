@@ -1,14 +1,13 @@
-# Campus Apartments Enterprise PWA
+# Campus Insights
 ## Functional Requirements & Proof-of-Concept Implementation Specification
 
 **Document version:** 1.0  
 **Status:** Assumption-driven POC baseline  
 **Prepared:** December 2026  
-**Companion document:** *Campus Apartments — Enterprise PWA Research & Proposal*  
 **Intended audience:** Product owner, business analyst, software architect, data engineer, API developer, frontend developer, UX designer and prospective business stakeholders.
 
 > **Important positioning and data notice**  
-> This is an independent, assumption-driven product concept. It is not commissioned, approved, endorsed or validated by Campus Apartments. No Campus Apartments internal data, spreadsheets, process documents, credentials, logos or confidential information are assumed to be available or used. All demonstration organizations, properties, institutions, people, leases, transactions, budgets and results must be fictional and synthetically generated. The purpose is to demonstrate generally applicable student-housing business capabilities and invite validation—not to claim knowledge of Campus Apartments' internal systems or actual performance.
+> This is an independent, assumption-driven product concept. It is not commissioned, approved, endorsed or validated by a real company. No real-company internal data, spreadsheets, process documents, credentials, logos or confidential information are assumed to be available or used. All demonstration organizations, properties, institutions, people, leases, transactions, budgets and results must be fictional and synthetically generated. The purpose is to demonstrate generally applicable student-housing business capabilities and invite validation—not to claim knowledge of a real company's internal systems or actual performance.
 
 ---
 
@@ -60,7 +59,7 @@ The POC is successful when a viewer can use fictional data to:
 - Ask a bounded natural-language question about permitted, pre-aggregated data and receive a cited explanation.
 - Complete the main experience on desktop, tablet and phone.
 
-The POC is not required to connect to a real property-management system, accounting package, student information system or Campus Apartments environment.
+The POC is not required to connect to a real property-management system, accounting package, student information system or real-company environment.
 
 ## 1.4 Recommended initial delivery strategy
 
@@ -107,7 +106,7 @@ The leasing analyst experience is the recommended entry point because it is clos
 - Creating, negotiating, signing or modifying legal lease agreements.
 - Real identity verification or student information system integration.
 - Direct write-back to a property-management or accounting system.
-- Live integration with Campus Apartments systems or any vendor portal.
+- Live integration with real-company systems or any vendor portal.
 - Production-grade enterprise data governance across multiple legal entities.
 - Predictive pricing or autonomous rent optimization.
 - AI-generated financial calculations or autonomous operational decisions.
@@ -153,7 +152,7 @@ Every material business rule or workflow in the POC should carry one of the foll
 
 ## 2.4 Product positioning
 
-Use a neutral fictional product identity during development. The demo should not use Campus Apartments branding, logos, real employee names, real property names or copy that suggests endorsement. A possible working name is **CampusOps Intelligence** or **Student Housing Performance Hub**. The final name can be selected later.
+Use a neutral fictional product identity during development. The demo should not use real-company branding, logos, real employee names, real property names or copy that suggests endorsement. A possible working name is **CampusOps Intelligence** or **Student Housing Performance Hub**. The final name can be selected later.
 
 The product should be configurable so a future customer-specific implementation can replace synthetic reference data, KPI parameters, role mappings, logo, terminology and integration adapters without redesigning the core analytical model.
 
@@ -217,7 +216,7 @@ The user should be able to inspect the metric definition from a tooltip or metri
 
 ## 4.1 Fictional organization
 
-Use a fictional operator such as **Northstar Student Living (NSL)**. This is a data-generation device only, not a real company and not a reference to Campus Apartments.
+Use a fictional operator such as **Northstar Student Living (NSL)**. This is a data-generation device only, not a real company and not a reference to a real company.
 
 | Attribute | Demonstration value |
 |---|---:|
@@ -2286,7 +2285,7 @@ This milestone is deliberately narrower than the full product, but it proves the
 
 # 30. Closing recommendation
 
-Proceed with the POC as a reusable student-housing analytics product, using Campus Apartments as the prospective audience rather than as a source of assumed internal requirements.
+Proceed with the POC as a reusable student-housing analytics product, for a prospective business audience rather than as a source of assumed internal requirements.
 
 The highest-value first build is not the broadest one. It is the leasing analyst vertical slice supported by a credible synthetic dataset, explicit KPI definitions and property-level drill-down. Once that foundation works, the executive, regional, property, finance and asset-management experiences become different compositions of shared capabilities rather than separate applications.
 

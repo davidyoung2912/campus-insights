@@ -1,10 +1,10 @@
-# Campus Apartments Enterprise PWA
+# Campus Insights
 ## Master Functional Requirements & Traceability Specification
 
-**Document ID:** CA-EIP-MFR-001  
+**Document ID:** CI-MFR-001  
 **Version:** 1.0 — Assumption-Based Enterprise Baseline  
 **Prepared:** December 6, 2026  
-**Document status:** Proposed product requirements; not authorized, approved or validated by Campus Apartments  
+**Document status:** Proposed product requirements; not authorized, approved or validated by a real company  
 **Audience:** Product leadership, prospective business sponsors, business analysts, data owners, solution architects, engineering, security, finance and operations stakeholders  
 **Relationship:** Fourth major product document, derived from the public research proposal, the POC implementation specification and the full product vision / enterprise requirements analysis.  
 **Technology direction:** SQL data platform / warehouse, C#/.NET REST APIs, React + TypeScript responsive PWA, optional AI orchestration and approved source integrations.
@@ -13,7 +13,7 @@
 
 ## Document purpose and important limitation
 
-This is the master functional requirements baseline for a possible Student Housing Enterprise Operating Intelligence Platform, using Campus Apartments as the prospective demonstration audience. It is intentionally more complete than a proof of concept and describes a long-term enterprise product. No internal Campus Apartments data, spreadsheets, process documentation, system credentials or employee interviews have been used. No part of this document should be represented as a verified statement about Campus Apartments' actual systems, workflows, policies, job descriptions, data definitions or unmet needs.
+This is the master functional requirements baseline for a possible Student Housing Enterprise Operating Intelligence Platform, for a prospective business audience. It is intentionally more complete than a proof of concept and describes a long-term enterprise product. No internal real-company data, spreadsheets, process documentation, system credentials or employee interviews have been used. No part of this document should be represented as a verified statement about a real company's actual systems, workflows, policies, job descriptions, data definitions or unmet needs.
 
 The document therefore uses **proposed roles, candidate source systems, illustrative data contracts and explicit validation questions**. Its purpose is to make the product concept sufficiently precise to plan, evaluate, discuss and eventually implement—while preserving a clear distinction between known public context and hypotheses that require authorized discovery.
 
@@ -149,7 +149,7 @@ A requirement is Done only when: implemented behind appropriate feature/access c
 
 ## 3. Assumptions and validation register
 
-The following assumptions support an implementable initial product model. The confidence labels describe the plausibility of the design assumption—not whether Campus Apartments currently does it.
+The following assumptions support an implementable initial product model. The confidence labels describe the plausibility of the design assumption—not whether a real company currently does it.
 
 | ID | Assumption / design proposition | Confidence | Why it is needed | What must be validated |
 |---|---|---|---|---|
@@ -244,7 +244,7 @@ The original ten personas remain the foundation. The full product expands the ro
 
 ## 4.3 Role clarity versus actual titles
 
-The public company website lists senior leadership functions that include CEO, President/Chief Investment Officer, COO, CFO, CIO, investment, development, people and legal. Those titles establish plausible functional domains, but these are product roles, not a statement that Campus Apartments uses the exact same reporting structure or job titles. [C1]
+The public company website lists senior leadership functions that include CEO, President/Chief Investment Officer, COO, CFO, CIO, investment, development, people and legal. Those titles establish plausible functional domains, but these are product roles, not a statement that a real company uses the exact same reporting structure or job titles. [C1]
 
 ## 4.4 The operating cadence model
 
@@ -600,7 +600,7 @@ Responsibilities may include managing paid search, social, listing services, web
 
 ## 14.1 Business role and responsibilities
 
-University partnership management is strategically relevant for a company that publicly promotes university partnerships and P3 development. Campus Apartments' public site describes partnership projects and publishes project attributes such as campus location, beds/units, completion date, financing and development cost. [C2]
+University partnership management is strategically relevant for a company that publicly promotes university partnerships and P3 development. A real company's public site describes partnership projects and publishes project attributes such as campus location, beds/units, completion date, financing and development cost. [C2]
 
 This persona may maintain university relationships and governance routines; track contractual deliverables and reporting obligations; coordinate information across operator, owner, lender and university; monitor outcomes against the partnership business case; manage service-level, availability, occupancy, maintenance and student-experience commitments where agreements include them; prepare operating, financial and capital reports; and coordinate renewals, amendments or new opportunities.
 
@@ -1190,11 +1190,11 @@ The additional requirements below extend the original business-domain catalogue 
 
 ## 9. How to read the register
 
-Each row is a unique, traceable requirement. The role and source fields are proposed defaults, not confirmed Campus Apartments ownership. Where a requirement spans roles, the API must return the same governed facts while the caller receives only their permitted scope and level of detail. The acceptance statement is a baseline intent; the detailed acceptance cards in Section 10 show the precision expected for high-value requirements.
+Each row is a unique, traceable requirement. The role and source fields are proposed defaults, not confirmed real-company ownership. Where a requirement spans roles, the API must return the same governed facts while the caller receives only their permitted scope and level of detail. The acceptance statement is a baseline intent; the detailed acceptance cards in Section 10 show the precision expected for high-value requirements.
 
 **Priority definitions:** Must = foundational, risk/control-critical or necessary for a credible enterprise workflow; Should = material value after the foundation is reliable; Bonus = differentiated or advanced capability with greater dependencies. These are product priorities, not a promised release date.
 
-**Evidence/confidence:** The requirements are design assumptions or product opportunities. The register does not imply that an existing Campus Apartments process is deficient. Each source, owner, KPI and permission mapping requires confirmation during authorized discovery.
+**Evidence/confidence:** The requirements are design assumptions or product opportunities. The register does not imply that an existing real-company process is deficient. Each source, owner, KPI and permission mapping requires confirmation during authorized discovery.
 
 | ID | Priority | Requirement statement | Personas | Decision supported | Problem / outcome | Source data | Proposed owner | KPI / measure | API / service | Permission rule | Freshness | Stale / failure behavior | Audit / retention | Verification | Product telemetry |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
@@ -5135,7 +5135,7 @@ Before rollout, document the current process for representative tasks: time spen
 
 ## 28.2 Illustrative benefit formulas
 
-These formulas support business-case development. They are not estimates of Campus Apartments' actual savings or financial performance.
+These formulas support business-case development. They are not estimates of a real company's actual savings or financial performance.
 
 **Analyst time returned**  
 `Annual hours returned = reports per period × hours saved per report × periods per year`  
@@ -5402,7 +5402,7 @@ A change to a requirement must record ID, current version, proposed change, reas
 
 One employee may hold multiple functions, but critical duties should preserve separation of approval and execution where required.
 
-## 23. Validation questions for Campus Apartments discovery
+## 23. Validation questions for real-company discovery
 
 The following should become a structured interview and evidence-gathering agenda after authorization. Do not seek access to confidential internal materials without permission.
 
@@ -5589,9 +5589,9 @@ A requirement is Done when: code and tests are merged; acceptance criteria pass;
 
 ## 29. Related project documents
 
-- *Campus Apartments Enterprise PWA — Research & Proposal*: company/public-market context and product thesis.
-- *Campus Apartments Enterprise PWA — Functional Requirements & POC Specification*: initial demonstrator definition and implementation-oriented starting scope.
-- *Campus Apartments Enterprise PWA — Full Product Vision & Enterprise Requirements*: long-term domain vision, 16-persona operating model, broad capabilities and roadmap.
+- *Campus Insights — Research & Proposal*: company/public-market context and product thesis.
+- *Campus Insights — Functional Requirements & POC Specification*: initial demonstrator definition and implementation-oriented starting scope.
+- *Campus Insights — Full Product Vision & Enterprise Requirements*: long-term domain vision, 16-persona operating model, broad capabilities and roadmap.
 - This document: traceable enterprise requirement baseline derived from those artefacts.
 
 The documents are complementary. If there is a conflict, the latest approved requirement register and validated business definitions should govern implementation; the product vision remains strategic context.
@@ -5604,17 +5604,9 @@ The following public sources informed the company and industry context of the pr
 
 These sources inform public-company context, current market conditions and the competitive technology boundary. They do not substitute for internal discovery or vendor diligence. Reviewed December 6, 2026; publication/update dates are shown where available.
 
-**[C1] Campus Apartments — About / Company Overview and Leadership**  
-https://www.campusapartments.com/about  
-Company-published history, vertically integrated model, portfolio mix, scale indicators and leadership functions. Figures are self-reported and may change.
-
-**[C2] Campus Apartments — University Partners**  
-https://www.campusapartments.com/university-partners  
-Company-published P3 and managed-bed indicators, project examples and university-partner value proposition. The page shows separate resident and investor login paths; this is not proof of underlying system architecture.
-
 **[C3] Yardi Matrix — Student Housing Market Report, October 2026**  
 https://www.yardimatrix.com/blog/student-housing-market-report/  
-The page reviewed is dated September 22, 2026 and reports Yardi 200 2026 market data, including preliminary/revised occupancy methodology, new supply, advertised rent and same-store leasing-season rent growth. This research universe is not Campus Apartments' portfolio.
+The page reviewed is dated September 22, 2026 and reports Yardi 200 2026 market data, including preliminary/revised occupancy methodology, new supply, advertised rent and same-store leasing-season rent growth. This research universe is not a real company's portfolio.
 
 **[C4] Yardi — Voyager Student Housing**  
 https://www.yardi.com/product/voyager-student-housing/  
@@ -5626,11 +5618,11 @@ Vendor overview of marketing, leasing, resident services, operations, accounting
 
 ## Research limitations
 
-- Campus Apartments' exact internal systems, warehouse design, spreadsheet inventory, processes, KPIs and role responsibilities are not publicly verified.
+- a real company's exact internal systems, warehouse design, spreadsheet inventory, processes, KPIs and role responsibilities are not publicly verified.
 - Market statistics are third-party snapshots, not forecasts or company benchmarks.
 - Vendor pages are vendor descriptions, not independent evaluations of implementations or outcomes.
 - No confidential or non-public company data has been used.
-- No conclusion is made that Campus Apartments has a specific unmet need until its employees validate it.
+- No conclusion is made that a real company has a specific unmet need until its employees validate it.
 
 ---
 ## 31. Final product recommendation
@@ -5641,4 +5633,4 @@ The long-term proposition is a shared operating intelligence platform: each empl
 
 ---
 
-**End of document — CA-EIP-MFR-001, Version 1.0**
+**End of document — CI-MFR-001, Version 1.0**
