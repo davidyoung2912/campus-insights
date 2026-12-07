@@ -7,7 +7,7 @@ const catalogue = readFileSync('server/CampusInsights.Api/Domain/WinstonPageCata
 
 const NOT_PAGES = new Set(['/about/*', '/*', '/dev/widgets'])
 
-const appRoutes = [...app.matchAll(/<Route path="([^"]+)"/g)].map((m) => `/${m[1]}`).filter((r) => !NOT_PAGES.has(r))
+const appRoutes = [...app.matchAll(/<Route path="([^"]+)"(?! element=\{<KeepStateRedirect)/g)].map((m) => `/${m[1]}`).filter((r) => !NOT_PAGES.has(r))
 const catalogueRoutes = [...catalogue.matchAll(/P\("[\w-]+", "[^"]*", "([^"]+)"/g)].map((m) => m[1]!)
 
 describe('Winston page catalogue', () => {

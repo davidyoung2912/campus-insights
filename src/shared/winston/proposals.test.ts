@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { cleanParams, isKind, missingField, routeIds, seedFor } from './proposals'
+import { cleanParams, isKind, missingField, priorityFor, routeIds, seedFor } from './proposals'
 
 const id = '11111111-2222-3333-4444-555555555555'
+
+describe('later steps', () => {
+  it('say what is still missing', () => {
+    expect(missingField('PARTNER_ISSUE', { title: 'Late' })).toBe('Choose an agreement.')
+    expect(missingField('GATE_EVIDENCE', { title: 'Permit', projectId: 'p', gateId: 'g' })).toBe('Give the document reference code.')
+    expect(missingField('BULK_ACTIONS', { exceptionIds: [] })).toBe('Tick at least one exception.')
+    expect(missingField('RESET_HOME', {})).toBeNull()
+    expect(priorityFor('HIGH')).toBe('HIGH')
+    expect(priorityFor('WATCH')).toBe('MEDIUM')
+  })
+})
 
 describe('proposal seeds', () => {
   it('takes public ids from the route only when they are GUIDs', () => {

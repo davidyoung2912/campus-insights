@@ -1,4 +1,5 @@
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Domain;
 
@@ -29,6 +30,11 @@ public static class ProposalKinds
     public const string SaveView = "SAVE_VIEW";
     public const string ExportTable = "EXPORT_TABLE";
     public const string CreateReportDraft = "CREATE_REPORT_DRAFT";
+    public const string SaveScenario = "SAVE_SCENARIO";
+    public const string ResetHome = "RESET_HOME";
+    public const string PartnerIssue = "PARTNER_ISSUE";
+    public const string GateEvidence = "GATE_EVIDENCE";
+    public const string BulkActions = "BULK_ACTIONS";
 }
 
 /// <summary>One kind Winston may propose. <c>Tier</c> 0 moves around, 1 changes personal state, 2 creates or changes a shared record, 3 is a governed decision (navigation only).</summary>
@@ -37,7 +43,10 @@ public sealed record ProposalKind(string Code, string Title, int Tier, string Ef
 /// <summary>The parameters a proposal may carry. Fixed fields only, public ids only; text is length-capped and shown to the person to edit.</summary>
 public sealed record ProposalParams(Guid? ActionId = null, Guid? ExceptionId = null, Guid? PropertyId = null, string? Route = null, string? Text = null, string? Title = null,
     string? StatusCode = null, string? MetricCode = null,
-    string? ModuleCode = null, string? Dashboard = null, string? WidgetKey = null);
+    string? ModuleCode = null, string? Dashboard = null, string? WidgetKey = null,
+    decimal? PaceShiftPoints = null, decimal? RentChangePercent = null, int? OfflineBeds = null,
+    Guid? AgreementId = null, string? SeverityCode = null, Guid? ProjectId = null, Guid? GateId = null, string? ReferenceCode = null,
+    IReadOnlyList<Guid>? ExceptionIds = null);
 
 /// <summary>What confirming would do, in words, before anything happens. <c>Editable</c> names the fields the person can change in the review sheet.</summary>
 public sealed record ProposalPreview(string Kind, string Title, int Tier, string Effect, IReadOnlyList<string> Lines, IReadOnlyList<string> Editable, string WillNot, string? Route);
@@ -47,6 +56,8 @@ public static class WinstonProposalCatalogue
     public const int Version = 1;
     public const int MaxTextChars = 1000;
     public const int MaxTitleChars = 200;
+    /// <summary>The most records one review sheet may create together.</summary>
+    public const int MaxBulk = 10;
 
     private static readonly string[] None = [];
 
@@ -62,6 +73,11 @@ public static class WinstonProposalCatalogue
         new(ProposalKinds.SaveView, "Save this view", 1, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "POST /saved-views", "It saves your current filters under a name, for you only. It shares nothing."),
         new(ProposalKinds.ExportTable, "Download a table", 1, ProposalEffects.Write, [PermissionCodes.ReportsExport], "GET /exports/table", "The server builds a CSV of what you can already see. It changes no record."),
         new(ProposalKinds.CreateReportDraft, "Start a report draft", 2, ProposalEffects.Write, [PermissionCodes.ReportsExport], "POST /reports", "It saves an internal report for you. It is not submitted, approved, sent or exported."),
+        new(ProposalKinds.SaveScenario, "Save a what-if scenario", 1, ProposalEffects.Write, [PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead, PermissionCodes.ForecastManage], "POST /forecasts/scenarios", "It saves the inputs for you only. It is hypothetical and changes no forecast."),
+        new(ProposalKinds.ResetHome, "Put Home back to your role's layout", 1, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "PUT /me/dashboard-layouts/{persona}", "It clears your own order and hidden cards; nobody else's Home changes."),
+        new(ProposalKinds.PartnerIssue, "Raise a partner issue", 2, ProposalEffects.Write, [PermissionCodes.PartnerRead], "POST /partnerships/{id}/issues", "It records one issue on the agreement; it sends nothing to the partner."),
+        new(ProposalKinds.GateEvidence, "Add stage gate evidence", 2, ProposalEffects.Write, [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead], "POST /development/projects/{id}/gates/{gateId}/evidence", "It records a title and a reference code. It never approves the gate."),
+        new(ProposalKinds.BulkActions, "Create actions for several exceptions", 2, ProposalEffects.Write, [PermissionCodes.ActionsWrite], "POST /actions, once for each", "Only the ones you tick are created, now. Nothing runs later and no owner is assigned."),
     ];
 
     private static readonly Dictionary<string, ProposalKind> ByCode = All.ToDictionary(k => k.Code, StringComparer.Ordinal);
@@ -80,7 +96,10 @@ public static class WinstonProposalCatalogue
     /// <summary>What Winston may offer on a page, before the person's permissions are applied. A page not listed offers only OPEN_VIEW through its next steps.</summary>
     private static readonly Dictionary<string, string[]> OfferedOnPage = new(StringComparer.Ordinal)
     {
-        ["home"] = [ProposalKinds.AddMeetingItem],
+        ["home"] = [ProposalKinds.AddMeetingItem, ProposalKinds.ResetHome],
+        ["work"] = [ProposalKinds.BulkActions],
+        ["development"] = [ProposalKinds.GateEvidence],
+        ["partnerships"] = [ProposalKinds.PartnerIssue],
         ["performance"] = DashboardKinds,
         ["property"] = [ProposalKinds.Annotate, ProposalKinds.CreateAction],
         ["finance"] = DashboardKinds,
@@ -89,7 +108,7 @@ public static class WinstonProposalCatalogue
         ["procurement"] = DashboardKinds,
         ["work-action"] = [ProposalKinds.CommentAction],
         ["work-exception"] = [ProposalKinds.CreateAction, ProposalKinds.UpdateException],
-        ["analysis"] = [ProposalKinds.AddMeetingItem],
+        ["analysis"] = [ProposalKinds.SaveScenario, ProposalKinds.AddMeetingItem],
     };
 
     /// <summary>The proposal kinds offered on a page to a person holding these permissions, minus any switched off.</summary>
@@ -164,6 +183,32 @@ public static class WinstonProposalRules
                 }
                 if (SavedViewRules.ValidateName(title) is { } badReport) return (null, badReport);
                 lines = [$"Saves a report named “{title}” over this table, with your current filters."]; editable = ["title"];
+                break;
+            case ProposalKinds.SaveScenario:
+                if (ScenarioRules.NameProblem(title) is { } badScenario) return (null, badScenario);
+                if (p.PaceShiftPoints is not { } shift || Math.Abs(shift) > ScenarioParameters.MaxShiftPoints) return (null, $"The pace shift must be between -{ScenarioParameters.MaxShiftPoints} and {ScenarioParameters.MaxShiftPoints} points.");
+                if (p.RentChangePercent is not { } rent || Math.Abs(rent) > ScenarioParameters.MaxRentChangePercent) return (null, $"The rent change must be between -{ScenarioParameters.MaxRentChangePercent}% and {ScenarioParameters.MaxRentChangePercent}%.");
+                if (p.OfflineBeds is not >= 0) return (null, "Offline beds must be 0 or more.");
+                lines = [$"Saves the scenario “{title}”: pace {shift} points, rent {rent}%, {p.OfflineBeds} beds offline."]; editable = ["title"];
+                break;
+            case ProposalKinds.ResetHome:
+                lines = ["Shows every card your role offers on Home, in the role's order."]; editable = [];
+                break;
+            case ProposalKinds.PartnerIssue:
+                if (p.AgreementId is null) return (null, "Choose an agreement.");
+                // The due date is not part of the proposal, so the rule is asked without one.
+                if (PartnerRules.IssueProblems(title, p.SeverityCode, null, DateOnly.MinValue).Values.FirstOrDefault() is { } badIssue) return (null, badIssue);
+                lines = [$"Raises a {p.SeverityCode} issue, “{title}”, on the agreement you chose."]; editable = ["title", "severityCode"];
+                break;
+            case ProposalKinds.GateEvidence:
+                if (p.ProjectId is null || p.GateId is null) return (null, "Choose a project and a gate that is waiting for a decision.");
+                if (StageGates.EvidenceProblems(title, p.ReferenceCode).Values.FirstOrDefault() is { } badEvidence) return (null, badEvidence);
+                lines = [$"Adds the evidence “{title}” ({p.ReferenceCode!.Trim()}) to the gate."]; editable = ["title", "referenceCode"];
+                break;
+            case ProposalKinds.BulkActions:
+                var chosen = p.ExceptionIds?.Distinct().Count() ?? 0;
+                if (chosen is 0 or > WinstonProposalCatalogue.MaxBulk) return (null, $"Choose 1 to {WinstonProposalCatalogue.MaxBulk} exceptions.");
+                lines = [$"Creates {chosen} action{(chosen == 1 ? "" : "s")}, one for each exception you ticked."]; editable = [];
                 break;
             default:
                 if (!InApp(p.Route) || !ReportCollaboration.AgendaRoutes.Contains(p.Route!, StringComparer.Ordinal)) return (null, "That view cannot be added to a meeting pack.");

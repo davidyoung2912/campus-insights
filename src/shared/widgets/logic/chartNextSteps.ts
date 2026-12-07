@@ -11,7 +11,7 @@ import { formatValue, formatVariance, isNumber } from './format'
 export const MAX_CONTRIBUTORS = 6
 export const MAX_STEPS = 3
 /** In-app places a step can lead to (all exist as routes). */
-export const ASSISTANT_ROUTE = '/me/assistant'
+export const ASSISTANT_ROUTE = '/me/winston'
 export const WORK_ROUTE = '/work'
 
 export interface Contributor { label: string; series: string; value: string; change: string | null; share: string | null; route?: string; weight: number }

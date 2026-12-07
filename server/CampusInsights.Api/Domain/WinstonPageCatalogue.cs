@@ -78,7 +78,7 @@ public static class WinstonPageCatalogue
         P("analysis", "Analysis", "/analysis", None, null,
             ["What is the occupancy forecast?", "How sure is the forecast?"],
             ["The baseline is a pattern from past months, not a published forecast.", "A published version is immutable; a new version supersedes it.", "A saved scenario keeps its inputs only and is recomputed when opened."]),
-        P("assistant", "Ask Winston", "/me/assistant", None, null,
+        P("assistant", "Ask Winston", "/me/winston", None, null,
             ["What can you do?", "What is leased occupancy overall?"],
             ["Ask a bounded question about approved metrics; every answer names its sources.", "Winston cannot change anything."]),
         P("data-health", "Data health", "/me/data-health", [PermissionCodes.AdminData], null,

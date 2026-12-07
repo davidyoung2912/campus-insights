@@ -1,4 +1,5 @@
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Tests;
@@ -94,6 +95,35 @@ public class WinstonProposalTests
         Assert.Null(WinstonProposalRules.Preview(ProposalKinds.SaveView, new ProposalParams(Title: "West region", ModuleCode: "LEASING"), Everything, None).Problem);
         Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.SaveView, new ProposalParams(Title: "West region", ModuleCode: "PAYROLL"), Everything, None).Problem);
         Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.SaveView, new ProposalParams(ModuleCode: "LEASING"), Everything, None).Problem);
+    }
+
+    [Fact]
+    public void The_later_steps_check_their_own_fields()
+    {
+        var all = new HashSet<string>(Everything) { PermissionCodes.LeasingRead, PermissionCodes.ForecastManage, PermissionCodes.PartnerRead, PermissionCodes.FinanceRead, PermissionCodes.OperationsRead };
+        string? Problem(string kind, ProposalParams p) => WinstonProposalRules.Preview(kind, p, all, None).Problem;
+        var scenario = new ProposalParams(Title: "Slower", PaceShiftPoints: -5, RentChangePercent: 0, OfflineBeds: 0);
+        Assert.Null(Problem(ProposalKinds.SaveScenario, scenario));
+        Assert.NotNull(Problem(ProposalKinds.SaveScenario, scenario with { PaceShiftPoints = 99 }));
+        Assert.Null(Problem(ProposalKinds.ResetHome, new ProposalParams()));
+        var issue = new ProposalParams(AgreementId: Guid.NewGuid(), Title: "Late report", SeverityCode: "LOW");
+        Assert.Null(Problem(ProposalKinds.PartnerIssue, issue));
+        Assert.NotNull(Problem(ProposalKinds.PartnerIssue, issue with { SeverityCode = "CRITICAL" }));
+        var evidence = new ProposalParams(ProjectId: Guid.NewGuid(), GateId: Guid.NewGuid(), Title: "Permit", ReferenceCode: "DOC-14");
+        Assert.Null(Problem(ProposalKinds.GateEvidence, evidence));
+        Assert.NotNull(Problem(ProposalKinds.GateEvidence, evidence with { ReferenceCode = "https://example.test/x" }));
+        Assert.Null(Problem(ProposalKinds.BulkActions, new ProposalParams(ExceptionIds: [Guid.NewGuid(), Guid.NewGuid()])));
+        Assert.NotNull(Problem(ProposalKinds.BulkActions, new ProposalParams(ExceptionIds: Enumerable.Range(0, WinstonProposalCatalogue.MaxBulk + 1).Select(_ => Guid.NewGuid()).ToList())));
+    }
+
+    [Fact]
+    public void A_change_confirmed_from_Winston_is_marked_in_the_audit_metadata()
+    {
+        Assert.Null(AuditVia.Metadata(null, false));
+        Assert.Contains("\"via\":\"WINSTON\"", AuditVia.Metadata(null, true));
+        var both = AuditVia.Metadata(new { status = "OPEN" }, true)!;
+        Assert.Contains("\"status\":\"OPEN\"", both);
+        Assert.Contains("\"via\":\"WINSTON\"", both);
     }
 
     [Fact]

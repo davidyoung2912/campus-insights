@@ -179,7 +179,7 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Share a report by asking for a recipient. An access administrator approves the request.',
     'A report you wrote can be edited only while it is a draft or has been rejected.',
   ],
-  '/me/assistant': [
+  '/me/winston': [
     'Winston answers questions about approved metrics. He cannot see anything you cannot.',
     'Every answer shows what supports it, so you can check it.',
     'It reads data through fixed tools. It never runs free-form queries and never changes data.',

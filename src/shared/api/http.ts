@@ -42,6 +42,16 @@ export interface Http {
 /** The correlation header the API sets on every response (also in the problem body). */
 export const CORRELATION_HEADER = 'x-correlation-id'
 
+/** Says a change was confirmed from a step Winston prepared, so the audit trail can note it. It grants nothing. */
+export const WINSTON_STEP_HEADER = 'x-winston-step'
+let winstonStep = false
+
+/** Marks the requests that `run` starts before its first await; a request made later is not marked. */
+export function viaWinston<T>(run: () => T): T {
+  winstonStep = true
+  try { return run() } finally { winstonStep = false }
+}
+
 /** A small fetch wrapper: bearer token, one silent refresh on 401, a timeout, and every failure as an `ApiError`. */
 export function createHttp(opts: HttpOptions): Http {
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
@@ -74,7 +84,9 @@ export function createHttp(opts: HttpOptions): Http {
     }
   }
 
-  const request = async <T>(method: string, path: string, o: RequestOptions = {}): Promise<T> => {
+  const request = async <T>(method: string, path: string, options: RequestOptions = {}): Promise<T> => {
+    // Read before any await, while `viaWinston` still holds the mark.
+    const o = winstonStep ? { ...options, headers: { ...options.headers, [WINSTON_STEP_HEADER]: '1' } } : options
     let res = await send(method, path, o)
     if (res.status === 401 && !o.anonymous) {
       if (await refreshOnce()) res = await send(method, path, o)

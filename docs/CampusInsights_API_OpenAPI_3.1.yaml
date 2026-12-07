@@ -13617,6 +13617,34 @@ components:
         widgetKey:
           type: string
           description: The table on that dashboard.
+        paceShiftPoints:
+          type: number
+          format: double
+        rentChangePercent:
+          type: number
+          format: double
+        offlineBeds:
+          type: integer
+          format: int32
+        agreementId:
+          type: string
+          format: uuid
+        severityCode:
+          type: string
+        projectId:
+          type: string
+          format: uuid
+        gateId:
+          type: string
+          format: uuid
+        referenceCode:
+          type: string
+        exceptionIds:
+          type: array
+          maxItems: 10
+          items:
+            type: string
+            format: uuid
       additionalProperties: false
     WinstonProposalRequest:
       type: object
@@ -13634,6 +13662,11 @@ components:
           - SAVE_VIEW
           - EXPORT_TABLE
           - CREATE_REPORT_DRAFT
+          - SAVE_SCENARIO
+          - RESET_HOME
+          - PARTNER_ISSUE
+          - GATE_EVIDENCE
+          - BULK_ACTIONS
         params:
           $ref: '#/components/schemas/WinstonProposalParams'
       required:
@@ -13703,6 +13736,11 @@ components:
           - SAVE_VIEW
           - EXPORT_TABLE
           - CREATE_REPORT_DRAFT
+          - SAVE_SCENARIO
+          - RESET_HOME
+          - PARTNER_ISSUE
+          - GATE_EVIDENCE
+          - BULK_ACTIONS
         outcome:
           type: string
           enum:

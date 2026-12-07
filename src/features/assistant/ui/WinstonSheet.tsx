@@ -112,7 +112,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
           ))}
         </section>
         {canAsk
-          ? <p className="muted"><Link to="/me/assistant" onClick={onClose}>Open the full Ask Winston screen</Link> to see what Winston can and cannot do.</p>
+          ? <p className="muted"><Link to="/me/winston" onClick={onClose}>Open the full Ask Winston screen</Link> to see what Winston can and cannot do.</p>
           : <p className="muted">Questions are not switched on for your role. Page help and prepared steps still work.</p>}
       </div>
     </Frame>

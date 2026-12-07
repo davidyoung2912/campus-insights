@@ -19,7 +19,20 @@ export const KIND_LABEL: Record<ProposalKind, string> = {
   SAVE_VIEW: 'Save this view',
   EXPORT_TABLE: 'Download a table',
   CREATE_REPORT_DRAFT: 'Start a report draft',
+  SAVE_SCENARIO: 'Save a what-if scenario',
+  RESET_HOME: "Put Home back to my role's layout",
+  PARTNER_ISSUE: 'Raise a partner issue',
+  GATE_EVIDENCE: 'Add stage gate evidence',
+  BULK_ACTIONS: 'Create actions for several exceptions',
 }
+
+/** The most records one review sheet creates together (the server holds the same limit). */
+export const MAX_BULK = 10
+
+const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'] as const
+
+/** An exception's severity as the new action's priority; anything else is medium. */
+export const priorityFor = (severity: string): (typeof PRIORITIES)[number] => PRIORITIES.find((p) => p === severity) ?? 'MEDIUM'
 
 /** The dashboard behind a page that has tables to export and filters to save. */
 const PAGE_DASHBOARD: Record<string, DashboardPage> = { performance: 'leasing', finance: 'finance', facilities: 'facilities', marketing: 'marketing', procurement: 'procurement' }
@@ -63,13 +76,23 @@ export function seedFor(kind: ProposalKind, page: Pick<WinstonPageData, 'key' | 
       return dashboard ? { dashboard } : null
     case 'CREATE_REPORT_DRAFT':
       return dashboard ? { dashboard, title: `${page.title} report` } : null
+    case 'SAVE_SCENARIO':
+      return { title: '', paceShiftPoints: 0, rentChangePercent: 0, offlineBeds: 0 }
+    case 'RESET_HOME':
+      return {}
+    case 'PARTNER_ISSUE':
+      return { title: '', severityCode: 'MEDIUM' }
+    case 'GATE_EVIDENCE':
+      return { title: '', referenceCode: '' }
+    case 'BULK_ACTIONS':
+      return { exceptionIds: [] }
     default:
       return null
   }
 }
 
 /** Kinds with a title to edit, and kinds that act on one table of the page. */
-export const TITLED: readonly ProposalKind[] = ['CREATE_ACTION', 'ADD_MEETING_ITEM', 'SAVE_VIEW', 'CREATE_REPORT_DRAFT']
+export const TITLED: readonly ProposalKind[] = ['CREATE_ACTION', 'ADD_MEETING_ITEM', 'SAVE_VIEW', 'CREATE_REPORT_DRAFT', 'SAVE_SCENARIO', 'PARTNER_ISSUE', 'GATE_EVIDENCE']
 export const TABLED: readonly ProposalKind[] = ['EXPORT_TABLE', 'CREATE_REPORT_DRAFT']
 
 /** What is still missing before the step can be checked, in words, or null when it can. The server checks again; this only saves a round trip. */
@@ -77,6 +100,11 @@ export function missingField(kind: ProposalKind, p: WinstonProposalParams): stri
   if ((kind === 'COMMENT_ACTION' || kind === 'ANNOTATE') && !p.text?.trim()) return kind === 'ANNOTATE' ? 'Write the note.' : 'Write the comment.'
   if (TITLED.includes(kind) && !p.title?.trim()) return 'Give it a title.'
   if (TABLED.includes(kind) && !p.widgetKey) return 'Choose a table.'
+  if (kind === 'PARTNER_ISSUE' && !p.agreementId) return 'Choose an agreement.'
+  if (kind === 'GATE_EVIDENCE' && !(p.projectId && p.gateId)) return 'Choose a project and a gate.'
+  if (kind === 'GATE_EVIDENCE' && !p.referenceCode?.trim()) return 'Give the document reference code.'
+  if (kind === 'SAVE_SCENARIO' && [p.paceShiftPoints, p.rentChangePercent, p.offlineBeds].some((n) => n === undefined)) return 'Fill in all three numbers.'
+  if (kind === 'BULK_ACTIONS' && !p.exceptionIds?.length) return 'Tick at least one exception.'
   return null
 }
 

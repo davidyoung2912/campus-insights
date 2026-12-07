@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
+import { KeepStateRedirect } from './KeepStateRedirect'
 import { authProvider } from '../shared/auth/instance'
 import { useSession } from '../shared/auth/useSession'
 import { holdRemaining } from '../shared/design/loading'
@@ -59,7 +60,8 @@ export default function App() {
                 <Route path="work/actions/:actionId" element={<WorkAction />} />
                 <Route path="work/exceptions/:exceptionId" element={<WorkException />} />
                 <Route path="analysis" element={<Analysis />} />
-                <Route path="me/assistant" element={<Assistant />} />
+                <Route path="me/winston" element={<Assistant />} />
+                <Route path="me/assistant" element={<KeepStateRedirect to="/me/winston" />} />
                 <Route path="me/data-health" element={<DataHealth />} />
                 <Route path="search" element={<SearchPage />} />
                 <Route path="me/meetings" element={<Meetings />} />
