@@ -32,7 +32,7 @@ public interface IAiToolbox
     Task<AiToolOutput> ExecuteAsync(string name, JsonElement input, AiContext context, CancellationToken ct);
 }
 
-public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IAccessService access, IActionService actions, ICurrentUser current, IClock clock) : IAiToolbox
+public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IForecastService forecasts, IAccessService access, IActionService actions, ICurrentUser current, IClock clock) : IAiToolbox
 {
     private const string OccupancyRoute = "/performance";
     private const string ExceptionRoute = "/work";
@@ -47,8 +47,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     /// <summary>The fixed tool list. Static, so a test can inspect it without building the toolbox.</summary>
     public static IReadOnlyList<AiToolSpec> All { get; } =
     [
-        new(AiToolNames.MetricLookup, "Look up one approved occupancy or finance metric for the person's scope: the value, what is behind it, its status and the as-of date. Finance metrics need finance access.",
-            "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"required\":[\"metric\"],\"additionalProperties\":false}"),
+        new(AiToolNames.MetricLookup, "Look up one approved occupancy or finance metric for the person's scope: the value, what is behind it, its status and the as-of date. Finance metrics need finance access. leased_occupancy_forecast reads the baseline forecast: the next months' range and how far its past predictions missed.",
+            "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\",\"leased_occupancy_forecast\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"required\":[\"metric\"],\"additionalProperties\":false}"),
         new(AiToolNames.VarianceContributors, "Rank what moved a measure most. For leased_occupancy: the properties that moved it between an earlier date and the as-of date. For noi_vs_budget: the NOI bridge categories that explain actual NOI against budget (finance access needed). The ranking is computed by the API.",
             "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.PropertyComparison, "List properties by leased occupancy, or by how far NOI is from budget (measure noi_vs_budget, finance access needed), highest or lowest first.",
@@ -74,6 +74,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var region = GuidArg(input, "regionId") ?? context.RegionId;
         var output = name switch
         {
+            AiToolNames.MetricLookup when string.Equals(StrArg(input, "metric"), "leased_occupancy_forecast", StringComparison.OrdinalIgnoreCase) => await ForecastAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup when FinanceMetrics.Contains((StrArg(input, "metric") ?? "").ToLowerInvariant()) => await FinanceMetricAsync(user.Id, StrArg(input, "metric")!, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup => await MetricAsync(user.Id, StrArg(input, "metric"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.VarianceContributors when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiBridgeAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
@@ -102,7 +103,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             "total_inventory" => ("Total physical inventory", m.TotalPhysicalInventory, false),
             _ => ("", null!, false),
         };
-        if (value is null) return Fail("metric must be one of leased_occupancy, physical_occupancy, available_beds, rentable_beds, offline_beds, total_inventory, operating_revenue, operating_expenses, noi, noi_margin.");
+        if (value is null) return Fail("metric must be one of leased_occupancy, physical_occupancy, available_beds, rentable_beds, offline_beds, total_inventory, operating_revenue, operating_expenses, noi, noi_margin, leased_occupancy_forecast.");
 
         var shown = value.Value is { } v ? (isRatio ? AiFormat.Percent(v) : AiFormat.Count(v)) : null;
         var fact = shown is null
@@ -185,6 +186,27 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         facts.Insert(0, $"{(lowest ? "Furthest below" : "Furthest above")} NOI budget for {span}, of {r.Properties.Count(p => p.NoiVsBudget.Amount.HasValue)} properties with a budget (status {r.Status}):");
         var json = JsonSerializer.Serialize(new { period = span, currency = r.CurrencyCode, order = lowest ? "lowest" : "highest", status = r.Status.ToString(),
             properties = ranked.Select(p => new { propertyId = p.Property.PropertyId, p.Property.PropertyCode, p.Property.PropertyName, noi = p.Noi.Value, budgetGap = p.NoiVsBudget.Amount }) }, Json);
+        return new AiToolOutput(json, facts, source);
+    }
+
+    /// <summary>The seasonal baseline for leased occupancy: a baseline, not a commitment. Gives the next few months' value and range and the backtest error (WAPE), so a question about confidence has a governed answer. Read only.</summary>
+    private async Task<AiToolOutput> ForecastAsync(long userKey, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    {
+        var r = await forecasts.OccupancyAsync(userKey, date, BaselineParameters.DefaultHorizonMonths, filter, ct);
+        if (filter.PropertyId is not null && r.Properties.Count == 0) return Fail("That property was not found in your scope.");
+        Note(date, r.Status);
+        var f = r.Forecast;
+        var source = new AiSource("FORECAST", "Occupancy baseline forecast", MetricRegistry.LeasedOccupancy, "/analysis", $"next {r.HorizonMonths} months");
+        var months = f.Months.Where(m => m.Rate.HasValue).Take(AiLimits.ListLimit).ToList();
+        if (f.LatestMonth is null || months.Count == 0) return new AiToolOutput(JsonSerializer.Serialize(new { available = false, reason = "There is not enough occupancy history for this scope to build a baseline." }, Json),
+            ["There is not enough occupancy history in your scope to build a baseline forecast."], null);
+
+        var last = months[^1];
+        var facts = new List<string> { $"The baseline puts leased occupancy at {AiFormat.Percent(last.Rate!.Value)} in {last.Month:yyyy-MM}" + (last.Low is { } lo && last.High is { } hi ? $" (range {AiFormat.Percent(lo)} to {AiFormat.Percent(hi)})." : ".") };
+        facts.Add(f.Backtest.Wape is { } w ? $"Its past predictions missed by {AiFormat.Percent(w)} on average over {f.Backtest.Count} months (weighted absolute error)." : "It has too little history to measure how far its past predictions missed.");
+        facts.Add("This is a baseline from past patterns, not a published forecast.");
+        var json = JsonSerializer.Serialize(new { latestMonth = f.LatestMonth, latestRate = f.LatestRate, status = r.Status.ToString(), isBaseline = true, backtestWape = f.Backtest.Wape, backtestBias = f.Backtest.Bias, backtestMonths = f.Backtest.Count,
+            months = months.Select(m => new { month = m.Month, rate = m.Rate, low = m.Low, high = m.High }) }, Json);
         return new AiToolOutput(json, facts, source);
     }
 

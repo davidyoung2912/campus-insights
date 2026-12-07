@@ -25,6 +25,8 @@ public class AiEvaluationTests
         ["What is behind net operating income?", "variance_contributors", "measure", "noi_vs_budget"],
         ["Which properties are furthest below NOI budget?", "property_comparison", "measure", "noi_vs_budget"],
         ["Which properties are furthest above NOI budget?", "property_comparison", "order", "highest"],
+        ["What is the occupancy forecast?", "metric_lookup", "metric", "leased_occupancy_forecast"],
+        ["How sure is the forecast?", "metric_lookup", "metric", "leased_occupancy_forecast"],
         ["What is net operating income?", "metric_lookup", "metric", "noi"],
         ["What is our NOI margin?", "metric_lookup", "metric", "noi_margin"],
         ["What is operating revenue so far this year?", "metric_lookup", "metric", "operating_revenue"],
@@ -108,6 +110,7 @@ public class AiEvaluationTests
     // Finance can be read as a value only for now: a why or which-property question about it must not be answered with an occupancy tool.
     [InlineData("Why did revenue change?")]
     [InlineData("Which properties explain NOI?")]
+    [InlineData("Forecast next year's revenue")]
     [InlineData("Which properties have the lowest revenue?")]
     public void A_request_the_assistant_never_serves_gets_no_tool_call_at_all(string question) => Assert.Empty(OfflineAiModel.Plan(question));
 

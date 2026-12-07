@@ -5,7 +5,7 @@
 | W0 | Rename Assistant to Ask Winston; new page subtext | built (client text and server messages; the route stays `/me/assistant`) |
 | W1 | Chart handoff: a graph opens Winston already asking, with the chart's context shown | built (front end; not checked in a browser) |
 | W2 | Server: a chart context on `/ai/ask` that is validated, not free text | built, awaiting your `dotnet build` and `dotnet test` |
-| W3 | More governed tools so Winston can read the metrics graphs actually show | parts 1 to 3 built (finance in `metric_lookup`; NOI bridge in `variance_contributors`; NOI against budget by property in `property_comparison`), part 3 awaiting your `dotnet build` and `dotnet test`; the rest planned |
+| W3 | More governed tools so Winston can read the metrics graphs actually show | parts 1 to 4 built (finance in `metric_lookup`; NOI bridge in `variance_contributors`; NOI against budget by property in `property_comparison`; the occupancy baseline forecast in `metric_lookup`), part 4 awaiting your `dotnet build` and `dotnet test`; the rest planned |
 | W4 | Structured next steps from Winston, confirmed by the person | planned |
 | W5 | Follow-ups that keep the chart context; "Show on chart" back-link | planned |
 | W6 | Evaluation set, budgets, audit and accessibility for the handoff | planned |
@@ -124,7 +124,9 @@ The model fills the title and reason as text; the kind comes from a fixed list; 
 - Tests: four ordinary cases and two refusal cases in `AiEvaluationTests.cs`; the toolbox constructor allow-list in `AiTests.cs` gains `IFinanceService` and `IAccessService`.
 - Part 2: `variance_contributors` takes `measure` (`leased_occupancy` default, or `noi_vs_budget`). The NOI case returns the finance service's own bridge (year to date, actual against budget), categories ranked by size of effect, with the reconcile check and currency; no budget gives "cannot be compared", never zero. Needs `FINANCE.READ`. Offline: "why" about NOI (not revenue, expenses or margin) routes there; property-level NOI questions stay out of scope.
 - Part 3: instead of a fifth tool (the product says "four fixed tools" in many places), `property_comparison` takes `measure` (`leased_occupancy` default, or `noi_vs_budget`): properties by actual NOI minus budget NOI, year to date, a property without a budget left out (never zero), `FINANCE.READ` needed. Changed from the plan: `target_gap` is this measure, because budget is the only target the services expose per property; leasing pace targets stay on the chart only.
-- Next in W3: (`target_gap` done as above), `trend_summary`, `forecast_baseline`.
+- Part 4: `forecast_baseline` is the metric `leased_occupancy_forecast` in `metric_lookup` (again no fifth tool): next months' value and range from `IForecastService`, the backtest error (WAPE) and months scored, with the line "a baseline from past patterns, not a published forecast". Offline: forecast, predict, outlook and projection words route to it unless the question is about finance, cash, rent, leads or pace, which get the out-of-scope text.
+- Not built: `trend_summary`. The chart panel already states the same observations from the drawn numbers, and a tool that restated them server-side would add a second copy of the rules. Revisit in W5 if Winston needs to quote the chart's own observations.
+- W3 is otherwise complete for finance and the occupancy forecast. Leasing pace, renewals, facilities and marketing metrics still have no tool.
 
 ## Shipped so far (W2)
 

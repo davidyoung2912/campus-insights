@@ -49,7 +49,7 @@ public class AiTests
     public void The_toolbox_can_reach_data_only_through_the_scoped_services()
     {
         var ctor = typeof(AiToolbox).GetConstructors().Single();
-        var allowed = new[] { typeof(IOccupancyService), typeof(IFinanceService), typeof(IAccessService), typeof(IActionService), typeof(ICurrentUser), typeof(IClock) };
+        var allowed = new[] { typeof(IOccupancyService), typeof(IFinanceService), typeof(IForecastService), typeof(IAccessService), typeof(IActionService), typeof(ICurrentUser), typeof(IClock) };
         Assert.All(ctor.GetParameters(), p => Assert.Contains(p.ParameterType, allowed));
         // The only way in is ExecuteAsync; there is no method that takes text to run.
         var methods = typeof(IAiToolbox).GetMethods().Select(m => m.Name).ToList();
