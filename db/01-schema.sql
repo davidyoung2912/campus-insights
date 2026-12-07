@@ -815,6 +815,65 @@ IF OBJECT_ID(N'app.ExportJob',N'U') IS NULL CREATE TABLE app.ExportJob(
  CONSTRAINT CK_ExportJob_Json CHECK(ISJSON(RequestJson)=1));
 GO
 
+/* COMMENTARY, REPORT DELIVERY AND MEETING PACKS (Phase 16 part E). An annotation is a note by one person anchored to a property, a metric, a month or a report. A property note is seen
+   by everyone who can see the property; a note on a metric or month only is portfolio-wide; a note on a report is seen by its owner and its approved recipients (ENT-009, REP-006).
+   A report recipient is named by the report's owner and approved by someone else; each scheduled run then queues a job for the recipient, under the recipient's own access, and records a
+   delivery (REP-004). A meeting pack is a recurring agenda of in-app views with the meetings held; an action can be linked to the report it follows up (REP-007, REP-008). */
+IF OBJECT_ID(N'app.Annotation',N'U') IS NULL CREATE TABLE app.Annotation(
+ AnnotationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AuthorUserKey BIGINT NOT NULL, PropertyKey BIGINT NULL, MetricCode NVARCHAR(30) NULL,
+ PeriodMonthStartDate DATE NULL, ReportDefinitionKey BIGINT NULL, BodyText NVARCHAR(1000) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, RemovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Annotation_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Annotation_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Annotation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Annotation_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey),
+ CONSTRAINT CK_Annotation_Anchor CHECK(PropertyKey IS NOT NULL OR MetricCode IS NOT NULL OR PeriodMonthStartDate IS NOT NULL OR ReportDefinitionKey IS NOT NULL),
+ CONSTRAINT CK_Annotation_Month CHECK(PeriodMonthStartDate IS NULL OR DAY(PeriodMonthStartDate)=1));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Annotation_Property' AND object_id=OBJECT_ID(N'app.Annotation')) CREATE INDEX IX_Annotation_Property ON app.Annotation(PropertyKey,CreatedAtUtc DESC) WHERE RemovedAtUtc IS NULL;
+GO
+IF OBJECT_ID(N'app.ReportRecipient',N'U') IS NULL CREATE TABLE app.ReportRecipient(
+ ReportRecipientKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ReportDefinitionKey BIGINT NOT NULL, RecipientUserKey BIGINT NOT NULL,
+ RequestedByUserKey BIGINT NOT NULL, RequestedAtUtc DATETIME2(3) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'REQUESTED', ApprovedByUserKey BIGINT NULL, ApprovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ReportRecipient_PublicId UNIQUE(PublicId), CONSTRAINT UQ_ReportRecipient UNIQUE(ReportDefinitionKey,RecipientUserKey),
+ CONSTRAINT FK_ReportRecipient_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey),
+ CONSTRAINT FK_ReportRecipient_Recipient FOREIGN KEY(RecipientUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ReportRecipient_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ReportRecipient_Approver FOREIGN KEY(ApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ReportRecipient_Status CHECK(StatusCode IN(N'REQUESTED',N'APPROVED',N'REMOVED')));
+GO
+IF OBJECT_ID(N'app.ReportDelivery',N'U') IS NULL CREATE TABLE app.ReportDelivery(
+ ReportDeliveryKey BIGINT IDENTITY PRIMARY KEY, ReportDefinitionKey BIGINT NOT NULL, RecipientUserKey BIGINT NOT NULL, ExportJobKey BIGINT NOT NULL, ChannelCode NVARCHAR(20) NOT NULL DEFAULT N'IN_APP',
+ QueuedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_ReportDelivery_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey),
+ CONSTRAINT FK_ReportDelivery_Recipient FOREIGN KEY(RecipientUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ReportDelivery_Job FOREIGN KEY(ExportJobKey) REFERENCES app.ExportJob(ExportJobKey),
+ CONSTRAINT CK_ReportDelivery_Channel CHECK(ChannelCode IN(N'IN_APP')));
+GO
+IF OBJECT_ID(N'app.MeetingPack',N'U') IS NULL CREATE TABLE app.MeetingPack(
+ MeetingPackKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, CadenceCode NVARCHAR(20) NOT NULL,
+ NextMeetingDate DATE NOT NULL, IsActive BIT NOT NULL DEFAULT(1), CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_MeetingPack_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_MeetingPack_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MeetingPack_Cadence CHECK(CadenceCode IN(N'WEEKLY',N'MONTHLY',N'QUARTERLY')));
+GO
+IF OBJECT_ID(N'app.MeetingAgendaItem',N'U') IS NULL CREATE TABLE app.MeetingAgendaItem(
+ MeetingAgendaItemKey BIGINT IDENTITY PRIMARY KEY, MeetingPackKey BIGINT NOT NULL, Position INT NOT NULL, Title NVARCHAR(160) NOT NULL, ViewRoute NVARCHAR(120) NULL, ReportDefinitionKey BIGINT NULL,
+ CONSTRAINT UQ_MeetingAgendaItem UNIQUE(MeetingPackKey,Position),
+ CONSTRAINT FK_MeetingAgendaItem_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),
+ CONSTRAINT FK_MeetingAgendaItem_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey));
+GO
+IF OBJECT_ID(N'app.MeetingHeld',N'U') IS NULL CREATE TABLE app.MeetingHeld(
+ MeetingHeldKey BIGINT IDENTITY PRIMARY KEY, MeetingPackKey BIGINT NOT NULL, HeldOn DATE NOT NULL, HeldByUserKey BIGINT NOT NULL, NotesText NVARCHAR(1000) NULL, RecordedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_MeetingHeld_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),
+ CONSTRAINT FK_MeetingHeld_User FOREIGN KEY(HeldByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF OBJECT_ID(N'app.ActionReportLink',N'U') IS NULL CREATE TABLE app.ActionReportLink(
+ ActionReportLinkKey BIGINT IDENTITY PRIMARY KEY, ActionItemKey BIGINT NOT NULL, ReportDefinitionKey BIGINT NOT NULL, LinkedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ActionReportLink UNIQUE(ActionItemKey),
+ CONSTRAINT FK_ActionReportLink_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionReportLink_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey));
+GO
+
 /* OPERATIONS / METRIC CATALOGUE / AUDIT */
 IF OBJECT_ID(N'ops.PipelineRun',N'U') IS NULL CREATE TABLE ops.PipelineRun(
  PipelineRunKey BIGINT IDENTITY PRIMARY KEY, PipelineCode NVARCHAR(80) NOT NULL,

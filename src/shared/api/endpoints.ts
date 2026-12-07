@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -152,3 +152,14 @@ export const recordPropertyLifecycle = (propertyId: string, body: LifecycleChang
 export const proposePropertyTarget = (propertyId: string, body: TargetProposalRequest) => http.post<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/targets`, body)
 export const decidePropertyTarget = (propertyId: string, targetId: string, approve: boolean, note?: string) =>
   http.post<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/targets/${encodeURIComponent(targetId)}/${approve ? 'approve' : 'reject'}`, note ? { note } : {})
+
+/** Annotations and cross-domain search (Phase 16 part E). */
+export const listAnnotations = (filter: { propertyId?: string; metricCode?: string; periodMonthStartDate?: string; reportId?: string }, signal?: AbortSignal) => {
+  const q = new URLSearchParams()
+  for (const [k, v] of Object.entries(filter)) if (v) q.set(k, v)
+  const s = q.toString()
+  return http.get<Envelope<{ items: AnnotationData[] }>>(`/annotations${s ? `?${s}` : ''}`, { signal })
+}
+export const createAnnotation = (body: AnnotationCreateRequest) => http.post<Envelope<AnnotationData>>('/annotations', body)
+export const removeAnnotation = (id: string) => http.delete<void>(`/annotations/${encodeURIComponent(id)}`)
+export const searchAcrossDomains = (q: string, signal?: AbortSignal) => http.get<Envelope<SearchData>>(`/search?q=${encodeURIComponent(q)}`, { signal })

@@ -6,7 +6,7 @@ import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { CircleHelp, CircleUser } from '../../shared/ui/icons'
+import { CircleHelp, CircleUser, Search } from '../../shared/ui/icons'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
@@ -69,6 +69,7 @@ export function Shell() {
                 {roles.map((r) => <option key={r.roleId} value={r.personaCode ?? r.roleCode}>{r.roleName}</option>)}
               </select>
             )}
+            <Link className="topbar__btn" to="/search" aria-label="Search"><Search aria-hidden="true" /></Link>
             <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
             <Link className="topbar__btn" to="/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
           </div>

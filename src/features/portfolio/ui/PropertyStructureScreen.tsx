@@ -11,6 +11,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { NotesPanel } from '../../../shared/notes/ui/NotesPanel'
 import { useDecideTarget, useProposeTarget, useRecordLifecycle, useStructure } from '../hooks/useStructure'
 import { LIFECYCLE_STATES, configurationText, contactRoleText, documentTypeText, isIsoDate, lifecycleProblems, partyRoleText, stateText, targetProblems, targetStatusView, targetValueText } from '../logic/structureModel'
 import { changeProblem } from '../logic/problem'
@@ -100,6 +101,7 @@ function Structure({ propertyId }: { propertyId: string }) {
               </div>
               <p className="muted">These are records of documents (title and reference). The documents themselves are not held here.</p>
             </section>
+            <NotesPanel anchor={{ propertyId }} heading="Notes on this property" />
           </>
         )}
       </div>
