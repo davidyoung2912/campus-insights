@@ -1143,12 +1143,13 @@ OUTER APPLY(SELECT COUNT(*) Prospects FROM dw.FactProspect x JOIN dw.DimDate d O
             WHERE x.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)pr
 OUTER APPLY(SELECT COUNT(*) InquiryEvents FROM dw.FactLeadEvent e JOIN dw.FactProspect x ON x.ProspectKey=e.ProspectKey JOIN dw.DimDate d ON d.DateKey=e.EventDateKey
             WHERE e.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND e.EventTypeCode IN(N'WEB_INQUIRY',N'PHONE_INQUIRY') AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)ev
-OUTER APPLY(SELECT COUNT(*) Applications,
-                   SUM(CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplicationStageEvent se JOIN dw.DimLeaseStage st ON st.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
-                                        WHERE se.ApplicationKey=a.ApplicationKey AND st.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED' AND sd.DateValue<=@AsOfDate) THEN 1 ELSE 0 END) Leases
-            FROM dw.FactApplication a JOIN dw.FactProspect x ON x.ProspectKey=a.ProspectKey JOIN dw.DimDate d ON d.DateKey=a.CreatedDateKey
-            WHERE a.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)ap
+OUTER APPLY(SELECT COUNT(*) Applications,SUM(f.IsLease) Leases
+            FROM(SELECT CASE WHEN EXISTS(SELECT 1 FROM dw.FactApplicationStageEvent se JOIN dw.DimLeaseStage st ON st.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
+                                         WHERE se.ApplicationKey=a.ApplicationKey AND st.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED' AND sd.DateValue<=@AsOfDate) THEN 1 ELSE 0 END IsLease
+                 FROM dw.FactApplication a JOIN dw.FactProspect x ON x.ProspectKey=a.ProspectKey JOIN dw.DimDate d ON d.DateKey=a.CreatedDateKey
+                 WHERE a.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)f)ap
 WHERE p.IsActive=1;
+GO
 /* RESTRICTED SCOPES (Phase 12). Capital projects, partnership agreements and ownership vehicles are confidential: they are reached only through a grant of their OWN
    scope type (PROJECT, PARTNERSHIP, OWNERSHIP_VEHICLE), never through a region, property or organization grant and never through portfolio access. app.fnAllowedProperty
    lets such a grant reach the property for ordinary analytics (ADR-005); these functions are the other direction: ordinary access never reaches the restricted record.
