@@ -61,6 +61,16 @@ public static class ProcurementDashboardBuilder
         return new Widget("vendor-spend", "TABLE", "Vendors by work-order spend", 30, true, "Spend is the actual cost of completed work orders. Each share is a ratio of the vendor's spend to all vendor spend.", Table: table);
     }
 
+    /// <summary>Work-order spend by vendor as bars (the chart offers treemap and donut views too). Only vendors with spend appear; the table lists the rest.</summary>
+    public static Widget? VendorSpendChart(ProcurementResult r)
+    {
+        var points = r.Vendors.Where(v => v.Spend > 0m).Take(ExpenseParameters.VendorLimit).Select(v => new ChartPoint(v.VendorName, (double)v.Spend, v.VendorName)).ToList();
+        if (points.Count < 2) return null;
+        var chart = new ChartWidget("BAR", "Work-order spend by vendor", [new ChartSeries("vendor-spend", "Spend", "CURRENCY", points)],
+            "Actual cost of completed work orders for each vendor, largest first. Switch the view to see each vendor's share of the whole.");
+        return new Widget("vendor-spend-chart", "BAR", "Work-order spend by vendor", 25, true, chart.Description, Chart: chart);
+    }
+
     public static Widget PropertyTable(ProcurementResult r)
     {
         var rows = r.Properties.OrderBy(p => p.Property.PropertyName, StringComparer.Ordinal).Select(p => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
@@ -85,6 +95,7 @@ public static class ProcurementDashboardBuilder
             new("procurement-basis", "NARRATIVE", "Briefing and basis", 20, true, Text: Briefing(r) + " " + Basis(r)),
             VendorTable(r), PropertyTable(r),
         };
+        if (VendorSpendChart(r) is { } spendChart) widgets.Add(spendChart);
         var title = scope.PropertyName ?? "Procurement";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with vendor work or closed-month expense, {Date(r.From)} to {Date(r.To)}";
         return new DashboardData("PROCUREMENT", "P12", title, scope, cards, widgets.OrderBy(w => w.Priority ?? int.MaxValue).ToList(), subtitle,

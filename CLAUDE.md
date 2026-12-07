@@ -132,3 +132,9 @@ Before editing a file run `git ls-files --eol <file>` and keep its endings. Pref
 - Work in phases, one commit per phase or part, named "Phase N: ...". Keep going through consecutive phases and parts without stopping; stop only when the user must act (a `dotnet` build or test, a SQL script run, a decision) or says to stop. Do not wait for the user to `/clear`.
 - Only commit or push when asked.
 - `main` is the main branch (remote `origin`, over SSH). Branch from it and open PRs against it; do not recreate `master`.
+
+## Visualisation and seed shape (see `docs/visualisation-and-seed-plan.md`, ADR-012 and ADR-013)
+
+Charts are our own React SVG; layout-only d3 modules (`d3-hierarchy`, `d3-sankey`, `d3-shape`) may be used, each in a lazily loaded chunk (ADR-013). `ChartWidget` offers only the views that read honestly for its data (`shared/widgets/logic/chartViews.ts`, `compatibleKinds`); `DataTable` lets a person reorder, hide, filter and sort columns (kept per device in `deviceStorage`) and exports through the server (`GET /exports/table`, never built in the browser). The seed reads a table of property profiles (`#Prof` in `db/seed/01-synthetic-seed.sql`) that tells each property's story from the scenario catalogue; change a property's story there, not in the individual generators. After editing the seed run `npm run db:check`, then give the user the run list.
+
+Scenario switchers: `shared/scenarios/scenarios.ts` is the one catalogue (a scenario is a property plus the expected insight, tagged with the screens that list it) and `shared/ui/ScenarioSwitcher.tsx` the one component (`<ScenarioSwitcher area="finance" />`). A new persona screen with the context bar mounts it with its own area; a new scenario needs a profile in the seed and an entry here.

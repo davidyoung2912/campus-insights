@@ -32,6 +32,25 @@ The catalogue's storyline (`docs/03_...`, section 12) has ten steps. Steps 1 to 
 | Forecast quality (12.5) | `demo.cfo` | Finance, below the dashboard: **Forecast quality**. | Accuracy and bias use the latest forecast version, and the basis sentence says so. |
 | Procurement (12.5) | `demo.procurement` | Home, then the Procurement tab. Read the briefing and the vendor table. | Vendor spend is the cost of completed work orders, the only place a vendor meets cost. Expense measures use closed months only. |
 
+## Stories in the data (richer seed)
+
+The seed gives each property its own profile (see `db/README.md`), so these stories from the scenario catalogue (`docs/03_...`) now show in the figures. Each persona's screen has a **Demo scenarios** card (below its dashboard) that lists the stories for that screen and jumps the context bar to the property; a story whose property is outside the signed-in user's scope reads "Not in your scope", and a user who can reach none sees no card. Look for them with any role that can reach the property:
+
+| Scenario | Property | Where to see it |
+| --- | --- | --- |
+| SCN-001 strong demand, weak conversion | W-004 Westfield Commons | Performance, leasing: lead volume above its share, conversion to applications and leases low, slow lead response |
+| SCN-002 full but costs rising | W-002 Union Yard | Finance: occupancy high, NOI under budget, utilities, repairs and contracts above plan |
+| SCN-003 renewals falling | S-002 Pioneer Court | Performance, Renewals and rent: acceptance lower in each cohort (Fall 2024, 2025, 2026) |
+| SCN-004 slow turns | C-003 Riverbend Student Village | Facilities: turn days, work order backlog, repairs cost |
+| SCN-005 pace behind last year | E-004 Foundry Lofts | Performance, leasing pace chart against the same day last year |
+| SCN-006 utility spike | S-003 Lakeside Exchange | Finance: utilities from June 2026 well above the seasonal level |
+| SCN-009 cancellations | E-002 Maple Row | Performance, leasing: gross leased beds well above net |
+| SCN-011 renewals improving | E-001 Harborstone Flats | Performance, Renewals and rent: acceptance up cohort on cohort |
+| SCN-014 marketing up, little gain | S-001 Parkline at Central | Marketing: spend rising, cost per lease worsening |
+| SCN-015 lease-up | W-003 Southbank Landing (also E-004, C-004) | Occupancy and Finance: ramping from opening month; rank separately from stabilised peers |
+
+Not shown yet (the schema holds no data for them): SCN-010 stale feed (use Data health, simulate failure), SCN-012 market context, SCN-013 shared-cost allocation.
+
 Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, asset, partnership, AI assistant, data administrator) arrive in later phases and should not be promised.
 
 ## Limitations to state

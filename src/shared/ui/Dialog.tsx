@@ -15,7 +15,7 @@ interface DialogProps {
 }
 
 /**
- * A modal dialog with a coloured header (icon, title, one line of subtext and a Close button in the same pill style as a page header's Back button), like a page header: a centred panel at every screen size, scrolling inside if its content is taller than the screen. Focus moves in and is
+ * A modal dialog with a coloured header (icon and title, one line of subtext, and a Close button under them in the same pill style and place as a page header's Back button), like a page header: a centred panel at every screen size, scrolling inside if its content is taller than the screen. Focus moves in and is
  * trapped, Escape and the Close button both close it, and focus returns to what opened it (see useDialog). It always has a Close button, so
  * closing never depends on a gesture. Tapping outside does not close it: a stray tap should not throw away what someone was doing.
  */
@@ -27,11 +27,11 @@ export function Dialog({ title, subtext, icon: Icon, onClose, children }: Dialog
     <div className="dialog-backdrop">
       <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descId} tabIndex={-1}>
         <div className="dialog__head">
-          <Icon aria-hidden="true" className="dialog__icon" />
-          <div className="dialog__titles">
+          <div className="dialog__row">
+            <Icon aria-hidden="true" className="dialog__icon" />
             <h2 id={titleId}>{title}</h2>
-            <p id={descId} className="dialog__subtext">{subtext}</p>
           </div>
+          <p id={descId} className="dialog__subtext">{subtext}</p>
           <button type="button" className="page-header__back dialog__close" onClick={onClose}>
             <X aria-hidden="true" />
             <span>Close</span>

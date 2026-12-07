@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from '../../ui/icons'
 import { changeDisplay, severityDisplay } from '../logic/favourability'
+import { sparkline } from '../logic/sparkline'
 import { formatValue, formatVariance, isNumber, NOT_AVAILABLE } from '../logic/format'
 import { trustForCertification } from '../logic/trust'
 import { safeRoute } from '../logic/widgetModel'
@@ -20,6 +21,7 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
   const sev = severityDisplay(card.severity)
   const trust = trustForCertification(m.certificationStatus)
   const route = safeRoute(m.drilldownRoute ?? card.route)
+  const spark = card.spark ? sparkline(card.spark.values, 96, 24) : null
   return (
     <article className="kpi" aria-label={card.title}>
       <div className="kpi__top">
@@ -34,6 +36,15 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
           <span className="visually-hidden">, {change.words}</span>
           {m.comparisonLabel && <span className="kpi__vs"> vs {m.comparisonLabel}</span>}
         </p>
+      )}
+      {spark && card.spark && (
+        <>
+          <svg className="kpi__spark" viewBox="0 0 96 24" aria-hidden="true" focusable="false">
+            <path d={spark.path} fill="none" stroke="var(--primary)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+            {spark.last && <circle cx={spark.last.x} cy={spark.last.y} r="2.5" fill="var(--primary)" />}
+          </svg>
+          <span className="visually-hidden">Trend over {spark.points} points, {card.spark.from} to {card.spark.to}: from {formatValue(spark.first, m.unit)} to {formatValue(spark.latest, m.unit)}.</span>
+        </>
       )}
       {card.subtitle && <p className="kpi__sub">{card.subtitle}</p>}
       <div className="kpi__foot">

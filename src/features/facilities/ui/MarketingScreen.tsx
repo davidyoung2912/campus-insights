@@ -4,6 +4,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
  * Marketing: spend by channel and what it bought (cost per lead, application and executed lease), in one composite call. The attribution rule is the server's and is printed in
@@ -18,6 +19,7 @@ export default function MarketingScreen() {
       <PageHeader title="Marketing" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Megaphone} />
       <div className="page">
         <DashboardBody exportPage="marketing" result={result} label="the marketing workspace" />
+        <ScenarioSwitcher area="marketing" />
       </div>
     </>
   )

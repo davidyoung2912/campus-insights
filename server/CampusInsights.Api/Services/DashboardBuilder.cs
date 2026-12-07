@@ -98,11 +98,20 @@ public static class DashboardBuilder
         Card("cancellation", i.Cancellations!.Metrics.CancellationRate, i.Cancellations.Quality.Status, $"Of agreements past the {LeasingParameters.CancellationWindowDays}-day window");
 
     // Lease execution and physical occupancy are different facts and are never merged into one card.
+    /// <summary>The month-end history behind an occupancy card, when the dashboard loaded the trend and it has at least three months.</summary>
+    private static KpiSpark? Spark(DashboardInputs i, Func<OccupancyTrendPoint, MetricValue> pick)
+    {
+        if (i.Trend is not { } t || t.Points.Count < 3) return null;
+        return new KpiSpark(Day(t.Points[0]), Day(t.Points[^1]), t.Points.Select(p => D(pick(p).Value)).ToList());
+    }
+
+    private static string Day(OccupancyTrendPoint p) => p.SnapshotDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
     private static KpiCard PhysicalCard(DashboardInputs i) =>
-        Card("physical-occupancy", i.Occupancy.Metrics.PhysicalOccupancy, i.Occupancy.Status, Beds(i.Occupancy.Metrics.PhysicalOccupancy, "rentable beds") + " have a resident today");
+        Card("physical-occupancy", i.Occupancy.Metrics.PhysicalOccupancy, i.Occupancy.Status, Beds(i.Occupancy.Metrics.PhysicalOccupancy, "rentable beds") + " have a resident today") with { Spark = Spark(i, p => p.Metrics.PhysicalOccupancy) };
 
     private static KpiCard LeasedCard(DashboardInputs i) =>
-        Card("leased-occupancy", i.Occupancy.Metrics.LeasedOccupancy, i.Occupancy.Status, Beds(i.Occupancy.Metrics.LeasedOccupancy, "rentable beds") + " have a signed lease");
+        Card("leased-occupancy", i.Occupancy.Metrics.LeasedOccupancy, i.Occupancy.Status, Beds(i.Occupancy.Metrics.LeasedOccupancy, "rentable beds") + " have a signed lease") with { Spark = Spark(i, p => p.Metrics.LeasedOccupancy) };
 
     private static KpiCard AvailableCard(DashboardInputs i) =>
         Card("available-beds", i.Occupancy.Metrics.AvailableBeds, i.Occupancy.Status, "Rentable beds without a lease");
@@ -157,6 +166,16 @@ public static class DashboardBuilder
             .Select(p => (IReadOnlyDictionary<string, object?>)Item(p.Row.PropertyName, p.Metrics.LeasingPace.Value, "PERCENT",
                 p.Metrics.LeasingPace.HasValue ? Beds(p.Metrics.LeasingPace, "target beds") : p.Row.HasData ? "No target beds for this term" : "No pace snapshot yet", p.Row.PropertyId)).ToList();
         return new Widget("pace-ranking", "RANKING", "Properties by leasing pace", 30, true, "Net leased beds over target rentable beds. Select a property for its detail.", Items: items);
+    }
+
+    /// <summary>Leasing pace by property as bars; each bar drills to its property page. A property without a pace value has a gap, never zero.</summary>
+    public static ChartWidget? PaceByPropertyChart(DashboardInputs i)
+    {
+        var rows = i.Summary.Properties.OrderBy(p => p.Row.PropertyCode, StringComparer.Ordinal).ToList();
+        if (rows.Count < 2) return null;
+        var points = rows.Select(p => new ChartPoint(p.Row.PropertyName, D(p.Metrics.LeasingPace.Value), p.Row.PropertyName, Route: RouteOf(p.Row.PropertyId))).ToList();
+        return new ChartWidget("BAR", "Leasing pace by property", [new ChartSeries("pace-by-property", "Leasing pace", "PERCENT", points)],
+            "Net leased beds over target rentable beds for each property. Select a property to open its detail.", Route: null);
     }
 
     private static TableColumn Col(string key, string label, string type, bool numeric = true) => new(key, label, type, numeric ? "RIGHT" : "LEFT", true);
@@ -230,6 +249,7 @@ public static class DashboardBuilder
     {
         var widgets = new List<Widget> { PaceRanking(i), ComparisonTable(i) };
         Add(widgets, "occupancy-trend", "Occupancy trend", 20, OccupancyTrend(i));
+        Add(widgets, "pace-by-property", "Leasing pace by property", 25, PaceByPropertyChart(i));
         var kpis = new List<KpiCard> { PaceCard(i), PhysicalCard(i), LeasedCard(i), AvailableCard(i) };
         if (i.Preleasing is not null) kpis.Add(PreleasingCard(i));
         if (i.Cancellations is not null) kpis.Add(CancellationCard(i));

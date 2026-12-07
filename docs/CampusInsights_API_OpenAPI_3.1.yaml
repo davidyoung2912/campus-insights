@@ -7091,6 +7091,26 @@ components:
           - CRITICAL
         route:
           type: string
+        spark:
+          type: object
+          description: Recent history for a sparkline. A null value is a gap, never zero.
+          properties:
+            from:
+              type: string
+            to:
+              type: string
+            values:
+              type: array
+              items:
+                type:
+                - number
+                - 'null'
+                format: double
+          required:
+          - from
+          - to
+          - values
+          additionalProperties: false
       required:
       - key
       - title
@@ -7112,6 +7132,9 @@ components:
         target:
           type: number
           format: double
+        route:
+          type: string
+          description: In-app link that drills into this point (a property page by public id); absent when there is no deeper view.
         metadata:
           type: object
           additionalProperties: true
@@ -7149,6 +7172,7 @@ components:
           - STACKED_BAR
           - FUNNEL
           - SCATTER
+          - SANKEY
         title:
           type: string
         description:
@@ -7247,6 +7271,7 @@ components:
           - BAR
           - STACKED_BAR
           - FUNNEL
+          - SANKEY
           - TABLE
           - EXCEPTION_LIST
           - ACTION_QUEUE

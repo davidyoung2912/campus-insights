@@ -169,6 +169,34 @@ public static class FacilitiesDashboardBuilder
         return new Widget("marketing-channels", "TABLE", "Marketing channels", 40, true, "Each cost is that channel's spend over its own outcomes; the overall cost is total spend over total outcomes, not an average of these. A blank has no value.", Table: table);
     }
 
+    /// <summary>Marketing spend by channel as bars (treemap and donut views are offered too). A channel without spend has no bar.</summary>
+    public static Widget? ChannelSpendChart(MarketingResult r)
+    {
+        var points = r.Channels.Where(c => c.Metrics.Spend.Value is > 0m).OrderByDescending(c => c.Metrics.Spend.Value).Select(c => new ChartPoint(c.LeadSourceName, (double)c.Metrics.Spend.Value!.Value, c.LeadSourceName)).ToList();
+        if (points.Count < 2) return null;
+        var chart = new ChartWidget("BAR", "Marketing spend by channel", [new ChartSeries("channel-spend", "Spend", "CURRENCY", points)],
+            "Spend for each first-source channel, largest first. Spend is not value: compare it with the lease columns in the table.");
+        return new Widget("channel-spend-chart", "BAR", "Marketing spend by channel", 35, true, chart.Description, Chart: chart);
+    }
+
+    /// <summary>
+    /// Where each channel's prospects ended up: executed a lease, applied but did not lease, or did not apply (first-source attribution, counts only). The three outcomes add up to the
+    /// channel's prospects; a channel whose applications or leases exceed its prospects (windows differ) is left out of the flow rather than shown with a negative part.
+    /// </summary>
+    public static Widget? ChannelFlow(MarketingResult r)
+    {
+        var rows = r.Channels.Where(c => c.Metrics.Prospects > 0 && c.Metrics.Leases <= c.Metrics.Applications && c.Metrics.Applications <= c.Metrics.Prospects).ToList();
+        if (rows.Count < 2) return null;
+        ChartSeries Outcome(string id, string name, Func<ChannelResult, int> value) => new(id, name, "COUNT", rows.Select(c => new ChartPoint(c.LeadSourceName, value(c), c.LeadSourceName)).ToList());
+        var chart = new ChartWidget("SANKEY", "Where each channel's prospects end up",
+        [
+            Outcome("flow-leased", "Executed lease", c => c.Metrics.Leases),
+            Outcome("flow-applied", "Applied, no lease", c => c.Metrics.Applications - c.Metrics.Leases),
+            Outcome("flow-none", "No application", c => c.Metrics.Prospects - c.Metrics.Applications),
+        ], "Each prospect is counted once, under the channel it first came from. The widest flows are volume, not quality: read the lease share of each channel in the table.");
+        return new Widget("channel-flow", "SANKEY", chart.Title, 36, true, chart.Description, Chart: chart);
+    }
+
     public static Widget? ChannelRanking(MarketingResult r)
     {
         var items = r.Channels.Where(c => c.Metrics.CostPerLead.HasValue).OrderBy(c => c.Metrics.CostPerLead.Value).ThenBy(c => c.LeadSourceCode, StringComparer.Ordinal)
@@ -189,6 +217,8 @@ public static class FacilitiesDashboardBuilder
             new("marketing-basis", "NARRATIVE", "Briefing and attribution", 20, true, Text: $"{MarketingBriefing(r)} Period {Date(r.From)} to {Date(r.To)}. {MarketingParameters.AttributionBasis} The data is synthetic."),
         };
         if (ChannelRanking(r) is { } ranking) widgets.Add(ranking);
+        if (ChannelSpendChart(r) is { } spendChart) widgets.Add(spendChart);
+        if (ChannelFlow(r) is { } flow) widgets.Add(flow);
         widgets.Add(ChannelTable(r));
         var title = scope.PropertyName ?? "Marketing";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with spend or prospects, {Date(r.From)} to {Date(r.To)}";

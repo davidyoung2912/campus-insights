@@ -1,9 +1,11 @@
 /** Chart geometry and text alternatives, with no drawing. A missing value (null) is a gap in a line and an absent bar: never zero. */
 import { formatValue, isNumber } from './format'
 
-export type ChartKind = 'LINE' | 'AREA' | 'BAR' | 'STACKED_BAR' | 'FUNNEL'
+/** Kinds drawn on the shared x/y plot. */
+export type PlotKind = 'LINE' | 'AREA' | 'BAR' | 'STACKED_BAR' | 'STACKED_AREA'
+export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY'
 
-export interface ChartPointInput { x: string | number; y: number | null | undefined; label?: string; target?: number | null }
+export interface ChartPointInput { x: string | number; y: number | null | undefined; label?: string; target?: number | null; route?: string }
 export interface ChartSeriesInput { id: string; name: string; unit?: string; points: readonly ChartPointInput[] }
 
 export interface Box { width: number; height: number; left: number; right: number; top: number; bottom: number }
@@ -139,6 +141,8 @@ export function labelStride(count: number, maxLabels: number): number {
   return Math.max(1, Math.ceil(count / Math.max(1, maxLabels)))
 }
 
+export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram' }
+
 /** A sentence for screen readers: what the chart is, then each series' range and latest value. Missing points are said, not hidden. */
 export function textAlternative(kind: ChartKind, title: string, series: readonly ChartSeriesInput[]): string {
   const live = series.filter((s) => s.points.some((p) => isNumber(p.y)))
@@ -151,6 +155,20 @@ export function textAlternative(kind: ChartKind, title: string, series: readonly
     const u = s.unit ?? 'COUNT'
     return `${s.name}: ${pts.length} values from ${formatValue(Math.min(...vals), u)} to ${formatValue(Math.max(...vals), u)}, latest ${formatValue(last.y as number, u)} at ${last.label ?? last.x}${missing ? `, ${missing} missing` : ''}.`
   })
-  const noun = kind === 'FUNNEL' ? 'funnel' : kind === 'LINE' ? 'line chart' : kind === 'AREA' ? 'area chart' : 'bar chart'
+  const noun = KIND_NOUN[kind]
   return `${title}, a ${noun}. ${parts.join(' ')}`
+}
+
+export interface DrillTarget { label: string; route: string }
+
+/** The points that can be opened, one per distinct route, first series first. Only in-app paths count (a route that does not start with a single slash is ignored). */
+export function drillTargets(series: readonly ChartSeriesInput[]): DrillTarget[] {
+  const seen = new Set<string>()
+  const out: DrillTarget[] = []
+  for (const s of series) for (const p of s.points) {
+    if (!p.route || !/^\/(?!\/)/.test(p.route) || seen.has(p.route)) continue
+    seen.add(p.route)
+    out.push({ label: p.label ?? String(p.x), route: p.route })
+  }
+  return out
 }

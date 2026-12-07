@@ -1,38 +1,133 @@
-import { useId, useState } from 'react'
+import { useContext, useId, useState, type DragEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowUp } from '../../ui/icons'
-import { alignOf, ariaSort, cellText, nextSort, sortRows, toCards, type ColumnInput, type Row, type Sort } from '../logic/table'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, Search, SlidersHorizontal } from '../../ui/icons'
+import { saveBlob } from '../../ui/download'
+import { downloadTable } from '../../api/endpoints'
+import { isApiError } from '../../api/errors'
+import { TableExportContext } from './ExportContext'
+import { csvFileName, exportFilters } from '../logic/exportModel'
+import { useTableLayout } from '../hooks/useTableLayout'
+import { alignOf, cellText, toCards, type ColumnInput, type Row } from '../logic/table'
+import { applyLayout, filterRows, fullOrder, isDefaultLayout, moveColumn, moveColumnTo, nextSorts, sortRowsMulti, sortState, toggleColumn, DEFAULT_LAYOUT } from '../logic/tableLayout'
+import type { Sort } from '../logic/table'
 import { safeRoute } from '../logic/widgetModel'
 import type { DataTableData } from '../../api/types'
 
-/** A table at tablet width and up, a stack of cards on a phone (both are in the page; CSS shows one). Sort buttons live in the headers. */
-export function DataTable({ table, headingLevel = 3 }: { table: DataTableData; headingLevel?: 2 | 3 }) {
+/**
+ * A table at tablet width and up, a stack of cards on a phone (both are in the page; CSS shows one). Sort buttons live in the headers (Shift adds a further sort).
+ * The Columns panel reorders and hides columns (buttons for keyboard use, drag on the headers for a pointer); the arrangement is remembered on this device. Export asks the
+ * server for the dashboard's table as CSV (the server checks permission and scope; nothing is built in the browser), so it holds the table as the dashboard defines it, not this arrangement.
+ */
+export function DataTable({ table, headingLevel = 3, exportKey }: { table: DataTableData; headingLevel?: 2 | 3; exportKey?: string }) {
   const id = useId()
-  const [sort, setSort] = useState<Sort | null>(null)
-  const cols: ColumnInput[] = table.columns.map((c) => ({ key: c.key, label: c.label, dataType: c.dataType, align: c.align, sortable: c.sortable }))
-  const rows = sortRows(table.rows as Row[], cols, sort)
+  const source = useContext(TableExportContext)
+  const [busy, setBusy] = useState(false)
+  const [sorts, setSorts] = useState<Sort[]>([])
+  const [layout, setLayout] = useTableLayout(table.title)
+  const [panel, setPanel] = useState(false)
+  const [query, setQuery] = useState('')
+  const [dragKey, setDragKey] = useState<string | null>(null)
+  const [message, setMessage] = useState('')
+  const all: ColumnInput[] = table.columns.map((c) => ({ key: c.key, label: c.label, dataType: c.dataType, align: c.align, sortable: c.sortable }))
+  const cols = applyLayout(all, layout)
+  const rows = sortRowsMulti(filterRows(table.rows as Row[], cols, query), cols, sorts)
   const cards = toCards(rows, cols)
   const route = safeRoute(table.route)
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
+  const order = fullOrder(all, layout)
+  const label = (key: string) => all.find((c) => c.key === key)?.label ?? key
+
+  const move = (key: string, delta: number) => {
+    setLayout(moveColumn(all, layout, key, delta))
+    const to = Math.min(order.length, Math.max(1, order.indexOf(key) + 1 + delta))
+    setMessage(`${label(key)} is now column ${to} of ${order.length}.`)
+  }
+  const exportCsv = async () => {
+    if (!source || !exportKey) return
+    setBusy(true)
+    setMessage('')
+    try {
+      saveBlob(await downloadTable(source.page, exportKey, exportFilters(source.filters), 'CSV'), csvFileName(source.page, exportKey, source.asOf))
+      setMessage('Download started.')
+    } catch (e) {
+      setMessage(isApiError(e) && e.code === 'forbidden' ? 'Your role cannot export this table.' : 'The export could not be made. Try again.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const onSort = (e: MouseEvent, key: string) => setSorts(nextSorts(sorts, key, e.shiftKey))
+  const onDrop = (e: DragEvent, targetKey: string) => {
+    e.preventDefault()
+    if (dragKey) setLayout(moveColumnTo(all, layout, dragKey, targetKey))
+    setDragKey(null)
+  }
+
   return (
     <section className="data-table" aria-labelledby={`${id}-t`}>
       <Heading id={`${id}-t`} className="chart__title">{table.title}</Heading>
+      <div className="data-table__tools">
+        <label className="data-table__filter">
+          <Search aria-hidden="true" />
+          <input type="search" aria-label={`Filter rows in ${table.title}`} value={query} placeholder="Filter rows" onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <button type="button" className="chip" aria-expanded={panel} aria-controls={`${id}-cols`} onClick={() => setPanel((o) => !o)}>
+          <SlidersHorizontal aria-hidden="true" /> Columns
+        </button>
+        {source && exportKey && (
+          <button type="button" className="chip" onClick={() => void exportCsv()} disabled={busy}>
+            <Download aria-hidden="true" /> Export CSV
+          </button>
+        )}
+      </div>
+      {panel && (
+        <div id={`${id}-cols`} className="data-table__panel" role="group" aria-label={`Columns of ${table.title}`}>
+          <ul>
+            {order.map((key, i) => (
+              <li key={key}>
+                <label>
+                  <input type="checkbox" checked={!layout.hidden.includes(key)} onChange={() => setLayout(toggleColumn(all, layout, key))} />
+                  {label(key)}
+                </label>
+                <button type="button" className="icon-btn" aria-label={`Move ${label(key)} left`} disabled={i === 0} onClick={() => move(key, -1)}><ArrowLeft aria-hidden="true" /></button>
+                <button type="button" className="icon-btn" aria-label={`Move ${label(key)} right`} disabled={i === order.length - 1} onClick={() => move(key, 1)}><ArrowRight aria-hidden="true" /></button>
+              </li>
+            ))}
+          </ul>
+          <button type="button" className="chip" disabled={isDefaultLayout(layout)} onClick={() => { setLayout(DEFAULT_LAYOUT); setMessage('Columns reset.') }}>Reset columns</button>
+        </div>
+      )}
+      <p className="visually-hidden" role="status">{message}</p>
+      {sorts.length > 0 && <p className="muted data-table__hint">Sorted by {sorts.map((s) => `${label(s.key)} ${s.dir === 'asc' ? 'ascending' : 'descending'}`).join(', then ')}.</p>}
       {/* A wide table scrolls sideways, so the region is focusable for keyboard users. */}
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
       <div className="table-wrap data-table__wide" tabIndex={0} role="region" aria-labelledby={`${id}-t`}>
         <table className="table">
           <thead>
             <tr>
-              {cols.map((c) => (
-                <th key={c.key} scope="col" aria-sort={c.sortable ? ariaSort(sort, c.key) : undefined} className={`align-${alignOf(c)}`}>
-                  {c.sortable ? (
-                    <button type="button" className="table__sort" onClick={() => setSort(nextSort(sort, c.key))}>
-                      {c.label}
-                      {sort?.key === c.key && (sort.dir === 'asc' ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />)}
-                    </button>
-                  ) : c.label}
-                </th>
-              ))}
+              {cols.map((c) => {
+                const st = sortState(sorts, c.key)
+                return (
+                  <th
+                    key={c.key}
+                    scope="col"
+                    aria-sort={c.sortable ? st.aria : undefined}
+                    className={`align-${alignOf(c)}${dragKey === c.key ? ' is-dragging' : ''}`}
+                    draggable={cols.length > 1}
+                    onDragStart={() => setDragKey(c.key)}
+                    onDragOver={(e) => { if (dragKey) e.preventDefault() }}
+                    onDrop={(e) => onDrop(e, c.key)}
+                    onDragEnd={() => setDragKey(null)}
+                  >
+                    {c.sortable ? (
+                      <button type="button" className="table__sort" onClick={(e) => onSort(e, c.key)}>
+                        {c.label}
+                        {st.aria !== 'none' && (st.aria === 'ascending' ? <ArrowUp aria-hidden="true" /> : <ArrowDown aria-hidden="true" />)}
+                        {st.place && <sup aria-hidden="true">{st.place}</sup>}
+                      </button>
+                    ) : c.label}
+                  </th>
+                )
+              })}
             </tr>
           </thead>
           <tbody>
@@ -52,8 +147,9 @@ export function DataTable({ table, headingLevel = 3 }: { table: DataTableData; h
           </li>
         ))}
       </ul>
-      {typeof table.totalRows === 'number' && table.totalRows > rows.length && (
-        <p className="muted">Showing {rows.length} of {table.totalRows} rows.{route && <> <Link to={route}>See all</Link></>}</p>
+      {rows.length === 0 && <p className="muted">{query ? 'No rows match this filter.' : 'No rows.'}</p>}
+      {typeof table.totalRows === 'number' && table.totalRows > table.rows.length && (
+        <p className="muted">Showing {table.rows.length} of {table.totalRows} rows. Export and sorting cover the rows shown.{route && <> <Link to={route}>See all</Link></>}</p>
       )}
     </section>
   )

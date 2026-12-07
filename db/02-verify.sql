@@ -39,6 +39,27 @@ SELECT N'OperatingSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactProp
 SELECT N'FinancialTransactions' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactFinancialTransaction;
 SELECT N'WorkOrders' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactWorkOrder;
 SELECT N'DemoUsers' CheckName,COUNT_BIG(*) ActualValue FROM app.AppUser;
+SELECT N'UnitTurns' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactUnitTurn;
+SELECT N'LeadEvents' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactLeadEvent;
+SELECT N'RenewalCohorts' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactRenewalEvent;
+/* The richer seed (property profiles): each of these counts must be 0 (an inventory row that does not reconcile, a renewal cohort whose offers do not equal accepted + declined + pending,
+   a pace row where net exceeds gross, a work order completed before it opened or completed with no completion date, a turn ready before its move-out, a lease-up property with a snapshot before it opened). */
+SELECT N'OperatingInventoryMismatch' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.FactPropertyOperatingSnapshot WHERE RentableBeds+OfflineBeds<>TotalBedCapacity OR AvailableBeds<>RentableBeds-LeasedBeds;
+SELECT N'RenewalCohortMismatch' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.FactRenewalEvent WHERE AcceptedBeds+DeclinedBeds+PendingBeds<>OffersSentBeds;
+SELECT N'PaceNetAboveGross' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result FROM dw.FactLeasingPaceSnapshot WHERE NetLeasedBeds>GrossLeasedBeds;
+SELECT N'WorkOrderDateProblems' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FactWorkOrder w WHERE (w.StatusCode=N'COMPLETED' AND w.CompletedDateKey IS NULL) OR (w.StatusCode<>N'COMPLETED' AND w.CompletedDateKey IS NOT NULL) OR w.CompletedDateKey<w.OpenedDateKey;
+SELECT N'UnitTurnDateProblems' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FactUnitTurn t WHERE t.ReadyDateKey<t.MoveOutDateKey OR (t.TurnStatusCode=N'READY' AND t.ReadyDateKey IS NULL);
+SELECT N'SnapshotBeforeOpening' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimProperty p ON p.PropertyKey=s.PropertyKey JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey WHERE p.StabilizedDate IS NULL AND d.DateValue<p.OpenedDate;
+/* One row per property: the story each should tell (see the scenario catalogue). Look, do not assert. */
+SELECT p.PropertyCode,p.PropertyName,
+       CONVERT(decimal(6,3),1.0*s.LeasedBeds/NULLIF(s.RentableBeds,0)) LeasedShareDec2026,
+       (SELECT COUNT_BIG(*) FROM dw.FactWorkOrder w WHERE w.PropertyKey=p.PropertyKey AND w.StatusCode<>N'COMPLETED') OpenWorkOrders,
+       (SELECT AVG(1.0*DATEDIFF(DAY,mo.DateValue,rd.DateValue)) FROM dw.FactUnitTurn t JOIN dw.DimDate mo ON mo.DateKey=t.MoveOutDateKey JOIN dw.DimDate rd ON rd.DateKey=t.ReadyDateKey WHERE t.PropertyKey=p.PropertyKey) AvgTurnDays
+FROM dw.DimProperty p JOIN dw.DimDate d ON d.DateValue='2026-12-31'
+LEFT JOIN dw.FactPropertyOperatingSnapshot s ON s.PropertyKey=p.PropertyKey AND s.SnapshotDateKey=d.DateKey AND s.AcademicTermKey IS NULL ORDER BY p.PropertyCode;
 /* IAM-005: a user holds only roles from their own access domain, so this count must be 0 (the trigger on app.UserRole enforces it). */
 SELECT N'RoleDomainMismatches' CheckName,COUNT_BIG(*) ActualValue FROM app.UserRole ur JOIN app.AppUser u ON u.AppUserKey=ur.AppUserKey JOIN app.Role r ON r.RoleKey=ur.RoleKey WHERE u.AccessDomainCode<>r.AccessDomainCode;
 

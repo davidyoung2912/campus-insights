@@ -6,6 +6,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
  * Finance: actual against budget and forecast, the profit and loss, the NOI bridge, property NOI, account detail and receivables, in one composite call. The period, scope
@@ -21,6 +22,7 @@ export default function FinanceScreen() {
       <PageHeader title="Finance" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
         <DashboardBody exportPage="finance" result={result} label="the finance workspace" />
+        <ScenarioSwitcher area="finance" />
         <ForecastQualityCards />
         <CollectionsForecastCard />
       </div>

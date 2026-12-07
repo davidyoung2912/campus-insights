@@ -3795,6 +3795,12 @@ export interface components {
             /** @enum {string} */
             severity?: "NONE" | "INFO" | "WARNING" | "CRITICAL";
             route?: string;
+            /** @description Recent history for a sparkline. A null value is a gap, never zero. */
+            spark?: {
+                from: string;
+                to: string;
+                values: (number | null)[];
+            };
         };
         ChartPoint: {
             x: string | number;
@@ -3803,6 +3809,8 @@ export interface components {
             label?: string;
             /** Format: double */
             target?: number;
+            /** @description In-app link that drills into this point (a property page by public id); absent when there is no deeper view. */
+            route?: string;
             metadata?: {
                 [key: string]: unknown;
             };
@@ -3815,7 +3823,7 @@ export interface components {
         };
         ChartWidget: {
             /** @enum {string} */
-            widgetType: "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SCATTER";
+            widgetType: "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SCATTER" | "SANKEY";
             title: string;
             description?: string;
             xAxisLabel?: string;
@@ -3851,7 +3859,7 @@ export interface components {
         Widget: {
             key: string;
             /** @enum {string} */
-            widgetType: "KPI_STRIP" | "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "TABLE" | "EXCEPTION_LIST" | "ACTION_QUEUE" | "NARRATIVE" | "RANKING";
+            widgetType: "KPI_STRIP" | "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SANKEY" | "TABLE" | "EXCEPTION_LIST" | "ACTION_QUEUE" | "NARRATIVE" | "RANKING";
             title: string;
             description?: string;
             /** Format: int32 */

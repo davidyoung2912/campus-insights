@@ -128,6 +128,63 @@ BEGIN TRY
   INSERT INTO dw.BridgePropertyManagement(PropertyKey,OrganizationKey,ManagementTypeCode,EffectiveStartDate)
   SELECT p.PropertyKey,o.OrganizationKey,N'MANAGED_BY','2010-01-01' FROM dw.DimProperty p CROSS JOIN dw.DimOrganization o WHERE o.OrganizationCode=N'CI-MGMT';
 
+  /* Property profiles: the story behind each property's numbers. Every fact generator below reads this table, so a property behaves the same way in leasing, finance and operations.
+     LeasedOff / LeasedPeak: the leased share of rentable beds outside and in June to August; Drift: change in that share per year; OpenMonth and RampMonths: a lease-up property's
+     first month and how long it takes to reach its level; RentIdx: rent and revenue level (1.0 is the standard); RepairMult and UtilMult: repairs and utilities cost level; LeaseRate:
+     percent of beds with a lease for the coming Fall; RenewRate: share of eligible beds that accept a renewal in the latest cohort and RenewSlope: how much it rises each year (negative
+     is falling); DelinqIdx: size of the past-due buckets; TurnLag: days added to a turn; LeadMult: share of inquiries relative to size; ConvMult: how well applications convert;
+     RespMult: how slowly leads get a response; PaceSlope: how much stronger earlier years paced (positive is a decline); CancelRate: cancelled share of gross leased beds;
+     CancelDiv: one lease in this many is cancelled (0 is the standard); ExpDrift: extra yearly growth in utilities, repairs and contracts; MktTrend: yearly growth in marketing spend.
+     The rows follow the scenario catalogue (docs/03, SCN-001 to SCN-015): W-004 strong demand and weak conversion, W-002 full but costs rising, S-002 renewals falling,
+     C-003 slow turns, E-004 pace behind last year, S-003 a utility spike, E-002 cancellations, E-001 renewals improving, S-001 more marketing for little gain, W-003 lease-up.
+     Fixed values, no random numbers. */
+  CREATE TABLE #Prof(PropertyKey BIGINT NOT NULL,PropertyCode NVARCHAR(30) NOT NULL PRIMARY KEY,LeasedOff DECIMAL(6,4) NOT NULL,LeasedPeak DECIMAL(6,4) NOT NULL,Drift DECIMAL(6,4) NOT NULL,
+    OpenMonth DATE NULL,RampMonths INT NOT NULL,RentIdx DECIMAL(6,3) NOT NULL,RepairMult DECIMAL(6,3) NOT NULL,UtilMult DECIMAL(6,3) NOT NULL,LeaseRate INT NOT NULL,
+    RenewRate DECIMAL(6,3) NOT NULL,DelinqIdx DECIMAL(6,3) NOT NULL,TurnLag INT NOT NULL,RenewSlope DECIMAL(6,3) NOT NULL,LeadMult DECIMAL(6,3) NOT NULL,ConvMult DECIMAL(6,3) NOT NULL,
+    RespMult DECIMAL(6,3) NOT NULL,PaceSlope DECIMAL(6,3) NOT NULL,CancelRate DECIMAL(6,3) NOT NULL,CancelDiv INT NOT NULL,ExpDrift DECIMAL(6,3) NOT NULL,MktTrend DECIMAL(6,3) NOT NULL);
+  INSERT INTO #Prof(PropertyKey,PropertyCode,LeasedOff,LeasedPeak,Drift,OpenMonth,RampMonths,RentIdx,RepairMult,UtilMult,LeaseRate,RenewRate,DelinqIdx,TurnLag,RenewSlope,LeadMult,ConvMult,RespMult,PaceSlope,CancelRate,CancelDiv,ExpDrift,MktTrend)
+  SELECT p.PropertyKey,v.Code,v.LeasedOff,v.LeasedPeak,v.Drift,v.OpenMonth,v.RampMonths,v.RentIdx,v.RepairMult,v.UtilMult,v.LeaseRate,v.RenewRate,v.DelinqIdx,v.TurnLag,
+         v.RenewSlope,v.LeadMult,v.ConvMult,v.RespMult,v.PaceSlope,v.CancelRate,v.CancelDiv,v.ExpDrift,v.MktTrend
+  FROM(VALUES
+   (N'E-001',0.950,0.985, 0.005,CONVERT(date,NULL), 0,1.12,0.90,1.00,94,0.62,0.6,-1, 0.050,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'E-002',0.920,0.960, 0.000,CONVERT(date,NULL), 0,0.98,1.10,1.00,90,0.52,1.1, 1, 0.020,1.0,1.0,1.0,0.000,0.12,6, 0.00,0.05),
+   (N'E-003',0.940,0.970, 0.004,CONVERT(date,NULL), 0,1.02,1.00,1.00,92,0.58,0.9, 0, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'E-004',0.880,0.920, 0.000,CONVERT(date,'20250701'),18,1.15,1.00,1.00,78,0.40,1.0, 2, 0.020,0.8,0.9,1.0,0.100,0.02,0, 0.00,0.05),
+   (N'C-001',0.950,0.980, 0.002,CONVERT(date,NULL), 0,1.00,0.90,1.00,93,0.60,0.7,-1, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'C-002',0.930,0.950,-0.015,CONVERT(date,NULL), 0,0.97,1.15,1.05,86,0.46,1.6, 3, 0.000,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'C-003',0.900,0.930,-0.005,CONVERT(date,NULL), 0,0.93,1.65,1.10,85,0.44,1.8, 7, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'C-004',0.900,0.940, 0.000,CONVERT(date,'20250101'),24,1.08,1.00,1.00,82,0.45,1.1, 1, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'S-001',0.950,0.975, 0.008,CONVERT(date,NULL), 0,1.10,0.95,0.95,94,0.60,0.6,-2, 0.020,1.4,0.6,1.0,0.000,0.02,0, 0.00,0.45),
+   (N'S-002',0.880,0.920,-0.010,CONVERT(date,NULL), 0,0.90,1.20,1.00,82,0.38,2.0, 4,-0.070,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'S-003',0.920,0.950, 0.000,CONVERT(date,NULL), 0,1.00,1.00,1.00,89,0.50,1.0, 1, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'S-004',0.910,0.940, 0.000,CONVERT(date,NULL), 0,0.95,1.30,1.00,80,0.42,1.2, 3, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'W-001',0.940,0.970, 0.003,CONVERT(date,NULL), 0,0.99,1.00,1.00,92,0.55,0.8, 0, 0.020,1.0,1.0,1.0,0.030,0.02,0, 0.00,0.05),
+   (N'W-002',0.960,0.985, 0.006,CONVERT(date,NULL), 0,1.04,0.90,1.00,95,0.64,0.5,-2, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.07,0.05),
+   (N'W-003',0.880,0.920, 0.000,CONVERT(date,'20260101'),14,1.12,1.00,1.00,70,0.35,1.2, 2, 0.020,1.0,1.0,1.0,0.000,0.02,0, 0.00,0.05),
+   (N'W-004',0.910,0.945,-0.002,CONVERT(date,NULL), 0,0.96,1.10,1.00,88,0.48,1.3, 3, 0.020,1.5,0.45,2.2,0.000,0.02,0, 0.00,0.05)
+  )v(Code,LeasedOff,LeasedPeak,Drift,OpenMonth,RampMonths,RentIdx,RepairMult,UtilMult,LeaseRate,RenewRate,DelinqIdx,TurnLag,RenewSlope,LeadMult,ConvMult,RespMult,PaceSlope,CancelRate,CancelDiv,ExpDrift,MktTrend)
+  JOIN dw.DimProperty p ON p.PropertyCode=v.Code;
+  /* Cumulative ranges, so a generator can pick a property in proportion to size (CumStart/CumEnd), to size times repairs index (MStart/MEnd) or to size times inquiry share (LStart/LEnd). */
+  CREATE TABLE #PropCum(PropertyKey BIGINT NOT NULL PRIMARY KEY,CumStart BIGINT NOT NULL,CumEnd BIGINT NOT NULL,MStart BIGINT NOT NULL,MEnd BIGINT NOT NULL,LStart BIGINT NOT NULL,LEnd BIGINT NOT NULL);
+  INSERT INTO #PropCum(PropertyKey,CumStart,CumEnd,MStart,MEnd,LStart,LEnd)
+  SELECT p.PropertyKey,SUM(CONVERT(bigint,p.TotalBedCapacity)) OVER(ORDER BY p.PropertyKey ROWS UNBOUNDED PRECEDING)-p.TotalBedCapacity,
+         SUM(CONVERT(bigint,p.TotalBedCapacity)) OVER(ORDER BY p.PropertyKey ROWS UNBOUNDED PRECEDING),
+         SUM(w.W) OVER(ORDER BY p.PropertyKey ROWS UNBOUNDED PRECEDING)-w.W,SUM(w.W) OVER(ORDER BY p.PropertyKey ROWS UNBOUNDED PRECEDING),
+         SUM(w.LW) OVER(ORDER BY p.PropertyKey ROWS UNBOUNDED PRECEDING)-w.LW,SUM(w.LW) OVER(ORDER BY p.PropertyKey ROWS UNBOUNDED PRECEDING)
+  FROM dw.DimProperty p JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey CROSS APPLY(SELECT CONVERT(bigint,ROUND(p.TotalBedCapacity*pr.RepairMult*10,0)) W,CONVERT(bigint,ROUND(p.TotalBedCapacity*pr.LeadMult*10,0)) LW)w;
+  /* Weighted calendars: each day appears once to three or four times, so inquiries cluster in the leasing season (October to February) and move-outs in May to August. */
+  CREATE TABLE #CalLead(Slot BIGINT NOT NULL PRIMARY KEY,DateKey BIGINT NOT NULL,DateValue DATE NOT NULL);
+  INSERT INTO #CalLead(Slot,DateKey,DateValue)
+  SELECT ROW_NUMBER() OVER(ORDER BY w.DateValue,v.i),w.DateKey,w.DateValue
+  FROM(SELECT d.DateKey,d.DateValue,CASE WHEN d.MonthNumber IN(10,11,12,1,2) THEN 3 WHEN d.MonthNumber IN(3,4) THEN 2 ELSE 1 END W FROM dw.DimDate d WHERE d.DateValue BETWEEN '2024-01-01' AND '2026-12-01')w
+  JOIN(VALUES(1),(2),(3))v(i) ON v.i<=w.W;
+  CREATE TABLE #CalTurn(Slot BIGINT NOT NULL PRIMARY KEY,DateKey BIGINT NOT NULL,DateValue DATE NOT NULL);
+  INSERT INTO #CalTurn(Slot,DateKey,DateValue)
+  SELECT ROW_NUMBER() OVER(ORDER BY w.DateValue,v.i),w.DateKey,w.DateValue
+  FROM(SELECT d.DateKey,d.DateValue,CASE WHEN d.MonthNumber IN(5,6,7,8) THEN 4 WHEN d.MonthNumber IN(12,1) THEN 2 ELSE 1 END W FROM dw.DimDate d WHERE d.DateValue BETWEEN '2025-01-01' AND '2026-11-24')w
+  JOIN(VALUES(1),(2),(3),(4))v(i) ON v.i<=w.W;
+  DECLARE @Cap BIGINT=(SELECT MAX(CumEnd) FROM #PropCum),@MTot BIGINT=(SELECT MAX(MEnd) FROM #PropCum),@LTot BIGINT=(SELECT MAX(LEnd) FROM #PropCum),@LeadSlots BIGINT=(SELECT MAX(Slot) FROM #CalLead),@TurnSlots BIGINT=(SELECT MAX(Slot) FROM #CalTurn);
+
   /* Academic calendars vary by campus profile; 5 years x 2 terms x 9 campuses. */
   INSERT INTO dw.DimAcademicYear(AcademicYearCode,AcademicYearName,StartDate,EndDate)
   VALUES(N'2023-24',N'Academic Year 2023-24','2023-08-01','2024-07-31'),(N'2024-25',N'Academic Year 2024-25','2024-08-01','2025-07-31'),
@@ -240,66 +297,95 @@ BEGIN TRY
    FETCH NEXT FROM pc INTO @PKey,@PCode,@PName,@PBeds;
   END; CLOSE pc; DEALLOCATE pc;
 
-  /* 12,000 pseudonymous prospects and 24,000 lead events. No PII is stored. */
-  ;WITH N AS(SELECT TOP(12000) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
-  P AS(SELECT PropertyKey,ROW_NUMBER() OVER(ORDER BY PropertyKey) rn FROM dw.DimProperty),
-  L AS(SELECT LeadSourceKey,ROW_NUMBER() OVER(ORDER BY LeadSourceKey) rn FROM dw.DimLeadSource)
+  /* 30,000 pseudonymous prospects and 70,000 lead events. No PII is stored. A prospect belongs to a property in proportion to its size, inquires mostly in the leasing season
+     (October to February), and comes from a source mix that depends on the kind of property (campus, urban, or general). A lease-up property has none long before it opens. */
+  ;WITH N AS(SELECT TOP(30000) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b)
   INSERT INTO dw.FactProspect(ProspectCode,PropertyKey,LeadSourceKey,FirstInquiryDateKey,ProspectStatusCode,SyntheticCohortCode)
-  SELECT N'PR-'+RIGHT(N'000000'+CONVERT(nvarchar(6),n.n),6),p.PropertyKey,l.LeadSourceKey,d.DateKey,
+  SELECT N'PR-'+RIGHT(N'000000'+CONVERT(nvarchar(6),n.n),6),pc.PropertyKey,l.LeadSourceKey,cl.DateKey,
          CASE WHEN n.n%11=0 THEN N'LOST' WHEN n.n%7=0 THEN N'APPLICATION' WHEN n.n%5=0 THEN N'QUALIFIED' ELSE N'ACTIVE' END,
          N'AY'+CONVERT(nvarchar(4),2024+(n.n%3))
-  FROM N n JOIN P p ON p.rn=((n.n-1)%16)+1 JOIN L l ON l.rn=((n.n-1)%6)+1
-  JOIN dw.DimDate d ON d.DateValue=DATEADD(DAY,-(n.n%1050),CONVERT(date,'20261201'));
+  FROM N n
+  CROSS APPLY(SELECT (CONVERT(bigint,n.n)*7919)%@LTot Slot)sl
+  JOIN #PropCum pc ON sl.Slot>=pc.LStart AND sl.Slot<pc.LEnd
+  JOIN dw.DimProperty p ON p.PropertyKey=pc.PropertyKey JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey
+  JOIN #CalLead cl ON cl.Slot=((CONVERT(bigint,n.n)*104729)%@LeadSlots)+1
+  CROSS APPLY(SELECT (CONVERT(bigint,n.n)*13)%100 R,
+              CASE WHEN p.ArchetypeCode IN(N'P3',N'UNIVERSITY_COORDINATION') OR p.PropertyTypeCode IN(N'ON_CAMPUS',N'UNIVERSITY_ADJACENT') THEN 1
+                   WHEN p.ArchetypeCode=N'URBAN' OR p.PropertyTypeCode IN(N'HIGH_RISE',N'URBAN_MID_RISE') THEN 2 ELSE 0 END Mix)m
+  CROSS APPLY(SELECT CASE WHEN m.R<CASE m.Mix WHEN 1 THEN 15 ELSE 25 END THEN N'ORGANIC'
+                          WHEN m.R<CASE m.Mix WHEN 1 THEN 25 WHEN 2 THEN 55 ELSE 50 END THEN N'PAID_SEARCH'
+                          WHEN m.R<CASE m.Mix WHEN 1 THEN 70 WHEN 2 THEN 60 ELSE 65 END THEN N'UNIVERSITY'
+                          WHEN m.R<CASE m.Mix WHEN 1 THEN 80 WHEN 2 THEN 72 ELSE 80 END THEN N'REFERRAL'
+                          WHEN m.R<CASE m.Mix WHEN 1 THEN 92 WHEN 2 THEN 76 ELSE 90 END THEN N'WALK_IN' ELSE N'LISTING' END SrcCode)sc
+  JOIN dw.DimLeadSource l ON l.LeadSourceCode=sc.SrcCode
+  WHERE pr.OpenMonth IS NULL OR cl.DateValue>=DATEADD(MONTH,-4,pr.OpenMonth);
 
-  ;WITH N AS(SELECT TOP(24000) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
-  P AS(SELECT ProspectKey,PropertyKey,FirstInquiryDateKey,ROW_NUMBER() OVER(ORDER BY ProspectKey) rn FROM dw.FactProspect)
+  ;WITH N AS(SELECT TOP(70000) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
+  P AS(SELECT ProspectKey,PropertyKey,FirstInquiryDateKey,ROW_NUMBER() OVER(ORDER BY ProspectKey) rn FROM dw.FactProspect),
+  T AS(SELECT COUNT_BIG(*) c FROM dw.FactProspect)
   INSERT INTO dw.FactLeadEvent(ProspectKey,PropertyKey,EventDateKey,EventTypeCode,ResponseMinutes,CampaignCode)
   SELECT p.ProspectKey,p.PropertyKey,p.FirstInquiryDateKey,
     CASE WHEN n.n%4=0 THEN N'WEB_INQUIRY' WHEN n.n%4=1 THEN N'PHONE_INQUIRY' WHEN n.n%4=2 THEN N'FOLLOW_UP' ELSE N'TOUR_BOOKED' END,
-    20+(n.n%480),N'CAMP-'+RIGHT(N'00'+CONVERT(nvarchar(2),n.n%12+1),2)
-  FROM N n JOIN P p ON p.rn=((n.n-1)%12000)+1;
+    CONVERT(int,(20+(n.n%480))*(0.55+(p.PropertyKey%5)*0.22)*pr.RespMult),N'CAMP-'+RIGHT(N'00'+CONVERT(nvarchar(2),n.n%12+1),2)
+  FROM N n CROSS JOIN T t JOIN P p ON p.rn=((n.n-1)%t.c)+1 JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey;
 
-  /* First-class application header plus five staged events per application. */
-  ;WITH P AS(SELECT TOP(6000) ProspectKey,PropertyKey,FirstInquiryDateKey,ROW_NUMBER() OVER(ORDER BY ProspectKey) rn FROM dw.FactProspect WHERE ProspectKey%2=0)
+  /* First-class application header plus five staged events per application. Up to 15,000 applications, one for every second prospect; the share that reaches a lease depends on the
+     lead source (referral and university leads convert best, paid leads least). */
+  ;WITH P AS(SELECT TOP(15000) fp.ProspectKey,fp.PropertyKey,fp.FirstInquiryDateKey,ls.LeadSourceCode,ROW_NUMBER() OVER(ORDER BY fp.ProspectKey) rn
+             FROM dw.FactProspect fp JOIN dw.DimLeadSource ls ON ls.LeadSourceKey=fp.LeadSourceKey WHERE fp.ProspectKey%2=0 ORDER BY fp.ProspectKey),
+  X AS(SELECT q.ProspectKey,q.PropertyKey,q.FirstInquiryDateKey,q.rn,CASE WHEN (q.rn*7)%100<CASE q.LeadSourceCode WHEN N'REFERRAL' THEN 34 WHEN N'UNIVERSITY' THEN 30 WHEN N'WALK_IN' THEN 26 WHEN N'ORGANIC' THEN 20 WHEN N'LISTING' THEN 15 ELSE 12 END*pr.ConvMult THEN 1 ELSE 0 END Converted FROM P q JOIN #Prof pr ON pr.PropertyKey=q.PropertyKey)
   INSERT INTO dw.FactApplication(ApplicationCode,ProspectKey,PropertyKey,CreatedDateKey,CurrentStageCode,ApplicationStatusCode,DecisionDateKey,IsSynthetic)
-  SELECT N'APP-'+RIGHT(N'000000'+CONVERT(nvarchar(6),p.rn),6),p.ProspectKey,p.PropertyKey,p.FirstInquiryDateKey,
-         CASE WHEN p.rn%5=0 THEN N'EXECUTED' WHEN p.rn%7=0 THEN N'LEASE_OFFERED' ELSE N'APPLICATION_SUBMITTED' END,
-         CASE WHEN p.rn%5=0 THEN N'APPROVED' WHEN p.rn%11=0 THEN N'WITHDRAWN' ELSE N'IN_PROGRESS' END,
-         CASE WHEN p.rn%5=0 THEN dd.DateKey ELSE NULL END,1
-  FROM P p JOIN dw.DimDate d ON d.DateKey=p.FirstInquiryDateKey
+  SELECT N'APP-'+RIGHT(N'000000'+CONVERT(nvarchar(6),x.rn),6),x.ProspectKey,x.PropertyKey,x.FirstInquiryDateKey,
+         CASE WHEN x.Converted=1 THEN N'EXECUTED' WHEN x.rn%7=0 THEN N'LEASE_OFFERED' ELSE N'APPLICATION_SUBMITTED' END,
+         CASE WHEN x.Converted=1 THEN N'APPROVED' WHEN x.rn%11=0 THEN N'WITHDRAWN' ELSE N'IN_PROGRESS' END,
+         CASE WHEN x.Converted=1 THEN dd.DateKey ELSE NULL END,1
+  FROM X x JOIN dw.DimDate d ON d.DateKey=x.FirstInquiryDateKey
   LEFT JOIN dw.DimDate dd ON dd.DateValue=DATEADD(DAY,14,d.DateValue);
 
   ;WITH S AS(SELECT LeaseStageKey,StageCode,StageSequence FROM dw.DimLeaseStage WHERE StageCode IN(N'APPLICATION_STARTED',N'APPLICATION_SUBMITTED',N'APPROVED',N'LEASE_OFFERED',N'EXECUTED'))
   INSERT INTO dw.FactApplicationStageEvent(ApplicationKey,ProspectKey,PropertyKey,LeaseStageKey,EventDateKey,EventAtUtc,OutcomeCode)
   SELECT a.ApplicationKey,a.ProspectKey,a.PropertyKey,s.LeaseStageKey,d.DateKey,
          DATEADD(HOUR,s.StageSequence*3,CAST(DATEADD(DAY,s.StageSequence*2,base.DateValue) AS DATETIME2(3))),
-         CASE WHEN s.StageCode=N'EXECUTED' AND a.ApplicationKey%5=0 THEN N'EXECUTED' ELSE NULL END
+         CASE WHEN s.StageCode=N'EXECUTED' AND a.CurrentStageCode=N'EXECUTED' THEN N'EXECUTED' ELSE NULL END
   FROM dw.FactApplication a JOIN dw.DimDate base ON base.DateKey=a.CreatedDateKey CROSS JOIN S s
   JOIN dw.DimDate d ON d.DateValue=DATEADD(DAY,s.StageSequence*2,base.DateValue);
 
   /* Lease inventory: fourth unit is whole-unit leased (one agreement, multiple bed equivalents);
-     other units are bed-leased. Fall 2026-27 plus future Fall 2027-28. */
+     other units are bed-leased. Fall 2025-26 (history), 2026-27 and future Fall 2027-28. Each property fills at its own lease rate, a building can run ahead of or behind it,
+     and rent follows the property's rent level, the floor plan (smaller plans cost more a bed), the building and the year. */
   CREATE TABLE #LeaseSeed(LeaseBusinessCode NVARCHAR(60),PropertyKey BIGINT,AcademicTermKey BIGINT,LeaseTypeKey BIGINT,
     BedKey BIGINT NULL,UnitKey BIGINT,BedCount SMALLINT,ExecutionDate DATE,StartDate DATE,EndDate DATE,Rent DECIMAL(19,4),
     Concession DECIMAL(19,4),LeaseStatusCode NVARCHAR(30));
   INSERT INTO #LeaseSeed
   SELECT N'L-'+p.PropertyCode+N'-'+t.AcademicTermCode+N'-U'+CONVERT(nvarchar(20),u.UnitKey),p.PropertyKey,t.AcademicTermKey,lt.LeaseTypeKey,
          NULL,u.UnitKey,u.BedCapacity,DATEADD(DAY,-(90+(u.UnitKey%180)),t.StartDate),t.StartDate,t.EndDate,
-         CAST((880+(p.PropertyKey%190))*u.BedCapacity AS DECIMAL(19,4)),CAST(CASE WHEN u.UnitKey%6=0 THEN 150*u.BedCapacity ELSE 0 END AS DECIMAL(19,4)),
-         CASE WHEN u.UnitKey%37=0 THEN N'CANCELLED' ELSE N'EXECUTED' END
-  FROM dw.DimUnit u JOIN dw.DimProperty p ON p.PropertyKey=u.PropertyKey JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey
+         CAST(ROUND(900*pr.RentIdx*f.YearFactor*f.PlanFactor*f.BldgFactor,2)*u.BedCapacity AS DECIMAL(19,4)),CAST(CASE WHEN u.UnitKey%f.ConcDiv=0 THEN 150*u.BedCapacity ELSE 0 END AS DECIMAL(19,4)),
+         CASE WHEN u.UnitKey%(CASE WHEN pr.CancelDiv>0 THEN pr.CancelDiv ELSE 37 END)=0 THEN N'CANCELLED' ELSE N'EXECUTED' END
+  FROM dw.DimUnit u JOIN dw.DimProperty p ON p.PropertyKey=u.PropertyKey JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey
   JOIN dw.DimLeaseType lt ON lt.LeaseTypeCode=N'UNIT'
-  WHERE t.AcademicTermCode IN(N'2026-27-FALL',N'2027-28-FALL') AND u.UnitKey%4=0
-    AND ((t.AcademicTermCode=N'2026-27-FALL' AND u.UnitKey%100<91) OR (t.AcademicTermCode=N'2027-28-FALL' AND u.UnitKey%100<35));
+  CROSS APPLY(SELECT CASE t.AcademicTermCode WHEN N'2025-26-FALL' THEN 0.96 WHEN N'2027-28-FALL' THEN 1.035 ELSE 1.0 END YearFactor,
+                     CASE u.BedCapacity WHEN 1 THEN 1.30 WHEN 2 THEN 1.10 WHEN 3 THEN 1.0 ELSE 0.94 END PlanFactor,
+                     CASE u.BuildingKey%3 WHEN 0 THEN 0.97 WHEN 1 THEN 1.03 ELSE 1.0 END BldgFactor,
+                     CASE WHEN pr.DelinqIdx>=1.3 OR pr.OpenMonth IS NOT NULL THEN 3 ELSE 8 END ConcDiv,
+                     CASE t.AcademicTermCode WHEN N'2026-27-FALL' THEN pr.LeaseRate WHEN N'2025-26-FALL' THEN CASE WHEN pr.OpenMonth IS NULL THEN CASE WHEN pr.LeaseRate+2>97 THEN 97 ELSE pr.LeaseRate+2 END ELSE pr.LeaseRate-15 END
+                       ELSE CONVERT(int,ROUND(35*pr.LeaseRate/92.0,0)) END+CASE u.BuildingKey%3 WHEN 0 THEN -6 WHEN 1 THEN 3 ELSE 0 END Fill)f
+  WHERE t.AcademicTermCode IN(N'2025-26-FALL',N'2026-27-FALL',N'2027-28-FALL') AND u.UnitKey%4=0 AND u.UnitKey%100<f.Fill
+    AND (pr.OpenMonth IS NULL OR t.StartDate>=DATEADD(MONTH,-3,pr.OpenMonth));
   INSERT INTO #LeaseSeed
   SELECT N'L-'+p.PropertyCode+N'-'+t.AcademicTermCode+N'-B'+CONVERT(nvarchar(20),b.BedKey),p.PropertyKey,t.AcademicTermKey,lt.LeaseTypeKey,
          b.BedKey,b.UnitKey,1,DATEADD(DAY,-(90+(b.BedKey%180)),t.StartDate),t.StartDate,t.EndDate,
-         CAST(880+(p.PropertyKey%190) AS DECIMAL(19,4)),CAST(CASE WHEN b.BedKey%23=0 THEN 175 ELSE 0 END AS DECIMAL(19,4)),
-         CASE WHEN b.BedKey%41=0 THEN N'CANCELLED' ELSE N'EXECUTED' END
-  FROM dw.DimBed b JOIN dw.DimProperty p ON p.PropertyKey=b.PropertyKey JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey
+         CAST(ROUND(900*pr.RentIdx*f.YearFactor*f.PlanFactor*f.BldgFactor,2) AS DECIMAL(19,4)),CAST(CASE WHEN b.BedKey%f.ConcDiv=0 THEN 175 ELSE 0 END AS DECIMAL(19,4)),
+         CASE WHEN b.BedKey%(CASE WHEN pr.CancelDiv>0 THEN pr.CancelDiv ELSE 41 END)=0 THEN N'CANCELLED' ELSE N'EXECUTED' END
+  FROM dw.DimBed b JOIN dw.DimUnit u ON u.UnitKey=b.UnitKey JOIN dw.DimProperty p ON p.PropertyKey=b.PropertyKey JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey
   JOIN dw.DimLeaseType lt ON lt.LeaseTypeCode=N'BED'
-  WHERE t.AcademicTermCode IN(N'2026-27-FALL',N'2027-28-FALL') AND b.UnitKey%4<>0
-    AND ((t.AcademicTermCode=N'2026-27-FALL' AND b.BedKey%100<91) OR (t.AcademicTermCode=N'2027-28-FALL' AND b.BedKey%100<35));
+  CROSS APPLY(SELECT CASE t.AcademicTermCode WHEN N'2025-26-FALL' THEN 0.96 WHEN N'2027-28-FALL' THEN 1.035 ELSE 1.0 END YearFactor,
+                     CASE u.BedCapacity WHEN 1 THEN 1.30 WHEN 2 THEN 1.10 WHEN 3 THEN 1.0 ELSE 0.94 END PlanFactor,
+                     CASE u.BuildingKey%3 WHEN 0 THEN 0.97 WHEN 1 THEN 1.03 ELSE 1.0 END BldgFactor,
+                     CASE WHEN pr.DelinqIdx>=1.3 OR pr.OpenMonth IS NOT NULL THEN 6 ELSE 23 END ConcDiv,
+                     CASE t.AcademicTermCode WHEN N'2026-27-FALL' THEN pr.LeaseRate WHEN N'2025-26-FALL' THEN CASE WHEN pr.OpenMonth IS NULL THEN CASE WHEN pr.LeaseRate+2>97 THEN 97 ELSE pr.LeaseRate+2 END ELSE pr.LeaseRate-15 END
+                       ELSE CONVERT(int,ROUND(35*pr.LeaseRate/92.0,0)) END+CASE u.BuildingKey%3 WHEN 0 THEN -6 WHEN 1 THEN 3 ELSE 0 END Fill)f
+  WHERE t.AcademicTermCode IN(N'2025-26-FALL',N'2026-27-FALL',N'2027-28-FALL') AND b.UnitKey%4<>0 AND b.BedKey%100<f.Fill
+    AND (pr.OpenMonth IS NULL OR t.StartDate>=DATEADD(MONTH,-3,pr.OpenMonth));
   INSERT INTO dw.FactLeaseAgreement(LeaseBusinessCode,PropertyKey,AcademicTermKey,LeaseTypeKey,ExecutedDateKey,LeaseStartDateKey,LeaseEndDateKey,
     LeaseStatusCode,ContractualMonthlyRent,TotalConcessionAmount,LeaseMonths,IsRenewal,AllocatedBedCount,SourceSystemId)
   SELECT s.LeaseBusinessCode,s.PropertyKey,s.AcademicTermKey,s.LeaseTypeKey,ed.DateKey,sd.DateKey,xd.DateKey,s.LeaseStatusCode,
@@ -338,114 +424,152 @@ BEGIN TRY
   WHERE l.ProspectKey IS NULL AND l.LeaseStatusCode<>N'CANCELLED';
   DROP TABLE #LeaseSeed;
 
-  /* Matched academic milestone pace curves, all Fall academic years. */
+  /* Matched academic milestone pace curves, all Fall academic years. Each property paces at its own lease rate (the profile), and earlier years pace a little lower, so a year-over-year
+     comparison has something to show. A lease-up property has curves only from the Fall it leases for. */
   ;WITH M AS(SELECT v.DaysBeforeTermStart FROM(VALUES(365),(270),(180),(120),(90),(60),(30),(14),(0))v(DaysBeforeTermStart)),
-  P AS(SELECT p.PropertyKey,p.TargetRentableBeds,p.PropertyCode,t.AcademicTermKey,t.StartDate FROM dw.DimProperty p
-       JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey WHERE t.TermTypeCode=N'FALL'),
+  P AS(SELECT p.PropertyKey,p.TargetRentableBeds,p.PropertyCode,t.AcademicTermKey,t.StartDate,pr.LeaseRate/92.0 PaceIdx,pr.CancelRate,
+       CASE LEFT(t.AcademicTermCode,4) WHEN N'2023' THEN 0.93 WHEN N'2024' THEN 0.96 WHEN N'2025' THEN 0.985 ELSE 1.0 END*(1.0+pr.PaceSlope*(2026-CONVERT(int,LEFT(t.AcademicTermCode,4)))) YearEff
+       FROM dw.DimProperty p JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey
+       JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey WHERE t.TermTypeCode=N'FALL' AND (pr.OpenMonth IS NULL OR t.StartDate>=DATEADD(MONTH,-3,pr.OpenMonth))),
   X AS(SELECT p.*,m.DaysBeforeTermStart,CASE WHEN m.DaysBeforeTermStart>=365 THEN 0.05 WHEN m.DaysBeforeTermStart>=270 THEN 0.12
        WHEN m.DaysBeforeTermStart>=180 THEN 0.28 WHEN m.DaysBeforeTermStart>=120 THEN 0.45 WHEN m.DaysBeforeTermStart>=90 THEN 0.58
        WHEN m.DaysBeforeTermStart>=60 THEN 0.72 WHEN m.DaysBeforeTermStart>=30 THEN 0.86 WHEN m.DaysBeforeTermStart>=14 THEN 0.93 ELSE 0.96 END PaceRate,
        DATEADD(DAY,-m.DaysBeforeTermStart,p.StartDate) SnapshotDate FROM P p CROSS JOIN M m)
   INSERT INTO dw.FactLeasingPaceSnapshot(PropertyKey,AcademicTermKey,SnapshotDateKey,DaysBeforeTermStart,TargetBeds,GrossLeasedBeds,CancelledBeds,NetLeasedBeds,LeadCount,ApplicationCount,ExecutedLeaseCount)
   SELECT x.PropertyKey,x.AcademicTermKey,d.DateKey,x.DaysBeforeTermStart,CONVERT(int,ROUND(x.TargetRentableBeds*0.95,0)),
-    CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*(0.94+((x.PropertyKey%7)*0.02)),0))+CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*0.02,0)),
-    CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*0.02,0)),CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*(0.94+((x.PropertyKey%7)*0.02)),0)),
+    CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*x.PaceIdx*x.YearEff,0))+CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*x.CancelRate,0)),
+    CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*x.CancelRate,0)),CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*x.PaceIdx*x.YearEff,0)),
     CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*2.15,0)),CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*1.25,0)),
     CONVERT(int,ROUND(x.TargetRentableBeds*x.PaceRate*0.90,0))
   FROM X x JOIN dw.DimDate d ON d.DateValue=x.SnapshotDate;
 
-  /* 36 monthly operating snapshots per property, 2024-01 through 2026-12. The inventory bridge reconciles on every row: RentableBeds + OfflineBeds =
-     TotalBedCapacity, and AvailableBeds = RentableBeds - LeasedBeds (no held or reserved beds are modelled; see docs/kpi-fixtures.md). */
+  /* 36 monthly operating snapshots per property, 2024-01 through 2026-12 (a lease-up property starts in its opening month and ramps up). The inventory bridge reconciles on every row:
+     RentableBeds + OfflineBeds = TotalBedCapacity, and AvailableBeds = RentableBeds - LeasedBeds (no held or reserved beds are modelled; see docs/kpi-fixtures.md). Each property's
+     leased share comes from its profile: an off-season level, a summer peak, a yearly drift and a small fixed-seed wobble. Copperfield House takes beds offline for its renovation. */
   ;WITH Months AS(SELECT DATEFROMPARTS(2024,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2026-12-01')
   INSERT INTO dw.FactPropertyOperatingSnapshot(PropertyKey,SnapshotDateKey,AcademicTermKey,TotalBedCapacity,RentableBeds,OfflineBeds,PhysicalOccupiedBeds,LeasedBeds,AvailableBeds,ReadyVacantBeds)
   SELECT p.PropertyKey,d.DateKey,NULL,p.TotalBedCapacity,rb.RentableBeds,ob.OfflineBeds,
-         CONVERT(int,ROUND(rb.RentableBeds*(CASE WHEN MONTH(m.MonthStart) IN(8,9,10) THEN 0.965 ELSE 0.915 END+((p.PropertyKey%5)-2)*0.004),0)),
+         CONVERT(int,ROUND(lb.LeasedBeds*(CASE WHEN MONTH(m.MonthStart) IN(8,9,10) THEN 0.995 WHEN MONTH(m.MonthStart) IN(6,7) THEN 0.93 ELSE 0.975 END),0)),
          lb.LeasedBeds,rb.RentableBeds-lb.LeasedBeds,CONVERT(int,ROUND((rb.RentableBeds-lb.LeasedBeds)*0.78,0))
-  FROM dw.DimProperty p CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
-  CROSS APPLY(SELECT CASE WHEN p.PropertyKey%9=0 THEN CONVERT(int,p.TotalBedCapacity*0.025) ELSE 0 END OfflineBeds)ob
+  FROM dw.DimProperty p JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
+  CROSS APPLY(SELECT (YEAR(m.MonthStart)-2024)+(MONTH(m.MonthStart)-1)/12.0 Yrs)y
+  CROSS APPLY(SELECT CASE WHEN pr.OpenMonth IS NULL THEN 1.0 ELSE 0.25+0.75*CASE WHEN DATEDIFF(MONTH,pr.OpenMonth,m.MonthStart)>=pr.RampMonths THEN 1.0 ELSE DATEDIFF(MONTH,pr.OpenMonth,m.MonthStart)*1.0/pr.RampMonths END END Ramp)rp
+  CROSS APPLY(SELECT CONVERT(int,ROUND(p.TotalBedCapacity*CASE WHEN p.PropertyCode=N'S-004' AND m.MonthStart BETWEEN '2026-03-01' AND '2026-10-01' THEN 0.14
+                WHEN p.PropertyCode=N'S-004' AND m.MonthStart>'2026-10-01' THEN 0.04 WHEN p.PropertyCode=N'C-003' THEN 0.03 WHEN p.PropertyKey%9=0 THEN 0.025 ELSE 0.006 END,0)) OfflineBeds)ob
   CROSS APPLY(SELECT p.TargetRentableBeds-ob.OfflineBeds RentableBeds)rb
-  CROSS APPLY(SELECT CONVERT(int,ROUND(rb.RentableBeds*(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN 0.96 ELSE 0.93 END),0)) LeasedBeds)lb
+  CROSS APPLY(SELECT CONVERT(int,ROUND(rb.RentableBeds*CONVERT(float,CASE WHEN LEAST(0.995e0,(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN pr.LeasedPeak ELSE pr.LeasedOff END+pr.Drift*y.Yrs
+                +((ABS(CHECKSUM(pr.PropertyCode,CONVERT(char(8),m.MonthStart,112)))%21)-10)*0.0012)*rp.Ramp)<0.05 THEN 0.05
+                ELSE LEAST(0.995e0,(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN pr.LeasedPeak ELSE pr.LeasedOff END+pr.Drift*y.Yrs
+                +((ABS(CHECKSUM(pr.PropertyCode,CONVERT(char(8),m.MonthStart,112)))%21)-10)*0.0012)*rp.Ramp) END),0)) LeasedBeds)lb
+  WHERE pr.OpenMonth IS NULL OR m.MonthStart>=pr.OpenMonth
   OPTION(MAXRECURSION 100);
 
+  /* Renewal cohorts for the Fall terms of 2024, 2025 and 2026, each property at its own renewal rate and yearly trend (a lease-up property has fewer eligible beds, and no earlier cohorts
+     until it has been open a year). Offers, accepted, declined and pending reconcile: accepted + declined + pending = offers sent. */
   INSERT INTO dw.FactRenewalEvent(PropertyKey,AcademicTermKey,EventDateKey,RenewalCohortCode,EligibleBeds,OffersSentBeds,AcceptedBeds,ExecutedRenewalBeds,DeclinedBeds,PendingBeds)
-  SELECT p.PropertyKey,t.AcademicTermKey,d.DateKey,N'RENEWAL-2026-FALL',CONVERT(int,p.TargetRentableBeds*0.55),
-         CONVERT(int,p.TargetRentableBeds*0.55*0.94),CONVERT(int,p.TargetRentableBeds*0.55*(0.55+((p.PropertyKey%5)*0.025))),
-         CONVERT(int,p.TargetRentableBeds*0.55*(0.52+((p.PropertyKey%5)*0.02))),CONVERT(int,p.TargetRentableBeds*0.55*0.18),CONVERT(int,p.TargetRentableBeds*0.55*0.12)
-  FROM dw.DimProperty p JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey AND t.AcademicTermCode=N'2026-27-FALL'
-  JOIN dw.DimDate d ON d.DateValue='2026-06-01';
+  SELECT p.PropertyKey,t.AcademicTermKey,d.DateKey,c.Cohort,e.Elig,o.Offers,a.Acc,CONVERT(int,a.Acc*0.94),CONVERT(int,(o.Offers-a.Acc)*0.6),o.Offers-a.Acc-CONVERT(int,(o.Offers-a.Acc)*0.6)
+  FROM dw.DimProperty p JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey
+  CROSS JOIN(VALUES(N'RENEWAL-2026-FALL',N'2026-27-FALL','2026-06-01',0),(N'RENEWAL-2025-FALL',N'2025-26-FALL','2025-06-01',1),(N'RENEWAL-2024-FALL',N'2024-25-FALL','2024-06-01',2))c(Cohort,TermCode,EventDate,YearsBack)
+  JOIN dw.DimAcademicTerm t ON t.CampusKey=p.PrimaryCampusKey AND t.AcademicTermCode=c.TermCode
+  JOIN dw.DimDate d ON d.DateValue=CONVERT(date,c.EventDate)
+  CROSS APPLY(SELECT CONVERT(int,p.TargetRentableBeds*CASE WHEN pr.OpenMonth IS NULL THEN 0.55 ELSE 0.33 END) Elig)e
+  CROSS APPLY(SELECT CONVERT(int,e.Elig*0.94) Offers)o
+  CROSS APPLY(SELECT CONVERT(int,e.Elig*(pr.RenewRate-c.YearsBack*pr.RenewSlope)) Acc)a
+  WHERE c.TermCode=N'2026-27-FALL' OR pr.OpenMonth IS NULL OR DATEADD(MONTH,12,pr.OpenMonth)<=t.StartDate;
 
-  /* Monthly actual transaction facts, 2024-01 through 2026-11. Amount is positive
-     magnitude; account classification drives revenue/expense sign in semantic layer. */
+  /* Monthly actual transaction facts, 2024-01 through 2026-11 (a lease-up property has none before it opens). Amount is positive magnitude; account classification drives
+     revenue/expense sign in semantic layer. Revenue follows each property's occupancy (the same formula as the operating snapshots), rent level and 3.5% a year growth;
+     expenses grow 3% a year, repairs and utilities follow the property's index (utilities also the season), a property can have extra yearly growth in utilities, repairs and contracts (Union Yard) or a recent utility spike (Lakeside Exchange, from June 2026), and part of the cost base is fixed while a lease-up ramps. */
   ;WITH Months AS(SELECT DATEFROMPARTS(2024,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2026-11-01'),
-  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,p.PropertyCode,p.PropertyName,le.LegalEntityKey FROM dw.DimProperty p
+  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,p.PropertyCode,p.PropertyName,le.LegalEntityKey,pr.RentIdx,pr.RepairMult,pr.UtilMult,pr.LeasedOff,pr.LeasedPeak,pr.Drift,pr.OpenMonth,pr.RampMonths,pr.ExpDrift FROM dw.DimProperty p
+       JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey
        JOIN dw.BridgePropertyOwnership bo ON bo.PropertyKey=p.PropertyKey AND bo.EffectiveEndDate IS NULL
        JOIN dw.DimLegalEntity le ON le.LegalEntityKey=bo.LegalEntityKey), A AS(SELECT * FROM dw.DimAccount WHERE AccountCode<>N'7000')
   INSERT INTO dw.FactFinancialTransaction(TransactionCode,PropertyKey,LegalEntityKey,AccountKey,PostingDateKey,AccountingDateKey,CurrencyId,Amount,Description,SourceSystemId,SourceRecordCode)
   SELECT N'TX-'+p.PropertyCode+N'-'+a.AccountCode+N'-'+CONVERT(nvarchar(6),YEAR(m.MonthStart)*100+MONTH(m.MonthStart)),
          p.PropertyKey,p.LegalEntityKey,a.AccountKey,d.DateKey,d.DateKey,cur.CurrencyId,
-         CAST(CASE WHEN a.IsOperatingRevenue=1 THEN p.TotalBedCapacity*CASE a.AccountCode WHEN N'4000' THEN 84.0 ELSE 4.2 END
-              WHEN a.IsContraRevenue=1 THEN p.TotalBedCapacity*CASE WHEN MONTH(m.MonthStart) IN(7,8) THEN 3.0 ELSE 1.4 END
+         CAST(CASE WHEN a.IsOperatingRevenue=1 THEN p.TotalBedCapacity*CASE a.AccountCode WHEN N'4000' THEN 84.0 ELSE 4.2 END*p.RentIdx*g.Growth*g.Occ/0.945
+              WHEN a.IsContraRevenue=1 THEN p.TotalBedCapacity*CASE WHEN MONTH(m.MonthStart) IN(7,8) THEN 3.0 ELSE 1.4 END*(1.0+(1.0-g.Occ)*6.0)*g.Ramp
               ELSE p.TotalBedCapacity*CASE a.AccountCode WHEN N'4100' THEN 1.5 WHEN N'5000' THEN 22.0 WHEN N'5100' THEN 11.0
                WHEN N'5200' THEN 6.0 WHEN N'5300' THEN 5.5 WHEN N'5400' THEN 4.2 WHEN N'5500' THEN 6.5 WHEN N'5600' THEN 2.2
-               WHEN N'5700' THEN 1.1 WHEN N'5800' THEN 3.0 WHEN N'5900' THEN 1.6 WHEN N'6000' THEN 1.8 ELSE 0 END END
-              *(1.0+((p.PropertyKey%7)-3)*0.012)*(1.0+((MONTH(m.MonthStart)%4)-1)*0.007) AS DECIMAL(19,4)),
+               WHEN N'5700' THEN 1.1 WHEN N'5800' THEN 3.0 WHEN N'5900' THEN 1.6 WHEN N'6000' THEN 1.8 ELSE 0 END
+               *g.CostGrowth*(0.6+0.4*g.Ramp)*CASE a.AccountCode WHEN N'5200' THEN p.RepairMult*(1.0+p.ExpDrift*y.Yrs) WHEN N'5300' THEN 1.0+p.ExpDrift*y.Yrs
+                 WHEN N'5100' THEN p.UtilMult*g.UtilSeason*(1.0+p.ExpDrift*y.Yrs)*CASE WHEN p.PropertyCode=N'S-003' AND m.MonthStart>='2026-06-01' THEN 1.55 ELSE 1.0 END ELSE 1.0 END END
+              *(1.0+((ABS(CHECKSUM(p.PropertyCode,a.AccountCode))%9)-4)*0.004) AS DECIMAL(19,4)),
          N'Synthetic monthly '+a.AccountName+N' - '+p.PropertyName,src.SourceSystemId,
          N'SYNGL-'+p.PropertyCode+N'-'+a.AccountCode+N'-'+CONVERT(nvarchar(6),YEAR(m.MonthStart)*100+MONTH(m.MonthStart))
   FROM P p CROSS JOIN A a CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
-  CROSS JOIN ref.Currency cur CROSS JOIN ref.SourceSystem src WHERE cur.CurrencyCode='USD' AND src.SourceCode=N'SYN-GL' OPTION(MAXRECURSION 100);
+  CROSS APPLY(SELECT (YEAR(m.MonthStart)-2024)+(MONTH(m.MonthStart)-1)/12.0 Yrs)y
+  CROSS APPLY(SELECT CASE WHEN p.OpenMonth IS NULL THEN 1.0 ELSE 0.25+0.75*CASE WHEN DATEDIFF(MONTH,p.OpenMonth,m.MonthStart)>=p.RampMonths THEN 1.0 ELSE DATEDIFF(MONTH,p.OpenMonth,m.MonthStart)*1.0/p.RampMonths END END Ramp)rp
+  CROSS APPLY(SELECT 1.0+0.035*y.Yrs Growth,1.0+0.03*y.Yrs CostGrowth,rp.Ramp Ramp,
+                     1.0+0.22*CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN 1.0 WHEN MONTH(m.MonthStart) IN(12,1,2) THEN 0.6 ELSE 0.0 END UtilSeason,
+                     CONVERT(float,CASE WHEN LEAST(0.995e0,(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN p.LeasedPeak ELSE p.LeasedOff END+p.Drift*y.Yrs
+                       +((ABS(CHECKSUM(p.PropertyCode,CONVERT(char(8),m.MonthStart,112)))%21)-10)*0.0012)*rp.Ramp)<0.05 THEN 0.05
+                       ELSE LEAST(0.995e0,(CASE WHEN MONTH(m.MonthStart) IN(6,7,8) THEN p.LeasedPeak ELSE p.LeasedOff END+p.Drift*y.Yrs
+                       +((ABS(CHECKSUM(p.PropertyCode,CONVERT(char(8),m.MonthStart,112)))%21)-10)*0.0012)*rp.Ramp) END) Occ)g
+  CROSS JOIN ref.Currency cur CROSS JOIN ref.SourceSystem src WHERE cur.CurrencyCode='USD' AND src.SourceCode=N'SYN-GL' AND (p.OpenMonth IS NULL OR m.MonthStart>=p.OpenMonth) OPTION(MAXRECURSION 100);
 
-  /* Budgets: FY2026 and FY2027 monthly lines. */
+  /* Budgets: FY2026 and FY2027 monthly lines. Revenue plans in a 94.5% occupancy, 3.5% a year rent growth and part of each property's rent premium; expenses plan at the standard
+     rates with 3% a year growth, so a property with a rent premium runs ahead, one with weak occupancy or heavy repairs runs behind. A lease-up property plans a fast ramp. */
   ;WITH Months AS(SELECT DATEFROMPARTS(2026,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2027-12-01'),
-  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,le.LegalEntityKey FROM dw.DimProperty p
+  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,le.LegalEntityKey,pr.RentIdx,pr.OpenMonth,pr.RampMonths FROM dw.DimProperty p
+       JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey
        JOIN dw.BridgePropertyOwnership bo ON bo.PropertyKey=p.PropertyKey AND bo.EffectiveEndDate IS NULL
        JOIN dw.DimLegalEntity le ON le.LegalEntityKey=bo.LegalEntityKey),A AS(SELECT * FROM dw.DimAccount WHERE AccountCode<>N'7000')
   INSERT INTO dw.FactBudgetLine(PropertyKey,LegalEntityKey,AccountKey,PeriodDateKey,PlanVersionKey,CurrencyId,BudgetAmount)
   SELECT p.PropertyKey,p.LegalEntityKey,a.AccountKey,d.DateKey,pv.PlanVersionKey,cur.CurrencyId,
-         CAST(CASE WHEN a.IsOperatingRevenue=1 THEN p.TotalBedCapacity*CASE a.AccountCode WHEN N'4000' THEN 85.5 ELSE 4.4 END
-              WHEN a.IsContraRevenue=1 THEN p.TotalBedCapacity*1.6
+         CAST(CASE WHEN a.IsOperatingRevenue=1 THEN p.TotalBedCapacity*CASE a.AccountCode WHEN N'4000' THEN 85.5 ELSE 4.4 END*(1.0+(p.RentIdx-1.0)*0.6)*g.Growth*g.Ramp
+              WHEN a.IsContraRevenue=1 THEN p.TotalBedCapacity*1.6*g.Ramp
               ELSE p.TotalBedCapacity*CASE a.AccountCode WHEN N'4100' THEN 1.4 WHEN N'5000' THEN 21.5 WHEN N'5100' THEN 10.0
                WHEN N'5200' THEN 5.4 WHEN N'5300' THEN 5.2 WHEN N'5400' THEN 4.1 WHEN N'5500' THEN 6.3 WHEN N'5600' THEN 2.0
-               WHEN N'5700' THEN 1.0 WHEN N'5800' THEN 2.9 WHEN N'5900' THEN 1.5 WHEN N'6000' THEN 1.7 ELSE 0 END END AS DECIMAL(19,4))
+               WHEN N'5700' THEN 1.0 WHEN N'5800' THEN 2.9 WHEN N'5900' THEN 1.5 WHEN N'6000' THEN 1.7 ELSE 0 END*g.CostGrowth*(0.6+0.4*g.Ramp) END AS DECIMAL(19,4))
   FROM P p CROSS JOIN A a CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
+  CROSS APPLY(SELECT 1.0+0.035*((YEAR(m.MonthStart)-2024)+(MONTH(m.MonthStart)-1)/12.0) Growth,1.0+0.03*((YEAR(m.MonthStart)-2024)+(MONTH(m.MonthStart)-1)/12.0) CostGrowth,
+                     CASE WHEN p.OpenMonth IS NULL THEN 1.0 ELSE 0.70+0.30*CASE WHEN DATEDIFF(MONTH,p.OpenMonth,m.MonthStart)>=p.RampMonths THEN 1.0 ELSE DATEDIFF(MONTH,p.OpenMonth,m.MonthStart)*1.0/p.RampMonths END END Ramp)g
   JOIN dw.DimPlanVersion pv ON pv.PlanVersionCode=CASE WHEN YEAR(m.MonthStart)=2026 THEN N'FY2026-BUDGET-V1' ELSE N'FY2027-BUDGET-V1' END
   CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD' OPTION(MAXRECURSION 100);
 
   /* Forecasts: 2026-12 to 2027-12, Base/Downside/Upside versions. */
   /* Receivable aging and cash application are not recognized revenue. */
-  ;WITH P AS(SELECT p.PropertyKey,ROW_NUMBER() OVER(ORDER BY p.PropertyKey) rn FROM dw.DimProperty p),
-  B AS(SELECT v.BucketCode,v.Multiplier FROM(VALUES(N'CURRENT',1.00),(N'1_30',0.34),(N'31_60',0.17),(N'61_90',0.08),(N'90_PLUS',0.04))v(BucketCode,Multiplier)),
-  D AS(SELECT DateKey FROM dw.DimDate WHERE DateValue='2026-12-01')
+  /* Receivable ageing: month-start snapshots from 2025-12 to 2026-12 (the latest on or before a date applies). The past-due buckets scale with each property's delinquency index
+     and bulge after move-in (September to November) and in the new year. */
+  ;WITH P AS(SELECT p.PropertyKey,p.TotalBedCapacity,pr.DelinqIdx,ROW_NUMBER() OVER(ORDER BY p.PropertyKey) rn FROM dw.DimProperty p JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey),
+  B AS(SELECT v.BucketCode,v.Multiplier,v.Delinq FROM(VALUES(N'CURRENT',1.00,0),(N'1_30',0.34,1),(N'31_60',0.17,1),(N'61_90',0.08,1),(N'90_PLUS',0.04,1))v(BucketCode,Multiplier,Delinq)),
+  Mo AS(SELECT DATEFROMPARTS(2025,12,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Mo WHERE MonthStart<'2026-12-01')
   INSERT INTO dw.FactReceivableSnapshot(PropertyKey,LegalEntityKey,SnapshotDateKey,AgingBucketCode,OpenBalance,PastDueBalance,CurrencyId,IsSynthetic)
-  SELECT p.PropertyKey,le.LegalEntityKey,d.DateKey,b.BucketCode,
-         CAST((12000+(p.rn%9)*1800)*b.Multiplier AS DECIMAL(19,4)),
-         CAST(CASE WHEN b.BucketCode=N'CURRENT' THEN 0 ELSE (12000+(p.rn%9)*1800)*b.Multiplier END AS DECIMAL(19,4)),cur.CurrencyId,1
-  FROM P p CROSS JOIN B b CROSS JOIN D d CROSS JOIN ref.Currency cur
+  SELECT p.PropertyKey,le.LegalEntityKey,d.DateKey,b.BucketCode,CAST(x.Amount AS DECIMAL(19,4)),CAST(CASE WHEN b.BucketCode=N'CURRENT' THEN 0 ELSE x.Amount END AS DECIMAL(19,4)),cur.CurrencyId,1
+  FROM P p CROSS JOIN B b CROSS JOIN Mo m JOIN dw.DimDate d ON d.DateValue=m.MonthStart CROSS JOIN ref.Currency cur
   JOIN dw.DimLegalEntity le ON le.LegalEntityCode=CASE WHEN p.rn%4=0 THEN N'LE-OWNER-B' ELSE N'LE-OWNER-A' END
-  WHERE cur.CurrencyCode=N'USD';
+  CROSS APPLY(SELECT p.TotalBedCapacity*16.0*b.Multiplier*CASE WHEN b.Delinq=1 THEN p.DelinqIdx*CASE WHEN MONTH(m.MonthStart) IN(9,10,11) THEN 1.3 WHEN MONTH(m.MonthStart) IN(1,2) THEN 1.15 ELSE 1.0 END ELSE 1.0 END Amount)x
+  WHERE cur.CurrencyCode=N'USD' OPTION(MAXRECURSION 100);
 
-  ;WITH N AS(SELECT TOP(1200) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
-  P AS(SELECT PropertyKey,ROW_NUMBER() OVER(ORDER BY PropertyKey) rn FROM dw.DimProperty)
+  /* 6,000 cash applications over the last 700 days, spread by property size; about 4 in 100 are reversals. */
+  ;WITH N AS(SELECT TOP(6000) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b)
   INSERT INTO dw.FactCashApplication(PropertyKey,LegalEntityKey,ApplicationDateKey,CashReferenceCode,AppliedAmount,CurrencyId,ApplicationTypeCode,IsSynthetic)
   SELECT p.PropertyKey,le.LegalEntityKey,d.DateKey,N'CASH-'+RIGHT(N'000000'+CONVERT(nvarchar(6),n.n),6),
-         CAST(250+(n.n%18)*75 AS DECIMAL(19,4)),cur.CurrencyId,CASE WHEN n.n%6=0 THEN N'REVERSAL' ELSE N'RENT_RECEIPT' END,1
-  FROM N n JOIN P p ON p.rn=((n.n-1)%16)+1
-  JOIN dw.DimDate d ON d.DateValue=DATEADD(DAY,-(n.n%550),CONVERT(date,'20261201'))
-  JOIN dw.DimLegalEntity le ON le.LegalEntityCode=CASE WHEN p.rn%4=0 THEN N'LE-OWNER-B' ELSE N'LE-OWNER-A' END
+         CAST((250+(n.n%18)*75)*(0.4+p.TotalBedCapacity/700.0)*pr.RentIdx AS DECIMAL(19,4)),cur.CurrencyId,CASE WHEN n.n%25=0 THEN N'REVERSAL' ELSE N'RENT_RECEIPT' END,1
+  FROM N n CROSS APPLY(SELECT (CONVERT(bigint,n.n)*7919)%@Cap Slot)sl
+  JOIN #PropCum pc ON sl.Slot>=pc.CumStart AND sl.Slot<pc.CumEnd JOIN dw.DimProperty p ON p.PropertyKey=pc.PropertyKey JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey
+  JOIN dw.DimDate d ON d.DateValue=DATEADD(DAY,-(n.n%700),CONVERT(date,'20261201'))
+  JOIN dw.DimLegalEntity le ON le.LegalEntityCode=CASE WHEN p.PropertyKey%4=0 THEN N'LE-OWNER-B' ELSE N'LE-OWNER-A' END
   CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode=N'USD';
 
   ;WITH Months AS(SELECT DATEFROMPARTS(2026,12,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2027-12-01'),
-  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,le.LegalEntityKey FROM dw.DimProperty p
+  P AS(SELECT p.PropertyKey,p.TotalBedCapacity,le.LegalEntityKey,pr.RentIdx,pr.OpenMonth,pr.RampMonths FROM dw.DimProperty p
+       JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey
        JOIN dw.BridgePropertyOwnership bo ON bo.PropertyKey=p.PropertyKey AND bo.EffectiveEndDate IS NULL
        JOIN dw.DimLegalEntity le ON le.LegalEntityKey=bo.LegalEntityKey),A AS(SELECT * FROM dw.DimAccount WHERE AccountCode<>N'7000')
   INSERT INTO dw.FactForecastLine(PropertyKey,LegalEntityKey,AccountKey,PeriodDateKey,PlanVersionKey,ScenarioKey,CurrencyId,ForecastAmount)
   SELECT p.PropertyKey,p.LegalEntityKey,a.AccountKey,d.DateKey,pv.PlanVersionKey,s.ScenarioKey,cur.CurrencyId,
-         CAST((CASE WHEN a.IsOperatingRevenue=1 THEN p.TotalBedCapacity*CASE a.AccountCode WHEN N'4000' THEN 84.5 ELSE 4.3 END
-              WHEN a.IsContraRevenue=1 THEN p.TotalBedCapacity*1.8
+         CAST((CASE WHEN a.IsOperatingRevenue=1 THEN p.TotalBedCapacity*CASE a.AccountCode WHEN N'4000' THEN 84.5 ELSE 4.3 END*(1.0+(p.RentIdx-1.0)*0.8)*g.Growth*g.Ramp
+              WHEN a.IsContraRevenue=1 THEN p.TotalBedCapacity*1.8*g.Ramp
               ELSE p.TotalBedCapacity*CASE a.AccountCode WHEN N'4100' THEN 1.5 WHEN N'5000' THEN 22.0 WHEN N'5100' THEN 10.7 WHEN N'5200' THEN 5.8
                WHEN N'5300' THEN 5.3 WHEN N'5400' THEN 4.2 WHEN N'5500' THEN 6.4 WHEN N'5600' THEN 2.1 WHEN N'5700' THEN 1.0
-               WHEN N'5800' THEN 3.0 WHEN N'5900' THEN 1.6 WHEN N'6000' THEN 1.8 ELSE 0 END END)
+               WHEN N'5800' THEN 3.0 WHEN N'5900' THEN 1.6 WHEN N'6000' THEN 1.8 ELSE 0 END*g.CostGrowth*(0.6+0.4*g.Ramp) END)
              *CASE s.ScenarioCode WHEN N'DOWNSIDE' THEN 1.04 WHEN N'UPSIDE' THEN 0.98 ELSE 1.0 END AS DECIMAL(19,4))
   FROM P p CROSS JOIN A a CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
+  CROSS APPLY(SELECT 1.0+0.035*((YEAR(m.MonthStart)-2024)+(MONTH(m.MonthStart)-1)/12.0) Growth,1.0+0.03*((YEAR(m.MonthStart)-2024)+(MONTH(m.MonthStart)-1)/12.0) CostGrowth,
+                     CASE WHEN p.OpenMonth IS NULL THEN 1.0 ELSE 0.8+0.2*CASE WHEN DATEDIFF(MONTH,p.OpenMonth,m.MonthStart)>=p.RampMonths THEN 1.0 ELSE DATEDIFF(MONTH,p.OpenMonth,m.MonthStart)*1.0/p.RampMonths END END Ramp)g
   JOIN dw.DimPlanVersion pv ON pv.PlanVersionCode=N'FY2027-FORECAST-V1' CROSS JOIN dw.DimScenario s CROSS JOIN ref.Currency cur
   WHERE cur.CurrencyCode='USD' OPTION(MAXRECURSION 100);
 
@@ -457,23 +581,34 @@ BEGIN TRY
   FROM dw.FactBudgetLine b JOIN dw.DimPlanVersion bv ON bv.PlanVersionKey=b.PlanVersionKey AND bv.PlanVersionCode=N'FY2026-BUDGET-V1'
   JOIN dw.DimAccount a ON a.AccountKey=b.AccountKey JOIN dw.DimPlanVersion fv ON fv.PlanVersionCode=N'FY2026-FORECAST-V2';
 
-  /* 2,400 work orders and their lifecycle events */
-  ;WITH N AS(SELECT TOP(2400) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b),
-  P AS(SELECT PropertyKey,ROW_NUMBER() OVER(ORDER BY PropertyKey) rn FROM dw.DimProperty),V AS(SELECT VendorKey,ROW_NUMBER() OVER(ORDER BY VendorKey) rn FROM dw.DimVendor)
+  /* 9,000 work orders and their lifecycle events. Properties receive work in proportion to size and a repairs index (Riverbend is maintenance-intensive); HVAC peaks in summer
+     and winter; a vendor is chosen by trade, and vendors differ in price overrun and speed. Recent orders are mostly open, older ones are completed, with a few stale ones. */
+  ;WITH N AS(SELECT TOP(9000) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b)
   INSERT INTO dw.FactWorkOrder(WorkOrderCode,PropertyKey,UnitKey,BedKey,VendorKey,OpenedDateKey,CompletedDateKey,CategoryCode,PriorityCode,StatusCode,EstimatedCost,ActualCost,Summary)
-  SELECT N'WO-'+RIGHT(N'000000'+CONVERT(nvarchar(6),n.n),6),p.PropertyKey,u.UnitKey,NULL,v.VendorKey,od.DateKey,
-    CASE WHEN n.n%5 IN(0,1,2) THEN cd.DateKey ELSE NULL END,
-    CASE n.n%6 WHEN 0 THEN N'PLUMBING' WHEN 1 THEN N'HVAC' WHEN 2 THEN N'ELECTRICAL' WHEN 3 THEN N'APPLIANCE' WHEN 4 THEN N'GENERAL' ELSE N'PAINTING' END,
-    CASE n.n%4 WHEN 0 THEN N'HIGH' WHEN 1 THEN N'MEDIUM' ELSE N'LOW' END,
-    CASE WHEN n.n%5 IN(0,1,2) THEN N'COMPLETED' WHEN n.n%7=0 THEN N'ON_HOLD' ELSE N'OPEN' END,
-    CAST(75+(n.n%17)*42 AS DECIMAL(19,4)),CASE WHEN n.n%5 IN(0,1,2) THEN CAST(70+(n.n%19)*39 AS DECIMAL(19,4)) ELSE NULL END,
-    CASE n.n%6 WHEN 0 THEN N'Plumbing service request' WHEN 1 THEN N'HVAC inspection / repair' WHEN 2 THEN N'Electrical service request'
-     WHEN 3 THEN N'Appliance repair' WHEN 4 THEN N'General maintenance' ELSE N'Interior touch-up' END
-  FROM N n JOIN P p ON p.rn=((n.n-1)%16)+1
-  CROSS APPLY(SELECT UnitKey FROM (SELECT UnitKey,ROW_NUMBER() OVER(ORDER BY UnitKey) rn FROM dw.DimUnit WHERE PropertyKey=p.PropertyKey) z WHERE z.rn=((n.n*7)%60)+1)u
-  JOIN V v ON v.rn=((n.n-1)%5)+1
-  JOIN dw.DimDate od ON od.DateValue=DATEADD(DAY,-(n.n%900),CONVERT(date,'20261201'))
-  LEFT JOIN dw.DimDate cd ON cd.DateValue=DATEADD(DAY,-(n.n%900)+(n.n%21)+1,CONVERT(date,'20261201'));
+  SELECT N'WO-'+RIGHT(N'000000'+CONVERT(nvarchar(6),n.n),6),pc.PropertyKey,u.UnitKey,NULL,v.VendorKey,od.DateKey,cd.DateKey,cat.Cat,
+    CASE n.n%4 WHEN 0 THEN N'HIGH' WHEN 1 THEN N'MEDIUM' ELSE N'LOW' END,st.Status,
+    CAST(est.Est AS DECIMAL(19,4)),CASE WHEN st.Status=N'COMPLETED' THEN CAST(est.Est*(0.85+(n.n%31)*0.012)*vi.Overrun AS DECIMAL(19,4)) ELSE NULL END,
+    CASE cat.Cat WHEN N'PLUMBING' THEN N'Plumbing service request' WHEN N'HVAC' THEN N'HVAC inspection / repair' WHEN N'ELECTRICAL' THEN N'Electrical service request'
+     WHEN N'APPLIANCE' THEN N'Appliance repair' WHEN N'GENERAL' THEN N'General maintenance' ELSE N'Interior touch-up' END
+  FROM N n
+  CROSS APPLY(SELECT (CONVERT(bigint,n.n)*7919)%@MTot Slot)sl
+  JOIN #PropCum pc ON sl.Slot>=pc.MStart AND sl.Slot<pc.MEnd
+  CROSS APPLY(SELECT n.n%900 Age)ag
+  JOIN dw.DimDate od ON od.DateValue=DATEADD(DAY,-ag.Age,CONVERT(date,'20261201'))
+  CROSS APPLY(SELECT CASE WHEN MONTH(od.DateValue) IN(6,7,8,12,1) AND n.n%3=0 THEN N'HVAC'
+              ELSE CASE n.n%6 WHEN 0 THEN N'PLUMBING' WHEN 1 THEN N'HVAC' WHEN 2 THEN N'ELECTRICAL' WHEN 3 THEN N'APPLIANCE' WHEN 4 THEN N'GENERAL' ELSE N'PAINTING' END END Cat)cat
+  CROSS APPLY(SELECT CASE cat.Cat WHEN N'HVAC' THEN N'VEN-002' WHEN N'PLUMBING' THEN N'VEN-001' WHEN N'APPLIANCE' THEN N'VEN-001'
+              WHEN N'ELECTRICAL' THEN CASE WHEN n.n%2=0 THEN N'VEN-001' ELSE N'VEN-005' END WHEN N'PAINTING' THEN N'VEN-004'
+              ELSE CASE WHEN n.n%11=0 THEN N'VEN-003' WHEN n.n%3=0 THEN N'VEN-005' ELSE N'VEN-004' END END VCode)vm
+  JOIN dw.DimVendor v ON v.VendorCode=vm.VCode
+  CROSS APPLY(SELECT CASE v.VendorCode WHEN N'VEN-002' THEN 1.12 WHEN N'VEN-005' THEN 1.20 WHEN N'VEN-001' THEN 0.98 WHEN N'VEN-003' THEN 0.95 ELSE 1.0 END Overrun,
+                     CASE v.VendorCode WHEN N'VEN-002' THEN 3 WHEN N'VEN-005' THEN 6 WHEN N'VEN-003' THEN 2 WHEN N'VEN-004' THEN 1 ELSE 0 END Lag)vi
+  CROSS APPLY(SELECT CASE WHEN (ag.Age<30 AND n.n%3<2) OR (ag.Age>=30 AND n.n%45=0) THEN CASE WHEN n.n%7=0 THEN N'ON_HOLD' ELSE N'OPEN' END ELSE N'COMPLETED' END Status,
+                     1+(n.n%21)+vi.Lag Days)st
+  CROSS APPLY(SELECT (75+(n.n%17)*42)*CASE cat.Cat WHEN N'HVAC' THEN 2.2 WHEN N'PLUMBING' THEN 1.4 WHEN N'ELECTRICAL' THEN 1.3 WHEN N'APPLIANCE' THEN 1.1 WHEN N'GENERAL' THEN 0.8 ELSE 0.7 END
+              *(1.0+0.04*DATEDIFF(DAY,CONVERT(date,'20240101'),od.DateValue)/365.0) Est)est
+  CROSS APPLY(SELECT UnitKey FROM (SELECT UnitKey,ROW_NUMBER() OVER(ORDER BY UnitKey) rn FROM dw.DimUnit WHERE PropertyKey=pc.PropertyKey) z WHERE z.rn=((n.n*7)%150)+1)u
+  LEFT JOIN dw.DimDate cd ON st.Status=N'COMPLETED' AND cd.DateValue=DATEADD(DAY,-ag.Age+CASE WHEN ag.Age<st.Days THEN ag.Age ELSE st.Days END,CONVERT(date,'20261201'));
   INSERT INTO dw.FactWorkOrderEvent(WorkOrderKey,EventDateKey,EventAtUtc,EventTypeCode,Notes)
   SELECT w.WorkOrderKey,w.OpenedDateKey,DATEADD(HOUR,9,CAST(d.DateValue AS DATETIME2(3))),N'OPENED',N'Synthetic work order created.'
   FROM dw.FactWorkOrder w JOIN dw.DimDate d ON d.DateKey=w.OpenedDateKey;
@@ -481,25 +616,37 @@ BEGIN TRY
   SELECT w.WorkOrderKey,w.CompletedDateKey,DATEADD(HOUR,16,CAST(d.DateValue AS DATETIME2(3))),N'COMPLETED',N'Synthetic work order completed.'
   FROM dw.FactWorkOrder w JOIN dw.DimDate d ON d.DateKey=w.CompletedDateKey WHERE w.CompletedDateKey IS NOT NULL;
 
-  /* 900 unit turns */
-  ;WITH U AS(SELECT TOP(900) UnitKey,PropertyKey,ROW_NUMBER() OVER(ORDER BY UnitKey) rn FROM dw.DimUnit ORDER BY UnitKey)
+  /* 3,000 unit turns across the properties (by size), moving out mostly in May to August. A turn is ready after a property-specific number of days (the profile's turn lag),
+     so some properties meet the 12-day ready target and some miss it. A turn not yet ready today is in progress. */
+  ;WITH N AS(SELECT TOP(3000) ROW_NUMBER() OVER(ORDER BY(SELECT NULL)) n FROM sys.all_objects a CROSS JOIN sys.all_objects b)
   INSERT INTO dw.FactUnitTurn(TurnCode,PropertyKey,UnitKey,MoveOutDateKey,TurnStartDateKey,ReadyDateKey,TurnStatusCode,TurnCost,RequiredReadyDate)
-  SELECT N'TURN-'+RIGHT(N'000000'+CONVERT(nvarchar(6),u.rn),6),u.PropertyKey,u.UnitKey,mo.DateKey,ts.DateKey,
-         CASE WHEN u.rn%6 IN(0,1,2,3) THEN rd.DateKey ELSE NULL END,
-         CASE WHEN u.rn%6 IN(0,1,2,3) THEN N'READY' ELSE N'IN_PROGRESS' END,
-         CAST(300+(u.rn%13)*125 AS DECIMAL(19,4)),DATEADD(DAY,12,mo.DateValue)
-  FROM U u JOIN dw.DimDate mo ON mo.DateValue=DATEADD(DAY,-(u.rn%720),CONVERT(date,'20261201'))
+  SELECT N'TURN-'+RIGHT(N'000000'+CONVERT(nvarchar(6),n.n),6),pc.PropertyKey,u.UnitKey,mo.DateKey,ts.DateKey,
+         CASE WHEN ip.InProg=0 THEN rd.DateKey ELSE NULL END,CASE WHEN ip.InProg=0 THEN N'READY' ELSE N'IN_PROGRESS' END,
+         CAST((300+(n.n%13)*125)*(0.8+pr.RepairMult*0.2) AS DECIMAL(19,4)),DATEADD(DAY,12,mo.DateValue)
+  FROM N n
+  CROSS APPLY(SELECT (CONVERT(bigint,n.n)*7919)%@Cap Slot)sl
+  JOIN #PropCum pc ON sl.Slot>=pc.CumStart AND sl.Slot<pc.CumEnd
+  JOIN #Prof pr ON pr.PropertyKey=pc.PropertyKey
+  JOIN #CalTurn ct ON ct.Slot=((CONVERT(bigint,n.n)*104729)%@TurnSlots)+1
+  JOIN dw.DimDate mo ON mo.DateKey=ct.DateKey
+  CROSS APPLY(SELECT UnitKey FROM (SELECT UnitKey,ROW_NUMBER() OVER(ORDER BY UnitKey) rn FROM dw.DimUnit WHERE PropertyKey=pc.PropertyKey) z WHERE z.rn=((n.n*13)%150)+1)u
   JOIN dw.DimDate ts ON ts.DateValue=DATEADD(DAY,1,mo.DateValue)
-  LEFT JOIN dw.DimDate rd ON rd.DateValue=DATEADD(DAY,2+(u.rn%20),mo.DateValue);
+  CROSS APPLY(SELECT CASE WHEN 2+(n.n%14)+pr.TurnLag<0 THEN 0 ELSE 2+(n.n%14)+pr.TurnLag END Days)dy
+  CROSS APPLY(SELECT CASE WHEN DATEADD(DAY,dy.Days,mo.DateValue)>CONVERT(date,'20261201') THEN 1 ELSE 0 END InProg)ip
+  LEFT JOIN dw.DimDate rd ON rd.DateValue=DATEADD(DAY,dy.Days,mo.DateValue);
 
-  /* Marketing spend, 2025-01 through 2026-11 by property and source. */
-  ;WITH Months AS(SELECT DATEFROMPARTS(2025,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2026-11-01'),
-  P AS(SELECT PropertyKey,ROW_NUMBER() OVER(ORDER BY PropertyKey) rn FROM dw.DimProperty),L AS(SELECT LeadSourceKey,LeadSourceCode FROM dw.DimLeadSource)
+  /* Marketing spend, 2024-01 through 2026-10 by property and source. Paid and listing sources cost most; spend peaks in the leasing season and runs heavier while a
+     lease-up property ramps. Nothing is spent for a property before it is about to open. */
+  ;WITH Months AS(SELECT DATEFROMPARTS(2024,1,1) MonthStart UNION ALL SELECT DATEADD(MONTH,1,MonthStart) FROM Months WHERE MonthStart<'2026-11-01'),
+  L AS(SELECT LeadSourceKey,LeadSourceCode FROM dw.DimLeadSource)
   INSERT INTO dw.FactMarketingSpend(PropertyKey,LeadSourceKey,SpendDateKey,CampaignCode,SpendAmount,CurrencyId)
   SELECT p.PropertyKey,l.LeadSourceKey,d.DateKey,N'CAM-'+l.LeadSourceCode+N'-'+CONVERT(nvarchar(6),YEAR(m.MonthStart)*100+MONTH(m.MonthStart)),
-         CAST(300+(p.PropertyKey%11)*110+(l.LeadSourceKey%5)*75 AS DECIMAL(19,4)),cur.CurrencyId
-  FROM P p CROSS JOIN L CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
-  CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD' OPTION(MAXRECURSION 100);
+         CAST((300+(p.PropertyKey%11)*60+(l.LeadSourceKey%5)*40)*w.SourceWeight*(p.TotalBedCapacity/700.0)*w.Season*w.Boost AS DECIMAL(19,4)),cur.CurrencyId
+  FROM dw.DimProperty p JOIN #Prof pr ON pr.PropertyKey=p.PropertyKey CROSS JOIN L l CROSS JOIN Months m JOIN dw.DimDate d ON d.DateValue=EOMONTH(m.MonthStart)
+  CROSS APPLY(SELECT CASE l.LeadSourceCode WHEN N'PAID_SEARCH' THEN 2.2 WHEN N'LISTING' THEN 1.4 WHEN N'UNIVERSITY' THEN 0.5 WHEN N'ORGANIC' THEN 0.6 WHEN N'REFERRAL' THEN 0.3 ELSE 0.4 END SourceWeight,
+                     CASE WHEN MONTH(m.MonthStart) IN(10,11,12,1,2,3) THEN 1.4 WHEN MONTH(m.MonthStart) IN(6,7) THEN 0.7 ELSE 1.0 END Season,
+                     CASE WHEN pr.OpenMonth IS NOT NULL AND m.MonthStart<DATEADD(MONTH,pr.RampMonths,pr.OpenMonth) THEN 1.6 ELSE 1.0 END*(1.0+pr.MktTrend*((YEAR(m.MonthStart)-2024)+(MONTH(m.MonthStart)-1)/12.0)) Boost)w
+  CROSS JOIN ref.Currency cur WHERE cur.CurrencyCode='USD' AND (pr.OpenMonth IS NULL OR m.MonthStart>=DATEADD(MONTH,-3,pr.OpenMonth)) OPTION(MAXRECURSION 100);
 
   /* Project milestones, capital spend, and synthetic university partnership obligations. */
   INSERT INTO dw.FactProjectMilestone(ProjectKey,MilestoneCode,MilestoneName,BaselineDate,ForecastDate,ActualDate,MilestoneStatusCode,IsCritical)
@@ -984,6 +1131,7 @@ BEGIN TRY
   INSERT INTO app.SavedView(AppUserKey,ViewCode,ViewName,ModuleCode,FilterJson,IsShared)
   SELECT AppUserKey,N'FINANCE-NOI-WATCH',N'NOI Watchlist',N'FINANCE',N'{"metric":"FIN-003","severity":["HIGH","MEDIUM"]}',0
   FROM app.AppUser WHERE ExternalSubject=N'demo.cfo';
+  DROP TABLE #CalTurn; DROP TABLE #CalLead; DROP TABLE #PropCum; DROP TABLE #Prof;
   PRINT 'Campus Insights synthetic data seed completed.';
  END
  ELSE PRINT 'Seed skipped: dw.DimProperty already contains rows. Use a fresh database for a clean seed.';

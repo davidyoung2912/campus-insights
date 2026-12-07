@@ -15,3 +15,5 @@ One short file per decision that shapes the build. Copy `000-template.md`, numbe
 | 009 | The UX follows `princess` |
 | 010 | Database changes after the baseline |
 | 011 | Schema revision 1 (before any API code) |
+| 012 | Charts are hand-built SVG, not a chart library (amended by 013) |
+| 013 | d3 layout modules (hierarchy, sankey, shape) for treemap, Sankey and similar; we still draw the SVG |

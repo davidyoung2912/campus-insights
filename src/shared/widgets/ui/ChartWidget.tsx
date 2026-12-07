@@ -1,8 +1,10 @@
 /* The plot is a keyboard-operable explorer (role=application: arrow keys, Enter, Escape, with a live readout), which the two rules below do not model. */
 /* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
-import { useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { areaPath, categories, funnelSteps, groupedBars, labelStride, linePath, segments, stackedBars, stackedSeriesForScale, textAlternative, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput } from '../logic/chart'
+import { lazy, Suspense, useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
+import { areaPath, categories, drillTargets, funnelSteps, groupedBars, labelStride, linePath, segments, stackedBars, stackedSeriesForScale, textAlternative, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput, type PlotKind } from '../logic/chart'
+import { compatibleKinds, cumulativeSeries, donutSlices, hbarRows, heatGrid, KIND_LABEL, zoomChoices, zoomSeries } from '../logic/chartViews'
 import { formatDate, formatValue, NOT_AVAILABLE } from '../logic/format'
+import { Link } from 'react-router'
 import type { ChartWidgetData } from '../../api/types'
 import { toSeries } from '../logic/adapt'
 import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, stepIndex, toggleSeries, toViewX } from '../logic/chartInteraction'
@@ -14,7 +16,13 @@ const BOX: Box = { width: W, height: H, left: 52, right: 12, top: 12, bottom: 34
 const COLOURS = ['var(--primary)', 'var(--teal)', 'var(--pink)', 'var(--plum)', 'var(--gold-text)']
 const DASHES = ['', '6 4', '2 3', '10 4 2 4', '']
 
-const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'FUNNEL'].includes(t)
+/** The treemap is its own chunk: it pulls in d3-hierarchy only when someone chooses it (ADR-013). */
+const TreemapChart = lazy(() => import('./TreemapChart'))
+
+const SankeyChart = lazy(() => import('./SankeyChart'))
+
+const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY'].includes(t)
+const PLOT_KINDS: readonly ChartKind[] = ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA']
 
 /**
  * A chart drawn as plain SVG (no chart library: see ADR-012). A missing value is a gap in a line and no bar, never zero. The SVG is hidden from
@@ -22,14 +30,21 @@ const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BA
  */
 export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: ChartWidgetData; headingLevel?: 2 | 3; asOfUtc?: string }) {
   const id = useId()
-  const series = toSeries(chart)
+  const fullSeries = toSeries(chart)
+  const [zoom, setZoom] = useState<number | null>(null)
+  const zooms = zoomChoices(fullSeries)
+  const series = zoomSeries(fullSeries, zoom !== null && zooms.includes(zoom) ? zoom : null)
   const [hiddenRaw, setHidden] = useState<ReadonlySet<string>>(new Set())
   const hidden = reconcileHidden(hiddenRaw, series.map((s) => s.id))
-  const kind = known(chart.widgetType) ? chart.widgetType : 'LINE'
+  const [view, setView] = useState<ChartKind | null>(null)
+  const source = known(chart.widgetType) ? chart.widgetType : 'LINE'
+  const options = compatibleKinds(source, series)
+  const kind = view && options.includes(view) ? view : source
   const unit = series[0]?.unit ?? 'COUNT'
   const empty = !series.some((s) => s.points.some((p) => typeof p.y === 'number'))
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
   const summary = textAlternative(kind, chart.title, series)
+  const drill = drillTargets(series)
   return (
     <figure className="chart" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
       <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
@@ -39,7 +54,18 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
         <p className="chart__empty">{chart.emptyMessage ?? 'No values to chart for this selection.'}</p>
       ) : (
         <>
-          {series.length > 1 && kind !== 'FUNNEL' && (
+          {options.length > 1 && (
+            <div className="chart__views" role="group" aria-label={`Show ${chart.title} as`}>
+              {options.map((k) => <button key={k} type="button" className="chip" aria-pressed={k === kind} onClick={() => setView(k === source ? null : k)}>{KIND_LABEL[k]}</button>)}
+            </div>
+          )}
+          {zooms.length > 0 && PLOT_KINDS.includes(kind) && (
+            <div className="chart__views" role="group" aria-label={`Time range for ${chart.title}`}>
+              <button type="button" className="chip" aria-pressed={zoom === null} onClick={() => setZoom(null)}>All</button>
+              {zooms.map((z) => <button key={z} type="button" className="chip" aria-pressed={zoom === z} onClick={() => setZoom(z)}>Last {z}</button>)}
+            </div>
+          )}
+          {series.length > 1 && PLOT_KINDS.includes(kind) && (
             <ul className="chart__legend">
               {series.map((s, i) => (
                 <li key={s.id}>
@@ -51,7 +77,19 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
               ))}
             </ul>
           )}
-          {kind === 'FUNNEL' ? <Funnel series={series[0]} unit={unit} /> : <Plot kind={kind} series={series} hidden={hidden} asOf={asOfUtc ? formatDate(asOfUtc) : undefined} unit={unit} yLabel={chart.yAxisLabel} xLabel={chart.xAxisLabel} />}
+          {kind === 'FUNNEL' ? <Funnel series={series[0]} unit={unit} />
+            : kind === 'HBAR' ? <HBars series={series[0]} unit={unit} />
+            : kind === 'DONUT' ? <Donut series={series[0]} unit={unit} />
+            : kind === 'TREEMAP' ? <Suspense fallback={<p className="muted">Loading treemap…</p>}><TreemapChart series={series[0]} unit={unit} /></Suspense>
+            : kind === 'SANKEY' ? <Suspense fallback={<p className="muted">Loading flow diagram…</p>}><SankeyChart series={series} unit={unit} /></Suspense>
+            : kind === 'HEATMAP' ? <Heat series={series} />
+            : <Plot kind={kind as PlotKind} series={series} hidden={hidden} asOf={asOfUtc ? formatDate(asOfUtc) : undefined} unit={unit} yLabel={chart.yAxisLabel} xLabel={chart.xAxisLabel} />}
+          {drill.length > 0 && (
+            <nav className="chart__drill" aria-label={`Open detail for ${chart.title}`}>
+              <span className="muted">Open detail:</span>
+              <ul>{drill.map((d) => <li key={d.route}><Link to={d.route}>{d.label}</Link></li>)}</ul>
+            </nav>
+          )}
           <details className="chart__data">
             <summary>View as a table</summary>
             <DataGrid series={series} />
@@ -62,15 +100,17 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
   )
 }
 
-function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel }: { kind: Exclude<ChartKind, 'FUNNEL'>; series: ChartSeriesInput[]; hidden: ReadonlySet<string>; asOf?: string; unit: string; yLabel?: string; xLabel?: string }) {
+function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel }: { kind: PlotKind; series: ChartSeriesInput[]; hidden: ReadonlySet<string>; asOf?: string; unit: string; yLabel?: string; xLabel?: string }) {
   const cats = categories(all)
   const series = all.filter((s) => !hidden.has(s.id))
   const [hover, setHover] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
   const [announce, setAnnounce] = useState('')
   const bars = kind === 'BAR' || kind === 'STACKED_BAR'
-  const scaleSeries = kind === 'STACKED_BAR' ? stackedSeriesForScale(series, cats) : series
-  const y = yScale(scaleSeries, BOX, bars || kind === 'AREA')
+  const stackedArea = kind === 'STACKED_AREA'
+  const drawn = stackedArea ? cumulativeSeries(series, cats) : series
+  const scaleSeries = kind === 'STACKED_BAR' ? stackedSeriesForScale(series, cats) : drawn
+  const y = yScale(scaleSeries, BOX, bars || kind === 'AREA' || stackedArea)
   const xs = bars ? null : xPositions(cats.length, BOX)
   const stride = labelStride(cats.length, 8)
   const band = (BOX.width - BOX.left - BOX.right) / Math.max(1, cats.length)
@@ -124,7 +164,11 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel }: { kind:
         ? <rect x={BOX.left + band * active} y={BOX.top} width={band} height={H - BOX.top - BOX.bottom} className="chart__band" />
         : <line x1={centres[active]} x2={centres[active]} y1={BOX.top} y2={H - BOX.bottom} className="chart__crosshair" />)}
       {barList.map((b, i) => <rect key={i} x={b.x} y={b.y} width={b.width} height={b.height} fill={COLOURS[b.series % 5]} stroke="var(--bg)" strokeWidth="1" />)}
-      {xs && series.map((s, si) => {
+      {xs && stackedArea && [...drawn].reverse().map((s, ri) => {
+        const si = drawn.length - 1 - ri
+        return <g key={`fill-${s.id}`}>{segments(cats.map((c) => valueAt(s, c)), xs, y.at).map((g, i) => <path key={i} d={areaPath(g, baseline)} fill={COLOURS[si % 5]} fillOpacity="0.28" stroke="none" />)}</g>
+      })}
+      {xs && drawn.map((s, si) => {
         const segs = segments(cats.map((c) => valueAt(s, c)), xs, y.at)
         return (
           <g key={s.id} stroke={COLOURS[si % 5]} fill="none">
@@ -134,9 +178,8 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel }: { kind:
           </g>
         )
       })}
-      {active !== null && !bars && series.map((s) => {
+      {active !== null && !bars && drawn.map((s, si) => {
         const v = valueAt(s, cats[active])
-        const si = all.indexOf(s)
         return v === null ? null : <circle key={s.id} cx={centres[active]} cy={y.at(v)} r="6" fill="var(--bg)" stroke={COLOURS[si % 5]} strokeWidth="3" />
       })}
     </svg>
@@ -187,6 +230,73 @@ function DataGrid({ series }: { series: ChartSeriesInput[] }) {
             <tr key={String(c)}>
               <th scope="row">{series.flatMap((s) => s.points).find((p) => p.x === c)?.label ?? String(c)}</th>
               {series.map((s) => <td key={s.id} className="num">{formatValue(valueAt(s, c), s.unit ?? 'COUNT')}</td>)}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}
+
+/** Horizontal bars as rows (label, bar, value): they read well on a phone and scale to long labels. Not a plot, so the text is real text. */
+function HBars({ series, unit }: { series: ChartSeriesInput | undefined; unit: string }) {
+  const rows = hbarRows(series)
+  return (
+    <ul className="hbars">
+      {rows.map((r, i) => (
+        <li key={i} className="hbars__row">
+          <span className="hbars__label">{r.label}</span>
+          <span className="hbars__track" aria-hidden="true"><span className="hbars__bar" style={{ width: `${r.width * 100}%` }} /></span>
+          <span className="hbars__value">{r.value === null ? NOT_AVAILABLE : formatValue(r.value, unit)}</span>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+/** A donut of shares, with a legend that carries every value and share as text (and a swatch plus a pattern so colour is not the only cue). */
+function Donut({ series, unit }: { series: ChartSeriesInput | undefined; unit: string }) {
+  const slices = donutSlices(series, 110, 110, 100, 62)
+  const total = slices.reduce((a, s) => a + s.value, 0)
+  return (
+    <div className="donut">
+      <svg viewBox="0 0 220 220" className="donut__svg" aria-hidden="true" focusable="false">
+        {slices.map((s, i) => <path key={s.index} d={s.path} fill={COLOURS[i % 5]} stroke="var(--bg)" strokeWidth="2" />)}
+        <text x="110" y="106" textAnchor="middle" className="donut__total">{formatValue(total, unit, { compact: true })}</text>
+        <text x="110" y="126" textAnchor="middle" className="chart__tick">total</text>
+      </svg>
+      <ul className="donut__legend">
+        {slices.map((s, i) => (
+          <li key={s.index}>
+            <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" stroke={COLOURS[i % 5]} strokeWidth="3" strokeDasharray={DASHES[i % 5]} /></svg>
+            <span>{s.label}</span> <strong>{formatValue(s.value, unit)}</strong> <span className="muted">({formatValue(s.share, 'PERCENT')})</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  )
+}
+
+/** A heat map: rows are series, columns are categories, each row graded on its own scale. Every cell prints its value; the small meter repeats the level without colour. */
+function Heat({ series }: { series: ChartSeriesInput[] }) {
+  const grid = heatGrid(series)
+  const label = (c: string | number) => series.flatMap((s) => s.points).find((p) => p.x === c)?.label ?? String(c)
+  return (
+    <div className="table-wrap">
+      <table className="heat">
+        <thead>
+          <tr><th scope="col"><span className="visually-hidden">Series</span></th>{grid.cols.map((c) => <th key={String(c)} scope="col">{label(c)}</th>)}</tr>
+        </thead>
+        <tbody>
+          {grid.rows.map((r) => (
+            <tr key={r.id}>
+              <th scope="row">{r.name}</th>
+              {r.cells.map((c, i) => (
+                <td key={i} className={c.value === null ? 'heat__cell heat__cell--na' : 'heat__cell'} style={{ ['--level' as string]: c.level }}>
+                  {formatValue(c.value, r.unit, { compact: true })}
+                  {c.value !== null && <span className="heat__meter" aria-hidden="true" />}
+                </td>
+              ))}
             </tr>
           ))}
         </tbody>

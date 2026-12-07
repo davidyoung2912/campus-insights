@@ -1,6 +1,6 @@
 # ADR-012: Charts are hand-built SVG, not a chart library
 
-- Status: Accepted
+- Status: Accepted; amended by ADR-013 (layout-only d3 modules for treemap, Sankey and similar)
 - Date: 2026-12-06
 - Phase: 4b (spike)
 

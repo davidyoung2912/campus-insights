@@ -10,6 +10,7 @@ import type { DashboardData } from '../../../shared/api/types'
 import { useHomeLayout } from '../hooks/useHomeLayout'
 import { EMPTY_LAYOUT, applyLayout, arrangeWidgets, canDo, isStandalone, moveWidget, orderedKeys, setWidgetVisible, type HomeDashboard, type HomeLayout } from '../logic/home'
 import { Button } from '../../../shared/ui/Button'
+import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', asset: 'the asset briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', procurement: 'the procurement briefing', development: 'the capital projects briefing', partnerships: 'the partnerships briefing', investor: 'the ownership briefing', legal: 'the legal obligations briefing' }
 
@@ -54,6 +55,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
         )}
         {editing && <ArrangePanel offered={offered} titles={titles} layout={layout} saving={save.isPending} failed={save.isError} onChange={(l) => save.mutate(l)} />}
         <DashboardBody result={result} label={LABEL[page]} arrange={arrange} />
+        {!isStandalone(page) && <ScenarioSwitcher area="home" />}
         <nav aria-label="Go further" className="subnav">
           {DETAIL[page]}
           {canDo(workspace, 'action.update') && <Link to="/work" className="subnav__link">Exceptions and actions</Link>}

@@ -5,6 +5,7 @@ import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { PartnerWork } from './PartnerWork'
+import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
  * University partnerships: obligation completion and what is overdue, in one composite call. An agreement appears only for people granted that agreement; the basis (an obligation needs its
@@ -19,6 +20,7 @@ export default function PartnershipsScreen() {
       <PageHeader title="Partners" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Handshake} />
       <div className="page">
         <DashboardBody exportPage="partnerships" result={result} label="the partnerships workspace" />
+        <ScenarioSwitcher area="partnerships" />
         <PartnerWork />
       </div>
     </>

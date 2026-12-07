@@ -4,7 +4,7 @@ import type { ChartSeriesInput } from './chart'
 import { isNumber } from './format'
 
 export function toSeries(chart: ChartWidgetData): ChartSeriesInput[] {
-  return chart.series.map((s) => ({ id: s.seriesId, name: s.name, unit: s.unit, points: s.points.map((p) => ({ x: p.x, y: isNumber(p.y) ? p.y : null, label: p.label, target: p.target })) }))
+  return chart.series.map((s) => ({ id: s.seriesId, name: s.name, unit: s.unit, points: s.points.map((p) => ({ x: p.x, y: isNumber(p.y) ? p.y : null, label: p.label, target: p.target, route: p.route })) }))
 }
 
 export interface RankingItem { label: string; value: number | null; unit: string; note?: string; route?: string }

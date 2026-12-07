@@ -38,12 +38,12 @@
 .dialog, .dialog__body { scrollbar-width: none; -ms-overflow-style: none; }
 .dialog::-webkit-scrollbar, .dialog__body::-webkit-scrollbar, .dialog *::-webkit-scrollbar:vertical { display: none; width: 0; }
 .dialog > :is(.dialog__head, .dialog-header) { flex: none; }
-.dialog__head { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--gutter); color: var(--on-header); background: linear-gradient(135deg, var(--header-start), var(--header-end)); }
+.dialog__head { display: block; padding: var(--space-4) var(--gutter); color: var(--on-header); background: linear-gradient(135deg, var(--header-start), var(--header-end)); }
 .dialog__icon { flex: none; width: 2.25rem; height: 2.25rem; stroke-width: 2.5; }
-.dialog__titles { flex: 1; min-width: 0; }
+.dialog__row { display: flex; align-items: center; gap: var(--space-3); }
 .dialog__head h2 { margin: 0; color: inherit; font-size: var(--fs-title); overflow-wrap: anywhere; }
-.dialog__subtext { margin: var(--space-1) 0 0; font-size: var(--fs-caption); line-height: 1.35; }
-.dialog__close { flex: none; align-self: flex-start; margin-top: 0; }
+.dialog__subtext { margin: var(--space-2) 0 0; font-size: var(--fs-caption); line-height: 1.35; }
+.dialog__close { margin-top: var(--space-3); }
 .dialog__back { margin-top: 0; flex: none; }
 @media (min-width: 600px) {
   .dialog-backdrop { padding: var(--space-5); }

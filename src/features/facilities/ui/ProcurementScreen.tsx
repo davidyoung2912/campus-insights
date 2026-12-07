@@ -4,6 +4,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
  * Procurement: vendor spend concentration and SLA, utility cost and controllable expense variance, in one composite call. The basis (completed work orders stand in for vendor spend;
@@ -18,6 +19,7 @@ export default function ProcurementScreen() {
       <PageHeader title="Procurement" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={ShoppingCart} />
       <div className="page">
         <DashboardBody exportPage="procurement" result={result} label="the procurement workspace" />
+        <ScenarioSwitcher area="procurement" />
       </div>
     </>
   )

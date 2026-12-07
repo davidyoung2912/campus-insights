@@ -4,6 +4,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
  * Asset management: NOI against budget, the asset watchlist and what drove the variance, in one composite call. The watchlist rule and its threshold are the server's and are
@@ -18,6 +19,7 @@ export default function AssetScreen() {
       <PageHeader title="Assets" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
         <DashboardBody result={result} label="the asset management workspace" />
+        <ScenarioSwitcher area="asset" />
       </div>
     </>
   )

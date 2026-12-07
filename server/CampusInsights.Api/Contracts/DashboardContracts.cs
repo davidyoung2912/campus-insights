@@ -8,9 +8,13 @@ public sealed record KpiMetric(string Code, string Label, string Unit, decimal? 
     decimal? PriorValue = null, decimal? Variance = null, string? VarianceUnit = null, string? Trend = null, string? Favorability = null, decimal? Numerator = null,
     decimal? Denominator = null, string? UnavailableReason = null, string? ComparisonLabel = null, string? DrilldownRoute = null);
 
-public sealed record KpiCard(string Key, string Title, KpiMetric Metric, string? Subtitle = null, string? Severity = null, string? Route = null);
+/// <summary>A card's recent history for a sparkline: <c>From</c> and <c>To</c> name the first and last point, a null value is a gap (never zero).</summary>
+public sealed record KpiSpark(string From, string To, IReadOnlyList<double?> Values);
 
-public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null);
+public sealed record KpiCard(string Key, string Title, KpiMetric Metric, string? Subtitle = null, string? Severity = null, string? Route = null, KpiSpark? Spark = null);
+
+/// <summary><c>Route</c> is an in-app link to drill into this point (a property page, by public id); absent when the point has no deeper view.</summary>
+public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null, string? Route = null);
 
 public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IReadOnlyList<ChartPoint> Points);
 
