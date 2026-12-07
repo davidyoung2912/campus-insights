@@ -630,13 +630,26 @@ IF OBJECT_ID(N'app.AppNotification',N'U') IS NULL CREATE TABLE app.AppNotificati
  IsRead BIT NOT NULL DEFAULT(0), CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), ReadAtUtc DATETIME2(3) NULL,
  CONSTRAINT UQ_AppNotification_PublicId UNIQUE(PublicId), CONSTRAINT FK_AppNotification_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
+/* EXCEPTION RULES (Phase 16 part B, ACT-001). A rule names a kind of check, a threshold and the severity of the exception it raises. Starting values are untuned.
+   An exception raised by a rule carries the rule, the month it is about and the observed and threshold values; one exception per rule, property and month (the unique
+   index below), so a rerun never duplicates, and a dismissed exception stays dismissed for that month. */
+IF OBJECT_ID(N'ops.ExceptionRule',N'U') IS NULL CREATE TABLE ops.ExceptionRule(
+ ExceptionRuleKey BIGINT IDENTITY PRIMARY KEY, RuleCode NVARCHAR(40) NOT NULL, RuleName NVARCHAR(160) NOT NULL, RuleKindCode NVARCHAR(40) NOT NULL,
+ ExceptionTypeCode NVARCHAR(40) NOT NULL, MetricCode NVARCHAR(40) NULL, DatasetCode NVARCHAR(80) NULL, SeverityCode NVARCHAR(20) NOT NULL,
+ ThresholdValue DECIMAL(19,4) NOT NULL, IsEnabled BIT NOT NULL DEFAULT(1), UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ExceptionRule_Code UNIQUE(RuleCode),
+ CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST')),
+ CONSTRAINT CK_ExceptionRule_Severity CHECK(SeverityCode IN(N'LOW',N'MEDIUM',N'HIGH',N'CRITICAL')));
+GO
 IF OBJECT_ID(N'app.Exception',N'U') IS NULL CREATE TABLE app.Exception(
  ExceptionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ExceptionCode NVARCHAR(50) NOT NULL,
  ExceptionTypeCode NVARCHAR(40) NOT NULL, SeverityCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(30) NOT NULL,
  PropertyKey BIGINT NULL, ProjectKey BIGINT NULL, MetricCode NVARCHAR(40) NULL, Title NVARCHAR(180) NOT NULL,
  Description NVARCHAR(1000) NULL, EstimatedExposure DECIMAL(19,4) NULL, CurrencyId BIGINT NULL,
  DetectedAtUtc DATETIME2(3) NOT NULL, ResolvedAtUtc DATETIME2(3) NULL, IsSynthetic BIT NOT NULL DEFAULT(1),
+ ExceptionRuleKey BIGINT NULL, PeriodMonthStartDate DATE NULL, ObservedValue DECIMAL(19,4) NULL, ThresholdValue DECIMAL(19,4) NULL,
  CONSTRAINT UQ_AppException_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AppException_Code UNIQUE(ExceptionCode),
+ CONSTRAINT FK_AppException_Rule FOREIGN KEY(ExceptionRuleKey) REFERENCES ops.ExceptionRule(ExceptionRuleKey),
  CONSTRAINT FK_AppException_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_AppException_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey),
  CONSTRAINT FK_AppException_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId),
@@ -648,6 +661,7 @@ IF OBJECT_ID(N'app.ActionItem',N'U') IS NULL CREATE TABLE app.ActionItem(
  ExceptionKey BIGINT NULL, PropertyKey BIGINT NULL, ProjectKey BIGINT NULL, AssignedToUserKey BIGINT NULL, CreatedByUserKey BIGINT NOT NULL,
  Title NVARCHAR(180) NOT NULL, Description NVARCHAR(1000) NULL, PriorityCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(30) NOT NULL,
  DueDate DATE NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), CompletedAtUtc DATETIME2(3) NULL,
+ InitiativeCode NVARCHAR(60) NULL, PlanGoal NVARCHAR(200) NULL, ExpectedOutcomeAmount DECIMAL(19,4) NULL, ActualOutcomeAmount DECIMAL(19,4) NULL, OutcomeNote NVARCHAR(500) NULL,
  CONSTRAINT UQ_ActionItem_PublicId UNIQUE(PublicId), CONSTRAINT UQ_ActionItem_Code UNIQUE(ActionCode),
  CONSTRAINT FK_ActionItem_Exception FOREIGN KEY(ExceptionKey) REFERENCES app.Exception(ExceptionKey),
  CONSTRAINT FK_ActionItem_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
@@ -656,6 +670,8 @@ IF OBJECT_ID(N'app.ActionItem',N'U') IS NULL CREATE TABLE app.ActionItem(
  CONSTRAINT FK_ActionItem_Creator FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_ActionItem_Priority CHECK(PriorityCode IN(N'LOW',N'MEDIUM',N'HIGH',N'CRITICAL')),
  CONSTRAINT CK_ActionItem_Status CHECK(StatusCode IN(N'OPEN',N'IN_PROGRESS',N'BLOCKED',N'COMPLETED',N'CANCELLED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_AppException_RulePeriod' AND object_id=OBJECT_ID(N'app.Exception')) CREATE UNIQUE INDEX UX_AppException_RulePeriod ON app.Exception(ExceptionRuleKey,PropertyKey,PeriodMonthStartDate) WHERE ExceptionRuleKey IS NOT NULL;
 GO
 IF OBJECT_ID(N'app.ActionComment',N'U') IS NULL CREATE TABLE app.ActionComment(
  ActionCommentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ActionItemKey BIGINT NOT NULL,

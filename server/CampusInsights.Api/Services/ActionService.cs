@@ -126,9 +126,11 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         if (r.DueDate is { } due && due < Today()) errors["dueDate"] = ["The due date cannot be in the past."];
         if (r.ProjectId is not null) errors["projectId"] = ["Project actions are not supported yet."];
         if (r.PropertyId is null && r.ExceptionId is null) errors["propertyId"] = ["Give a property or an exception."];
+        PlanLinkErrors(errors, r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount);
         if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
 
-        var (result, id) = await store.CreateActionAsync(user.Id, clock.UtcNow, new NewAction(NewCode("ACT"), title!, Clean(r.Description), priority!, r.DueDate, r.PropertyId, r.ExceptionId, r.AssignedToUserId), ct);
+        var (result, id) = await store.CreateActionAsync(user.Id, clock.UtcNow, new NewAction(NewCode("ACT"), title!, Clean(r.Description), priority!, r.DueDate, r.PropertyId, r.ExceptionId, r.AssignedToUserId,
+            Clean(r.InitiativeCode)?.ToUpperInvariant(), Clean(r.PlanGoal), r.ExpectedOutcomeAmount), ct);
         Throw(result);
         await audit.WriteAsync(user.ExternalSubject, "ACTION_CREATED", "ACTION", id, AuditOutcome.Success, new { priority, assignedToUserId = r.AssignedToUserId, exceptionId = r.ExceptionId, propertyId = r.PropertyId }, ct);
         return await GetActionAsync(user, id!.Value, ct);
@@ -145,7 +147,12 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         var status = r.StatusCode?.Trim().ToUpperInvariant();
         if (status is not null && !Lifecycle.ActionStatuses.Contains(status)) errors["statusCode"] = [$"Use one of {string.Join(", ", Lifecycle.ActionStatuses)}."];
         if (r.DueDate is { } due && due < Today()) errors["dueDate"] = ["The due date cannot be in the past."];
-        if (title is null && r.Description is null && priority is null && status is null && r.DueDate is null && r.AssignedToUserId is null) errors["body"] = ["Give at least one field to change."];
+        PlanLinkErrors(errors, r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount);
+        if (r.ActualOutcomeAmount is < -1_000_000_000_000m or > 1_000_000_000_000m) errors["actualOutcomeAmount"] = ["Use an amount within 1,000,000,000,000."];
+        if (r.OutcomeNote is { Length: > 500 }) errors["outcomeNote"] = ["At most 500 characters."];
+        if ((r.ActualOutcomeAmount is not null || r.OutcomeNote is not null) && status != Lifecycle.Completed) errors["statusCode"] = ["An outcome is recorded when the action is completed: set the status to COMPLETED in the same request."];
+        if (title is null && r.Description is null && priority is null && status is null && r.DueDate is null && r.AssignedToUserId is null && r.InitiativeCode is null && r.PlanGoal is null && r.ExpectedOutcomeAmount is null)
+            errors["body"] = ["Give at least one field to change."];
         if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
 
         var now = clock.UtcNow;
@@ -159,7 +166,8 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         var clearCompleted = statusChange && row.StatusCode == Lifecycle.Completed;
         var assigneeChanged = r.AssignedToUserId is { } a && a != row.AssignedToUserId;
         var change = new ActionChange(row.StatusCode, title, r.Description is null ? null : Clean(r.Description), priority, statusChange ? status : null, r.DueDate,
-            assigneeChanged ? r.AssignedToUserId : null, completedAt, clearCompleted);
+            assigneeChanged ? r.AssignedToUserId : null, completedAt, clearCompleted,
+            Clean(r.InitiativeCode)?.ToUpperInvariant(), r.PlanGoal is null ? null : Clean(r.PlanGoal), r.ExpectedOutcomeAmount, r.ActualOutcomeAmount, r.OutcomeNote is null ? null : Clean(r.OutcomeNote));
 
         Throw(await store.UpdateActionAsync(user.Id, now, actionId, change, ct));
 
@@ -215,8 +223,19 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         var today = Today();
         var evidence = e.PropertyId is { } p ? new[] { $"/performance/properties/{p}" } : Array.Empty<string>();
         return new ExceptionDetail(e.ExceptionId, e.ExceptionCode, e.ExceptionTypeCode, e.SeverityCode, e.StatusCode, e.PropertyId, e.PropertyName, e.MetricCode, e.Title, e.Description,
-            e.EstimatedExposure, e.CurrencyCode, e.DetectedAtUtc, e.ResolvedAtUtc, evidence, actions.Select(a => ToSummary(a, today)).ToList());
+            e.EstimatedExposure, e.CurrencyCode, e.DetectedAtUtc, e.ResolvedAtUtc, evidence, actions.Select(a => ToSummary(a, today)).ToList(),
+            e.RuleCode, e.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue);
     }
+
+    private static void PlanLinkErrors(Dictionary<string, string[]> errors, string? initiative, string? goal, decimal? expected)
+    {
+        if (initiative is not null && !InitiativePattern().IsMatch(initiative.Trim())) errors["initiativeCode"] = ["Use 1 to 60 letters, digits, hyphens or underscores."];
+        if (goal is { Length: > 200 }) errors["planGoal"] = ["At most 200 characters."];
+        if (expected is < -1_000_000_000_000m or > 1_000_000_000_000m) errors["expectedOutcomeAmount"] = ["Use an amount within 1,000,000,000,000."];
+    }
+
+    [GeneratedRegex("^[A-Za-z0-9_-]{1,60}$")]
+    private static partial Regex InitiativePattern();
 
     private DateOnly Today() => DateOnly.FromDateTime(clock.UtcNow);
 
@@ -260,7 +279,8 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
     private static ActionSummary ToSummary(ActionRow r, DateOnly today) => new(r.ActionId, r.Title, r.PriorityCode, r.StatusCode, r.DueDate, r.AssignedToName, r.PropertyId, r.PropertyName, Lifecycle.IsOverdue(r.StatusCode, r.DueDate, today));
 
     private static ActionItem ToItem(ActionRow r, DateOnly today) => new(r.ActionId, r.ActionCode, r.ExceptionId, r.PropertyId, r.PropertyName, r.AssignedToUserId, r.AssignedToName, r.CreatedByUserId, r.Title, r.Description,
-        r.PriorityCode, r.StatusCode, r.DueDate, r.CreatedAtUtc, r.CompletedAtUtc, Lifecycle.IsOverdue(r.StatusCode, r.DueDate, today));
+        r.PriorityCode, r.StatusCode, r.DueDate, r.CreatedAtUtc, r.CompletedAtUtc, Lifecycle.IsOverdue(r.StatusCode, r.DueDate, today),
+        r.InitiativeCode, r.PlanGoal, r.ExpectedOutcomeAmount, r.ActualOutcomeAmount, r.OutcomeNote);
 
     private static Notification ToNotification(NotificationRow r) => new(r.NotificationId, r.TypeCode, r.Title, r.Summary, r.TargetRoute, r.RelatedEntityId, r.IsRead, r.CreatedAtUtc, r.ReadAtUtc);
 }

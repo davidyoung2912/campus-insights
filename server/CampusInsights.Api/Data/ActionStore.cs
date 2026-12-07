@@ -18,6 +18,11 @@ public sealed class ExceptionRow
     public string? CurrencyCode { get; set; }
     public DateTime DetectedAtUtc { get; set; }
     public DateTime? ResolvedAtUtc { get; set; }
+    public string? RuleCode { get; set; }
+    public string? RuleName { get; set; }
+    public DateOnly? PeriodMonthStartDate { get; set; }
+    public decimal? ObservedValue { get; set; }
+    public decimal? ThresholdValue { get; set; }
 }
 
 public sealed class ActionRow
@@ -37,6 +42,11 @@ public sealed class ActionRow
     public DateOnly? DueDate { get; set; }
     public DateTime CreatedAtUtc { get; set; }
     public DateTime? CompletedAtUtc { get; set; }
+    public string? InitiativeCode { get; set; }
+    public string? PlanGoal { get; set; }
+    public decimal? ExpectedOutcomeAmount { get; set; }
+    public decimal? ActualOutcomeAmount { get; set; }
+    public string? OutcomeNote { get; set; }
 }
 
 public sealed class CommentRow
@@ -70,9 +80,11 @@ public sealed class NotificationRow
 public sealed record ExceptionFilter(Guid? RegionId, Guid? PropertyId, string? Status, string? Severity);
 public sealed record ActionFilter(Guid? PropertyId, string? Status, string? Priority, bool AssignedToMe);
 public sealed record NewException(string Code, string TypeCode, string Severity, Guid PropertyId, string? MetricCode, string Title, string? Description, decimal? Exposure);
-public sealed record NewAction(string Code, string Title, string? Description, string Priority, DateOnly? DueDate, Guid? PropertyId, Guid? ExceptionId, Guid? AssigneeId);
+public sealed record NewAction(string Code, string Title, string? Description, string Priority, DateOnly? DueDate, Guid? PropertyId, Guid? ExceptionId, Guid? AssigneeId,
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null);
 /// <summary>Null fields are left as they are. <c>ExpectedStatus</c> is the status the caller read: if it has moved since, nothing is written (a conflict).</summary>
-public sealed record ActionChange(string ExpectedStatus, string? Title, string? Description, string? Priority, string? Status, DateOnly? DueDate, Guid? AssigneeId, DateTime? CompletedAtUtc, bool ClearCompleted);
+public sealed record ActionChange(string ExpectedStatus, string? Title, string? Description, string? Priority, string? Status, DateOnly? DueDate, Guid? AssigneeId, DateTime? CompletedAtUtc, bool ClearCompleted,
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null);
 
 public enum WriteResult { Ok, NotFound, Conflict, InvalidAssignee, InvalidLink }
 
@@ -120,11 +132,13 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
         JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = p.PropertyKey
         JOIN dw.DimRegion r ON r.RegionKey = p.RegionKey
         LEFT JOIN ref.Currency cur ON cur.CurrencyId = e.CurrencyId
+        LEFT JOIN ops.ExceptionRule rl ON rl.ExceptionRuleKey = e.ExceptionRuleKey
         """;
 
     private const string ExceptionColumns = """
         SELECT e.PublicId AS ExceptionId, e.ExceptionCode, e.ExceptionTypeCode, e.SeverityCode, e.StatusCode, p.PublicId AS PropertyId, p.PropertyName, e.MetricCode,
-               e.Title, e.Description, e.EstimatedExposure, cur.CurrencyCode, e.DetectedAtUtc, e.ResolvedAtUtc
+               e.Title, e.Description, e.EstimatedExposure, cur.CurrencyCode, e.DetectedAtUtc, e.ResolvedAtUtc,
+               rl.RuleCode, rl.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue
         """;
 
     private const string ActionFrom = """
@@ -138,7 +152,8 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
 
     private const string ActionColumns = """
         SELECT a.PublicId AS ActionId, a.ActionCode, e.PublicId AS ExceptionId, p.PublicId AS PropertyId, p.PropertyName, asg.PublicId AS AssignedToUserId,
-               asg.DisplayName AS AssignedToName, cr.PublicId AS CreatedByUserId, a.Title, a.Description, a.PriorityCode, a.StatusCode, a.DueDate, a.CreatedAtUtc, a.CompletedAtUtc
+               asg.DisplayName AS AssignedToName, cr.PublicId AS CreatedByUserId, a.Title, a.Description, a.PriorityCode, a.StatusCode, a.DueDate, a.CreatedAtUtc, a.CompletedAtUtc,
+               a.InitiativeCode, a.PlanGoal, a.ExpectedOutcomeAmount, a.ActualOutcomeAmount, a.OutcomeNote
         """;
 
     public async Task<(IReadOnlyList<ExceptionRow> Items, int Total)> ExceptionsAsync(long userKey, DateTime now, ExceptionFilter f, int skip, int take, CancellationToken ct)
@@ -249,11 +264,13 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
 
         var id = await c.QuerySingleAsync<Guid>(new CommandDefinition("""
             DECLARE @out TABLE(PublicId UNIQUEIDENTIFIER);
-            INSERT INTO app.ActionItem(ActionCode, ExceptionKey, PropertyKey, AssignedToUserKey, CreatedByUserKey, Title, Description, PriorityCode, StatusCode, DueDate, CreatedAtUtc)
+            INSERT INTO app.ActionItem(ActionCode, ExceptionKey, PropertyKey, AssignedToUserKey, CreatedByUserKey, Title, Description, PriorityCode, StatusCode, DueDate, CreatedAtUtc,
+                                       InitiativeCode, PlanGoal, ExpectedOutcomeAmount)
             OUTPUT inserted.PublicId INTO @out
-            VALUES(@code, @exceptionKey, @propertyKey, @assigneeKey, @userKey, @title, @description, @priority, N'OPEN', @dueDate, @now);
+            VALUES(@code, @exceptionKey, @propertyKey, @assigneeKey, @userKey, @title, @description, @priority, N'OPEN', @dueDate, @now, @initiativeCode, @planGoal, @expectedOutcome);
             SELECT PublicId FROM @out;
-            """, new { code = n.Code, exceptionKey, propertyKey, assigneeKey, userKey, title = n.Title, description = n.Description, priority = n.Priority, dueDate = n.DueDate, now }, tx, cancellationToken: ct));
+            """, new { code = n.Code, exceptionKey, propertyKey, assigneeKey, userKey, title = n.Title, description = n.Description, priority = n.Priority, dueDate = n.DueDate, now,
+                initiativeCode = n.InitiativeCode, planGoal = n.PlanGoal, expectedOutcome = n.ExpectedOutcomeAmount }, tx, cancellationToken: ct));
 
         if (assigneeKey is not null && assigneeKey != userKey) await NotifyAsync(c, tx, assigneeKey.Value, "ACTION_ASSIGNED", "An action was assigned to you", n.Title, id, now, ct);
         await tx.CommitAsync(ct);
@@ -282,12 +299,15 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
             UPDATE app.ActionItem SET
                 Title = COALESCE(@title, Title), Description = COALESCE(@description, Description), PriorityCode = COALESCE(@priority, PriorityCode),
                 StatusCode = COALESCE(@status, StatusCode), DueDate = COALESCE(@dueDate, DueDate), AssignedToUserKey = COALESCE(@newAssignee, AssignedToUserKey),
-                CompletedAtUtc = CASE WHEN @clearCompleted = 1 THEN NULL WHEN @completedAt IS NOT NULL THEN @completedAt ELSE CompletedAtUtc END
+                CompletedAtUtc = CASE WHEN @clearCompleted = 1 THEN NULL WHEN @completedAt IS NOT NULL THEN @completedAt ELSE CompletedAtUtc END,
+                InitiativeCode = COALESCE(@initiativeCode, InitiativeCode), PlanGoal = COALESCE(@planGoal, PlanGoal), ExpectedOutcomeAmount = COALESCE(@expectedOutcome, ExpectedOutcomeAmount),
+                ActualOutcomeAmount = COALESCE(@actualOutcome, ActualOutcomeAmount), OutcomeNote = COALESCE(@outcomeNote, OutcomeNote)
             WHERE ActionItemKey = @key AND StatusCode = @expectedStatus
             """, new
             {
                 key = current.ActionItemKey, expectedStatus = ch.ExpectedStatus, title = ch.Title, description = ch.Description, priority = ch.Priority, status = ch.Status,
                 dueDate = ch.DueDate, newAssignee, clearCompleted = ch.ClearCompleted ? 1 : 0, completedAt = ch.CompletedAtUtc,
+                initiativeCode = ch.InitiativeCode, planGoal = ch.PlanGoal, expectedOutcome = ch.ExpectedOutcomeAmount, actualOutcome = ch.ActualOutcomeAmount, outcomeNote = ch.OutcomeNote,
             }, tx, cancellationToken: ct));
         if (rows != 1) return WriteResult.Conflict;
 

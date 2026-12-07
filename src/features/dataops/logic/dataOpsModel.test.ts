@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, statusView } from './dataOpsModel'
+import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, runSummary, statusView, thresholdText, triggerText } from './dataOpsModel'
 
 describe('data operations model', () => {
   it('shows every dataset status in words with a tone', () => {
@@ -50,5 +50,19 @@ describe('data operations model', () => {
     expect(certificationSummary({ isCertified: true, implemented: true, registryAgrees: false })).toContain('differs')
     expect(certificationSummary({ isCertified: true, implemented: true, registryAgrees: true })).toContain('Certified')
     expect(certificationSummary({ isCertified: false, implemented: true, registryAgrees: true })).toContain('not certified')
+  })
+})
+
+describe('exception rule wording', () => {
+  it('words a threshold by its unit', () => {
+    expect(thresholdText(90, 'PERCENT')).toBe('90%')
+    expect(thresholdText(5, 'COUNT')).toBe('5 work orders')
+    expect(thresholdText(2, 'STATUS_RANK')).toBe('partial or worse')
+  })
+  it('words the trigger and a run', () => {
+    expect(triggerText('OCCUPANCY_BELOW')).toBe('below')
+    expect(triggerText('PAST_DUE_ABOVE')).toBe('above')
+    expect(triggerText('DATASET_STATUS_AT_LEAST')).toBe('at least')
+    expect(runSummary({ rulesEvaluated: 3, raised: 2, alreadyRaised: 1 })).toBe('3 rules checked: 2 new exceptions raised, 1 already raised this month.')
   })
 })

@@ -8,7 +8,7 @@ import { Dialog } from '../../../shared/ui/Dialog'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAssignees, useWorkMutation } from '../hooks/useWork'
-import { isValidDueDate, words } from '../logic/workRules'
+import { isInitiativeCode, isValidDueDate, parseAmount, words } from '../logic/workRules'
 import { problemText } from '../logic/problemText'
 
 const LEVELS: readonly Level[] = ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL']
@@ -34,6 +34,9 @@ export function NewActionDialog({ onClose, onCreated, fromException }: Props) {
   const [dueDate, setDueDate] = useState('')
   const [propertyId, setPropertyId] = useState(fromException?.propertyId ?? selection?.propertyId ?? '')
   const [assignee, setAssignee] = useState<string>(ME)
+  const [initiative, setInitiative] = useState('')
+  const [planGoal, setPlanGoal] = useState('')
+  const [expected, setExpected] = useState('')
   const assignees = useAssignees(propertyId)
   // One key per open dialog: pressing Create again after a lost response returns the first action instead of making a second.
   const idempotencyKey = useRef(crypto.randomUUID())
@@ -46,10 +49,13 @@ export function NewActionDialog({ onClose, onCreated, fromException }: Props) {
     if (!title.trim()) found.title = 'Enter a title.'
     if (!propertyId) found.propertyId = 'Choose a property.'
     if (!isValidDueDate(dueDate, todayIso())) found.dueDate = 'Use a date that is today or later.'
+    if (!isInitiativeCode(initiative)) found.initiative = 'Use letters, digits, hyphens or underscores.'
+    const amount = parseAmount(expected)
+    if (!amount.ok) found.expected = 'Enter a number such as 12500, or leave it blank.'
     setErrors(found)
-    if (Object.keys(found).length) return
+    if (Object.keys(found).length || !amount.ok) return
     create.mutate(
-      { title: title.trim(), description: description.trim() || undefined, priorityCode: priority, dueDate: dueDate || undefined, propertyId, exceptionId: fromException?.exceptionId, assignedToUserId: assignee === ME ? user?.userId : assignee === NOBODY ? undefined : assignee },
+      { initiativeCode: initiative.trim() || undefined, planGoal: planGoal.trim() || undefined, expectedOutcomeAmount: amount.value, title: title.trim(), description: description.trim() || undefined, priorityCode: priority, dueDate: dueDate || undefined, propertyId, exceptionId: fromException?.exceptionId, assignedToUserId: assignee === ME ? user?.userId : assignee === NOBODY ? undefined : assignee },
       { onSuccess: (r) => onCreated(r.data) },
     )
   }
@@ -68,6 +74,9 @@ export function NewActionDialog({ onClose, onCreated, fromException }: Props) {
           <div className="field__top"><label htmlFor="new-action-desc">Details</label></div>
           <textarea id="new-action-desc" className="field__input" rows={3} maxLength={2000} value={description} onChange={(e) => setDescription(e.target.value)} />
         </div>
+        <Field label="Initiative code" hint="Optional. Links the action to a business-plan initiative." value={initiative} maxLength={60} onChange={(e) => setInitiative(e.target.value)} error={errors.initiative} />
+        <Field label="Plan goal" hint="Optional." value={planGoal} maxLength={200} onChange={(e) => setPlanGoal(e.target.value)} />
+        <Field label="Expected financial outcome" hint="Optional, in the property's currency." value={expected} onChange={(e) => setExpected(e.target.value)} error={errors.expected} />
         <SelectField
           label="Owner"
           value={assignee}

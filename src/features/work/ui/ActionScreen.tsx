@@ -9,7 +9,9 @@ import { ListChecks } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useAction, useActionNotes, useWorkMutation } from '../hooks/useWork'
-import { COMMENT_MAX, isGuid, moveLabel, nextActionStatuses } from '../logic/workRules'
+import { formatValue, isNumber } from '../../../shared/widgets/logic/format'
+import { Field } from '../../../shared/ui/Field'
+import { COMMENT_MAX, isGuid, moveLabel, nextActionStatuses, parseAmount } from '../logic/workRules'
 import { LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
 
@@ -22,7 +24,10 @@ export default function ActionScreen() {
 
 function ActionBody({ id }: { id: string }) {
   const query = useAction(id)
-  const move = useWorkMutation((statusCode: ActionStatus) => updateAction(id, { statusCode }))
+  const move = useWorkMutation((v: { statusCode: ActionStatus; actualOutcomeAmount?: number; outcomeNote?: string }) => updateAction(id, v))
+  const [outcomeAmount, setOutcomeAmount] = useState('')
+  const [outcomeNote, setOutcomeNote] = useState('')
+  const [outcomeProblem, setOutcomeProblem] = useState<string | undefined>()
   const comment = useWorkMutation((text: string) => addActionComment(id, text))
   const [text, setText] = useState('')
   const notes = useActionNotes(id)
@@ -51,10 +56,28 @@ function ActionBody({ id }: { id: string }) {
             <dt>Owner</dt><dd>{a.assignedToName ?? 'Not assigned'}</dd>
             <dt>Due</dt><dd>{a.dueDate ?? 'No due date'}</dd>
             {a.completedAtUtc && <><dt>Closed</dt><dd>{a.completedAtUtc.slice(0, 10)}</dd></>}
+            {a.initiativeCode && <><dt>Initiative</dt><dd>{a.initiativeCode}</dd></>}
+            {a.planGoal && <><dt>Plan goal</dt><dd>{a.planGoal}</dd></>}
+            {isNumber(a.expectedOutcomeAmount) && <><dt>Expected outcome</dt><dd>{formatValue(a.expectedOutcomeAmount, 'CURRENCY')}</dd></>}
+            {isNumber(a.actualOutcomeAmount) && <><dt>Actual outcome</dt><dd>{formatValue(a.actualOutcomeAmount, 'CURRENCY')}</dd></>}
+            {a.outcomeNote && <><dt>Outcome note</dt><dd>{a.outcomeNote}</dd></>}
           </dl>
+          {nextActionStatuses(a.statusCode).includes('COMPLETED') && (
+            <fieldset className="field">
+              <legend>Outcome when completing (optional)</legend>
+              <Field label="Actual financial outcome" hint="In the property's currency, for example 12500." value={outcomeAmount} onChange={(ev) => setOutcomeAmount(ev.target.value)} {...(outcomeProblem ? { error: outcomeProblem } : {})} />
+              <Field label="Outcome note" value={outcomeNote} maxLength={500} onChange={(ev) => setOutcomeNote(ev.target.value)} />
+            </fieldset>
+          )}
           <div className="work-actions">
             {nextActionStatuses(a.statusCode).map((to) => (
-              <Button key={to} variant={to === 'COMPLETED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => move.mutate(to)}>{moveLabel(a.statusCode, to)}</Button>
+              <Button key={to} variant={to === 'COMPLETED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => {
+                if (to !== 'COMPLETED') { move.mutate({ statusCode: to }); return }
+                const amount = parseAmount(outcomeAmount)
+                if (!amount.ok) { setOutcomeProblem('Enter a number such as 12500, or leave it blank.'); return }
+                setOutcomeProblem(undefined)
+                move.mutate({ statusCode: to, actualOutcomeAmount: amount.value, outcomeNote: outcomeNote.trim() || undefined })
+              }}>{moveLabel(a.statusCode, to)}</Button>
             ))}
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}

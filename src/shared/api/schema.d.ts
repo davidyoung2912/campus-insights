@@ -2492,6 +2492,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/exception-rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List exception rules
+         * @description The configured rules that raise exceptions: kind, threshold, severity, whether enabled, and how many exceptions each has raised.
+         */
+        get: operations["listExceptionRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ops/exception-rules/{ruleCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change an exception rule
+         * @description Enable or disable a rule, or change its threshold or severity. The threshold is checked against the rule kind. Audited. Raised exceptions are not changed.
+         */
+        patch: operations["updateExceptionRule"];
+        trace?: never;
+    };
+    "/api/v1/ops/exception-rules/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run the exception rules
+         * @description Evaluates every enabled rule over every active property as of a date (default today) and raises an exception for each breach that does not already have one for the same rule, property and month. Repeated runs suppress duplicates. Audited.
+         */
+        post: operations["runExceptionRules"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -3979,6 +4039,13 @@ export interface components {
             /** Format: date-time */
             completedAtUtc?: string;
             isOverdue?: boolean;
+            initiativeCode?: string;
+            planGoal?: string;
+            /** Format: double */
+            expectedOutcomeAmount?: number;
+            /** Format: double */
+            actualOutcomeAmount?: number;
+            outcomeNote?: string;
         };
         ActionComment: {
             /** Format: uuid */
@@ -4013,6 +4080,14 @@ export interface components {
             resolvedAtUtc?: string;
             evidenceLinks?: string[];
             actions?: components["schemas"]["ActionSummary"][];
+            ruleCode?: string;
+            ruleName?: string;
+            /** Format: date */
+            periodMonthStartDate?: string;
+            /** Format: double */
+            observedValue?: number;
+            /** Format: double */
+            thresholdValue?: number;
         };
         SavedView: {
             /** Format: uuid */
@@ -4132,6 +4207,10 @@ export interface components {
             projectId?: string;
             /** Format: uuid */
             exceptionId?: string;
+            initiativeCode?: string;
+            planGoal?: string;
+            /** Format: double */
+            expectedOutcomeAmount?: number;
         };
         ActionUpdateRequest: {
             title?: string;
@@ -4144,6 +4223,13 @@ export interface components {
             dueDate?: string;
             /** Format: uuid */
             assignedToUserId?: string;
+            initiativeCode?: string;
+            planGoal?: string;
+            /** Format: double */
+            expectedOutcomeAmount?: number;
+            /** Format: double */
+            actualOutcomeAmount?: number;
+            outcomeNote?: string;
         };
         ActionCommentRequest: {
             commentText: string;
@@ -5342,6 +5428,68 @@ export interface components {
             data: components["schemas"]["DataOpsChangeData"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        ExceptionRuleData: {
+            ruleCode: string;
+            ruleName: string;
+            ruleKindCode: string;
+            exceptionTypeCode: string;
+            metricCode?: string;
+            datasetCode?: string;
+            severityCode: string;
+            /** Format: double */
+            thresholdValue: number;
+            /** @description PERCENT, COUNT or STATUS_RANK. */
+            thresholdUnit: string;
+            isEnabled: boolean;
+            openExceptions: number;
+            raisedExceptions: number;
+            /** Format: date-time */
+            lastRaisedAtUtc?: string;
+        };
+        ExceptionRuleDataEnvelope: {
+            data: components["schemas"]["ExceptionRuleData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ExceptionRuleListData: {
+            items: components["schemas"]["ExceptionRuleData"][];
+        };
+        ExceptionRuleListDataEnvelope: {
+            data: components["schemas"]["ExceptionRuleListData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description A missing field means no change. */
+        ExceptionRuleUpdateRequest: {
+            isEnabled?: boolean;
+            /** Format: double */
+            thresholdValue?: number;
+            severityCode?: string;
+        };
+        ExceptionRuleRunRequest: {
+            /** Format: date */
+            asOfDate?: string;
+        };
+        ExceptionRuleRunItem: {
+            ruleCode: string;
+            observed: number;
+            breaching: number;
+            raised: number;
+            alreadyRaised: number;
+        };
+        ExceptionRuleRunData: {
+            /** Format: date */
+            asOfDate: string;
+            /** Format: date */
+            periodMonthStartDate: string;
+            rulesEvaluated: number;
+            raised: number;
+            /** @description Breaches that already had an exception for the rule, property and month: suppressed, not duplicated. */
+            alreadyRaised: number;
+            rules: components["schemas"]["ExceptionRuleRunItem"][];
+        };
+        ExceptionRuleRunDataEnvelope: {
+            data: components["schemas"]["ExceptionRuleRunData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
     };
     responses: {
         /** @description Validation or filter error. */
@@ -5507,6 +5655,7 @@ export interface components {
         personaCodePath: string;
         metricCodePath: string;
         datasetCodePath: string;
+        ruleCodePath: string;
     };
     requestBodies: never;
     headers: never;
@@ -19986,6 +20135,319 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DataOpsChangeDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listExceptionRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionRuleListDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    updateExceptionRule: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                ruleCode: components["parameters"]["ruleCodePath"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExceptionRuleUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionRuleDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    runExceptionRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExceptionRuleRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExceptionRuleRunDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

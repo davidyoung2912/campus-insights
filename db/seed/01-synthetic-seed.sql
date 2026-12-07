@@ -736,6 +736,13 @@ BEGIN TRY
               (N'LEASING_FUNNEL',N'SYN-CRM',44000),(N'FINANCIAL_ACTUALS',N'SYN-GL',10000),(N'BUDGET_FORECAST',N'SYN-PLAN',15000),
               (N'FACILITIES',N'SYN-MAINT',2400),(N'MARKETING',N'SYN-MKT',2208),(N'DEVELOPMENT',N'SYN-PROJECT',25),(N'PARTNERSHIPS',N'SYN-PARTNER',4),(N'OWNERSHIP',N'SYN-OWNER',9),(N'LEGAL',N'SYN-LEGAL',9))v(DatasetCode,SourceCode,RowsLoaded)
   JOIN ref.SourceSystem s ON s.SourceCode=v.SourceCode CROSS JOIN(SELECT TOP(1) PipelineRunKey FROM ops.PipelineRun ORDER BY PipelineRunKey DESC)r;
+  /* Exception rules (Phase 16 part B). Thresholds are untuned starting values; an administrator can change them. */
+  INSERT INTO ops.ExceptionRule(RuleCode,RuleName,RuleKindCode,ExceptionTypeCode,MetricCode,DatasetCode,SeverityCode,ThresholdValue) VALUES
+   (N'RULE-OCC-001',N'Physical occupancy below 90 percent',N'OCCUPANCY_BELOW',N'LEASING_PACE',N'OCC-001',NULL,N'HIGH',90),
+   (N'RULE-AR-001',N'Balance 31 or more days past due above 15 percent of open balance',N'PAST_DUE_ABOVE',N'FINANCIAL_VARIANCE',N'REV-010',NULL,N'MEDIUM',15),
+   (N'RULE-WO-001',N'Five or more work orders past their target days',N'OVERDUE_WORK_ORDERS_ABOVE',N'UNIT_TURN',N'MNT-002',NULL,N'MEDIUM',5),
+   (N'RULE-DATA-001',N'Facilities feed partial, stale or unavailable',N'DATASET_STATUS_AT_LEAST',N'DATA_QUALITY',N'DAT-002',N'FACILITIES',N'HIGH',2),
+   (N'RULE-DATA-002',N'Inventory feed partial, stale or unavailable',N'DATASET_STATUS_AT_LEAST',N'DATA_QUALITY',N'DAT-002',N'INVENTORY',N'HIGH',2);
   INSERT INTO ops.DataQualityRule(RuleCode,DatasetCode,RuleName,SeverityCode,RuleDescription) VALUES
    (N'DQ-PROP-001',N'PROPERTY_MASTER',N'Property bed total equals 11,000',N'CRITICAL',N'Synthetic capacity must reconcile to 11,000.'),
    (N'DQ-INV-001',N'INVENTORY',N'Bed rows match declared property capacity',N'CRITICAL',N'Generated bed rows reconcile to property capacity.'),

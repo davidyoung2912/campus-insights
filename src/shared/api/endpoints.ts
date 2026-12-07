@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  AiAnswerData, AiCatalogueData, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  AiAnswerData, AiCatalogueData, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -101,4 +101,7 @@ export const listPipelineRuns = (signal?: AbortSignal) => http.get<Envelope<{ it
 export const listDataQualityResults = (signal?: AbortSignal) => http.get<Envelope<{ items: DataQualityResultData[] }>>('/ops/data-quality-results', { signal })
 export const getMetricCertification = (metricCode: string, signal?: AbortSignal) => http.get<Envelope<MetricCertificationData>>(`/ops/metric-definitions/${encodeURIComponent(metricCode)}/certification`, { signal })
 export const simulateDatasetFailure = (datasetCode: string, scenario: DataOpsScenario) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/simulate-failure`, { scenario })
+export const listExceptionRules = (signal?: AbortSignal) => http.get<Envelope<{ items: ExceptionRuleData[] }>>('/ops/exception-rules', { signal })
+export const updateExceptionRule = (ruleCode: string, body: ExceptionRuleUpdateRequest) => http.patch<Envelope<ExceptionRuleData>>(`/ops/exception-rules/${encodeURIComponent(ruleCode)}`, body)
+export const runExceptionRules = (asOfDate?: string) => http.post<Envelope<ExceptionRuleRunData>>('/ops/exception-rules/run', asOfDate ? { asOfDate } : {})
 export const recoverDataset = (datasetCode: string) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/recover`)

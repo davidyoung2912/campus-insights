@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EXCEPTION_TYPES, actionViewFrom, applyActionView, isGuid, isValidDueDate, moveLabel, nextActionStatuses, nextExceptionStatuses, words } from './workRules'
+import { EXCEPTION_TYPES, actionViewFrom, applyActionView, isGuid, isInitiativeCode, isValidDueDate, moveLabel, nextActionStatuses, nextExceptionStatuses, parseAmount, words } from './workRules'
 import type { ActionItem } from '../../../shared/api/types'
 
 const a = (o: Partial<ActionItem>): ActionItem => ({ actionId: 'x', title: 't', priorityCode: 'MEDIUM', statusCode: 'OPEN', createdAtUtc: '2026-01-01T00:00:00Z', ...o })
@@ -66,5 +66,21 @@ describe('record ids', () => {
     expect(isGuid('3f2504e0-4f89-11d3-9a0c-0305e82c3301')).toBe(true)
     expect(isGuid('42')).toBe(false)
     expect(isGuid(undefined)).toBe(false)
+  })
+})
+
+describe('plan link fields', () => {
+  it('reads an optional amount', () => {
+    expect(parseAmount('')).toEqual({ ok: true, value: undefined })
+    expect(parseAmount(' 12,500.50 ')).toEqual({ ok: true, value: 12500.5 })
+    expect(parseAmount('-300')).toEqual({ ok: true, value: -300 })
+    expect(parseAmount('12x')).toEqual({ ok: false })
+    expect(parseAmount('1.23456')).toEqual({ ok: false })
+  })
+  it('checks an initiative code', () => {
+    expect(isInitiativeCode('')).toBe(true)
+    expect(isInitiativeCode('INIT-2027_A')).toBe(true)
+    expect(isInitiativeCode('has space')).toBe(false)
+    expect(isInitiativeCode('x'.repeat(61))).toBe(false)
   })
 })

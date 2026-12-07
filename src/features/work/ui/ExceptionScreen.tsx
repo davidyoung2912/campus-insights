@@ -44,6 +44,9 @@ function ExceptionBody({ id }: { id: string }) {
           {e.description && <p>{e.description}</p>}
           <dl className="facts">
             {e.metricCode && <><dt>Metric</dt><dd>{e.metricCode}</dd></>}
+            {e.ruleCode && <><dt>Raised by rule</dt><dd>{e.ruleName ?? e.ruleCode} ({e.ruleCode})</dd></>}
+            {e.periodMonthStartDate && <><dt>Period</dt><dd>{e.periodMonthStartDate.slice(0, 7)}</dd></>}
+            {isNumber(e.observedValue) && isNumber(e.thresholdValue) && <><dt>Observed against threshold</dt><dd>{e.observedValue} against {e.thresholdValue}</dd></>}
             <dt>Found</dt><dd>{e.detectedAtUtc.slice(0, 10)}</dd>
             {e.resolvedAtUtc && <><dt>Closed</dt><dd>{e.resolvedAtUtc.slice(0, 10)}</dd></>}
             {isNumber(e.estimatedExposure) && <><dt>Exposure</dt><dd>{formatValue(e.estimatedExposure, 'CURRENCY')}</dd></>}

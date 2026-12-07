@@ -86,4 +86,7 @@ export type DataQualityResultData = S['DataQualityResultData']
 export type DataOpsChangeData = S['DataOpsChangeData']
 export type MetricCertificationData = S['MetricCertificationData']
 export type DataOpsScenario = S['DataOpsScenarioRequest']['scenario']
+export type ExceptionRuleData = S['ExceptionRuleData']
+export type ExceptionRuleUpdateRequest = S['ExceptionRuleUpdateRequest']
+export type ExceptionRuleRunData = S['ExceptionRuleRunData']
 

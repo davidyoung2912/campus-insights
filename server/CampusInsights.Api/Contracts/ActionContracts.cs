@@ -6,10 +6,12 @@ namespace CampusInsights.Api.Contracts;
 
 public sealed record ExceptionDetail(Guid ExceptionId, string ExceptionCode, string ExceptionTypeCode, string SeverityCode, string StatusCode, Guid? PropertyId, string? PropertyName,
     string? MetricCode, string Title, string? Description, decimal? EstimatedExposure, string? CurrencyCode, DateTime DetectedAtUtc, DateTime? ResolvedAtUtc,
-    IReadOnlyList<string> EvidenceLinks, IReadOnlyList<ActionSummary> Actions);
+    IReadOnlyList<string> EvidenceLinks, IReadOnlyList<ActionSummary> Actions,
+    string? RuleCode = null, string? RuleName = null, DateOnly? PeriodMonthStartDate = null, decimal? ObservedValue = null, decimal? ThresholdValue = null);
 
 public sealed record ActionItem(Guid ActionId, string ActionCode, Guid? ExceptionId, Guid? PropertyId, string? PropertyName, Guid? AssignedToUserId, string? AssignedToName,
-    Guid CreatedByUserId, string Title, string? Description, string PriorityCode, string StatusCode, DateOnly? DueDate, DateTime CreatedAtUtc, DateTime? CompletedAtUtc, bool IsOverdue);
+    Guid CreatedByUserId, string Title, string? Description, string PriorityCode, string StatusCode, DateOnly? DueDate, DateTime CreatedAtUtc, DateTime? CompletedAtUtc, bool IsOverdue,
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null);
 
 public sealed record ActionComment(Guid CommentId, Guid ActionId, string? AuthorName, string CommentText, DateTime CreatedAtUtc);
 
@@ -22,10 +24,14 @@ public sealed record ExceptionCreateRequest(string? ExceptionTypeCode, string? S
 /// <summary>A null field means "no change". <c>Note</c> is kept in the audit event, not on the exception.</summary>
 public sealed record ExceptionUpdateRequest(string? StatusCode, string? Note);
 
-public sealed record ActionCreateRequest(string? Title, string? Description, string? PriorityCode, DateOnly? DueDate, Guid? AssignedToUserId, Guid? PropertyId, Guid? ProjectId, Guid? ExceptionId);
+/// <summary><c>InitiativeCode</c>, <c>PlanGoal</c> and <c>ExpectedOutcomeAmount</c> link the action to a business-plan initiative and the financial outcome it is expected to deliver (ACT-006). The amount is in the property's currency.</summary>
+public sealed record ActionCreateRequest(string? Title, string? Description, string? PriorityCode, DateOnly? DueDate, Guid? AssignedToUserId, Guid? PropertyId, Guid? ProjectId, Guid? ExceptionId,
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null);
 
 /// <summary>A null field means "no change". A due date or assignee cannot be cleared in this release; reassign or set a new date.</summary>
-public sealed record ActionUpdateRequest(string? Title, string? Description, string? PriorityCode, string? StatusCode, DateOnly? DueDate, Guid? AssignedToUserId);
+/// <summary><c>ActualOutcomeAmount</c> and <c>OutcomeNote</c> record the realised result and are accepted only in the request that completes the action (ACT-007).</summary>
+public sealed record ActionUpdateRequest(string? Title, string? Description, string? PriorityCode, string? StatusCode, DateOnly? DueDate, Guid? AssignedToUserId,
+    string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null);
 
 public sealed record ActionCommentRequest(string? CommentText);
 

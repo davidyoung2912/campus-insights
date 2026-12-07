@@ -93,6 +93,17 @@ export function isValidDueDate(value: string, today: string): boolean {
 
 export const COMMENT_MAX = 2000
 
+/** An optional amount a person typed: blank means none, a finite number is the value, anything else is not valid. The server checks the range. */
+export function parseAmount(text: string): { ok: true; value: number | undefined } | { ok: false } {
+  const t = text.trim().replaceAll(',', '')
+  if (t === '') return { ok: true, value: undefined }
+  if (!/^-?\d+(\.\d{1,4})?$/.test(t)) return { ok: false }
+  return { ok: true, value: Number(t) }
+}
+
+/** An initiative code is 1 to 60 letters, digits, hyphens or underscores. Blank is allowed (no initiative). */
+export const isInitiativeCode = (text: string): boolean => text.trim() === '' || /^[A-Za-z0-9_-]{1,60}$/.test(text.trim())
+
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** Only a GUID may appear in a record address. */
 export const isGuid = (s: string | undefined): s is string => !!s && GUID.test(s)

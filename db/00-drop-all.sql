@@ -91,6 +91,7 @@ DROP TABLE IF EXISTS app.SavedView;
 DROP TABLE IF EXISTS app.ActionComment;
 DROP TABLE IF EXISTS app.ActionItem;
 DROP TABLE IF EXISTS app.Exception;
+DROP TABLE IF EXISTS ops.ExceptionRule;
 DROP TABLE IF EXISTS app.AppNotification;
 DROP TABLE IF EXISTS app.DashboardLayout;
 DROP TABLE IF EXISTS app.UserPreference;

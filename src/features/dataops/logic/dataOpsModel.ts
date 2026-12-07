@@ -51,3 +51,20 @@ export function certificationSummary(c: { isCertified: boolean; implemented: boo
   if (!c.registryAgrees) return 'The recorded certification or version differs from the code. Review before relying on it.'
   return c.isCertified ? 'Certified, and the record agrees with the code that calculates it.' : 'Calculated, but not certified.'
 }
+
+/** A rule's threshold in words, by its unit. */
+export function thresholdText(value: number, unit: string): string {
+  switch (unit) {
+    case 'PERCENT': return `${value}%`
+    case 'COUNT': return `${value} work orders`
+    case 'STATUS_RANK': return ['current', 'uncertified', 'partial', 'stale', 'unavailable'][value] ? `${['current', 'uncertified', 'partial', 'stale', 'unavailable'][value]} or worse` : String(value)
+    default: return String(value)
+  }
+}
+
+/** A rule's trigger direction in words. */
+export const triggerText = (kind: string): string => (kind === 'OCCUPANCY_BELOW' ? 'below' : kind === 'DATASET_STATUS_AT_LEAST' ? 'at least' : 'above')
+
+/** What a run did, in one sentence. */
+export const runSummary = (r: { rulesEvaluated: number; raised: number; alreadyRaised: number }): string =>
+  `${r.rulesEvaluated} rules checked: ${r.raised} new exceptions raised, ${r.alreadyRaised} already raised this month.`

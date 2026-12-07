@@ -4344,6 +4344,95 @@ paths:
       - ADMIN.DATA
       parameters:
       - $ref: '#/components/parameters/datasetCodePath'
+  /api/v1/ops/exception-rules:
+    get:
+      summary: "List exception rules"
+      operationId: listExceptionRules
+      tags:
+      - Administration & Data Operations
+      description: "The configured rules that raise exceptions: kind, threshold, severity, whether enabled, and how many exceptions each has raised."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionRuleListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/ops/exception-rules/{ruleCode}:
+    patch:
+      summary: "Change an exception rule"
+      operationId: updateExceptionRule
+      tags:
+      - Administration & Data Operations
+      description: "Enable or disable a rule, or change its threshold or severity. The threshold is checked against the rule kind. Audited. Raised exceptions are not changed."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionRuleDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExceptionRuleUpdateRequest'
+      parameters:
+      - $ref: '#/components/parameters/ruleCodePath'
+  /api/v1/ops/exception-rules/run:
+    post:
+      summary: "Run the exception rules"
+      operationId: runExceptionRules
+      tags:
+      - Administration & Data Operations
+      description: "Evaluates every enabled rule over every active property as of a date (default today) and raises an exception for each breach that does not already have one for the same rule, property and month. Repeated runs suppress duplicates. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExceptionRuleRunDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExceptionRuleRunRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -4706,6 +4795,12 @@ components:
         type: string
     datasetCodePath:
       name: datasetCode
+      in: path
+      required: true
+      schema:
+        type: string
+    ruleCodePath:
+      name: ruleCode
       in: path
       required: true
       schema:
@@ -8316,6 +8411,18 @@ components:
           format: date-time
         isOverdue:
           type: boolean
+        initiativeCode:
+          type: string
+        planGoal:
+          type: string
+        expectedOutcomeAmount:
+          type: number
+          format: double
+        actualOutcomeAmount:
+          type: number
+          format: double
+        outcomeNote:
+          type: string
       required:
       - actionId
       - title
@@ -8390,6 +8497,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ActionSummary'
+        ruleCode:
+          type: string
+        ruleName:
+          type: string
+        periodMonthStartDate:
+          type: string
+          format: date
+        observedValue:
+          type: number
+          format: double
+        thresholdValue:
+          type: number
+          format: double
       required:
       - exceptionId
       - severityCode
@@ -8659,6 +8779,13 @@ components:
         exceptionId:
           type: string
           format: uuid
+        initiativeCode:
+          type: string
+        planGoal:
+          type: string
+        expectedOutcomeAmount:
+          type: number
+          format: double
       required:
       - title
       - priorityCode
@@ -8691,6 +8818,18 @@ components:
         assignedToUserId:
           type: string
           format: uuid
+        initiativeCode:
+          type: string
+        planGoal:
+          type: string
+        expectedOutcomeAmount:
+          type: number
+          format: double
+        actualOutcomeAmount:
+          type: number
+          format: double
+        outcomeNote:
+          type: string
       additionalProperties: false
     ActionCommentRequest:
       type: object
@@ -11425,6 +11564,160 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/DataOpsChangeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ExceptionRuleData:
+      type: object
+      properties:
+        ruleCode:
+          type: string
+        ruleName:
+          type: string
+        ruleKindCode:
+          type: string
+        exceptionTypeCode:
+          type: string
+        metricCode:
+          type: string
+        datasetCode:
+          type: string
+        severityCode:
+          type: string
+        thresholdValue:
+          type: number
+          format: double
+        thresholdUnit:
+          type: string
+          description: "PERCENT, COUNT or STATUS_RANK."
+        isEnabled:
+          type: boolean
+        openExceptions:
+          type: integer
+        raisedExceptions:
+          type: integer
+        lastRaisedAtUtc:
+          type: string
+          format: date-time
+      required:
+      - ruleCode
+      - ruleName
+      - ruleKindCode
+      - exceptionTypeCode
+      - severityCode
+      - thresholdValue
+      - thresholdUnit
+      - isEnabled
+      - openExceptions
+      - raisedExceptions
+      additionalProperties: false
+    ExceptionRuleDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ExceptionRuleData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ExceptionRuleListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExceptionRuleData'
+      required:
+      - items
+      additionalProperties: false
+    ExceptionRuleListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ExceptionRuleListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ExceptionRuleUpdateRequest:
+      type: object
+      description: "A missing field means no change."
+      properties:
+        isEnabled:
+          type: boolean
+        thresholdValue:
+          type: number
+          format: double
+        severityCode:
+          type: string
+      additionalProperties: false
+    ExceptionRuleRunRequest:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+      additionalProperties: false
+    ExceptionRuleRunItem:
+      type: object
+      properties:
+        ruleCode:
+          type: string
+        observed:
+          type: integer
+        breaching:
+          type: integer
+        raised:
+          type: integer
+        alreadyRaised:
+          type: integer
+      required:
+      - ruleCode
+      - observed
+      - breaching
+      - raised
+      - alreadyRaised
+      additionalProperties: false
+    ExceptionRuleRunData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        periodMonthStartDate:
+          type: string
+          format: date
+        rulesEvaluated:
+          type: integer
+        raised:
+          type: integer
+        alreadyRaised:
+          type: integer
+          description: "Breaches that already had an exception for the rule, property and month: suppressed, not duplicated."
+        rules:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExceptionRuleRunItem'
+      required:
+      - asOfDate
+      - periodMonthStartDate
+      - rulesEvaluated
+      - raised
+      - alreadyRaised
+      - rules
+      additionalProperties: false
+    ExceptionRuleRunDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ExceptionRuleRunData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

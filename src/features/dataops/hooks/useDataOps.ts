@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getDataHealth, getMetricCertification, listDataQualityResults, listPipelineRuns, recoverDataset, simulateDatasetFailure } from '../../../shared/api/endpoints'
+import { getDataHealth, getMetricCertification, listExceptionRules, runExceptionRules, updateExceptionRule, listDataQualityResults, listPipelineRuns, recoverDataset, simulateDatasetFailure } from '../../../shared/api/endpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
-import type { DataOpsScenario } from '../../../shared/api/types'
+import type { DataOpsScenario, ExceptionRuleUpdateRequest } from '../../../shared/api/types'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 
 export function useDataHealth() {
@@ -34,4 +34,23 @@ export function useDatasetChange() {
     mutationFn: (a: { datasetCode: string; scenario: DataOpsScenario | 'RECOVER' }) => (a.scenario === 'RECOVER' ? recoverDataset(a.datasetCode) : simulateDatasetFailure(a.datasetCode, a.scenario)),
     onSuccess: () => qc.invalidateQueries(),
   })
+}
+
+export function useExceptionRules() {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'ops-exception-rules'), queryFn: ({ signal }) => listExceptionRules(signal) })
+}
+
+/** Changing a rule or running the rules changes the exception list, so the whole cache is refreshed. */
+export function useRuleChange() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (a: { ruleCode: string; body: ExceptionRuleUpdateRequest }) => updateExceptionRule(a.ruleCode, a.body),
+    onSuccess: () => qc.invalidateQueries(),
+  })
+}
+
+export function useRuleRun() {
+  const qc = useQueryClient()
+  return useMutation({ mutationFn: () => runExceptionRules(), onSuccess: () => qc.invalidateQueries() })
 }

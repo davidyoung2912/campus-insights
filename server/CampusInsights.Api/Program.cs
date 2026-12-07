@@ -94,6 +94,8 @@ services.AddScoped<Func<IAiToolbox>>(sp => () => ActivatorUtilities.CreateInstan
 services.AddScoped<IAiUsageStore, DapperAiUsageStore>();
 services.AddScoped<IDataOpsStore, DapperDataOpsStore>();
 services.AddScoped<IDataOpsService, DataOpsService>();
+services.AddScoped<IExceptionRuleStore, DapperExceptionRuleStore>();
+services.AddScoped<IExceptionRuleService, ExceptionRuleService>();
 services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();
@@ -207,6 +209,7 @@ v1.MapScenarioEndpoints();
 v1.MapAiEndpoints();
 v1.MapOpsEndpoints();
 v1.MapDataOpsEndpoints();
+v1.MapExceptionRuleEndpoints();
 v1.MapActionEndpoints();
 
 app.Run();
