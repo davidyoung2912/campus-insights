@@ -6,6 +6,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { FanChart } from '../../../shared/widgets/ui/FanChart'
 import { useForecastMutation, useOccupancyForecast, usePaceForecast } from '../hooks/useForecast'
 import { beds, canCreate, percent, rangeText } from '../logic/forecastModel'
 
@@ -63,6 +64,7 @@ export function BaselineSection() {
         <h3 id="occ-heading">Physical occupancy by month <span className="badge">BASELINE</span></h3>
         {occ.isPending && <p>Loading…</p>}
         {occ.isError && <p role="alert">The occupancy baseline could not be loaded.</p>}
+        {o && o.months.length > 1 && <FanChart title="Forecast physical occupancy by month with its range" unit="PERCENT" points={o.months.map((m) => ({ label: m.month.slice(0, 7), value: m.rate ?? null, low: m.rangeLow ?? null, high: m.rangeHigh ?? null }))} anchor={o.latestMonth && o.latestRate != null ? { label: o.latestMonth.slice(0, 7), value: o.latestRate } : undefined} />}
         {o && o.months.length > 0 && (
           <div className="table-wrap">
             <table className="table">

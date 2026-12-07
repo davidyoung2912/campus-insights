@@ -8,8 +8,8 @@ const months = ['2026-01', '2026-02', '2026-03']
 describe('chart views', () => {
   it('offers only readings that are true', () => {
     expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'COUNT', months)])).toEqual(['LINE', 'AREA', 'BAR'])
-    expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'PERCENT', months), s('b', [1, 2, 3], 'PERCENT', months)])).toEqual(['LINE', 'AREA', 'BAR', 'HEATMAP'])
-    expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'CURRENCY', months), s('b', [1, 2, 3], 'CURRENCY', months)])).toEqual(['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'HEATMAP'])
+    expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'PERCENT', months), s('b', [1, 2, 3], 'PERCENT', months)])).toEqual(['LINE', 'AREA', 'BAR', 'HEATMAP', 'MULTIPLES'])
+    expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'CURRENCY', months), s('b', [1, 2, 3], 'CURRENCY', months)])).toEqual(['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'HEATMAP', 'MULTIPLES'])
     expect(compatibleKinds('LINE', [s('a', [1, -2, 3], 'CURRENCY', months), s('b', [1, 2, 3], 'CURRENCY', months)])).not.toContain('STACKED_AREA')
   })
   it('offers a donut only for a few positive parts of an additive unit', () => {
@@ -101,5 +101,30 @@ describe('brush', () => {
     const z = zoomRange([mk('a'), mk('b')], { from: 2, to: 5 })
     expect(z.map((s) => s.points.length)).toEqual([4, 4])
     expect(zoomRange([mk('a')], null)[0].points).toHaveLength(10)
+  })
+})
+
+describe('new views', () => {
+  const days = Array.from({ length: 20 }, (_, i) => new Date(Date.parse('2026-03-02') + i * 86400000).toISOString().slice(0, 10))
+  const withTarget = (ys: number[]): ChartSeriesInput => ({ id: 'a', name: 'a', unit: 'PERCENT', points: ys.map((y, i) => ({ x: `c${i}`, y, target: 0.9 })) })
+  it('offers a bullet only when points carry targets', () => {
+    expect(compatibleKinds('BAR', [withTarget([0.8, 0.9, 0.95])])).toContain('BULLET')
+    expect(compatibleKinds('BAR', [s('a', [0.8, 0.9], 'PERCENT')])).not.toContain('BULLET')
+  })
+  it('offers a slope for exactly two series on one unit', () => {
+    expect(compatibleKinds('BAR', [s('a', [1, 2, 3]), s('b', [2, 3, 4])])).toContain('SLOPE')
+    expect(compatibleKinds('BAR', [s('a', [1, 2, 3]), s('b', [2, 3, 4]), s('c', [3, 4, 5])])).not.toContain('SLOPE')
+    expect(compatibleKinds('BAR', [s('a', [1, 2, 3]), s('b', [2, 3, 4], 'PERCENT')])).not.toContain('SLOPE')
+  })
+  it('offers a profile for several non-negative series over three to eight categories', () => {
+    expect(compatibleKinds('BAR', [s('a', [1, 2, 3]), s('b', [2, 3, 4])])).toContain('RADAR')
+    expect(compatibleKinds('BAR', [s('a', [1, 2]), s('b', [2, 3])])).not.toContain('RADAR')
+    expect(compatibleKinds('BAR', [s('a', [1, -2, 3]), s('b', [2, 3, 4])])).not.toContain('RADAR')
+  })
+  it('offers small charts for several series over time, and a calendar for one daily series', () => {
+    expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'COUNT', months), s('b', [1, 2, 3], 'COUNT', months)])).toContain('MULTIPLES')
+    expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'COUNT', months)])).not.toContain('MULTIPLES')
+    expect(compatibleKinds('LINE', [s('a', days.map((_, i) => i), 'COUNT', days)])).toContain('CALENDAR')
+    expect(compatibleKinds('LINE', [s('a', [1, 2, 3], 'COUNT', months)])).not.toContain('CALENDAR')
   })
 })

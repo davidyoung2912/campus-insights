@@ -81,3 +81,13 @@ describe('text alternative', () => {
     expect(labelStride(3, 6)).toBe(1)
   })
 })
+
+describe('targetAt', () => {
+  it('reads a target and ignores a missing one', async () => {
+    const { targetAt } = await import('./chart')
+    const s = { id: 'a', name: 'a', points: [{ x: 'p', y: 1, target: 5 }, { x: 'q', y: 2 }] }
+    expect(targetAt(s, 'p')).toBe(5)
+    expect(targetAt(s, 'q')).toBeNull()
+    expect(targetAt(s, 'zz')).toBeNull()
+  })
+})

@@ -1,13 +1,14 @@
 import { Button } from '../../ui/Button'
 import { ArrowRight, Eye, X } from '../../ui/icons'
 import { Mascot } from '../../ui/Mascot'
+import type { ReactNode } from 'react'
 import type { Insight } from '../logic/chartInsight'
 
 /**
  * What stands out in the chart as drawn: the lead observation, how many more there are, and a Show Me button that steps through them, highlighting
  * what each one is about in the chart. The active observation is a polite live region so a screen reader hears each step.
  */
-export function InsightPanel({ insights, spot, fallback, onShow, onNext, onClear }: { insights: readonly Insight[]; spot: number | null; fallback?: string; onShow: () => void; onNext: () => void; onClear: () => void }) {
+export function InsightPanel({ insights, spot, fallback, detail, onShow, onNext, onClear }: { insights: readonly Insight[]; spot: number | null; fallback?: string; detail?: ReactNode; onShow: () => void; onNext: () => void; onClear: () => void }) {
   const more = insights.length - 1
   return (
     <div className="chart__hint">
@@ -23,6 +24,7 @@ export function InsightPanel({ insights, spot, fallback, onShow, onNext, onClear
             {insights[spot].text} <small className="muted">Insight {spot + 1} of {insights.length}</small>
           </p>
         ))}
+        {spot !== null && detail}
         {insights.length > 0 && (
           <div className="chart__hint-actions">
             {spot === null

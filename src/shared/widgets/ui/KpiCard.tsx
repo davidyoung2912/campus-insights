@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from '../../ui/icons'
 import { changeDisplay, severityDisplay } from '../logic/favourability'
 import { sparkline } from '../logic/sparkline'
+import { kpiBullet } from '../logic/kpiBullet'
 import { formatValue, formatVariance, isNumber, NOT_AVAILABLE } from '../logic/format'
 import { trustForCertification } from '../logic/trust'
 import { safeRoute } from '../logic/widgetModel'
@@ -21,6 +22,7 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
   const sev = severityDisplay(card.severity)
   const trust = trustForCertification(m.certificationStatus)
   const route = safeRoute(m.drilldownRoute ?? card.route)
+  const bullet = hasValue ? kpiBullet(m) : null
   const spark = card.spark ? sparkline(card.spark.values, 96, 24) : null
   return (
     <article className="kpi" aria-label={card.title}>
@@ -36,6 +38,17 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
           <span className="visually-hidden">, {change.words}</span>
           {m.comparisonLabel && <span className="kpi__vs"> vs {m.comparisonLabel}</span>}
         </p>
+      )}
+      {bullet && (
+        <>
+          <svg className="kpi__bullet" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+            <rect x="0" y="0" width="100" height="10" className="kpi__bullet-track" />
+            <rect x="0" y="3" width={bullet.valueAt * 100} height="4" className="kpi__bullet-bar" />
+            {bullet.priorAt !== null && <rect x={bullet.priorAt * 100 - 0.5} y="1.5" width="1" height="7" className="kpi__bullet-prior" />}
+            {bullet.targetAt !== null && <rect x={bullet.targetAt * 100 - 0.5} y="0.5" width="1" height="9" className="kpi__bullet-target" />}
+          </svg>
+          <span className="visually-hidden">{bullet.text}</span>
+        </>
       )}
       {spark && card.spark && (
         <>

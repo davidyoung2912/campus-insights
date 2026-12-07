@@ -1,4 +1,10 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
+import { propertyIdFromRoute } from '../logic/chart'
+import { MAP_MIN_ITEMS } from '../logic/portfolioMap'
+import { useWorkspace } from '../../workspace/useWorkspace'
+import { PortfolioMap } from './PortfolioMap'
+import { useHighlight } from './useHighlight'
 import { formatValue, NOT_AVAILABLE, isNumber } from '../logic/format'
 import type { RankingItem } from '../logic/adapt'
 import { safeRoute } from '../logic/widgetModel'
@@ -7,14 +13,32 @@ import { safeRoute } from '../logic/widgetModel'
 export function RankingList({ title, items, headingLevel = 3 }: { title: string; items: readonly RankingItem[]; headingLevel?: 2 | 3 }) {
   const top = Math.max(0, ...items.map((i) => (isNumber(i.value) ? Math.abs(i.value) : 0)))
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
+  const { filters } = useWorkspace()
+  const regionName = (route?: string) => {
+    const id = route ? propertyIdFromRoute(route) : null
+    const p = id ? filters?.properties.find((x) => x.propertyId.toLowerCase() === id) : undefined
+    return p ? filters?.regions.find((r) => r.regionId === p.regionId)?.regionName : undefined
+  }
+  const placed = items.filter((i) => regionName(i.route) !== undefined).length
+  const canMap = placed >= MAP_MIN_ITEMS && new Set(items.map((i) => i.unit)).size === 1
+  const [view, setView] = useState<'list' | 'map'>('list')
+  const h = useHighlight([])
   return (
     <section className="ranking">
-      <Heading className="chart__title">{title}</Heading>
-      <ol className="ranking__list">
+      <div className="chart__head">
+        <Heading className="chart__title">{title}</Heading>
+        {canMap && (
+          <div className="chart__views" role="group" aria-label={`Show ${title} as`}>
+            <button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
+            <button type="button" className="chip" aria-pressed={view === 'map'} onClick={() => setView('map')}>Tile map</button>
+          </div>
+        )}
+      </div>
+      {canMap && view === 'map' ? <PortfolioMap items={items} regionOf={(i) => regionName(i.route)} /> : <ol className="ranking__list">
         {items.map((it, n) => {
           const route = safeRoute(it.route)
           return (
-            <li key={`${n}-${it.label}`} className="ranking__item">
+            <li key={`${n}-${it.label}`} className={h.cls('ranking__item', it.label)} {...h.on(it.label)}>
               <span className="ranking__rank">{n + 1}</span>
               <span className="ranking__body">
                 <span className="ranking__label">{route ? <Link to={route}>{it.label}</Link> : it.label}</span>
@@ -25,7 +49,7 @@ export function RankingList({ title, items, headingLevel = 3 }: { title: string;
             </li>
           )
         })}
-      </ol>
+      </ol>}
     </section>
   )
 }

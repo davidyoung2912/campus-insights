@@ -1,6 +1,10 @@
 /** Alternative views of one chart's data: which kinds suit it, and the geometry for the kinds that are not on the x/y plot. Pure. */
 import { categories, valueAt, type ChartKind, type ChartSeriesInput } from './chart'
 import { isNumber } from './format'
+import { hasBulletData } from './bullet'
+import { isDailyAxis } from './calendar'
+import { RADAR_MAX_AXES, RADAR_MAX_SERIES, RADAR_MIN_AXES } from './radar'
+import { MULTIPLES_MAX } from './multiples'
 
 /** Units whose parts add up to a meaningful whole. A percentage or ratio is never stacked or sliced. */
 const ADDITIVE = new Set(['COUNT', 'BEDS', 'CURRENCY', 'DAYS', 'HOURS'])
@@ -13,7 +17,7 @@ export const isTimeAxis = (series: readonly ChartSeriesInput[]): boolean => {
 }
 const nonNegative = (series: readonly ChartSeriesInput[]): boolean => series.every((s) => s.points.every((p) => !isNumber(p.y) || p.y >= 0))
 
-export const KIND_LABEL: Record<ChartKind, string> = { LINE: 'Line', AREA: 'Area', BAR: 'Columns', STACKED_BAR: 'Stacked columns', STACKED_AREA: 'Stacked area', FUNNEL: 'Funnel', HBAR: 'Bars', DONUT: 'Donut', HEATMAP: 'Heat map', TREEMAP: 'Treemap', SANKEY: 'Flow', SCATTER: 'Scatter' }
+export const KIND_LABEL: Record<ChartKind, string> = { LINE: 'Line', AREA: 'Area', BAR: 'Columns', STACKED_BAR: 'Stacked columns', STACKED_AREA: 'Stacked area', FUNNEL: 'Funnel', HBAR: 'Bars', DONUT: 'Donut', HEATMAP: 'Heat map', TREEMAP: 'Treemap', SANKEY: 'Flow', SCATTER: 'Scatter', BULLET: 'Against target', SLOPE: 'Slope', MULTIPLES: 'Small charts', RADAR: 'Profile', CALENDAR: 'Calendar' }
 
 /** The kinds that can honestly draw this data, the source kind first. A donut takes at most five parts (the palette has five distinct series colours). A kind is offered only when its reading is true (no stacking of percentages, no donut of a time series). */
 export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesInput[]): ChartKind[] {
@@ -30,6 +34,8 @@ export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesI
     add('LINE'); add('AREA'); add('BAR')
     if (many && additive && nonNegative(live)) { add('STACKED_BAR'); add('STACKED_AREA') }
     if (many && cats.length >= 3) add('HEATMAP')
+    if (many && live.length <= MULTIPLES_MAX && cats.length >= 3) add('MULTIPLES')
+    if (!many && isDailyAxis(live)) add('CALENDAR')
   } else if (source === 'SANKEY') {
     if (many && additive && nonNegative(live)) add('STACKED_BAR')
     add('HEATMAP')
@@ -41,6 +47,10 @@ export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesI
     if (!many && isAdditive(unit) && nonNegative(live) && cats.length >= 2 && cats.length <= 5) add('DONUT')
     if (!many && isAdditive(unit) && nonNegative(live) && cats.length >= 3 && cats.length <= 40) add('TREEMAP')
     if (many && cats.length >= 3) add('HEATMAP')
+    if (!many && hasBulletData(live[0])) add('BULLET')
+    const sameUnit = live.every((s) => (s.unit ?? 'COUNT') === (unit ?? 'COUNT'))
+    if (live.length === 2 && sameUnit && cats.length >= 2 && cats.length <= 15) add('SLOPE')
+    if (many && sameUnit && live.length <= RADAR_MAX_SERIES && cats.length >= RADAR_MIN_AXES && cats.length <= RADAR_MAX_AXES && nonNegative(live)) add('RADAR')
   }
   return out
 }

@@ -3,7 +3,7 @@ import { formatValue, isNumber } from './format'
 
 /** Kinds drawn on the shared x/y plot. */
 export type PlotKind = 'LINE' | 'AREA' | 'BAR' | 'STACKED_BAR' | 'STACKED_AREA'
-export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER'
+export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER' | 'BULLET' | 'SLOPE' | 'MULTIPLES' | 'RADAR' | 'CALENDAR'
 
 export interface ChartPointInput { x: string | number; y: number | null | undefined; label?: string; target?: number | null; route?: string }
 export interface ChartSeriesInput { id: string; name: string; unit?: string; points: readonly ChartPointInput[] }
@@ -49,6 +49,12 @@ export function categories(series: readonly ChartSeriesInput[]): (string | numbe
 export const valueAt = (s: ChartSeriesInput, x: string | number): number | null => {
   const p = s.points.find((q) => q.x === x)
   return p && isNumber(p.y) ? p.y : null
+}
+
+/** A point's target, or null. A target is a reference value drawn as a ghost line; it is never added to or averaged with the values. */
+export const targetAt = (s: ChartSeriesInput, x: string | number): number | null => {
+  const t = s.points.find((q) => q.x === x)?.target
+  return isNumber(t) ? t : null
 }
 
 /** Even x positions: points in the middle of equal bands, so lines and bars share one axis. */
@@ -181,7 +187,7 @@ export function tickLayout(labels: readonly string[], slot: number, maxLabels = 
   return { stride, lines, twoLines: lines.some((l, i) => i % stride === 0 && l.length > 1) }
 }
 
-export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot' }
+export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot', BULLET: 'bullet chart', SLOPE: 'slope chart', MULTIPLES: 'set of small charts', RADAR: 'radar chart', CALENDAR: 'calendar heat map' }
 
 /** A sentence for screen readers: what the chart is, then each series' range and latest value. Missing points are said, not hidden. */
 export function textAlternative(kind: ChartKind, title: string, series: readonly ChartSeriesInput[]): string {

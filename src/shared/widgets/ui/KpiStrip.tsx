@@ -5,7 +5,7 @@ import { KpiCard } from './KpiCard'
 export function KpiStrip({ cards, now, label }: { cards: readonly KpiCardData[]; now: number; label?: string }) {
   return (
     <ul className="kpi-strip" aria-label={label ?? 'Key figures'}>
-      {cards.map((c) => <li key={c.key}><KpiCard card={c} now={now} /></li>)}
+      {cards.map((c, i) => <li key={c.key} style={{ ['--i' as string]: i }}><KpiCard card={c} now={now} /></li>)}
     </ul>
   )
 }

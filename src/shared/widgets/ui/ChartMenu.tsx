@@ -1,0 +1,42 @@
+import { useEffect, useRef, useState, type RefObject } from 'react'
+import type { ChartSeriesInput } from '../logic/chart'
+import { seriesToTsv } from '../logic/chartExport'
+import { Copy, EllipsisVertical, ImageDown, Maximize2 } from '../../ui/icons'
+import { downloadPng, downloadSvg, findChartSvg } from './chartImage'
+
+/**
+ * A chart's actions in one menu button: full screen, picture download (SVG or PNG, of what is on screen with the title and theme), and copy as a table. Opens on
+ * Enter or Space, closes on Escape or when focus leaves, and says what happened in a status line. The picture items are offered only when the view is drawn as SVG.
+ */
+export function ChartMenu({ title, figure, series, onExpand }: { title: string; figure: RefObject<HTMLElement | null>; series: readonly ChartSeriesInput[]; onExpand?: () => void }) {
+  const [open, setOpen] = useState(false)
+  const [note, setNote] = useState('')
+  const box = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const out = (e: PointerEvent) => { if (box.current && !box.current.contains(e.target as Node)) setOpen(false) }
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false) } }
+    document.addEventListener('pointerdown', out)
+    document.addEventListener('keydown', esc, true)
+    return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc, true) }
+  }, [open])
+  const svg = () => (figure.current ? findChartSvg(figure.current) : null)
+  const done = (t: string) => { setNote(t); setOpen(false) }
+  const hasPicture = open && !!svg()
+  return (
+    <div className="chart-menu" ref={box}>
+      <button type="button" className="chart-menu__button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+        <EllipsisVertical aria-hidden="true" /><span className="visually-hidden">Chart actions for {title}</span>
+      </button>
+      {open && (
+        <ul className="chart-menu__list" aria-label={`Actions for ${title}`}>
+          {onExpand && <li><button type="button" onClick={() => { setOpen(false); onExpand() }}><Maximize2 aria-hidden="true" /> Full screen</button></li>}
+          {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) { downloadSvg(s, title); done('Picture saved as SVG.') } }}><ImageDown aria-hidden="true" /> Download SVG</button></li>}
+          {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) void downloadPng(s, title).then((ok) => done(ok ? 'Picture saved as PNG.' : 'The picture could not be made in this browser.')) }}><ImageDown aria-hidden="true" /> Download PNG</button></li>}
+          <li><button type="button" onClick={() => { void navigator.clipboard?.writeText(seriesToTsv(series)).then(() => done('Copied as a table.'), () => done('The table could not be copied.')) }}><Copy aria-hidden="true" /> Copy as table</button></li>
+        </ul>
+      )}
+      <span className="visually-hidden" role="status" aria-live="polite">{note}</span>
+    </div>
+  )
+}

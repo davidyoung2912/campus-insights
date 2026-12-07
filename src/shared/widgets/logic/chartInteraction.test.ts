@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, stepIndex, toggleSeries, toViewX } from './chartInteraction'
+import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, soloSeries, stepIndex, toggleSeries, toViewX } from './chartInteraction'
 import type { ChartSeriesInput } from './chart'
 
 const box = { width: 400, height: 200, left: 40, right: 10, top: 10, bottom: 30 }
@@ -77,5 +77,30 @@ describe('readout', () => {
   })
   it('returns null for an index outside the data', () => {
     expect(readoutAt([a], ['W1'], 5, new Set())).toBeNull()
+  })
+})
+
+describe('readout targets and comparison', () => {
+  const mk = (id: string, ys: number[], target?: number[]) => ({ id, name: id, unit: 'COUNT', points: ys.map((y, i) => ({ x: `W${i + 1}`, y, label: `Week ${i + 1}`, target: target?.[i] })) })
+  it('adds a target row text and a signed change from the compared point', () => {
+    const r = readoutAt([mk('a', [10, 15, 12], [11, 14, 12])], ['W1', 'W2', 'W3'], 1, new Set(), undefined, 0)
+    expect(r?.rows[0]).toMatchObject({ target: '14', delta: '+5' })
+    expect(r?.compareTitle).toBe('Week 1')
+    expect(r?.text).toContain('target 14')
+    expect(r?.text).toContain('+5 from Week 1')
+  })
+  it('writes a drop with a minus sign and ignores comparing a point with itself', () => {
+    expect(readoutAt([mk('a', [10, 4])], ['W1', 'W2'], 1, new Set(), undefined, 0)?.rows[0].delta).toBe('−6')
+    expect(readoutAt([mk('a', [10, 4])], ['W1', 'W2'], 1, new Set(), undefined, 1)?.rows[0].delta).toBeUndefined()
+  })
+})
+
+describe('soloSeries', () => {
+  it('shows only the chosen series, then everything again', () => {
+    const all = ['a', 'b', 'c']
+    const solo = soloSeries(new Set(), 'b', all)
+    expect([...solo].sort()).toEqual(['a', 'c'])
+    expect(soloSeries(solo, 'b', all).size).toBe(0)
+    expect([...soloSeries(solo, 'a', all)].sort()).toEqual(['b', 'c'])
   })
 })

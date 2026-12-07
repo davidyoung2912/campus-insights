@@ -1,16 +1,24 @@
 /* The plot is a keyboard-operable explorer (role=application: arrow keys, Enter, Escape, with a live readout), which the two rules below do not model. */
 /* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
-import { lazy, Suspense, useId, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
-import { areaPath, categories, drillTargets, propertyIdFromRoute, funnelSteps, groupedBars, linePath, segments, stackedBars, stackedSeriesForScale, textAlternative, tickLayout, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput, type PlotKind } from '../logic/chart'
+import { lazy, Suspense, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { areaPath, categories, drillTargets, propertyIdFromRoute, funnelSteps, groupedBars, linePath, segments, stackedBars, targetAt, stackedSeriesForScale, textAlternative, tickLayout, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput, type PlotKind } from '../logic/chart'
 import { chartInsights, isMarked, type Mark } from '../logic/chartInsight'
+import { endLabels, extremes } from '../logic/chartAnnotate'
+import { linkedIndex, sameLabel } from '../logic/chartLink'
+import { useChartLink } from './ChartLinkContext'
+import { ChartMenu } from './ChartMenu'
+import { Dialog } from '../../ui/Dialog'
+import { ChartColumn } from '../../ui/icons'
 import { compatibleKinds, cumulativeSeries, donutSlices, hbarRows, heatGrid, KIND_LABEL, brushRange, zoomChoices, zoomRange, type ZoomRange } from '../logic/chartViews'
 import { formatDate, formatValue, NOT_AVAILABLE } from '../logic/format'
 import { Link } from 'react-router'
 import { useWorkspace } from '../../workspace/useWorkspace'
 import { InsightPanel } from './InsightPanel'
+import { InsightDetail } from './InsightDetail'
+import { useHighlight } from './useHighlight'
 import type { ChartWidgetData } from '../../api/types'
 import { toSeries } from '../logic/adapt'
-import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, stepIndex, toggleSeries, toViewX } from '../logic/chartInteraction'
+import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, soloSeries, stepIndex, toggleSeries, toViewX } from '../logic/chartInteraction'
 
 const W = 640
 const H = 280
@@ -19,22 +27,34 @@ const BOX: Box = { width: W, height: H, left: 52, right: 12, top: 12, bottom: 34
 const COLOURS = ['var(--primary)', 'var(--teal)', 'var(--pink)', 'var(--plum)', 'var(--gold-text)']
 const DASHES = ['', '6 4', '2 3', '10 4 2 4', '']
 
+/** What shows while a chart's code loads: the shape of a chart, shimmering, with the words for a screen reader. */
+function ChartFallback() {
+  return <div className="chart__fallback" role="status"><span className="visually-hidden">Loading chart</span><span className="skeleton" aria-hidden="true" /></div>
+}
+
 /** The treemap is its own chunk: it pulls in d3-hierarchy only when someone chooses it (ADR-013). */
 const TreemapChart = lazy(() => import('./TreemapChart'))
 
 const SankeyChart = lazy(() => import('./SankeyChart'))
 
 const ScatterChart = lazy(() => import('./ScatterChart'))
+const BulletChart = lazy(() => import('./BulletChart'))
+const SlopeChart = lazy(() => import('./SlopeChart'))
+const MultiplesChart = lazy(() => import('./MultiplesChart'))
+const RadarChart = lazy(() => import('./RadarChart'))
+const CalendarChart = lazy(() => import('./CalendarChart'))
 
-const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY', 'SCATTER'].includes(t)
+const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY', 'SCATTER', 'BULLET', 'SLOPE', 'MULTIPLES', 'RADAR', 'CALENDAR'].includes(t)
 const PLOT_KINDS: readonly ChartKind[] = ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA']
 
 /**
  * A chart drawn as plain SVG (no chart library: see ADR-012). A missing value is a gap in a line and no bar, never zero. The SVG is hidden from
  * assistive technology and replaced by a written summary plus a data table, so the same numbers are available without seeing the picture.
  */
-export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: ChartWidgetData; headingLevel?: 2 | 3; asOfUtc?: string }) {
+export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false }: { chart: ChartWidgetData; headingLevel?: 2 | 3; asOfUtc?: string; expanded?: boolean }) {
   const id = useId()
+  const figureRef = useRef<HTMLElement>(null)
+  const [full, setFull] = useState(false)
   const fullSeries = toSeries(chart)
   const [range, setRange] = useState<ZoomRange | null>(null)
   const zooms = zoomChoices(fullSeries)
@@ -57,7 +77,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
   const spot = step && step.ctx === ctx && step.i < insights.length ? step.i : null
   const marks: readonly Mark[] = spot === null ? [] : insights[spot].marks
   const panel = (fallback?: string) => (
-    <InsightPanel insights={insights} spot={spot} fallback={fallback}
+    <InsightPanel insights={insights} spot={spot} fallback={fallback} detail={spot === null ? null : <InsightDetail insight={insights[spot]} series={visible} />}
       onShow={() => setStep({ ctx, i: 0 })} onNext={() => setStep({ ctx, i: spot === null ? 0 : (spot + 1) % insights.length })} onClear={() => setStep(null)} />
   )
   const empty = !series.some((s) => s.points.some((p) => typeof p.y === 'number'))
@@ -71,8 +91,12 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
     return property && selection ? () => setSelection({ ...selection, propertyId: property.propertyId, regionId: property.regionId }) : null
   }
   return (
-    <figure className="chart" data-spot={marks.length > 0 ? 'true' : 'false'} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
-      <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
+    <figure ref={figureRef} className={`chart${expanded ? ' chart--expanded' : ''}`} data-spot={marks.length > 0 ? 'true' : 'false'} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
+      <div className="chart__head">
+        <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
+        {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} onExpand={expanded ? undefined : () => setFull(true)} />}
+      </div>
+      {full && <Dialog title={chart.title} subtext="The same chart, larger. Press Escape to close." icon={ChartColumn} onClose={() => setFull(false)}><ChartWidget chart={chart} headingLevel={3} asOfUtc={asOfUtc} expanded /></Dialog>}
       {chart.description && <p className="muted">{chart.description}</p>}
       <p id={`${id}-d`} className="visually-hidden">{summary}</p>
       {empty ? (
@@ -95,7 +119,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
             <ul className="chart__legend">
               {series.map((s, i) => (
                 <li key={s.id}>
-                  <button type="button" className="chart__toggle" aria-pressed={!hidden.has(s.id)} onClick={() => setHidden(toggleSeries(hidden, s.id, series.map((x) => x.id)))}>
+                  <button type="button" className="chart__toggle" aria-pressed={!hidden.has(s.id)} onClick={(e) => setHidden(e.shiftKey ? soloSeries(hidden, s.id, series.map((x) => x.id)) : toggleSeries(hidden, s.id, series.map((x) => x.id)))}>
                     <svg width="28" height="10" aria-hidden="true"><line x1="0" y1="5" x2="28" y2="5" stroke={COLOURS[i % 5]} strokeWidth="3" strokeDasharray={DASHES[i % 5]} /></svg> {s.name}
                     <span className="visually-hidden">{hidden.has(s.id) ? ', hidden. Press to show.' : ', shown. Press to hide.'}</span>
                   </button>
@@ -103,12 +127,18 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
               ))}
             </ul>
           )}
+          {series.length > 1 && PLOT_KINDS.includes(kind) && <p className="muted chart__tip">Shift-click a name to show only that series; click it again to bring the rest back.</p>}
           {kind === 'FUNNEL' ? <Funnel series={series[0]} unit={unit} marks={marks} />
             : kind === 'HBAR' ? <HBars series={series[0]} unit={unit} marks={marks} />
             : kind === 'DONUT' ? <Donut series={series[0]} unit={unit} marks={marks} />
-            : kind === 'TREEMAP' ? <Suspense fallback={<p className="muted">Loading treemap…</p>}><TreemapChart series={series[0]} unit={unit} marks={marks} /></Suspense>
-            : kind === 'SANKEY' ? <Suspense fallback={<p className="muted">Loading flow diagram…</p>}><SankeyChart series={series} unit={unit} marks={marks} /></Suspense>
-            : kind === 'SCATTER' ? <Suspense fallback={<p className="muted">Loading scatter plot…</p>}><ScatterChart series={series[0]} unit={unit} marks={marks} xLabel={chart.xAxisLabel} yLabel={chart.yAxisLabel} /></Suspense>
+            : kind === 'TREEMAP' ? <Suspense fallback={<ChartFallback />}><TreemapChart series={series[0]} unit={unit} marks={marks} /></Suspense>
+            : kind === 'SANKEY' ? <Suspense fallback={<ChartFallback />}><SankeyChart series={series} unit={unit} marks={marks} /></Suspense>
+            : kind === 'SCATTER' ? <Suspense fallback={<ChartFallback />}><ScatterChart series={series[0]} unit={unit} marks={marks} xLabel={chart.xAxisLabel} yLabel={chart.yAxisLabel} /></Suspense>
+            : kind === 'BULLET' ? <Suspense fallback={<ChartFallback />}><BulletChart series={series[0]} unit={unit} marks={marks} /></Suspense>
+            : kind === 'SLOPE' ? <Suspense fallback={<ChartFallback />}><SlopeChart series={series} marks={marks} /></Suspense>
+            : kind === 'MULTIPLES' ? <Suspense fallback={<ChartFallback />}><MultiplesChart series={series} marks={marks} /></Suspense>
+            : kind === 'RADAR' ? <Suspense fallback={<ChartFallback />}><RadarChart series={series} unit={unit} marks={marks} /></Suspense>
+            : kind === 'CALENDAR' ? <Suspense fallback={<ChartFallback />}><CalendarChart series={series[0]} marks={marks} /></Suspense>
             : kind === 'HEATMAP' ? <Heat series={series} marks={marks} />
             : <Plot kind={kind as PlotKind} series={series} hidden={hidden} marks={marks} hint={panel('Point at, tap or arrow through the chart to read a value.')} asOf={asOfUtc ? formatDate(asOfUtc) : undefined} unit={unit} yLabel={chart.yAxisLabel} xLabel={chart.xAxisLabel} onBrush={zooms.length > 0 ? (a, b) => { const r = brushRange(range, a, b, fullLength); if (r) setRange(r) } : undefined} />}
           {!PLOT_KINDS.includes(kind) && insights.length > 0 && <div className="chart__readout chart__readout--insight">{panel()}</div>}
@@ -139,25 +169,36 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
   const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
   const [announce, setAnnounce] = useState('')
+  const { link, hover: linkHover, pin: linkPin, clear: linkClear } = useChartLink()
   const bars = kind === 'BAR' || kind === 'STACKED_BAR'
   const stackedArea = kind === 'STACKED_AREA'
   const drawn = stackedArea ? cumulativeSeries(series, cats) : series
   const scaleSeries = kind === 'STACKED_BAR' ? stackedSeriesForScale(series, cats) : drawn
   // A rotated y-axis title needs its own column left of the tick values, or the two overlap.
   const left = yLabel ? BOX.left + 26 : BOX.left
-  const slot = (BOX.width - left - BOX.right) / Math.max(1, bars ? cats.length : cats.length - 1)
+  const endLabelled = !bars && series.length > 1 && series.length <= 5
+  const rightPad = endLabelled ? 88 : BOX.right
+  const ci = (id: string) => Math.max(0, all.findIndex((a) => a.id === id))
+  const slot = (BOX.width - left - rightPad) / Math.max(1, bars ? cats.length : cats.length - 1)
   const label = (c: string | number) => all.flatMap((s) => s.points).find((p) => p.x === c)?.label ?? String(c)
   const tick = tickLayout(cats.map(label), slot)
-  const box: Box = { ...BOX, left, bottom: tick.twoLines ? 54 : BOX.bottom }
+  const box: Box = { ...BOX, left, right: rightPad, bottom: tick.twoLines ? 54 : BOX.bottom }
   const band = (box.width - box.left - box.right) / Math.max(1, cats.length)
   const y = yScale(scaleSeries, box, bars || kind === 'AREA' || stackedArea)
   const xs = bars ? null : xPositions(cats.length, box)
   const baseline = y.at(Math.max(0, y.min))
   const barList = kind === 'STACKED_BAR' ? stackedBars(series, cats, box, y) : kind === 'BAR' ? groupedBars(series, cats, box, y) : []
   const centres = xs ?? cats.map((_, i) => box.left + band * (i + 0.5))
-  const active = hover ?? pinned
+  const labels = cats.map(label)
+  const linked = linkedIndex(link, labels)
+  const active = hover ?? pinned ?? linked
+  const hoverAt = (i: number | null) => { setHover(i); linkHover(i === null ? null : labels[i]) }
+  const pinAt = (next: number | null) => { setPinned(next); if (next === null) linkClear(); else if (!(link.pinned && sameLabel(link.label, labels[next]))) linkPin(labels[next]) }
+  const hasTarget = !stackedArea && kind !== 'STACKED_BAR' && series.some((s) => cats.some((c) => targetAt(s, c) !== null))
+  const ends = endLabelled ? endLabels(drawn.map((s) => { const last = [...cats].reverse().map((c) => valueAt(s, c)).find((v) => v !== null) ?? null; return { id: s.id, name: s.name, y: last === null ? null : y.at(last) } }), box.top + 6, H - box.bottom) : []
+  const flags = !bars && !stackedArea && series.length === 1 ? extremes(drawn[0]) : null
   const spotted = marks.length > 0 ? cats.map((c, i) => (isMarked(marks, label(c)) ? i : -1)).filter((i) => i >= 0) : []
-  const readout = active === null ? null : readoutAt(all, cats, active, hidden, asOf)
+  const readout = active === null ? null : readoutAt(all, cats, active, hidden, asOf, hover !== null && pinned !== null ? pinned : null)
   const indexAt = (e: PointerEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     const x = toViewX(e.clientX, r.left, r.width, W)
@@ -170,12 +211,12 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
   }
   const announceAt = (i: number | null) => setAnnounce(i === null ? '' : readoutAt(all, cats, i, hidden, asOf)?.text ?? '')
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Escape') { setHover(null); setPinned(null); setAnnounce(''); return }
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const next = pinNext(pinned, hover ?? pinned); setPinned(next); return }
+    if (e.key === 'Escape') { hoverAt(null); pinAt(null); setAnnounce(''); return }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const next = pinNext(pinned, hover ?? pinned); pinAt(next); return }
     const next = stepIndex(active, e.key, cats.length)
     if (next === null) return
     e.preventDefault()
-    setHover(next)
+    hoverAt(next)
     announceAt(next)
   }
   return (
@@ -185,15 +226,16 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
       tabIndex={0}
       role="application"
       aria-label={`Interactive chart. ${cats.length} points. Use the arrow keys to read each point, Enter to keep one, Escape to clear.`}
-      onPointerMove={(e) => { if (e.pointerType !== 'touch') setHover(indexAt(e)) }}
-      onPointerLeave={() => setHover(null)}
-      onPointerDown={(e) => { const at = indexAt(e); if (onBrush && e.pointerType !== 'touch') setDragFrom(at); const next = pinNext(pinned, at); setPinned(next); if (e.pointerType === 'touch') setHover(null); announceAt(next) }}
+      onPointerMove={(e) => { if (e.pointerType !== 'touch') hoverAt(indexAt(e)) }}
+      onPointerLeave={() => hoverAt(null)}
+      onPointerDown={(e) => { const at = indexAt(e); if (onBrush && e.pointerType !== 'touch') setDragFrom(at); const next = pinNext(pinned, at); pinAt(next); if (e.pointerType === 'touch') hoverAt(null); announceAt(next) }}
       onPointerUp={(e) => { if (dragFrom !== null && onBrush) { const to = indexAt(e); if (to !== null && Math.abs(to - dragFrom) >= 2) { setPinned(null); onBrush(dragFrom, to) } } setDragFrom(null) }}
       onKeyDown={onKey}
-      onBlur={() => setHover(null)}
+      onBlur={() => hoverAt(null)}
     >
     <svg className="chart__svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-hidden="true" focusable="false">
       <defs>
+        <pattern id={`${gid}hatch`} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="var(--bg)" strokeWidth="2" strokeOpacity="0.55" /></pattern>
         {COLOURS.map((c, i) => (
           <g key={i}>
             <linearGradient id={`${gid}b${i}`} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor={c} stopOpacity="1" /><stop offset="100%" stopColor={c} stopOpacity="0.62" /></linearGradient>
@@ -221,31 +263,39 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
       {spotted.map((i) => (bars
         ? <rect key={`sp${i}`} x={box.left + band * i} y={box.top} width={band} height={H - box.top - box.bottom} className="chart__spot-band" />
         : <line key={`sp${i}`} x1={centres[i]} x2={centres[i]} y1={box.top} y2={H - box.bottom} className="chart__spot-line" />))}
-      {barList.map((b, i) => <rect key={i} x={b.x} y={b.y} width={b.width} height={b.height} rx="3" fill={`url(#${gid}b${b.series % 5})`} stroke="var(--bg)" strokeWidth="1" style={{ animationDelay: `${Math.min(b.category, 14) * 35}ms` }} className={`chart__bar${b.category === active ? ' is-hot' : ''}`} />)}
+      {barList.map((b, i) => <rect key={i} x={b.x} y={b.y} width={b.width} height={b.height} rx="3" fill={`url(#${gid}b${ci(series[b.series]?.id ?? '') % 5})`} stroke="var(--bg)" strokeWidth="1" style={{ animationDelay: `${Math.min(b.category, 14) * 35}ms` }} className={`chart__bar${b.category === active ? ' is-hot' : ''}`} />)}
+      {barList.filter((b) => [2, 3].includes(ci(series[b.series]?.id ?? '') % 5)).map((b, i) => <rect key={`h${i}`} x={b.x} y={b.y} width={b.width} height={b.height} rx="3" fill={`url(#${gid}hatch)`} pointerEvents="none" />)}
       <g key={kind} className="chart__reveal">
-      {xs && stackedArea && [...drawn].reverse().map((s, ri) => {
-        const si = drawn.length - 1 - ri
-        return <g key={`fill-${s.id}`}>{segments(cats.map((c) => valueAt(s, c)), xs, y.at).map((g, i) => <path key={i} d={areaPath(g, baseline)} fill={`url(#${gid}a${si % 5})`} stroke="none" />)}</g>
+      {xs && stackedArea && [...drawn].reverse().map((s) => {
+        return <g key={`fill-${s.id}`}>{segments(cats.map((c) => valueAt(s, c)), xs, y.at).map((g, i) => <path key={i} d={areaPath(g, baseline)} fill={`url(#${gid}a${ci(s.id) % 5})`} stroke="none" />)}</g>
       })}
       {xs && drawn.map((s, si) => {
         const segs = segments(cats.map((c) => valueAt(s, c)), xs, y.at)
         return (
-          <g key={s.id} stroke={COLOURS[si % 5]} fill="none">
+          <g key={s.id} stroke={COLOURS[ci(s.id) % 5]} fill="none">
             {kind === 'AREA' && si === 0 && segs.map((g, i) => <path key={`a${i}`} d={areaPath(g, baseline)} fill={`url(#${gid}a0)`} stroke="none" />)}
-            {segs.map((g, i) => <path key={i} d={linePath(g)} strokeWidth="2.5" strokeDasharray={DASHES[si % 5]} strokeLinejoin="round" strokeLinecap="round" />)}
+            {segs.map((g, i) => <path key={i} d={linePath(g)} strokeWidth="2.5" strokeDasharray={DASHES[ci(s.id) % 5]} strokeLinejoin="round" strokeLinecap="round" />)}
             {segs.flatMap((g) => g.points).map((p, i) => <circle key={i} cx={p.x} cy={p.y} r="3" fill="var(--bg)" strokeWidth="2" />)}
           </g>
         )
       })}
       </g>
-      {!bars && !stackedArea && spotted.length > 0 && drawn.map((s, si) => spotted.map((i) => {
+      {hasTarget && !bars && xs && drawn.map((s) => segments(cats.map((c) => targetAt(s, c)), xs, y.at).map((g, i) => <path key={`t${s.id}${i}`} d={linePath(g)} fill="none" stroke={COLOURS[ci(s.id) % 5]} className="chart__target" strokeWidth="2" strokeDasharray="1 6" strokeLinecap="round" />))}
+      {hasTarget && bars && barList.map((b, i) => { const t = targetAt(drawn[b.series], cats[b.category]); return t === null ? null : <line key={`tb${i}`} x1={b.x - 2} x2={b.x + b.width + 2} y1={y.at(t)} y2={y.at(t)} className="chart__target chart__target--tick" stroke="var(--text)" strokeWidth="2.5" strokeLinecap="round" /> })}
+      {ends.map((l) => <g key={`end${l.id}`} className="chart__end"><line x1={W - box.right + 3} x2={W - box.right + 13} y1={l.y} y2={l.y} stroke={COLOURS[ci(l.id) % 5]} strokeWidth="3" strokeDasharray={DASHES[ci(l.id) % 5]} /><text x={W - box.right + 17} y={l.y} dominantBaseline="middle" className="chart__endlabel">{l.text}</text></g>)}
+      {flags && ([['Peak', flags.peak, true], ['Low', flags.low, false]] as const).map(([name, e, up]) => {
+        const py = y.at(e.value)
+        const below = !up && py + 18 < H - box.bottom
+        return <text key={name} x={centres[e.index]} y={below ? py + 18 : py - 10} textAnchor={e.index < 2 ? 'start' : e.index > cats.length - 3 ? 'end' : 'middle'} className="chart__flag">{name} {formatValue(e.value, unit, { compact: true })}</text>
+      })}
+      {!bars && !stackedArea && spotted.length > 0 && drawn.map((s) => spotted.map((i) => {
         const v = valueAt(s, cats[i])
-        return v === null || !isMarked(marks, label(cats[i]), s.id) ? null : <circle key={`${s.id}${i}`} cx={centres[i]} cy={y.at(v)} r="9" fill="none" stroke={COLOURS[si % 5]} strokeWidth="3" className="chart__spot-ring" />
+        return v === null || !isMarked(marks, label(cats[i]), s.id) ? null : <circle key={`${s.id}${i}`} cx={centres[i]} cy={y.at(v)} r="9" fill="none" stroke={COLOURS[ci(s.id) % 5]} strokeWidth="3" className="chart__spot-ring" />
       }))}
       {bars && spotted.length > 0 && barList.filter((b) => spotted.includes(b.category) && isMarked(marks, label(cats[b.category]), drawn[b.series]?.id)).map((b, i) => <rect key={`sb${i}`} x={b.x - 2} y={b.y - 2} width={b.width + 4} height={b.height + 4} fill="none" className="chart__spot-ring" strokeWidth="3" stroke="var(--text)" />)}
-      {active !== null && !bars && drawn.map((s, si) => {
+      {active !== null && !bars && drawn.map((s) => {
         const v = valueAt(s, cats[active])
-        return v === null ? null : <circle key={s.id} cx={centres[active]} cy={y.at(v)} r="6" fill="var(--bg)" stroke={COLOURS[si % 5]} strokeWidth="3" className="chart__focus-dot" />
+        return v === null ? null : <circle key={s.id} cx={centres[active]} cy={y.at(v)} r="6" fill="var(--bg)" stroke={COLOURS[ci(s.id) % 5]} strokeWidth="3" className="chart__focus-dot" />
       })}
     </svg>
     </div>
@@ -253,7 +303,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
       {readout ? (
         <>
           <strong>{readout.title}</strong>
-          <ul>{readout.rows.map((r) => <li key={r.seriesId}><span>{r.name}</span> <strong>{r.value}</strong></li>)}</ul>
+          <ul>{readout.rows.map((r) => <li key={r.seriesId}><span>{r.name}</span> <strong>{r.value}</strong>{r.target && <span className="muted"> target {r.target}</span>}{r.delta && <span className="chart__delta"> {r.delta} from {readout.compareTitle}</span>}</li>)}</ul>
           {readout.asOf && <span className="muted">As of {readout.asOf}</span>}
           {pinned !== null && <span className="muted"> Kept. Tap the same point to clear.</span>}
         </>
@@ -266,10 +316,11 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
 
 function Funnel({ series, unit, marks }: { series: ChartSeriesInput | undefined; unit: string; marks: readonly Mark[] }) {
   const steps = funnelSteps(series)
+  const h = useHighlight(marks)
   return (
     <ol className="funnel">
       {steps.map((s, i) => (
-        <li key={i} className={spotClass('funnel__step', marks, s.label)} style={{ ['--i' as string]: i }}>
+        <li key={i} className={h.cls('funnel__step', s.label)} style={{ ['--i' as string]: i }} {...h.on(s.label)}>
           <span className="funnel__label">{s.label}</span>
           <span className="funnel__track" aria-hidden="true"><span className="funnel__bar" style={{ width: `${s.width * 100}%` }} /></span>
           <span className="funnel__value">
@@ -311,10 +362,11 @@ function DataGrid({ series }: { series: ChartSeriesInput[] }) {
 /** Horizontal bars as rows (label, bar, value): they read well on a phone and scale to long labels. Not a plot, so the text is real text. */
 function HBars({ series, unit, marks }: { series: ChartSeriesInput | undefined; unit: string; marks: readonly Mark[] }) {
   const rows = hbarRows(series)
+  const h = useHighlight(marks)
   return (
     <ul className="hbars">
       {rows.map((r, i) => (
-        <li key={i} className={spotClass('hbars__row', marks, r.label)} style={{ ['--i' as string]: i }}>
+        <li key={i} className={h.cls('hbars__row', r.label)} style={{ ['--i' as string]: i }} {...h.on(r.label)}>
           <span className="hbars__label">{r.label}</span>
           <span className="hbars__track" aria-hidden="true"><span className="hbars__bar" style={{ width: `${r.width * 100}%` }} /></span>
           <span className="hbars__value">{r.value === null ? NOT_AVAILABLE : formatValue(r.value, unit)}</span>
@@ -331,7 +383,11 @@ function HBars({ series, unit, marks }: { series: ChartSeriesInput | undefined; 
 function Donut({ series, unit, marks }: { series: ChartSeriesInput | undefined; unit: string; marks: readonly Mark[] }) {
   const slices = donutSlices(series, 110, 110, 100, 62)
   const total = slices.reduce((a, s) => a + s.value, 0)
-  const [hot, setHot] = useState<number | null>(null)
+  const { link, hover } = useChartLink()
+  const [hotRaw, setHotRaw] = useState<number | null>(null)
+  const setHot = (i: number | null) => { setHotRaw(i); hover(i === null ? null : slices[i]?.label ?? null) }
+  const linkedAt = link.label ? slices.findIndex((x) => sameLabel(x.label, link.label)) : -1
+  const hot = hotRaw ?? (linkedAt >= 0 ? linkedAt : null)
   const mids = slices.map((_, i) => (slices.slice(0, i).reduce((a, x) => a + x.share, 0) + slices[i].share / 2) * Math.PI * 2)
   const h = hot === null ? null : slices[hot]
   const short = (t: string) => (t.length > 15 ? `${t.slice(0, 14)}…` : t)
@@ -359,7 +415,7 @@ function Donut({ series, unit, marks }: { series: ChartSeriesInput | undefined; 
                 className="donut__hit"
                 onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHot(i) }}
                 onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null) }}
-                onClick={() => setHot(hot === i ? null : i)}
+                onClick={() => setHot(hotRaw === i ? null : i)}
               />
             </g>
           )
@@ -392,6 +448,7 @@ function Donut({ series, unit, marks }: { series: ChartSeriesInput | undefined; 
 /** A heat map: rows are series, columns are categories, each row graded on its own scale. Every cell prints its value; the small meter repeats the level without colour. */
 function Heat({ series, marks }: { series: ChartSeriesInput[]; marks: readonly Mark[] }) {
   const grid = heatGrid(series)
+  const h = useHighlight(marks)
   const label = (c: string | number) => series.flatMap((s) => s.points).find((p) => p.x === c)?.label ?? String(c)
   return (
     <div className="table-wrap">
@@ -404,7 +461,7 @@ function Heat({ series, marks }: { series: ChartSeriesInput[]; marks: readonly M
             <tr key={r.id}>
               <th scope="row">{r.name}</th>
               {r.cells.map((c, i) => (
-                <td key={i} className={spotClass(c.value === null ? 'heat__cell heat__cell--na' : 'heat__cell', marks, label(grid.cols[i]), r.id)} style={{ ['--level' as string]: c.level }}>
+                <td key={i} className={h.cls(c.value === null ? 'heat__cell heat__cell--na' : 'heat__cell', label(grid.cols[i]), r.id)} style={{ ['--level' as string]: c.level }} {...h.on(label(grid.cols[i]))}>
                   {formatValue(c.value, r.unit, { compact: true })}
                   {c.value !== null && <span className="heat__meter" aria-hidden="true" />}
                 </td>

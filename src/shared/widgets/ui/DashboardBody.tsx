@@ -7,6 +7,7 @@ import { PageLoading } from '../../ui/Skeleton'
 import { TrustBadge } from './TrustBadge'
 import { WidgetFrame } from './WidgetFrame'
 import { WidgetRenderer } from './WidgetRenderer'
+import { ChartLinkProvider } from './ChartLinkProvider'
 import { ExportBar } from './ExportBar'
 import { TableExportContext } from './ExportContext'
 import type { DashboardPage } from '../../api/endpoints'
@@ -46,9 +47,11 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
         <TrustBadge status={envelope.meta.dataStatus} /> <span className="muted">{freshnessLabel(envelope.meta.dataStatus, envelope.meta.asOfUtc)}</span>
       </p>
       {exportPage && filters && <ExportBar page={exportPage} widgets={dashboard.widgets} filters={filters} asOf={(envelope.meta.asOfUtc ?? '').slice(0, 10)} />}
+      <ChartLinkProvider>
       <TableExportContext.Provider value={exportPage && filters ? { page: exportPage, filters, asOf: (envelope.meta.asOfUtc ?? '').slice(0, 10) } : null}>
         <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} />
       </TableExportContext.Provider>
+      </ChartLinkProvider>
     </>
   )
 }
