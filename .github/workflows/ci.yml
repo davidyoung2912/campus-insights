@@ -16,6 +16,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run standalone:check
+      - run: npm run secrets:check
       - run: npm run db:check
       - run: npm run api:gen:check
       - run: npm run api:check

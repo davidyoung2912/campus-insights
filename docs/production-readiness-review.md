@@ -1,0 +1,55 @@
+# Production readiness review (technical architecture section 23)
+
+Date: 2026-12-07. Scope: the Campus Insights demonstration over entirely synthetic data. **It is not production-ready for a real organisation**, and section 23.3 says why: most of its gates need real systems, owners and approvals that a synthetic demonstration does not have. This review records, gate by gate, what the repository can show and what remains open. Statuses: MET (evidence in the repo), PARTLY, OPEN (needs a decision or work outside the repo), N/A (no real counterpart).
+
+Honest caveat: no C# in this branch has been compiled or tested by me; the owner runs `dotnet build` and `dotnet test`. "MET" for back-end items means the code and tests exist, not that they have been seen to pass.
+
+## 23.1 Ready for initial repository implementation
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Requirements baselines version-controlled | MET | `docs/` |
+| Canonical synthetic enterprise agreed | MET | `docs/03_...`, seed |
+| BIGINT keys plus GUID PublicId | MET | ADR 002, `check-schema.mjs` |
+| API never exposes numeric keys | MET | `IdentifierExposureTests.cs`, `src/gates/identifiers.test.ts` |
+| Development identity chosen, production IdP configurable | PARTLY | ADR 003: in-API sign-in. A production IdP is OPEN |
+| Schema boundary and migration approach | MET | ADR 010, re-runnable `01-schema.sql` |
+| First vertical slice and fixtures | MET | `docs/kpi-fixtures.md` |
+| Repo/CI, environments, secrets | MET | `.github/workflows/ci.yml`, user-secrets, `secrets:check`, gitleaks |
+
+## 23.2 Ready for first integrated vertical slice
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Migrations create tables with correct types/constraints | MET | `db/01-schema.sql`, `02-verify.sql` (run by owner) |
+| Repeatable synthetic data with stable GUIDs | MET | `db/seed/` |
+| Occupancy and pace pass fixtures | MET (owner runs) | `db/fixtures/*.sql`, `*Tests.cs` |
+| Auth with server-side scope policy | PARTLY | JWT bearer, scoped SQL; spec says OIDC, ADR 003 records the decision to use in-API sign-in |
+| Public identifiers are GUIDs | MET | gates above |
+| Integration tests show access and denial | MET (owner runs) | `*ApiTests.cs`, scope tests |
+| PWA at desktop/tablet/phone | MET (by construction) | not browser-tested by rule; accessibility audit lists manual passes still needed |
+| Stale/partial/failed states visible | MET | freshness path, Data health screen (Phase 15a) |
+| No internal IDs in browser or exports | MET | gates, `CsvWriter` tests |
+
+## 23.3 Ready for production architecture review
+
+| Gate | Status | Notes |
+|---|---|---|
+| Real source system and data owner matrix | N/A | synthetic only |
+| Real accounting, KPI and business definitions approved | OPEN | definitions in the KPI dictionary are assumptions; starting values are named constants flagged untuned |
+| Security/privacy/retention classifications approved | PARTLY | `docs/data-classification.md` drafted, not approved |
+| Identity/SSO, hosting, networking, DR, support model | OPEN | needs a platform decision |
+| Lineage/reconciliation and data quality controls | PARTLY | quality rules, finance bridge reconciliation, Data health. Real-source reconciliation is OPEN |
+| Performance tests at realistic enterprise volumes | PARTLY | `scripts/load-test.mjs` (p50/p95/p99 against the 2 s p95 budget) exists; it has not been run by me and the synthetic database is 11,000 beds. A realistic-volume run is OPEN |
+| Threat model, penetration review, incident response plan | PARTLY | secure-by-default auth, rate limits, headers, secret and dependency scans, `docs/runbooks/data-scope-or-export-incident.md`. No formal threat model or penetration test |
+| Accessibility validation | PARTLY | `docs/accessibility-audit.md`: automated checks pass, manual passes OPEN |
+| Forecast and AI governance approved | PARTLY | tools-only AI with a prohibitions test, budgets, labelling, evaluation set (`docs/ai-evaluation.md`), forecast review and publish by a second person. No formal approval |
+| Runbooks, monitoring, backups, restore tests, release process | PARTLY | `docs/runbooks/`, `db/backup-restore-drill.ps1` (owner runs), request metrics. Alert routing and monitoring services are OPEN |
+
+## What to do next, in order
+
+1. Run `dotnet build` and `dotnet test`; fix compiler findings (the Anthropic SDK calls are the likeliest).
+2. Reset the database and run the fixtures; run the backup and restore drill once.
+3. Run the load test against the reset database; record the numbers here.
+4. Do the manual accessibility passes.
+5. Decide identity, hosting and retention; only then is a real-data review meaningful.

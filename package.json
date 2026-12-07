@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
     "bundle:check": "node scripts/check-bundle.mjs",
+    "secrets:check": "node scripts/check-secrets.mjs",
+    "load:test": "node scripts/load-test.mjs",
     "standalone:check": "node scripts/check-standalone.mjs",
     "db:check": "node scripts/check-schema.mjs && node scripts/check-seed-sql.mjs && node scripts/check-seed.mjs",
     "api:check": "node scripts/check-api.mjs",

@@ -1,0 +1,28 @@
+# Accessibility audit (WCAG 2.2 AA target)
+
+Status: **partly automated, partly needs a person.** This document records what is checked by machine on every run and what has not been done. Nothing here claims conformance: a conformance claim needs manual testing with assistive technology, which has not been done (the project rules also exclude browser testing in this build).
+
+## Checked automatically
+
+| Check | Where | Covers |
+|---|---|---|
+| jsx-a11y lint rules | `npm run lint` (oxlint) | labels, roles, alt text, interactive semantics |
+| Colour contrast of every declared pair, in light, dark and high-contrast themes | `npm run contrast` (`src/shared/design`) | 1.4.3, 1.4.11 |
+| Static source rules | `src/gates/accessibility.test.ts` | every `img` has `alt`; no click handler on a non-control; no positive `tabIndex`; `target="_blank"` links carry `noopener`; raw form controls name themselves; `:focus-visible` and `prefers-reduced-motion` exist and no outline is removed without a replacement; every screen draws a page header; `lang="en"`; zoom not disabled |
+| Dialogs trap focus and close on Escape | `useDialog` (shared hook, tested) | 2.1.2, 2.4.3 |
+| Tables use `caption`, `scope` headers | new screens, by convention and review | 1.3.1 |
+| Status is never colour alone | badges carry a word and an icon | 1.4.1 |
+
+## Not yet done (needs a person)
+
+1. Screen reader pass (NVDA with Firefox or Chrome, VoiceOver on iOS) over sign-in, a dashboard, a table, the assistant, a dialog.
+2. Keyboard-only walk of every route, including the tab bar, rail and context bar; confirm focus order and that focus returns after a dialog closes.
+3. Zoom to 200% and 400% reflow at 320 CSS px wide; text-spacing override.
+4. Target size (2.5.8) of the smallest controls on the phone layout.
+5. Hand-built SVG charts: confirm each has a text alternative or an adjacent data table, and that tooltips are reachable by keyboard (ADR 012).
+6. Reduced-motion and high-contrast settings in a real operating system.
+7. Session timeout and re-authentication behaviour (2.2.1).
+
+## How to close it out
+
+Record each pass here with the date, tester, tool and version, the routes covered and every defect with its fix. Fix defects before claiming a level.
