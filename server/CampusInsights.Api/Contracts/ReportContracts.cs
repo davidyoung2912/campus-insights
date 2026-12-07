@@ -16,6 +16,8 @@ public sealed record ReportData(Guid ReportId, string ReportCode, string ReportN
 
 public sealed record ReportCreateRequest(string? ReportName, string? ModuleCode, JsonElement? Definition, string? AudienceCode);
 
+public sealed record ReportDecisionRequest(string? Reason);
+
 public sealed record ExportCreateRequest(string? Format, JsonElement? Filters, bool? IncludeDetails);
 
 public sealed record ExportJobData(Guid JobId, Guid? ReportId, string ExportType, string Status, DateTime CreatedAtUtc, DateTime? CompletedAtUtc, DateTime? ExpiresAtUtc, string? DownloadUrl, string? FailureCode);

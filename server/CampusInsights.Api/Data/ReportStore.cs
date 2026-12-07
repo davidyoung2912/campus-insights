@@ -9,8 +9,11 @@ public sealed record ReportRow(Guid ReportId, string ReportCode, string ReportNa
 public sealed record JobRow(Guid JobId, Guid? ReportId, string ExportTypeCode, string ExportStatusCode, string RequestJson, string? ResultFileName, DateTime CreatedAtUtc, DateTime? CompletedAtUtc,
     DateTime? ExpiresAtUtc, string? FailureCode);
 
+/// <summary>A report waiting for a decision, with its author's internal key (server side only, never serialised) so the approver can be checked against the author.</summary>
+public sealed record ReportForDecision(ReportRow Report, long AuthorKey);
+
 /// <summary>A queued job as the runner sees it. The owner's internal key stays on the server: it is never serialised.</summary>
-public sealed record QueuedJob(long JobKey, long UserKey, Guid JobId, string RequestJson);
+public sealed record QueuedJob(long JobKey, long UserKey, Guid JobId, Guid? ReportId, string RequestJson);
 
 /// <summary>Saved views: private to their owner, or shared (readable by anyone signed in with portfolio access; only the owner may change or delete). A view holds filters only, never data.</summary>
 public interface ISavedViewStore
@@ -29,6 +32,13 @@ public interface IReportStore
     Task<IReadOnlyList<ReportRow>> ListReportsAsync(long userKey, int take, CancellationToken ct);
     Task<ReportRow?> GetReportAsync(long userKey, Guid reportId, CancellationToken ct);
     Task<ReportRow> CreateReportAsync(long userKey, string name, string moduleCode, string definitionJson, string audienceCode, CancellationToken ct);
+    /// <summary>Moves the caller's own report from <paramref name="from"/> to <paramref name="to"/>; false when it is not theirs or not in that state.</summary>
+    Task<bool> TransitionOwnAsync(long userKey, Guid reportId, string[] from, string to, CancellationToken ct);
+    /// <summary>Reports waiting for approval, oldest first, across authors (the approver's queue).</summary>
+    Task<IReadOnlyList<ReportRow>> ListPendingAsync(int take, CancellationToken ct);
+    Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct);
+    /// <summary>Records a decision on a report that is still PENDING_APPROVAL; false when it has moved on.</summary>
+    Task<bool> DecideAsync(Guid reportId, string status, CancellationToken ct);
     /// <summary>Queues a job for the caller's own report; null when the report is not theirs.</summary>
     Task<JobRow?> CreateJobAsync(long userKey, Guid reportId, string exportType, string requestJson, CancellationToken ct);
     Task<JobRow?> GetJobAsync(long userKey, Guid jobId, CancellationToken ct);
@@ -127,6 +137,36 @@ public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
             """, new { userKey, code, name, moduleCode, definitionJson, audienceCode }, cancellationToken: ct));
     }
 
+    public async Task<bool> TransitionOwnAsync(long userKey, Guid reportId, string[] from, string to, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteAsync(new CommandDefinition("UPDATE app.ReportDefinition SET ApprovalStatusCode = @to WHERE PublicId = @reportId AND AppUserKey = @userKey AND ApprovalStatusCode IN @from",
+            new { userKey, reportId, from, to }, cancellationToken: ct)) > 0;
+    }
+
+    public async Task<IReadOnlyList<ReportRow>> ListPendingAsync(int take, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<ReportRow>(new CommandDefinition($"SELECT TOP (@take) {ReportColumns} FROM app.ReportDefinition r WHERE r.ApprovalStatusCode = N'PENDING_APPROVAL' ORDER BY r.CreatedAtUtc, r.ReportDefinitionKey",
+            new { take }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var row = await c.QuerySingleOrDefaultAsync<ReportRow>(new CommandDefinition($"SELECT {ReportColumns} FROM app.ReportDefinition r WHERE r.PublicId = @reportId", new { reportId }, cancellationToken: ct));
+        if (row is null) return null;
+        var author = await c.QuerySingleAsync<long>(new CommandDefinition("SELECT AppUserKey FROM app.ReportDefinition WHERE PublicId = @reportId", new { reportId }, cancellationToken: ct));
+        return new ReportForDecision(row, author);
+    }
+
+    public async Task<bool> DecideAsync(Guid reportId, string status, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteAsync(new CommandDefinition("UPDATE app.ReportDefinition SET ApprovalStatusCode = @status WHERE PublicId = @reportId AND ApprovalStatusCode = N'PENDING_APPROVAL'",
+            new { reportId, status }, cancellationToken: ct)) > 0;
+    }
+
     public async Task<JobRow?> CreateJobAsync(long userKey, Guid reportId, string exportType, string requestJson, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
@@ -151,9 +191,11 @@ public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<QueuedJob>(new CommandDefinition("""
+            DECLARE @c TABLE (JobKey BIGINT, UserKey BIGINT, JobId UNIQUEIDENTIFIER, ReportDefinitionKey BIGINT, RequestJson NVARCHAR(MAX));
             ;WITH next AS (SELECT TOP (@max) * FROM app.ExportJob WITH (ROWLOCK, READPAST, UPDLOCK) WHERE ExportStatusCode = N'QUEUED' ORDER BY ExportJobKey)
             UPDATE next SET ExportStatusCode = N'RUNNING'
-            OUTPUT inserted.ExportJobKey AS JobKey, inserted.AppUserKey AS UserKey, inserted.PublicId AS JobId, inserted.RequestJson
+            OUTPUT inserted.ExportJobKey, inserted.AppUserKey, inserted.PublicId, inserted.ReportDefinitionKey, inserted.RequestJson INTO @c;
+            SELECT c.JobKey, c.UserKey, c.JobId, r.PublicId AS ReportId, c.RequestJson FROM @c c LEFT JOIN app.ReportDefinition r ON r.ReportDefinitionKey = c.ReportDefinitionKey ORDER BY c.JobKey;
             """, new { max }, cancellationToken: ct))).ToList();
     }
 

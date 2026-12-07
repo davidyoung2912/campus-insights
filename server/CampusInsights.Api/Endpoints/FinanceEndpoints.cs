@@ -28,6 +28,15 @@ public static class FinanceEndpoints
             return AnalyticsEndpoints.Respond(http, clock, data, r.Quality, r.Actual.HasRows, asOf, filter);
         }).RequirePermission(PermissionCodes.FinanceRead).WithName("getFinancialSummary").WithTags(tag);
 
+        v1.MapGet("/analytics/asset/watchlist", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IFinanceService svc, IClock clock, CancellationToken ct) =>
+        {
+            var (asOf, filter, r) = await LoadAsync(q, current, svc, clock, ct);
+            var items = AssetWatchlist.Evaluate(r.Properties).Select(e => new WatchlistItemData(FinanceMapper.Ref(e.Property), e.Reasons, MetricMapper.Map(e.Noi), MetricMapper.Map(e.NoiVsBudgetPercent),
+                e.NoiVsBudgetAmount)).ToList();
+            var data = new AssetWatchlistData(AssetParameters.NoiShortfall, r.PropertiesInScope, r.PropertiesWithData, items);
+            return AnalyticsEndpoints.Respond(http, clock, data, r.Quality, r.Actual.HasRows, asOf, filter);
+        }).RequirePermission(PermissionCodes.FinanceRead).WithName("getAssetWatchlist").WithTags(tag);
+
         v1.MapGet("/analytics/finance/profit-and-loss", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IFinanceService svc, IClock clock, CancellationToken ct) =>
         {
             var (asOf, filter, r) = await LoadAsync(q, current, svc, clock, ct);

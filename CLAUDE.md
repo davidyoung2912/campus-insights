@@ -67,6 +67,8 @@ Phase 10 adds facilities and marketing: `Metrics/FacilitiesCalculator.cs|Facilit
 
 Phase 11 adds saved views, CSV export and report jobs: `Domain/CsvWriter.cs` and `Domain/ExportRules.cs` (pure: formula-safe CSV, filter allow-list, export catalogue), `Data/ReportStore.cs`, `Services/ExportService.cs` (reuses the dashboard services, so an export never shows more than the dashboard) and `ExportJobRunner.cs` (hosted service; a job stores the request, not the data, and a download re-checks access), `Endpoints/ReportEndpoints.cs` (`/saved-views`, `/exports/table`, `/reports`, `/jobs`; `REPORTS.EXPORT` plus the dashboard's own permission). Client: `shared/widgets/ui/ExportBar.tsx`. Schedules and XLSX/PDF are not built.
 
+Phase 12 (partly built) adds the asset watchlist (`Metrics/AssetWatchlist.cs`, `/analytics/asset/watchlist`, a pure rule over finance results) and report approval (`Domain/ReportApproval.cs`, `/reports/{id}/submit|approve|reject`, `/reports/approvals`, permission `REPORTS.APPROVE`): PARTNER and INVESTOR reports need their own read grant to author, approval by someone other than the author before any export, and the check repeats at run and download. Capital projects, partnerships and legal obligations are not built (they need schema); see the Phase 12 notes in `docs/implementation-plan.md`.
+
 ## Checks
 
 `npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `api:check` is a named placeholder.

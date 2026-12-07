@@ -59,6 +59,9 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
                 else
                 {
                     var permissions = (await sp.GetRequiredService<IIdentityStore>().PermissionsAsync(user.Id, clock.UtcNow, ct)).ToHashSet(StringComparer.Ordinal);
+                    var report = job.ReportId is { } rid ? await store.GetForDecisionAsync(rid, ct) : null;
+                    if (report is not null && (!ReportApproval.MayExport(report.Report.AudienceCode, report.Report.ApprovalStatusCode)
+                        || (ReportApproval.AuthorPermission(report.Report.AudienceCode) is { } needed && !permissions.Contains(needed)))) throw ApiException.Forbidden();
                     fileName = (await sp.GetRequiredService<IExportService>().CsvAsync(user, permissions, spec, ct)).FileName;
                 }
             }

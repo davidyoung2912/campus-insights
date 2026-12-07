@@ -40,6 +40,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Users.Add(Guid.Parse("44444444-4444-4444-4444-444444444444"), "demo.dataadmin", "Demo Data Administrator", "demo.dataadmin@campusinsights.local", DemoHash, "DATA_ADMIN");
         Users.Add(Guid.Parse("55555555-5555-5555-5555-555555555555"), "demo.facilities", "Demo Facilities", "demo.facilities@campusinsights.local", DemoHash, "FACILITIES");
         Users.Add(Guid.Parse("66666666-6666-6666-6666-666666666666"), "demo.marketing", "Demo Marketing", "demo.marketing@campusinsights.local", DemoHash, "MARKETING");
+        Users.Add(Guid.Parse("77777777-7777-7777-7777-777777777777"), "demo.legal", "Demo Legal", "demo.legal@campusinsights.local", DemoHash, "LEGAL_RISK");
+        Users.Add(Guid.Parse("88888888-8888-8888-8888-888888888888"), "demo.owner", "Demo Owner Reporter", "demo.owner@campusinsights.local", DemoHash, "OWNER_REPORTER");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)

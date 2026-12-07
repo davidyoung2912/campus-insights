@@ -12,6 +12,7 @@ public static class PermissionCodes
     public const string OperationsRead = "OPERATIONS.READ";
     public const string ActionsWrite = "ACTIONS.WRITE";
     public const string ReportsExport = "REPORTS.EXPORT";
+    public const string ReportsApprove = "REPORTS.APPROVE";
     public const string AdminData = "ADMIN.DATA";
     public const string AdminAccess = "ADMIN.ACCESS";
     public const string PartnerRead = "PARTNER.READ";

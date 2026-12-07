@@ -161,6 +161,7 @@ Re-check authorization when an export runs and when its download is requested. R
 | `PARTNER.READ` | Read authorized university/P3 partnership summaries and obligations. |
 | `ACTIONS.WRITE` | Create/update exceptions and action records; still subject to resource and role rules. |
 | `REPORTS.EXPORT` | Create report definitions, exports, schedules and retrieve export jobs. |
+| `REPORTS.APPROVE` | Approve or reject partner and investor reports before they can be exported (never the author). |
 | `ADMIN.DATA` | Read restricted pipeline, dataset refresh, data quality and metric certification status. |
 
 These are permission codes in the proposed product. The eventual real-company permission names, role-to-permission mapping and approval process must be validated. The SQL seed creates synthetic roles and grants for demo purposes only.

@@ -16,6 +16,9 @@ public sealed class FakeIdentityStore(InMemoryUserStore users) : IIdentityStore
         ["DATA_ADMIN"] = ["ADMIN.ACCESS", "ADMIN.DATA"],
         ["FACILITIES"] = ["ACTIONS.WRITE", "OPERATIONS.READ", "PORTFOLIO.READ"],
         ["MARKETING"] = ["LEASING.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
+        ["LEGAL_RISK"] = ["INVESTOR.READ", "PARTNER.READ", "REPORTS.APPROVE"],
+        // Test-only: the seeded roles keep the outside-audience grants apart from dashboard access, so no seeded role can author an investor report; this one can.
+        ["OWNER_REPORTER"] = ["FINANCE.READ", "INVESTOR.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
     };
 
     private readonly Dictionary<(long, string), JsonObject> _layouts = [];

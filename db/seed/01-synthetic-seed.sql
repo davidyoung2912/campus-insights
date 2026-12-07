@@ -536,7 +536,8 @@ BEGIN TRY
    (N'OPERATIONS.READ',N'Read operational analytics',N'View property operations and facilities measures.'),
    (N'ACTIONS.WRITE',N'Manage actions',N'Create and update action records.'),(N'REPORTS.EXPORT',N'Export reports',N'Generate authorized exports.'),
    (N'ADMIN.DATA',N'Administer data operations',N'View data health and quality metadata.'),(N'ADMIN.ACCESS',N'Administer access',N'Manage app access grants.'),
-   (N'PARTNER.READ',N'Read partnership reports',N'View permitted partner data.'),(N'INVESTOR.READ',N'Read investor reporting',N'View permitted ownership report packages.');
+   (N'PARTNER.READ',N'Read partnership reports',N'View permitted partner data.'),(N'INVESTOR.READ',N'Read investor reporting',N'View permitted ownership report packages.'),
+   (N'REPORTS.APPROVE',N'Approve reports for distribution',N'Approve or reject partner and investor reports before they can be exported.');
   INSERT INTO app.RolePermission(RoleKey,PermissionKey)
   SELECT r.RoleKey,p.PermissionKey FROM app.Role r CROSS JOIN app.Permission p
   WHERE (r.RoleCode IN(N'EXECUTIVE',N'COO') AND p.PermissionCode IN(N'PORTFOLIO.READ',N'LEASING.READ',N'OPERATIONS.READ',N'ACTIONS.WRITE',N'REPORTS.EXPORT'))
@@ -550,7 +551,7 @@ BEGIN TRY
    OR (r.RoleCode=N'DEVELOPMENT' AND p.PermissionCode IN(N'PORTFOLIO.READ',N'FINANCE.READ',N'OPERATIONS.READ',N'ACTIONS.WRITE',N'REPORTS.EXPORT'))
    OR (r.RoleCode=N'INVESTOR_REPORTING' AND p.PermissionCode IN(N'INVESTOR.READ',N'REPORTS.EXPORT'))
    OR (r.RoleCode=N'DATA_ADMIN' AND p.PermissionCode IN(N'ADMIN.DATA',N'ADMIN.ACCESS'))
-   OR (r.RoleCode=N'LEGAL_RISK' AND p.PermissionCode IN(N'PARTNER.READ',N'INVESTOR.READ',N'ADMIN.DATA'));
+   OR (r.RoleCode=N'LEGAL_RISK' AND p.PermissionCode IN(N'PARTNER.READ',N'INVESTOR.READ',N'ADMIN.DATA',N'REPORTS.APPROVE'));
   INSERT INTO app.AppUser(ExternalSubject,DisplayName,EmailAddress,IsSynthetic) VALUES
    (N'demo.ceo',N'Demo Executive',N'demo.ceo@campusinsights.local',1),(N'demo.coo',N'Demo COO',N'demo.coo@campusinsights.local',1),
    (N'demo.cfo',N'Demo Finance',N'demo.cfo@campusinsights.local',1),(N'demo.asset.east',N'Demo East Asset Manager',N'demo.asset.east@campusinsights.local',1),

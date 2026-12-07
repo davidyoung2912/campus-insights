@@ -57,6 +57,28 @@ public sealed class InMemoryReportStore : IReportStore
         return Task.FromResult(row);
     }
 
+    public Task<bool> TransitionOwnAsync(long userKey, Guid reportId, string[] from, string to, CancellationToken ct)
+    {
+        var i = _reports.FindIndex(r => r.Owner == userKey && r.Row.ReportId == reportId && from.Contains(r.Row.ApprovalStatusCode));
+        if (i < 0) return Task.FromResult(false);
+        _reports[i] = _reports[i] with { Row = _reports[i].Row with { ApprovalStatusCode = to } };
+        return Task.FromResult(true);
+    }
+
+    public Task<IReadOnlyList<ReportRow>> ListPendingAsync(int take, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ReportRow>>(_reports.Where(r => r.Row.ApprovalStatusCode == "PENDING_APPROVAL").Select(r => r.Row).Take(take).ToList());
+
+    public Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct) =>
+        Task.FromResult(_reports.Where(r => r.Row.ReportId == reportId).Select(r => new ReportForDecision(r.Row, r.Owner)).FirstOrDefault());
+
+    public Task<bool> DecideAsync(Guid reportId, string status, CancellationToken ct)
+    {
+        var i = _reports.FindIndex(r => r.Row.ReportId == reportId && r.Row.ApprovalStatusCode == "PENDING_APPROVAL");
+        if (i < 0) return Task.FromResult(false);
+        _reports[i] = _reports[i] with { Row = _reports[i].Row with { ApprovalStatusCode = status } };
+        return Task.FromResult(true);
+    }
+
     public Task<JobRow?> CreateJobAsync(long userKey, Guid reportId, string exportType, string requestJson, CancellationToken ct)
     {
         if (!_reports.Any(r => r.Owner == userKey && r.Row.ReportId == reportId)) return Task.FromResult<JobRow?>(null);
@@ -75,7 +97,7 @@ public sealed class InMemoryReportStore : IReportStore
             if (_jobs[i].Row.ExportStatusCode == "QUEUED")
             {
                 _jobs[i] = _jobs[i] with { Row = _jobs[i].Row with { ExportStatusCode = "RUNNING" } };
-                claimed.Add(new QueuedJob(_jobs[i].Key, _jobs[i].Owner, _jobs[i].Row.JobId, _jobs[i].Row.RequestJson));
+                claimed.Add(new QueuedJob(_jobs[i].Key, _jobs[i].Owner, _jobs[i].Row.JobId, _jobs[i].ReportId, _jobs[i].Row.RequestJson));
             }
         return Task.FromResult<IReadOnlyList<QueuedJob>>(claimed);
     }

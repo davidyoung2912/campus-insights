@@ -315,3 +315,20 @@ Edge cases: a ratio of nothing has no value (no completed work gives no SLA rate
 **Attribution and basis.** Marketing outcomes use first-source attribution: a prospect belongs to the lead source it was first recorded with and its applications and executed leases follow it. Spend is dated by spend date, prospects by first inquiry date, applications by created date. The cohorts are not lagged against spend and recent applications have had little time to become leases, so the latest weeks understate leases. Work-order status is the latest recorded one: a completion after the as-of date counts the order as open on it; a later cancellation is not undone.
 
 Untuned starting values (Phase 10): `FacilitiesParameters.CriticalSlaDays` 1, `HighSlaDays` 3, `MediumSlaDays` 7, `LowSlaDays` 14; `DefaultPeriodDays` 90 and `MaxPeriodDays` 1100 (also `MarketingParameters`); `ExposureHorizonDays` 14 (an open turn due within this many days counts as exposure); `RankingLimit` 10. The age buckets (7, 14, 30 days) are fixed in `sem.fnWorkOrderBacklog`.
+
+## 15. Asset watchlist (Phase 12)
+
+The watchlist is a rule over the finance results (section 13), not a metric: it recalculates nothing. A property with data is listed when its NOI is more than 5% below budget (`NoiVsBudget.Percent < -0.05`) or its NOI is negative.
+
+| Property | NOI | NOI vs budget | Listed | Reason |
+|---|---|---|---|---|
+| Alder Court | 50 | -0.0500 | no | exactly at the threshold is not below it |
+| Birch Hall | 40 | -0.0501 | yes | NOI_BELOW_BUDGET |
+| Cedar Row | 40 | -0.2000 | yes (first) | NOI_BELOW_BUDGET |
+| Dune Place | -5 | no budget | yes | NEGATIVE_NOI |
+| Elm House | no data | n/a | no | not judged |
+| Fir Lodge | 80 | +0.1000 | no | |
+
+Order: largest shortfall first, a property with no budget comparison after those, then by name. Covered by `AssetWatchlistTests`.
+
+Untuned starting value (Phase 12): `AssetParameters.NoiShortfall` 0.05.

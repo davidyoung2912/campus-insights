@@ -222,7 +222,8 @@ public class ReportApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var c = await As("demo.marketing");
         Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsync("/api/v1/reports", Body("""{"reportName":"NOI","moduleCode":"FINANCE","definition":{"dashboard":"finance","widget":"property-noi"}}"""))).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/v1/reports", Body("""{"reportName":"Out","moduleCode":"MARKETING","audienceCode":"INVESTOR","definition":{"dashboard":"marketing","widget":"marketing-channels"}}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsync("/api/v1/reports", Body("""{"reportName":"Out","moduleCode":"MARKETING","audienceCode":"INVESTOR","definition":{"dashboard":"marketing","widget":"marketing-channels"}}"""))).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PostAsync("/api/v1/reports", Body("""{"reportName":"Out","moduleCode":"MARKETING","audienceCode":"PUBLIC","definition":{"dashboard":"marketing","widget":"marketing-channels"}}"""))).StatusCode);
         var facilities = await As("demo.facilities");
         Assert.Equal(HttpStatusCode.Forbidden, (await facilities.PostAsync("/api/v1/reports", Body("""{"reportName":"x","moduleCode":"FACILITIES","definition":{"dashboard":"facilities","widget":"priority-sla"}}"""))).StatusCode);
     }

@@ -47,6 +47,12 @@ public sealed record ReceivablesAgingData(DateOnly AsOf, DateOnly? SnapshotDate,
     IReadOnlyList<AgingBucketData> Buckets, int PropertiesInScope, int PropertiesWithData, IReadOnlyList<ReceivablesPropertyData> Properties);
 
 /// <summary>Maps finance results to the contract shapes. It copies calculator results and adds no number of its own.</summary>
+/// <summary>One property on the asset watchlist: why it is there, and the two figures behind the reasons.</summary>
+public sealed record WatchlistItemData(PropertyRef Property, IReadOnlyList<string> Reasons, MetricResult Noi, MetricResult NoiVsBudgetPercent, decimal? NoiVsBudgetAmount);
+
+/// <summary><c>NoiShortfall</c> is the untuned threshold the rule used (0.05 = 5% below budget), so a reader can see the rule with the list.</summary>
+public sealed record AssetWatchlistData(decimal NoiShortfall, int PropertiesInScope, int PropertiesWithData, IReadOnlyList<WatchlistItemData> Items);
+
 public static class FinanceMapper
 {
     public const string ActualBasisText = "Monthly ledger totals by accounting date; each account is classed by the approved mapping in effect on the first day of the month.";

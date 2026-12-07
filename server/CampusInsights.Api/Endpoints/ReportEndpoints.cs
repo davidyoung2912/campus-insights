@@ -104,16 +104,20 @@ public static class ReportEndpoints
             var errors = new Dictionary<string, string[]>();
             if (SavedViewRules.ValidateName(body.ReportName) is { } n) errors["reportName"] = [n];
             if (SavedViewRules.ValidateModule(body.ModuleCode) is { } m) errors["moduleCode"] = [m];
-            if (body.AudienceCode is not null and not "INTERNAL") errors["audienceCode"] = ["Only INTERNAL reports can be created; partner and investor audiences need the approval work of a later phase."];
+            var audience = body.AudienceCode ?? ReportApproval.Internal;
+            if (!ReportApproval.Audiences.Contains(audience)) errors["audienceCode"] = ["The audience must be INTERNAL, PARTNER or INVESTOR."];
             ExportSpec? spec = null;
             if (body.Definition is null) errors["definition"] = ["The report needs a definition."];
             else if (ExportSpec.Parse(body.Definition.Value) is var (parsed, problem)) { spec = parsed; if (problem is not null) errors["definition"] = [problem]; }
             if (errors.Count > 0) throw ApiException.Invalid("The report is not valid.", errors);
             // A report can only be defined over a dashboard the author may export.
-            if (!ExportCatalog.Required(spec!.Dashboard).All((await access.PermissionsAsync(ct)).Contains)) throw ApiException.Forbidden();
+            var held = await access.PermissionsAsync(ct);
+            if (!ExportCatalog.Required(spec!.Dashboard).All(held.Contains)) throw ApiException.Forbidden();
+            // An outside audience is a separate grant: portfolio access never covers it.
+            if (ReportApproval.AuthorPermission(audience) is { } needed && !held.Contains(needed)) throw ApiException.Forbidden("You do not hold the access needed to write a report for that audience.");
             var user = await current.LoadAsync(ct);
-            var row = await store.CreateReportAsync(user.Id, body.ReportName!.Trim(), body.ModuleCode!, spec.ToJson(), "INTERNAL", ct);
-            await audit.WriteAsync(user.ExternalSubject, "REPORT_CREATED", "REPORT", row.ReportId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget }, ct);
+            var row = await store.CreateReportAsync(user.Id, body.ReportName!.Trim(), body.ModuleCode!, spec.ToJson(), audience, ct);
+            await audit.WriteAsync(user.ExternalSubject, "REPORT_CREATED", "REPORT", row.ReportId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget, audience }, ct);
             return Results.Created($"/api/v1/reports/{row.ReportId:D}", Envelope.Of(http, clock, ReportMapper.Map(row), DataStatuses.Illustrative));
         }).RequirePermission(PermissionCodes.ReportsExport).WithName("createReport").WithTags(viewTag);
 
@@ -130,6 +134,7 @@ public static class ReportEndpoints
             if (!string.Equals(body.Format, "CSV", StringComparison.Ordinal)) throw ApiException.Invalid("Only CSV exports are built.", new Dictionary<string, string[]> { ["format"] = ["Use CSV."] });
             var user = await current.LoadAsync(ct);
             var report = await store.GetReportAsync(user.Id, reportId, ct) ?? throw ApiException.NotFound();
+            if (!ReportApproval.MayExport(report.AudienceCode, report.ApprovalStatusCode)) throw ApiException.Conflict("This report must be approved before it can be exported.");
             IReadOnlyDictionary<string, string>? overrides = null;
             if (body.Filters is not null)
             {
@@ -145,6 +150,29 @@ public static class ReportEndpoints
             await audit.WriteAsync(user.ExternalSubject, "EXPORT_QUEUED", "EXPORT_JOB", job.JobId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget }, ct);
             return Results.Accepted($"/api/v1/jobs/{job.JobId:D}", Envelope.Of(http, clock, ReportMapper.Map(job, clock.UtcNow), DataStatuses.Illustrative));
         }).RequirePermission(PermissionCodes.ReportsExport).WithName("createReportExport").WithTags(viewTag);
+
+        v1.MapPost("/reports/{reportId:guid}/submit", async (Guid reportId, HttpContext http, ICurrentUser current, IReportStore store, IAuditLog audit, IClock clock, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var report = await store.GetReportAsync(user.Id, reportId, ct) ?? throw ApiException.NotFound();
+            if (!ReportApproval.CanSubmit(report.AudienceCode, report.ApprovalStatusCode)) throw ApiException.Conflict("Only a draft or rejected PARTNER or INVESTOR report can be submitted.");
+            if (!await store.TransitionOwnAsync(user.Id, reportId, [ReportApproval.Draft, ReportApproval.Rejected], ReportApproval.Pending, ct)) throw ApiException.Conflict();
+            await audit.WriteAsync(user.ExternalSubject, "REPORT_SUBMITTED", "REPORT", reportId, AuditOutcome.Success, new { audience = report.AudienceCode }, ct);
+            return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map((await store.GetReportAsync(user.Id, reportId, ct))!), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.ReportsExport).WithName("submitReport").WithTags(viewTag);
+
+        v1.MapGet("/reports/approvals", async (int? pageSize, HttpContext http, IReportStore store, IClock clock, CancellationToken ct) =>
+        {
+            var take = Math.Clamp(pageSize ?? DefaultPageSize, 1, MaxPageSize);
+            var rows = await store.ListPendingAsync(take + 1, ct);
+            return Results.Ok(Envelope.Of(http, clock, new PagedData<ReportData>(rows.Take(take).Select(x => ReportMapper.Map(x)).ToList(), new PageInfo(take, rows.Count > take)), DataStatuses.Illustrative));
+        }).RequirePermission(PermissionCodes.ReportsApprove).WithName("listReportApprovals").WithTags(viewTag);
+
+        v1.MapPost("/reports/{reportId:guid}/approve", (Guid reportId, HttpContext http, ICurrentUser current, IReportStore store, IAuditLog audit, IClock clock, CancellationToken ct)
+            => Decide(reportId, ReportApproval.Approved, null, http, current, store, audit, clock, ct)).RequirePermission(PermissionCodes.ReportsApprove).WithName("approveReport").WithTags(viewTag);
+
+        v1.MapPost("/reports/{reportId:guid}/reject", (Guid reportId, ReportDecisionRequest body, HttpContext http, ICurrentUser current, IReportStore store, IAuditLog audit, IClock clock, CancellationToken ct)
+            => Decide(reportId, ReportApproval.Rejected, body.Reason, http, current, store, audit, clock, ct)).RequirePermission(PermissionCodes.ReportsApprove).WithName("rejectReport").WithTags(viewTag);
 
         v1.MapGet("/jobs/{jobId:guid}", async (Guid jobId, HttpContext http, ICurrentUser current, IReportStore store, IClock clock, CancellationToken ct) =>
         {
@@ -164,16 +192,36 @@ public static class ReportEndpoints
                 case "EXPIRED": throw new ApiException("expired", "This export has expired. Run it again.", StatusCodes.Status410Gone);
                 default: throw ApiException.Conflict("This export is not ready.");
             }
+            var held = await access.PermissionsAsync(ct);
+            if (job.ReportId is { } rid && await store.GetForDecisionAsync(rid, ct) is { } current2)
+            {
+                if (!ReportApproval.MayExport(current2.Report.AudienceCode, current2.Report.ApprovalStatusCode)) throw ApiException.Conflict("This report is no longer approved for export.");
+                if (ReportApproval.AuthorPermission(current2.Report.AudienceCode) is { } needed && !held.Contains(needed)) throw ApiException.Forbidden();
+            }
             using var doc = JsonDocument.Parse(job.RequestJson);
             var (spec, problem) = ExportSpec.Parse(doc.RootElement);
             if (spec is null) throw ApiException.Invalid(problem!);
             // Scope and permissions are checked again here, not trusted from the run: a person whose access ended since gets nothing.
-            var file = await exports.CsvAsync(user, await access.PermissionsAsync(ct), spec, ct);
+            var file = await exports.CsvAsync(user, held, spec, ct);
             await audit.WriteAsync(user.ExternalSubject, "EXPORT_DOWNLOADED", "EXPORT_JOB", jobId, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget, rows = file.Rows }, ct);
             return Csv(http, file);
         }).RequirePermission(PermissionCodes.ReportsExport).WithName("downloadJob").WithTags(viewTag);
 
         return v1;
+    }
+
+    private static async Task<IResult> Decide(Guid reportId, string status, string? reason, HttpContext http, ICurrentUser current, IReportStore store, IAuditLog audit, IClock clock, CancellationToken ct)
+    {
+        if (status == ReportApproval.Rejected && (string.IsNullOrWhiteSpace(reason) || reason.Length > 500))
+            throw ApiException.Invalid("A rejection needs a reason of up to 500 characters.", new Dictionary<string, string[]> { ["reason"] = ["Say why, in 500 characters or fewer."] });
+        var user = await current.LoadAsync(ct);
+        var found = await store.GetForDecisionAsync(reportId, ct) ?? throw ApiException.NotFound();
+        if (ReportApproval.DecisionProblem(found.Report.ApprovalStatusCode, found.AuthorKey == user.Id) is { } problem)
+            throw found.AuthorKey == user.Id ? ApiException.Forbidden(problem) : ApiException.Conflict(problem);
+        if (!await store.DecideAsync(reportId, status, ct)) throw ApiException.Conflict("The report has already been decided.");
+        await audit.WriteAsync(user.ExternalSubject, status == ReportApproval.Approved ? "REPORT_APPROVED" : "REPORT_REJECTED", "REPORT", reportId, AuditOutcome.Success,
+            new { audience = found.Report.AudienceCode, reason = status == ReportApproval.Rejected ? reason!.Trim() : null }, ct);
+        return Results.Ok(Envelope.Of(http, clock, ReportMapper.Map(found.Report with { ApprovalStatusCode = status }), DataStatuses.Illustrative));
     }
 
     private static (IReadOnlyDictionary<string, string>? Filters, string? Problem) Filters(JsonElement? filter)
