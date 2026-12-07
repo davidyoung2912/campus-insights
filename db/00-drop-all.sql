@@ -90,6 +90,8 @@ DROP TABLE IF EXISTS ops.DataQualityResult;
 DROP TABLE IF EXISTS ops.DataQualityRule;
 DROP TABLE IF EXISTS ops.DatasetRefresh;
 DROP TABLE IF EXISTS ops.PipelineRun;
+DROP TABLE IF EXISTS app.ProjectGateEvidence;
+DROP TABLE IF EXISTS app.ProjectStageGate;
 DROP TABLE IF EXISTS dw.FactPartnershipCommitment;
 DROP TABLE IF EXISTS app.PartnerIssue;
 DROP TABLE IF EXISTS app.PartnerPack;

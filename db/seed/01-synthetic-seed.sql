@@ -581,11 +581,6 @@ BEGIN TRY
   INSERT INTO dw.FactPartnershipCommitment(PartnershipAgreementKey,CommitmentCode,Description,CommittedAmount,DeliveredAmount,CurrencyId,DueDate)
   SELECT a.PartnershipAgreementKey,a.AgreementCode+v.Suffix,v.Descr,v.Committed,v.Delivered,p.CurrencyId,v.DueDate FROM dw.FactPartnershipAgreement a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey CROSS JOIN(VALUES
    (N'-C1',N'Annual partner contribution',1200000.00,900000.00,CONVERT(date,'20261231')),(N'-C2',N'Capital improvement fund',2500000.00,1000000.00,CONVERT(date,'20270630')))v(Suffix,Descr,Committed,Delivered,DueDate);
-  INSERT INTO app.PartnerIssue(PartnershipAgreementKey,Title,SeverityCode,StatusCode,RaisedByUserKey,RaisedAtUtc,DueDate,ResolvedAtUtc,ResolutionNote)
-  SELECT a.PartnershipAgreementKey,v.Title,v.Severity,v.Status,u.AppUserKey,'2026-11-15',v.DueDate,v.Resolved,v.Note FROM dw.FactPartnershipAgreement a JOIN app.AppUser u ON u.ExternalSubject=N'demo.coo' JOIN(VALUES
-   (N'P3-CEDAR',N'Prior quarter report evidence still missing',N'HIGH',N'OPEN',CONVERT(date,'20261130'),CAST(NULL AS DATETIME2(3)),CAST(NULL AS NVARCHAR(500))),
-   (N'P3-SUMMIT',N'Capital milestone date to be confirmed with the university',N'MEDIUM',N'OPEN',CONVERT(date,'20261231'),NULL,NULL),
-   (N'P3-JUNIPER',N'Parking allocation question',N'LOW',N'RESOLVED',NULL,'2026-11-20',N'Agreed allocation confirmed in writing'))v(Code,Title,Severity,Status,DueDate,Resolved,Note) ON v.Code=a.AgreementCode;
 
   /* Ownership commitments, distributions and legal obligations (Phase 12 part 4), all USD. Commitment rows are quarterly snapshots (the latest on or before the as-of date applies).
      OV-SINGLE has no commitment row (no value, never 0). The 2027-03-31 FUND distribution is dated after today, so it is never read until its date. Legal rows are metadata only. */
@@ -743,6 +738,21 @@ BEGIN TRY
    (1,N'Occupancy and preleasing',N'/performance'),(2,N'Open exceptions and actions',N'/work'),(3,N'Facilities backlog',N'/facilities'))v(Pos,Title,Route) WHERE mp.Title=N'Monday portfolio review';
   INSERT INTO app.Annotation(AuthorUserKey,PropertyKey,BodyText,CreatedAtUtc)
   SELECT u.AppUserKey,p.PropertyKey,N'Scattered-site leasing is tracked per building, so review the three sites together.','2026-12-01' FROM app.AppUser u CROSS JOIN dw.DimProperty p WHERE u.ExternalSubject=N'demo.coo' AND p.PropertyCode=N'C-003';
+  /* Rows that name a demo user, so they come after the users are seeded. */
+  INSERT INTO app.PartnerIssue(PartnershipAgreementKey,Title,SeverityCode,StatusCode,RaisedByUserKey,RaisedAtUtc,DueDate,ResolvedAtUtc,ResolutionNote)
+  SELECT a.PartnershipAgreementKey,v.Title,v.Severity,v.Status,u.AppUserKey,'2026-11-15',v.DueDate,v.Resolved,v.Note FROM dw.FactPartnershipAgreement a JOIN app.AppUser u ON u.ExternalSubject=N'demo.coo' JOIN(VALUES
+   (N'P3-CEDAR',N'Prior quarter report evidence still missing',N'HIGH',N'OPEN',CONVERT(date,'20261130'),CAST(NULL AS DATETIME2(3)),CAST(NULL AS NVARCHAR(500))),
+   (N'P3-SUMMIT',N'Capital milestone date to be confirmed with the university',N'MEDIUM',N'OPEN',CONVERT(date,'20261231'),NULL,NULL),
+   (N'P3-JUNIPER',N'Parking allocation question',N'LOW',N'RESOLVED',NULL,'2026-11-20',N'Agreed allocation confirmed in writing'))v(Code,Title,Severity,Status,DueDate,Resolved,Note) ON v.Code=a.AgreementCode;
+  /* Stage gates: the completed refresh passed every gate; Summit passed two and has the third waiting for a decision. Evidence is a title and a reference code, never a link. */
+  INSERT INTO app.ProjectStageGate(ProjectKey,GateCode,StatusCode,RequestedByUserKey,RequestedAtUtc,DecidedByUserKey,DecidedAtUtc,DecisionNote)
+  SELECT pr.ProjectKey,v.GateCode,v.Status,rq.AppUserKey,'2025-01-15',CASE WHEN v.Status=N'PENDING' THEN NULL ELSE dc.AppUserKey END,CASE WHEN v.Status=N'PENDING' THEN NULL ELSE '2025-02-01' END,CASE WHEN v.Status=N'PENDING' THEN NULL ELSE N'Evidence reviewed' END
+  FROM dw.DimProject pr JOIN app.AppUser rq ON rq.ExternalSubject=N'demo.coo' JOIN app.AppUser dc ON dc.ExternalSubject=N'demo.cfo' JOIN(VALUES
+   (N'PRJ-E002',N'FEASIBILITY',N'APPROVED'),(N'PRJ-E002',N'DESIGN_APPROVAL',N'APPROVED'),(N'PRJ-E002',N'CONSTRUCTION_START',N'APPROVED'),(N'PRJ-E002',N'COMPLETION',N'APPROVED'),
+   (N'PRJ-C004',N'FEASIBILITY',N'APPROVED'),(N'PRJ-C004',N'DESIGN_APPROVAL',N'APPROVED'),(N'PRJ-C004',N'CONSTRUCTION_START',N'PENDING'))v(Code,GateCode,Status) ON v.Code=pr.ProjectCode;
+  INSERT INTO app.ProjectGateEvidence(ProjectStageGateKey,Title,ReferenceCode,AddedByUserKey,AddedAtUtc)
+  SELECT g.ProjectStageGateKey,v.Title,v.Ref,g.RequestedByUserKey,'2025-01-20' FROM app.ProjectStageGate g JOIN dw.DimProject pr ON pr.ProjectKey=g.ProjectKey JOIN(VALUES
+   (N'FEASIBILITY',N'Feasibility study and market assessment',N'DOC-FEAS-01'),(N'DESIGN_APPROVAL',N'Approved design package',N'DOC-DES-01'),(N'CONSTRUCTION_START',N'Signed construction contract',N'DOC-CON-01'),(N'COMPLETION',N'Certificate of completion',N'DOC-CMP-01'))v(GateCode,Title,Ref) ON v.GateCode=g.GateCode;
   /* Annual targets for academic year 2026-27: occupancy for every property and preleasing for stabilised ones. Lease-up properties are still proposed, waiting for a second person. */
   INSERT INTO dw.PropertyAnnualTarget(PropertyKey,AcademicYearKey,MetricCode,TargetValue,StatusCode,ProposedByUserKey,ProposedAtUtc,DecidedByUserKey,DecidedAtUtc,DecisionNote)
   SELECT p.PropertyKey,ay.AcademicYearKey,v.MetricCode,CASE WHEN p.OperatingStageCode=N'LEASE_UP' AND v.MetricCode=N'OCC-005' THEN 85 ELSE v.Value END,

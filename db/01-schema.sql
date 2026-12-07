@@ -903,6 +903,23 @@ IF OBJECT_ID(N'dw.FactPartnershipCommitment',N'U') IS NULL CREATE TABLE dw.FactP
  CONSTRAINT CK_PartnershipCommitment_Amounts CHECK(CommittedAmount>0 AND DeliveredAmount>=0 AND DeliveredAmount<=CommittedAmount));
 GO
 
+/* PROJECT STAGE GATES AND EVIDENCE (Phase 16 part E6) */
+IF OBJECT_ID(N'app.ProjectStageGate',N'U') IS NULL CREATE TABLE app.ProjectStageGate(
+ ProjectStageGateKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ProjectKey BIGINT NOT NULL, GateCode NVARCHAR(30) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'PENDING',
+ RequestedByUserKey BIGINT NOT NULL, RequestedAtUtc DATETIME2(3) NOT NULL, DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, DecisionNote NVARCHAR(500) NULL,
+ CONSTRAINT UQ_ProjectStageGate_PublicId UNIQUE(PublicId), CONSTRAINT UQ_ProjectStageGate UNIQUE(ProjectKey,GateCode),
+ CONSTRAINT FK_ProjectStageGate_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey),
+ CONSTRAINT FK_ProjectStageGate_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ProjectStageGate_Decider FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ProjectStageGate_Code CHECK(GateCode IN(N'FEASIBILITY',N'DESIGN_APPROVAL',N'CONSTRUCTION_START',N'COMPLETION')),
+ CONSTRAINT CK_ProjectStageGate_Status CHECK(StatusCode IN(N'PENDING',N'APPROVED',N'REJECTED')));
+GO
+IF OBJECT_ID(N'app.ProjectGateEvidence',N'U') IS NULL CREATE TABLE app.ProjectGateEvidence(
+ ProjectGateEvidenceKey BIGINT IDENTITY PRIMARY KEY, ProjectStageGateKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, ReferenceCode NVARCHAR(80) NOT NULL, AddedByUserKey BIGINT NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_ProjectGateEvidence_Gate FOREIGN KEY(ProjectStageGateKey) REFERENCES app.ProjectStageGate(ProjectStageGateKey),
+ CONSTRAINT FK_ProjectGateEvidence_User FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+
 /* OPERATIONS / METRIC CATALOGUE / AUDIT */
 IF OBJECT_ID(N'ops.PipelineRun',N'U') IS NULL CREATE TABLE ops.PipelineRun(
  PipelineRunKey BIGINT IDENTITY PRIMARY KEY, PipelineCode NVARCHAR(80) NOT NULL,

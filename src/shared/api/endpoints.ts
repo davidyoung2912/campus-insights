@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -186,3 +186,10 @@ export const listPartnerIssues = (agreementId: string, signal?: AbortSignal) => 
 export const createPartnerIssue = (agreementId: string, body: { title: string; severityCode: string; dueDate?: string }) => http.post<Envelope<{ items: PartnerIssueData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/issues`, body)
 export const resolvePartnerIssue = (agreementId: string, issueId: string, resolutionNote: string) => http.post<Envelope<{ items: PartnerIssueData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/issues/${encodeURIComponent(issueId)}/resolve`, { resolutionNote })
 export const listPartnerCommitments = (agreementId: string, signal?: AbortSignal) => http.get<Envelope<CommitmentsData>>(`/partnerships/${encodeURIComponent(agreementId)}/commitments`, { signal })
+
+/** Project comparison and stage gates (Phase 16 part E6). */
+export const getDevelopmentComparison = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<DevelopmentComparisonData>>('/development/comparison', { query: filters, signal })
+export const listProjectGates = (projectId: string, signal?: AbortSignal) => http.get<Envelope<ProjectGatesData>>(`/development/projects/${encodeURIComponent(projectId)}/gates`, { signal })
+export const requestProjectGate = (projectId: string, gateCode: string) => http.post<Envelope<ProjectGatesData>>(`/development/projects/${encodeURIComponent(projectId)}/gates`, { gateCode })
+export const addProjectGateEvidence = (projectId: string, gateId: string, body: { title: string; referenceCode: string }) => http.post<Envelope<ProjectGatesData>>(`/development/projects/${encodeURIComponent(projectId)}/gates/${encodeURIComponent(gateId)}/evidence`, body)
+export const decideProjectGate = (projectId: string, gateId: string, approve: boolean, note?: string) => http.post<Envelope<ProjectGatesData>>(`/development/projects/${encodeURIComponent(projectId)}/gates/${encodeURIComponent(gateId)}/${approve ? 'approve' : 'reject'}`, { note })

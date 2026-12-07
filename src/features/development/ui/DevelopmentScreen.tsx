@@ -4,6 +4,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ProjectWork } from './ProjectWork'
 
 /**
  * Capital projects: cost against the approved budget and critical-milestone slip, in one composite call. A project appears only for people granted that project; the basis (forecast at
@@ -18,6 +19,7 @@ export default function DevelopmentScreen() {
       <PageHeader title="Projects" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={HardHat} />
       <div className="page">
         <DashboardBody exportPage="development" result={result} label="the capital projects workspace" />
+        <ProjectWork />
       </div>
     </>
   )

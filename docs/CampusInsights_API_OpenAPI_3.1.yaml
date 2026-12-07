@@ -6068,6 +6068,204 @@ paths:
       - PARTNER.READ
       parameters:
       - $ref: '#/components/parameters/agreementId'
+  /api/v1/development/comparison:
+    get:
+      summary: "Compare projects with their underwriting (DEV-005, DEV-007)"
+      operationId: getDevelopmentComparison
+      tags:
+      - Asset & Development
+      description: "Each project's approved budget, baseline finish and baseline NOI against spent, forecast at completion (a floor), the latest forecast or actual milestone date and the measured NOI. Completed projects come first. Projects are reached only through project grants."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DevelopmentComparisonDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      - OPERATIONS.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/asOfDate'
+  /api/v1/development/projects/{projectId}/gates:
+    get:
+      summary: "List a project's stage gates (DEV-006)"
+      operationId: listProjectGates
+      tags:
+      - Asset & Development
+      description: "All four gates with their status, evidence and what the caller may do. A project outside the grant is a 404."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGatesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      - OPERATIONS.READ
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+    post:
+      summary: "Request a stage gate"
+      operationId: requestProjectGate
+      tags:
+      - Asset & Development
+      description: "Gates are requested in order; an earlier gate must be approved. A rejected gate can be requested again. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGatesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      - OPERATIONS.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GateRequestRequest'
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+  /api/v1/development/projects/{projectId}/gates/{gateId}/evidence:
+    post:
+      summary: "Attach evidence to a gate"
+      operationId: addProjectGateEvidence
+      tags:
+      - Asset & Development
+      description: "A title and a document reference code, never a link or a path. Only while the gate waits for a decision; at most 12 items. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGatesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      - OPERATIONS.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GateEvidenceRequest'
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/gateIdPath'
+  /api/v1/development/projects/{projectId}/gates/{gateId}/approve:
+    post:
+      summary: "Approve a stage gate"
+      operationId: approveProjectGate
+      tags:
+      - Asset & Development
+      description: "Needs REPORTS.APPROVE as well. Refused for the person who requested the gate and without evidence. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGatesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      - OPERATIONS.READ
+      - REPORTS.APPROVE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GateDecisionRequest'
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/gateIdPath'
+  /api/v1/development/projects/{projectId}/gates/{gateId}/reject:
+    post:
+      summary: "Reject a stage gate"
+      operationId: rejectProjectGate
+      tags:
+      - Asset & Development
+      description: "A reason is required. Refused for the requester. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProjectGatesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      - OPERATIONS.READ
+      - REPORTS.APPROVE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GateDecisionRequest'
+      parameters:
+      - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/gateIdPath'
 components:
   securitySchemes:
     bearerAuth:
@@ -6510,6 +6708,13 @@ components:
         format: uuid
     partnerPackIdPath:
       name: packId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    gateIdPath:
+      name: gateId
       in: path
       required: true
       schema:
@@ -15308,6 +15513,199 @@ components:
       required:
       - data
       - meta
+      additionalProperties: false
+    ComparisonRowData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        projectCode:
+          type: string
+        projectName:
+          type: string
+        propertyName:
+          type: string
+        statusCode:
+          type: string
+        isComplete:
+          type: boolean
+        currencyCode:
+          type: string
+        approvedBudget:
+          type: number
+          format: double
+        spentCost:
+          type: number
+          format: double
+        forecastAtCompletion:
+          type: number
+          format: double
+        costVariance:
+          type: number
+          format: double
+        costVarianceRatio:
+          type: number
+          format: double
+        baselineEnd:
+          type: string
+          format: date
+        forecastFinish:
+          type: string
+          format: date
+        finishSlipDays:
+          type: integer
+        baselineAnnualNoi:
+          type: number
+          format: double
+        measuredAnnualNoi:
+          type: number
+          format: double
+        noiChangeRatio:
+          type: number
+          format: double
+        noiMeasuredThrough:
+          type: string
+          format: date
+      required:
+      - projectId
+      - projectCode
+      - projectName
+      - statusCode
+      - isComplete
+      - currencyCode
+      - approvedBudget
+      - spentCost
+      - forecastAtCompletion
+      - costVariance
+      additionalProperties: false
+    DevelopmentComparisonData:
+      type: object
+      properties:
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ComparisonRowData'
+        basis:
+          type: string
+      required:
+      - rows
+      - basis
+      additionalProperties: false
+    DevelopmentComparisonDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DevelopmentComparisonData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    GateEvidenceData:
+      type: object
+      properties:
+        title:
+          type: string
+        referenceCode:
+          type: string
+        addedByName:
+          type: string
+        addedAtUtc:
+          type: string
+          format: date-time
+      required:
+      - title
+      - referenceCode
+      - addedByName
+      - addedAtUtc
+      additionalProperties: false
+    StageGateData:
+      type: object
+      properties:
+        gateCode:
+          type: string
+        gateName:
+          type: string
+        statusCode:
+          type: string
+          description: "NOT_REQUESTED, PENDING, APPROVED or REJECTED."
+        gateId:
+          type: string
+          format: uuid
+        requestedByName:
+          type: string
+        requestedAtUtc:
+          type: string
+          format: date-time
+        decidedByName:
+          type: string
+        decidedAtUtc:
+          type: string
+          format: date-time
+        decisionNote:
+          type: string
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/GateEvidenceData'
+        canRequest:
+          type: boolean
+        canDecide:
+          type: boolean
+      required:
+      - gateCode
+      - gateName
+      - statusCode
+      - evidence
+      - canRequest
+      - canDecide
+      additionalProperties: false
+    ProjectGatesData:
+      type: object
+      properties:
+        projectId:
+          type: string
+          format: uuid
+        gates:
+          type: array
+          items:
+            $ref: '#/components/schemas/StageGateData'
+      required:
+      - projectId
+      - gates
+      additionalProperties: false
+    ProjectGatesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ProjectGatesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    GateRequestRequest:
+      type: object
+      properties:
+        gateCode:
+          type: string
+      additionalProperties: false
+    GateEvidenceRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        referenceCode:
+          type: string
+      additionalProperties: false
+    GateDecisionRequest:
+      type: object
+      properties:
+        note:
+          type: string
       additionalProperties: false
   responses:
     '400': *id003
