@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useSettings } from '../../../shared/hooks/useSettings'
 import { TEXT_SIZES, type TextSize } from '../../../shared/design/textSize'
 import type { ContrastChoice, ThemeChoice } from '../../../shared/settings/settings'
+import { resetTips } from '../../../shared/tips/tips'
+import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Settings } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
@@ -19,6 +22,7 @@ const CONTRASTS: readonly { value: ContrastChoice; label: string }[] = [
 /** Display settings: text size, theme, contrast and motion. They are kept on this device only and apply at once. */
 export default function SettingsScreen() {
   const [settings, update] = useSettings()
+  const [tipsReset, setTipsReset] = useState(false)
   return (
     <>
       <PageHeader title="Display settings" subtext="Text size, colours and motion on this device" icon={Settings} back />
@@ -47,6 +51,10 @@ export default function SettingsScreen() {
             <span>Reduce motion</span>
           </label>
           <p className="muted">Your device's own motion setting always applies as well.</p>
+          <h2>Tips</h2>
+          <p className="muted">Each page shows a few short tips until you press Got It!. Reset brings them all back.</p>
+          <Button variant="secondary" onClick={() => { resetTips(); setTipsReset(true) }}>Reset tips</Button>
+          {tipsReset && <p role="status">Tips are back on every page.</p>}
         </Card>
       </div>
     </>

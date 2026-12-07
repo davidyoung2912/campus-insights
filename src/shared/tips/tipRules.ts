@@ -1,0 +1,62 @@
+import { matchPath } from 'react-router'
+
+/** Route patterns that have tips, most specific first. The pattern is also the tip id. */
+export const TIP_ROUTES: readonly string[] = [
+  '/',
+  '/performance',
+  '/performance/properties/:propertyId/structure',
+  '/performance/properties/:propertyId',
+  '/finance',
+  '/finance/properties/:propertyId',
+  '/facilities',
+  '/procurement',
+  '/marketing',
+  '/asset',
+  '/development',
+  '/partnerships',
+  '/investor',
+  '/legal',
+  '/work',
+  '/work/actions/:actionId',
+  '/work/exceptions/:exceptionId',
+  '/analysis',
+  '/search',
+  '/me',
+  '/me/settings',
+  '/me/reports',
+  '/me/assistant',
+  '/me/data-health',
+  '/me/meetings',
+  '/me/access',
+  '/me/governance',
+  '/me/glossary',
+]
+
+/** The tip id for a path (the route pattern it matches), or null when the page has no tips. */
+export function tipIdForPath(pathname: string): string | null {
+  return TIP_ROUTES.find((p) => matchPath({ path: p, end: true }, pathname)) ?? null
+}
+
+export type TipProgress = Readonly<Record<string, number>>
+
+/** The tip to show now: the next one after those dismissed, or null when none are left. */
+export function nextTip(tips: readonly string[] | undefined, progress: TipProgress, id: string): { n: number; total: number; text: string } | null {
+  if (!tips) return null
+  const n = (progress[id] ?? 0) + 1
+  const text = tips[n - 1]
+  return text ? { n, total: tips.length, text } : null
+}
+
+/** Progress after Got It! on a page: one more tip dismissed, never past the page's last. */
+export function dismissIn(progress: TipProgress, id: string, total: number): TipProgress {
+  return { ...progress, [id]: Math.min(total, (progress[id] ?? 0) + 1) }
+}
+
+/** Reads stored progress; anything that is not a count is dropped. */
+export function parseProgress(raw: string | null | undefined): TipProgress {
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : {}
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {}
+    return Object.fromEntries(Object.entries(parsed).filter((e): e is [string, number] => Number.isInteger(e[1]) && (e[1] as number) > 0))
+  } catch { return {} }
+}

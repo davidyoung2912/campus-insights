@@ -155,3 +155,14 @@ textarea { max-width: min(100%, 32rem); }
 .to-top { position: fixed; z-index: 210; box-shadow: var(--shadow-sheet); }
 @media (prefers-reduced-motion: reduce) { .scroll-hint { animation: none; } }
 :root[data-motion='reduced'] .scroll-hint { animation: none; }
+
+/* Tip under the page header: warm tint, thumbs-up owl, Got It! button. The text keeps the normal text colour for contrast. */
+.page--tip { padding-block: var(--space-3) 0; }
+.page--head + .page--tip + .page { padding-top: var(--space-5); }
+.tip { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); background: var(--warning-tint); color: var(--text); border-left: 0.5rem solid var(--warning); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.tip__icon { width: 3rem; height: 3rem; object-fit: contain; }
+.tip__text { margin: 0; }
+.tip__got { white-space: nowrap; }
+.btn.tip__got { min-height: 2rem; padding: 0 var(--space-3); font-size: 0.75em; font-weight: 600; border-width: 2px; background: var(--bg); color: var(--text); border-color: var(--border-strong); }
+.tip__count { color: var(--text-muted); white-space: nowrap; }
+@media (max-width: 30rem) { .tip { grid-template-columns: auto 1fr; } .tip__got { grid-column: 1 / -1; justify-self: start; } }

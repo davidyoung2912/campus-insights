@@ -1,6 +1,7 @@
 import { useRef, useState, type ComponentType } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ArrowLeft } from './icons'
+import { TipCard } from './TipCard'
 import { canGoBack } from './trail'
 
 interface PageHeaderProps {
@@ -22,6 +23,7 @@ export function PageHeader({ title, subtext, back, icon: Icon }: PageHeaderProps
   const wiggled = useRef<string | null>(null)
   const [wiggling, setWiggling] = useState(false)
   return (
+    <>
     <div className="page page--head">
       <header
         className={`page-header${wiggling ? ' page-header--wiggle' : ''}`}
@@ -41,5 +43,7 @@ export function PageHeader({ title, subtext, back, icon: Icon }: PageHeaderProps
         )}
       </header>
     </div>
+    <TipCard />
+    </>
   )
 }
