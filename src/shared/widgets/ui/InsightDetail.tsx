@@ -1,4 +1,4 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Lightbulb } from '../../ui/icons'
 import { canUseAssistant } from '../../workspace/access'
 import { useWorkspace } from '../../workspace/useWorkspace'
@@ -13,6 +13,7 @@ import { buildHandoff } from '../logic/winstonHandoff'
  */
 export function InsightDetail({ insight, series, title, metricCode }: { insight: Insight; series: readonly ChartSeriesInput[]; title: string; metricCode?: string }) {
   const { user } = useWorkspace()
+  const { pathname } = useLocation()
   const rows = contributors(series, insight.marks)
   const allowAsk = canUseAssistant(user?.permissions ?? [])
   const steps = nextSteps(insight, series).filter((s) => s.kind !== 'ask' || allowAsk)
@@ -47,7 +48,7 @@ export function InsightDetail({ insight, series, title, metricCode }: { insight:
           <ol>
             {steps.map((s) => (
               <li key={s.label} className={`insight-step insight-step--${s.kind}`}>
-                {s.route ? <Link to={s.route} state={s.kind === 'ask' ? { handoff: buildHandoff(title, insight, series, metricCode ?? null) } : undefined} className="insight-step__link">{s.label}</Link> : <strong>{s.label}</strong>}
+                {s.route ? <Link to={s.route} state={s.kind === 'ask' ? { handoff: buildHandoff(title, insight, series, metricCode ?? null, pathname) } : undefined} className="insight-step__link">{s.label}</Link> : <strong>{s.label}</strong>}
                 <span className="muted"> {s.text}</span>
               </li>
             ))}

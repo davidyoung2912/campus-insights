@@ -32,6 +32,7 @@ export default function AssistantScreen() {
   // A chart hands over its context in router state: read once, then cleared so a reload starts empty. Nothing is stored.
   const [handoff] = useState(() => readHandoff(location.state))
   const sentHandoff = useRef(false)
+  const answersRef = useRef<HTMLHeadingElement>(null)
 
   const submit = (question: string, fromChart = false) => {
     const p = questionProblem(question)
@@ -55,6 +56,13 @@ export default function AssistantScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [handoff, allowed])
 
+  // Focus moves to the answers once, when the first answer from a chart handoff arrives, so a screen reader hears it.
+  const firstAnswered = turns.some((t) => t.answer)
+  const focused = useRef(false)
+  useEffect(() => {
+    if (handoff && firstAnswered && !focused.current) { focused.current = true; answersRef.current?.focus() }
+  }, [handoff, firstAnswered])
+
   if (!allowed) {
     return (
       <>
@@ -77,6 +85,7 @@ export default function AssistantScreen() {
           <Card>
             <p><strong>Asked from: {handoff.chartTitle}</strong></p>
             <p className="muted">{handoff.observation}{handoff.from && handoff.to ? ` Period shown: ${handoff.from} to ${handoff.to}.` : ''} Winston answers from the certified figures and may not have a lookup for every chart yet; the dashboards stay the source.</p>
+            {handoff.returnTo && handoff.labels.length > 0 && <p><Link to={handoff.returnTo} state={{ highlight: handoff.labels[0] }}>Show {handoff.labels[0]} on the chart</Link></p>}
             <p className="muted">Other questions about this chart:</p>
             <ul className="plain-list">
               {alternatives(handoff).slice(1).map((q) => <li key={q}><Button variant="tertiary" disabled={ask.isPending} onClick={() => submit(q, true)}>{q}</Button></li>)}
@@ -106,9 +115,9 @@ export default function AssistantScreen() {
         </Card>
 
         <section aria-labelledby="assistant-answers" aria-live="polite" className="page__section">
-          <h2 id="assistant-answers" className={turns.length === 0 ? 'visually-hidden' : undefined}>Answers</h2>
+          <h2 id="assistant-answers" ref={answersRef} tabIndex={-1} className={turns.length === 0 ? 'visually-hidden' : undefined}>Answers</h2>
           {turns.length === 0 && <div className="empty"><Mascot pose="idea" size={96} /><p>Nothing asked yet. Answers stay on this screen only until you leave it.</p></div>}
-          {[...turns].reverse().map((t) => <TurnCard key={t.id} turn={t} onAsk={submit} busy={ask.isPending} />)}
+          {[...turns].reverse().map((t) => <TurnCard key={t.id} turn={t} onAsk={(q) => submit(q, !!handoff)} onDraft={(title) => void navigate('/work', { state: { draftAction: title } })} busy={ask.isPending} />)}
         </section>
 
         {info && (
@@ -128,7 +137,7 @@ export default function AssistantScreen() {
   )
 }
 
-function TurnCard({ turn, onAsk, busy }: { turn: Turn; onAsk: (q: string) => void; busy: boolean }) {
+function TurnCard({ turn, onAsk, onDraft, busy }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; busy: boolean }) {
   const headingId = useId()
   const a = turn.answer
   const warning = a ? statusWarning(a.dataStatus) : null
@@ -156,6 +165,23 @@ function TurnCard({ turn, onAsk, busy }: { turn: Turn; onAsk: (q: string) => voi
                 {a.sources.map((s) => {
                   const route = safeRoute(s.route ?? '')
                   return <li key={sourceKey(s)}>{route ? <Link to={route}>{s.label}</Link> : s.label}{s.metricCode ? ` (${s.metricCode})` : ''}{s.periodLabel ? `, ${s.periodLabel}` : ''}</li>
+                })}
+              </ul>
+            </>
+          )}
+          {(a.nextSteps ?? []).length > 0 && (
+            <>
+              <h4>Next steps</h4>
+              <ul className="plain-list">
+                {(a.nextSteps ?? []).map((n) => {
+                  const route = n.route ? safeRoute(n.route) : null
+                  return (
+                    <li key={`${n.kind}|${n.title}`}>
+                      {n.kind === 'CREATE_ACTION' ? <Button variant="secondary" onClick={() => onDraft(n.title)}>Draft an action: {n.title}</Button>
+                        : route ? <Link to={route}>{n.title}</Link> : n.title}
+                      <span className="muted"> {n.reason}</span>
+                    </li>
+                  )
                 })}
               </ul>
             </>

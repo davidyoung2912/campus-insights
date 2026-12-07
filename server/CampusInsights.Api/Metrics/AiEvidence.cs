@@ -1,4 +1,5 @@
 using System.Globalization;
+using CampusInsights.Api.Services.Ai;
 
 namespace CampusInsights.Api.Metrics;
 
@@ -47,6 +48,50 @@ public static class AiAnswerKinds
 }
 
 public sealed record AiSegment(string Kind, string Text);
+
+/// <summary>The only step kinds Winston can hand back. Each is a button the person confirms; none writes anything by itself.</summary>
+public static class AiStepKinds
+{
+    public const string OpenView = "OPEN_VIEW";
+    public const string CreateAction = "CREATE_ACTION";
+    public const string OpenException = "OPEN_EXCEPTION";
+    public static readonly IReadOnlyList<string> All = [OpenView, CreateAction, OpenException];
+}
+
+/// <summary>A suggestion with a fixed kind. <c>Route</c> comes from the tool that ran (public ids only), never from model text; <c>Title</c> is text, capped.</summary>
+public sealed record AiNextStep(string Kind, string Title, string Reason, string? Route);
+
+/// <summary>
+/// Next steps for an answer, chosen by fixed rules over what the tools actually returned and what the answer labelled as a suggestion (W4). The model supplies no kind and no route,
+/// so it cannot point the person anywhere the tools did not. At most <see cref="Max"/> steps, views first, then one drafted action.
+/// </summary>
+public static class AiNextSteps
+{
+    public const int Max = 3;
+    public const int MaxTitleChars = 200;
+
+    private static bool InApp(string? route) => route is { Length: > 0 } && route[0] == '/' && !route.StartsWith("//", StringComparison.Ordinal) && route.All(c => char.IsAsciiLetterOrDigit(c) || c is '/' or '-' or '_');
+
+    public static IReadOnlyList<AiNextStep> Build(IReadOnlyList<AiSegment> segments, IReadOnlyList<AiSource> sources)
+    {
+        var steps = new List<AiNextStep>();
+        foreach (var s in sources)
+        {
+            if (steps.Count >= Max - 1) break;
+            if (s.SourceType == "EXCEPTION" && s.ResourceId is { } id)
+                steps.Add(new AiNextStep(AiStepKinds.OpenException, "Open the top exception", s.Label, $"/work/exceptions/{id}"));
+            else if (InApp(s.Route) && !steps.Any(t => t.Route == s.Route))
+                steps.Add(new AiNextStep(AiStepKinds.OpenView, $"Open {s.Label}", s.PeriodLabel, s.Route));
+        }
+        var suggestion = segments.FirstOrDefault(x => x.Kind == AiAnswerKinds.Suggestion);
+        if (suggestion is not null && steps.Count < Max)
+        {
+            var text = new string(suggestion.Text.Where(c => !char.IsControl(c)).ToArray()).Trim();
+            if (text.Length > 0) steps.Add(new AiNextStep(AiStepKinds.CreateAction, text.Length > MaxTitleChars ? text[..MaxTitleChars] : text, "A draft for you to review and save. Nothing is created until you save it.", null));
+        }
+        return steps;
+    }
+}
 
 public static class AiAnswerParser
 {

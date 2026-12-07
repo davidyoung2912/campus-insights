@@ -23,13 +23,15 @@ interface Props {
   onCreated: (a: ActionItem) => void
   /** Pre-fills from an exception: the property is fixed and the action links to it. */
   fromException?: { exceptionId: string; propertyId?: string; title: string }
+  /** A drafted title (from Winston's suggestion). The person reviews and saves; nothing is created until they do. */
+  draftTitle?: string
 }
 
 /** Create an action. The title, priority and property are required; the owner can be you, nobody, or anyone who can see the property. */
-export function NewActionDialog({ onClose, onCreated, fromException }: Props) {
+export function NewActionDialog({ onClose, onCreated, fromException, draftTitle }: Props) {
   const { filters, selection, user } = useWorkspace()
   const properties = filters?.properties ?? []
-  const [title, setTitle] = useState(fromException ? `Follow up: ${fromException.title}`.slice(0, 200) : '')
+  const [title, setTitle] = useState(fromException ? `Follow up: ${fromException.title}`.slice(0, 200) : (draftTitle ?? '').slice(0, 200))
   const [description, setDescription] = useState('')
   const [priority, setPriority] = useState<Level>('MEDIUM')
   const [dueDate, setDueDate] = useState('')

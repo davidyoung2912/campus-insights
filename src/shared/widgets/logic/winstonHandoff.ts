@@ -24,6 +24,8 @@ export const handoffSchema = z.object({
   labels: z.array(text).max(MAX_HANDOFF_LABELS),
   template: z.enum(['EXPLAIN', 'LOCATE', 'COMPARE', 'GAP', 'CHECK']),
   metricCode: z.string().trim().max(20).nullable().default(null),
+  /** The page the chart is on, so Winston can send the person back to it. A path only: one slash, no query. */
+  returnTo: z.string().regex(/^\/(?!\/)[\w\-/]*$/).max(200).nullable().default(null),
 })
 export type Handoff = z.infer<typeof handoffSchema>
 
@@ -66,7 +68,7 @@ export function chooseTemplate(insight: Insight, series: readonly ChartSeriesInp
 }
 
 /** Build the handoff for one observation as drawn. */
-export function buildHandoff(chartTitle: string, insight: Insight, series: readonly ChartSeriesInput[], metricCode: string | null = null): Handoff {
+export function buildHandoff(chartTitle: string, insight: Insight, series: readonly ChartSeriesInput[], metricCode: string | null = null, returnTo: string | null = null): Handoff {
   const live = series.filter((s) => s.points.some((p) => isNumber(p.y)))
   const cats = categories(live)
   const labelOf = (c: string | number) => live[0]?.points.find((p) => p.x === c)?.label ?? String(c)
@@ -83,6 +85,7 @@ export function buildHandoff(chartTitle: string, insight: Insight, series: reado
     labels,
     template: chooseTemplate(insight, live),
     metricCode,
+    returnTo,
   }
 }
 

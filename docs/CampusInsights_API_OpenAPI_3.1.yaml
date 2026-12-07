@@ -10753,6 +10753,26 @@ components:
       - sourceType
       - label
       additionalProperties: false
+    AiNextStep:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum:
+          - OPEN_VIEW
+          - CREATE_ACTION
+          - OPEN_EXCEPTION
+        title:
+          type: string
+          maxLength: 200
+        reason:
+          type: string
+        route:
+          type: string
+      required:
+      - kind
+      - title
+      - reason
     AiAnswer:
       type: object
       properties:
@@ -10812,6 +10832,11 @@ components:
           type: string
         notice:
           type: string
+        nextSteps:
+          type: array
+          description: Up to three suggested next steps. The kind is from a fixed list and the route comes from the tools that ran, never from model text. A CREATE_ACTION step is a draft the person reviews and saves.
+          items:
+            $ref: '#/components/schemas/AiNextStep'
       required:
       - answerId
       - answerText

@@ -5329,6 +5329,13 @@ export interface components {
             route?: string;
             periodLabel?: string;
         };
+        AiNextStep: {
+            /** @enum {string} */
+            kind: "OPEN_VIEW" | "CREATE_ACTION" | "OPEN_EXCEPTION";
+            title: string;
+            reason: string;
+            route?: string;
+        };
         AiAnswer: {
             /** Format: uuid */
             answerId: string;
@@ -5355,6 +5362,8 @@ export interface components {
             asOfDate?: string;
             scopeLabel: string;
             notice?: string;
+            /** @description Up to three suggested next steps. The kind is from a fixed list and the route comes from the tools that ran, never from model text. A CREATE_ACTION step is a draft the person reviews and saves. */
+            nextSteps?: components["schemas"]["AiNextStep"][];
         };
         ActionCreateRequest: {
             title: string;

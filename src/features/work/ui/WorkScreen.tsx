@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { markNotificationRead } from '../../../shared/api/endpoints'
 import { useWorkMutation, useActions, useExceptions, useNotifications } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView } from '../logic/workRules'
@@ -29,7 +29,10 @@ export default function WorkScreen() {
   const [params] = useSearchParams()
   const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'actions'
   const view = actionViewFrom(params.get('view'))
-  const [creating, setCreating] = useState(false)
+  // A drafted title can arrive from Ask Winston in router state: open the dialog with it, once. The person still reviews and saves.
+  const location = useLocation()
+  const [draftTitle] = useState(() => { const d = (location.state as { draftAction?: unknown } | null)?.draftAction; return typeof d === 'string' && d.trim() ? d.slice(0, 200) : undefined })
+  const [creating, setCreating] = useState(draftTitle !== undefined)
   const [raising, setRaising] = useState(false)
   const navigate = useNavigate()
   return (
@@ -58,7 +61,7 @@ export default function WorkScreen() {
         )}
         {tab === 'notifications' && <NotificationList />}
         {raising && <NewExceptionDialog onClose={() => setRaising(false)} onCreated={(x) => { setRaising(false); void navigate(`/work/exceptions/${x.exceptionId}`) }} />}
-        {creating && <NewActionDialog onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
+        {creating && <NewActionDialog draftTitle={draftTitle} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>
   )

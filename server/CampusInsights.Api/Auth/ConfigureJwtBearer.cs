@@ -44,7 +44,15 @@ public sealed class ConfigureJwtBearer(IOptions<JwtOptions> jwt) : IConfigureNam
                 var users = ctx.HttpContext.RequestServices.GetRequiredService<IUserStore>();
                 UserRecord? user;
                 try { user = await users.FindByPublicIdAsync(id, ctx.HttpContext.RequestAborted); }
-                catch (OperationCanceledException) when (ctx.HttpContext.RequestAborted.IsCancellationRequested) { return; }
+                // The caller went away: SqlClient reports a cancelled command as an OperationCanceledException or as a SqlException ("Operation cancelled by user"). Nobody is waiting for the answer.
+                catch (Exception ex) when (ctx.HttpContext.RequestAborted.IsCancellationRequested && ex is OperationCanceledException or Microsoft.Data.SqlClient.SqlException) { return; }
+                // The user store failed while the caller is still waiting. That is not a bad token, so it must not read as 401 (which makes the client refresh and can end the session): answer 503.
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    ctx.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth").LogWarning(ex, "The user store was unavailable while validating a token");
+                    ctx.Fail(new AuthStoreUnavailableException());
+                    return;
+                }
                 if (user is null || user.UserStatusCode != "ACTIVE") { ctx.Fail("sessionEnded"); return; }
                 // The stored time may be rounded, so allow a second either way.
                 if (user.SessionsValidFromUtc is { } from && token.IssuedAt.AddSeconds(1) < DateTime.SpecifyKind(from, DateTimeKind.Utc)) ctx.Fail("sessionEnded");
@@ -53,9 +61,14 @@ public sealed class ConfigureJwtBearer(IOptions<JwtOptions> jwt) : IConfigureNam
             OnChallenge = ctx =>
             {
                 ctx.HandleResponse();
+                if (ctx.AuthenticateFailure is AuthStoreUnavailableException)
+                    return Problems.Write(ctx.HttpContext, ErrorCodes.Server, "The service could not check your session just now. Try again.", StatusCodes.Status503ServiceUnavailable);
                 return Problems.Write(ctx.HttpContext, ErrorCodes.Unauthenticated, "Sign in is required.", StatusCodes.Status401Unauthorized);
             },
             OnForbidden = ctx => Problems.Write(ctx.HttpContext, ErrorCodes.Forbidden, "You do not have access to this.", StatusCodes.Status403Forbidden),
         };
     }
 }
+
+/// <summary>The user store failed while a token was being checked. Rendered as 503, never 401.</summary>
+public sealed class AuthStoreUnavailableException() : Exception("The user store was unavailable.");

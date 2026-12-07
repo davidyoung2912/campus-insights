@@ -34,10 +34,13 @@ describe('buildHandoff', () => {
 
 describe('readHandoff', () => {
   const good = buildHandoff('Beds', { text: 'x', marks: [{ label: 'Bay Court' }] }, [rank()])
+  it('keeps a plain in-app return path', () => expect(readHandoff({ handoff: buildHandoff('Beds', { text: 'x', marks: [{ label: 'Bay Court' }] }, [rank()], 'OCC-004', '/performance') })?.returnTo).toBe('/performance'))
   it('accepts a valid handoff', () => expect(readHandoff({ handoff: good })).toEqual(good))
   it('drops anything else', () => {
     expect(readHandoff(null)).toBeNull()
     expect(readHandoff({ handoff: { ...good, template: 'RUN_SQL' } })).toBeNull()
     expect(readHandoff({ handoff: { ...good, labels: Array(9).fill('x') } })).toBeNull()
+    expect(readHandoff({ handoff: { ...good, returnTo: 'https://evil.example' } })).toBeNull()
+    expect(readHandoff({ handoff: { ...good, returnTo: '//evil.example' } })).toBeNull()
   })
 })

@@ -9,7 +9,7 @@ public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? Pr
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
-    string Mode, DateOnly? AsOf, string ScopeLabel, string? Notice);
+    string Mode, DateOnly? AsOf, string ScopeLabel, string? Notice, IReadOnlyList<AiNextStep>? NextSteps = null);
 
 public interface IAiOrchestrator
 {
@@ -81,7 +81,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
 
         var scope = input.PropertyId is not null ? "The property you selected" : input.RegionId is not null ? "The region you selected" : "Everything you can see";
         return new AiAnswerResult(Guid.NewGuid(), input.ConversationId ?? Guid.NewGuid(), string.Join("\n", segments.Select(s => s.Text)), classification, segments, tools.Sources.DistinctBy(s => (s.Label, s.PeriodLabel)).ToList(),
-            Suggestions(tools.ToolsUsed), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice);
+            Suggestions(tools.ToolsUsed), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice, AiNextSteps.Build(segments, tools.Sources));
     }
 
     /// <summary>Follow-up questions the assistant can answer, picked by which tools ran. Fixed text, so nothing here is invented.</summary>

@@ -75,6 +75,7 @@ export type ReportDefinition = S['ReportDefinition']
 export type ReportSchedule = S['ScheduleData']
 
 export type AiAnswerData = S['AiAnswer']
+export type AiNextStep = S['AiNextStep']
 export type AiSegment = S['AiSegment']
 export type AiSourceReference = S['AiSourceReference']
 export type AiCatalogueData = S['AiCatalogueData']

@@ -257,3 +257,37 @@ public class AiChartRulesTests
         Assert.DoesNotContain('\n', c!.Labels[0]);
     }
 }
+
+public class AiNextStepsTests
+{
+    private static AiSource View(string route = "/finance") => new("METRIC", "Net operating income", "FIN-003", route, "2026-01 to 2026-04");
+
+    [Fact]
+    public void Kinds_come_from_the_fixed_list_and_routes_from_the_tools()
+    {
+        var id = Guid.NewGuid();
+        var steps = AiNextSteps.Build([new AiSegment(AiAnswerKinds.Fact, "x"), new AiSegment(AiAnswerKinds.Suggestion, "Review the top exception")],
+            [View(), new AiSource("EXCEPTION", "Open exceptions", null, "/work", "today", id)]);
+        Assert.All(steps, s => Assert.Contains(s.Kind, AiStepKinds.All));
+        Assert.Contains(steps, s => s.Kind == AiStepKinds.OpenException && s.Route == $"/work/exceptions/{id}");
+        Assert.Contains(steps, s => s.Kind == AiStepKinds.CreateAction && s.Route is null);
+        Assert.True(steps.Count <= AiNextSteps.Max);
+    }
+
+    [Theory]
+    [InlineData("https://evil.example/x")]
+    [InlineData("//evil.example")]
+    [InlineData("/finance?x=1")]
+    public void A_route_that_is_not_a_plain_in_app_path_is_dropped(string route) => Assert.Empty(AiNextSteps.Build([], [View(route)]));
+
+    [Fact]
+    public void A_drafted_action_title_is_capped_and_has_no_control_characters()
+    {
+        var steps = AiNextSteps.Build([new AiSegment(AiAnswerKinds.Suggestion, new string('a', 400) + "\n")], []);
+        var step = Assert.Single(steps);
+        Assert.Equal(AiNextSteps.MaxTitleChars, step.Title.Length);
+    }
+
+    [Fact]
+    public void Nothing_is_suggested_when_nothing_was_read() => Assert.Empty(AiNextSteps.Build([new AiSegment(AiAnswerKinds.Fact, "x")], []));
+}

@@ -6,9 +6,9 @@
 | W1 | Chart handoff: a graph opens Winston already asking, with the chart's context shown | built (front end; not checked in a browser) |
 | W2 | Server: a chart context on `/ai/ask` that is validated, not free text | built, awaiting your `dotnet build` and `dotnet test` |
 | W3 | More governed tools so Winston can read the metrics graphs actually show | parts 1 to 4 built (finance in `metric_lookup`; NOI bridge in `variance_contributors`; NOI against budget by property in `property_comparison`; the occupancy baseline forecast in `metric_lookup`), part 4 awaiting your `dotnet build` and `dotnet test`; the rest planned |
-| W4 | Structured next steps from Winston, confirmed by the person | planned |
-| W5 | Follow-ups that keep the chart context; "Show on chart" back-link | planned |
-| W6 | Evaluation set, budgets, audit and accessibility for the handoff | planned |
+| W4 | Structured next steps from Winston, confirmed by the person | built (OPEN_VIEW, OPEN_EXCEPTION, CREATE_ACTION), awaiting your `dotnet` run |
+| W5 | Follow-ups that keep the chart context; "Show on chart" back-link | built (front end) |
+| W6 | Evaluation set, budgets, audit and accessibility for the handoff | built, awaiting your `dotnet` run |
 
 Resume from this file. W1 is front end only; W2 to W6 touch the API, so each ends with a "run this" list (`dotnet build`, `dotnet test`, OpenAPI regeneration with `npm run api:gen`) and waits for the user. Nothing is committed until the user asks.
 
@@ -116,6 +116,13 @@ The model fills the title and reason as text; the kind comes from a fixed list; 
 3. **Route name**: keep `/me/assistant` (no broken links) or move to `/me/winston` with a redirect. Recommended: keep until W6, then move with a redirect.
 4. **First metric groups for W3**: finance (NOI bridge, delinquency) and leasing pace are the likeliest next questions after occupancy; confirm the order.
 5. **Server wording**: the over-budget and declined messages and the system prompt now say Winston (W0); the About site's marketing pages still describe "the governed assistant" in several places. Rename them all, or only the page title and navigation?
+
+## Shipped so far (W4 to W6)
+
+- **W4**: `AiNextSteps.Build` (`Metrics/AiEvidence.cs`, pure) turns what the tools returned into at most three steps: `OPEN_VIEW` (a source's in-app route), `OPEN_EXCEPTION` (the top exception's public id) and one `CREATE_ACTION` drafted from the answer's first labelled suggestion. The model supplies no kind and no route, so a kind outside the list cannot exist; a route that is not a plain in-app path is dropped. `AiAnswer.nextSteps` is in the OpenAPI file and the client. Draft an action navigates to Work with the title in router state and opens the New action dialog, which the person reviews and saves (features may not import each other, so the dialog stays in `features/work`).
+- Not built from the W4 table: `ADD_NOTE`, `ADD_TO_MEETING`, `RUN_SCENARIO`. Each needs its own prefilled dialog in another feature; add them one at a time through the same router-state pattern.
+- **W5**: follow-up and suggested questions resend the chart context while the page was opened from a chart. The handoff carries `returnTo` (a path only); "Show {point} on the chart" navigates back and `ChartLinkProvider` pins the point once through the linked-highlight layer. Changed from the plan: the server does not return answer labels, so the link uses the point the person asked about, not categories named in the answer.
+- **W6**: tests in `AiTests.cs` (`AiNextStepsTests`), `AiEvaluationTests.cs` (templates, no-tool templates, hostile labels) and `winstonHandoff.test.ts`; `docs/ai-evaluation.md` updated with a by-hand handoff checklist. Focus moves to the Answers heading when the first chart answer arrives; the "Asked from" card is in the live region. Budgets are unchanged: a handoff question is one question. Not changed: the inline dialog option (decision 1) and the route move (decision 3) stay as recorded.
 
 ## Shipped so far (W3, part 1)
 
