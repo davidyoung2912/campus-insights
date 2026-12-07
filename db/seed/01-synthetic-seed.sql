@@ -641,7 +641,7 @@ BEGIN TRY
   SELECT v.DatasetCode,s.SourceSystemId,r.PipelineRunKey,'2026-12-01T08:05:00','2026-12-02T08:00:00',N'CURRENT',v.RowsLoaded,N'SYN-1.0'
   FROM(VALUES(N'PROPERTY_MASTER',N'SYN-PMS',16),(N'INVENTORY',N'SYN-PMS',11000),(N'LEASING',N'SYN-LEASE',8000),
               (N'LEASING_FUNNEL',N'SYN-CRM',44000),(N'FINANCIAL_ACTUALS',N'SYN-GL',10000),(N'BUDGET_FORECAST',N'SYN-PLAN',15000),
-              (N'FACILITIES',N'SYN-MAINT',2400),(N'MARKETING',N'SYN-MKT',2208),(N'PARTNERSHIPS',N'SYN-PARTNER',4))v(DatasetCode,SourceCode,RowsLoaded)
+              (N'FACILITIES',N'SYN-MAINT',2400),(N'MARKETING',N'SYN-MKT',2208),(N'DEVELOPMENT',N'SYN-PROJECT',25),(N'PARTNERSHIPS',N'SYN-PARTNER',4))v(DatasetCode,SourceCode,RowsLoaded)
   JOIN ref.SourceSystem s ON s.SourceCode=v.SourceCode CROSS JOIN(SELECT TOP(1) PipelineRunKey FROM ops.PipelineRun ORDER BY PipelineRunKey DESC)r;
   INSERT INTO ops.DataQualityRule(RuleCode,DatasetCode,RuleName,SeverityCode,RuleDescription) VALUES
    (N'DQ-PROP-001',N'PROPERTY_MASTER',N'Property bed total equals 11,000',N'CRITICAL',N'Synthetic capacity must reconcile to 11,000.'),
@@ -703,7 +703,8 @@ BEGIN TRY
         (N'MKT-003',N'Cost per Application',N'MARKETING',N'Spend over the applications created in the period by prospects of the channel (first-source attribution).',N'Marketing Spend / Applications created',N'CURRENCY',N'RATIO_OF_SUMS',N'MARKETING',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'MKT-004',N'Cost per Executed Lease',N'MARKETING',N'Spend over the executed lease agreements that came from the applications created in the period (first-source attribution, not lagged). Cost per leased bed is a separate measure and is not built.',N'Marketing Spend / Executed lease agreements',N'CURRENCY',N'RATIO_OF_SUMS',N'MARKETING',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'MKT-005',N'Channel Lead-to-Lease Conversion',N'MARKETING',N'Executed lease agreements over the unique prospects first inquiring in the period, per channel and overall. A period cohort that is not windowed: recent prospects have had little time to convert.',N'Executed lease agreements / Unique prospects',N'PERCENT',N'RATIO_OF_SUMS',N'MARKETING',N'SYNTHETIC_CERTIFIED',N'1.0'),
-        (N'DEV-001',N'Project Cost Variance',N'DEVELOPMENT',N'Forecast cost at completion less approved baseline.',N'ForecastAtCompletion-ApprovedBudget',N'USD',N'SUM_BY_PROJECT',N'DEVELOPMENT',N'ILLUSTRATIVE',N'1.0');
+        (N'DEV-001',N'Project Cost Variance',N'DEVELOPMENT',N'Forecast at completion less the approved baseline budget, for the capital projects in scope. Forecast at completion is the spent cost plus the approved commitments; pending change requests are shown beside it and never counted as approved. There is no estimate-to-complete source, so it is a floor, not a forecast of the final cost.',N'SUM(Spent + Approved commitments) - SUM(Approved budget)',N'CURRENCY',N'SUM',N'DEVELOPMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'DEV-002',N'Project Schedule Variance',N'DEVELOPMENT',N'The largest slip, in calendar days, across a project''s critical milestones: the actual date (or the current forecast date while the milestone is open) less the baseline date. Positive means late. Across projects, the worst project is shown, with the projects past the at-risk threshold counted beside it.',N'MAX over critical milestones of (ActualDate or ForecastDate) - BaselineDate',N'DAYS',N'WORST_CASE_MAX',N'DEVELOPMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
   INSERT INTO app.SavedView(AppUserKey,ViewCode,ViewName,ModuleCode,FilterJson,IsShared)
   SELECT AppUserKey,N'LEASING-EAST-PACE',N'East Region Leasing Pace',N'LEASING',N'{"regionCode":"EAST","academicYearCode":"2026-27","termType":"FALL"}',1
   FROM app.AppUser WHERE ExternalSubject=N'demo.analyst';

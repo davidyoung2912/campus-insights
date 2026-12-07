@@ -13,7 +13,7 @@ export const getWorkspace = (personaCode: string | null, signal?: AbortSignal) =
 export const getFilterContext = (signal?: AbortSignal) => http.get<Envelope<FilterContextData>>('/filters/context', { signal })
 
 /** A composite dashboard page (`leasing`, `regional`, `property`, `executive`, `operations` or `finance`): one call per page. The server ignores filters it does not use. */
-export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing'
+export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'development'
 export const getDashboard = (page: DashboardPage, filters: Record<string, string>, signal?: AbortSignal) =>
   http.get<Envelope<DashboardData>>(`/dashboards/${page}`, { query: filters, signal })
 

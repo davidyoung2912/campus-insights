@@ -39,6 +39,11 @@ DROP FUNCTION IF EXISTS sem.fnWorkOrderCompletions;
 DROP FUNCTION IF EXISTS sem.fnUnitTurns;
 DROP FUNCTION IF EXISTS sem.fnTurnCycleDays;
 DROP FUNCTION IF EXISTS sem.fnMarketingChannels;
+DROP FUNCTION IF EXISTS app.fnAllowedProject;
+DROP FUNCTION IF EXISTS app.fnAllowedAgreement;
+DROP FUNCTION IF EXISTS app.fnAllowedVehicle;
+DROP FUNCTION IF EXISTS sem.fnCapitalProjects;
+DROP FUNCTION IF EXISTS sem.fnProjectMilestones;
 GO
 
 /* Tables, children before the tables they reference */

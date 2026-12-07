@@ -7,7 +7,7 @@ Resumable: each part is self-contained, so the session can be cleared after any 
 | Part | Scope | Status |
 |---|---|---|
 | 1 | XLSX and PDF export, report schedules, in-app export notices, reports screen (saved views with Apply, reports, jobs, approvals), Save as report, ASSET_MANAGER outside-audience grants | DONE (commit "Phase 11: XLSX and PDF export, report schedules...") |
-| 2 | Capital projects and development dashboard (tables already exist) | TODO |
+| 2 | Capital projects and development dashboard (tables already exist) | DONE (commit "Phase 12: Capital projects...") |
 | 3 | Partnerships: agreements, obligation tracker (SCN-007), partner restricted scope | TODO |
 | 4 | Investor and ownership reporting, legal obligations (new tables needed) | TODO |
 | 5 | Separate Worker project | TODO (decision needed, see open decisions) |
@@ -66,6 +66,6 @@ Each part: SQL and seed (if any) with `db:gen` and `db:check`, C# pure rules, st
 ## Open decisions
 
 1. `ASSET_MANAGER` now holds `INVESTOR.READ` and `PARTNER.READ` so someone can author outside reports. Confirm or choose another role.
-2. Which permission guards development data (reuse `FINANCE.READ` plus `OPERATIONS.READ`, or add `DEVELOPMENT.READ`).
+2. DECIDED in part 2: development data uses `FINANCE.READ` plus `OPERATIONS.READ` plus a PROJECT grant.
 3. Worker project: build it, or keep the in-API runner.
 4. Scheduled exports are CSV only; add a format to the schedule if wanted (needs a column or the definition JSON).

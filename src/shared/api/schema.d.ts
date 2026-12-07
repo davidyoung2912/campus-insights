@@ -1245,7 +1245,7 @@ export interface paths {
         };
         /**
          * List development projects
-         * @description List development projects
+         * @description Capital projects the caller holds a PROJECT grant for, with cost and schedule against the approved baseline. Region, property and portfolio access never reach a project.
          */
         get: operations["listDevelopmentProjects"];
         put?: never;
@@ -3117,31 +3117,6 @@ export interface components {
             results?: components["schemas"]["MetricValue"][];
             statusCode?: string;
         };
-        DevelopmentProject: {
-            /** Format: uuid */
-            projectId: string;
-            projectCode: string;
-            projectName: string;
-            /** Format: uuid */
-            propertyId?: string;
-            propertyName?: string;
-            projectTypeCode?: string;
-            projectStatusCode: string;
-            /** Format: date */
-            baselineStartDate?: string;
-            /** Format: date */
-            baselineEndDate?: string;
-            /** Format: double */
-            approvedBudget?: number;
-            /** Format: double */
-            forecastAtCompletion?: number;
-            /** Format: double */
-            costVariance?: number;
-            currencyCode?: string;
-            milestones?: {
-                [key: string]: unknown;
-            }[];
-        };
         PartnershipAgreement: {
             /** Format: uuid */
             agreementId: string;
@@ -3720,10 +3695,6 @@ export interface components {
             data: components["schemas"]["ScenarioData"];
             meta: components["schemas"]["ResponseMeta"];
         };
-        ProjectEnvelope: {
-            data: components["schemas"]["DevelopmentProject"];
-            meta: components["schemas"]["ResponseMeta"];
-        };
         PartnershipAgreementEnvelope: {
             data: components["schemas"]["PartnershipAgreement"];
             meta: components["schemas"]["ResponseMeta"];
@@ -3804,11 +3775,79 @@ export interface components {
             };
             meta: components["schemas"]["ResponseMeta"];
         };
+        MilestoneData: {
+            code: string;
+            name: string;
+            /** Format: date */
+            baselineDate: string;
+            /** Format: date */
+            forecastDate: string;
+            /** Format: date */
+            actualDate?: string;
+            statusCode: string;
+            isCritical: boolean;
+            /** @description Days late (positive) or early; actual (or forecast while open) less baseline. */
+            slipDays: number;
+            isOpen: boolean;
+            isOverdue: boolean;
+        };
+        ProjectData: {
+            /** Format: uuid */
+            projectId: string;
+            projectCode: string;
+            projectName: string;
+            property?: components["schemas"]["PropertyRef"];
+            typeCode: string;
+            statusCode: string;
+            /** Format: date */
+            baselineStartDate?: string;
+            /** Format: date */
+            baselineEndDate?: string;
+            currencyCode: string;
+            approvedBudget: number;
+            spentCost: number;
+            committedCost: number;
+            /** @description Pending change requests; never counted as approved. */
+            pendingChange: number;
+            /** @description Spent plus approved commitments; a floor */
+            forecastAtCompletion: number;
+            costVariance: number;
+            costVarianceRatio?: number;
+            percentSpent?: number;
+            scheduleVariance: components["schemas"]["MetricResult"];
+            atRisk: boolean;
+        };
+        ProjectDetailData: {
+            project: components["schemas"]["ProjectData"];
+            milestones: components["schemas"]["MilestoneData"][];
+            basis: string;
+        };
+        DevelopmentTotalsData: {
+            currencyCode: string;
+            budget: number;
+            spent: number;
+            committed: number;
+            pendingChange: number;
+            forecastAtCompletion: number;
+            costVariance: components["schemas"]["MetricResult"];
+            costVarianceRatio?: number;
+            scheduleVariance: components["schemas"]["MetricResult"];
+            projectCount: number;
+            atRiskCount: number;
+            overdueMilestones: number;
+        };
+        DevelopmentProjectsData: {
+            totals: components["schemas"]["DevelopmentTotalsData"];
+            basis: string;
+            atRiskSlipDays: number;
+            projects: components["schemas"]["ProjectData"][];
+        };
+        ProjectEnvelope: {
+            data: components["schemas"]["ProjectDetailData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         ProjectPageEnvelope: {
-            data: {
-                items: components["schemas"]["DevelopmentProject"][];
-                page: components["schemas"]["PageInfo"];
-            };
+            data: components["schemas"]["DevelopmentProjectsData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         SavedViewPageEnvelope: {
@@ -10960,12 +10999,11 @@ export interface operations {
         parameters: {
             query?: {
                 /** @description Optional requested filter; server validates against caller scope. */
+                regionId?: components["parameters"]["q_regionId"];
+                /** @description Optional requested filter; server validates against caller scope. */
                 propertyId?: components["parameters"]["q_propertyId"];
-                status?: components["parameters"]["status"];
-                /** @description Maximum interactive page size (1–100). */
-                pageSize?: components["parameters"]["pageSize"];
-                /** @description Opaque server-issued pagination cursor; never a raw database key. */
-                cursor?: components["parameters"]["cursor"];
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
             };
             header?: never;
             path?: never;
@@ -11067,7 +11105,10 @@ export interface operations {
     };
     getDevelopmentProject: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
             header?: never;
             path: {
                 /** @description projectId public GUID reference. */

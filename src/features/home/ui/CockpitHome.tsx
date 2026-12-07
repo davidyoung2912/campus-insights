@@ -9,7 +9,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import type { DashboardData } from '../../../shared/api/types'
 import { arrangeWidgets, canDo, type HomeDashboard } from '../logic/home'
 
-const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing' }
+const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', development: 'the capital projects briefing' }
 
 const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
   executive: <Link to="/performance" className="subnav__link">Performance detail</Link>,
@@ -17,6 +17,7 @@ const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
   finance: <Link to="/finance" className="subnav__link">Finance workspace</Link>,
   facilities: <Link to="/facilities" className="subnav__link">Facilities workspace</Link>,
   marketing: <Link to="/marketing" className="subnav__link">Marketing workspace</Link>,
+  development: <Link to="/development" className="subnav__link">Capital projects</Link>,
 }
 
 /**

@@ -21,11 +21,11 @@ export function selectionFromFilter(filter: Readonly<Record<string, string>>, cu
 
 /** Where each saved-view module lives in the app. */
 const MODULE_ROUTES: Readonly<Record<string, string>> = {
-  LEASING: '/performance', OCCUPANCY: '/performance', FINANCE: '/finance', FACILITIES: '/facilities', MARKETING: '/marketing', PORTFOLIO: '/',
+  LEASING: '/performance', OCCUPANCY: '/performance', FINANCE: '/finance', FACILITIES: '/facilities', MARKETING: '/marketing', DEVELOPMENT: '/development', PORTFOLIO: '/',
 }
 export const MODULES: readonly { value: string; label: string }[] = [
   { value: 'PORTFOLIO', label: 'Portfolio' }, { value: 'LEASING', label: 'Leasing' }, { value: 'OCCUPANCY', label: 'Occupancy' },
-  { value: 'FINANCE', label: 'Finance' }, { value: 'FACILITIES', label: 'Facilities' }, { value: 'MARKETING', label: 'Marketing' },
+  { value: 'FINANCE', label: 'Finance' }, { value: 'FACILITIES', label: 'Facilities' }, { value: 'MARKETING', label: 'Marketing' }, { value: 'DEVELOPMENT', label: 'Projects' },
 ]
 export const moduleRoute = (moduleCode: string): string => MODULE_ROUTES[moduleCode] ?? '/'
 export const moduleLabel = (moduleCode: string): string => MODULES.find((m) => m.value === moduleCode)?.label ?? moduleCode

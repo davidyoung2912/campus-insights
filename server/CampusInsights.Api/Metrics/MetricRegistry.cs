@@ -8,7 +8,7 @@ public sealed record MetricDefinitionEntry(
 
 /// <summary>
 /// The metric registry in code. A metric is certified here only when its hand-calculated fixture in docs/kpi-fixtures.md passes. 3a registers OCC-001..007;
-/// 3b adds the leasing metrics LEA-001, 002, 004..013 and 015 (LEA-003 tours completed is not modelled: the seed records bookings only); Phase 9 adds FIN-001..013 and REV-007, 008, 010; Phase 10 adds MNT-001..004, 006..008, OCC-012 and MKT-001..005. Where a definition is a ratio the aggregation rule is RATIO_OF_SUMS: sums of numerators over sums of denominators,
+/// 3b adds the leasing metrics LEA-001, 002, 004..013 and 015 (LEA-003 tours completed is not modelled: the seed records bookings only); Phase 9 adds FIN-001..013 and REV-007, 008, 010; Phase 10 adds MNT-001..004, 006..008, OCC-012 and MKT-001..005; Phase 12 adds DEV-001 and DEV-002. Where a definition is a ratio the aggregation rule is RATIO_OF_SUMS: sums of numerators over sums of denominators,
 /// never an average of property percentages.
 /// </summary>
 public static class MetricRegistry
@@ -18,6 +18,7 @@ public static class MetricRegistry
     public const string FinanceDomain = "FINANCE";
     public const string FacilitiesDomain = "FACILITIES";
     public const string MarketingDomain = "MARKETING";
+    public const string DevelopmentDomain = "DEVELOPMENT";
     public const string SyntheticCertified = "SYNTHETIC_CERTIFIED";
     public const string Illustrative = "ILLUSTRATIVE";
     public const string Version = "1.0";
@@ -74,6 +75,8 @@ public static class MetricRegistry
     public const string CostPerApplication = "MKT-003";
     public const string CostPerExecutedLease = "MKT-004";
     public const string ChannelLeadToLease = "MKT-005";
+    public const string DevelopmentCostVariance = "DEV-001";
+    public const string DevelopmentScheduleVariance = "DEV-002";
 
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
@@ -278,6 +281,14 @@ public static class MetricRegistry
             "Executed lease agreements over the unique prospects first inquiring in the period, per channel and overall. A period cohort that is not windowed: recent prospects have had little time to convert.",
             "Executed lease agreements / Unique prospects", "PERCENT", "RATIO_OF_SUMS",
             "MARKETING", SyntheticCertified, Version, "Spend date, first inquiry date and application created date between the period dates; first-source attribution.", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(DevelopmentCostVariance, "Project Cost Variance", DevelopmentDomain,
+            "Forecast at completion less the approved baseline budget, for the capital projects in scope. Forecast at completion is the spent cost plus the approved commitments; pending change requests are shown beside it and never counted as approved. There is no estimate-to-complete source, so it is a floor, not a forecast of the final cost.",
+            "SUM(Spent + Approved commitments) - SUM(Approved budget)", "CURRENCY", "SUM",
+            "DEVELOPMENT", SyntheticCertified, Version, "Cost date on or before the as-of date; approved costs only.", "A true 0 is a value; a project with no approved budget or cost lines contributes nothing and lowers coverage."),
+        new(DevelopmentScheduleVariance, "Project Schedule Variance", DevelopmentDomain,
+            "The largest slip, in calendar days, across a project's critical milestones: the actual date (or the current forecast date while the milestone is open) less the baseline date. Positive means late. Across projects, the worst project is shown, with the projects past the at-risk threshold counted beside it.",
+            "MAX over critical milestones of (ActualDate or ForecastDate) - BaselineDate", "DAYS", "WORST_CASE_MAX",
+            "DEVELOPMENT", SyntheticCertified, Version, "Milestone actual date on or before the as-of date counts as complete; otherwise the forecast date applies.", "UNAVAILABLE (no value, never 0) when no project in scope has a critical milestone."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

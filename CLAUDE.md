@@ -69,6 +69,8 @@ Phase 11 adds saved views, CSV export and report jobs: `Domain/CsvWriter.cs` and
 
 Phase 12 (partly built) adds the asset watchlist (`Metrics/AssetWatchlist.cs`, `/analytics/asset/watchlist`, a pure rule over finance results) and report approval (`Domain/ReportApproval.cs`, `/reports/{id}/submit|approve|reject`, `/reports/approvals`, permission `REPORTS.APPROVE`): PARTNER and INVESTOR reports need their own read grant to author, approval by someone other than the author before any export, and the check repeats at run and download. Capital projects, partnerships and legal obligations are not built (they need schema); see the Phase 12 notes in `docs/implementation-plan.md`.
 
+Phase 12 part 2 adds capital projects: restricted scopes `app.fnAllowedProject|fnAllowedAgreement|fnAllowedVehicle` (a project, agreement or vehicle is reached only through a grant of its own type, never through region, property or portfolio access), `sem.fnCapitalProjects|fnProjectMilestones`, `Metrics/Development*.cs` (DEV-001, DEV-002; forecast at completion is a floor), `Services/DevelopmentDashboardBuilder.cs`, `Endpoints/DevelopmentEndpoints.cs` (`/development/projects`, `/dashboards/development`), client `features/development/`. Fixture: `docs/kpi-fixtures.md` section 16 and `db/fixtures/development-fixture.sql`. The plan for the rest of Phases 11 and 12 is `docs/phase-11-12-completion-plan.md`.
+
 ## Checks
 
 `npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `api:check` is a named placeholder.

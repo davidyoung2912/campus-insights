@@ -332,3 +332,20 @@ The watchlist is a rule over the finance results (section 13), not a metric: it 
 Order: largest shortfall first, a property with no budget comparison after those, then by name. Covered by `AssetWatchlistTests`.
 
 Untuned starting value (Phase 12): `AssetParameters.NoiShortfall` 0.05.
+
+## 16. Capital projects (Phase 12)
+
+As-of 2026-12-06, one currency (USD). Forecast at completion (FAC) = spent + approved commitments; pending changes are never counted. Cost variance = FAC − approved budget (DEV-001). Schedule variance (DEV-002) = the largest slip of a project's critical milestones, where slip = (actual date, or forecast date while open) − baseline date; positive is late.
+
+| Project | Budget | Spent | Committed | Pending | FAC | Cost variance | Variance of budget | % spent |
+|---|---|---|---|---|---|---|---|---|
+| Alpha | 1,000,000 | 300,000 | 500,000 | 50,000 | 800,000 | -200,000 | -0.20 | 0.30 |
+| Bravo | 2,000,000 | 900,000 | 1,300,000 | 0 | 2,200,000 | +200,000 | +0.10 | 0.45 |
+| Charlie | 500,000 | 100,000 | 0 | 0 | 100,000 | -400,000 | -0.80 | 0.20 |
+| **All** | 3,500,000 | 1,300,000 | 1,800,000 | 50,000 | 3,100,000 | **-400,000** | -400,000 / 3,500,000 = -0.114286 | |
+
+Schedule: Alpha's critical milestones slip 0 (design, complete on baseline) and 12 (permits, open, forecast 13 June against 1 June), so its variance is 12; its stabilization milestone (59 days, not critical) is ignored. Bravo's critical substantial-completion milestone is 30 days late and open. Charlie has no milestones, so no value (never 0). Worst project: 30. At risk (status AT_RISK, or critical slip over 14 days): Bravo (30) and Charlie (status); Alpha (12) is not. Overdue milestones (open, forecast before the as-of date): Alpha permits and Bravo substantial completion = 2.
+
+Edge cases: no projects or a project without a budget has no cost ratio; projects in two currencies are never added (no total); a project with no cost lines has FAC 0, which is a value. DEV-003 (cost per delivered bed) and DEV-004 (contingency remaining) are not built: the data has no delivered-bed count and no contingency line.
+
+Untuned starting value (Phase 12): `DevelopmentParameters.AtRiskSlipDays` 14.

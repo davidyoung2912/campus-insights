@@ -1082,7 +1082,8 @@ paths:
         '500': *id001
         '503': *id002
       x-required-permissions:
-      - PORTFOLIO.READ
+      - FINANCE.READ
+      - OPERATIONS.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
       - $ref: '#/components/parameters/q_propertyId'
@@ -2152,7 +2153,7 @@ paths:
       operationId: listDevelopmentProjects
       tags:
       - Asset & Development
-      description: List development projects
+      description: Capital projects the caller holds a PROJECT grant for, with cost and schedule against the approved baseline. Region, property and portfolio access never reach a project.
       responses:
         '200':
           description: Successful response.
@@ -2170,12 +2171,12 @@ paths:
         '500': *id001
         '503': *id002
       x-required-permissions:
-      - PORTFOLIO.READ
+      - FINANCE.READ
+      - OPERATIONS.READ
       parameters:
+      - $ref: '#/components/parameters/q_regionId'
       - $ref: '#/components/parameters/q_propertyId'
-      - $ref: '#/components/parameters/status'
-      - $ref: '#/components/parameters/pageSize'
-      - $ref: '#/components/parameters/cursor'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/development/projects/{projectId}:
     get:
       summary: Get development project detail
@@ -2200,9 +2201,11 @@ paths:
         '500': *id001
         '503': *id002
       x-required-permissions:
-      - PORTFOLIO.READ
+      - FINANCE.READ
+      - OPERATIONS.READ
       parameters:
       - $ref: '#/components/parameters/projectId'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/partnerships:
     get:
       summary: List authorized partnership agreements
@@ -6573,53 +6576,6 @@ components:
       - scenarioName
       - scenarioTypeCode
       additionalProperties: false
-    DevelopmentProject:
-      type: object
-      properties:
-        projectId:
-          type: string
-          format: uuid
-        projectCode:
-          type: string
-        projectName:
-          type: string
-        propertyId:
-          type: string
-          format: uuid
-        propertyName:
-          type: string
-        projectTypeCode:
-          type: string
-        projectStatusCode:
-          type: string
-        baselineStartDate:
-          type: string
-          format: date
-        baselineEndDate:
-          type: string
-          format: date
-        approvedBudget:
-          type: number
-          format: double
-        forecastAtCompletion:
-          type: number
-          format: double
-        costVariance:
-          type: number
-          format: double
-        currencyCode:
-          type: string
-        milestones:
-          type: array
-          items:
-            type: object
-            additionalProperties: true
-      required:
-      - projectId
-      - projectCode
-      - projectName
-      - projectStatusCode
-      additionalProperties: false
     PartnershipAgreement:
       type: object
       properties:
@@ -8001,17 +7957,6 @@ components:
       - data
       - meta
       additionalProperties: false
-    ProjectEnvelope:
-      type: object
-      properties:
-        data:
-          $ref: '#/components/schemas/DevelopmentProject'
-        meta:
-          $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
-      additionalProperties: false
     PartnershipAgreementEnvelope:
       type: object
       properties:
@@ -8243,27 +8188,108 @@ components:
       - data
       - meta
       additionalProperties: false
+    MilestoneData:
+      type: object
+      properties:
+        code: {type: string}
+        name: {type: string}
+        baselineDate: {type: string, format: date}
+        forecastDate: {type: string, format: date}
+        actualDate: {type: string, format: date}
+        statusCode: {type: string}
+        isCritical: {type: boolean}
+        slipDays: {type: integer, description: Days late (positive) or early; actual (or forecast while open) less baseline.}
+        isOpen: {type: boolean}
+        isOverdue: {type: boolean}
+      required: [code, name, baselineDate, forecastDate, statusCode, isCritical, slipDays, isOpen, isOverdue]
+      additionalProperties: false
+    ProjectData:
+      type: object
+      properties:
+        projectId: {type: string, format: uuid}
+        projectCode: {type: string}
+        projectName: {type: string}
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        typeCode: {type: string}
+        statusCode: {type: string}
+        baselineStartDate: {type: string, format: date}
+        baselineEndDate: {type: string, format: date}
+        currencyCode: {type: string}
+        approvedBudget: {type: number}
+        spentCost: {type: number}
+        committedCost: {type: number}
+        pendingChange: {type: number, description: Pending change requests; never counted as approved.}
+        forecastAtCompletion: {type: number, description: Spent plus approved commitments; a floor, there is no estimate to complete.}
+        costVariance: {type: number}
+        costVarianceRatio: {type: number}
+        percentSpent: {type: number}
+        scheduleVariance:
+          $ref: '#/components/schemas/MetricResult'
+        atRisk: {type: boolean}
+      required: [projectId, projectCode, projectName, typeCode, statusCode, currencyCode, approvedBudget, spentCost, committedCost, pendingChange, forecastAtCompletion, costVariance, scheduleVariance, atRisk]
+      additionalProperties: false
+    ProjectDetailData:
+      type: object
+      properties:
+        project:
+          $ref: '#/components/schemas/ProjectData'
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/MilestoneData'
+        basis: {type: string}
+      required: [project, milestones, basis]
+      additionalProperties: false
+    DevelopmentTotalsData:
+      type: object
+      properties:
+        currencyCode: {type: string}
+        budget: {type: number}
+        spent: {type: number}
+        committed: {type: number}
+        pendingChange: {type: number}
+        forecastAtCompletion: {type: number}
+        costVariance:
+          $ref: '#/components/schemas/MetricResult'
+        costVarianceRatio: {type: number}
+        scheduleVariance:
+          $ref: '#/components/schemas/MetricResult'
+        projectCount: {type: integer}
+        atRiskCount: {type: integer}
+        overdueMilestones: {type: integer}
+      required: [currencyCode, budget, spent, committed, pendingChange, forecastAtCompletion, costVariance, scheduleVariance, projectCount, atRiskCount, overdueMilestones]
+      additionalProperties: false
+    DevelopmentProjectsData:
+      type: object
+      properties:
+        totals:
+          $ref: '#/components/schemas/DevelopmentTotalsData'
+        basis: {type: string}
+        atRiskSlipDays: {type: integer}
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectData'
+      required: [totals, basis, atRiskSlipDays, projects]
+      additionalProperties: false
+    ProjectEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ProjectDetailData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
     ProjectPageEnvelope:
       type: object
       properties:
         data:
-          type: object
-          properties:
-            items:
-              type: array
-              items:
-                $ref: '#/components/schemas/DevelopmentProject'
-            page:
-              $ref: '#/components/schemas/PageInfo'
-          required:
-          - items
-          - page
-          additionalProperties: false
+          $ref: '#/components/schemas/DevelopmentProjectsData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
-      required:
-      - data
-      - meta
+      required: [data, meta]
       additionalProperties: false
     SavedViewPageEnvelope:
       type: object

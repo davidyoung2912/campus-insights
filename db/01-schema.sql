@@ -1149,6 +1149,63 @@ OUTER APPLY(SELECT COUNT(*) Applications,
             FROM dw.FactApplication a JOIN dw.FactProspect x ON x.ProspectKey=a.ProspectKey JOIN dw.DimDate d ON d.DateKey=a.CreatedDateKey
             WHERE a.PropertyKey=p.PropertyKey AND x.LeadSourceKey=ls.LeadSourceKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate)ap
 WHERE p.IsActive=1;
+/* RESTRICTED SCOPES (Phase 12). Capital projects, partnership agreements and ownership vehicles are confidential: they are reached only through a grant of their OWN
+   scope type (PROJECT, PARTNERSHIP, OWNERSHIP_VEHICLE), never through a region, property or organization grant and never through portfolio access. app.fnAllowedProperty
+   lets such a grant reach the property for ordinary analytics (ADR-005); these functions are the other direction: ordinary access never reaches the restricted record.
+   A DENY on the record's property or region still wins. Joined by the stores with the signed-in user's internal key; the keys are never serialized. */
+CREATE OR ALTER FUNCTION app.fnAllowedProject(@AppUserKey BIGINT, @AsOfUtc DATETIME2(3))
+RETURNS TABLE AS RETURN
+SELECT pr.ProjectKey
+FROM dw.DimProject pr
+LEFT JOIN dw.DimProperty p ON p.PropertyKey=pr.PropertyKey
+WHERE EXISTS(SELECT 1 FROM app.UserScopeGrant g
+             WHERE g.AppUserKey=@AppUserKey AND g.GrantTypeCode=N'ALLOW' AND g.ScopeTypeCode=N'PROJECT' AND g.ProjectKey=pr.ProjectKey
+               AND g.EffectiveStartUtc<=@AsOfUtc AND (g.EffectiveEndUtc IS NULL OR g.EffectiveEndUtc>@AsOfUtc))
+  AND NOT EXISTS(SELECT 1 FROM app.UserScopeGrant d
+             WHERE d.AppUserKey=@AppUserKey AND d.GrantTypeCode=N'DENY' AND d.EffectiveStartUtc<=@AsOfUtc AND (d.EffectiveEndUtc IS NULL OR d.EffectiveEndUtc>@AsOfUtc)
+               AND (d.ProjectKey=pr.ProjectKey OR d.PropertyKey=pr.PropertyKey OR d.RegionKey=p.RegionKey));
+GO
+CREATE OR ALTER FUNCTION app.fnAllowedAgreement(@AppUserKey BIGINT, @AsOfUtc DATETIME2(3))
+RETURNS TABLE AS RETURN
+SELECT a.PartnershipAgreementKey
+FROM dw.FactPartnershipAgreement a
+JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey
+WHERE EXISTS(SELECT 1 FROM app.UserScopeGrant g
+             WHERE g.AppUserKey=@AppUserKey AND g.GrantTypeCode=N'ALLOW' AND g.ScopeTypeCode=N'PARTNERSHIP' AND g.PartnershipAgreementKey=a.PartnershipAgreementKey
+               AND g.EffectiveStartUtc<=@AsOfUtc AND (g.EffectiveEndUtc IS NULL OR g.EffectiveEndUtc>@AsOfUtc))
+  AND NOT EXISTS(SELECT 1 FROM app.UserScopeGrant d
+             WHERE d.AppUserKey=@AppUserKey AND d.GrantTypeCode=N'DENY' AND d.EffectiveStartUtc<=@AsOfUtc AND (d.EffectiveEndUtc IS NULL OR d.EffectiveEndUtc>@AsOfUtc)
+               AND (d.PropertyKey=p.PropertyKey OR d.RegionKey=p.RegionKey));
+GO
+CREATE OR ALTER FUNCTION app.fnAllowedVehicle(@AppUserKey BIGINT, @AsOfUtc DATETIME2(3))
+RETURNS TABLE AS RETURN
+SELECT v.OwnershipVehicleKey
+FROM dw.DimOwnershipVehicle v
+WHERE EXISTS(SELECT 1 FROM app.UserScopeGrant g
+             WHERE g.AppUserKey=@AppUserKey AND g.GrantTypeCode=N'ALLOW' AND g.ScopeTypeCode=N'OWNERSHIP_VEHICLE' AND g.OwnershipVehicleKey=v.OwnershipVehicleKey
+               AND g.EffectiveStartUtc<=@AsOfUtc AND (g.EffectiveEndUtc IS NULL OR g.EffectiveEndUtc>@AsOfUtc));
+GO
+/* Capital project money at the as-of date, per project: the approved budget, and the cost lines dated on or before it: spent (ACTUAL, APPROVED), committed
+   (COMMITMENT, APPROVED) and pending change requests (PENDING_CHANGE, PENDING; never counted as approved). Amounts only; the variances are computed in C#. */
+CREATE OR ALTER FUNCTION sem.fnCapitalProjects(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT pr.ProjectKey,pr.PropertyKey,pr.ProjectTypeCode,pr.ProjectStatusCode,pr.BaselineStartDate,pr.BaselineEndDate,pr.ApprovedBudget,cur.CurrencyCode,
+       ISNULL(c.SpentCost,0) SpentCost,ISNULL(c.CommittedCost,0) CommittedCost,ISNULL(c.PendingChange,0) PendingChange
+FROM dw.DimProject pr
+JOIN ref.Currency cur ON cur.CurrencyId=pr.CurrencyId
+OUTER APPLY(SELECT SUM(CASE WHEN f.CostTypeCode=N'ACTUAL' AND f.CostStatusCode=N'APPROVED' THEN f.CostAmount END) SpentCost,
+                   SUM(CASE WHEN f.CostTypeCode=N'COMMITMENT' AND f.CostStatusCode=N'APPROVED' THEN f.CostAmount END) CommittedCost,
+                   SUM(CASE WHEN f.CostTypeCode=N'PENDING_CHANGE' AND f.CostStatusCode=N'PENDING' THEN f.CostAmount END) PendingChange
+            FROM dw.FactCapitalProjectCost f JOIN dw.DimDate d ON d.DateKey=f.CostDateKey
+            WHERE f.ProjectKey=pr.ProjectKey AND d.DateValue<=@AsOfDate)c;
+GO
+/* Milestones per project at the as-of date. A milestone is complete when its actual date is on or before the as-of date; an actual date after it is hidden (the milestone
+   was still open then). */
+CREATE OR ALTER FUNCTION sem.fnProjectMilestones(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT m.ProjectKey,m.MilestoneCode,m.MilestoneName,m.BaselineDate,m.ForecastDate,
+       CASE WHEN m.ActualDate<=@AsOfDate THEN m.ActualDate END ActualDate,m.MilestoneStatusCode,m.IsCritical
+FROM dw.FactProjectMilestone m;
 GO
 GO
 SET NOEXEC OFF;

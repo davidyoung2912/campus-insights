@@ -21,10 +21,13 @@ public class MetricRegistryTests
 
     private static readonly string[] Marketing = ["MKT-001", "MKT-002", "MKT-003", "MKT-004", "MKT-005"];
 
+    // Phase 12. DEV-003 (cost per delivered bed) and DEV-004 (contingency remaining) have no source: there is no delivered-bed count and no contingency line.
+    private static readonly string[] Development = ["DEV-001", "DEV-002"];
+
     [Fact]
     public void Registry_holds_the_occupancy_leasing_finance_facilities_and_marketing_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing), MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 
