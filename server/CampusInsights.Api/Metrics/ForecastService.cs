@@ -35,10 +35,10 @@ public sealed class ForecastService(IForecastStore store, IReferenceStore refere
         var history = await store.PaceHistoryAsync(userKey, clock.UtcNow, asOf, termTypeCode, filter, ct);
         var freshness = await reference.FreshnessAsync("LEASING", ct);
         var series = history.Rows.GroupBy(r => (r.YearCode, r.TermStart))
-            .Select(g => new PaceSeries(g.Key.YearCode, g.Key.TermStart, g.Select(r => new PacePoint(r.DaysBefore, r.Net, r.Target)).ToList()))
+            .Select(g => new PaceSeries(g.Key.YearCode, g.Key.TermStart, g.Select(r => new ForecastPacePoint(r.DaysBefore, r.Net, r.Target)).ToList()))
             .OrderBy(s => s.TermStart).ToList();
         var current = series.FirstOrDefault(s => s.TermStart > asOf);
-        var warnings = new List<string> { ForecastParameters.PaceBasis };
+        var warnings = new List<string> { BaselineParameters.PaceBasis };
         PaceForecast? forecast = null;
         if (current is null) warnings.Add("No upcoming term has a pace snapshot on or before the as-of date, so there is nothing to forecast.");
         else
@@ -55,11 +55,11 @@ public sealed class ForecastService(IForecastStore store, IReferenceStore refere
 
     public async Task<OccupancyForecastResult> OccupancyAsync(long userKey, DateOnly asOf, int horizonMonths, OccupancyFilter filter, CancellationToken ct)
     {
-        if (horizonMonths < 1 || horizonMonths > ForecastParameters.MaxHorizonMonths) throw ApiException.Invalid($"horizonMonths must be 1 to {ForecastParameters.MaxHorizonMonths}.");
+        if (horizonMonths < 1 || horizonMonths > BaselineParameters.MaxHorizonMonths) throw ApiException.Invalid($"horizonMonths must be 1 to {BaselineParameters.MaxHorizonMonths}.");
         var history = await store.OccupancyHistoryAsync(userKey, clock.UtcNow, asOf, OccupancyHistoryYears, filter, ct);
         var freshness = await reference.FreshnessAsync("LEASING", ct);
         var forecast = OccupancyForecaster.Forecast(history.Rows.Select(r => new OccMonth(r.Month, r.Occupied, r.Rentable)).ToList(), horizonMonths);
-        var warnings = new List<string> { ForecastParameters.OccupancyBasis };
+        var warnings = new List<string> { BaselineParameters.OccupancyBasis };
         var missing = forecast.Months.Count(m => m.Rate is null);
         if (forecast.LatestMonth is null) warnings.Add("There are no operating snapshots in scope on or before the as-of date.");
         else if (missing > 0) warnings.Add($"{missing} of {forecast.Months.Count} months have no forecast: the same month a year earlier is not in the history.");

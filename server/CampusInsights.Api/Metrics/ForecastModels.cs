@@ -1,7 +1,7 @@
 namespace CampusInsights.Api.Metrics;
 
 /// <summary>Starting values for the baseline forecasts (FCT-001..003). UNTUNED; listed in docs/kpi-fixtures.md section 23.</summary>
-public static class ForecastParameters
+public static class BaselineParameters
 {
     /// <summary>Months of horizon a baseline occupancy forecast may ask for.</summary>
     public const int MaxHorizonMonths = 12;
@@ -26,10 +26,10 @@ public static class ForecastParameters
 }
 
 /// <summary>One milestone of a term's leasing pace, summed over the properties in scope.</summary>
-public sealed record PacePoint(int DaysBefore, decimal Net, decimal Target);
+public sealed record ForecastPacePoint(int DaysBefore, decimal Net, decimal Target);
 
 /// <summary>A term's pace curve for the scope: <see cref="TermStart"/> and the milestones known on the as-of date (all of them for a finished term).</summary>
-public sealed record PaceSeries(string YearCode, DateOnly TermStart, IReadOnlyList<PacePoint> Points);
+public sealed record PaceSeries(string YearCode, DateOnly TermStart, IReadOnlyList<ForecastPacePoint> Points);
 
 public sealed record BacktestPoint(string Label, decimal Predicted, decimal Actual);
 
@@ -57,7 +57,7 @@ public sealed record PaceForecast(string YearCode, DateOnly TermStart, int DaysB
 /// <summary>Pace-ratio baseline (FCT-001). Pure: every number comes from the series it is given.</summary>
 public static class LeasingPaceForecaster
 {
-    private sealed record Match(PaceSeries Year, PacePoint At, PacePoint Final);
+    private sealed record Match(PaceSeries Year, ForecastPacePoint At, ForecastPacePoint Final);
 
     public static PaceForecast Forecast(PaceSeries current, IReadOnlyList<PaceSeries> history)
     {
@@ -132,7 +132,7 @@ public static class OccupancyForecaster
             var f = Predict(rates, latest, target);
             if (f is null) { months.Add(new OccForecastMonth(target, h, null, null, null, UnavailableReason.NoData)); continue; }
             decimal? low = null, high = null;
-            if (maxMiss.TryGetValue(Math.Min(h, ForecastParameters.BacktestHorizons), out var miss))
+            if (maxMiss.TryGetValue(Math.Min(h, BaselineParameters.BacktestHorizons), out var miss))
             {
                 low = Math.Max(0m, f.Value - miss);
                 high = Math.Min(1m, f.Value + miss);
@@ -145,7 +145,7 @@ public static class OccupancyForecaster
     /// <summary>Same month a year earlier plus the latest year-on-year change, held between 0 and 1. No value when a needed month is missing.</summary>
     public static decimal? Predict(IReadOnlyDictionary<DateOnly, decimal> rates, DateOnly origin, DateOnly target)
     {
-        var s = ForecastParameters.SeasonMonths;
+        var s = BaselineParameters.SeasonMonths;
         if (!rates.TryGetValue(origin, out var now) || !rates.TryGetValue(origin.AddMonths(-s), out var before) || !rates.TryGetValue(target.AddMonths(-s), out var seasonal)) return null;
         return Math.Clamp(seasonal + (now - before), 0m, 1m);
     }
@@ -155,7 +155,7 @@ public static class OccupancyForecaster
         maxMiss = [];
         var points = new List<BacktestPoint>();
         foreach (var origin in rates.Keys.Where(o => o < latest).Order())
-            for (var h = 1; h <= ForecastParameters.BacktestHorizons; h++)
+            for (var h = 1; h <= BaselineParameters.BacktestHorizons; h++)
             {
                 var target = origin.AddMonths(h);
                 if (target > latest || !rates.TryGetValue(target, out var actual)) continue;

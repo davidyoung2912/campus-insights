@@ -571,7 +571,7 @@ Untuned starting values (Phase 12.5 part D): `ExpenseParameters.TopVendorCount` 
 
 ## 23. Baseline forecasts (Phase 13)
 
-Starting values (named constants in `ForecastParameters`, **untuned**): horizon default 6 and maximum 12 months, season 12 months, backtest horizons 1 to 6 months. Tests: `ForecastTests.cs`.
+Starting values (named constants in `BaselineParameters`, **untuned**): horizon default 6 and maximum 12 months, season 12 months, backtest horizons 1 to 6 months. Tests: `ForecastTests.cs`.
 
 ### FCT-001 leasing pace
 

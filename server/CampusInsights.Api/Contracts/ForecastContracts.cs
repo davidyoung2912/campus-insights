@@ -34,15 +34,15 @@ public static class ForecastMapper
 
     public static PaceForecastData Map(PaceForecastResult r) =>
         r.Forecast is not { } f
-            ? new PaceForecastData(MetricRegistry.LeasingPaceForecastCode, r.TermTypeCode, null, null, null, null, null, null, null, null, null, null, 0, UnavailableReason.NoData.ToString(), ForecastParameters.PaceBasis,
+            ? new PaceForecastData(MetricRegistry.LeasingPaceForecastCode, r.TermTypeCode, null, null, null, null, null, null, null, null, null, null, 0, UnavailableReason.NoData.ToString(), BaselineParameters.PaceBasis,
                 "BASELINE", Map(BacktestSummary.From([])), r.Properties.Count)
             : new PaceForecastData(MetricRegistry.LeasingPaceForecastCode, r.TermTypeCode, f.YearCode, f.TermStart, f.DaysBefore, f.CurrentNet, f.Target, f.CurrentRate, f.ForecastNet, f.Low, f.High, f.ForecastRate,
-                f.HistoryTerms, f.Reason?.ToString(), ForecastParameters.PaceBasis, "BASELINE", Map(f.Backtest), r.Properties.Count);
+                f.HistoryTerms, f.Reason?.ToString(), BaselineParameters.PaceBasis, "BASELINE", Map(f.Backtest), r.Properties.Count);
 
     public static OccupancyForecastData Map(OccupancyForecastResult r) =>
         new(MetricRegistry.OccupancyForecastCode, r.Forecast.LatestMonth, r.Forecast.LatestRate, r.HorizonMonths,
             r.Forecast.Months.Select(m => new OccupancyForecastMonthData(m.Month, m.Horizon, m.Rate, m.Low, m.High, m.Reason?.ToString())).ToList(), Map(r.Forecast.Backtest),
-            ForecastParameters.OccupancyBasis, "BASELINE", r.Properties.Count);
+            BaselineParameters.OccupancyBasis, "BASELINE", r.Properties.Count);
 
     public static string LabelOf(string status) => status switch
     {

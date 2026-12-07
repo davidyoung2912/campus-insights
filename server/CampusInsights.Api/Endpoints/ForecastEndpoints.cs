@@ -35,7 +35,7 @@ public static class ForecastEndpoints
         {
             var (asOf, _, filter) = AnalyticsEndpoints.Common(q, clock);
             var u = await current.LoadAsync(ct);
-            var r = await svc.OccupancyAsync(u.Id, asOf, horizonMonths ?? ForecastParameters.DefaultHorizonMonths, filter, ct);
+            var r = await svc.OccupancyAsync(u.Id, asOf, horizonMonths ?? BaselineParameters.DefaultHorizonMonths, filter, ct);
             AnalyticsEndpoints.RequireProperty(q, r.Properties.Count);
             return AnalyticsEndpoints.Respond(http, clock, ForecastMapper.Map(r), r.Quality, r.Forecast.LatestMonth is not null, asOf, filter);
         }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getOccupancyForecast").WithTags(Tag);
@@ -79,7 +79,7 @@ public static class ForecastEndpoints
             }
             else
             {
-                horizon = body.HorizonMonths ?? ForecastParameters.DefaultHorizonMonths;
+                horizon = body.HorizonMonths ?? BaselineParameters.DefaultHorizonMonths;
                 var r = await svc.OccupancyAsync(user.Id, asOf, horizon.Value, filter, ct);
                 if (r.Forecast.LatestMonth is null || r.Forecast.Months.All(m => m.Rate is null)) throw ApiException.Conflict("There is no occupancy forecast for this scope and date, so there is nothing to store.");
                 subject = "MONTHLY";

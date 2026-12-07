@@ -10,7 +10,7 @@ namespace CampusInsights.Api.Tests;
 public class ForecastTests
 {
     private static PaceSeries Year(string code, int startYear, params (int Days, int Net, int Target)[] pts) =>
-        new(code, new DateOnly(startYear, 8, 20), pts.Select(p => new PacePoint(p.Days, p.Net, p.Target)).ToList());
+        new(code, new DateOnly(startYear, 8, 20), pts.Select(p => new ForecastPacePoint(p.Days, p.Net, p.Target)).ToList());
 
     private static readonly PaceSeries Y1 = Year("2024-25", 2024, (90, 600, 1000), (0, 900, 1000));
     private static readonly PaceSeries Y2 = Year("2025-26", 2025, (90, 500, 1000), (0, 800, 1000));
