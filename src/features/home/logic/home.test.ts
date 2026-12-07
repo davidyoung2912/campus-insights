@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { DashboardData } from '../../../shared/api/types'
-import { arrangeWidgets, canDo, homeDashboardOf } from './home'
+import { arrangeWidgets, canDo, homeDashboardOf, isStandalone } from './home'
 
 const widget = (key: string, priority?: number) => ({ key, widgetType: 'NARRATIVE', title: key, priority })
 const dashboard = { dashboardCode: 'EXECUTIVE', personaCode: 'P01', title: 'T', context: {}, kpis: [], widgets: [widget('a', 10), widget('b', 20), widget('c', 30)] } as unknown as DashboardData
@@ -12,9 +12,20 @@ describe('homeDashboardOf', () => {
     expect(homeDashboardOf({ homeDashboard: 'finance' })).toBe('finance')
     expect(homeDashboardOf({ homeDashboard: 'facilities' })).toBe('facilities')
     expect(homeDashboardOf({ homeDashboard: 'marketing' })).toBe('marketing')
+    expect(homeDashboardOf({ homeDashboard: 'investor' })).toBe('investor')
+    expect(homeDashboardOf({ homeDashboard: 'legal' })).toBe('legal')
     expect(homeDashboardOf({ homeDashboard: 'mystery' })).toBeNull()
     expect(homeDashboardOf({})).toBeNull()
     expect(homeDashboardOf(undefined)).toBeNull()
+  })
+})
+
+describe('isStandalone', () => {
+  it('is true only for the pages that take no scope filters', () => {
+    expect(isStandalone('investor')).toBe(true)
+    expect(isStandalone('legal')).toBe(true)
+    expect(isStandalone('finance')).toBe(false)
+    expect(isStandalone('partnerships')).toBe(false)
   })
 })
 

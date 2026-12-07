@@ -45,6 +45,8 @@ DROP FUNCTION IF EXISTS app.fnAllowedVehicle;
 DROP FUNCTION IF EXISTS sem.fnCapitalProjects;
 DROP FUNCTION IF EXISTS sem.fnProjectMilestones;
 DROP FUNCTION IF EXISTS sem.fnPartnershipObligations;
+DROP FUNCTION IF EXISTS sem.fnOwnershipPosition;
+DROP FUNCTION IF EXISTS sem.fnLegalObligations;
 GO
 
 /* Tables, children before the tables they reference */
@@ -73,6 +75,9 @@ DROP TABLE IF EXISTS app.Permission;
 DROP TABLE IF EXISTS app.Role;
 DROP TABLE IF EXISTS app.RefreshToken;
 DROP TABLE IF EXISTS app.AppUser;
+DROP TABLE IF EXISTS dw.FactLegalObligation;
+DROP TABLE IF EXISTS dw.FactOwnershipDistribution;
+DROP TABLE IF EXISTS dw.FactOwnershipCommitment;
 DROP TABLE IF EXISTS dw.FactPartnershipObligation;
 DROP TABLE IF EXISTS dw.FactPartnershipAgreement;
 DROP TABLE IF EXISTS dw.FactCapitalProjectCost;

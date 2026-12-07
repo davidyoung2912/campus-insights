@@ -12,9 +12,10 @@ import { Skeleton } from './Skeleton'
  * on a phone it collapses to one chip that opens the same sheet.
  */
 export function ContextBar() {
-  const { filters, filtersMeta, selection, status, refetch } = useWorkspace()
+  const { filters, filtersMeta, selection, status, refetch, usesContext } = useWorkspace()
   const [open, setOpen] = useState(false)
 
+  if (!usesContext) return null
   if (status.filters === 'error') {
     return (
       <div className="context-bar" role="status">

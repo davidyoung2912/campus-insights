@@ -32,6 +32,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FixtureDevelopmentStore Development { get; } = new() { Granted = { 107L } };
     /// <summary>Only user key 110 (demo.partner) holds PARTNERSHIP grants; the asset manager (108) holds PARTNER.READ and still sees no agreement.</summary>
     public FixturePartnershipStore Partnerships { get; } = new() { Granted = { 110L } };
+    /// <summary>Only user key 111 (demo.investor, one vehicle) and 106 (demo.legal, every vehicle) hold OWNERSHIP_VEHICLE grants; the asset manager (108) holds INVESTOR.READ and still sees no vehicle.</summary>
+    public FixtureInvestorStore Investor { get; } = new();
+    public FixtureLegalStore Legal { get; } = new();
     public InMemorySavedViewStore SavedViews { get; } = new();
     public InMemoryReportStore Reports { get; } = new();
 
@@ -49,6 +52,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Users.Add(Guid.Parse("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"), "demo.asset", "Demo Asset Manager", "demo.asset@campusinsights.local", DemoHash, "ASSET_MANAGER");
         Users.Add(Guid.Parse("88888888-8888-8888-8888-888888888888"), "demo.owner", "Demo Owner Reporter", "demo.owner@campusinsights.local", DemoHash, "OWNER_REPORTER");
         Users.Add(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "demo.partner", "Demo Partnership Manager", "demo.partner@campusinsights.local", DemoHash, "UNIVERSITY_PARTNERSHIP");
+        Users.Add(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), "demo.investor", "Demo Investor Reporting", "demo.investor@campusinsights.local", DemoHash, "INVESTOR_REPORTING");
+        foreach (var store in new[] { Investor.Granted, Legal.Granted })
+        {
+            store[111L] = [InvestorFixtures.Fund];
+            store[106L] = [InvestorFixtures.Fund, InvestorFixtures.Joint, InvestorFixtures.Third, InvestorFixtures.Single];
+        }
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -80,6 +89,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IDevelopmentStore>(Development);
             services.RemoveAll<IPartnershipStore>();
             services.AddSingleton<IPartnershipStore>(Partnerships);
+            services.RemoveAll<IInvestorStore>();
+            services.AddSingleton<IInvestorStore>(Investor);
+            services.RemoveAll<ILegalStore>();
+            services.AddSingleton<ILegalStore>(Legal);
             services.RemoveAll<ISavedViewStore>();
             services.RemoveAll<IReportStore>();
             services.AddSingleton<ISavedViewStore>(SavedViews);

@@ -20,6 +20,8 @@ public static class MetricRegistry
     public const string MarketingDomain = "MARKETING";
     public const string DevelopmentDomain = "DEVELOPMENT";
     public const string PartnershipDomain = "PARTNERSHIP";
+    public const string InvestorDomain = "INVESTOR";
+    public const string LegalDomain = "LEGAL";
     public const string SyntheticCertified = "SYNTHETIC_CERTIFIED";
     public const string Illustrative = "ILLUSTRATIVE";
     public const string Version = "1.0";
@@ -79,6 +81,9 @@ public static class MetricRegistry
     public const string DevelopmentCostVariance = "DEV-001";
     public const string DevelopmentScheduleVariance = "DEV-002";
     public const string PartnershipObligationCompletion = "P3-001";
+    public const string CapitalContributedShare = "INV-002";
+    public const string DistributionsToPaidIn = "INV-003";
+    public const string LegalObligationCompletion = "LEG-001";
 
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
@@ -295,6 +300,18 @@ public static class MetricRegistry
             "Share of the partnership obligations due in the period, and on or before the as-of date, that are complete: both the work and its evidence are complete or accepted. Finished work without its evidence does not count.",
             "Complete obligations due / All obligations due", "PERCENT", "RATIO_OF_SUMS",
             "PARTNERSHIPS", SyntheticCertified, Version, "Obligation due date between the period dates and not after the as-of date.", "UNAVAILABLE (no value, never 0) when no obligation is due in the period."),
+        new(CapitalContributedShare, "Capital Contributed Share", InvestorDomain,
+            "Share of the committed capital that has been contributed, from the latest commitment snapshot on or before the as-of date. A vehicle with no snapshot has no value.",
+            "Contributed capital / Committed capital", "PERCENT", "RATIO_OF_SUMS",
+            "INVESTOR", SyntheticCertified, Version, "Latest commitment snapshot dated on or before the as-of date.", "UNAVAILABLE (no value, never 0) when there is no snapshot or nothing is committed. Not added across currencies."),
+        new(DistributionsToPaidIn, "Distributions to Paid-In Capital", InvestorDomain,
+            "Distributions (income and return of capital) dated on or before the as-of date, as a share of the contributed capital. A realised measure only: it says nothing of the value still held.",
+            "Distributions to date / Contributed capital", "PERCENT", "RATIO_OF_SUMS",
+            "INVESTOR", SyntheticCertified, Version, "Distribution date on or before the as-of date; contributed capital from the latest snapshot.", "UNAVAILABLE (no value, never 0) when there is no snapshot or nothing has been contributed. Not added across currencies."),
+        new(LegalObligationCompletion, "Legal Obligation Completion", LegalDomain,
+            "Share of the register obligations due on or before the as-of date that are complete: both the work and its evidence are complete or accepted. The register holds dates, owners and statuses only, never document content or legal interpretation.",
+            "Complete obligations due to date / All obligations due to date", "PERCENT", "RATIO_OF_SUMS",
+            "LEGAL", SyntheticCertified, Version, "Obligation due date on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no obligation is due yet."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

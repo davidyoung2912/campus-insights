@@ -18,4 +18,4 @@ export function csvFileName(page: string, widget: string, asOf: string): string 
 }
 
 /** The module a report made from this dashboard belongs to. */
-export const reportModule = (page: string): string => (({ leasing: 'LEASING', finance: 'FINANCE', facilities: 'FACILITIES', marketing: 'MARKETING', development: 'DEVELOPMENT', partnerships: 'PARTNERSHIPS' }) as Record<string, string>)[page] ?? 'PORTFOLIO'
+export const reportModule = (page: string): string => (({ leasing: 'LEASING', finance: 'FINANCE', facilities: 'FACILITIES', marketing: 'MARKETING', development: 'DEVELOPMENT', partnerships: 'PARTNERSHIPS', investor: 'INVESTOR', legal: 'LEGAL' }) as Record<string, string>)[page] ?? 'PORTFOLIO'

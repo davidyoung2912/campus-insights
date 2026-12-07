@@ -681,9 +681,109 @@ export interface paths {
         };
         /**
          * Get Investor reporting dashboard
-         * @description Page-level composite endpoint for the Investor reporting workspace. Returns role-filtered KPI cards, chart/table widgets, exceptions and action queue in one response. The server composes reusable domain services; it does not run one endpoint per widget.
+         * @description Page-level composite endpoint for the ownership reporting workspace. Needs INVESTOR.READ and an OWNERSHIP_VEHICLE scope grant, and region, property or portfolio access never reaches a vehicle. Only asOfDate applies; other filters are ignored.
          */
         get: operations["getInvestorDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/legal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Legal obligations dashboard
+         * @description Page-level composite endpoint for the legal obligation register. Needs LEGAL.READ and an OWNERSHIP_VEHICLE scope grant. The register holds dates, owners and statuses only. Only asOfDate applies.
+         */
+        get: operations["getLegalDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/investor/vehicles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List authorized ownership vehicles with capital measures
+         * @description Committed and contributed capital (latest snapshot on or before asOfDate), distributions to date, INV-002 and INV-003 per vehicle and in total. A vehicle with no snapshot has null values. Needs INVESTOR.READ and an OWNERSHIP_VEHICLE grant.
+         */
+        get: operations["listInvestorVehicles"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/investor/vehicles/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one ownership vehicle
+         * @description One authorized ownership vehicle by public id. A vehicle outside the grant is a 404.
+         */
+        get: operations["getInvestorVehicle"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/legal/obligations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the legal obligation register by vehicle
+         * @description Register obligations per authorized ownership vehicle with LEG-001. Dates, owners and statuses only. An obligation is complete only with its evidence. Needs LEGAL.READ and an OWNERSHIP_VEHICLE grant.
+         */
+        get: operations["listLegalObligations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/analytics/legal/obligations/{vehicleId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the register obligations of one vehicle
+         * @description The obligations of one authorized ownership vehicle by public id. A vehicle outside the grant is a 404.
+         */
+        get: operations["getLegalVehicleObligations"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3896,6 +3996,104 @@ export interface components {
             data: components["schemas"]["ObligationData"][];
             meta: components["schemas"]["ResponseMeta"];
         };
+        InvestorVehicleData: {
+            /** Format: uuid */
+            vehicleId: string;
+            vehicleCode: string;
+            vehicleName: string;
+            typeCode: string;
+            /**
+             * Format: date
+             * @description Date of the commitment snapshot that applies; absent when there is none.
+             */
+            reportedAsOf?: string;
+            currencyCode?: string;
+            committed?: number;
+            contributed?: number;
+            incomeDistributed: number;
+            capitalDistributed: number;
+            distributed: number;
+            contributedShare: components["schemas"]["MetricResult"];
+            distributionsToPaidIn: components["schemas"]["MetricResult"];
+        };
+        InvestorTotalsData: {
+            contributedShare: components["schemas"]["MetricResult"];
+            distributionsToPaidIn: components["schemas"]["MetricResult"];
+            /** @description Absent when there is no total or the vehicles are in more than one currency. */
+            currencyCode?: string;
+            committed?: number;
+            contributed?: number;
+            distributed?: number;
+            vehicleCount: number;
+            vehiclesWithPosition: number;
+        };
+        InvestorVehiclesData: {
+            /** Format: date */
+            asOfDate: string;
+            totals: components["schemas"]["InvestorTotalsData"];
+            basis: string;
+            vehicles: components["schemas"]["InvestorVehicleData"][];
+        };
+        LegalObligationData: {
+            code: string;
+            name: string;
+            categoryCode: string;
+            /** Format: date */
+            dueDate: string;
+            statusCode: string;
+            evidenceStatusCode: string;
+            ownerRoleCode: string;
+            /** @description True only when the work and its evidence are both complete or accepted. */
+            isComplete: boolean;
+            isOverdue: boolean;
+            isDueSoon: boolean;
+        };
+        LegalVehicleData: {
+            /** Format: uuid */
+            vehicleId: string;
+            vehicleCode: string;
+            vehicleName: string;
+            typeCode: string;
+            dueToDate: number;
+            completedToDate: number;
+            openObligations: number;
+            overdueObligations: number;
+            dueSoonObligations: number;
+            evidenceIncomplete: number;
+            completion: components["schemas"]["MetricResult"];
+            obligations: components["schemas"]["LegalObligationData"][];
+        };
+        LegalTotalsData: {
+            completion: components["schemas"]["MetricResult"];
+            vehicleCount: number;
+            openObligations: number;
+            overdueObligations: number;
+            dueSoonObligations: number;
+            evidenceIncomplete: number;
+        };
+        LegalRegisterData: {
+            /** Format: date */
+            asOfDate: string;
+            totals: components["schemas"]["LegalTotalsData"];
+            basis: string;
+            vehicles: components["schemas"]["LegalVehicleData"][];
+        };
+        InvestorVehiclesEnvelope: {
+            data: components["schemas"]["InvestorVehiclesData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        InvestorVehicleEnvelope: {
+            data: components["schemas"]["InvestorVehicleData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LegalRegisterEnvelope: {
+            data: components["schemas"]["LegalRegisterData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LegalVehicleEnvelope: {
+            data: components["schemas"]["LegalVehicleData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         SavedViewPageEnvelope: {
             data: {
                 items: components["schemas"]["SavedView"][];
@@ -4100,6 +4298,8 @@ export interface components {
         projectId: string;
         /** @description agreementId public GUID reference. */
         agreementId: string;
+        /** @description vehicleId public GUID reference. */
+        vehicleId: string;
         /** @description actionId public GUID reference. */
         actionId: string;
         /** @description exceptionId public GUID reference. */
@@ -7640,21 +7840,8 @@ export interface operations {
     getInvestorDashboard: {
         parameters: {
             query?: {
-                /** @description Optional requested filter; server validates against caller scope. */
-                regionId?: components["parameters"]["q_regionId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                propertyId?: components["parameters"]["q_propertyId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                academicYearId?: components["parameters"]["q_academicYearId"];
-                /** @description Optional requested filter; server validates against caller scope. */
-                academicTermId?: components["parameters"]["q_academicTermId"];
-                /** @description Inclusive start date, ISO-8601 calendar date. */
-                fromDate?: components["parameters"]["fromDate"];
-                /** @description Inclusive end date, ISO-8601 calendar date. */
-                toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
-                comparison?: components["parameters"]["comparison"];
             };
             header?: never;
             path?: never;
@@ -7669,6 +7856,532 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DashboardEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLegalDashboard: {
+        parameters: {
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listInvestorVehicles: {
+        parameters: {
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestorVehiclesEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getInvestorVehicle: {
+        parameters: {
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path: {
+                /** @description vehicleId public GUID reference. */
+                vehicleId: components["parameters"]["vehicleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvestorVehicleEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listLegalObligations: {
+        parameters: {
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalRegisterEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLegalVehicleObligations: {
+        parameters: {
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path: {
+                /** @description vehicleId public GUID reference. */
+                vehicleId: components["parameters"]["vehicleId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalVehicleEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

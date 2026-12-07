@@ -14,6 +14,8 @@ export interface WorkspaceValue {
   /** The persona code in use: the one chosen, else the server's default. */
   activePersona: string | null
   setPersona: (code: string) => void
+  /** False for a role with no portfolio access: it has no scope choices, so no filters load and the context bar is hidden. Its dashboards take no filters. */
+  usesContext: boolean
   filters: FilterContextData | undefined
   /** The `meta` of the filter response: its status and as-of time feed the freshness label. */
   filtersMeta: Meta | undefined

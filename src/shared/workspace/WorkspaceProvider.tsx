@@ -17,7 +17,9 @@ export function WorkspaceProvider({ userId, children }: { userId: string; childr
 
   const me = useQuery({ queryKey: queryKeys.me({ userId, persona: null }), queryFn: ({ signal }) => getMe(signal) })
   const workspace = useQuery({ queryKey: queryKeys.workspace(owner), queryFn: ({ signal }) => getWorkspace(persona, signal) })
-  const filters = useQuery({ queryKey: queryKeys.filterContext(owner), queryFn: ({ signal }) => getFilterContext(signal) })
+  // The scope choices need portfolio access (the server refuses them otherwise), so a role without it never asks.
+  const usesContext = me.data?.data.permissions.includes('PORTFOLIO.READ') ?? false
+  const filters = useQuery({ queryKey: queryKeys.filterContext(owner), queryFn: ({ signal }) => getFilterContext(signal), enabled: usesContext })
 
   const filterData = filters.data?.data
   const configured = workspace.data?.data.defaultFilters
@@ -31,6 +33,7 @@ export function WorkspaceProvider({ userId, children }: { userId: string; childr
     workspace: workspace.data?.data as WorkspaceData | undefined,
     activePersona: persona ?? workspace.data?.data.activePersonaCode ?? null,
     setPersona: (code) => { setPersona(code); setChosen(null) },
+    usesContext,
     filters: filterData as FilterContextData | undefined,
     filtersMeta: (filters.data as Envelope<FilterContextData> | undefined)?.meta,
     selection,

@@ -9,8 +9,8 @@ Resumable: each part is self-contained, so the session can be cleared after any 
 | 1 | XLSX and PDF export, report schedules, in-app export notices, reports screen (saved views with Apply, reports, jobs, approvals), Save as report, ASSET_MANAGER outside-audience grants | DONE (commit "Phase 11: XLSX and PDF export, report schedules...") |
 | 2 | Capital projects and development dashboard (tables already exist) | DONE (commit "Phase 12: Capital projects...") |
 | 3 | Partnerships: agreements, obligation tracker (SCN-007), partner restricted scope | DONE (commit "Phase 12: Partnerships...") |
-| 4 | Investor and ownership reporting, legal obligations (new tables needed) | TODO |
-| 5 | Separate Worker project | TODO (decision needed, see open decisions) |
+| 4 | Investor and ownership reporting, legal obligations (new tables needed) | DONE (see the part 4 notes in `docs/implementation-plan.md`; needs your build, test, database reset and fixture run) |
+| 5 | Separate Worker project | DEFERRED (decided 2026-12-07: keep the in-API runner; revisit on the triggers in Part 5) |
 
 ## Summary
 
@@ -53,6 +53,8 @@ The first Phase 12 pass said capital projects and partnerships "need new tables"
 
 Move `ExportJobRunner` into `server/CampusInsights.Worker` only if external delivery or a separate deploy is wanted. It needs the DI registrations in `Program.cs` extracted to a shared extension method first. Until then the in-API hosted service (`Jobs:RunnerEnabled`) is the design.
 
+**Deferred (decided 2026-12-07).** Exports are small tables, the demo has one user and one local database, and nothing is delivered outside the app, so a Worker would add a second project, process and DI extraction without a benefit. Revisit when either trigger arrives: (1) external delivery of scheduled reports (email or SFTP), which would put credentials in a process the API should not hold, or (2) a wish to show API and Worker as separate deployables. The schedule claim is already optimistic, so two runners cannot double-fire; that does not need a Worker.
+
 ## Phases
 
 Each part: SQL and seed (if any) with `db:gen` and `db:check`, C# pure rules, store, service, endpoints, OpenAPI plus `npm run api:gen`, tests, client, KPI fixtures and dictionary, plan notes, CLAUDE.md paragraph, commit "Phase N: ..." and push. Never run `dotnet` or the SQL scripts; end each part with a "Needs you" run list in the plan notes.
@@ -67,5 +69,5 @@ Each part: SQL and seed (if any) with `db:gen` and `db:check`, C# pure rules, st
 
 1. `ASSET_MANAGER` now holds `INVESTOR.READ` and `PARTNER.READ` so someone can author outside reports. Confirm or choose another role.
 2. DECIDED in part 2: development data uses `FINANCE.READ` plus `OPERATIONS.READ` plus a PROJECT grant.
-3. Worker project: build it, or keep the in-API runner.
+3. DECIDED 2026-12-07: keep the in-API runner; the Worker project is deferred (see Part 5).
 4. Scheduled exports are CSV only; add a format to the schedule if wanted (needs a column or the definition JSON).

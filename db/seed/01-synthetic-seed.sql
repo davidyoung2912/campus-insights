@@ -35,7 +35,7 @@ BEGIN TRY
    (N'SYN-LEASE',N'Synthetic Lease Administration Feed',N'LEASING',1),(N'SYN-GL',N'Synthetic General Ledger Feed',N'FINANCE',1),
    (N'SYN-PLAN',N'Synthetic Planning Feed',N'FINANCE',1),(N'SYN-MAINT',N'Synthetic Facilities Feed',N'OPERATIONS',1),
    (N'SYN-MKT',N'Synthetic Marketing Feed',N'MARKETING',1),(N'SYN-PROJECT',N'Synthetic Development Feed',N'DEVELOPMENT',1),
-   (N'SYN-PARTNER',N'Synthetic Partnership Feed',N'PARTNERSHIPS',1);
+   (N'SYN-PARTNER',N'Synthetic Partnership Feed',N'PARTNERSHIPS',1),(N'SYN-OWNER',N'Synthetic Ownership Reporting Feed',N'OWNERSHIP',1),(N'SYN-LEGAL',N'Synthetic Legal Register Feed',N'LEGAL',1);
   INSERT INTO stg.IngestionBatch(SourceSystemId,DatasetCode,BatchCode,StartedAtUtc,CompletedAtUtc,StatusCode,RowsReceived,RowsAccepted,RowsRejected,GeneratorVersion)
   SELECT SourceSystemId,DomainCode,N'SYN-SEED-'+SourceCode,'2026-12-01T08:00:00','2026-12-01T08:05:00',N'SUCCEEDED',100,100,0,N'1.1'
   FROM ref.SourceSystem;
@@ -525,6 +525,31 @@ BEGIN TRY
          CASE WHEN AgreementCode=N'P3-SUMMIT' THEN N'IN_PROGRESS' ELSE N'COMPLETE' END,
          CASE WHEN AgreementCode=N'P3-SUMMIT' THEN N'NOT_STARTED' WHEN AgreementCode=N'P3-CEDAR' THEN N'INCOMPLETE' ELSE N'COMPLETE' END,N'UNIVERSITY_PARTNERSHIP' FROM dw.FactPartnershipAgreement;
 
+  /* Ownership commitments, distributions and legal obligations (Phase 12 part 4), all USD. Commitment rows are quarterly snapshots (the latest on or before the as-of date applies).
+     OV-SINGLE has no commitment row (no value, never 0). The 2027-03-31 FUND distribution is dated after today, so it is never read until its date. Legal rows are metadata only. */
+  INSERT INTO dw.FactOwnershipCommitment(OwnershipVehicleKey,AsOfDate,CommittedAmount,ContributedAmount,CurrencyId)
+  SELECT v.OwnershipVehicleKey,x.AsOfDate,x.Committed,x.Contributed,c.CurrencyId
+  FROM(VALUES(N'OV-FUND','2026-06-30',250000000.0,150000000.0),(N'OV-FUND','2026-09-30',250000000.0,180000000.0),
+             (N'OV-JV','2026-09-30',60000000.0,60000000.0),(N'OV-P3','2026-09-30',90000000.0,45000000.0))x(VehicleCode,AsOfDate,Committed,Contributed)
+  JOIN dw.DimOwnershipVehicle v ON v.VehicleCode=x.VehicleCode CROSS JOIN ref.Currency c WHERE c.CurrencyCode=N'USD';
+  INSERT INTO dw.FactOwnershipDistribution(OwnershipVehicleKey,DistributionDate,DistributionTypeCode,DistributionAmount,CurrencyId)
+  SELECT v.OwnershipVehicleKey,x.DistDate,x.TypeCode,x.Amount,c.CurrencyId
+  FROM(VALUES(N'OV-FUND','2026-03-31',N'INCOME',3500000.0),(N'OV-FUND','2026-06-30',N'INCOME',4000000.0),(N'OV-FUND','2026-09-30',N'CAPITAL',12000000.0),(N'OV-FUND','2027-03-31',N'INCOME',4200000.0),
+             (N'OV-JV','2026-09-30',N'INCOME',2400000.0))x(VehicleCode,DistDate,TypeCode,Amount)
+  JOIN dw.DimOwnershipVehicle v ON v.VehicleCode=x.VehicleCode CROSS JOIN ref.Currency c WHERE c.CurrencyCode=N'USD';
+  INSERT INTO dw.FactLegalObligation(OwnershipVehicleKey,ObligationCode,ObligationName,CategoryCode,DueDate,ObligationStatusCode,EvidenceStatusCode,OwnerRoleCode)
+  SELECT v.OwnershipVehicleKey,x.Code,x.Name,x.Category,x.DueDate,x.StatusCode,x.EvidenceCode,x.OwnerRole
+  FROM(VALUES(N'OV-FUND',N'LG-FUND-AUD',N'Annual audited financial statements',N'REPORTING','2026-10-31',N'COMPLETE',N'COMPLETE',N'FINANCE'),
+             (N'OV-FUND',N'LG-FUND-TAX',N'Investor tax package',N'TAX','2026-11-15',N'COMPLETE',N'INCOMPLETE',N'INVESTOR_REPORTING'),
+             (N'OV-FUND',N'LG-FUND-CERT',N'Quarterly compliance certificate',N'COMPLIANCE','2026-12-20',N'OPEN',N'NOT_STARTED',N'LEGAL_RISK'),
+             (N'OV-JV',N'LG-JV-COV',N'Lender covenant certificate',N'FINANCING','2026-11-30',N'IN_PROGRESS',N'NOT_STARTED',N'FINANCE'),
+             (N'OV-JV',N'LG-JV-INS',N'Insurance renewal confirmation',N'INSURANCE','2027-02-28',N'OPEN',N'NOT_STARTED',N'LEGAL_RISK'),
+             (N'OV-P3',N'LG-P3-EST',N'Ground lease estoppel',N'PROPERTY','2026-09-30',N'ACCEPTED',N'ACCEPTED',N'LEGAL_RISK'),
+             (N'OV-P3',N'LG-P3-ATT',N'Annual compliance attestation',N'COMPLIANCE','2027-03-31',N'OPEN',N'NOT_STARTED',N'LEGAL_RISK'),
+             (N'OV-SINGLE',N'LG-SGL-GS',N'Entity good-standing confirmation',N'ENTITY','2026-08-15',N'COMPLETE',N'COMPLETE',N'LEGAL_RISK'))
+        x(VehicleCode,Code,Name,Category,DueDate,StatusCode,EvidenceCode,OwnerRole)
+  JOIN dw.DimOwnershipVehicle v ON v.VehicleCode=x.VehicleCode;
+
   /* Sixteen fictional employee identities / persona role assignments. The IdP
      issues JWTs; these ExternalSubject values are mapping placeholders only. */
   INSERT INTO app.Role(RoleCode,RoleName,PersonaCode) VALUES
@@ -541,7 +566,7 @@ BEGIN TRY
    (N'OPERATIONS.READ',N'Read operational analytics',N'View property operations and facilities measures.'),
    (N'ACTIONS.WRITE',N'Manage actions',N'Create and update action records.'),(N'REPORTS.EXPORT',N'Export reports',N'Generate authorized exports.'),
    (N'ADMIN.DATA',N'Administer data operations',N'View data health and quality metadata.'),(N'ADMIN.ACCESS',N'Administer access',N'Manage app access grants.'),
-   (N'PARTNER.READ',N'Read partnership reports',N'View permitted partner data.'),(N'INVESTOR.READ',N'Read investor reporting',N'View permitted ownership report packages.'),
+   (N'PARTNER.READ',N'Read partnership reports',N'View permitted partner data.'),(N'INVESTOR.READ',N'Read investor reporting',N'View permitted ownership report packages.'),(N'LEGAL.READ',N'Read legal obligations',N'View the register of obligation dates, owners and evidence status for permitted ownership vehicles.'),
    (N'REPORTS.APPROVE',N'Approve reports for distribution',N'Approve or reject partner and investor reports before they can be exported.');
   INSERT INTO app.RolePermission(RoleKey,PermissionKey)
   SELECT r.RoleKey,p.PermissionKey FROM app.Role r CROSS JOIN app.Permission p
@@ -557,7 +582,7 @@ BEGIN TRY
    OR (r.RoleCode=N'DEVELOPMENT' AND p.PermissionCode IN(N'PORTFOLIO.READ',N'FINANCE.READ',N'OPERATIONS.READ',N'ACTIONS.WRITE',N'REPORTS.EXPORT'))
    OR (r.RoleCode=N'INVESTOR_REPORTING' AND p.PermissionCode IN(N'INVESTOR.READ',N'REPORTS.EXPORT'))
    OR (r.RoleCode=N'DATA_ADMIN' AND p.PermissionCode IN(N'ADMIN.DATA',N'ADMIN.ACCESS'))
-   OR (r.RoleCode=N'LEGAL_RISK' AND p.PermissionCode IN(N'PARTNER.READ',N'INVESTOR.READ',N'ADMIN.DATA',N'REPORTS.APPROVE'));
+   OR (r.RoleCode=N'LEGAL_RISK' AND p.PermissionCode IN(N'PARTNER.READ',N'INVESTOR.READ',N'LEGAL.READ',N'ADMIN.DATA',N'REPORTS.APPROVE'));
   INSERT INTO app.AppUser(ExternalSubject,DisplayName,EmailAddress,IsSynthetic) VALUES
    (N'demo.ceo',N'Demo Executive',N'demo.ceo@campusinsights.local',1),(N'demo.coo',N'Demo COO',N'demo.coo@campusinsights.local',1),
    (N'demo.cfo',N'Demo Finance',N'demo.cfo@campusinsights.local',1),(N'demo.asset.east',N'Demo East Asset Manager',N'demo.asset.east@campusinsights.local',1),
@@ -597,7 +622,7 @@ BEGIN TRY
   SELECT u.AppUserKey,N'PROJECT',p.ProjectKey,N'ALLOW','2026-01-01',N'demo.seed' FROM app.AppUser u CROSS JOIN dw.DimProject p WHERE u.ExternalSubject=N'demo.development';
   INSERT INTO app.UserScopeGrant(AppUserKey,ScopeTypeCode,OwnershipVehicleKey,GrantTypeCode,EffectiveStartUtc,GrantedBySubject)
   SELECT u.AppUserKey,N'OWNERSHIP_VEHICLE',v.OwnershipVehicleKey,N'ALLOW','2026-01-01',N'demo.seed'
-  FROM app.AppUser u CROSS JOIN dw.DimOwnershipVehicle v WHERE u.ExternalSubject=N'demo.investor' AND v.VehicleCode=N'OV-FUND';
+  FROM app.AppUser u CROSS JOIN dw.DimOwnershipVehicle v WHERE (u.ExternalSubject=N'demo.investor' AND v.VehicleCode=N'OV-FUND') OR u.ExternalSubject=N'demo.legal';
 
   /* User preferences and layouts make the PWA shell useful on first login. */
   INSERT INTO app.UserPreference(AppUserKey,PreferenceCode,PreferenceJson)
@@ -646,7 +671,7 @@ BEGIN TRY
   SELECT v.DatasetCode,s.SourceSystemId,r.PipelineRunKey,'2026-12-01T08:05:00','2026-12-02T08:00:00',N'CURRENT',v.RowsLoaded,N'SYN-1.0'
   FROM(VALUES(N'PROPERTY_MASTER',N'SYN-PMS',16),(N'INVENTORY',N'SYN-PMS',11000),(N'LEASING',N'SYN-LEASE',8000),
               (N'LEASING_FUNNEL',N'SYN-CRM',44000),(N'FINANCIAL_ACTUALS',N'SYN-GL',10000),(N'BUDGET_FORECAST',N'SYN-PLAN',15000),
-              (N'FACILITIES',N'SYN-MAINT',2400),(N'MARKETING',N'SYN-MKT',2208),(N'DEVELOPMENT',N'SYN-PROJECT',25),(N'PARTNERSHIPS',N'SYN-PARTNER',4))v(DatasetCode,SourceCode,RowsLoaded)
+              (N'FACILITIES',N'SYN-MAINT',2400),(N'MARKETING',N'SYN-MKT',2208),(N'DEVELOPMENT',N'SYN-PROJECT',25),(N'PARTNERSHIPS',N'SYN-PARTNER',4),(N'OWNERSHIP',N'SYN-OWNER',9),(N'LEGAL',N'SYN-LEGAL',9))v(DatasetCode,SourceCode,RowsLoaded)
   JOIN ref.SourceSystem s ON s.SourceCode=v.SourceCode CROSS JOIN(SELECT TOP(1) PipelineRunKey FROM ops.PipelineRun ORDER BY PipelineRunKey DESC)r;
   INSERT INTO ops.DataQualityRule(RuleCode,DatasetCode,RuleName,SeverityCode,RuleDescription) VALUES
    (N'DQ-PROP-001',N'PROPERTY_MASTER',N'Property bed total equals 11,000',N'CRITICAL',N'Synthetic capacity must reconcile to 11,000.'),
@@ -710,6 +735,9 @@ BEGIN TRY
         (N'MKT-005',N'Channel Lead-to-Lease Conversion',N'MARKETING',N'Executed lease agreements over the unique prospects first inquiring in the period, per channel and overall. A period cohort that is not windowed: recent prospects have had little time to convert.',N'Executed lease agreements / Unique prospects',N'PERCENT',N'RATIO_OF_SUMS',N'MARKETING',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'DEV-001',N'Project Cost Variance',N'DEVELOPMENT',N'Forecast at completion less the approved baseline budget, for the capital projects in scope. Forecast at completion is the spent cost plus the approved commitments; pending change requests are shown beside it and never counted as approved. There is no estimate-to-complete source, so it is a floor, not a forecast of the final cost.',N'SUM(Spent + Approved commitments) - SUM(Approved budget)',N'CURRENCY',N'SUM',N'DEVELOPMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'P3-001',N'Partnership Obligation Completion',N'PARTNERSHIP',N'Share of the partnership obligations due in the period, and on or before the as-of date, that are complete: both the work and its evidence are complete or accepted. Finished work without its evidence does not count.',N'Complete obligations due / All obligations due',N'PERCENT',N'RATIO_OF_SUMS',N'PARTNERSHIPS',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'INV-002',N'Capital Contributed Share',N'INVESTOR',N'Share of the committed capital that has been contributed, from the latest commitment snapshot on or before the as-of date. A vehicle with no snapshot has no value.',N'Contributed capital / Committed capital',N'PERCENT',N'RATIO_OF_SUMS',N'INVESTOR',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'INV-003',N'Distributions to Paid-In Capital',N'INVESTOR',N'Distributions (income and return of capital) dated on or before the as-of date, as a share of the contributed capital. A realised measure only: it says nothing of the value still held.',N'Distributions to date / Contributed capital',N'PERCENT',N'RATIO_OF_SUMS',N'INVESTOR',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'LEG-001',N'Legal Obligation Completion',N'LEGAL',N'Share of the register obligations due on or before the as-of date that are complete: both the work and its evidence are complete or accepted. The register holds dates, owners and statuses only, never document content or legal interpretation.',N'Complete obligations due to date / All obligations due to date',N'PERCENT',N'RATIO_OF_SUMS',N'LEGAL',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'DEV-002',N'Project Schedule Variance',N'DEVELOPMENT',N'The largest slip, in calendar days, across a project''s critical milestones: the actual date (or the current forecast date while the milestone is open) less the baseline date. Positive means late. Across projects, the worst project is shown, with the projects past the at-risk threshold counted beside it.',N'MAX over critical milestones of (ActualDate or ForecastDate) - BaselineDate',N'DAYS',N'WORST_CASE_MAX',N'DEVELOPMENT',N'SYNTHETIC_CERTIFIED',N'1.0');
   INSERT INTO app.SavedView(AppUserKey,ViewCode,ViewName,ModuleCode,FilterJson,IsShared)
   SELECT AppUserKey,N'LEASING-EAST-PACE',N'East Region Leasing Pace',N'LEASING',N'{"regionCode":"EAST","academicYearCode":"2026-27","termType":"FALL"}',1

@@ -7,9 +7,9 @@ import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import type { DashboardData } from '../../../shared/api/types'
-import { arrangeWidgets, canDo, type HomeDashboard } from '../logic/home'
+import { arrangeWidgets, canDo, isStandalone, type HomeDashboard } from '../logic/home'
 
-const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', development: 'the capital projects briefing', partnerships: 'the partnerships briefing' }
+const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', development: 'the capital projects briefing', partnerships: 'the partnerships briefing', investor: 'the ownership briefing', legal: 'the legal obligations briefing' }
 
 const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
   executive: <Link to="/performance" className="subnav__link">Performance detail</Link>,
@@ -18,6 +18,8 @@ const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
   facilities: <Link to="/facilities" className="subnav__link">Facilities workspace</Link>,
   marketing: <Link to="/marketing" className="subnav__link">Marketing workspace</Link>,
   partnerships: <Link to="/partnerships" className="subnav__link">Partnership obligations</Link>,
+  investor: <Link to="/investor" className="subnav__link">Ownership reporting</Link>,
+  legal: <Link to="/legal" className="subnav__link">Obligation register</Link>,
   development: <Link to="/development" className="subnav__link">Capital projects</Link>,
 }
 
@@ -27,7 +29,7 @@ const DETAIL: Readonly<Record<HomeDashboard, ReactNode>> = {
  */
 export function CockpitHome({ page }: { page: HomeDashboard }) {
   const { workspace, filters, selection } = useWorkspace()
-  const result = useDashboard(page)
+  const result = useDashboard(page, {}, isStandalone(page))
   const keys = workspace?.homeWidgets
   const arrange = useCallback((d: DashboardData) => arrangeWidgets(d, keys), [keys])
   const subtext = selection && filters ? contextSummary(selection, filters) : 'Your briefing'

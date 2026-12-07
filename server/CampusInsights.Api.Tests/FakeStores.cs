@@ -19,7 +19,8 @@ public sealed class FakeIdentityStore(InMemoryUserStore users) : IIdentityStore
         ["ASSET_MANAGER"] = ["ACTIONS.WRITE", "FINANCE.READ", "INVESTOR.READ", "LEASING.READ", "OPERATIONS.READ", "PARTNER.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
         ["DEVELOPMENT"] = ["ACTIONS.WRITE", "FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
         ["UNIVERSITY_PARTNERSHIP"] = ["ACTIONS.WRITE", "PARTNER.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
-        ["LEGAL_RISK"] = ["INVESTOR.READ", "PARTNER.READ", "REPORTS.APPROVE"],
+        ["LEGAL_RISK"] = ["INVESTOR.READ", "LEGAL.READ", "PARTNER.READ", "REPORTS.APPROVE"],
+        ["INVESTOR_REPORTING"] = ["INVESTOR.READ", "REPORTS.EXPORT"],
         // Test-only: the seeded roles keep the outside-audience grants apart from dashboard access, so no seeded role can author an investor report; this one can.
         ["OWNER_REPORTER"] = ["FINANCE.READ", "INVESTOR.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
     };

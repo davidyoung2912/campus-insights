@@ -699,7 +699,12 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 |GET|/api/v1/dashboards/facilities|getFacilitiesDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/development|getDevelopmentDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/partnerships|getPartnershipsDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
-|GET|/api/v1/dashboards/investor|getInvestorDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/investor|getInvestorDashboard|INVESTOR.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/legal|getLegalDashboard|LEGAL.READ|—|DashboardEnvelope|
+|GET|/api/v1/analytics/investor/vehicles|listInvestorVehicles|INVESTOR.READ|—|InvestorVehiclesEnvelope|
+|GET|/api/v1/analytics/investor/vehicles/{vehicleId}|getInvestorVehicle|INVESTOR.READ|—|InvestorVehicleEnvelope|
+|GET|/api/v1/analytics/legal/obligations|listLegalObligations|LEGAL.READ|—|LegalRegisterEnvelope|
+|GET|/api/v1/analytics/legal/obligations/{vehicleId}|getLegalVehicleObligations|LEGAL.READ|—|LegalVehicleEnvelope|
 
 ### Leasing Analytics
 
@@ -1188,8 +1193,8 @@ The synthetic database intentionally prioritizes the first vertical slice and co
 - Detailed source-native inventory status event ledger and richer availability/hold history.
 - Resident/lease receivable detail if a future approved use case truly requires it (not needed for aggregate aging demo).
 - Explicit cash receipt header + allocations + reversal semantics if required beyond the synthetic `FactCashApplication` fact.
-- Ownership fund/investor commitments, distributions, equity contributions and partner reporting package approval history.
-- Legal contract repository and obligation evidence attachments.
+- Ownership fund/investor commitments and distributions are built as synthetic snapshots (`dw.FactOwnershipCommitment`, `dw.FactOwnershipDistribution`, Phase 12 part 4); equity contribution transactions and partner reporting package approval history are not.
+- Legal obligation register metadata is built (`dw.FactLegalObligation`: dates, owners, statuses; Phase 12 part 4). The contract repository and obligation evidence attachments are not, by design: the register holds no document content.
 - Utility meter reads, tariffs, estimated read flags and weather normalization.
 - Detailed staffing capacity and payroll inputs; avoid personal HR records unless approved.
 - Report approval history, distribution recipient registry and external portal entitlements.

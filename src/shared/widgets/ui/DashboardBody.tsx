@@ -13,14 +13,14 @@ import type { useDashboard } from '../hooks/useDashboard'
 /** The states and content of one composite dashboard page: loading, failure (an out-of-scope property reads as "not available to you"), then the widgets. */
 /** `arrange` lets a screen choose and order the widgets (a persona's configured set) after the comparison choice is applied. */
 export function DashboardBody({ result, label, arrange, exportPage }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData; exportPage?: DashboardPage }) {
-  const { query, selection, errorCode, reference, filters } = result
+  const { query, selection, standalone, errorCode, reference, filters } = result
   const envelope = query.data
   const dashboard = useMemo(() => {
-    if (!envelope || !selection) return undefined
-    const compared = applyComparison(envelope.data, selection)
+    if (!envelope || (!selection && !standalone)) return undefined
+    const compared = selection ? applyComparison(envelope.data, selection) : envelope.data
     return arrange ? arrange(compared) : compared
-  }, [envelope, selection, arrange])
-  if (!selection || (query.isPending && !envelope)) return <PageLoading label={`Loading ${label}`} />
+  }, [envelope, selection, standalone, arrange])
+  if ((!selection && !standalone) || (query.isPending && !envelope)) return <PageLoading label={`Loading ${label}`} />
   if (query.isError) {
     const denied = errorCode === 'forbidden' || errorCode === 'notFound' || errorCode === 'unauthenticated'
     return <WidgetFrame state={denied ? 'unauthorized' : 'error'} errorCode={errorCode} reference={reference} now={query.errorUpdatedAt} onRetry={() => void query.refetch()}>{null}</WidgetFrame>

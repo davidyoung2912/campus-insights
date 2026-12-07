@@ -518,6 +518,30 @@ IF OBJECT_ID(N'dw.FactPartnershipObligation',N'U') IS NULL CREATE TABLE dw.FactP
  InternalOwnerRoleCode NVARCHAR(40) NOT NULL, CONSTRAINT FK_PartnershipObligation_Agreement FOREIGN KEY(PartnershipAgreementKey) REFERENCES dw.FactPartnershipAgreement(PartnershipAgreementKey));
 GO
 
+IF OBJECT_ID(N'dw.FactOwnershipCommitment',N'U') IS NULL CREATE TABLE dw.FactOwnershipCommitment(
+ OwnershipCommitmentKey BIGINT IDENTITY PRIMARY KEY, OwnershipVehicleKey BIGINT NOT NULL, AsOfDate DATE NOT NULL,
+ CommittedAmount DECIMAL(19,4) NOT NULL, ContributedAmount DECIMAL(19,4) NOT NULL, CurrencyId BIGINT NOT NULL,
+ CONSTRAINT UQ_OwnershipCommitment_Vehicle_AsOf UNIQUE(OwnershipVehicleKey,AsOfDate),
+ CONSTRAINT FK_OwnershipCommitment_Vehicle FOREIGN KEY(OwnershipVehicleKey) REFERENCES dw.DimOwnershipVehicle(OwnershipVehicleKey),
+ CONSTRAINT FK_OwnershipCommitment_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId),
+ CONSTRAINT CK_OwnershipCommitment_Amounts CHECK(CommittedAmount>=0 AND ContributedAmount>=0 AND ContributedAmount<=CommittedAmount));
+GO
+IF OBJECT_ID(N'dw.FactOwnershipDistribution',N'U') IS NULL CREATE TABLE dw.FactOwnershipDistribution(
+ OwnershipDistributionKey BIGINT IDENTITY PRIMARY KEY, OwnershipVehicleKey BIGINT NOT NULL, DistributionDate DATE NOT NULL,
+ DistributionTypeCode NVARCHAR(20) NOT NULL, DistributionAmount DECIMAL(19,4) NOT NULL, CurrencyId BIGINT NOT NULL,
+ CONSTRAINT FK_OwnershipDistribution_Vehicle FOREIGN KEY(OwnershipVehicleKey) REFERENCES dw.DimOwnershipVehicle(OwnershipVehicleKey),
+ CONSTRAINT FK_OwnershipDistribution_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId),
+ CONSTRAINT CK_OwnershipDistribution_Type CHECK(DistributionTypeCode IN(N'INCOME',N'CAPITAL')), CONSTRAINT CK_OwnershipDistribution_Amount CHECK(DistributionAmount>=0));
+GO
+/* A legal obligation is metadata only (code, name, category, owner role, due date, status, evidence status): no document content, no contract terms, no legal interpretation. */
+IF OBJECT_ID(N'dw.FactLegalObligation',N'U') IS NULL CREATE TABLE dw.FactLegalObligation(
+ LegalObligationKey BIGINT IDENTITY PRIMARY KEY, OwnershipVehicleKey BIGINT NOT NULL, ObligationCode NVARCHAR(50) NOT NULL,
+ ObligationName NVARCHAR(180) NOT NULL, CategoryCode NVARCHAR(40) NOT NULL, DueDate DATE NOT NULL, ObligationStatusCode NVARCHAR(30) NOT NULL, EvidenceStatusCode NVARCHAR(30) NOT NULL,
+ OwnerRoleCode NVARCHAR(40) NOT NULL,
+ CONSTRAINT UQ_LegalObligation_Code UNIQUE(ObligationCode),
+ CONSTRAINT FK_LegalObligation_Vehicle FOREIGN KEY(OwnershipVehicleKey) REFERENCES dw.DimOwnershipVehicle(OwnershipVehicleKey));
+GO
+
 /* APPLICATION / UX / AUTHORIZATION TABLES */
 IF OBJECT_ID(N'app.AppUser',N'U') IS NULL CREATE TABLE app.AppUser(
  AppUserKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(),
@@ -1223,6 +1247,36 @@ SELECT o.PartnershipAgreementKey,
 FROM dw.FactPartnershipObligation o
 CROSS APPLY(SELECT CASE WHEN o.ObligationStatusCode IN(N'COMPLETE',N'ACCEPTED') AND o.EvidenceStatusCode IN(N'COMPLETE',N'ACCEPTED') THEN 1 ELSE 0 END IsComplete)k
 GROUP BY o.PartnershipAgreementKey;
+GO
+/* Ownership position per vehicle at the as-of date (Phase 12 part 4): the latest commitment snapshot dated on or before it (committed and contributed), the distributions dated on or
+   before it, and the date of that snapshot. A vehicle with no snapshot yet is still returned, with NULL committed and contributed (no value, never 0). Amounts only; the ratios are computed in C#. */
+CREATE OR ALTER FUNCTION sem.fnOwnershipPosition(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT v.OwnershipVehicleKey,c.AsOfDate ReportedAsOf,c.CommittedAmount,c.ContributedAmount,cur.CurrencyCode,
+       ISNULL(d.IncomeDistributed,0) IncomeDistributed,ISNULL(d.CapitalDistributed,0) CapitalDistributed
+FROM dw.DimOwnershipVehicle v
+OUTER APPLY(SELECT TOP(1) x.AsOfDate,x.CommittedAmount,x.ContributedAmount,x.CurrencyId FROM dw.FactOwnershipCommitment x
+            WHERE x.OwnershipVehicleKey=v.OwnershipVehicleKey AND x.AsOfDate<=@AsOfDate ORDER BY x.AsOfDate DESC)c
+LEFT JOIN ref.Currency cur ON cur.CurrencyId=c.CurrencyId
+OUTER APPLY(SELECT SUM(CASE WHEN y.DistributionTypeCode=N'INCOME' THEN y.DistributionAmount ELSE 0 END) IncomeDistributed,
+                   SUM(CASE WHEN y.DistributionTypeCode=N'CAPITAL' THEN y.DistributionAmount ELSE 0 END) CapitalDistributed
+            FROM dw.FactOwnershipDistribution y WHERE y.OwnershipVehicleKey=v.OwnershipVehicleKey AND y.DistributionDate<=@AsOfDate)d;
+GO
+/* Legal obligations per vehicle (Phase 12 part 4). Complete only when status AND evidence are each COMPLETE or ACCEPTED (same rule as partnership obligations). Due-to-date counts the
+   obligations due on or before the as-of date; OPEN is every obligation not complete; OVERDUE is open and due before the as-of date; DUE SOON is open and due from the as-of date through
+   the horizon (starting value, untuned). Counts only. */
+CREATE OR ALTER FUNCTION sem.fnLegalObligations(@AsOfDate DATE,@HorizonDays INT)
+RETURNS TABLE AS RETURN
+SELECT o.OwnershipVehicleKey,
+       SUM(CASE WHEN o.DueDate<=@AsOfDate THEN 1 ELSE 0 END) DueToDate,
+       SUM(CASE WHEN o.DueDate<=@AsOfDate AND k.IsComplete=1 THEN 1 ELSE 0 END) CompletedToDate,
+       SUM(CASE WHEN k.IsComplete=0 THEN 1 ELSE 0 END) OpenCount,
+       SUM(CASE WHEN k.IsComplete=0 AND o.DueDate<@AsOfDate THEN 1 ELSE 0 END) OverdueCount,
+       SUM(CASE WHEN k.IsComplete=0 AND o.DueDate>=@AsOfDate AND o.DueDate<=DATEADD(DAY,@HorizonDays,@AsOfDate) THEN 1 ELSE 0 END) DueSoonCount,
+       SUM(CASE WHEN k.IsComplete=0 AND o.EvidenceStatusCode NOT IN(N'COMPLETE',N'ACCEPTED') THEN 1 ELSE 0 END) EvidenceIncompleteCount
+FROM dw.FactLegalObligation o
+CROSS APPLY(SELECT CASE WHEN o.ObligationStatusCode IN(N'COMPLETE',N'ACCEPTED') AND o.EvidenceStatusCode IN(N'COMPLETE',N'ACCEPTED') THEN 1 ELSE 0 END IsComplete)k
+GROUP BY o.OwnershipVehicleKey;
 GO
 SET NOEXEC OFF;
 GO

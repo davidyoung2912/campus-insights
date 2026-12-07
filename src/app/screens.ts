@@ -8,6 +8,8 @@ export const Finance = screen(() => import('../features/finance/ui/FinanceScreen
 export const FinanceProperty = screen(() => import('../features/finance/ui/FinancePropertyScreen'))
 export const Facilities = screen(() => import('../features/facilities/ui/FacilitiesScreen'))
 export const Partnerships = screen(() => import('../features/partnerships/ui/PartnershipsScreen'))
+export const Investor = screen(() => import('../features/investor/ui/InvestorScreen'))
+export const Legal = screen(() => import('../features/legal/ui/LegalScreen'))
 export const Development = screen(() => import('../features/development/ui/DevelopmentScreen'))
 export const Marketing = screen(() => import('../features/facilities/ui/MarketingScreen'))
 export const Work = screen(() => import('../features/work/ui/WorkScreen'))

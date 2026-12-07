@@ -370,3 +370,29 @@ As-of 2026-12-06, period 2026-09-07 to 2026-12-06, due-soon horizon 30 days. An 
 Edge cases: an obligation due on the as-of date is due soon, not overdue; an obligation due after the as-of date is not in the period even if the period's end date is later (it cannot be: the end date may not pass the as-of date). Agreements are ordered by most overdue first, then code. P3-002 (partner report on-time rate) is not built: delivery and acceptance are not recorded as separate dated states.
 
 Untuned starting values (Phase 12): `PartnershipParameters.DefaultPeriodDays` 90, `MaxPeriodDays` 730, `DueSoonDays` 30.
+
+## 18. Ownership and legal (Phase 12 part 4)
+
+As-of 2026-12-06. **INV-002** = contributed / committed; **INV-003** = (income + capital distributions dated on or before the as-of date) / contributed; both from the latest commitment snapshot on or before the as-of date. Totals are ratios of sums over the vehicles that have a snapshot, in one currency only. **LEG-001** = complete obligations due on or before the as-of date / all obligations due on or before it, where an obligation is complete only when its status AND its evidence status are each COMPLETE or ACCEPTED. Due-soon horizon 30 days.
+
+| Vehicle | Snapshot (committed / contributed) | Distributions to date | INV-002 | INV-003 |
+|---|---|---|---|---|
+| Fund | 30 Sep: 250M / 180M (30 Jun 150M is superseded; a 31 Mar 2027 snapshot is not read) | income 7.5M + capital 12M = 19.5M (a 31 Dec distribution is not read) | 180/250 = 0.72 | 19.5/180 = 0.108333 |
+| JV | 60M / 60M | income 2.4M | 1 | 2.4/60 = 0.04 |
+| P3 | 90M / 45M | none | 0.5 | 0 (a real zero) |
+| Single | no snapshot | none | no value, never 0 | no value |
+| **Total (three with a snapshot)** | 400M / 285M | 21.9M | **285/400 = 0.7125** (not the mean of the rates) | **21.9/285 = 0.076842** |
+
+Edge cases: nothing committed or contributed is a zero denominator (no value); a vehicle with distributions but no snapshot is left out of the total; vehicles in more than one currency have no total.
+
+| Vehicle | Obligations (due, status / evidence) | Due to date | Complete | LEG-001 | Open | Overdue | Due soon | Evidence incomplete |
+|---|---|---|---|---|---|---|---|---|
+| Fund | L-1 31 Oct COMPLETE/COMPLETE; L-2 15 Nov COMPLETE/INCOMPLETE (no evidence); L-3 20 Dec OPEN/NOT_STARTED | 2 | 1 | 0.5 | 2 | 1 (L-2) | 1 (L-3, 14 days) | 2 |
+| JV | L-9 15 Oct COMPLETE/COMPLETE; L-4 30 Nov IN_PROGRESS/NOT_STARTED; L-5 28 Feb 2027 OPEN | 2 | 1 | 0.5 | 2 | 1 (L-4) | 0 | 2 |
+| P3 | L-6 30 Sep ACCEPTED/ACCEPTED; L-7 31 Mar 2027 OPEN | 1 | 1 | 1 | 1 | 0 | 0 | 1 |
+| Single | L-8 30 Jun 2027 OPEN | 0 | 0 | no value (0 of 0) | 1 | 0 | 0 | 1 |
+| **All** | | 5 | 3 | **3/5 = 0.6** (not the mean of the rates, 2/3) | 6 | 2 | 1 | 6 |
+
+Vehicles are ordered most overdue first, then by code (Fund, JV, P3, Single). Fixtures: `server/CampusInsights.Api.Tests/InvestorLegalTests.cs` and `db/fixtures/investor-legal-fixture.sql`. Reading is only through an `OWNERSHIP_VEHICLE` grant (`app.fnAllowedVehicle`): a region or portfolio grant reaches no vehicle.
+
+Untuned starting values (Phase 12 part 4): `LegalParameters.DueSoonDays` 30. INV-001 (report reconciliation status) is a status, not a number, and is not built.

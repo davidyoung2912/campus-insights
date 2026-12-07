@@ -27,10 +27,13 @@ public class MetricRegistryTests
     // Phase 12. P3-002 (partner report on-time rate) is not built: delivery and acceptance are not recorded separately.
     private static readonly string[] Partnership = ["P3-001"];
 
+    // Phase 12 part 4. INV-001 (report reconciliation status) is a status, not a number, and is not built.
+    private static readonly string[] InvestorAndLegal = ["INV-002", "INV-003", "LEG-001"];
+
     [Fact]
     public void Registry_holds_the_occupancy_leasing_finance_facilities_and_marketing_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership), MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership).Concat(InvestorAndLegal), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 

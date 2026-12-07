@@ -31,6 +31,8 @@ public static class WorkspaceCatalog
         ["marketing"] = ("Marketing", "/marketing", "marketing", PermissionCodes.LeasingRead),
         ["partnerships"] = ("Partners", "/partnerships", "partnerships", PermissionCodes.PartnerRead),
         ["development"] = ("Projects", "/development", "development", PermissionCodes.FinanceRead),
+        ["investor"] = ("Ownership", "/investor", "investor", PermissionCodes.InvestorRead),
+        ["legal"] = ("Legal", "/legal", "legal", PermissionCodes.LegalRead),
         ["me"] = ("Me", "/me", "user", null),
     };
 
@@ -70,9 +72,17 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig Partnership = new("UNIVERSITY_PARTNERSHIP", 1, "Partnerships workspace", "/", "partnerships", ["home", "partnerships", "work", "me"],
         ["partnership-kpis", "partnership-basis", "partnership-agreements", "open-obligations"], new Dictionary<string, string>(), WorkActions);
 
+    /// <summary>The investor and ownership reporting persona (P14): capital contributed and distributions as Home and as its own tab. Vehicles are reached only through the persona's OWNERSHIP_VEHICLE grants.</summary>
+    public static readonly WorkspaceConfig InvestorReporting = new("INVESTOR_REPORTING", 1, "Ownership reporting workspace", "/", "investor", ["home", "investor", "me"],
+        ["investor-kpis", "investor-basis", "ownership-vehicles"], new Dictionary<string, string>(), WorkActions);
+
+    /// <summary>The legal, risk and compliance persona (P16): the obligation register as Home and as its own tab, with the ownership view beside it. Vehicles come only from OWNERSHIP_VEHICLE grants.</summary>
+    public static readonly WorkspaceConfig LegalRisk = new("LEGAL_RISK", 1, "Legal and risk workspace", "/", "legal", ["home", "legal", "investor", "me"],
+        ["legal-kpis", "legal-basis", "legal-vehicles", "legal-open-obligations"], new Dictionary<string, string>(), WorkActions);
+
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
 
-    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Facilities, Marketing, Development, Partnership];
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Facilities, Marketing, Development, Partnership, InvestorReporting, LegalRisk];
 
     /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
     public static WorkspaceConfig For(string? personaCode) =>
@@ -98,6 +108,8 @@ public static class WorkspaceCatalog
         "facilities" => permissions.Contains(PermissionCodes.OperationsRead),
         "marketing" => permissions.Contains(PermissionCodes.LeasingRead),
         "partnerships" => permissions.Contains(PermissionCodes.PartnerRead),
+        "investor" => permissions.Contains(PermissionCodes.InvestorRead),
+        "legal" => permissions.Contains(PermissionCodes.LegalRead),
         "development" => permissions.Contains(PermissionCodes.FinanceRead) && permissions.Contains(PermissionCodes.OperationsRead),
         _ => permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead),
     };

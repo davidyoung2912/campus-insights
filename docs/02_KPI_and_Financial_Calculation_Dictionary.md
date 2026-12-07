@@ -983,6 +983,27 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Formula:** Status derived from all mandatory reconciliations for report version.
 - **Caveats:** Not a percentage unless a specific reconciliation score has been approved.
 
+## INV-002 — Capital Contributed Share
+
+- **Priority:** Should / P1 (built in the synthetic demonstration)
+- **Definition:** Share of the committed capital that has been contributed, from the latest commitment snapshot on or before the as-of date.
+- **Formula:** Contributed capital / Committed capital (ratio of sums over vehicles with a snapshot, one currency only).
+- **Caveats:** A vehicle with no snapshot has no value (never 0). Currencies are never added together. Read only through an ownership-vehicle grant.
+
+## INV-003 — Distributions to Paid-In Capital
+
+- **Priority:** Should / P1 (built in the synthetic demonstration)
+- **Definition:** Distributions (income and return of capital) dated on or before the as-of date, as a share of the contributed capital.
+- **Formula:** Distributions to date / Contributed capital (ratio of sums).
+- **Caveats:** Realised only: it says nothing of the value still held, so it is not a total-return measure. A vehicle with no snapshot has no value.
+
+## LEG-001 — Legal Obligation Completion
+
+- **Priority:** Should / P1 (built in the synthetic demonstration)
+- **Definition:** Share of the register obligations due on or before the as-of date that are complete: both the work and its evidence are complete or accepted.
+- **Formula:** Complete obligations due to date / All obligations due to date (ratio of sums).
+- **Caveats:** The register holds dates, owners and statuses only, never document content or legal interpretation, and is not legal advice. None due means no value.
+
 ---
 
 # 11. Cross-domain and management measures
