@@ -6,8 +6,8 @@ Status: **Revised 2026-12-06 after review; decisions in section 8 answered. No p
 | --- | --- | --- | --- |
 | 0 | Bootstrap, decisions, document scrub | Repo scaffold, tooling, ADRs, CI gates, standalone docs | Done |
 | 1 | Database baseline | The shipped SQL reorganised, with check scripts and a hand-run guide | Done (scripts run clean twice on SQL Server 2022; verify checks pass) |
-| 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Not started |
-| 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Not started |
+| 2a | API platform and sign-in | Solution, config, `princess`-style auth, envelopes, health | Code written, awaiting user build and test |
+| 2b | Identity, scope and reference endpoints | `/me`, `/workspace`, scope service, reference reads, contract tests | Code written, awaiting user build and test |
 | 3a | Metric registry and occupancy KPIs | Registry, status model, inventory and occupancy metrics, fixtures | Not started |
 | 3b | Leasing KPIs and endpoints | Pace, funnel, cancellations, prior-year delta, endpoints | Not started |
 | 4a | Front-end foundation | Scaffold styling, generated client, sign-in, shell, context bar | Not started |
@@ -205,6 +205,8 @@ Exit (matches WP-03 and WP-04): every slice KPI equals its independently calcula
 
 ### Phase 4: PWA shell and design system (two parts)
 
+**Logo (supplied 2026-12-06):** `src/assets/campus-insights.png` (1254 px square, owl mascot in a navy and silver roundel). Phase 4a: the one `Logo` component renders it on the sign-in screen and the top bar; `src/assets/campus-insights.webp` (512 px, 70 kB) is what the page loads, because the PNG master is 2.3 MB; the PWA icons (192, 512 and a maskable 512) are derived from it in Phase 6a. The navy, blue and amber in the logo may suggest adjusting the `princess` palette tokens; decide in Phase 4a with the user's say.
+
 **Part 4a, foundation:**
 - Generated API types from the OpenAPI file (`npm run api:gen`; CI fails if the generated file is stale). `httpClient` with bearer token, Problem Details mapping and correlation ID. TanStack Query provider; query keys include scope, term, filters and role; cache cleared on sign-out.
 - Sign-in screen, session handling and gate modelled on `princess/src/shared/ui/SignInScreen.tsx` and `princess/src/shared/auth` (`provider.ts`, `httpProvider.ts`), as set out in section 3.1: the same page structure and components, a demo-accounts list for the 16 personas instead of sign-up and reset flows, access token kept in memory, refresh through the httpOnly cookie, nothing long-lived in `localStorage`, silent refresh on expiry, a "session ended" banner, sign-out clears the query cache.
@@ -361,3 +363,12 @@ No Playwright or other browser testing, matching the peer convention. Responsive
 Answered since then (2026-12-06): SQL Server 2022 Developer 16.0.1000.6 on Windows; an empty `CampusInsights` database already exists on your instance, and provisioning resets the objects inside it, as `princess` does (D4, Phase 1); .NET SDK 9.0.308 (D1); colours follow `princess` for now, and a logo will come from you later (Phase 4a uses a text wordmark placeholder and a single `Logo` component to swap).
 
 No open items remain before Phase 0. Phase 1 will give you the exact scripts and run order to execute.
+
+### Phase 2a/2b notes (code written, not yet built)
+
+- **One API project, not D6's multi-project layout.** `server/CampusInsights.Api` (folders `Auth`, `Contracts`, `Data`, `Domain`, `Endpoints`, `Services`) plus `CampusInsights.Api.Tests`. Split later only if a second host appears.
+- **Auth** is a port of `princess` (PBKDF2-SHA512 600k, 15-minute JWT with `sub` and `role` only, rotating single-use refresh token in `app.RefreshToken` with family revoke on reuse, opt-in httpOnly cookie guarded by `X-CI-Cookie`). Lockout after 5 failures in 15 minutes and the login rate limit are untuned starting values.
+- **Scope** is one inline function, `app.fnAllowedProperty(@AppUserKey, @AsOfUtc)`, joined in every scoped query. Out-of-scope ids return 404. `02-verify.sql` checks the property count per demo user.
+- **Permissions** are endpoint metadata plus a filter (`RequirePermission`); identity endpoints need sign-in only, reference endpoints need `PORTFOLIO.READ`. A contract test fails any `/api/v1` endpoint without it, any non-GUID id route, and any numeric key on a contract type.
+- **Contract changes from the generated YAML:** list data are arrays (properties use items and page), navigation returns an array, identity endpoints list no business permission. Ownership relationships are left out of property detail until restricted scopes (Phase 12b).
+- **Schema:** `PublicId` restored on academic year, university, organization, ownership vehicle and role (ADR-011).

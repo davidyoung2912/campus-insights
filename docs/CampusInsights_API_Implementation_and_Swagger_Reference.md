@@ -9,7 +9,7 @@
 **Related SQL artifacts:** `db/01-schema.sql`, `db/seed/01-synthetic-seed.sql`, `db/02-verify.sql` (see `db/README.md`)  
 **Product name:** Campus Insights  
 **API base path:** `/api/v1`  
-**Primary stack:** ASP.NET Core / C# / SQL Server / React + TypeScript / JWT bearer tokens from OIDC provider
+**Primary stack:** ASP.NET Core / C# / SQL Server / React + TypeScript / JWT bearer tokens from the API's own sign-in
 
 > **Important boundary:** This is a proposed API contract for the independent Campus Insights synthetic demonstration product. It is not an API specification supplied by a real company. All names, entities, example IDs, values and data are fictional. No a real company internal systems or data are connected.
 
@@ -108,22 +108,22 @@ The OpenAPI contract uses UUID formats for public references. Its `PageInfo.tota
 
 ## 3.1 JWT bearer authentication
 
-Use JWT bearer access tokens issued by an established OpenID Connect / OAuth 2.0 provider. The PWA is a public browser client and contains no client secret. Recommended sign-in flow is Authorization Code with PKCE.
+> **Changed from the original design (ADR-003):** the original text required an external OpenID Connect provider with Authorization Code and PKCE. Campus Insights instead has its own sign-in inside the API, following the peer project `princess`. The rest of this section describes what is built.
 
-The API validates at minimum:
+`POST /api/v1/auth/login` takes an email address or demo user name and a password. Passwords are stored as PBKDF2-HMAC-SHA512 (600,000 iterations). The response carries a 15-minute JWT access token and a single-use rotating refresh token. Refresh tokens are stored only as SHA-256 hashes in `app.RefreshToken`, grouped in a family; presenting a spent or revoked token ends the whole family. A client that sends the `X-CI-Cookie` header receives the refresh token as an httpOnly, Secure cookie scoped to `/api/v1/auth`, so page script never sees it. Five wrong passwords lock an account for 15 minutes and sign-in is rate limited per address (both starting values, untuned). Every sign-in failure returns the same 401.
 
-- Signature against trusted issuer signing keys / JWKS.
-- Exact configured issuer (`iss`).
-- API audience (`aud`).
-- Token lifetime (`exp`, `nbf`) with small allowed clock skew.
-- Expected scopes / roles and token usage.
-- Tenant/issuer context where relevant.
+The API validates every request's token through the standard JWT bearer path:
 
-The API does not validate a password or issue its own production JWT. Development may use an isolated local OIDC provider or test tenant; use the same protocol and token validation path as the eventual deployment.
+- Signature (HMAC-SHA256, key from user-secrets or an environment variable).
+- Exact configured issuer (`iss`) and audience (`aud`).
+- Lifetime (`exp`, `nbf`) with 30 seconds of clock skew.
+- The user must still exist and be active, and the session must not have been ended since the token was issued.
+
+Route guards in the client are UX only; every endpoint requires a signed-in user unless it is explicitly anonymous (health probes, login, refresh).
 
 ## 3.2 Token claims
 
-Use the identity provider's stable `sub` (external subject) to map to `app.AppUser`. Use only the minimal claims needed by the application. Do not place SQL `BIGINT` keys in claims. Roles and coarse API scopes may be represented by IdP claims, but property/region/owner/fund/project/partnership data scope should be resolved from server-side application grants, not trusted from a client-modifiable payload.
+The token's `sub` is the user's public GUID (`app.AppUser.PublicId`). Use only the minimal claims needed by the application. Do not place SQL `BIGINT` keys in claims. Roles and coarse API scopes may be represented by IdP claims, but property/region/owner/fund/project/partnership data scope should be resolved from server-side application grants, not trusted from a client-modifiable payload.
 
 Illustrative token claims:
 
@@ -1284,7 +1284,7 @@ Until these are validated, use synthetic data, demo identities and read-only ana
 | OpenAPI | `CampusInsights_API_OpenAPI_3.1.yaml` |
 | SQL database | `CampusInsights` |
 | API route version | `/api/v1` |
-| Authentication | OIDC-issued JWT bearer access tokens |
+| Authentication | In-API sign-in issuing JWT bearer access tokens (ADR-003) |
 | Internal identifiers | SQL BIGINT PK/FK only |
 | Public identifiers | GUID / UUID |
 | Primary UX objective | Composite page responses + reusable drill-down APIs |

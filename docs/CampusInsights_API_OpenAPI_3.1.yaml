@@ -5,7 +5,7 @@ info:
   summary: REST API contract for the Campus Insights responsive enterprise analytics PWA.
   description: Swagger/OpenAPI contract for the fictional Campus Insights demonstration environment. All public
     resource identifiers are GUID/UUID values. Internal SQL BIGINT keys are never exposed. Authentication uses JWT
-    bearer access tokens issued by an external OIDC identity provider.
+    bearer access tokens issued by the API's own sign-in (POST /api/v1/auth/login, ADR-003).
 servers:
 - url: https://localhost:7143
   description: Local ASP.NET Core development API
@@ -55,7 +55,7 @@ paths:
       operationId: getLiveness
       tags:
       - System
-      description: Unauthenticated process liveness probe; does not prove SQL or IdP availability.
+      description: Unauthenticated process liveness probe; does not prove SQL availability.
       responses:
         '200':
           description: Successful response.
@@ -101,7 +101,7 @@ paths:
       tags:
       - Identity & Workspace
       description: Returns user display profile, effective roles, permissions and display-safe scope summaries.
-        No internal user key or IdP token is returned.
+        No internal user key or token is returned.
       responses:
         '200':
           description: Successful response.
@@ -153,8 +153,87 @@ paths:
                 $ref: '#/components/schemas/ProblemDetails'
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
+
+  /api/v1/auth/login:
+    post:
+      summary: Sign in with email address or user name and password
+      operationId: login
+      tags:
+      - Auth
+      description: In-API sign-in (ADR-003). Returns a 15-minute access token and a rotating refresh token. A client that
+        sends the X-CI-Cookie header (session or persist) gets the refresh token in an httpOnly cookie scoped to /api/v1/auth
+        and an empty refreshToken in the body. Every failure (unknown account, wrong password, locked, disabled) returns the
+        same 401. Five wrong passwords lock the account for 15 minutes (starting values, untuned).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: Signed in.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionEnvelope'
+        '400': *id003
+        '401': *id004
+        '429':
+          description: Too many sign-in attempts from this address.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security: []
+  /api/v1/auth/refresh:
+    post:
+      summary: Exchange a refresh token for a new session
+      operationId: refreshSession
+      tags:
+      - Auth
+      description: The refresh token is single use. Presenting a spent or revoked token ends the whole session family. The
+        token is read from the body, or from the cookie when the X-CI-Cookie header is sent.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      responses:
+        '200':
+          description: New session.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SessionEnvelope'
+        '400': *id003
+        '401': *id004
+        '429':
+          description: Too many attempts from this address.
+          content:
+            application/problem+json:
+              schema:
+                $ref: '#/components/schemas/ProblemDetails'
+      security: []
+  /api/v1/auth/logout:
+    post:
+      summary: End this session
+      operationId: logout
+      tags:
+      - Auth
+      description: Revokes the session the refresh token belongs to, only when it belongs to the caller. Always 204.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LogoutRequest'
+      responses:
+        '204':
+          description: Signed out.
+        '401': *id004
   /api/v1/workspace:
     get:
       summary: Get active persona workspace
@@ -178,8 +257,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
       parameters:
       - $ref: '#/components/parameters/personaCode'
   /api/v1/navigation:
@@ -195,7 +273,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/WorkspaceEnvelope'
+                $ref: '#/components/schemas/NavigationEnvelope'
         '400': *id003
         '401': *id004
         '403': *id005
@@ -205,8 +283,8 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
+
   /api/v1/filters/context:
     get:
       summary: Get authorized dashboard filter context
@@ -255,8 +333,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
     put:
       summary: Update user preferences
       operationId: updateUserPreferences
@@ -279,8 +356,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
       requestBody:
         required: true
         content:
@@ -310,8 +386,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
       parameters:
       - $ref: '#/components/parameters/personaCodePath'
     put:
@@ -336,8 +411,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
       parameters:
       - $ref: '#/components/parameters/personaCodePath'
       requestBody:
@@ -3000,8 +3074,8 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: JWT access token issued by the configured OIDC/OAuth 2.0 identity provider. Browser PWA uses
-        Authorization Code + PKCE.
+      description: JWT access token issued by POST /api/v1/auth/login (in-API sign-in, ADR-003). Carries only the public
+        user id (sub) and role codes; scope grants are always read from the database.
   parameters:
     propertyId:
       name: propertyId
@@ -7350,6 +7424,100 @@ components:
       - service
       - timestampUtc
       additionalProperties: false
+    LoginRequest:
+      type: object
+      properties:
+        identifier:
+          type: string
+          maxLength: 254
+          description: Email address or demo user name, for example demo.analyst.
+        password:
+          type: string
+          maxLength: 200
+          format: password
+      required:
+      - identifier
+      - password
+      additionalProperties: false
+    RefreshRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          maxLength: 200
+      additionalProperties: false
+    LogoutRequest:
+      type: object
+      properties:
+        refreshToken:
+          type: string
+          maxLength: 200
+      additionalProperties: false
+    SessionUser:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        email:
+          type: string
+          format: email
+        roles:
+          type: array
+          items:
+            type: string
+      required:
+      - userId
+      - displayName
+      - email
+      - roles
+      additionalProperties: false
+    SessionResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        accessTokenExpiresAtUtc:
+          type: string
+          format: date-time
+        refreshToken:
+          type: string
+          description: Empty when the client opted into the refresh cookie.
+        refreshTokenExpiresAtUtc:
+          type: string
+          format: date-time
+        user:
+          $ref: '#/components/schemas/SessionUser'
+      required:
+      - accessToken
+      - accessTokenExpiresAtUtc
+      - refreshToken
+      - refreshTokenExpiresAtUtc
+      - user
+      additionalProperties: false
+    SessionEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SessionResponse'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    NavigationEnvelope:
+      type: object
+      required: [data, meta]
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/NavigationItem'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
     HealthEnvelope:
       type: object
       properties:
