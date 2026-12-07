@@ -1,0 +1,32 @@
+/**
+ * Query keys. Every key starts with who is asking (user and active persona) so one person's cached data can never answer another's
+ * request, and analytic keys add the scope, term and filters. The cache is also cleared on sign-out (see `session`).
+ */
+export interface KeyOwner {
+  /** The signed-in user's public id. */
+  userId: string
+  /** The active persona code, or null for the user's default. */
+  persona: string | null
+}
+
+export interface AnalyticsFilters {
+  regionId?: string
+  propertyId?: string
+  academicTermId?: string
+  comparison?: string
+  [more: string]: string | undefined
+}
+
+/** Drops undefined values and sorts the keys, so equal filters always make equal keys. */
+export function normaliseFilters(filters: AnalyticsFilters): Record<string, string> {
+  return Object.fromEntries(Object.entries(filters).filter((e): e is [string, string] => e[1] !== undefined && e[1] !== '').sort(([a], [b]) => a.localeCompare(b)))
+}
+
+const root = (o: KeyOwner) => ['u', o.userId, 'p', o.persona ?? 'default'] as const
+
+export const queryKeys = {
+  me: (o: KeyOwner) => [...root(o), 'me'] as const,
+  workspace: (o: KeyOwner) => [...root(o), 'workspace'] as const,
+  filterContext: (o: KeyOwner) => [...root(o), 'filters', 'context'] as const,
+  analytics: (o: KeyOwner, name: string, filters: AnalyticsFilters = {}) => [...root(o), 'analytics', name, normaliseFilters(filters)] as const,
+}

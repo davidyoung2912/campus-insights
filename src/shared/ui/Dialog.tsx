@@ -1,0 +1,34 @@
+import { useId, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { X } from './icons'
+import { useDialog } from '../hooks/useDialog'
+
+interface DialogProps {
+  title: string
+  onClose: () => void
+  children: ReactNode
+}
+
+/**
+ * A modal dialog: a centred panel at every screen size, scrolling inside if its content is taller than the screen. Focus moves in and is
+ * trapped, Escape and the Close button both close it, and focus returns to what opened it (see useDialog). It always has a Close button, so
+ * closing never depends on a gesture. Tapping outside does not close it: a stray tap should not throw away what someone was doing.
+ */
+export function Dialog({ title, onClose, children }: DialogProps) {
+  const ref = useDialog<HTMLDivElement>(onClose)
+  const titleId = useId()
+  return createPortal(
+    <div className="dialog-backdrop">
+      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+        <div className="dialog__head">
+          <h2 id={titleId}>{title}</h2>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+            <X aria-hidden="true" />
+          </button>
+        </div>
+        <div className="dialog__body">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  )
+}

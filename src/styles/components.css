@@ -1,0 +1,137 @@
+/* Shared components. Colours come only from themes.css tokens. */
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--target-min); padding: 0 var(--space-5);
+  border: 1px solid var(--primary); border-radius: var(--radius-button);
+  font-weight: 600; text-align: center; text-decoration: none; cursor: pointer;
+}
+.btn__icon { flex: none; width: 1.15em; height: 1.15em; }
+.btn--block { display: flex; width: 100%; max-width: var(--form-max); }
+.btn--primary { background: linear-gradient(135deg, var(--primary), var(--primary-bright)); color: var(--on-primary); }
+.btn--primary:hover { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); border-color: var(--primary-dark); }
+.btn--secondary { background: var(--bg); color: var(--primary); }
+.btn--secondary:not(:disabled):hover { background: var(--brand-tint); border-color: var(--primary-dark); }
+.btn--tertiary { background: transparent; border-color: transparent; color: var(--link); text-decoration: underline; text-underline-offset: 0.2em; }
+.btn--tertiary:hover { background: var(--brand-tint); }
+.btn--danger { background: var(--danger-tint); color: var(--danger); border-color: var(--danger); }
+.btn:disabled, .btn[aria-disabled='true'] { background: var(--surface-warm); color: var(--text-muted); border-color: var(--border-strong); cursor: not-allowed; }
+
+.icon-btn { display: inline-grid; place-items: center; min-width: var(--target-min); min-height: var(--target-min); background: transparent; border: 0; border-radius: 50%; color: var(--text); cursor: pointer; }
+.icon-btn:hover { background: var(--brand-tint); }
+
+/* Dialog: a centred panel at every size, with a margin all round (and clear of the notch and home indicator). If its content is taller than the screen the body scrolls
+   under a fixed header, so the panel always fits. */
+.dialog-backdrop {
+  position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; background: var(--scrim);
+  padding: max(var(--space-3), env(safe-area-inset-top)) max(var(--space-3), env(safe-area-inset-right)) max(var(--space-3), env(safe-area-inset-bottom)) max(var(--space-3), env(safe-area-inset-left));
+}
+.dialog {
+  width: 100%; max-width: 36rem; display: flex; flex-direction: column; overflow: hidden;
+  max-height: calc(100dvh - 2 * var(--space-3)); max-height: 100%;
+  padding: var(--space-4) var(--gutter) var(--space-5);
+  background: var(--bg); color: var(--text);
+  border-radius: var(--radius-card); box-shadow: var(--shadow-sheet); outline: none;
+}
+.dialog__body { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+/* A popup scrolls with touch, wheel and keys, but never draws a vertical scroll bar. */
+.dialog, .dialog__body { scrollbar-width: none; -ms-overflow-style: none; }
+.dialog::-webkit-scrollbar, .dialog__body::-webkit-scrollbar, .dialog *::-webkit-scrollbar:vertical { display: none; width: 0; }
+.dialog > :is(.dialog__head, .dialog-header) { flex: none; }
+.dialog__head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.dialog__head h2 { margin: 0; }
+.dialog__back { margin-top: 0; flex: none; }
+@media (min-width: 600px) {
+  .dialog-backdrop { padding: var(--space-5); }
+}
+@media (forced-colors: active) { .dialog { border: 2px solid CanvasText; } }
+
+/* Fields */
+.field { margin-bottom: var(--space-5); max-width: var(--form-max); }
+.dialog .field { max-width: none; } /* a field fills the dialog it is in */
+.field label { display: block; font-weight: 600; margin-bottom: var(--space-2); }
+.field__top { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1); }
+.field__top label { margin-bottom: var(--space-2); }
+.helptip { display: contents; }
+.helptip__btn { display: inline-grid; place-items: center; min-width: 1.75rem; min-height: 1.75rem; margin: calc(var(--space-2) * -0.5) 0; padding: 0; background: transparent; border: 0; border-radius: 50%; color: var(--primary); cursor: pointer; position: relative; top: calc(var(--space-2) * -0.5); transition: background-color 0.15s, box-shadow 0.15s; }
+.helptip__btn svg { width: 1.25rem; height: 1.25rem; transition: transform 0.15s, stroke-width 0.15s; }
+.helptip__btn:hover, .helptip__btn[aria-expanded='true'] { background: var(--brand-tint); box-shadow: 0 0 0 2px var(--brand-tint); }
+.helptip__btn:hover svg, .helptip__btn:focus-visible svg { transform: scale(1.2); stroke-width: 3; }
+@media (prefers-reduced-motion: reduce) { .helptip__btn, .helptip__btn svg { transition: none; } .helptip__btn:hover svg, .helptip__btn:focus-visible svg { transform: none; } }
+.helptip__note { flex: 1 0 100%; box-sizing: border-box; margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); background: var(--sky-tint); border-left: 0.25rem solid var(--primary); border-radius: var(--radius-card); font-size: var(--fs-caption); font-weight: 400; }
+.field__hint { margin: 0 0 var(--space-2); color: var(--text-muted); font-size: var(--fs-caption); }
+.field__control { position: relative; }
+.field__control .field__input { padding-inline-end: calc(var(--target-min) + var(--space-1)); }
+.field__reveal { position: absolute; inset-block: 0; inset-inline-end: 0; display: inline-grid; place-items: center; min-width: var(--target-min); background: transparent; border: 0; border-radius: var(--radius-card); color: var(--primary); cursor: pointer; }
+.field__reveal svg { width: 1.25rem; height: 1.25rem; }
+.field__reveal:hover { color: var(--primary-dark, var(--primary)); background: var(--brand-tint); }
+.field__input { width: 100%; min-height: var(--target-min); padding: var(--space-2) var(--space-3); background: var(--bg); color: var(--text); border: 2px solid var(--border-strong); border-radius: var(--radius-card); }
+.field__input[aria-invalid='true'] { border-color: var(--danger); }
+.field__error { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-2) 0 0; color: var(--danger); font-weight: 600; }
+.error-reference { font-weight: 400; color: var(--text-muted, inherit); word-break: break-all; }
+.error-summary { margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border: 2px solid var(--danger); border-radius: var(--radius-card); }
+.error-summary h2 { color: var(--danger); font-size: var(--fs-lead); }
+.error-summary ul { margin: 0; padding-left: var(--space-5); }
+
+/* Banners */
+.banner { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); background: var(--sky-tint); border-left: 0.5rem solid var(--primary); border-radius: var(--radius-card); }
+/* A form on a page leaves room before whatever follows it, so its last button never touches the next card or section. */
+.page > form { margin-bottom: var(--space-5); }
+.page > form:last-child { margin-bottom: 0; }
+
+/* A banner always leaves room before whatever follows it (cards, grids, text). */
+.banner { margin-bottom: var(--space-4); }
+.banner:last-child { margin-bottom: 0; }
+.banner__icon { width: 1.5rem; height: 1.5rem; margin-top: 0.1rem; }
+.banner__title { margin: 0; font-weight: 700; }
+.banner__text > div { color: var(--text); }
+.banner__text p:last-child { margin-bottom: 0; }
+.banner__action { grid-column: 1 / -1; }
+.banner--info { border-left-color: var(--primary); }
+.banner--info .banner__icon { color: var(--primary); }
+.banner--success { border-left-color: var(--success); background: var(--success-tint); }
+.banner--success .banner__icon { color: var(--success); }
+.banner--warning { border-left-color: var(--warning); background: var(--warning-tint); }
+.banner--warning .banner__icon { color: var(--warning); }
+.banner--danger { border-left-color: var(--danger); background: var(--danger-tint); }
+.banner--danger .banner__icon { color: var(--danger); }
+.banner--offline { border-left-color: var(--text-muted); background: var(--surface-info); }
+
+/* Trust and freshness chip */
+.sync-chip { display: inline-flex; align-items: center; gap: var(--space-2); margin: 0 var(--space-3) var(--space-2) 0; padding: var(--space-1) var(--space-3); color: var(--text); background: var(--surface-info); border: var(--border-width) solid var(--border-strong); border-radius: var(--radius-pill); font-size: var(--fs-caption); }
+.sync-chip--offline { border-width: 2px; font-weight: 600; }
+
+/* Status badge: always carries a text label (and an icon) so status never relies on colour alone. */
+.badge { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-3); min-height: 1.75rem; border: 2px solid currentColor; border-radius: var(--radius-pill); font-size: var(--fs-caption); font-weight: 700; }
+.badge--good { color: var(--success); background: var(--success-tint); }
+.badge--watch { color: var(--warning); background: var(--warning-tint); }
+.badge--bad { color: var(--danger); background: var(--danger-tint); }
+.badge--info { color: var(--link); background: var(--sky-tint); }
+.badge--neutral { color: var(--text-muted); }
+
+/* Filter chip */
+.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); background: var(--sky-tint); color: var(--text); border: 2px solid var(--primary); border-radius: var(--radius-pill); font-weight: 500; cursor: pointer; }
+.chip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 700; }
+
+/* Button rollovers: a soft glow and a small lift; pressing settles back down. Off for reduced motion. */
+.btn, .topbar__btn, .chip, .context-bar__chip, .page-header__back {
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
+}
+.btn:not(:disabled, [aria-disabled='true'], .btn--tertiary):hover, .chip:hover, .page-header__back:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--primary) 55%, transparent), 0 0 14px color-mix(in srgb, var(--primary-bright, var(--primary)) 35%, transparent);
+}
+.btn:not(:disabled, [aria-disabled='true']):active, .chip:active, .page-header__back:active { transform: translateY(0) scale(0.98); box-shadow: none; }
+.icon-btn { transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
+.icon-btn:hover { transform: scale(1.08); }
+@media (prefers-reduced-motion: reduce) {
+  .btn, .topbar__btn, .chip, .context-bar__chip, .icon-btn, .page-header__back { transition: none; }
+  .btn:hover, .chip:hover, .icon-btn:hover, .btn:active, .chip:active, .page-header__back:hover, .page-header__back:active { transform: none; }
+}
+:root[data-motion='reduced'] :is(.btn, .chip, .icon-btn, .page-header__back):is(:hover, :active) { transform: none; }
+:root[data-motion='reduced'] .skeleton { animation: none; }
+@media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
+
+/* Single-line controls never stretch across a wide screen; on a phone they still fill the width. */
+input:not([type='checkbox'], [type='radio'], [type='range']), select { max-width: var(--form-max); }
+textarea { max-width: min(100%, 32rem); }

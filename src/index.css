@@ -1,16 +1,7 @@
-/* Phase 0 placeholder. Phase 4a ports the princess token, theme, layout and component stylesheets and replaces this file. */
-:root {
-  font-family: 'Figtree', system-ui, sans-serif;
-  color: #1a1a1a;
-}
-
-.page {
-  max-width: 40rem;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-}
-
-.demo-note {
-  font-size: 0.9rem;
-  color: #4a4a4a;
-}
+@import './styles/themes.css';
+@import './styles/tokens.css';
+@import './styles/base.css';
+@import './styles/layout.css';
+@import './styles/components.css';
+@import './styles/motion.css';
+@import './styles/print.css';

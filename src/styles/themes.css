@@ -1,0 +1,195 @@
+/*
+ * Colour themes. Every colour in the app comes from these custom properties; nothing else sets a colour.
+ * `src/shared/design/contrast.test.ts` reads this file and fails if any pair used together drops below WCAG AA
+ * (7:1 in the high-contrast themes). Light is the default; `applySettings` resolves "auto" to light or dark.
+ * The palette is the one the sibling `princess` app uses (decided with the product owner, 2026-12-06); muted text,
+ * status colours and the dark theme are chosen to pass contrast. See docs/design-language.md.
+ */
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --text: #020215;
+  --text-muted: #595965;
+  --bg: #ffffff;
+  --surface-warm: #f2efed;
+  --surface-info: #f0f8f9;
+  --border: #d3d3d7;
+  --border-strong: #82828e;
+  --primary: #003595;
+  --primary-dark: #002a77;
+  --on-primary: #ffffff;
+  --link: #003595;
+  --brand-tint: #cce7eb;
+  --gold: #aa8247;
+  --gold-text: #7a5a24;
+  --success: #1b6b3a;
+  --warning: #8a4b00;
+  --danger: #b00020;
+  --on-danger: #ffffff;
+  --attention: #e60060;
+  --on-attention: #ffffff;
+  --focus: #007cdb;
+  --focus-inner: #ffffff;
+  --scrim: rgba(2, 2, 21, 0.72);
+  --primary-bright: #1a5fd0;
+  --sky-tint: #e8f0fd;
+  --teal: #00707c;
+  --teal-tint: #e0f3f5;
+  --pink: #b5004a;
+  --pink-tint: #fde8f1;
+  --gold-tint: #f8eedb;
+  --success-tint: #e2f3e8;
+  --warning-tint: #fdeed6;
+  --danger-tint: #fde6ea;
+  --plum: #5b2a86;
+  --plum-tint: #efe7f7;
+  --header-start: #002a77;
+  --header-end: #1a5fd0;
+  --header-teal-start: #00424b;
+  --header-teal-end: #00707c;
+  --header-pink-start: #7a0033;
+  --header-pink-end: #b5004a;
+  --header-gold-start: #5c4318;
+  --header-gold-end: #7a5a24;
+  --header-plum-start: #3b1760;
+  --header-plum-end: #5b2a86;
+  --on-header: #ffffff;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --text: #f2efed;
+  --text-muted: #b5b5c0;
+  --bg: #020215;
+  --surface-warm: #0d1330;
+  --surface-info: #101a40;
+  --border: #2a3055;
+  --border-strong: #7d84a8;
+  --primary: #8fb0ff;
+  --primary-dark: #b4c9ff;
+  --on-primary: #020215;
+  --link: #8fb0ff;
+  --brand-tint: #1a2a5e;
+  --gold: #e8c98a;
+  --gold-text: #e8c98a;
+  --success: #6fd495;
+  --warning: #f0b45c;
+  --danger: #ff8a9a;
+  --on-danger: #020215;
+  --attention: #ff6fa5;
+  --on-attention: #020215;
+  --focus: #8fb0ff;
+  --focus-inner: #020215;
+  --scrim: rgba(2, 2, 21, 0.82);
+  --primary-bright: #6f97ff;
+  --sky-tint: #14224f;
+  --teal: #5fd0dc;
+  --teal-tint: #0e2e35;
+  --pink: #ff8fbb;
+  --pink-tint: #3a1230;
+  --gold-tint: #33290f;
+  --success-tint: #0f2d1c;
+  --warning-tint: #382608;
+  --danger-tint: #3c1219;
+  --plum: #d3b4f2;
+  --plum-tint: #25143a;
+  --header-start: #0d1a47;
+  --header-end: #24449c;
+  --header-teal-start: #0a2a30;
+  --header-teal-end: #14606b;
+  --header-pink-start: #3a0f26;
+  --header-pink-end: #7a2457;
+  --header-gold-start: #2e230c;
+  --header-gold-end: #5e4716;
+  --header-plum-start: #240f3a;
+  --header-plum-end: #4a2575;
+  --on-header: #f2efed;
+}
+
+/* High contrast: pure surfaces, strong borders, no tints. Applies on top of light or dark. */
+:root[data-theme='light'][data-contrast='high'] {
+  --text: #000000;
+  --text-muted: #000000;
+  --bg: #ffffff;
+  --surface-warm: #ffffff;
+  --surface-info: #ffffff;
+  --border: #000000;
+  --border-strong: #000000;
+  --primary: #00205a;
+  --primary-dark: #000000;
+  --link: #00205a;
+  --brand-tint: #ffffff;
+  --gold: #5a4018;
+  --gold-text: #5a4018;
+  --success: #0f4d27;
+  --warning: #6b3a00;
+  --danger: #8a0019;
+  --attention: #a30046;
+  --focus: #00205a;
+  --primary-bright: #00205a;
+  --sky-tint: #ffffff;
+  --teal: #004a52;
+  --teal-tint: #ffffff;
+  --pink: #8a0036;
+  --pink-tint: #ffffff;
+  --gold-tint: #ffffff;
+  --success-tint: #ffffff;
+  --warning-tint: #ffffff;
+  --danger-tint: #ffffff;
+  --plum: #4a1d73;
+  --plum-tint: #ffffff;
+  --header-start: #00205a;
+  --header-end: #00205a;
+  --header-teal-start: #00205a;
+  --header-teal-end: #00205a;
+  --header-pink-start: #00205a;
+  --header-pink-end: #00205a;
+  --header-gold-start: #00205a;
+  --header-gold-end: #00205a;
+  --header-plum-start: #00205a;
+  --header-plum-end: #00205a;
+}
+
+:root[data-theme='dark'][data-contrast='high'] {
+  --text: #ffffff;
+  --text-muted: #ffffff;
+  --bg: #000000;
+  --surface-warm: #000000;
+  --surface-info: #000000;
+  --border: #ffffff;
+  --border-strong: #ffffff;
+  --primary: #b4c9ff;
+  --primary-dark: #ffffff;
+  --link: #b4c9ff;
+  --brand-tint: #000000;
+  --gold: #f5dba5;
+  --gold-text: #f5dba5;
+  --success: #8ee8ae;
+  --warning: #ffc978;
+  --danger: #ffa3b0;
+  --attention: #ff8fbb;
+  --focus: #b4c9ff;
+  --primary-bright: #b4c9ff;
+  --sky-tint: #000000;
+  --teal: #9be8f0;
+  --teal-tint: #000000;
+  --pink: #ffb3d1;
+  --pink-tint: #000000;
+  --gold-tint: #000000;
+  --success-tint: #000000;
+  --warning-tint: #000000;
+  --danger-tint: #000000;
+  --plum: #e0c8f7;
+  --plum-tint: #000000;
+  --header-start: #000000;
+  --header-end: #000000;
+  --header-teal-start: #000000;
+  --header-teal-end: #000000;
+  --header-pink-start: #000000;
+  --header-pink-end: #000000;
+  --header-gold-start: #000000;
+  --header-gold-end: #000000;
+  --header-plum-start: #000000;
+  --header-plum-end: #000000;
+}

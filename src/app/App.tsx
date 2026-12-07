@@ -1,10 +1,51 @@
-/** Placeholder shell for Phase 0. The real shell (sign-in, context bar, navigation) arrives in Phase 4a. */
+import { useEffect, useState } from 'react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { BrowserRouter, Route, Routes } from 'react-router'
+import { authProvider } from '../shared/auth/instance'
+import { useSession } from '../shared/auth/useSession'
+import { createQueryClient } from '../shared/api/queryClient'
+import { WorkspaceProvider } from '../shared/workspace/WorkspaceProvider'
+import { NotFound } from '../shared/ui/NotFound'
+import { SignInScreen } from '../shared/ui/SignInScreen'
+import { PageLoading } from '../shared/ui/Skeleton'
+import { Analysis, Home, Me, MeSettings, Performance, Work } from './screens'
+import { Shell } from './shell/Shell'
+
+const queryClient = createQueryClient()
+
+/** Whatever ends a session (sign-out, an expired refresh, another tab) also empties the cache, so the next person never sees the last one's data. */
+authProvider.subscribe(() => { if (!authProvider.current()) queryClient.clear() })
+
+/**
+ * The root. The session is restored through the refresh cookie before anything is drawn, then the sign-in page or the app shows. Route guards
+ * are for convenience only: every API call is authorised by the server.
+ */
 export default function App() {
+  const [restored, setRestored] = useState(false)
+  useEffect(() => { void authProvider.restore().finally(() => setRestored(true)) }, [])
+  const session = useSession()
+  if (!restored) return <PageLoading label="Restoring your session" />
   return (
-    <main className="page">
-      <h1>Campus Insights</h1>
-      <p>Student-housing operating intelligence.</p>
-      <p className="demo-note">Illustrative demo data: every property, person and figure in this product is fictional.</p>
-    </main>
+    <QueryClientProvider client={queryClient}>
+      {session ? (
+        <WorkspaceProvider key={session.user.userId} userId={session.user.userId}>
+          <BrowserRouter>
+            <Routes>
+              <Route element={<Shell />}>
+                <Route index element={<Home />} />
+                <Route path="performance" element={<Performance />} />
+                <Route path="work" element={<Work />} />
+                <Route path="analysis" element={<Analysis />} />
+                <Route path="me" element={<Me />} />
+                <Route path="me/settings" element={<MeSettings />} />
+                <Route path="*" element={<NotFound />} />
+              </Route>
+            </Routes>
+          </BrowserRouter>
+        </WorkspaceProvider>
+      ) : (
+        <SignInScreen />
+      )}
+    </QueryClientProvider>
   )
 }

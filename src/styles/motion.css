@@ -1,0 +1,25 @@
+/* Motion policy: three motions only (lift, drift, land). Every one stops under `data-motion='reduced'` and the OS preference. */
+@keyframes land { 0% { opacity: 0; transform: scale(1.5) rotate(-6deg); } 70% { opacity: 1; transform: scale(0.94) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
+.motion-lift { transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease); }
+.motion-lift:hover, .motion-lift:focus-within { transform: translateY(-2px); box-shadow: var(--elev-3); }
+.motion-land { animation: land var(--t-mid) var(--ease) both; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+  .motion-lift:hover, .motion-lift:focus-within { transform: none; }
+}
+:root[data-motion='reduced'] *, :root[data-motion='reduced'] *::before, :root[data-motion='reduced'] *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
+:root[data-motion='reduced'] .motion-lift:hover, :root[data-motion='reduced'] .motion-lift:focus-within { transform: none; }
+
+/* The page header gives a quick wiggle, once per visit to a screen (PageHeader.tsx). Pointer devices only; off for reduced motion. */
+@keyframes header-wiggle {
+  0%, 100% { transform: rotate(0) scale(1); }
+  20% { transform: rotate(-0.315deg) scale(1.00525); }
+  40% { transform: rotate(0.2625deg) scale(1.00525); }
+  60% { transform: rotate(-0.1575deg) scale(1.002625); }
+  80% { transform: rotate(0.105deg) scale(1.00105); }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .page-header--wiggle { animation: header-wiggle 0.5s var(--ease); }
+}
+:root[data-motion='reduced'] .page-header--wiggle { animation: none; }

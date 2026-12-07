@@ -11,10 +11,12 @@
     <style>
       /* Plain background so nothing flashes before the app paints. Zoom is never disabled. */
       html, body { margin: 0; background: #f6f6f6; }
+      .boot { position: fixed; inset: 0; display: grid; place-items: center; font: 600 1.125rem 'Figtree', system-ui, sans-serif; color: #003595; }
     </style>
   </head>
   <body>
     <div id="root"></div>
+    <div id="boot" class="boot" role="status">Loading Campus Insights…</div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

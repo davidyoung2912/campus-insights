@@ -17,11 +17,13 @@ jobs:
       - run: npm ci
       - run: npm run standalone:check
       - run: npm run db:check
+      - run: npm run api:gen:check
       - run: npm run lint
       - run: npx tsc -b
       - run: npm run test:coverage
       - run: npm run build
       - run: npm run bundle:check
+      - run: npm run contrast
       - run: npm audit --omit=dev --audit-level=high
 
   # The API job is added in Phase 2a, when server/CampusInsights.sln exists:

@@ -1,0 +1,99 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
+import { useWorkspace } from '../../shared/workspace/useWorkspace'
+import { sessionStore } from '../../shared/data/deviceStorage'
+import { Banner } from '../../shared/ui/Banner'
+import { Button } from '../../shared/ui/Button'
+import { ContextBar } from '../../shared/ui/ContextBar'
+import { HelpSheet } from '../../shared/ui/HelpSheet'
+import { CircleHelp, CircleUser } from '../../shared/ui/icons'
+import { Logo } from '../../shared/ui/Logo'
+import { OfflineNote } from '../../shared/ui/OfflineNote'
+import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavigation } from '../routes/tabs'
+import { canReach, rememberScroll, scrollTarget } from '../routes/scrollMemory'
+import { TAB_ICONS } from './icons'
+
+/**
+ * The app frame: skip link, sticky top bar, context bar, notes, the page (which takes focus on each route change), and the tabs.
+ * Tabs come from the workspace navigation, so a tab the persona does not have does not exist for them. Phone: bottom tab bar; from 1024px: left rail.
+ */
+export function Shell() {
+  const { workspace, roles, activePersona, setPersona, status, refetch } = useWorkspace()
+  const location = useLocation()
+  const navType = useNavigationType()
+  const main = useRef<HTMLElement>(null)
+  const [announce, setAnnounce] = useState('')
+  const [help, setHelp] = useState(false)
+
+  const tabs = workspace ? tabsFromNavigation(workspace.navigation) : FALLBACK_TABS
+  const area = areaAttribute(tabFor(location.pathname, tabs))
+
+  // On each route change: move focus to the page, name it for screen readers and the browser tab, and restore or reset the scroll position.
+  useEffect(() => {
+    const store = sessionStore()
+    const y = scrollTarget(store, location.key, navType)
+    const frame = requestAnimationFrame(() => {
+      main.current?.focus({ preventScroll: true })
+      const heading = main.current?.querySelector('h1')?.textContent?.trim()
+      document.title = pageTitle(heading)
+      setAnnounce(heading ? `${heading} page` : '')
+      // A list that is still loading may not be tall enough yet; Back then opens as far down as it can.
+      window.scrollTo(0, canReach(y, document.documentElement.scrollHeight, window.innerHeight) ? y : Math.max(0, document.documentElement.scrollHeight - window.innerHeight))
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [location.key, navType])
+
+  useEffect(() => {
+    const store = sessionStore()
+    let timer = 0
+    const onScroll = () => { window.clearTimeout(timer); timer = window.setTimeout(() => rememberScroll(store, location.key, window.scrollY), 150) }
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(timer); rememberScroll(store, location.key, window.scrollY) }
+  }, [location.key])
+
+  return (
+    <div className="shell" data-area={area} style={{ ['--tab-count' as string]: tabs.length }}>
+      <a className="skip-link" href="#main">Skip to main content</a>
+      <div className="shell__top">
+        <header className="topbar">
+          <Link className="topbar__brand" to="/"><Logo className="topbar__logo" size={40} decorative /> <span>{APP_NAME}</span></Link>
+          <div className="topbar__actions">
+            {roles.length > 1 && (
+              <select className="topbar__persona" aria-label="Persona" value={activePersona ?? ''} onChange={(e) => setPersona(e.target.value)}>
+                {roles.map((r) => <option key={r.roleId} value={r.personaCode ?? r.roleCode}>{r.roleName}</option>)}
+              </select>
+            )}
+            <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
+            <Link className="topbar__btn" to="/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
+          </div>
+        </header>
+        <ContextBar />
+      </div>
+      <nav className="tabs" aria-label="Main">
+        <Link className="tabs__brand" to="/"><Logo className="tabs__logo" size={48} decorative /> <span>{APP_NAME}</span></Link>
+        {tabs.map((t) => {
+          const Icon = TAB_ICONS[t.icon]
+          return (
+            <NavLink key={t.key} to={t.route} end={t.route === '/'} className="tabs__item" data-area={t.area === 'blue' ? undefined : t.area}>
+              <Icon aria-hidden="true" />
+              <span>{t.label}</span>
+            </NavLink>
+          )
+        })}
+      </nav>
+      <main id="main" ref={main} tabIndex={-1} className="shell__main">
+        <div className="shell__notes">
+          <OfflineNote />
+          {status.workspace === 'error' && (
+            <Banner kind="warning" title="Your workspace could not load" action={<Button variant="secondary" onClick={refetch}>Try again</Button>}>
+              Only Home and Me are shown until it loads. Nothing was changed.
+            </Banner>
+          )}
+        </div>
+        <Outlet />
+      </main>
+      <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
+      {help && <HelpSheet onClose={() => setHelp(false)} />}
+    </div>
+  )
+}

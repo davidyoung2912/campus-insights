@@ -1,0 +1,25 @@
+/** Named shapes from the generated OpenAPI types (`schema.d.ts`, made by `npm run api:gen`). Screens import these, never the generated file. */
+import type { components } from './schema'
+
+type S = components['schemas']
+
+export type Meta = S['ResponseMeta']
+export type DataStatus = Meta['dataStatus']
+export type Problem = S['ProblemDetails']
+export type SessionResponse = S['SessionResponse']
+export type SessionUserDto = S['SessionUser']
+export type UserContext = S['UserContext']
+export type RoleSummary = S['RoleSummary']
+export type NavigationItem = S['NavigationItem']
+export type WorkspaceData = S['WorkspaceData']
+export type FilterContextData = S['FilterContextData']
+export type Region = S['Region']
+export type PropertySummary = S['PropertySummary']
+export type AcademicYear = S['AcademicYear']
+export type AcademicTerm = S['AcademicTerm']
+
+/** Every successful response is `{ data, meta }`. */
+export interface Envelope<T> {
+  data: T
+  meta: Meta
+}

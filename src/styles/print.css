@@ -1,0 +1,10 @@
+/* Print: content only, in black on white. The shell, tabs and dialogs are hidden. */
+@media print {
+  .shell__top, .tabs, .skip-link, .shell__notes, .btn, .page-header__back, .dialog-backdrop { display: none !important; }
+  .shell { display: block; }
+  .shell__main { padding: 0; }
+  body, .page, .card { background: #fff !important; color: #000 !important; box-shadow: none !important; }
+  .page-header, .shell__main .page > h1 { background: none !important; color: #000 !important; border-radius: 0; padding: 0; }
+  .card { break-inside: avoid; border: 1px solid #000; }
+  a { color: #000; text-decoration: underline; }
+}

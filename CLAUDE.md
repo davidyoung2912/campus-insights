@@ -35,9 +35,9 @@ Status: the repo currently holds the specification and SQL/API package under `do
 
 Scaffolded in Phase 0; the folders fill in as phases land.
 
-- `app/`: shell (`main.tsx`, `App.tsx`, `ErrorBoundary.tsx`; routes, API wiring and lazy `screen()` loading come in Phase 4a).
+- `app/`: `main.tsx`, `App.tsx` (session restore, query client, routes), `ErrorBoundary.tsx`, `screen.tsx`/`screens.ts` (lazy screens, created once at module level), `shell/` (the app frame and tab icons), `routes/` (framework-free: `tabs.ts`, `scrollMemory.ts`).
 - `features/<name>/`: one folder per feature or persona, with `ui/` (React) and `domain/` or `logic/` (framework-free TypeScript), sometimes `hooks/`.
-- `shared/`: `ui/` primitives, `hooks/`, `api/` (typed client generated from the OpenAPI contract), `auth/`, `data/` (including `deviceStorage.ts`, the only way to reach browser storage), `settings/`, `diagnostics/`, `design/`.
+- `shared/`: `ui/` primitives, `hooks/`, `api/` (`schema.d.ts` is generated from the OpenAPI file by `npm run api:gen`; `npm run api:gen:check` fails when stale; screens import `types.ts`, never the generated file), `auth/` (in-memory access token, cookie refresh, demo accounts), `context/` (the context bar's framework-free model), `workspace/` (`/me`, `/workspace` and filter data in a provider), `data/` (including `deviceStorage.ts`, the only way to reach browser storage), `settings/`, `design/` (contrast maths and text size), `diagnostics/`. Design reference: `docs/design-language.md`.
 - `domain/`: shared framework-free rules no single feature owns.
 - `gates/`: guard tests that read the whole source tree (standalone product today; ID exposure, cache and wording later). `testing/`: fixtures and setup.
 - Features import `shared/` and `domain/`; `shared/` must not import a feature.
@@ -53,7 +53,7 @@ The metric registry, status model and calculators live here (Phase 3a: OCC-001..
 
 ## Checks
 
-`npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run db:check`, `api:check` and `contrast` are named placeholders until Phases 1, 2b and 4a.
+`npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `api:check` is a named placeholder.
 
 ## Keep in step
 
