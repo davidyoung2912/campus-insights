@@ -58,3 +58,17 @@ describe('thin client', () => {
     expect(offenders.map(rel)).toEqual([])
   })
 })
+
+describe('file names', () => {
+  it('no two files differ only by case or extension (a case-insensitive disk or dev server resolves the wrong one: Mascot.tsx vs mascot.ts)', () => {
+    const seen = new Map<string, string>()
+    const clashes: string[] = []
+    for (const f of code) {
+      const key = rel(f).toLowerCase().replace(/\.(tsx?|css)$/, '')
+      const other = seen.get(key)
+      if (other) clashes.push(`${other} and ${rel(f)}`)
+      else seen.set(key, rel(f))
+    }
+    expect(clashes).toEqual([])
+  })
+})

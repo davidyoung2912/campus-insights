@@ -1,3 +1,4 @@
+import { useMinimumDuration } from '../../../shared/hooks/useMinimumDuration'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Card } from '../../../shared/ui/Card'
 import { House } from '../../../shared/ui/icons'
@@ -12,7 +13,13 @@ import { CockpitHome } from './CockpitHome'
  */
 export default function HomeScreen() {
   const { user, workspace, status } = useWorkspace()
-  if (status.workspace === 'pending' && !workspace) return <PageLoading label="Loading your workspace" />
+  const loading = useMinimumDuration(status.workspace === 'pending' && !workspace)
+  if (loading) return (
+    <>
+      <PageHeader title="Home" subtext="Your briefing" icon={House} />
+      <PageLoading label="Loading your workspace" />
+    </>
+  )
   const cockpit = homeDashboardOf(workspace)
   if (cockpit) return <CockpitHome page={cockpit} />
   const title = workspace?.workspaceTitle ?? 'Home'

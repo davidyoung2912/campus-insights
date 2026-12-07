@@ -5,6 +5,7 @@ import type { ActionCreateRequest, ActionItem, Level } from '../../../shared/api
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
+import { ListChecks } from '../../../shared/ui/icons'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAssignees, useWorkMutation } from '../hooks/useWork'
@@ -62,7 +63,7 @@ export function NewActionDialog({ onClose, onCreated, fromException }: Props) {
 
   const serverFields = create.error && isApiError(create.error) ? Object.values(create.error.fieldErrors ?? {}).flat() : []
   return (
-    <Dialog title="New action" onClose={onClose}>
+    <Dialog title="New action" subtext="Give a piece of follow-up work an owner and a due date" icon={ListChecks} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         {Object.keys(errors).length > 0 && <ErrorSummary title="Fix these before saving" errors={Object.values(errors)} />}
         <Field label="Title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} error={errors.title} required />

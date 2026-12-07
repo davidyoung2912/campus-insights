@@ -1,6 +1,6 @@
 import { readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { MASCOT_POSES } from './mascot'
+import { MASCOT_POSES } from './mascotPoses'
 
 describe('mascot poses', () => {
   it('lists exactly the WebP files in the assets folder', () => {

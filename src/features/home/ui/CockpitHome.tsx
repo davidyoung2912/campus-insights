@@ -1,7 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { contextSummary } from '../../../shared/context/contextModel'
-import { House } from '../../../shared/ui/icons'
+import { ArrowDown, ArrowUp, House } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
@@ -72,17 +72,24 @@ function ArrangePanel({ offered, titles, layout, saving, failed, onChange }: { o
     <section aria-labelledby="arrange-heading" className="page__section">
       <h2 id="arrange-heading">Arrange my widgets</h2>
       <p className="muted">Only your own view changes. You can hide or reorder the widgets your role offers, not add others.</p>
-      <ul className="plain">
+      <ul className="arrange-list">
         {all.map((k, i) => {
           const name = titles.get(k) ?? k
           const isHidden = hidden.has(k)
           return (
-            <li key={k}>
-              <label>
-                <input type="checkbox" checked={!isHidden} disabled={saving || (!isHidden && visibleCount <= 1)} onChange={(e) => onChange(setWidgetVisible(offered, layout, k, e.target.checked))} /> {name}
-              </label>{' '}
-              <Button variant="secondary" disabled={saving || i === 0} onClick={() => onChange(moveWidget(offered, layout, k, -1))}>Move {name} earlier</Button>{' '}
-              <Button variant="secondary" disabled={saving || i === all.length - 1} onClick={() => onChange(moveWidget(offered, layout, k, 1))}>Move {name} later</Button>
+            <li key={k} className="arrange-list__row">
+              <label className="arrange-list__label">
+                <input type="checkbox" checked={!isHidden} disabled={saving || (!isHidden && visibleCount <= 1)} onChange={(e) => onChange(setWidgetVisible(offered, layout, k, e.target.checked))} />
+                <span>{name}</span>
+              </label>
+              <div className="arrange-list__moves">
+                <Button variant="secondary" className="btn--icon" icon={ArrowUp} disabled={saving || i === 0} onClick={() => onChange(moveWidget(offered, layout, k, -1))}>
+                  <span className="visually-hidden">Move {name} earlier</span>
+                </Button>
+                <Button variant="secondary" className="btn--icon" icon={ArrowDown} disabled={saving || i === all.length - 1} onClick={() => onChange(moveWidget(offered, layout, k, 1))}>
+                  <span className="visually-hidden">Move {name} later</span>
+                </Button>
+              </div>
             </li>
           )
         })}

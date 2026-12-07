@@ -1,29 +1,40 @@
 import { useId, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import { X } from './icons'
+import { X, type LucideIcon } from './icons'
 import { useDialog } from '../hooks/useDialog'
 
 interface DialogProps {
+  /** The dialog's name: its one heading. */
   title: string
+  /** One line saying what the dialog is for. Required, so every modal reads the same way. */
+  subtext: string
+  /** The icon shown before the title. Decorative: the title is the name. */
+  icon: LucideIcon
   onClose: () => void
   children: ReactNode
 }
 
 /**
- * A modal dialog: a centred panel at every screen size, scrolling inside if its content is taller than the screen. Focus moves in and is
+ * A modal dialog with a coloured header (icon, title, one line of subtext and a Close button in the same pill style as a page header's Back button), like a page header: a centred panel at every screen size, scrolling inside if its content is taller than the screen. Focus moves in and is
  * trapped, Escape and the Close button both close it, and focus returns to what opened it (see useDialog). It always has a Close button, so
  * closing never depends on a gesture. Tapping outside does not close it: a stray tap should not throw away what someone was doing.
  */
-export function Dialog({ title, onClose, children }: DialogProps) {
+export function Dialog({ title, subtext, icon: Icon, onClose, children }: DialogProps) {
   const ref = useDialog<HTMLDivElement>(onClose)
   const titleId = useId()
+  const descId = useId()
   return createPortal(
     <div className="dialog-backdrop">
-      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descId} tabIndex={-1}>
         <div className="dialog__head">
-          <h2 id={titleId}>{title}</h2>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+          <Icon aria-hidden="true" className="dialog__icon" />
+          <div className="dialog__titles">
+            <h2 id={titleId}>{title}</h2>
+            <p id={descId} className="dialog__subtext">{subtext}</p>
+          </div>
+          <button type="button" className="page-header__back dialog__close" onClick={onClose}>
             <X aria-hidden="true" />
+            <span>Close</span>
           </button>
         </div>
         <div className="dialog__body">{children}</div>

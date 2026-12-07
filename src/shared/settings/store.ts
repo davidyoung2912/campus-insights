@@ -1,4 +1,4 @@
-import { loadSettings, saveSettings, settingsToAttributes, themeColorFor, type Settings } from './settings'
+import { DEFAULT_SETTINGS, loadSettings, saveSettings, settingsToAttributes, themeColorFor, type Settings } from './settings'
 
 let current: Settings = loadSettings()
 const listeners = new Set<() => void>()
@@ -21,6 +21,13 @@ export function applySettings(root: HTMLElement = document.documentElement): voi
 export function updateSettings(patch: Partial<Settings>): void {
   current = { ...current, ...patch }
   saveSettings(current)
+  applySettings()
+  listeners.forEach((l) => l())
+}
+
+/** Back to the defaults in memory and on the page (the caller has already emptied the stored copy). */
+export function resetSettings(): void {
+  current = { ...DEFAULT_SETTINGS }
   applySettings()
   listeners.forEach((l) => l())
 }

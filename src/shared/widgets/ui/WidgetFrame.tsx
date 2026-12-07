@@ -19,6 +19,9 @@ interface FrameProps {
   /** Skeleton height while loading, so the layout does not jump. */
   skeletonHeight?: string
   onRetry?: () => void
+  /** Re-reads this page from the server. Offered on the Stale and Partial notices: it fetches the latest the server holds, it cannot make the data newer than that. */
+  onReload?: () => void
+  reloading?: boolean
   children: ReactNode
 }
 
@@ -26,7 +29,7 @@ interface FrameProps {
  * Wraps a widget in the shared state contract (API guide 5.7). Loading shows a skeleton the size of the widget; Empty, Error and Unauthorized
  * replace the content with a plain message; Stale, Partial and Illustrative keep the values and put a notice above them.
  */
-export function WidgetFrame({ state, errorCode, reference, warnings = [], asOfUtc, now, skeletonHeight = '8rem', onRetry, children }: FrameProps) {
+export function WidgetFrame({ state, errorCode, reference, warnings = [], asOfUtc, now, skeletonHeight = '8rem', onRetry, onReload, reloading, children }: FrameProps) {
   if (state === 'loading') {
     return (
       <div className="widget" role="status" aria-live="polite" aria-busy="true">
@@ -50,16 +53,17 @@ export function WidgetFrame({ state, errorCode, reference, warnings = [], asOfUt
       </div>
     )
   }
+  const reload = onReload ? <Button variant="secondary" icon={RefreshCw} disabled={reloading} onClick={onReload}>{reloading ? 'Reloading…' : 'Reload'}</Button> : undefined
   return (
     <div className="widget">
       {state === 'stale' && (
-        <Banner kind="warning" title="This is older than expected">
+        <Banner kind="warning" title="This is older than expected" action={reload}>
           {asOfUtc ? `Last refreshed ${formatAge(asOfUtc, now)}. ` : ''}Check the as-of time before relying on it.
           <Warnings items={warnings} />
         </Banner>
       )}
       {state === 'partial' && (
-        <Banner kind="warning" title="Some data is missing">
+        <Banner kind="warning" title="Some data is missing" action={reload}>
           Totals may be low and some comparisons are switched off.
           <Warnings items={warnings} />
         </Banner>

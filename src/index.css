@@ -4,5 +4,7 @@
 @import './styles/layout.css';
 @import './styles/components.css';
 @import './styles/widgets.css';
+@import './styles/marketing.css';
+@import './styles/persona.css';
 @import './styles/motion.css';
 @import './styles/print.css';

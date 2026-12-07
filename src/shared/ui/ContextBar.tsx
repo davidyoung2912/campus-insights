@@ -51,7 +51,7 @@ function ContextSheet({ onClose }: { onClose: () => void }) {
   if (!filters || !draft) return null
   const set = (patch: Partial<ContextSelection>) => setDraft(reconcile({ ...draft, ...patch }, filters))
   return (
-    <Dialog title="Change view" onClose={onClose}>
+    <Dialog title="Change view" subtext="Choose the region, property, term and comparison you are looking at" icon={SlidersHorizontal} onClose={onClose}>
       <form onSubmit={(e) => { e.preventDefault(); setSelection(draft); onClose() }}>
         <SelectField label="Region" value={draft.regionId ?? ''} emptyLabel="All regions" options={regionOptions(filters)} onChange={(v) => set({ regionId: v || undefined, propertyId: undefined })} />
         <SelectField label="Property" value={draft.propertyId ?? ''} emptyLabel="All properties" options={propertyOptions(filters, draft.regionId)} onChange={(v) => set({ propertyId: v || undefined })} />

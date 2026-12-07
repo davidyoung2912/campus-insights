@@ -1,3 +1,4 @@
+import { useMinimumDuration } from '../../hooks/useMinimumDuration'
 import { useMemo } from 'react'
 import { freshnessLabel } from '../../context/contextModel'
 import { PageLoading } from '../../ui/Skeleton'
@@ -20,7 +21,8 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
     const compared = selection ? applyComparison(envelope.data, selection) : envelope.data
     return arrange ? arrange(compared) : compared
   }, [envelope, selection, standalone, arrange])
-  if ((!selection && !standalone) || (query.isPending && !envelope)) return <PageLoading label={`Loading ${label}`} />
+  const loading = useMinimumDuration((!selection && !standalone) || (query.isPending && !envelope))
+  if (loading) return <PageLoading label={`Loading ${label}`} />
   if (query.isError) {
     const denied = errorCode === 'forbidden' || errorCode === 'notFound' || errorCode === 'unauthenticated'
     return <WidgetFrame state={denied ? 'unauthorized' : 'error'} errorCode={errorCode} reference={reference} now={query.errorUpdatedAt} onRetry={() => void query.refetch()}>{null}</WidgetFrame>
@@ -32,7 +34,7 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
         <TrustBadge status={envelope.meta.dataStatus} /> <span className="muted">{freshnessLabel(envelope.meta.dataStatus, envelope.meta.asOfUtc)}</span>
       </p>
       {exportPage && filters && <ExportBar page={exportPage} widgets={dashboard.widgets} filters={filters} asOf={(envelope.meta.asOfUtc ?? '').slice(0, 10)} />}
-      <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} />
+      <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} />
     </>
   )
 }

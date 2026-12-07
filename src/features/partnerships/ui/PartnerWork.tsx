@@ -104,8 +104,10 @@ function IssueRow({ id, issue }: { id: string; issue: PartnerIssueData }) {
       {open && (
         <form onSubmit={(e) => { e.preventDefault(); if (note.trim()) resolve.mutate({ issueId: issue.issueId, note: note.trim() }, { onSuccess: () => setOpen(false) }) }} noValidate>
           <Field label={`How was ${issue.title} resolved`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-          <Button type="submit" disabled={resolve.isPending || !note.trim()}>Save resolution</Button>{' '}
-          <Button variant="tertiary" onClick={() => setOpen(false)}>Cancel</Button>
+          <div className="row">
+            <Button type="submit" disabled={resolve.isPending || !note.trim()}>Save resolution</Button>
+            <Button variant="tertiary" onClick={() => setOpen(false)}>Cancel</Button>
+          </div>
         </form>
       )}
       {resolve.isError && <Banner kind="danger" title="That was not saved">{changeProblem(resolve.error)}</Banner>}

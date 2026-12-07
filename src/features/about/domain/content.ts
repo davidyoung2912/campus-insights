@@ -1,0 +1,197 @@
+/**
+ * The words of the About site, as data, so the pages stay presentation and a test can keep the claims in step with the product.
+ * Everything here describes what is built (see CLAUDE.md and docs/requirements-coverage.md). Never name a real company: the
+ * portfolio, universities, people and figures are all synthetic.
+ */
+
+export type IconName =
+  | 'chart' | 'finance' | 'facilities' | 'marketing' | 'asset' | 'actions' | 'forecast' | 'reports' | 'data'
+  | 'shield' | 'lock' | 'users' | 'badge' | 'phone' | 'bot' | 'layers' | 'key' | 'flow'
+
+export interface SitePage {
+  path: string
+  label: string
+  title: string
+  summary: string
+}
+
+/** The sub pages, in navigation order. `path` is relative to /about ('' is the overview). */
+export const SITE_PAGES: readonly SitePage[] = [
+  { path: '', label: 'Overview', title: 'Student-housing operating intelligence', summary: 'What Campus Insights is and why it is different.' },
+  { path: 'product', label: 'Product', title: 'One platform, every part of the portfolio', summary: 'Leasing, finance, operations, assets, partners and investors in one place.' },
+  { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
+  { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.' },
+  { path: 'assistant', label: 'Assistant', title: 'An assistant that stays inside the rules', summary: 'Answers from certified numbers, as you, with nothing it can write.' },
+  { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.' },
+  { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.' },
+  { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
+] as const
+
+export interface Stat { value: string; label: string }
+
+/** The synthetic portfolio, from the canonical scenario catalogue (docs/03_...). */
+export const STATS: readonly Stat[] = [
+  { value: '16', label: 'properties' },
+  { value: '11,000', label: 'beds' },
+  { value: '9', label: 'campuses' },
+  { value: '4', label: 'regions' },
+  { value: '16', label: 'role workspaces' },
+]
+
+export interface Point { icon: IconName; title: string; text: string }
+
+export const PILLARS: readonly Point[] = [
+  { icon: 'badge', title: 'One set of definitions', text: 'Occupancy, pace, funnel, renewal and financial measures are calculated once, on the server, from a documented dictionary. Two people never get two answers.' },
+  { icon: 'shield', title: 'Honest numbers', text: 'A figure that cannot be worked out says so. It is never shown as zero, and a ratio is always a ratio of sums, never an average of averages.' },
+  { icon: 'users', title: 'Built for the role', text: 'An executive, a property manager and a finance lead open different homes over the same certified numbers, limited to the properties they are granted.' },
+  { icon: 'flow', title: 'From insight to action', text: 'A late pace or an overdue obligation becomes an exception, then an action with an owner, comments and a trail, not a slide in a meeting.' },
+  { icon: 'bot', title: 'Governed AI', text: 'An assistant that can only call four fixed, scoped tools. No free-text queries, no write path, every answer labelled and audited.' },
+  { icon: 'phone', title: 'Works where you do', text: 'Phone first, scaling to tablet and desktop. Installable, three themes, adjustable text size, keyboard and screen-reader support.' },
+]
+
+export interface Capability { icon: IconName; title: string; lead: string; items: readonly string[] }
+
+export const CAPABILITIES: readonly Capability[] = [
+  { icon: 'chart', title: 'Leasing and occupancy', lead: 'See whether a term is on track while there is still time to change it.', items: [
+    'Leasing pace against target and against the same point last year',
+    'A stage funnel with conversion and cancellation, shown as a table because the stages cover different cohorts',
+    'Renewal conversion, offer rate and rent realisation',
+    'Unit readiness and lead performance',
+  ] },
+  { icon: 'finance', title: 'Finance', lead: 'Every figure names its period, currency, budget version and certification.', items: [
+    'An NOI bridge whose parts add up to the total',
+    'Profit and loss, receivables ageing and cash application',
+    'Forecast quality: accuracy and bias against the latest version',
+    'A cash collections forecast with its own backtest',
+  ] },
+  { icon: 'facilities', title: 'Operations and procurement', lead: 'Know where work is stuck and what it costs.', items: [
+    'Open work orders counted, with how many are past target and the SLA on completed work',
+    'Unit turns and the availability they put at risk',
+    'Vendor performance on the actual cost of completed work',
+    'Expense measures drawn from closed months only',
+  ] },
+  { icon: 'marketing', title: 'Marketing', lead: 'Spend, leads and leases side by side, so cost per lead is never mistaken for value.', items: [
+    'Channel scorecard from spend to executed lease',
+    'First-source attribution, and the page says so',
+  ] },
+  { icon: 'asset', title: 'Assets, development and partners', lead: 'The long-cycle work that rarely gets a dashboard.', items: [
+    'An asset watchlist and investment measures against underwriting',
+    'Capital projects with underwriting versus actual and approval gates that require evidence',
+    'University partnership obligations, complete only when their evidence is attached',
+    'Investor ownership reporting and a legal obligation register of dates, owners and statuses',
+  ] },
+  { icon: 'actions', title: 'Exceptions and actions', lead: 'A rules engine watches the numbers so people do not have to.', items: [
+    'Rules are data: change a threshold without a release',
+    'Exceptions turn into actions with owners, comments and notifications',
+    'Actions can link to a business-plan initiative or the report they follow up',
+  ] },
+  { icon: 'forecast', title: 'Forecasts and scenarios', lead: 'Plan with a baseline that is scored against what actually happened.', items: [
+    'Baseline leasing and occupancy forecasts with backtests',
+    'Versions that are reviewed and published by someone other than the author, and locked once published',
+    'An accuracy report on published versions',
+    'What-if scenarios, always labelled hypothetical',
+  ] },
+  { icon: 'reports', title: 'Reports and meetings', lead: 'Take the numbers into the room, safely.', items: [
+    'Saved views and formula-safe CSV export that never shows more than the dashboard',
+    'Report approval before anything reaches a partner or investor',
+    'Meeting packs with an agenda of live views and a rolling cadence',
+  ] },
+  { icon: 'data', title: 'Data operations', lead: 'The people who keep the data honest get their own workspace.', items: [
+    'Data health, refresh history and pipeline runs',
+    'Metric certification and quality results',
+    'A demonstration of failure and recovery that dashboards reflect immediately',
+  ] },
+]
+
+export interface Story { code: string; title: string; text: string }
+
+/** Two of the scenarios seeded in the synthetic portfolio, in the words the demonstration uses. */
+export const STORIES: readonly Story[] = [
+  { code: 'Scenario 1', title: 'Strong demand, weak conversion', text: 'Enquiries are healthy but applications are not following. The funnel points at the leasing process, not at marketing spend, so the right team gets the action.' },
+  { code: 'Scenario 2', title: 'Strong leases, lower net beds', text: 'Executed leases look excellent. Cancellations explain why net leased beds are lower. Both are shown, apart, on purpose.' },
+  { code: 'Scenario 3', title: 'A lease-up judged fairly', text: 'A new property is measured on its own trajectory, not against stabilised peers that started years earlier.' },
+]
+
+export interface RoleGroup { title: string; blurb: string; usernames: readonly string[] }
+
+/** What each demonstration role is for, keyed by user name (the sign-in list in shared/auth/demoAccounts is the source for names). */
+export const ROLE_GROUPS: readonly RoleGroup[] = [
+  { title: 'Leadership', blurb: 'The whole picture, briefed in sentences that print the same numbers as the cards.', usernames: ['demo.ceo', 'demo.coo', 'demo.cfo'] },
+  { title: 'Properties and regions', blurb: 'Close to the beds: pace, occupancy, readiness and the queue of things to fix.', usernames: ['demo.regional.east', 'demo.pm.e001', 'demo.asset.east'] },
+  { title: 'Commercial', blurb: 'Demand, conversion and the channels that create it.', usernames: ['demo.leasing', 'demo.marketing', 'demo.analyst'] },
+  { title: 'Operations and delivery', blurb: 'Work orders, vendors and capital projects.', usernames: ['demo.facilities', 'demo.procurement', 'demo.development'] },
+  { title: 'Partners, investors and risk', blurb: 'Restricted views that open only with a grant of their own type.', usernames: ['demo.partner', 'demo.investor', 'demo.legal'] },
+  { title: 'Data', blurb: 'Keeping every figure current, certified and explainable.', usernames: ['demo.dataadmin'] },
+]
+
+export const ROLE_BLURBS: Readonly<Record<string, string>> = {
+  'demo.ceo': 'An executive cockpit: briefing, scorecard and the material movements across all 16 properties.',
+  'demo.coo': 'Properties needing attention and the action queue, across operations.',
+  'demo.cfo': 'The finance briefing, NOI bridge, ledger detail and forecast quality.',
+  'demo.asset.east': 'Asset watchlist and investment measures for one region.',
+  'demo.regional.east': 'The regional briefing and a ranked property comparison, with a scenario switcher.',
+  'demo.pm.e001': 'One property, and nothing else: the server shows only what this grant allows.',
+  'demo.leasing': 'Pace, funnel, renewals and lead performance for the leasing team.',
+  'demo.analyst': 'Matched pace curves, stage conversion, cancellation and the forecast workbench.',
+  'demo.marketing': 'Spend, cost per lead and the lease columns that tell the real story.',
+  'demo.partner': 'Partner obligations, packs, issues and commitments, with evidence.',
+  'demo.facilities': 'Work-order backlog, SLA, unit turns and readiness for four properties.',
+  'demo.procurement': 'Vendor performance and expense measures from closed months.',
+  'demo.development': 'Capital projects, underwriting versus actual and stage gates.',
+  'demo.investor': 'Ownership position and distributions, by vehicle, per currency.',
+  'demo.dataadmin': 'Data health, refresh and certification, plus access governance.',
+  'demo.legal': 'The legal obligation register: dates, owners and statuses, never documents.',
+}
+
+export const FRESHNESS_LABELS: readonly { label: string; text: string }[] = [
+  { label: 'Current', text: 'Refreshed within its agreed window and certified.' },
+  { label: 'Stale', text: 'The data is older than its window. The figure stays visible and says so.' },
+  { label: 'Partial', text: 'Some of what feeds the figure has not arrived.' },
+  { label: 'Not certified', text: 'Calculated, but its definition has not been signed off.' },
+  { label: 'Illustrative', text: 'Synthetic or hypothetical, as in every demonstration figure and every what-if scenario.' },
+]
+
+export const TRUST_POINTS: readonly Point[] = [
+  { icon: 'badge', title: 'Calculated once', text: 'KPI and financial logic lives in the SQL semantic layer and the server. The browser only draws results, so a phone, a laptop and an export cannot disagree.' },
+  { icon: 'layers', title: 'A ratio is a ratio of sums', text: 'Portfolio occupancy is total occupied beds over total beds, never the average of property percentages. Every metric has a hand-calculated test fixture.' },
+  { icon: 'shield', title: 'Unavailable is not zero', text: 'No denominator, no value. A month that is not closed, or an account that is not mapped, makes a result provisional instead of hiding the gap.' },
+  { icon: 'flow', title: 'Lineage and a glossary', text: 'Every measure traces to its source dataset, its definition and its assumptions. Open a figure and see where it came from.' },
+  { icon: 'data', title: 'Governance you can inspect', text: 'Freshness classes, service notices, integration contracts and a governance scorecard are screens, not a binder on a shelf.' },
+  { icon: 'key', title: 'Audit on every change', text: 'Every state change, approval and demonstration write is recorded with who did it and when.' },
+]
+
+export const ASSISTANT_POINTS: readonly Point[] = [
+  { icon: 'lock', title: 'Four fixed tools', text: 'The assistant reaches data only through four governed tools that call the same scoped services you use. There is no raw SQL, from you or from the model.' },
+  { icon: 'users', title: 'It acts as you', text: 'Tools run as the signed-in user, so it can never see a property, project or vehicle that you cannot.' },
+  { icon: 'badge', title: 'Answers are labelled', text: 'Each answer carries the evidence it used, its freshness and certification, and what it is not able to say.' },
+  { icon: 'key', title: 'Nothing to write with', text: 'No tool takes free text, a query or a write path, and a test fails the build if one ever does.' },
+  { icon: 'data', title: 'Budgeted and audited', text: 'Every request is checked, counted against a budget and audited. Usage records counts only, never the question or the answer.' },
+  { icon: 'bot', title: 'Works with no key', text: 'With no model configured, a deterministic offline assistant answers from the same tools. The demonstration never depends on a network.' },
+]
+
+export const SECURITY_POINTS: readonly Point[] = [
+  { icon: 'lock', title: 'The server decides', text: 'Route guards in the browser are only convenience. Every request is authorised on the server, and scope is applied in SQL.' },
+  { icon: 'key', title: 'No internal keys in the open', text: 'Routes, JSON, exports and notifications carry public GUIDs only. Internal identifiers never leave the data layer, and guard tests enforce it.' },
+  { icon: 'shield', title: 'Sign-in done properly', text: 'Salted PBKDF2 hashes, a short-lived access token held in memory and a rotating refresh token in an httpOnly cookie.' },
+  { icon: 'users', title: 'Separation of duties', text: 'Reports, forecast versions, stage gates, partner packs and annual targets are approved by someone other than their author.' },
+  { icon: 'layers', title: 'Restricted by type', text: 'A capital project, partner agreement or ownership vehicle is reached only through a grant of its own type, never through region or portfolio access.' },
+  { icon: 'phone', title: 'Nothing sensitive on the device', text: 'The installed app keeps only its own shell. No API response is ever stored, so an offline phone shows no figures, and a build test checks it.' },
+]
+
+export interface Step { who: string; username: string; do: string; say: string }
+
+/** The tour, from docs/demo-script.md, limited to what is built. */
+export const TOUR: readonly Step[] = [
+  { who: 'Executive', username: 'demo.ceo', do: 'Sign in. Read the briefing, then the scorecard and the material movements.', say: 'One configuration names this role\'s home. The sentences print the same certified numbers as the cards.' },
+  { who: 'Regional manager', username: 'demo.regional.east', do: 'Open Performance. In the property comparison, open E-004, then use the scenario switcher.', say: 'Pace lags target and last year at the same point. Lease execution and physical occupancy are kept apart on purpose.' },
+  { who: 'Business analyst', username: 'demo.analyst', do: 'Open the leasing view, change the term, compare with the prior cycle, step through the pace chart with the arrow keys.', say: 'Matched pace curves and a funnel that is a table, because a funnel chart would mislead.' },
+  { who: 'Finance', username: 'demo.cfo', do: 'Open Finance. Read the basis line, then the NOI bridge, then open the lowest property.', say: 'Every figure names its period, currency, budget version and certification.' },
+  { who: 'Property manager', username: 'demo.pm.e001', do: 'Paste the address of a property outside Harborstone.', say: '"Not available to you." The server decides, and the page reveals nothing about the property.' },
+  { who: 'Data administrator', username: 'demo.dataadmin', do: 'Open Data health, simulate a pipeline failure, then go to a dashboard.', say: 'The dashboard turns stale straight away, through the same freshness path every figure uses.' },
+]
+
+/** The honest note shown on every page's footer and on the tour. */
+export const SYNTHETIC_NOTE =
+  'Campus Insights is a standalone demonstration. The portfolio of 16 properties, 11,000 beds, 9 campuses and 4 regions, and every university, person and figure in it, is fictional and synthetic. Nothing here describes a real company.'
+
+export const pageFor = (path: string): SitePage | undefined => SITE_PAGES.find((p) => p.path === path)

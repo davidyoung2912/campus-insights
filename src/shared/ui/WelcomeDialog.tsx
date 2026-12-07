@@ -1,10 +1,11 @@
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { Sparkles } from './icons'
 
 /** First-run welcome: what this is, that it is fictional, and where to find help. Shown once per device; Help has the same words at any time. */
 export function WelcomeDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="Welcome to Campus Insights" onClose={onClose}>
+    <Dialog title="Welcome to Campus Insights" subtext="Student-housing operating intelligence, over fictional data" icon={Sparkles} onClose={onClose}>
       <div className="stack">
         <p>Campus Insights shows how a student-housing portfolio is leasing and filling its beds, in one place, with the same definitions for everyone.</p>
         <ul>

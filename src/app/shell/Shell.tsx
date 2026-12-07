@@ -62,7 +62,7 @@ export function Shell() {
       <a className="skip-link" href="#main">Skip to main content</a>
       <div className="shell__top">
         <header className="topbar">
-          <div className="topbar__brand"><Link to="/about" aria-label="About Campus Insights"><Logo className="topbar__logo" size={40} decorative /></Link> <Link className="brand__text" to="/">{APP_NAME}</Link></div>
+          <div className="topbar__brand"><Link to="/about" aria-label="About Campus Insights"><Logo className="topbar__logo" size={40} decorative small /></Link> <Link className="brand__text" to="/">{APP_NAME}</Link></div>
           <div className="topbar__actions">
             {roles.length > 1 && (
               <select className="topbar__persona" aria-label="Persona" value={activePersona ?? ''} onChange={(e) => setPersona(e.target.value)}>
@@ -77,7 +77,7 @@ export function Shell() {
         <ContextBar />
       </div>
       <nav className="tabs" aria-label="Main">
-        <div className="tabs__brand"><Link to="/about" aria-label="About Campus Insights"><Logo className="tabs__logo" size={48} decorative /></Link> <Link className="brand__text" to="/">{APP_NAME}</Link></div>
+        <div className="tabs__brand"><Link to="/about" aria-label="About Campus Insights"><Logo className="tabs__logo" size={48} decorative small /></Link> <Link className="brand__text" to="/">{APP_NAME}</Link></div>
         {tabs.map((t) => {
           const Icon = TAB_ICONS[t.icon]
           return (
@@ -102,7 +102,8 @@ export function Shell() {
         <Outlet />
       </main>
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
-      {welcome && <WelcomeDialog onClose={closeWelcome} />}
+      {/* The persona introduction says the same things as the welcome, so the dialog waits until it has been read. */}
+      {welcome && location.pathname !== '/welcome' && !welcomeSeen() && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
     </div>
   )

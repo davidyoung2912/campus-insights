@@ -1,17 +1,19 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link } from 'react-router'
+import { Link, useNavigationType } from 'react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { authProvider } from '../auth/instance'
 import { SESSION_ENDED_KEY } from '../auth/httpProvider'
 import { AuthError } from '../auth/provider'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../auth/demoAccounts'
 import { signInErrorMessage, signInSchema, type SignInValues } from '../auth/signIn'
-import { sessionStore } from '../data/deviceStorage'
+import { clearDeviceData, sessionStore } from '../data/deviceStorage'
+import { resetSettings } from '../settings/store'
 import { Banner } from './Banner'
-import { Button } from './Button'
+import { Button, LinkButton } from './Button'
 import { Card } from './Card'
 import { ErrorSummary, Field } from './Field'
+import { ChevronDown, ChevronUp } from './icons'
 import { Logo } from './Logo'
 
 /** Read once: a session the server ended says so on this page, then the note is gone. */
@@ -29,8 +31,17 @@ function takeEndedNote(): boolean {
 /** The sign-in page: the logo, one h1, a short intro, the form in a card, and the demo accounts. */
 export function SignInScreen() {
   const [ended] = useState(takeEndedNote)
+  // Arriving here from another page (the About site's sign-in buttons) starts at the top, with focus at the start of the page for keyboard and screen-reader users.
+  const main = useRef<HTMLElement>(null)
+  const navType = useNavigationType()
+  useEffect(() => {
+    window.scrollTo(0, 0)
+    if (navType === 'PUSH') main.current?.focus({ preventScroll: true })
+  }, [navType])
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState('')
+  const [wasReset, setWasReset] = useState(false)
+  const [accountsOpen, setAccountsOpen] = useState(true)
   const { register, handleSubmit, formState: { errors } } = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { identifier: '', password: '', remember: true } })
 
   const run = async (identifier: string, password: string, remember: boolean) => {
@@ -45,10 +56,18 @@ export function SignInScreen() {
     }
   }
 
+  /** Forgets everything this device kept for the demo: settings, the welcome tour flag and any stored session. */
+  const resetDemo = () => {
+    clearDeviceData()
+    resetSettings()
+    setServerError('')
+    setWasReset(true)
+  }
+
   const problems = [errors.identifier?.message, errors.password?.message, serverError].filter((x): x is string => !!x)
   return (
     <>
-      <main className="page signin" id="main">
+      <main className="page signin" id="main" ref={main} tabIndex={-1}>
         <Link to="/about" className="signin__about" aria-label="About Campus Insights"><Logo className="signin__logo" decorative /></Link>
         <h1>Campus Insights</h1>
         <p className="signin__intro">Student-housing operating intelligence. This is a demonstration sign-in over fictional data.</p>
@@ -65,10 +84,16 @@ export function SignInScreen() {
             <Button type="submit" block disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
           </form>
         </Card>
-        <section aria-labelledby="demo-accounts-h">
-          <h2 id="demo-accounts-h">Demo accounts</h2>
+        <p className="signin__learn"><LinkButton to="/about" variant="secondary">Learn More</LinkButton></p>
+        <section className="signin__divided" aria-labelledby="demo-accounts-h">
+          <div className="demo-accounts__head">
+            <h2 id="demo-accounts-h">Demonstration Accounts</h2>
+            <Button variant="secondary" className="demo-accounts__toggle" icon={accountsOpen ? ChevronUp : ChevronDown} aria-expanded={accountsOpen} aria-controls="demo-accounts-list" onClick={() => setAccountsOpen(!accountsOpen)}>
+              <span className="visually-hidden">{accountsOpen ? 'Collapse' : 'Expand'} Demonstration Accounts</span>
+            </Button>
+          </div>
           <p>Pick a persona to sign in with one tap.</p>
-          <ul className="demo-accounts">
+          <ul className="demo-accounts" id="demo-accounts-list" hidden={!accountsOpen}>
             {DEMO_ACCOUNTS.map((a) => (
               <li key={a.username}>
                 <button type="button" disabled={busy} onClick={() => void run(a.username, DEMO_PASSWORD, true)}>
@@ -78,6 +103,12 @@ export function SignInScreen() {
               </li>
             ))}
           </ul>
+        </section>
+        <section className="signin__divided" aria-labelledby="reset-demo-h">
+          <h2 id="reset-demo-h">Reset Demonstration</h2>
+          <p>Clears the settings and saved choices Campus Insights keeps on this device and returns it to the defaults. It does not change any data on the server.</p>
+          <Button variant="secondary" disabled={busy} onClick={resetDemo}>Reset Demonstration</Button>
+          <div role="status" aria-live="polite">{wasReset && <p>The demonstration is reset to its defaults.</p>}</div>
         </section>
       </main>
     </>

@@ -1,4 +1,4 @@
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from './icons'
+import { CircleAlert, CircleCheck, CircleHelp, Info, TriangleAlert } from './icons'
 import { Dialog } from './Dialog'
 
 const LEGEND = [
@@ -13,7 +13,7 @@ const LEGEND = [
 /** The help sheet reachable from the top bar on every screen. It needs no network. */
 export function HelpSheet({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="Help" onClose={onClose}>
+    <Dialog title="Help" subtext="What the labels mean and where to find your way around" icon={CircleHelp} onClose={onClose}>
       <div className="stack">
         <section className="card card--info" aria-labelledby="help-demo-h">
           <h3 id="help-demo-h">About this demonstration</h3>

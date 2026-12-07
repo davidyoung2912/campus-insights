@@ -1,0 +1,100 @@
+import type { ReactNode } from 'react'
+import { BadgeCheck, Bot, ChartColumn, ClipboardCheck, Database, FlaskConical, Gauge, HardHat, KeyRound, Landmark, Layers, Lock, Megaphone, ShieldCheck, Smartphone, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
+import type { Capability, IconName, Point } from '../domain/content'
+
+const ICONS: Readonly<Record<IconName, LucideIcon>> = {
+  chart: ChartColumn, finance: Landmark, facilities: Wrench, marketing: Megaphone, asset: HardHat, actions: ClipboardCheck, forecast: FlaskConical, reports: Layers, data: Database,
+  shield: ShieldCheck, lock: Lock, users: Users, badge: BadgeCheck, phone: Smartphone, bot: Bot, layers: Gauge, key: KeyRound, flow: Workflow,
+}
+
+export function SiteIcon({ name }: { name: IconName }) {
+  const Icon = ICONS[name]
+  return <span className="mk-icon"><Icon aria-hidden="true" /></span>
+}
+
+/** A band of the page. `tone` picks the background; `id` labels the region by its heading. */
+export function Band({ id, title, lead, tone, children }: { id: string; title: string; lead?: string; tone?: 'warm' | 'info'; children: ReactNode }) {
+  return (
+    <section className={`mk-band${tone ? ` mk-band--${tone}` : ''}`} aria-labelledby={id}>
+      <div className="mk-wrap">
+        <h2 id={id} className="mk-h2">{title}</h2>
+        {lead && <p className="mk-lead">{lead}</p>}
+        {children}
+      </div>
+    </section>
+  )
+}
+
+export function PointGrid({ points }: { points: readonly Point[] }) {
+  return (
+    <ul className="mk-grid">
+      {points.map((p) => (
+        <li key={p.title} className="mk-tile">
+          <SiteIcon name={p.icon} />
+          <h3>{p.title}</h3>
+          <p>{p.text}</p>
+        </li>
+      ))}
+    </ul>
+  )
+}
+
+export function CapabilityCard({ c }: { c: Capability }) {
+  return (
+    <li className="mk-tile mk-tile--tall">
+      <SiteIcon name={c.icon} />
+      <h3>{c.title}</h3>
+      <p className="mk-tile__lead">{c.lead}</p>
+      <ul className="mk-checks">{c.items.map((i) => <li key={i}>{i}</li>)}</ul>
+    </li>
+  )
+}
+
+/** A numbered sequence: each step has a title and a sentence. */
+export function StepList({ steps }: { steps: readonly { title: string; text: string }[] }) {
+  return (
+    <ol className="mk-seq">
+      {steps.map((s) => (
+        <li key={s.title}>
+          <h3>{s.title}</h3>
+          <p>{s.text}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
+/** Questions and answers as native disclosures: keyboard and screen-reader friendly with no script. */
+export function FaqList({ items }: { items: readonly { q: string; a: string }[] }) {
+  return (
+    <div className="mk-faq">
+      {items.map((f) => (
+        <details key={f.q}>
+          <summary>{f.q}</summary>
+          <p>{f.a}</p>
+        </details>
+      ))}
+    </div>
+  )
+}
+
+export function Checklist({ items }: { items: readonly string[] }) {
+  return <ul className="mk-checks mk-checks--wide">{items.map((i) => <li key={i}>{i}</li>)}</ul>
+}
+
+/** A simple two or three column table with a caption for screen readers. */
+export function SiteTable({ caption, head, rows }: { caption: string; head: readonly string[]; rows: readonly (readonly string[])[] }) {
+  return (
+    <div className="mk-tablewrap">
+      <table className="mk-table">
+        <caption className="visually-hidden">{caption}</caption>
+        <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i}>{c}</td>))}</tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  )
+}

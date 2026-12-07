@@ -10,3 +10,10 @@ export function deviceStore(): Storage | null {
 export function sessionStore(): Storage | null {
   try { return typeof sessionStorage === 'undefined' ? null : sessionStorage } catch { return null }
 }
+
+/** Empties everything this app keeps in the browser (per-device settings, the welcome flag, the stored session and diagnostics). A blocked store is skipped. */
+export function clearDeviceData(): void {
+  for (const store of [deviceStore(), sessionStore()]) {
+    try { store?.clear() } catch { /* a blocked store has nothing to clear */ }
+  }
+}

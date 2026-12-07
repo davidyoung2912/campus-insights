@@ -5,6 +5,7 @@ import type { ExceptionCreateRequest, ExceptionDetail, Level } from '../../../sh
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
+import { OctagonAlert } from '../../../shared/ui/icons'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useWorkMutation } from '../hooks/useWork'
@@ -42,7 +43,7 @@ export function NewExceptionDialog({ onClose, onCreated }: { onClose: () => void
 
   const serverFields = create.error && isApiError(create.error) ? Object.values(create.error.fieldErrors ?? {}).flat() : []
   return (
-    <Dialog title="Raise an exception" onClose={onClose}>
+    <Dialog title="Raise an exception" subtext="Record something that needs attention at a property" icon={OctagonAlert} onClose={onClose}>
       <form onSubmit={submit} noValidate>
         {Object.keys(errors).length > 0 && <ErrorSummary title="Fix these before saving" errors={Object.values(errors)} />}
         <Field label="Title" value={title} maxLength={180} onChange={(e) => setTitle(e.target.value)} error={errors.title} required />

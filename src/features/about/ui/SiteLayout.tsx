@@ -1,0 +1,58 @@
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Link, NavLink, useLocation } from 'react-router'
+import { useSession } from '../../../shared/auth/useSession'
+import { LinkButton } from '../../../shared/ui/Button'
+import { Logo } from '../../../shared/ui/Logo'
+import { SITE_PAGES, SYNTHETIC_NOTE, type SitePage } from '../domain/content'
+
+const APP = 'Campus Insights'
+
+/** The frame of the About site: skip link, brand and page links, the page, and a footer with the call to action and the synthetic-data note. */
+export function SiteLayout({ page, children }: { page: SitePage; children: ReactNode }) {
+  const session = useSession()
+  const { pathname } = useLocation()
+  const main = useRef<HTMLElement>(null)
+  const first = useRef(true)
+  useEffect(() => {
+    const previous = document.title
+    document.title = `${page.path === '' ? APP : page.label} · ${APP}`
+    return () => { document.title = previous }
+  }, [page])
+  // A page change scrolls to the top and moves focus to the page, so keyboard and screen-reader users start at the new content.
+  useEffect(() => {
+    if (first.current) { first.current = false; return }
+    window.scrollTo(0, 0)
+    main.current?.focus({ preventScroll: true })
+  }, [pathname])
+  const cta = session ? { to: '/', label: 'Open the app' } : { to: '/', label: 'Sign in to the demo' }
+  return (
+    <div className="mk">
+      <a className="skip-link" href="#main">Skip to main content</a>
+      <header className="mk-head">
+        <div className="mk-wrap mk-head__row">
+          <Link to="/about" className="mk-brand" aria-label="Campus Insights overview"><Logo className="mk-brand__logo" size={112} decorative small /><span>{APP}</span></Link>
+          <LinkButton to={cta.to} className="mk-head__cta">{cta.label}</LinkButton>
+        </div>
+      </header>
+      <nav className="mk-nav" aria-label="About">
+        <ul className="mk-wrap mk-nav__list">
+          {SITE_PAGES.map((p) => (
+            <li key={p.path}><NavLink to={p.path === '' ? '/about' : `/about/${p.path}`} end className="mk-nav__link">{p.label}</NavLink></li>
+          ))}
+        </ul>
+      </nav>
+      <main id="main" ref={main} tabIndex={-1} className="mk-main">{children}</main>
+      <footer className="mk-foot">
+        <div className="mk-wrap">
+          <h2 className="mk-h2">See it for yourself</h2>
+          <p className="mk-lead">Sixteen roles, one portfolio, every number explained. Pick a role and look around.</p>
+          <div className="row">
+            <LinkButton to={cta.to}>{cta.label}</LinkButton>
+            <LinkButton to="/about/demo" variant="secondary">Take the five-minute tour</LinkButton>
+          </div>
+          <p className="mk-foot__note">{SYNTHETIC_NOTE}</p>
+        </div>
+      </footer>
+    </div>
+  )
+}

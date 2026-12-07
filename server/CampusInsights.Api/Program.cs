@@ -234,6 +234,13 @@ v1.MapPartnerWorkEndpoints();
 v1.MapDevelopmentGateEndpoints();
 v1.MapActionEndpoints();
 
+// A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).
+app.Lifetime.ApplicationStarted.Register(() =>
+{
+    var urls = app.Urls.Count > 0 ? string.Join(", ", app.Urls) : "no addresses reported";
+    Console.WriteLine($"[{DateTimeOffset.Now:yyyy-MM-dd HH:mm:ss zzz}] Campus Insights API started ({app.Environment.EnvironmentName}), listening on {urls}");
+});
+
 app.Run();
 
 /// <summary>Makes the entry point visible to the integration tests.</summary>

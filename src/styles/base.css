@@ -184,3 +184,7 @@ input[type='radio']:not(.visually-hidden) { border-radius: 50%; }
   :is(input[type='checkbox'], input[type='radio']):not(.visually-hidden):hover, label:hover > :is(input[type='checkbox'], input[type='radio']):not(.visually-hidden) { transform: none; }
 }
 :root[data-motion='reduced'] :is(input[type='checkbox'], input[type='radio']):not(.visually-hidden) { transform: none; }
+
+/* No visible scroll bars on any page, panel, table or dialog. Scrolling itself is unchanged (touch, wheel, trackpad, keyboard and focus all still scroll). */
+html, body, * { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar, *::-webkit-scrollbar { display: none; width: 0; height: 0; }

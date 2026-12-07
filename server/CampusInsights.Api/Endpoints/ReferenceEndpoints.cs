@@ -110,8 +110,8 @@ public static partial class ReferenceEndpoints
             var years = await store.AcademicYearsAsync(u.Id, now, ct);
             var terms = await store.AcademicTermsAsync(u.Id, now, null, null, ct);
             var today = DateOnly.FromDateTime(now);
-            var year = FilterDefaults.DefaultYear(years, today);
-            var term = FilterDefaults.DefaultTerm(terms, year, today);
+            var term = FilterDefaults.DefaultTerm(terms, today);
+            var year = FilterDefaults.DefaultYear(years, term, today);
             return Results.Ok(Envelope.Of(http, clock, new FilterContextData(regions, markets, properties, years, terms, year?.AcademicYearId, term?.AcademicTermId)));
         }).RequirePermission(read).WithName("getFilterContext").WithTags(tag);
 

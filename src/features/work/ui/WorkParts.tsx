@@ -1,3 +1,4 @@
+import { useMinimumDuration } from '../../../shared/hooks/useMinimumDuration'
 import { Link } from 'react-router'
 import { CircleAlert, Info, TriangleAlert } from '../../../shared/ui/icons'
 import { Banner } from '../../../shared/ui/Banner'
@@ -24,7 +25,8 @@ export const StatusBadge = ({ code }: { code: string }) => <span className="badg
 
 /** The shared loading and failure states of a work query; returns null when the data is ready for the caller to draw. */
 export function QueryGate({ query, label }: { query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }; label: string }) {
-  if (query.isPending) return <PageLoading label={`Loading ${label}`} />
+  const loading = useMinimumDuration(query.isPending)
+  if (loading) return <PageLoading label={`Loading ${label}`} />
   if (!query.isError) return null
   const ref = referenceOfError(query.error)
   return (

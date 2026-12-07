@@ -48,8 +48,10 @@ function PackCard({ pack }: { pack: MeetingPackData }) {
           <form onSubmit={(e) => { e.preventDefault(); if (!isIsoDate(date) || date > today()) { setProblem('Use the date the meeting was held (YYYY-MM-DD), today or earlier.'); return } setProblem(null); held.mutate({ id: pack.packId, heldOn: date, notes: notes.trim() || undefined }, { onSuccess: () => { setDate(''); setNotes('') } }) }} noValidate>
             <Field label={`Date held for ${pack.title}`} placeholder="YYYY-MM-DD" value={date} onChange={(e) => setDate(e.target.value)} {...(problem ? { error: problem } : {})} />
             <Field label={`Notes for ${pack.title}`} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
-            <Button type="submit" disabled={held.isPending}>Record meeting held</Button>{' '}
-            <Button variant="secondary" disabled={update.isPending} onClick={retire}>Retire pack</Button>
+            <div className="row">
+              <Button type="submit" disabled={held.isPending}>Record meeting held</Button>
+              <Button variant="secondary" disabled={update.isPending} onClick={retire}>Retire pack</Button>
+            </div>
           </form>
         )}
         {!pack.isActive && <Button variant="secondary" disabled={update.isPending} onClick={retire}>Restore pack</Button>}

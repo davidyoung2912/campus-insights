@@ -1,4 +1,4 @@
-import type { MascotPose } from './mascot'
+import type { MascotPose } from './mascotPoses'
 
 const found = import.meta.glob('../../assets/mascot/*.webp', { eager: true, query: '?url', import: 'default' }) as Record<string, string>
 

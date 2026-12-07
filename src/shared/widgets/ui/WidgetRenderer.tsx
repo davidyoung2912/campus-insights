@@ -17,6 +17,9 @@ interface RendererProps {
   warnings?: readonly string[]
   asOfUtc?: string
   now: number
+  /** Passed to the Stale and Partial notices as their Reload button. */
+  onReload?: () => void
+  reloading?: boolean
 }
 
 function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string) {
@@ -32,7 +35,7 @@ function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string) {
 }
 
 /** Draws a `DashboardData` payload: its widgets in priority order, each inside the shared state frame. Unknown widget types are not drawn. */
-export function WidgetRenderer({ dashboard, dataStatus, warnings, asOfUtc, now }: RendererProps) {
+export function WidgetRenderer({ dashboard, dataStatus, warnings, asOfUtc, now, onReload, reloading }: RendererProps) {
   const plan = planWidgets(dashboard.widgets)
   return (
     <div className="widgets">
@@ -41,7 +44,7 @@ export function WidgetRenderer({ dashboard, dataStatus, warnings, asOfUtc, now }
         const state: WidgetState = stateFor({ fetch: 'success', dataStatus, isEmpty: empty })
         return (
           <WidgetBoundary key={widget.key}>
-            <WidgetFrame state={state} warnings={warnings} asOfUtc={asOfUtc} now={now}>
+            <WidgetFrame state={state} warnings={warnings} asOfUtc={asOfUtc} now={now} onReload={onReload} reloading={reloading}>
               {body(kind, widget, now, asOfUtc)}
             </WidgetFrame>
           </WidgetBoundary>

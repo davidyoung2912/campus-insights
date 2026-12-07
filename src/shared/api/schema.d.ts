@@ -3951,9 +3951,15 @@ export interface components {
             properties: components["schemas"]["PropertySummary"][];
             academicYears: components["schemas"]["AcademicYear"][];
             academicTerms: components["schemas"]["AcademicTerm"][];
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The academic year of the default term.
+             */
             defaultAcademicYearId?: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description The Fall term the filter bar starts on, among the terms the caller can see, that starts soonest after today (so pace and preleasing, which are future-term measures, are not Stale by default); else the latest Fall term to have started. Matches the leasing API's own default.
+             */
             defaultAcademicTermId?: string;
         };
         Region: {

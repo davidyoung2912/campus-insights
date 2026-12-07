@@ -106,8 +106,10 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
                     <td>
                       {d.canDecide && (
                         <>
-                          <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: true })}>Approve {d.scopeName} for {d.delegateName}</Button>{' '}
-                          <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: false })}>Decline {d.scopeName} for {d.delegateName}</Button>
+                          <div className="row">
+                            <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: true })}>Approve {d.scopeName} for {d.delegateName}</Button>
+                            <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: false })}>Decline {d.scopeName} for {d.delegateName}</Button>
+                          </div>
                         </>
                       )}
                       {d.statusCode === 'REQUESTED' && mine(d) && <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(d.delegationId)}>Cancel request for {d.scopeName}</Button>}
@@ -153,8 +155,10 @@ function ReviewSection() {
                     <td>
                       {g.canReview ? (
                         <>
-                          <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'CERTIFIED' })}>Certify {g.userName}: {g.scopeName}</Button>{' '}
-                          <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'REVOKED' })}>Revoke {g.userName}: {g.scopeName}</Button>
+                          <div className="row">
+                            <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'CERTIFIED' })}>Certify {g.userName}: {g.scopeName}</Button>
+                            <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'REVOKED' })}>Revoke {g.userName}: {g.scopeName}</Button>
+                          </div>
                         </>
                       ) : <span className="muted">Your own access</span>}
                     </td>

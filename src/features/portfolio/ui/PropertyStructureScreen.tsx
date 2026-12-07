@@ -164,8 +164,10 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
                     <td><Badge tone={v.tone} label={v.label} />{t.decidedByName && <><br /><span className="muted">by {t.decidedByName}</span></>}</td>
                     <td>{t.proposedByName}</td>
                     <td>{t.canDecide && (<>
-                      <Button disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: true })}>Approve {t.metricCode} {t.academicYearCode}</Button>{' '}
-                      <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: false })}>Reject {t.metricCode} {t.academicYearCode}</Button>
+                      <div className="row">
+                        <Button disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: true })}>Approve {t.metricCode} {t.academicYearCode}</Button>
+                        <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: false })}>Reject {t.metricCode} {t.academicYearCode}</Button>
+                      </div>
                     </>)}</td>
                   </tr>
                 )

@@ -3,12 +3,16 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { authProvider } from '../shared/auth/instance'
 import { useSession } from '../shared/auth/useSession'
+import { holdRemaining } from '../shared/design/loading'
 import { createQueryClient } from '../shared/api/queryClient'
 import { WorkspaceProvider } from '../shared/workspace/WorkspaceProvider'
 import { NotFound } from '../shared/ui/NotFound'
 import { SignInScreen } from '../shared/ui/SignInScreen'
-import { PageLoading } from '../shared/ui/Skeleton'
-import { About, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, WorkAction, WorkException } from './screens'
+import { Splash } from '../shared/ui/Splash'
+import { ScrollHints } from '../shared/ui/ScrollHints'
+import { About, PersonaIntro, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, WorkAction, WorkException } from './screens'
+import { HomeAfterSignIn } from './HomeAfterSignIn'
+import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
 
 const queryClient = createQueryClient()
@@ -22,17 +26,22 @@ authProvider.subscribe(() => { if (!authProvider.current()) queryClient.clear() 
  */
 export default function App() {
   const [restored, setRestored] = useState(false)
-  useEffect(() => { void authProvider.restore().finally(() => setRestored(true)) }, [])
+  // The splash stays up for at least the minimum, counted from when the page began loading, so a fast restore is not a flash.
+  useEffect(() => { void authProvider.restore().finally(() => { window.setTimeout(() => setRestored(true), holdRemaining(0, performance.now())) }) }, [])
   const session = useSession()
-  if (!restored) return <PageLoading label="Restoring your session" />
+  if (!restored) return <Splash label="Restoring your session" />
   return (
     <QueryClientProvider client={queryClient}>
       <BrowserRouter>
+        <HomeAfterSignIn signedIn={!!session} />
         {session ? (
         <WorkspaceProvider key={session.user.userId} userId={session.user.userId}>
             <Routes>
+              {/* The About site is a marketing site with its own frame, so it sits beside the app frame, not inside it. */}
+              <Route path="about/*" element={<About />} />
               <Route element={<Shell />}>
-                <Route index element={<Home />} />
+                <Route index element={<IntroGate><Home /></IntroGate>} />
+                <Route path="welcome" element={<PersonaIntro />} />
                 <Route path="performance" element={<Performance />} />
                 <Route path="performance/properties/:propertyId" element={<Property />} />
                 <Route path="performance/properties/:propertyId/structure" element={<PropertyStructure />} />
@@ -57,7 +66,6 @@ export default function App() {
                 <Route path="me/access" element={<Access />} />
                 <Route path="me/governance" element={<Governance />} />
                 <Route path="me/glossary" element={<Reference />} />
-                <Route path="about" element={<About />} />
                 {WidgetGallery && <Route path="dev/widgets" element={<WidgetGallery />} />}
                 <Route path="me" element={<Me />} />
                 <Route path="me/settings" element={<MeSettings />} />
@@ -67,13 +75,14 @@ export default function App() {
             </Routes>
         </WorkspaceProvider>
         ) : (
-          // Signed out there is no shell: the About page stands alone, and its Back button returns to the sign-in page.
+          // Signed out there is no shell: the About site stands alone, and its call to action leads to the sign-in page.
           <Routes>
-            <Route path="about" element={<main className="page-public" id="main"><About /></main>} />
+            <Route path="about/*" element={<About />} />
             <Route path="*" element={<SignInScreen />} />
           </Routes>
         )}
       </BrowserRouter>
+      <ScrollHints />
     </QueryClientProvider>
   )
 }

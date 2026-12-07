@@ -94,8 +94,10 @@ function Gate({ projectId, gate }: { projectId: string; gate: StageGateData }) {
       {gate.statusCode === 'PENDING' && canApprove && gate.canDecide && (
         <div>
           <Field label={`Decision note for ${gate.gateName}`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
-          <Button disabled={decide.isPending} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: true, note: note.trim() || undefined })}>Approve {gate.gateName}</Button>{' '}
-          <Button variant="secondary" disabled={decide.isPending || !note.trim()} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: false, note: note.trim() })}>Reject {gate.gateName}</Button>
+          <div className="row">
+            <Button disabled={decide.isPending} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: true, note: note.trim() || undefined })}>Approve {gate.gateName}</Button>
+            <Button variant="secondary" disabled={decide.isPending || !note.trim()} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: false, note: note.trim() })}>Reject {gate.gateName}</Button>
+          </div>
         </div>
       )}
       {failure && <Banner kind="danger" title="That was not saved">{changeProblem(failure)}</Banner>}

@@ -1,0 +1,25 @@
+import { Route, Routes } from 'react-router'
+import { NotFound } from '../../../shared/ui/NotFound'
+import { SITE_PAGES, pageFor, type SitePage } from '../domain/content'
+import { Assistant, Demo, Overview, Product, Roles, Security, Status, Trust } from './Pages'
+import { SiteLayout } from './SiteLayout'
+
+const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
+  '': Overview, product: Product, roles: Roles, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
+}
+
+/**
+ * About: the marketing site for the product, mounted at /about/* outside the app frame so it works signed in or out. It holds no data from the API.
+ * The pages and their words live in `domain/content.ts`.
+ */
+export default function AboutSite() {
+  return (
+    <Routes>
+      {SITE_PAGES.map((page) => {
+        const View = PAGES[page.path]
+        return View ? <Route key={page.path} path={page.path} index={page.path === ''} element={<SiteLayout page={page}><View page={page} /></SiteLayout>} /> : null
+      })}
+      <Route path="*" element={<SiteLayout page={pageFor('') ?? SITE_PAGES[0]!}><NotFound /></SiteLayout>} />
+    </Routes>
+  )
+}
