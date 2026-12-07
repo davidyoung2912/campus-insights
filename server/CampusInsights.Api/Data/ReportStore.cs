@@ -47,6 +47,8 @@ public interface IReportStore
     Task<bool> TransitionOwnAsync(long userKey, Guid reportId, string[] from, string to, CancellationToken ct);
     /// <summary>Reports waiting for approval, oldest first, across authors (the approver's queue).</summary>
     Task<IReadOnlyList<ReportRow>> ListPendingAsync(int take, CancellationToken ct);
+    /// <summary>Reports waiting for approval that this person did not write, which are the ones they could decide.</summary>
+    Task<int> CountPendingForApproverAsync(long approverKey, CancellationToken ct);
     Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct);
     /// <summary>Records a decision on a report that is still PENDING_APPROVAL; false when it has moved on.</summary>
     Task<bool> DecideAsync(Guid reportId, string status, CancellationToken ct);
@@ -182,6 +184,13 @@ public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<ReportRow>(new CommandDefinition($"SELECT TOP (@take) {ReportColumns} FROM app.ReportDefinition r WHERE r.ApprovalStatusCode = N'PENDING_APPROVAL' ORDER BY r.CreatedAtUtc, r.ReportDefinitionKey",
             new { take }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<int> CountPendingForApproverAsync(long approverKey, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteScalarAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM app.ReportDefinition WHERE ApprovalStatusCode = N'PENDING_APPROVAL' AND AppUserKey <> @approverKey",
+            new { approverKey }, cancellationToken: ct));
     }
 
     public async Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct)

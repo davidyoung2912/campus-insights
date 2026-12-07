@@ -66,6 +66,7 @@ export function ExportBar({ page, widgets, filters, asOf }: { page: DashboardPag
           <label htmlFor={nameId} className="visually-hidden">Report name</label>
           <input id={nameId} value={name} maxLength={120} placeholder="Report name" onChange={(e) => setName(e.target.value)} />
           <Button variant="tertiary" onClick={() => void saveReport()} disabled={busy || !key || !name.trim()}>Save as report</Button>
+          <span className="muted">A report keeps the chosen table and your filters, not the figures.</span>
         </>
       )}
       <span role="status" className="muted">{message}</span>

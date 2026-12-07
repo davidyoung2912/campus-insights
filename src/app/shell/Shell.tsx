@@ -1,8 +1,9 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState, useMemo } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { useWinstonPages } from '../../features/assistant/hooks/useAssistant'
 import { pageFor } from '../../features/assistant/logic/winstonPages'
+import { AskWinstonContext, type AskRequest } from '../../shared/winston/askContext'
 import { sessionStore } from '../../shared/data/deviceStorage'
 import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
@@ -39,6 +40,11 @@ export function Shell() {
   const winstonPages = useWinstonPages(!!user)
   const winstonPage = pageFor(location.pathname, winstonPages.data?.data.pages ?? [])
   const showWinston = !!winstonPage && winstonPage.key !== 'assistant'
+  const canAsk = winstonPages.data?.data.canAsk ?? false
+  // An "Ask Winston" button on the page opens the sheet (or reuses the docked one) with its question.
+  const [asked, setAsked] = useState<(AskRequest & { n: number; at: string }) | null>(null)
+  const pageKey = location.key
+  const askWinston = useMemo(() => (canAsk && showWinston ? (r: AskRequest) => { setAsked((last) => ({ ...r, n: (last?.n ?? 0) + 1, at: pageKey })); setWinstonAt(pageKey) } : null), [canAsk, showWinston, pageKey])
   const [welcome, setWelcome] = useState(() => !welcomeSeen())
   const closeWelcome = () => { markWelcomeSeen(); setWelcome(false) }
 
@@ -69,6 +75,7 @@ export function Shell() {
   }, [location.key])
 
   return (
+    <AskWinstonContext value={askWinston}>
     <div className="shell" data-area={area} style={{ ['--tab-count' as string]: tabs.length }}>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div className="shell__top">
@@ -117,7 +124,8 @@ export function Shell() {
       {/* The persona introduction says the same things as the welcome, so the dialog waits until it has been read. */}
       {welcome && location.pathname !== '/welcome' && !welcomeSeen() && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
-      {winston && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={winstonPages.data?.data.canAsk ?? false} jobs={winstonPages.data?.data.jobs ?? []} onClose={() => setWinstonAt(null)} /></Suspense>}
+      {winston && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setWinstonAt(null) }} /></Suspense>}
     </div>
+    </AskWinstonContext>
   )
 }

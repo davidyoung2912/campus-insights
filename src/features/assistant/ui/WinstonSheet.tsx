@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { WinstonPageData } from '../../../shared/api/types'
@@ -7,6 +7,7 @@ import { useWide } from '../../../shared/hooks/useWide'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
 import { Compass } from '../../../shared/ui/icons'
+import type { AskRequest } from '../../../shared/winston/askContext'
 import { isKind, KIND_LABEL, seedFor, type ProposalKind } from '../../../shared/winston/proposals'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -23,7 +24,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * Winston on the page the person is on (Winston everywhere, X0). It opens with what Winston can do here (the page's starter questions), never an empty box, and never opens by itself.
  * The page key is sent with each question; the server checks it against its catalogue. A property page also sends its public property id. Answers stay in memory until the sheet closes.
  */
-export default function WinstonSheet({ page, canAsk, jobs, onClose }: { page: WinstonPageData; canAsk: boolean; jobs: readonly string[]; onClose: () => void }) {
+export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: { page: WinstonPageData; canAsk: boolean; jobs: readonly string[]; request: (AskRequest & { n: number }) | null; onClose: () => void }) {
   const { selection } = useWorkspace()
   const location = useLocation()
   const navigate = useNavigate()
@@ -44,19 +45,30 @@ export default function WinstonSheet({ page, canAsk, jobs, onClose }: { page: Wi
   const routeProperty = matchPath(page.route, location.pathname)?.params.propertyId
   const propertyId = routeProperty && GUID.test(routeProperty) ? routeProperty : scope.propertyId
 
-  const submit = (question: string) => {
+  const submit = (question: string, about?: string) => {
     const p = questionProblem(question)
     setProblem(p)
     if (p) return
     const id = `w${++counter.current}`
     setTurns((t) => pushTurn(t, { id, question: question.trim() }))
     setText('')
-    const context = { page: { pageCode: page.key }, ...(propertyId ? { propertyId } : {}), ...(!propertyId && scope.regionId ? { regionId: scope.regionId } : {}) }
-    ask.mutate({ question: question.trim(), context }, {
-      onSuccess: (r) => setTurns((t) => replaceTurn(t, id, { answer: r.data })),
-      onError: (e) => setTurns((t) => replaceTurn(t, id, { error: isApiError(e) ? askErrorMessage(e.code, e.message) : askErrorMessage(undefined) })),
-    })
+    const property = about ?? propertyId
+    const context = { page: { pageCode: page.key }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}) }
+    // The promise, not per-call callbacks: a question sent as the sheet mounts must still get its answer.
+    ask.mutateAsync({ question: question.trim(), context }).then(
+      (r) => setTurns((t) => replaceTurn(t, id, { answer: r.data })),
+      (e: unknown) => setTurns((t) => replaceTurn(t, id, { error: isApiError(e) ? askErrorMessage(e.code, e.message) : askErrorMessage(undefined) })),
+    )
   }
+
+  // A question handed in by an "Ask Winston" button on the page: sent once each time one is pressed.
+  const sent = useRef(0)
+  useEffect(() => {
+    if (!request || !canAsk || sent.current === request.n) return
+    sent.current = request.n
+    submit(request.question, request.propertyId)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [request, canAsk])
 
   return (
     <Frame title="Winston" subtext={`Help on ${page.title}. Winston reads what you can already see and changes nothing without your confirmation.`} icon={Compass} onClose={onClose}>
@@ -96,7 +108,7 @@ export default function WinstonSheet({ page, canAsk, jobs, onClose }: { page: Wi
         </form>}
         <section aria-live="polite" aria-label="Answers">
           {[...turns].reverse().map((t) => (
-            <TurnCard key={t.id} turn={t} busy={ask.isPending} onAsk={submit} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
+            <TurnCard key={t.id} turn={t} busy={ask.isPending} onAsk={(q) => submit(q)} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
           ))}
         </section>
         {canAsk

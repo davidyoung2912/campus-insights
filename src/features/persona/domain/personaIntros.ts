@@ -310,5 +310,15 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
   },
 ]
 
+/** The roles the seed gives `AI.USE` (db/seed/01-synthetic-seed.sql); a test keeps this in step. The others get page help without questions. */
+export const WINSTON_ASKING_ROLES: readonly string[] = ['EXECUTIVE', 'COO', 'FINANCE', 'ASSET_MANAGER', 'REGIONAL_MANAGER', 'PROPERTY_MANAGER', 'LEASING_MANAGER', 'ANALYST', 'FACILITIES', 'PROCUREMENT', 'DEVELOPMENT', 'MARKETING']
+
+/** What Winston does for a role, listing only what that role has. */
+export const winstonFor = (code: string): readonly string[] => [
+  'Open Winston from the top bar on any page for a walk-through of what is there.',
+  ...(WINSTON_ASKING_ROLES.includes(code) ? ['Ask a question in plain words, or use the Explain button on a headline figure. Every answer names its sources.'] : []),
+  'Where your role allows, Winston can prepare a step such as a note or an action. Nothing happens until you confirm it.',
+]
+
 export const personaIntroFor = (code: string | null | undefined): PersonaIntro | undefined =>
   code ? PERSONA_INTROS.find((p) => p.code === code) : undefined

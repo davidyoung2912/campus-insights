@@ -2,6 +2,7 @@ using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
+using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
@@ -14,7 +15,7 @@ public interface IWinstonBriefingService
 /// Reads the person's own open exceptions and assigned actions through the action service (so scope is applied exactly as the Work screens apply it) and hands them to the pure
 /// rules. It uses no model and writes nothing, so it works with no key and costs nothing.
 /// </summary>
-public sealed class WinstonBriefingService(IActionService actions, IAccessService access, IReportStore reports, IDataOpsService dataOps, IAccessAdminService accessAdmin) : IWinstonBriefingService
+public sealed class WinstonBriefingService(IActionService actions, IAccessService access, IReportStore reports, IDataOpsService dataOps, IAccessAdminService accessAdmin, ILeasingService leasing, IFinanceService finance) : IWinstonBriefingService
 {
     public async Task<WinstonBriefingData> BriefAsync(UserRecord user, DateOnly today, CancellationToken ct)
     {
@@ -24,16 +25,16 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
         var mine = await actions.ListActionsAsync(user, new ActionFilter(null, null, null, AssignedToMe: true), null, ActionService.MaxPageSize, ct);
         var permissions = await access.PermissionsAsync(ct);
         var canCreate = permissions.Contains(PermissionCodes.ActionsWrite);
-        var items = WinstonBriefingRules.Build(critical.Items, high.Items, mine.Items, today, canCreate, await SignalsAsync(user, permissions, ct));
+        var items = WinstonBriefingRules.Build(critical.Items, high.Items, mine.Items, today, canCreate, await SignalsAsync(user, permissions, today, ct));
         return new WinstonBriefingData(today, items.Select(i => new BriefingItemData(i.Code, i.Severity, i.Text, i.Rule, i.Route, i.Proposal, i.ExceptionId, i.PropertyId, i.Subject)).ToList());
     }
 
-    /// <summary>The counts behind the approval, data and grant items. Each source is read only when the person holds the permission its own screen needs, and the read goes through the same service or store that screen uses.</summary>
-    private async Task<BriefingSignals> SignalsAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct)
+    /// <summary>The counts and figures behind the pace, NOI, approval, data and grant items. Each source is read only when the person holds the permission its own screen needs, and the read goes through the same service or store that screen uses.</summary>
+    private async Task<BriefingSignals> SignalsAsync(UserRecord user, IReadOnlySet<string> permissions, DateOnly today, CancellationToken ct)
     {
         int? reportCount = null, delegations = null, datasets = null, expiring = null, review = null;
         string? worst = null;
-        if (permissions.Contains(PermissionCodes.ReportsApprove)) reportCount = (await reports.ListPendingAsync(50, ct)).Count;
+        if (permissions.Contains(PermissionCodes.ReportsApprove)) reportCount = await reports.CountPendingForApproverAsync(user.Id, ct);
         if (permissions.Contains(PermissionCodes.AdminData))
         {
             var health = await dataOps.HealthAsync(ct);
@@ -49,6 +50,21 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
             expiring = grants.Items.Count(g => g.Flags.Contains("EXPIRING_SOON"));
             review = grants.Items.Count(g => g.Flags.Contains("REVIEW_OVERDUE"));
         }
-        return new BriefingSignals(reportCount, delegations, datasets, worst, expiring, review);
+        decimal? pace = null, noiVariance = null, noiBudget = null;
+        int? matched = null;
+        string? currency = null, through = null;
+        if (permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead) && await leasing.ResolveYearAsync(null, "FALL", today, ct) is { } year)
+        {
+            var summary = await leasing.SummaryAsync(user.Id, today, year, "FALL", new OccupancyFilter(), ct);
+            pace = summary.Metrics.PriorYear.Delta.Value;
+            matched = summary.Metrics.PriorYear.MatchedProperties;
+        }
+        if (permissions.Contains(PermissionCodes.FinanceRead))
+        {
+            var period = finance.ResolvePeriod(today, null, null);
+            var result = await finance.FinanceAsync(user.Id, today, period, new OccupancyFilter(), ct);
+            (noiVariance, noiBudget, currency, through) = (result.Bridge.Variance, result.Bridge.Starting, result.CurrencyCode, period.ToMonth.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture));
+        }
+        return new BriefingSignals(reportCount, delegations, datasets, worst, expiring, review, pace, matched, noiVariance, noiBudget, currency, through);
     }
 }

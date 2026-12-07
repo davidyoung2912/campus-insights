@@ -10,11 +10,16 @@ describe('proposal seeds', () => {
     expect(routeIds('/work', `/work/actions/${id}`)).toEqual({})
   })
   it('offers a kind only when the page carries what it needs', () => {
-    const action = { route: '/work/actions/:actionId', title: 'Action' }
+    const action = { key: 'work-action', route: '/work/actions/:actionId', title: 'Action' }
     expect(seedFor('COMMENT_ACTION', action, `/work/actions/${id}`)).toEqual({ actionId: id, text: '' })
     expect(seedFor('UPDATE_EXCEPTION', action, `/work/actions/${id}`)).toBeNull()
     expect(seedFor('ADD_MEETING_ITEM', action, `/work/actions/${id}`)).toBeNull()
-    expect(seedFor('ADD_MEETING_ITEM', { route: '/finance', title: 'Finance' }, '/finance')).toEqual({ route: '/finance', title: 'Finance' })
+    const finance = { key: 'finance', route: '/finance', title: 'Finance' }
+    expect(seedFor('ADD_MEETING_ITEM', finance, '/finance')).toEqual({ route: '/finance', title: 'Finance' })
+    expect(seedFor('SAVE_VIEW', finance, '/finance')).toEqual({ title: 'Finance', moduleCode: 'FINANCE' })
+    expect(seedFor('EXPORT_TABLE', finance, '/finance')).toEqual({ dashboard: 'finance' })
+    expect(seedFor('EXPORT_TABLE', action, `/work/actions/${id}`)).toBeNull()
+    expect(missingField('EXPORT_TABLE', { dashboard: 'finance' })).toBe('Choose a table.')
   })
   it('names what is missing and drops blank optional text', () => {
     expect(missingField('COMMENT_ACTION', { actionId: id, text: ' ' })).toBe('Write the comment.')

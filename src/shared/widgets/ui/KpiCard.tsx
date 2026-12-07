@@ -7,6 +7,8 @@ import { formatValue, formatVariance, isNumber, NOT_AVAILABLE } from '../logic/f
 import { trustForCertification } from '../logic/trust'
 import { safeRoute } from '../logic/widgetModel'
 import type { KpiCardData } from '../../api/types'
+import { AskWinstonButton } from '../../winston/AskWinstonButton'
+import { definitionQuestion } from '../../winston/askQuestions'
 import { MetricDefinitionPopover } from './MetricDefinitionPopover'
 import { TrustBadge } from './TrustBadge'
 
@@ -63,6 +65,7 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
       <div className="kpi__foot">
         {trust.rank > 0 && <TrustBadge certification={m.certificationStatus} />}
         {sev && <span className={`badge badge--${sev.tone}`}>{sev.label}</span>}
+        <AskWinstonButton question={definitionQuestion(card.title, m.code)} about={card.title} label="Explain" />
         {route && <Link className="kpi__link" to={route}>Details</Link>}
       </div>
     </article>

@@ -26,6 +26,9 @@ public static class ProposalKinds
     public const string CommentAction = "COMMENT_ACTION";
     public const string UpdateException = "UPDATE_EXCEPTION";
     public const string AddMeetingItem = "ADD_MEETING_ITEM";
+    public const string SaveView = "SAVE_VIEW";
+    public const string ExportTable = "EXPORT_TABLE";
+    public const string CreateReportDraft = "CREATE_REPORT_DRAFT";
 }
 
 /// <summary>One kind Winston may propose. <c>Tier</c> 0 moves around, 1 changes personal state, 2 creates or changes a shared record, 3 is a governed decision (navigation only).</summary>
@@ -33,7 +36,8 @@ public sealed record ProposalKind(string Code, string Title, int Tier, string Ef
 
 /// <summary>The parameters a proposal may carry. Fixed fields only, public ids only; text is length-capped and shown to the person to edit.</summary>
 public sealed record ProposalParams(Guid? ActionId = null, Guid? ExceptionId = null, Guid? PropertyId = null, string? Route = null, string? Text = null, string? Title = null,
-    string? StatusCode = null, string? MetricCode = null);
+    string? StatusCode = null, string? MetricCode = null,
+    string? ModuleCode = null, string? Dashboard = null, string? WidgetKey = null);
 
 /// <summary>What confirming would do, in words, before anything happens. <c>Editable</c> names the fields the person can change in the review sheet.</summary>
 public sealed record ProposalPreview(string Kind, string Title, int Tier, string Effect, IReadOnlyList<string> Lines, IReadOnlyList<string> Editable, string WillNot, string? Route);
@@ -55,6 +59,9 @@ public static class WinstonProposalCatalogue
         new(ProposalKinds.CommentAction, "Comment on an action", 2, ProposalEffects.Write, [PermissionCodes.ActionsWrite], "POST /actions/{id}/comments", "It adds one comment under your name; it does not change the action's status or owner."),
         new(ProposalKinds.UpdateException, "Update an exception", 2, ProposalEffects.Write, [PermissionCodes.ActionsWrite], "PATCH /exceptions/{id}", "It changes this one exception's status; it does not close related actions."),
         new(ProposalKinds.AddMeetingItem, "Add a view to a meeting pack", 2, ProposalEffects.Write, [PermissionCodes.ReportsExport], "PUT /meeting-packs/{id}", "It adds one agenda item to a pack you own; it does not change the meeting date."),
+        new(ProposalKinds.SaveView, "Save this view", 1, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "POST /saved-views", "It saves your current filters under a name, for you only. It shares nothing."),
+        new(ProposalKinds.ExportTable, "Download a table", 1, ProposalEffects.Write, [PermissionCodes.ReportsExport], "GET /exports/table", "The server builds a CSV of what you can already see. It changes no record."),
+        new(ProposalKinds.CreateReportDraft, "Start a report draft", 2, ProposalEffects.Write, [PermissionCodes.ReportsExport], "POST /reports", "It saves an internal report for you. It is not submitted, approved, sent or exported."),
     ];
 
     private static readonly Dictionary<string, ProposalKind> ByCode = All.ToDictionary(k => k.Code, StringComparer.Ordinal);
@@ -68,16 +75,18 @@ public static class WinstonProposalCatalogue
     /// <summary>The status changes an exception proposal may suggest. Reopening is left to the exception screen.</summary>
     public static readonly IReadOnlySet<string> ExceptionStatuses = new HashSet<string>(["IN_PROGRESS", "RESOLVED", "DISMISSED"], StringComparer.Ordinal);
 
+    private static readonly string[] DashboardKinds = [ProposalKinds.SaveView, ProposalKinds.ExportTable, ProposalKinds.CreateReportDraft, ProposalKinds.AddMeetingItem];
+
     /// <summary>What Winston may offer on a page, before the person's permissions are applied. A page not listed offers only OPEN_VIEW through its next steps.</summary>
     private static readonly Dictionary<string, string[]> OfferedOnPage = new(StringComparer.Ordinal)
     {
         ["home"] = [ProposalKinds.AddMeetingItem],
-        ["performance"] = [ProposalKinds.AddMeetingItem],
+        ["performance"] = DashboardKinds,
         ["property"] = [ProposalKinds.Annotate, ProposalKinds.CreateAction],
-        ["finance"] = [ProposalKinds.AddMeetingItem],
-        ["facilities"] = [ProposalKinds.AddMeetingItem],
-        ["marketing"] = [ProposalKinds.AddMeetingItem],
-        ["procurement"] = [ProposalKinds.AddMeetingItem],
+        ["finance"] = DashboardKinds,
+        ["facilities"] = DashboardKinds,
+        ["marketing"] = DashboardKinds,
+        ["procurement"] = DashboardKinds,
         ["work-action"] = [ProposalKinds.CommentAction],
         ["work-exception"] = [ProposalKinds.CreateAction, ProposalKinds.UpdateException],
         ["analysis"] = [ProposalKinds.AddMeetingItem],
@@ -138,6 +147,23 @@ public static class WinstonProposalRules
                 if (p.ExceptionId is null) return (null, "An update needs an exception.");
                 if (p.StatusCode is null || !WinstonProposalCatalogue.ExceptionStatuses.Contains(p.StatusCode)) return (null, "The status must be IN_PROGRESS, RESOLVED or DISMISSED.");
                 lines = [$"Sets the exception to {p.StatusCode}.", text is null ? "No note." : $"Note: {text}"]; editable = ["statusCode", "text"];
+                break;
+            case ProposalKinds.SaveView:
+                if (SavedViewRules.ValidateName(title) is { } badName) return (null, badName);
+                if (SavedViewRules.ValidateModule(p.ModuleCode) is { } badModule) return (null, badModule);
+                lines = [$"Saves your current filters as “{title}”."]; editable = ["title"];
+                break;
+            case ProposalKinds.ExportTable:
+            case ProposalKinds.CreateReportDraft:
+                if (p.Dashboard is null || !ExportCatalog.Dashboards.ContainsKey(p.Dashboard) || !ExportCatalog.IsWidgetKey(p.WidgetKey)) return (null, "Choose a table from this page.");
+                if (!ExportCatalog.Required(p.Dashboard).All(permissions.Contains)) return (null, "Your role cannot export from that page.");
+                if (kind.Code == ProposalKinds.ExportTable)
+                {
+                    lines = ["Downloads the table as a CSV, with your current filters."]; editable = [];
+                    break;
+                }
+                if (SavedViewRules.ValidateName(title) is { } badReport) return (null, badReport);
+                lines = [$"Saves a report named “{title}” over this table, with your current filters."]; editable = ["title"];
                 break;
             default:
                 if (!InApp(p.Route) || !ReportCollaboration.AgendaRoutes.Contains(p.Route!, StringComparer.Ordinal)) return (null, "That view cannot be added to a meeting pack.");

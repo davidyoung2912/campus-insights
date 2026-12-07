@@ -1,19 +1,40 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
-import { addActionComment, countWinstonProposal, createAnnotation, listMeetingPacks, previewWinstonProposal, updateException, updateMeetingPack } from '../../../shared/api/endpoints'
+import { addActionComment, countWinstonProposal, createAnnotation, createReport, createSavedView, downloadTable, getDashboard, listMeetingPacks, previewWinstonProposal, updateException, updateMeetingPack, type DashboardPage } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import type { MeetingPackData, ProposalOutcomeRequest, ProposalPreviewData, WinstonProposalParams } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
-import { cleanParams, KIND_LABEL, missingField, type ProposalKind } from '../../../shared/winston/proposals'
+import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
+import { csvFileName, exportFilters, exportableTables, reportModule } from '../../../shared/widgets/logic/exportModel'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { cleanParams, KIND_LABEL, missingField, TABLED, TITLED, type ProposalKind } from '../../../shared/winston/proposals'
 
 /** Counting is best effort: a failed count never gets in the way of the person's step. */
 const count = (kind: ProposalKind, outcome: ProposalOutcomeRequest['outcome'], pageCode: string) => void countWinstonProposal({ kind, outcome, pageCode }).catch(() => undefined)
 
 const message = (e: unknown): string => (isApiError(e) ? e.message : 'That did not work. Nothing was changed; try again.')
 
-async function confirm(kind: ProposalKind, p: WinstonProposalParams, pack: MeetingPackData | undefined): Promise<void> {
+function save(blob: Blob, name: string): void {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = name
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+async function confirm(kind: ProposalKind, p: WinstonProposalParams, pack: MeetingPackData | undefined, filters: Record<string, string>): Promise<void> {
   switch (kind) {
+    case 'SAVE_VIEW':
+      await createSavedView({ viewName: p.title!, moduleCode: p.moduleCode!, filter: exportFilters(filters) })
+      return
+    case 'EXPORT_TABLE':
+      save(await downloadTable(p.dashboard!, p.widgetKey!, exportFilters(filters), 'CSV'), csvFileName(p.dashboard!, p.widgetKey!, filters.asOfDate ?? 'latest'))
+      return
+    case 'CREATE_REPORT_DRAFT':
+      await createReport({ reportName: p.title!, moduleCode: reportModule(p.dashboard!), definition: { dashboard: p.dashboard, widget: p.widgetKey, filters: exportFilters(filters) } })
+      return
     case 'COMMENT_ACTION':
       await addActionComment(p.actionId!, p.text!)
       return
@@ -52,6 +73,12 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
   const statusId = useId()
   const packSelectId = useId()
   const headingId = useId()
+  const tableId = useId()
+  const { selection } = useWorkspace()
+  const filters = selection ? dashboardQuery(selection) : {}
+  // The page's own dashboard, read again to list its tables; the server applies the same permission and scope.
+  const dashboard = useQuery({ queryKey: ['winston', 'tables', seed.dashboard, filters], queryFn: ({ signal }) => getDashboard(seed.dashboard as DashboardPage, filters, signal), enabled: TABLED.includes(kind), staleTime: 0, gcTime: 0 })
+  const tables = dashboard.data ? exportableTables(dashboard.data.data.widgets) : []
   const counted = useRef(false)
   const packs = useQuery({ queryKey: ['winston', 'meeting-packs'], queryFn: ({ signal }) => listMeetingPacks(signal), enabled: kind === 'ADD_MEETING_ITEM', staleTime: 0, gcTime: 0 })
   const pack = packs.data?.data.items.find((x) => x.packId === packId)
@@ -85,7 +112,7 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
     setBusy(true)
     setProblem(null)
     try {
-      await confirm(kind, p, pack)
+      await confirm(kind, p, pack, filters)
       count(kind, 'CONFIRMED', pageCode)
       setDone(true)
       await client.invalidateQueries()
@@ -99,7 +126,7 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
       <h3 id={headingId}>{KIND_LABEL[kind]}</h3>
       {done ? (
         <>
-          <p role="status">Done. It is saved under your name.</p>
+          <p role="status">{kind === 'EXPORT_TABLE' ? 'Download started.' : 'Done. It is saved under your name.'}</p>
           <Button variant="secondary" onClick={onDone}>Back</Button>
         </>
       ) : (
@@ -114,7 +141,18 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
               </select>
             </div>
           )}
-          {(kind === 'CREATE_ACTION' || kind === 'ADD_MEETING_ITEM') && (
+          {TABLED.includes(kind) && dashboard.data && tables.length === 0 && <p>This page has no table to use right now.</p>}
+          {TABLED.includes(kind) && tables.length > 0 && (
+            <div className="field">
+              <div className="field__top"><label htmlFor={tableId}>Table</label></div>
+              <select id={tableId} className="field__input" value={params.widgetKey ?? ''} onChange={(e) => set({ widgetKey: e.target.value })}>
+                <option value="">Choose a table</option>
+                {tables.map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
+              </select>
+            </div>
+          )}
+          {dashboard.isError && <p role="alert">{message(dashboard.error)}</p>}
+          {TITLED.includes(kind) && (
             <div className="field">
               <div className="field__top"><label htmlFor={titleId}>Title</label></div>
               <input id={titleId} className="field__input" maxLength={200} value={params.title ?? ''} onChange={(e) => set({ title: e.target.value })} />

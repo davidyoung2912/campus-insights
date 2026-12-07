@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useParams } from 'react-router'
 import { addActionComment, updateAction } from '../../../shared/api/endpoints'
 import type { ActionStatus } from '../../../shared/api/types'
+import { AskWinstonButton } from '../../../shared/winston/AskWinstonButton'
+import { ACTIONS_QUESTION } from '../../../shared/winston/askQuestions'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
@@ -79,6 +81,7 @@ function ActionBody({ id }: { id: string }) {
                 move.mutate({ statusCode: to, actualOutcomeAmount: amount.value, outcomeNote: outcomeNote.trim() || undefined })
               }}>{moveLabel(a.statusCode, to)}</Button>
             ))}
+            <AskWinstonButton question={ACTIONS_QUESTION} about="overdue actions" propertyId={a.propertyId} label="Ask Winston what is overdue" />
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>

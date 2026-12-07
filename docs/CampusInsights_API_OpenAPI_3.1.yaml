@@ -13608,6 +13608,15 @@ components:
           - DISMISSED
         metricCode:
           type: string
+        moduleCode:
+          type: string
+          description: The saved-view module, for SAVE_VIEW.
+        dashboard:
+          type: string
+          description: The exportable dashboard, for EXPORT_TABLE and CREATE_REPORT_DRAFT.
+        widgetKey:
+          type: string
+          description: The table on that dashboard.
       additionalProperties: false
     WinstonProposalRequest:
       type: object
@@ -13622,6 +13631,9 @@ components:
           - COMMENT_ACTION
           - UPDATE_EXCEPTION
           - ADD_MEETING_ITEM
+          - SAVE_VIEW
+          - EXPORT_TABLE
+          - CREATE_REPORT_DRAFT
         params:
           $ref: '#/components/schemas/WinstonProposalParams'
       required:
@@ -13688,6 +13700,9 @@ components:
           - COMMENT_ACTION
           - UPDATE_EXCEPTION
           - ADD_MEETING_ITEM
+          - SAVE_VIEW
+          - EXPORT_TABLE
+          - CREATE_REPORT_DRAFT
         outcome:
           type: string
           enum:

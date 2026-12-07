@@ -6627,10 +6627,16 @@ export interface components {
             /** @enum {string} */
             statusCode?: "IN_PROGRESS" | "RESOLVED" | "DISMISSED";
             metricCode?: string;
+            /** @description The saved-view module, for SAVE_VIEW. */
+            moduleCode?: string;
+            /** @description The exportable dashboard, for EXPORT_TABLE and CREATE_REPORT_DRAFT. */
+            dashboard?: string;
+            /** @description The table on that dashboard. */
+            widgetKey?: string;
         };
         WinstonProposalRequest: {
             /** @enum {string} */
-            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM";
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT";
             params?: components["schemas"]["WinstonProposalParams"];
         };
         ProposalPreviewData: {
@@ -6651,7 +6657,7 @@ export interface components {
         };
         ProposalOutcomeRequest: {
             /** @enum {string} */
-            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM";
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT";
             /** @enum {string} */
             outcome: "OFFERED" | "CONFIRMED" | "DISMISSED";
             /** @description A Winston page code, or omitted. */

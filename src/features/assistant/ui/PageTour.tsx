@@ -1,10 +1,23 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
+import { useWide } from '../../../shared/hooks/useWide'
 import { Button } from '../../../shared/ui/Button'
+import { anchorFor } from '../logic/tourAnchors'
 
 /** A walk through the page, one step at a time (Winston everywhere, X6). The steps are the product's own help for the page, so it works for every role with no model. */
 export function PageTour({ title, steps }: { title: string; steps: readonly string[] }) {
   const [at, setAt] = useState<number | null>(null)
   const headingId = useId()
+  const wide = useWide()
+  const step = at === null ? null : steps[at]
+  // Outline the part of the page the step names, while the panel sits beside it (below the wide breakpoint the dialog covers the page).
+  useEffect(() => {
+    const selector = wide && step ? anchorFor(step) : null
+    const target = selector ? document.querySelector(`main ${selector}`) : null
+    if (!target) return
+    target.classList.add('tour-highlight')
+    target.scrollIntoView({ block: 'nearest' })
+    return () => target.classList.remove('tour-highlight')
+  }, [step, wide])
   if (steps.length === 0) return null
   return (
     <section aria-labelledby={headingId}>

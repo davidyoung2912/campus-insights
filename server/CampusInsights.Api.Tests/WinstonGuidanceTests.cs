@@ -19,6 +19,7 @@ public class WinstonGuidanceTests
         ["What needs me today?", "home", "work_queue"],
         ["What actions are overdue?", "work", "work_queue"],
         ["What can you do?", "assistant", "how_do_i"],
+        ["What does Preleasing (OCC-006) mean?", "performance", "glossary_lookup"],
         ["What am I looking at here?", "asset", "page_snapshot"],
         ["What am I looking at here?", "procurement", "page_snapshot"],
         ["What am I looking at here?", "development", "page_snapshot"],

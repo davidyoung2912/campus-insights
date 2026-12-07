@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { updateException } from '../../../shared/api/endpoints'
 import type { ExceptionStatus } from '../../../shared/api/types'
+import { AskWinstonButton } from '../../../shared/winston/AskWinstonButton'
+import { EXCEPTIONS_QUESTION } from '../../../shared/winston/askQuestions'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
@@ -61,6 +63,7 @@ function ExceptionBody({ id }: { id: string }) {
               <Button key={to} variant={to === 'RESOLVED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => move.mutate(to, { onSuccess: () => setNote('') })}>{moveLabel(e.statusCode, to)}</Button>
             ))}
             <Button variant="tertiary" icon={Plus} onClick={() => setCreating(true)}>New action</Button>
+            <AskWinstonButton question={EXCEPTIONS_QUESTION} about="open exceptions at this property" propertyId={e.propertyId} label="Ask Winston about exceptions here" />
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>

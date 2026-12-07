@@ -16,13 +16,20 @@ public static class WinstonBriefingParameters
     public const int MaxTitleChars = 80;
     /// <summary>Approvals, stale data and grants are summarised in one item each, however many records are behind them.</summary>
     public const int SummaryItemsPerSource = 1;
+    /// <summary>Leasing pace this many points or more behind the same point last year is worth saying; at the second figure it is HIGH.</summary>
+    public const decimal PaceBehindPoints = 1.0m;
+    public const decimal PaceBehindHighPoints = 5.0m;
+    /// <summary>NOI under budget by this share of budget or more is worth saying; at the second figure it is HIGH.</summary>
+    public const decimal NoiShortfallRatio = 0.01m;
+    public const decimal NoiShortfallHighRatio = 0.05m;
 }
 
 /// <summary>
-/// Counts the person is allowed to know about, read by the service under their own permissions. A null count means the person does not hold the permission, so the source is skipped (and
+/// Counts and figures the person is allowed to know about, read by the service under their own permissions. A null value means the person does not hold the permission, so the source is skipped (and
 /// never reads as zero). Nothing here names a record: the item opens the screen that lists them.
 /// </summary>
-public sealed record BriefingSignals(int? ReportsAwaitingApproval = null, int? DelegationsAwaitingDecision = null, int? DatasetsNeedingAttention = null, string? WorstDatasetStatus = null, int? GrantsExpiringSoon = null, int? GrantsReviewOverdue = null);
+public sealed record BriefingSignals(int? ReportsAwaitingApproval = null, int? DelegationsAwaitingDecision = null, int? DatasetsNeedingAttention = null, string? WorstDatasetStatus = null, int? GrantsExpiringSoon = null, int? GrantsReviewOverdue = null,
+    decimal? PaceDeltaPoints = null, int? PaceMatchedProperties = null, decimal? NoiVariance = null, decimal? NoiBudget = null, string? Currency = null, string? NoiThroughMonth = null);
 
 public static class BriefingKinds
 {
@@ -82,6 +89,21 @@ public static class WinstonBriefingRules
     public static IReadOnlyList<BriefingItem> FromSignals(BriefingSignals s)
     {
         var items = new List<BriefingItem>();
+        var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        if (s.PaceDeltaPoints is { } delta && delta <= -WinstonBriefingParameters.PaceBehindPoints && s.PaceMatchedProperties is > 0 and var matched)
+        {
+            var behind = (-delta).ToString("0.0", invariant);
+            items.Add(new BriefingItem($"PACE_BEHIND:{behind}", -delta >= WinstonBriefingParameters.PaceBehindHighPoints ? "HIGH" : "MEDIUM",
+                $"Leasing pace is {behind} points behind the same point last year, across {matched} matched {(matched == 1 ? "property" : "properties")}.",
+                $"Pace at least {WinstonBriefingParameters.PaceBehindPoints.ToString("0.0", invariant)} points behind last year for the properties that have both years.", "/performance"));
+        }
+        if (s.NoiVariance is { } variance && variance < 0 && s.NoiBudget is { } budget && budget != 0 && -variance / Math.Abs(budget) >= WinstonBriefingParameters.NoiShortfallRatio)
+        {
+            var ratio = -variance / Math.Abs(budget);
+            items.Add(new BriefingItem($"NOI_UNDER_BUDGET:{s.NoiThroughMonth}", ratio >= WinstonBriefingParameters.NoiShortfallHighRatio ? "HIGH" : "MEDIUM",
+                $"Net operating income is {(-variance).ToString("#,##0", invariant)} {s.Currency} ({(ratio * 100m).ToString("0.0", invariant)}%) below budget for the year to {s.NoiThroughMonth}.",
+                $"NOI at least {(WinstonBriefingParameters.NoiShortfallRatio * 100m).ToString("0", invariant)}% under budget for the year to the last complete month.", "/finance"));
+        }
         if (s.DatasetsNeedingAttention is > 0 and var datasets)
         {
             var status = (s.WorstDatasetStatus ?? "STALE").ToUpperInvariant();
@@ -91,7 +113,7 @@ public static class WinstonBriefingRules
         }
         if (s.ReportsAwaitingApproval is > 0 and var reports)
             items.Add(new BriefingItem($"APPROVALS_REPORTS:{reports}", "MEDIUM",
-                reports == 1 ? "One report is waiting for approval." : $"{reports} reports are waiting for approval.", "A report in PENDING_APPROVAL that you hold the permission to decide. You cannot decide a report you wrote.", "/me/reports"));
+                reports == 1 ? "One report is waiting for approval." : $"{reports} reports are waiting for approval.", "A report waiting for approval that someone else wrote.", "/me/reports"));
         if (s.DelegationsAwaitingDecision is > 0 and var delegations)
             items.Add(new BriefingItem($"APPROVALS_ACCESS:{delegations}", "MEDIUM",
                 delegations == 1 ? "One access delegation is waiting for your decision." : $"{delegations} access delegations are waiting for your decision.", "A temporary access request you can decide (not your own, and not for you).", "/me/access"));

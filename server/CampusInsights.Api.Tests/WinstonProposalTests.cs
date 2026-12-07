@@ -76,6 +76,27 @@ public class WinstonProposalTests
     }
 
     [Fact]
+    public void Exports_and_report_drafts_need_the_dashboards_own_permission()
+    {
+        var p = new ProposalParams(Dashboard: "finance", WidgetKey: "property-noi", Title: "Monthly NOI");
+        Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.ExportTable, p, Everything, None).Problem);
+        var finance = new HashSet<string>(Everything) { PermissionCodes.FinanceRead };
+        Assert.Null(WinstonProposalRules.Preview(ProposalKinds.ExportTable, p, finance, None).Problem);
+        Assert.Null(WinstonProposalRules.Preview(ProposalKinds.CreateReportDraft, p, finance, None).Problem);
+        Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.CreateReportDraft, p with { Title = null }, finance, None).Problem);
+        Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.ExportTable, p with { Dashboard = "payroll" }, finance, None).Problem);
+        Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.ExportTable, p with { WidgetKey = "x; DROP" }, finance, None).Problem);
+    }
+
+    [Fact]
+    public void A_saved_view_needs_a_name_and_a_known_module()
+    {
+        Assert.Null(WinstonProposalRules.Preview(ProposalKinds.SaveView, new ProposalParams(Title: "West region", ModuleCode: "LEASING"), Everything, None).Problem);
+        Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.SaveView, new ProposalParams(Title: "West region", ModuleCode: "PAYROLL"), Everything, None).Problem);
+        Assert.NotNull(WinstonProposalRules.Preview(ProposalKinds.SaveView, new ProposalParams(ModuleCode: "LEASING"), Everything, None).Problem);
+    }
+
+    [Fact]
     public void The_switches_turn_off_one_kind_or_all_of_them()
     {
         Assert.Empty(new WinstonOptions().DisabledSet());

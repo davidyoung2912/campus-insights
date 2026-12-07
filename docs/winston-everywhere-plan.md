@@ -4,11 +4,11 @@
 |---|---|---|
 | X0 | Foundations: page context, server page catalogue, launcher | built, including the docked panel from 1024 px; awaiting your `dotnet` run |
 | X1 | Reads for every page, widened `metric_lookup` | built (investor and legal pages deliberately not readable); awaiting your `dotnet` run |
-| X2 | Proposal framework and the no-risk kinds | partly built: contract, preview, review, outcome counts, note on a property; save view, export, scenario draft, filter and layout kinds not built |
-| X3 | Proposals that create shared records | partly built: action (form), comment, exception update, meeting-pack item; report draft, partner issue, gate evidence and bulk review not built |
-| X4 | Proactive layer | built, with changes (digest is a once-a-day line on Home, not a stored notification); awaiting your `dotnet` run |
-| X5 | Persona packs | partly built: jobs, Home starters, voice for 16 roles, help and steps for roles without `AI.USE`; approver briefings are the briefing items; introductions not updated, no restricted-scope tools |
-| X6 | Guided tours and field help | partly built: step-through of each page's help (no on-screen highlight); hints on the New action and scenario forms |
+| X2 | Proposal framework and the no-risk kinds | built for note, save view, download a table; scenario draft, filter and layout kinds not built; awaiting your `dotnet` run |
+| X3 | Proposals that create shared records | built for action (form), comment, exception update, meeting-pack item, report draft; partner issue, gate evidence and bulk review not built |
+| X4 | Proactive layer | built, including leasing pace and NOI items (digest is a once-a-day line on Home, not a stored notification) |
+| X5 | Persona packs | built except restricted-scope tools: packs for 16 roles, help without `AI.USE`, Winston in each introduction; approver briefings are the briefing items |
+| X6 | Guided tours and field help | built: step-through with outline of the part named (wide screens only); hints on action, scenario and report forms (there is no saved-view form) |
 | X7 | Governance, evaluation, measurement, kill switch, audit, docs | partly built: switches, use report, tests, docs; accessibility pass in a browser, route rename and audit `via` marker not done |
 
 Resume from this file. It builds on `docs/ask-winston-drilldown-plan.md` (W0 to W6, built).
@@ -42,9 +42,17 @@ Changes from the plan:
 2. `dotnet test server/CampusInsights.sln` (new: `WinstonProposalTests`; extended: `WinstonGuidanceTests`, `WinstonBriefingTests`, `AiTests`)
 3. `db/01-schema.sql` (re-runnable; adds `ops.WinstonProposalCount`). No seed change. Then `db/03-roles.sql` (grants the API role INSERT and UPDATE on the new table).
 
+## Second pass (2026-12-07)
+
+- **Plain mode** reads any metric a value question names, by name or code (`metric_lookup` `code`), and a definition by code.
+- **Briefing** adds leasing pace behind last year and NOI under budget (thresholds in `WinstonBriefingParameters`, untuned); the report approval count leaves out the person's own reports.
+- **Ask Winston buttons** (`shared/winston/AskWinstonButton.tsx`, fixed questions in `askQuestions.ts`): Explain on a headline figure, Why? on a property ranking row, exceptions and actions pages. Table rows have no links, so none there.
+- **Proposals**: save view, download a table and report draft on the leasing, finance, facilities, marketing and procurement pages; the review reads the dashboard again to list its tables. Performance uses the leasing dashboard whichever view is showing.
+- This pass needs `dotnet build` and `dotnet test`; no SQL change.
+
 ### Next
 
-The kinds not built (save view, export, scenario draft, preference, report draft, partner issue, gate evidence, bulk), Winston features in the persona introductions, on-screen highlighting in the tour, and the browser and screen reader pass.
+Scenario draft, preference and layout kinds, partner issue and gate evidence, bulk review, restricted-scope tools (needs the decision on investor and legal data), and the browser, screen reader and model-key checks.
 
 ## Summary
 

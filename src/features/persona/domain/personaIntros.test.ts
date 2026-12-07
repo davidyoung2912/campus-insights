@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { MASCOT_POSES } from '../../../shared/ui/mascotPoses'
-import { PERSONA_INTROS, personaIntroFor } from './personaIntros'
+import { readFileSync } from 'node:fs'
+import { PERSONA_INTROS, personaIntroFor, WINSTON_ASKING_ROLES, winstonFor } from './personaIntros'
 
 /** The sixteen role codes seeded in db/seed/01-synthetic-seed.sql (app.Role). */
 const ROLE_CODES = ['EXECUTIVE', 'COO', 'FINANCE', 'ASSET_MANAGER', 'REGIONAL_MANAGER', 'PROPERTY_MANAGER', 'LEASING_MANAGER', 'ANALYST', 'MARKETING', 'UNIVERSITY_PARTNERSHIP', 'FACILITIES', 'PROCUREMENT', 'DEVELOPMENT', 'INVESTOR_REPORTING', 'DATA_ADMIN', 'LEGAL_RISK']
@@ -25,5 +26,15 @@ describe('persona introductions', () => {
       for (const f of p.features) expect(f.title && f.text && f.where, `${p.code}: ${f.title}`).toBeTruthy()
       expect(Object.keys(MASCOT_POSES), p.code).toContain(p.pose)
     }
+  })
+})
+
+describe('Winston in the introductions', () => {
+  it('lists asking only for the roles the seed grants AI.USE', () => {
+    const grant = readFileSync('db/seed/01-synthetic-seed.sql', 'utf8').split('\n').find((l) => l.includes("p.PermissionCode=N'AI.USE'") && l.includes('r.RoleCode IN('))!
+    const seeded = [...grant.matchAll(/N'([A-Z_]+)'/g)].map((m) => m[1]).filter((c) => c !== 'AI')
+    expect([...WINSTON_ASKING_ROLES].sort()).toEqual(seeded.sort())
+    expect(winstonFor('FINANCE').join(' ')).toContain('Ask a question')
+    expect(winstonFor('LEGAL_RISK').join(' ')).not.toContain('Ask a question')
   })
 })

@@ -207,11 +207,27 @@ public sealed class OfflineAiModel : IAiModel
             return One(AiToolNames.WorkQueue, D("kind", Has("exception") ? "all" : "actions"));
         if (Has("what am i looking at", "what is on this page", "what does this page", "explain this page", "explain the page", "what is this page", "tell me about this page"))
             return page?.Snapshot is { } snap ? One(AiToolNames.PageSnapshot, D("page", snap)) : page is not null ? One(AiToolNames.HowDoI, D("page", page.Key)) : [];
-        if (Has("mean", "definition", "define", "formula", "how is") && MetricNamed(q) is { } code && !Has("how is the forecast")) return One(AiToolNames.GlossaryLookup, D("metric", code));
+        if (Has("mean", "definition", "define", "formula", "how is") && MetricAsked(q) is { } code && !Has("how is the forecast")) return One(AiToolNames.GlossaryLookup, D("metric", code));
         if (page is not null && (Has("how do i", "how to", "how can i", "where do i", "where can i") || (Has("what does", "what do") && Has("mean", "show", "shows"))))
             return One(AiToolNames.HowDoI, D("page", page.Key));
+        // A value question that names any other registry metric, by its name or its code. The short names and finance measures keep their own routes in Plan.
+        if (Has("what is", "what s", "what are", "how much", "how many", "show me") && !Has(NotAValue) && MetricAsked(q) is { } asked && !ShortRouted.Contains(asked))
+            return One(AiToolNames.MetricLookup, D("code", asked));
         return Plan(question);
     }
+
+    /// <summary>Words that make a question about movement, ranking or the future rather than a figure now.</summary>
+    private static readonly string[] NotAValue = ["why", "change", "changed", "moved", "driver", "behind", "contribut", "compare", "rank", "best", "worst", "highest", "lowest", "top", "bottom", "forecast", "predict", "outlook", "properties", "which"];
+
+    /// <summary>Metrics the short names already answer (occupancy beds and rates, and the four finance measures).</summary>
+    private static readonly HashSet<string> ShortRouted = new(StringComparer.Ordinal)
+    {
+        MetricRegistry.TotalPhysicalInventory, MetricRegistry.RentableBeds, MetricRegistry.OfflineBeds, MetricRegistry.LeasedOccupancy, MetricRegistry.PhysicalOccupancy, MetricRegistry.AvailableBeds,
+        MetricRegistry.OperatingRevenue, MetricRegistry.OperatingExpenses, MetricRegistry.Noi, MetricRegistry.NoiMargin,
+    };
+
+    /// <summary>A metric named by its registry code ("OCC-006") or its name. Always a registry value.</summary>
+    private static string? MetricAsked(string q) => MetricRegistry.All.Select(m => m.Code).FirstOrDefault(c => q.Contains(Normalise(c))) ?? MetricNamed(q);
 
     /// <summary>Which tools to call, in order, for a question. Pure, so the evaluation set can assert it. Words are matched whole-word-ish in lower case.</summary>
     public static IReadOnlyList<(string Tool, Dictionary<string, object> Args)> Plan(string question)

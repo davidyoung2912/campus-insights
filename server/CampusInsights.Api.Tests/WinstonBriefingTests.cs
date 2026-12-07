@@ -110,4 +110,18 @@ public class WinstonBriefingTests
         Assert.Equal("CRITICAL", items[0].Severity);
         Assert.Equal(new[] { "CRITICAL", "CRITICAL", "HIGH", "HIGH", "HIGH" }, items.Select(i => i.Severity).ToArray());
     }
+
+    [Fact]
+    public void Pace_behind_last_year_and_noi_under_budget_are_said_only_past_their_thresholds()
+    {
+        Assert.Empty(WinstonBriefingRules.FromSignals(new BriefingSignals(PaceDeltaPoints: -0.9m, PaceMatchedProperties: 4, NoiVariance: -9m, NoiBudget: 1000m, Currency: "USD", NoiThroughMonth: "2026-11")));
+        Assert.Empty(WinstonBriefingRules.FromSignals(new BriefingSignals(PaceDeltaPoints: 3m, PaceMatchedProperties: 4, NoiVariance: 500m, NoiBudget: 1000m)));
+        Assert.Empty(WinstonBriefingRules.FromSignals(new BriefingSignals(PaceDeltaPoints: -9m, PaceMatchedProperties: 0, NoiVariance: -500m, NoiBudget: 0m)));
+
+        var items = WinstonBriefingRules.FromSignals(new BriefingSignals(PaceDeltaPoints: -2.5m, PaceMatchedProperties: 4, NoiVariance: -60m, NoiBudget: 1000m, Currency: "USD", NoiThroughMonth: "2026-11"));
+        Assert.Equal(new[] { "PACE_BEHIND:2.5", "NOI_UNDER_BUDGET:2026-11" }, items.Select(i => i.Code).ToArray());
+        Assert.Equal("MEDIUM", items[0].Severity);
+        Assert.Equal("HIGH", items[1].Severity);
+        Assert.Contains("6.0%", items[1].Text);
+    }
 }

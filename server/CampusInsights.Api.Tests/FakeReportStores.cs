@@ -78,6 +78,9 @@ public sealed class InMemoryReportStore : IReportStore
     public Task<IReadOnlyList<ReportRow>> ListPendingAsync(int take, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<ReportRow>>(_reports.Where(r => r.Row.ApprovalStatusCode == "PENDING_APPROVAL").Select(r => r.Row).Take(take).ToList());
 
+    public Task<int> CountPendingForApproverAsync(long approverKey, CancellationToken ct) =>
+        Task.FromResult(_reports.Count(r => r.Row.ApprovalStatusCode == "PENDING_APPROVAL" && r.Owner != approverKey));
+
     public Task<ReportForDecision?> GetForDecisionAsync(Guid reportId, CancellationToken ct) =>
         Task.FromResult(_reports.Where(r => r.Row.ReportId == reportId).Select(r => new ReportForDecision(r.Row, r.Owner)).FirstOrDefault());
 

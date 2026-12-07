@@ -469,3 +469,5 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 .briefing__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-1); }
 .winston-sheet .plain-list { margin: 0; }
 .briefing__digest { margin: var(--space-2) 0; }
+.ask-winston { font-size: var(--fs-small, 0.85rem); }
+.tour-highlight { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-card); }
