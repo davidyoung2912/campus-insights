@@ -1,10 +1,11 @@
 /* The plot is a keyboard-operable explorer (role=application: arrow keys, Enter, Escape, with a live readout), which the two rules below do not model. */
 /* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
 import { lazy, Suspense, useId, useState, type KeyboardEvent, type PointerEvent } from 'react'
-import { areaPath, categories, drillTargets, funnelSteps, groupedBars, labelStride, linePath, segments, stackedBars, stackedSeriesForScale, textAlternative, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput, type PlotKind } from '../logic/chart'
-import { compatibleKinds, cumulativeSeries, donutSlices, hbarRows, heatGrid, KIND_LABEL, zoomChoices, zoomSeries } from '../logic/chartViews'
+import { areaPath, categories, drillTargets, propertyIdFromRoute, funnelSteps, groupedBars, labelStride, linePath, segments, stackedBars, stackedSeriesForScale, textAlternative, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput, type PlotKind } from '../logic/chart'
+import { compatibleKinds, cumulativeSeries, donutSlices, hbarRows, heatGrid, KIND_LABEL, brushRange, zoomChoices, zoomRange, type ZoomRange } from '../logic/chartViews'
 import { formatDate, formatValue, NOT_AVAILABLE } from '../logic/format'
 import { Link } from 'react-router'
+import { useWorkspace } from '../../workspace/useWorkspace'
 import type { ChartWidgetData } from '../../api/types'
 import { toSeries } from '../logic/adapt'
 import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, stepIndex, toggleSeries, toViewX } from '../logic/chartInteraction'
@@ -21,7 +22,9 @@ const TreemapChart = lazy(() => import('./TreemapChart'))
 
 const SankeyChart = lazy(() => import('./SankeyChart'))
 
-const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY'].includes(t)
+const ScatterChart = lazy(() => import('./ScatterChart'))
+
+const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY', 'SCATTER'].includes(t)
 const PLOT_KINDS: readonly ChartKind[] = ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA']
 
 /**
@@ -31,9 +34,12 @@ const PLOT_KINDS: readonly ChartKind[] = ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 
 export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: ChartWidgetData; headingLevel?: 2 | 3; asOfUtc?: string }) {
   const id = useId()
   const fullSeries = toSeries(chart)
-  const [zoom, setZoom] = useState<number | null>(null)
+  const [range, setRange] = useState<ZoomRange | null>(null)
   const zooms = zoomChoices(fullSeries)
-  const series = zoomSeries(fullSeries, zoom !== null && zooms.includes(zoom) ? zoom : null)
+  const fullLength = categories(fullSeries).length
+  const lastN = (z: number): ZoomRange => ({ from: fullLength - z, to: fullLength - 1 })
+  const sameRange = (a: ZoomRange | null, b: ZoomRange) => a !== null && a.from === b.from && a.to === b.to
+  const series = zoomRange(fullSeries, zooms.length > 0 ? range : null)
   const [hiddenRaw, setHidden] = useState<ReadonlySet<string>>(new Set())
   const hidden = reconcileHidden(hiddenRaw, series.map((s) => s.id))
   const [view, setView] = useState<ChartKind | null>(null)
@@ -45,6 +51,12 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
   const summary = textAlternative(kind, chart.title, series)
   const drill = drillTargets(series)
+  const { filters, selection, setSelection } = useWorkspace()
+  const focus = (route: string) => {
+    const id = propertyIdFromRoute(route)
+    const property = id ? filters?.properties.find((p) => p.propertyId.toLowerCase() === id) : undefined
+    return property && selection ? () => setSelection({ ...selection, propertyId: property.propertyId, regionId: property.regionId }) : null
+  }
   return (
     <figure className="chart" aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
       <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
@@ -61,8 +73,9 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
           )}
           {zooms.length > 0 && PLOT_KINDS.includes(kind) && (
             <div className="chart__views" role="group" aria-label={`Time range for ${chart.title}`}>
-              <button type="button" className="chip" aria-pressed={zoom === null} onClick={() => setZoom(null)}>All</button>
-              {zooms.map((z) => <button key={z} type="button" className="chip" aria-pressed={zoom === z} onClick={() => setZoom(z)}>Last {z}</button>)}
+              <button type="button" className="chip" aria-pressed={range === null} onClick={() => setRange(null)}>All</button>
+              {zooms.map((z) => <button key={z} type="button" className="chip" aria-pressed={sameRange(range, lastN(z))} onClick={() => setRange(lastN(z))}>Last {z}</button>)}
+              <span className="muted">or drag across the chart to zoom</span>
             </div>
           )}
           {series.length > 1 && PLOT_KINDS.includes(kind) && (
@@ -82,12 +95,16 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
             : kind === 'DONUT' ? <Donut series={series[0]} unit={unit} />
             : kind === 'TREEMAP' ? <Suspense fallback={<p className="muted">Loading treemap…</p>}><TreemapChart series={series[0]} unit={unit} /></Suspense>
             : kind === 'SANKEY' ? <Suspense fallback={<p className="muted">Loading flow diagram…</p>}><SankeyChart series={series} unit={unit} /></Suspense>
+            : kind === 'SCATTER' ? <Suspense fallback={<p className="muted">Loading scatter plot…</p>}><ScatterChart series={series[0]} unit={unit} xLabel={chart.xAxisLabel} yLabel={chart.yAxisLabel} /></Suspense>
             : kind === 'HEATMAP' ? <Heat series={series} />
-            : <Plot kind={kind as PlotKind} series={series} hidden={hidden} asOf={asOfUtc ? formatDate(asOfUtc) : undefined} unit={unit} yLabel={chart.yAxisLabel} xLabel={chart.xAxisLabel} />}
+            : <Plot kind={kind as PlotKind} series={series} hidden={hidden} asOf={asOfUtc ? formatDate(asOfUtc) : undefined} unit={unit} yLabel={chart.yAxisLabel} xLabel={chart.xAxisLabel} onBrush={zooms.length > 0 ? (a, b) => { const r = brushRange(range, a, b, fullLength); if (r) setRange(r) } : undefined} />}
           {drill.length > 0 && (
             <nav className="chart__drill" aria-label={`Open detail for ${chart.title}`}>
-              <span className="muted">Open detail:</span>
-              <ul>{drill.map((d) => <li key={d.route}><Link to={d.route}>{d.label}</Link></li>)}</ul>
+              <span className="muted">Open a property, or filter this page to it:</span>
+              <ul>{drill.map((d) => {
+                const f = focus(d.route)
+                return <li key={d.route} className="chart__drill-item"><Link to={d.route} className="chart__drill-link">{d.label}</Link>{f && <button type="button" className="chart__drill-filter" onClick={f}>Filter<span className="visually-hidden"> page to {d.label}</span></button>}</li>
+              })}</ul>
             </nav>
           )}
           <details className="chart__data">
@@ -100,10 +117,11 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc }: { chart: Chart
   )
 }
 
-function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel }: { kind: PlotKind; series: ChartSeriesInput[]; hidden: ReadonlySet<string>; asOf?: string; unit: string; yLabel?: string; xLabel?: string }) {
+function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush }: { onBrush?: (from: number, to: number) => void; kind: PlotKind; series: ChartSeriesInput[]; hidden: ReadonlySet<string>; asOf?: string; unit: string; yLabel?: string; xLabel?: string }) {
   const cats = categories(all)
   const series = all.filter((s) => !hidden.has(s.id))
   const [hover, setHover] = useState<number | null>(null)
+  const [dragFrom, setDragFrom] = useState<number | null>(null)
   const [pinned, setPinned] = useState<number | null>(null)
   const [announce, setAnnounce] = useState('')
   const bars = kind === 'BAR' || kind === 'STACKED_BAR'
@@ -144,7 +162,8 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel }: { kind:
       aria-label={`Interactive chart. ${cats.length} points. Use the arrow keys to read each point, Enter to keep one, Escape to clear.`}
       onPointerMove={(e) => { if (e.pointerType !== 'touch') setHover(indexAt(e)) }}
       onPointerLeave={() => setHover(null)}
-      onPointerDown={(e) => { const next = pinNext(pinned, indexAt(e)); setPinned(next); if (e.pointerType === 'touch') setHover(null); announceAt(next) }}
+      onPointerDown={(e) => { const at = indexAt(e); if (onBrush && e.pointerType !== 'touch') setDragFrom(at); const next = pinNext(pinned, at); setPinned(next); if (e.pointerType === 'touch') setHover(null); announceAt(next) }}
+      onPointerUp={(e) => { if (dragFrom !== null && onBrush) { const to = indexAt(e); if (to !== null && Math.abs(to - dragFrom) >= 2) { setPinned(null); onBrush(dragFrom, to) } } setDragFrom(null) }}
       onKeyDown={onKey}
       onBlur={() => setHover(null)}
     >

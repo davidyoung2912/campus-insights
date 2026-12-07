@@ -1,6 +1,8 @@
 import { useMinimumDuration } from '../../hooks/useMinimumDuration'
 import { useMemo } from 'react'
 import { freshnessLabel } from '../../context/contextModel'
+import { useWorkspace } from '../../workspace/useWorkspace'
+import { Button } from '../../ui/Button'
 import { PageLoading } from '../../ui/Skeleton'
 import { TrustBadge } from './TrustBadge'
 import { WidgetFrame } from './WidgetFrame'
@@ -17,6 +19,9 @@ import type { useDashboard } from '../hooks/useDashboard'
 export function DashboardBody({ result, label, arrange, exportPage }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData; exportPage?: DashboardPage }) {
   const { query, selection, standalone, errorCode, reference, filters } = result
   const envelope = query.data
+  const { filters: contextData, setSelection } = useWorkspace()
+  const focused = !standalone && selection?.propertyId ? contextData?.properties.find((p) => p.propertyId === selection.propertyId) : undefined
+  const region = selection?.regionId ? contextData?.regions.find((r) => r.regionId === selection.regionId)?.regionName : undefined
   const dashboard = useMemo(() => {
     if (!envelope || (!selection && !standalone)) return undefined
     const compared = selection ? applyComparison(envelope.data, selection) : envelope.data
@@ -31,6 +36,12 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
   if (!envelope || !dashboard) return null
   return (
     <>
+      {focused && selection && (
+        <div className="focus-notice" role="status">
+          <span>Showing <strong>{focused.propertyName}</strong> only.</span>
+          <Button variant="secondary" onClick={() => setSelection({ ...selection, propertyId: undefined })}>{region ? `Show all properties in ${region}` : 'Show all properties'}</Button>
+        </div>
+      )}
       <p className="meta-line">
         <TrustBadge status={envelope.meta.dataStatus} /> <span className="muted">{freshnessLabel(envelope.meta.dataStatus, envelope.meta.asOfUtc)}</span>
       </p>

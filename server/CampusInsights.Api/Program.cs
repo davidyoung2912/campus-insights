@@ -42,6 +42,7 @@ services.AddScoped<IAuthService, AuthService>();
 services.AddScoped<IIdentityStore, DapperIdentityStore>();
 services.AddScoped<IReferenceStore, DapperReferenceStore>();
 services.AddScoped<IOccupancyStore, DapperOccupancyStore>();
+services.AddScoped<IInventoryMixStore, DapperInventoryMixStore>();
 services.AddScoped<IOccupancyService, OccupancyService>();
 services.AddScoped<ILeasingStore, DapperLeasingStore>();
 services.AddScoped<ILeasingService, LeasingService>();

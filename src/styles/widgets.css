@@ -133,6 +133,7 @@
 .chart__toggle { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-2); background: none; border: var(--border-width) solid var(--border); border-radius: var(--radius-card); color: inherit; font: inherit; cursor: pointer; }
 .chart__toggle[aria-pressed='false'] { opacity: 0.55; text-decoration: line-through; }
 .meta-line { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); }
+.focus-notice + .meta-line { margin-block-start: var(--space-4); }
 
 /* Performance sub-navigation and the demo scenario list. */
 .subnav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-5) 0 var(--space-3); }
@@ -178,8 +179,13 @@
 .arrange-list__label { display: flex; align-items: center; gap: var(--space-3); flex: 1; min-width: 0; min-height: var(--target-min); cursor: pointer; }
 .arrange-list__moves { display: flex; gap: var(--space-2); flex: none; }
 
-.chart__drill { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2); margin-top: var(--space-2); }
-.chart__drill ul { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-3); margin: 0; padding: 0; list-style: none; }
+.chart__drill { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
+.chart__drill ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.chart__drill-item { display: inline-flex; align-items: stretch; border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); background: var(--surface, transparent); overflow: hidden; }
+.chart__drill-link { display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-4); font-weight: 600; text-decoration: none; }
+.chart__drill-link:hover { text-decoration: underline; }
+.chart__drill-filter { min-height: var(--target-min); padding: 0 var(--space-3); border: 0; border-inline-start: var(--border-width) solid var(--border); background: var(--sky-tint); color: var(--text); font: inherit; font-size: 0.875rem; cursor: pointer; }
+.chart__drill-filter:hover { background: var(--primary); color: var(--on-primary); }
 .waterfall { display: block; width: 100%; height: auto; max-height: 16rem; margin-bottom: var(--space-3); }
 .waterfall__value { fill: var(--text); font-size: 11px; font-weight: 700; }
 .waterfall__label { fill: var(--text-muted); font-size: 11px; }
@@ -187,3 +193,12 @@
 .sankey__svg { display: block; width: 100%; height: auto; max-height: 22rem; }
 .sankey__label { fill: var(--text); font-size: 11px; }
 .kpi__spark { display: block; width: 6rem; height: 1.5rem; margin-block: var(--space-1); }
+.scatter { display: grid; gap: var(--space-3); }
+.scatter__svg { display: block; width: 100%; height: auto; max-height: 22rem; }
+.scatter__tick { fill: var(--text-muted); font-size: 11px; }
+.scatter__axis { fill: var(--text-muted); font-size: 11px; font-weight: 600; }
+.scatter__svg a:focus-visible circle { stroke: var(--text); stroke-width: 3; }
+.sunburst { display: grid; grid-template-columns: minmax(0, 18rem) 1fr; gap: var(--space-4); align-items: center; }
+.sunburst__svg { display: block; width: 100%; height: auto; }
+@media (max-width: 40rem) { .sunburst { grid-template-columns: 1fr; } }
+.focus-notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); padding: var(--space-3) var(--space-4); border: var(--border-width) solid var(--teal); border-radius: var(--radius-card); background: var(--teal-tint); }

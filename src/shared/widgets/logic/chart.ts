@@ -3,7 +3,7 @@ import { formatValue, isNumber } from './format'
 
 /** Kinds drawn on the shared x/y plot. */
 export type PlotKind = 'LINE' | 'AREA' | 'BAR' | 'STACKED_BAR' | 'STACKED_AREA'
-export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY'
+export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER'
 
 export interface ChartPointInput { x: string | number; y: number | null | undefined; label?: string; target?: number | null; route?: string }
 export interface ChartSeriesInput { id: string; name: string; unit?: string; points: readonly ChartPointInput[] }
@@ -141,7 +141,7 @@ export function labelStride(count: number, maxLabels: number): number {
   return Math.max(1, Math.ceil(count / Math.max(1, maxLabels)))
 }
 
-export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram' }
+export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot' }
 
 /** A sentence for screen readers: what the chart is, then each series' range and latest value. Missing points are said, not hidden. */
 export function textAlternative(kind: ChartKind, title: string, series: readonly ChartSeriesInput[]): string {
@@ -172,3 +172,8 @@ export function drillTargets(series: readonly ChartSeriesInput[]): DrillTarget[]
   }
   return out
 }
+
+const PROPERTY_ROUTE = /^\/(?:performance\/properties|finance\/properties)\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
+
+/** The public property id a drill route points at, or null when the route is not a property page. Used to let a chart point filter the page to that property. */
+export const propertyIdFromRoute = (route: string): string | null => PROPERTY_ROUTE.exec(route)?.[1]?.toLowerCase() ?? null

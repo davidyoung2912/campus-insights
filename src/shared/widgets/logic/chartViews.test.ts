@@ -76,3 +76,30 @@ describe('zoom', () => {
     expect(zoomSeries([ser('a')], null)[0].points).toHaveLength(14)
   })
 })
+
+describe('propertyIdFromRoute', () => {
+  it('reads a property page route and nothing else', async () => {
+    const { propertyIdFromRoute } = await import('./chart')
+    const g = '3F2504E0-4F89-11D3-9A0C-0305E82C3301'
+    expect(propertyIdFromRoute(`/performance/properties/${g}`)).toBe(g.toLowerCase())
+    expect(propertyIdFromRoute('/performance/properties/12')).toBeNull()
+    expect(propertyIdFromRoute(`/work/${g}`)).toBeNull()
+  })
+})
+
+describe('brush', () => {
+  it('maps a drag on the current view to the full axis and ignores a short one', async () => {
+    const { brushRange } = await import('./chartViews')
+    expect(brushRange(null, 2, 6, 20)).toEqual({ from: 2, to: 6 })
+    expect(brushRange({ from: 10, to: 19 }, 1, 5, 20)).toEqual({ from: 11, to: 15 })
+    expect(brushRange(null, 4, 3, 20)).toBeNull()
+    expect(brushRange({ from: 10, to: 19 }, 8, 3, 20)).toEqual({ from: 13, to: 18 })
+  })
+  it('cuts every series to the same index range', async () => {
+    const { zoomRange } = await import('./chartViews')
+    const mk = (id: string): ChartSeriesInput => ({ id, name: id, unit: 'COUNT', points: Array.from({ length: 10 }, (_, i) => ({ x: `2025-0${i}-01`.replace('0' + i, String(i + 1).padStart(2, '0')), y: i })) })
+    const z = zoomRange([mk('a'), mk('b')], { from: 2, to: 5 })
+    expect(z.map((s) => s.points.length)).toEqual([4, 4])
+    expect(zoomRange([mk('a')], null)[0].points).toHaveLength(10)
+  })
+})

@@ -13,7 +13,7 @@ export const isTimeAxis = (series: readonly ChartSeriesInput[]): boolean => {
 }
 const nonNegative = (series: readonly ChartSeriesInput[]): boolean => series.every((s) => s.points.every((p) => !isNumber(p.y) || p.y >= 0))
 
-export const KIND_LABEL: Record<ChartKind, string> = { LINE: 'Line', AREA: 'Area', BAR: 'Columns', STACKED_BAR: 'Stacked columns', STACKED_AREA: 'Stacked area', FUNNEL: 'Funnel', HBAR: 'Bars', DONUT: 'Donut', HEATMAP: 'Heat map', TREEMAP: 'Treemap', SANKEY: 'Flow' }
+export const KIND_LABEL: Record<ChartKind, string> = { LINE: 'Line', AREA: 'Area', BAR: 'Columns', STACKED_BAR: 'Stacked columns', STACKED_AREA: 'Stacked area', FUNNEL: 'Funnel', HBAR: 'Bars', DONUT: 'Donut', HEATMAP: 'Heat map', TREEMAP: 'Treemap', SANKEY: 'Flow', SCATTER: 'Scatter' }
 
 /** The kinds that can honestly draw this data, the source kind first. A donut takes at most five parts (the palette has five distinct series colours). A kind is offered only when its reading is true (no stacking of percentages, no donut of a time series). */
 export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesInput[]): ChartKind[] {
@@ -23,6 +23,7 @@ export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesI
   const unit = live[0].unit
   const additive = live.every((s) => isAdditive(s.unit))
   const many = live.length > 1
+  if (source === 'SCATTER') return ['SCATTER']
   const out: ChartKind[] = [source]
   const add = (k: ChartKind) => { if (!out.includes(k)) out.push(k) }
   if (isTimeAxis(live) || source === 'LINE' || source === 'AREA') {
@@ -121,4 +122,23 @@ export function zoomSeries(series: readonly ChartSeriesInput[], count: number | 
   if (count === null) return [...series]
   const keep = new Set(categories(series).slice(-count))
   return series.map((s) => ({ ...s, points: s.points.filter((p) => keep.has(p.x)) }))
+}
+
+export interface ZoomRange { from: number; to: number }
+
+/** The categories from index `from` to `to` (inclusive) of the shared axis; every series is cut at the same place. A range outside the axis is clamped. */
+export function zoomRange(series: readonly ChartSeriesInput[], range: ZoomRange | null): ChartSeriesInput[] {
+  if (!range) return [...series]
+  const cats = categories(series)
+  const keep = new Set(cats.slice(Math.max(0, range.from), Math.min(cats.length - 1, range.to) + 1))
+  return series.map((s) => ({ ...s, points: s.points.filter((p) => keep.has(p.x)) }))
+}
+
+/** Whether a dragged span of the current view is wide enough to zoom to (at least three points), and where it lands on the full axis. */
+export function brushRange(view: ZoomRange | null, a: number, b: number, fullLength: number): ZoomRange | null {
+  const lo = Math.min(a, b), hi = Math.max(a, b)
+  if (hi - lo < 2) return null
+  const base = view?.from ?? 0
+  const next = { from: base + lo, to: Math.min(fullLength - 1, base + hi) }
+  return next.to - next.from >= 2 ? next : null
 }

@@ -1643,6 +1643,34 @@ paths:
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
+  /api/v1/analytics/occupancy/inventory-mix:
+    get:
+      summary: Get one property's beds by building and floor plan
+      operationId: getInventoryMix
+      tags:
+      - Occupancy Analytics
+      description: Drill below the property. propertyId is required; an out-of-scope or unknown property is a 404 that reveals nothing. Counts only.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InventoryMixEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/analytics/occupancy/availability:
     get:
       summary: Get future availability and readiness risk
@@ -7272,6 +7300,7 @@ components:
           - STACKED_BAR
           - FUNNEL
           - SANKEY
+          - SCATTER
           - TABLE
           - EXCEPTION_LIST
           - ACTION_QUEUE
@@ -8380,6 +8409,61 @@ components:
       - snapshotDate
       - propertiesWithData
       - metrics
+      additionalProperties: false
+    InventoryMixRowData:
+      type: object
+      description: Counts of beds in one building and floor plan. Business codes only, never internal keys.
+      properties:
+        buildingCode:
+          type: string
+        buildingName:
+          type: string
+        floorPlanCode:
+          type: string
+        floorPlanName:
+          type: string
+        bedroomCount:
+          type: integer
+          format: int32
+        beds:
+          type: integer
+          format: int32
+        rentableBeds:
+          type: integer
+          format: int32
+        leasedBeds:
+          type: integer
+          format: int32
+      required:
+      - buildingCode
+      - buildingName
+      - floorPlanCode
+      - floorPlanName
+      - bedroomCount
+      - beds
+      - rentableBeds
+      - leasedBeds
+      additionalProperties: false
+    InventoryMixData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        property:
+          $ref: '#/components/schemas/PropertyRef'
+        basis:
+          type: string
+          description: How the counts are made, in words. Leased beds come from lease records and can differ from the month-end snapshot.
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/InventoryMixRowData'
+      required:
+      - asOfDate
+      - property
+      - basis
+      - rows
       additionalProperties: false
     OccupancyTrendData:
       type: object
@@ -11365,6 +11449,17 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/OccupancySummaryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    InventoryMixEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/InventoryMixData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

@@ -178,6 +178,24 @@ public static class DashboardBuilder
             "Net leased beds over target rentable beds for each property. Select a property to open its detail.", Route: null);
     }
 
+    /// <summary>
+    /// Each property as one dot: leasing pace across, physical occupancy up, so a property that is full but behind on leasing (or the reverse) stands apart. A property missing either value
+    /// has no dot, never a zero. Each dot drills to its property page.
+    /// </summary>
+    public static ChartWidget? PaceOccupancyScatter(DashboardInputs i)
+    {
+        var occupancy = i.Occupancy.Properties.ToDictionary(p => p.PropertyId);
+        var points = i.Summary.Properties.OrderBy(p => p.Row.PropertyCode, StringComparer.Ordinal).Select(p =>
+        {
+            occupancy.TryGetValue(p.Row.PropertyId, out var occ);
+            return (pace: p.Metrics.LeasingPace.Value, physical: occ?.Metrics.PhysicalOccupancy.Value, p.Row);
+        }).Where(t => t.pace.HasValue && t.physical.HasValue)
+          .Select(t => new ChartPoint(D(t.pace)!.Value, D(t.physical), t.Row.PropertyName, Route: RouteOf(t.Row.PropertyId))).ToList();
+        if (points.Count < 3) return null;
+        return new ChartWidget("SCATTER", "Leasing pace against physical occupancy", [new ChartSeries("pace-occupancy", "Properties", "PERCENT", points)],
+            "Each dot is a property: leasing pace across, physical occupancy up. A property with either value missing is not shown. Select a dot to open the property.", "Leasing pace", "Physical occupancy");
+    }
+
     private static TableColumn Col(string key, string label, string type, bool numeric = true) => new(key, label, type, numeric ? "RIGHT" : "LEFT", true);
 
     /// <summary>Property comparison for the regional manager: pace, change against last year, and occupancy side by side.</summary>
@@ -250,6 +268,7 @@ public static class DashboardBuilder
         var widgets = new List<Widget> { PaceRanking(i), ComparisonTable(i) };
         Add(widgets, "occupancy-trend", "Occupancy trend", 20, OccupancyTrend(i));
         Add(widgets, "pace-by-property", "Leasing pace by property", 25, PaceByPropertyChart(i));
+        Add(widgets, "pace-occupancy-scatter", "Leasing pace against physical occupancy", 27, PaceOccupancyScatter(i));
         var kpis = new List<KpiCard> { PaceCard(i), PhysicalCard(i), LeasedCard(i), AvailableCard(i) };
         if (i.Preleasing is not null) kpis.Add(PreleasingCard(i));
         if (i.Cancellations is not null) kpis.Add(CancellationCard(i));

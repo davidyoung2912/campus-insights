@@ -5,6 +5,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { isPropertyId } from '../logic/pages'
+import { InventoryMixCard } from './InventoryMixCard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 
 /** Property detail: inventory, leasing pace, cancellation and availability for one property. Lease execution and physical occupancy are separate cards. */
@@ -23,6 +24,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
       <PageHeader title={name ?? 'Property'} subtext="Leasing and occupancy detail for one property" back icon={Building2} />
       <div className="page">
         <DashboardBody result={result} label="the property detail" />
+        <InventoryMixCard propertyId={propertyId} />
         <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link">Structure, targets and records</Link></nav>
       </div>
     </>

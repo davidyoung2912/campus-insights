@@ -519,6 +519,7 @@ The eight endpoints of 8.1 and 8.2 (all but `rent-realization`) are implemented.
 | `GET /analytics/leasing/cancellations` | `LEASING.READ` | `sem.fnLeaseCancellationCohort` | LEA-015 over the mature executed lease cohort, plus the separate bed counts |
 | `GET /analytics/occupancy/summary` | `PORTFOLIO.READ` | `sem.fnOccupancyInventoryAsOf`, `sem.fnPreleasingAsOf` | OCC-001..005, 007 and OCC-006 preleasing for the requested or next term |
 | `GET /analytics/occupancy/trend` | `PORTFOLIO.READ` | `sem.fnOccupancyTrend` | One point per snapshot date with its property coverage |
+| `GET /analytics/occupancy/inventory-mix` | `PORTFOLIO.READ` | `dw.DimBed`, `DimUnit`, `DimBuilding`, `DimFloorPlan`, `BridgeLeaseSpaceAllocation` (hand-written SQL in `Metrics/InventoryMix.cs`) | Beds by building and floor plan for one required property; leased beds from lease records |
 | `GET /analytics/occupancy/availability` | `PORTFOLIO.READ` | `sem.fnOccupancyInventoryAsOf` | Current available beds by property, most first (held beds are not modelled; readiness risk is later) |
 
 Conventions that hold for every one of them:
@@ -725,6 +726,7 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 |---|---|---|---|---|---|
 |GET|/api/v1/analytics/occupancy/summary|getOccupancySummary|PORTFOLIO.READ|—|OccupancySummaryEnvelope|
 |GET|/api/v1/analytics/occupancy/trend|getOccupancyTrend|PORTFOLIO.READ|—|OccupancyTrendEnvelope|
+|GET|/api/v1/analytics/occupancy/inventory-mix|getInventoryMix|PORTFOLIO.READ|—|InventoryMixEnvelope|
 |GET|/api/v1/analytics/occupancy/availability|getAvailability|PORTFOLIO.READ|—|AvailabilityEnvelope|
 
 ### Renewal Analytics

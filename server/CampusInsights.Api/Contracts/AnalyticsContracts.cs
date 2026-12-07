@@ -45,6 +45,11 @@ public sealed record OccupancyTrendPointData(DateOnly SnapshotDate, int Properti
 
 public sealed record OccupancyTrendData(DateOnly FromDate, DateOnly ToDate, string Grain, int PropertiesInScope, int PropertiesWithData, IReadOnlyList<OccupancyTrendPointData> Series);
 
+/// <summary>One building and floor plan of a property: counts of beds only. See <c>basis</c> for how leased beds are counted.</summary>
+public sealed record InventoryMixRowData(string BuildingCode, string BuildingName, string FloorPlanCode, string FloorPlanName, int BedroomCount, int Beds, int RentableBeds, int LeasedBeds);
+
+public sealed record InventoryMixData(DateOnly AsOfDate, PropertyRef Property, string Basis, IReadOnlyList<InventoryMixRowData> Rows);
+
 public sealed record AvailabilityRow(PropertyRef Property, DateOnly? SnapshotDate, MetricResult RentableBeds, MetricResult LeasedOccupancy, MetricResult AvailableBeds, MetricResult OfflineBeds);
 
 public sealed record AvailabilityData(DateOnly AsOfDate, MetricResult TotalAvailableBeds, int PropertiesInScope, int PropertiesWithData, IReadOnlyList<AvailabilityRow> Items);

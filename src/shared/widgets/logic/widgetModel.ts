@@ -16,7 +16,7 @@ export interface WidgetLike {
 }
 
 const KIND: Readonly<Record<string, WidgetKind>> = {
-  KPI_STRIP: 'kpis', LINE: 'chart', AREA: 'chart', BAR: 'chart', SANKEY: 'chart', STACKED_BAR: 'chart', FUNNEL: 'chart',
+  KPI_STRIP: 'kpis', LINE: 'chart', AREA: 'chart', BAR: 'chart', SANKEY: 'chart', SCATTER: 'chart', STACKED_BAR: 'chart', FUNNEL: 'chart',
   TABLE: 'table', EXCEPTION_LIST: 'exceptions', ACTION_QUEUE: 'actions', NARRATIVE: 'narrative', RANKING: 'ranking',
 }
 

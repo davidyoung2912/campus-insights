@@ -30,7 +30,7 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
       <a className="skip-link" href="#main">Skip to main content</a>
       <header className="mk-head">
         <div className="mk-wrap mk-head__row">
-          <Link to="/about" className="mk-brand" aria-label="Campus Insights overview"><Logo className="mk-brand__logo" size={112} decorative small /><span>{APP}</span></Link>
+          <Link to="/about" className="mk-brand" aria-label="Campus Insights overview"><Logo className="mk-brand__logo" size={112} decorative small /><span className="mk-brand__text"><span className="mk-brand__name"><span className="mk-brand__campus">Campus</span> Insights</span><span className="mk-brand__tag">Student-housing analytics</span></span></Link>
           <LinkButton to={cta.to} className="mk-head__cta">{cta.label}</LinkButton>
         </div>
       </header>

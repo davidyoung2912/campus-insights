@@ -972,6 +972,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/analytics/occupancy/inventory-mix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get one property's beds by building and floor plan
+         * @description Drill below the property. propertyId is required; an out-of-scope or unknown property is a 404 that reveals nothing. Counts only.
+         */
+        get: operations["getInventoryMix"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/analytics/occupancy/availability": {
         parameters: {
             query?: never;
@@ -3859,7 +3879,7 @@ export interface components {
         Widget: {
             key: string;
             /** @enum {string} */
-            widgetType: "KPI_STRIP" | "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SANKEY" | "TABLE" | "EXCEPTION_LIST" | "ACTION_QUEUE" | "NARRATIVE" | "RANKING";
+            widgetType: "KPI_STRIP" | "LINE" | "AREA" | "BAR" | "STACKED_BAR" | "FUNNEL" | "SANKEY" | "SCATTER" | "TABLE" | "EXCEPTION_LIST" | "ACTION_QUEUE" | "NARRATIVE" | "RANKING";
             title: string;
             description?: string;
             /** Format: int32 */
@@ -4353,6 +4373,29 @@ export interface components {
             /** Format: int32 */
             propertiesWithData: number;
             metrics: components["schemas"]["MetricResult"][];
+        };
+        /** @description Counts of beds in one building and floor plan. Business codes only, never internal keys. */
+        InventoryMixRowData: {
+            buildingCode: string;
+            buildingName: string;
+            floorPlanCode: string;
+            floorPlanName: string;
+            /** Format: int32 */
+            bedroomCount: number;
+            /** Format: int32 */
+            beds: number;
+            /** Format: int32 */
+            rentableBeds: number;
+            /** Format: int32 */
+            leasedBeds: number;
+        };
+        InventoryMixData: {
+            /** Format: date */
+            asOfDate: string;
+            property: components["schemas"]["PropertyRef"];
+            /** @description How the counts are made, in words. Leased beds come from lease records and can differ from the month-end snapshot. */
+            basis: string;
+            rows: components["schemas"]["InventoryMixRowData"][];
         };
         /** @description One point per snapshot date. Snapshots are semi-additive; each point covers the properties that have a snapshot on that exact date. */
         OccupancyTrendData: {
@@ -5576,6 +5619,10 @@ export interface components {
         };
         OccupancySummaryEnvelope: {
             data: components["schemas"]["OccupancySummaryData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        InventoryMixEnvelope: {
+            data: components["schemas"]["InventoryMixData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         OccupancyTrendEnvelope: {
@@ -12800,6 +12847,112 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OccupancyTrendEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getInventoryMix: {
+        parameters: {
+            query?: {
+                /** @description Optional requested filter; server validates against caller scope. */
+                propertyId?: components["parameters"]["q_propertyId"];
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryMixEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

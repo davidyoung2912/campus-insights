@@ -132,6 +132,21 @@ public static partial class AnalyticsEndpoints
             return Respond(http, clock, data, new AnalyticsQuality(r.Status, r.Freshness, r.Warnings), r.Points.Count > 0, to, filter);
         }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getOccupancyTrend").WithTags(occupancyTag);
 
+        // Building and floor-plan breakdown of one property (drill below the property). The property is required; an out-of-scope or unknown one is a 404 that reveals nothing.
+        v1.MapGet("/analytics/occupancy/inventory-mix", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IOccupancyService occupancy, IInventoryMixStore mix, IClock clock, CancellationToken ct) =>
+        {
+            if (q.PropertyId is null) throw ApiException.Invalid("propertyId is required.");
+            var (asOf, _, filter) = Common(q, clock);
+            var u = await current.LoadAsync(ct);
+            var r = await occupancy.OccupancyAsync(u.Id, asOf, filter, ct);
+            RequireProperty(q, r.PropertiesInScope);
+            var rows = await mix.MixAsync(u.Id, clock.UtcNow, asOf, filter, ct);
+            var p = r.Properties.First();
+            var data = new InventoryMixData(asOf, Ref(p.PropertyId, p.PropertyCode, p.PropertyName), InventoryMixRules.Basis,
+                rows.Select(x => new InventoryMixRowData(x.BuildingCode, x.BuildingName, x.FloorPlanCode, x.FloorPlanName, x.BedroomCount, x.Beds, x.RentableBeds, x.LeasedBeds)).ToList());
+            return Respond(http, clock, data, new AnalyticsQuality(r.Status, r.Freshness, r.Warnings), rows.Count > 0, asOf, filter);
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getInventoryMix").WithTags(occupancyTag);
+
         v1.MapGet("/analytics/occupancy/availability", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IOccupancyService occupancy, IClock clock, CancellationToken ct) =>
         {
             var (asOf, _, filter) = Common(q, clock);
