@@ -548,9 +548,10 @@ IF OBJECT_ID(N'app.AppUser',N'U') IS NULL CREATE TABLE app.AppUser(
  ExternalSubject NVARCHAR(200) NOT NULL, DisplayName NVARCHAR(120) NOT NULL, EmailAddress NVARCHAR(200) NOT NULL,
  UserStatusCode NVARCHAR(30) NOT NULL DEFAULT N'ACTIVE', IsSynthetic BIT NOT NULL DEFAULT(1), CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
  PasswordHash NVARCHAR(300) NULL, FailedLoginCount INT NOT NULL DEFAULT(0), LockedUntilUtc DATETIME2(3) NULL, LastLoginAtUtc DATETIME2(3) NULL,
- SessionsValidFromUtc DATETIME2(3) NULL,
+ SessionsValidFromUtc DATETIME2(3) NULL, AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppUser_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AppUser_Subject UNIQUE(ExternalSubject), CONSTRAINT UQ_AppUser_Email UNIQUE(EmailAddress),
- CONSTRAINT CK_AppUser_Status CHECK(UserStatusCode IN(N'ACTIVE',N'DISABLED',N'LOCKED')));
+ CONSTRAINT CK_AppUser_Status CHECK(UserStatusCode IN(N'ACTIVE',N'DISABLED',N'LOCKED')),
+ CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN')));
 GO
 /* Sign-in sessions (ADR-003). One row per issued refresh token; only a SHA-256 hash is stored. A token is used once: refreshing marks it used and issues the next
    in the same family. A used or revoked token coming back ends the whole family. */
@@ -564,9 +565,10 @@ GO
 
 IF OBJECT_ID(N'app.Role',N'U') IS NULL CREATE TABLE app.Role(
  RoleKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RoleCode NVARCHAR(50) NOT NULL,
- RoleName NVARCHAR(120) NOT NULL, PersonaCode NVARCHAR(20) NULL, IsSystemRole BIT NOT NULL DEFAULT(1),
+ RoleName NVARCHAR(120) NOT NULL, PersonaCode NVARCHAR(20) NULL, IsSystemRole BIT NOT NULL DEFAULT(1), AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppRole_PublicId UNIQUE(PublicId),
- CONSTRAINT UQ_AppRole_Code UNIQUE(RoleCode));
+ CONSTRAINT UQ_AppRole_Code UNIQUE(RoleCode),
+ CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN')));
 GO
 IF OBJECT_ID(N'app.Permission',N'U') IS NULL CREATE TABLE app.Permission(
  PermissionKey BIGINT IDENTITY PRIMARY KEY, PermissionCode NVARCHAR(80) NOT NULL, PermissionName NVARCHAR(140) NOT NULL, Description NVARCHAR(300) NULL,
@@ -588,10 +590,11 @@ GO
 /* A scope grant names what the user may see. One typed foreign key per scope type, so the database enforces that the target exists and the
    authorization join is an indexed BIGINT lookup. Exactly one target column is set and it must match ScopeTypeCode. */
 IF OBJECT_ID(N'app.UserScopeGrant',N'U') IS NULL CREATE TABLE app.UserScopeGrant(
- UserScopeGrantKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, ScopeTypeCode NVARCHAR(30) NOT NULL,
+ UserScopeGrantKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL, ScopeTypeCode NVARCHAR(30) NOT NULL,
  OrganizationKey BIGINT NULL, RegionKey BIGINT NULL, PropertyKey BIGINT NULL, OwnershipVehicleKey BIGINT NULL, ProjectKey BIGINT NULL,
  PartnershipAgreementKey BIGINT NULL, GrantTypeCode NVARCHAR(20) NOT NULL DEFAULT N'ALLOW',
  EffectiveStartUtc DATETIME2(3) NOT NULL, EffectiveEndUtc DATETIME2(3) NULL, GrantedBySubject NVARCHAR(200) NOT NULL,
+ CONSTRAINT UQ_UserScopeGrant_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_UserScopeGrant_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_UserScopeGrant_Organization FOREIGN KEY(OrganizationKey) REFERENCES dw.DimOrganization(OrganizationKey),
  CONSTRAINT FK_UserScopeGrant_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
@@ -608,6 +611,51 @@ IF OBJECT_ID(N'app.UserScopeGrant',N'U') IS NULL CREATE TABLE app.UserScopeGrant
      OR (ScopeTypeCode=N'PROPERTY' AND PropertyKey IS NOT NULL) OR (ScopeTypeCode=N'OWNERSHIP_VEHICLE' AND OwnershipVehicleKey IS NOT NULL)
      OR (ScopeTypeCode=N'PROJECT' AND ProjectKey IS NOT NULL) OR (ScopeTypeCode=N'PARTNERSHIP' AND PartnershipAgreementKey IS NOT NULL))),
  CONSTRAINT CK_UserScopeGrant_Period CHECK(EffectiveEndUtc IS NULL OR EffectiveEndUtc>EffectiveStartUtc));
+GO
+
+/* ACCESS (Phase 16 part D). Access domains keep employee, investor, university-partner and platform-administrator access apart (IAM-005): a user has one domain, a role
+   belongs to one domain, the trigger refuses a role from another domain, and a user's permissions are the role permissions the domain allows. A delegation is temporary
+   access approved by someone else, with a reason, one region or property the requester can already see, and an expiry (IAM-004): approving it writes an ordinary scope
+   grant that ends on its own. An access review certifies or revokes a grant (IAM-006). */
+IF OBJECT_ID(N'app.AccessDomainPermission',N'U') IS NULL CREATE TABLE app.AccessDomainPermission(
+ AccessDomainPermissionKey BIGINT IDENTITY PRIMARY KEY, AccessDomainCode NVARCHAR(30) NOT NULL, PermissionKey BIGINT NOT NULL,
+ CONSTRAINT UQ_AccessDomainPermission UNIQUE(AccessDomainCode,PermissionKey),
+ CONSTRAINT FK_AccessDomainPermission_Permission FOREIGN KEY(PermissionKey) REFERENCES app.Permission(PermissionKey),
+ CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN')));
+GO
+CREATE OR ALTER TRIGGER app.trgUserRoleDomain ON app.UserRole AFTER INSERT, UPDATE AS
+BEGIN
+ SET NOCOUNT ON;
+ IF EXISTS(SELECT 1 FROM inserted i JOIN app.AppUser u ON u.AppUserKey=i.AppUserKey JOIN app.Role r ON r.RoleKey=i.RoleKey WHERE u.AccessDomainCode<>r.AccessDomainCode)
+ BEGIN
+  THROW 51001,N'A user can hold only roles from their own access domain.',1;
+ END
+END;
+GO
+IF OBJECT_ID(N'app.AccessDelegation',N'U') IS NULL CREATE TABLE app.AccessDelegation(
+ AccessDelegationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RequestedByUserKey BIGINT NOT NULL, DelegateUserKey BIGINT NOT NULL,
+ ScopeTypeCode NVARCHAR(20) NOT NULL, RegionKey BIGINT NULL, PropertyKey BIGINT NULL, ReasonText NVARCHAR(500) NOT NULL,
+ RequestedAtUtc DATETIME2(3) NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'REQUESTED',
+ DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, DecisionNote NVARCHAR(500) NULL, UserScopeGrantKey BIGINT NULL,
+ CONSTRAINT UQ_AccessDelegation_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_AccessDelegation_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_AccessDelegation_Delegate FOREIGN KEY(DelegateUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_AccessDelegation_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
+ CONSTRAINT FK_AccessDelegation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_AccessDelegation_Decider FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_AccessDelegation_Grant FOREIGN KEY(UserScopeGrantKey) REFERENCES app.UserScopeGrant(UserScopeGrantKey),
+ CONSTRAINT CK_AccessDelegation_Scope CHECK((ScopeTypeCode=N'REGION' AND RegionKey IS NOT NULL AND PropertyKey IS NULL) OR (ScopeTypeCode=N'PROPERTY' AND PropertyKey IS NOT NULL AND RegionKey IS NULL)),
+ CONSTRAINT CK_AccessDelegation_Status CHECK(StatusCode IN(N'REQUESTED',N'APPROVED',N'REJECTED',N'REVOKED',N'CANCELLED')),
+ CONSTRAINT CK_AccessDelegation_Period CHECK(ExpiresAtUtc>RequestedAtUtc));
+GO
+IF OBJECT_ID(N'app.AccessReview',N'U') IS NULL CREATE TABLE app.AccessReview(
+ AccessReviewKey BIGINT IDENTITY PRIMARY KEY, UserScopeGrantKey BIGINT NOT NULL, ReviewedByUserKey BIGINT NOT NULL, ReviewedAtUtc DATETIME2(3) NOT NULL,
+ DecisionCode NVARCHAR(20) NOT NULL, NoteText NVARCHAR(500) NULL,
+ CONSTRAINT FK_AccessReview_Grant FOREIGN KEY(UserScopeGrantKey) REFERENCES app.UserScopeGrant(UserScopeGrantKey),
+ CONSTRAINT FK_AccessReview_Reviewer FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_AccessReview_Decision CHECK(DecisionCode IN(N'CERTIFIED',N'REVOKED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AccessReview_Grant' AND object_id=OBJECT_ID(N'app.AccessReview')) CREATE INDEX IX_AccessReview_Grant ON app.AccessReview(UserScopeGrantKey,ReviewedAtUtc DESC);
 GO
 IF OBJECT_ID(N'app.UserPreference',N'U') IS NULL CREATE TABLE app.UserPreference(
  UserPreferenceKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, PreferenceCode NVARCHAR(60) NOT NULL, PreferenceJson NVARCHAR(MAX) NOT NULL,

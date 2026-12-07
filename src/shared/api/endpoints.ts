@@ -1,6 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
+  AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -125,3 +126,15 @@ export const listMappings = (type: string | undefined, signal?: AbortSignal) => 
 export const createMapping = (body: MappingCreateRequest) => http.post<Envelope<unknown>>('/ops/mappings', body)
 export const endMapping = (mappingId: string, effectiveEndDate: string) => http.post<Envelope<MappingListData>>(`/ops/mappings/${mappingId}/end`, { effectiveEndDate })
 export const getDataQualityScorecard = (signal?: AbortSignal) => http.get<Envelope<ScorecardData>>('/ops/data-quality-scorecard', { signal })
+
+/** Access (Phase 16 part D): temporary delegation, access review and access domains. Approving, reviewing and domains need ADMIN.ACCESS. */
+export const listAccessDelegations = (signal?: AbortSignal) => http.get<Envelope<{ items: DelegationData[] }>>('/access/delegations', { signal })
+export const requestAccessDelegation = (body: DelegationCreateRequest) => http.post<Envelope<DelegationData>>('/access/delegations', body)
+export const listAccessPeople = (signal?: AbortSignal) => http.get<Envelope<{ items: PersonData[] }>>('/access/people', { signal })
+export const decideAccessDelegation = (id: string, approve: boolean, note?: string) =>
+  http.post<Envelope<DelegationData>>(`/access/delegations/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, note ? { note } : {})
+export const cancelAccessDelegation = (id: string) => http.post<Envelope<DelegationData>>(`/access/delegations/${encodeURIComponent(id)}/cancel`)
+export const revokeAccessDelegation = (id: string) => http.post<Envelope<DelegationData>>(`/access/delegations/${encodeURIComponent(id)}/revoke`)
+export const getAccessReview = (signal?: AbortSignal) => http.get<Envelope<AccessReviewData>>('/access/review', { signal })
+export const recordAccessReview = (body: { grantId: string; decision: 'CERTIFIED' | 'REVOKED'; note?: string }) => http.post<Envelope<AccessReviewData>>('/access/review', body)
+export const listAccessDomains = (signal?: AbortSignal) => http.get<Envelope<{ items: AccessDomainData[] }>>('/access/domains', { signal })

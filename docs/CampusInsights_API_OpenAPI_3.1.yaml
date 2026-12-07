@@ -4991,6 +4991,280 @@ paths:
         schema:
           type: string
           format: date
+  /api/v1/access/delegations:
+    get:
+      summary: "List temporary access requests"
+      operationId: listAccessDelegations
+      tags:
+      - Access
+      description: "Your own requests and those naming you; an access administrator sees all. A requested or approved request past its expiry reads EXPIRED."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Ask for temporary access for a colleague"
+      operationId: requestAccessDelegation
+      tags:
+      - Access
+      description: "A region or property you can see yourself, for a colleague in your access domain, with a reason and an expiry of at most 30 days. A region is delegable only when every active property in it is visible to you. Needs approval by an access administrator who is neither party."
+      responses:
+        '201':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegationCreateRequest'
+  /api/v1/access/people:
+    get:
+      summary: "List colleagues who can receive access"
+      operationId: listAccessPeople
+      tags:
+      - Access
+      description: "Active people in your own access domain, by public id and name."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PersonListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/access/delegations/{delegationId}/approve:
+    post:
+      summary: "Approve temporary access"
+      operationId: approveAccessDelegation
+      tags:
+      - Access
+      description: "Writes an ordinary scope grant for the colleague that ends on the expiry. Refused for the requester or the colleague, and when the requester no longer holds the scope. Audited; both people are notified."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegationDecisionRequest'
+      parameters:
+      - $ref: '#/components/parameters/delegationIdPath'
+  /api/v1/access/delegations/{delegationId}/reject:
+    post:
+      summary: "Decline temporary access"
+      operationId: rejectAccessDelegation
+      tags:
+      - Access
+      description: "Records the decision and notifies both people. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DelegationDecisionRequest'
+      parameters:
+      - $ref: '#/components/parameters/delegationIdPath'
+  /api/v1/access/delegations/{delegationId}/cancel:
+    post:
+      summary: "Cancel your own waiting request"
+      operationId: cancelAccessDelegation
+      tags:
+      - Access
+      description: "Only the requester, and only while it is still waiting."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - $ref: '#/components/parameters/delegationIdPath'
+  /api/v1/access/delegations/{delegationId}/revoke:
+    post:
+      summary: "End approved temporary access early"
+      operationId: revokeAccessDelegation
+      tags:
+      - Access
+      description: "The requester, the approver or an access administrator. The grant ends now."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DelegationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - $ref: '#/components/parameters/delegationIdPath'
+  /api/v1/access/review:
+    get:
+      summary: "List the grants in force for review"
+      operationId: getAccessReview
+      tags:
+      - Access
+      description: "Every current scope grant with the user, last sign-in and last review, and flags: never signed in, inactive over 90 days, review overdue over 180 days, expiring within 14 days. Flagged first."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessReviewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+    post:
+      summary: "Certify or revoke a grant"
+      operationId: recordAccessReview
+      tags:
+      - Access
+      description: "A reviewer cannot review their own access. Revoking ends the grant now. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessReviewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessReviewRequest'
+  /api/v1/access/domains:
+    get:
+      summary: "List access domains"
+      operationId: listAccessDomains
+      tags:
+      - Access
+      description: "Employee, investor, university partner and platform administrator: the permissions each allows, its roles and user count. A user holds only roles from their own domain and only the permissions the domain allows."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccessDomainListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
 components:
   securitySchemes:
     bearerAuth:
@@ -5384,6 +5658,13 @@ components:
         format: uuid
     mappingIdPath:
       name: mappingId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    delegationIdPath:
+      name: delegationId
       in: path
       required: true
       schema:
@@ -13010,6 +13291,298 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ScorecardData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DelegationData:
+      type: object
+      properties:
+        delegationId:
+          type: string
+          format: uuid
+        requestedByUserId:
+          type: string
+          format: uuid
+        requestedByName:
+          type: string
+        delegateUserId:
+          type: string
+          format: uuid
+        delegateName:
+          type: string
+        scopeType:
+          type: string
+        scopeId:
+          type: string
+          format: uuid
+        scopeName:
+          type: string
+        reason:
+          type: string
+        requestedAtUtc:
+          type: string
+          format: date-time
+        expiresAtUtc:
+          type: string
+          format: date-time
+        statusCode:
+          type: string
+          description: "REQUESTED, APPROVED, REJECTED, REVOKED, CANCELLED or EXPIRED."
+        decidedByName:
+          type: string
+        decidedAtUtc:
+          type: string
+          format: date-time
+        decisionNote:
+          type: string
+        canDecide:
+          type: boolean
+        canRevoke:
+          type: boolean
+      required:
+      - delegationId
+      - requestedByUserId
+      - requestedByName
+      - delegateUserId
+      - delegateName
+      - scopeType
+      - scopeId
+      - scopeName
+      - reason
+      - requestedAtUtc
+      - expiresAtUtc
+      - statusCode
+      - canDecide
+      - canRevoke
+      additionalProperties: false
+    DelegationDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DelegationData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DelegationListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/DelegationData'
+      required:
+      - items
+      additionalProperties: false
+    DelegationListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DelegationListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DelegationCreateRequest:
+      type: object
+      properties:
+        delegateUserId:
+          type: string
+          format: uuid
+        scopeType:
+          type: string
+          description: "REGION or PROPERTY."
+        scopeId:
+          type: string
+          format: uuid
+        reason:
+          type: string
+        expiresAtUtc:
+          type: string
+          format: date-time
+      additionalProperties: false
+    DelegationDecisionRequest:
+      type: object
+      properties:
+        note:
+          type: string
+      additionalProperties: false
+    AccessReviewItem:
+      type: object
+      properties:
+        grantId:
+          type: string
+          format: uuid
+        userId:
+          type: string
+          format: uuid
+        userName:
+          type: string
+        domainCode:
+          type: string
+        scopeType:
+          type: string
+        scopeId:
+          type: string
+          format: uuid
+        scopeName:
+          type: string
+        grantType:
+          type: string
+        effectiveStartUtc:
+          type: string
+          format: date-time
+        effectiveEndUtc:
+          type: string
+          format: date-time
+        grantedBy:
+          type: string
+        lastLoginAtUtc:
+          type: string
+          format: date-time
+        lastReviewedAtUtc:
+          type: string
+          format: date-time
+        lastDecision:
+          type: string
+        flags:
+          type: array
+          items:
+            type: string
+        canReview:
+          type: boolean
+      required:
+      - grantId
+      - userId
+      - userName
+      - domainCode
+      - scopeType
+      - scopeId
+      - scopeName
+      - grantType
+      - effectiveStartUtc
+      - grantedBy
+      - flags
+      - canReview
+      additionalProperties: false
+    AccessReviewData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessReviewItem'
+        flagged:
+          type: integer
+        reviewCycleDays:
+          type: integer
+        inactiveUserDays:
+          type: integer
+      required:
+      - items
+      - flagged
+      - reviewCycleDays
+      - inactiveUserDays
+      additionalProperties: false
+    AccessReviewDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AccessReviewData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AccessReviewRequest:
+      type: object
+      properties:
+        grantId:
+          type: string
+          format: uuid
+        decision:
+          type: string
+          description: "CERTIFIED or REVOKED."
+        note:
+          type: string
+      additionalProperties: false
+    AccessDomainData:
+      type: object
+      properties:
+        domainCode:
+          type: string
+        permissions:
+          type: array
+          items:
+            type: string
+        roles:
+          type: array
+          items:
+            type: string
+        users:
+          type: integer
+      required:
+      - domainCode
+      - permissions
+      - roles
+      - users
+      additionalProperties: false
+    AccessDomainListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AccessDomainData'
+      required:
+      - items
+      additionalProperties: false
+    AccessDomainListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AccessDomainListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    PersonData:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+      required:
+      - userId
+      - displayName
+      additionalProperties: false
+    PersonListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PersonData'
+      required:
+      - items
+      additionalProperties: false
+    PersonListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PersonListData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

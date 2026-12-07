@@ -28,6 +28,7 @@ export default function MeScreen() {
           {canUseAssistant(user?.permissions ?? []) && <LinkButton to="/me/assistant" variant="secondary" icon={Compass}>Ask the assistant</LinkButton>}
           {canAdministerData(user?.permissions ?? []) && <LinkButton to="/me/data-health" variant="secondary" icon={Info}>Data health</LinkButton>}
           {canAdministerData(user?.permissions ?? []) && <LinkButton to="/me/governance" variant="secondary" icon={Info}>Governance</LinkButton>}
+          {((user?.permissions ?? []).includes('PORTFOLIO.READ') || (user?.permissions ?? []).includes('ADMIN.ACCESS')) && <LinkButton to="/me/access" variant="secondary" icon={Info}>Access</LinkButton>}
           <LinkButton to="/me/glossary" variant="secondary" icon={Info}>Glossary and assumptions</LinkButton>
           <LinkButton to="/me/reports" variant="secondary" icon={FileText}>Reports and views</LinkButton>
           <LinkButton to="/me/settings" variant="secondary" icon={Settings}>Display settings</LinkButton>

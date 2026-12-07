@@ -4,3 +4,6 @@ export const canUseAssistant = (permissions: readonly string[]): boolean => perm
 /** Who sees the data operations screen. The server enforces ADMIN.DATA on every call. */
 export const canAdministerData = (permissions: readonly string[]): boolean => permissions.includes('ADMIN.DATA')
 
+
+/** Who sees access review and approval. The server enforces ADMIN.ACCESS on every call. */
+export const canAdministerAccess = (permissions: readonly string[]): boolean => permissions.includes('ADMIN.ACCESS')

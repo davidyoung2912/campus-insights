@@ -1,0 +1,197 @@
+import { useState } from 'react'
+import type { AccessReviewItem, DelegationData } from '../../../shared/api/types'
+import { Banner } from '../../../shared/ui/Banner'
+import { Button } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { Field, SelectField } from '../../../shared/ui/Field'
+import { CircleUser } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { formatDate } from '../../../shared/widgets/logic/format'
+import { canAdministerAccess } from '../../../shared/workspace/access'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import {
+  useAccessDomains, useAccessReview, useCancelDelegation, useDecideDelegation, useDelegations, usePeople, useRecordReview, useRequestDelegation, useRevokeDelegation,
+} from '../hooks/useAccess'
+import { delegationProblems, domainText, expiryInstant, flagText, statusView } from '../logic/accessModel'
+import { changeProblem } from '../logic/problem'
+
+const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
+
+/** Temporary access for a colleague, and for access administrators the approval queue, the access review and the access domains. */
+export default function AccessScreen() {
+  const { user } = useWorkspace()
+  const permissions = user?.permissions ?? []
+  const isAdmin = canAdministerAccess(permissions)
+  const canRequest = permissions.includes('PORTFOLIO.READ')
+  return (
+    <>
+      <PageHeader title="Access" subtext="Temporary access, review and domains" icon={CircleUser} back />
+      <div className="page">
+        {canRequest && <RequestForm />}
+        <DelegationList isAdmin={isAdmin} />
+        {isAdmin && <ReviewSection />}
+        {isAdmin && <DomainSection />}
+      </div>
+    </>
+  )
+}
+
+function RequestForm() {
+  const { filters } = useWorkspace()
+  const people = usePeople(true)
+  const request = useRequestDelegation()
+  const [form, setForm] = useState({ delegate: '', scope: '', reason: '', expires: '' })
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const regions = filters?.regions ?? []
+  const properties = filters?.properties ?? []
+  const options = [
+    ...regions.map((r) => ({ value: `REGION:${r.regionId}`, label: `Region: ${r.regionName}` })),
+    ...properties.map((p) => ({ value: `PROPERTY:${p.propertyId}`, label: `Property: ${p.propertyName}` })),
+  ]
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    const found = delegationProblems(form, new Date().toISOString().slice(0, 10))
+    setErrors(found)
+    if (Object.keys(found).length) return
+    const [scopeType, scopeId] = form.scope.split(':')
+    request.mutate({ delegateUserId: form.delegate, scopeType, scopeId, reason: form.reason.trim(), expiresAtUtc: expiryInstant(form.expires) ?? undefined }, { onSuccess: () => setForm({ delegate: '', scope: '', reason: '', expires: '' }) })
+  }
+  return (
+    <section aria-labelledby="req-heading" className="page__section">
+      <h2 id="req-heading">Ask for temporary access for a colleague</h2>
+      <p className="muted">You can pass on only what you can see yourself. An access administrator approves it, and it ends on the last day you give (at most 30 days).</p>
+      <Card>
+        <form onSubmit={submit} noValidate>
+          <SelectField label="Colleague" value={form.delegate} emptyLabel="Choose a colleague" options={(people.data?.data.items ?? []).map((p) => ({ value: p.userId, label: p.displayName }))} onChange={(v) => setForm({ ...form, delegate: v })} {...(errors.delegate ? { error: errors.delegate } : {})} />
+          <SelectField label="Region or property" value={form.scope} emptyLabel="Choose what to share" options={options} onChange={(v) => setForm({ ...form, scope: v })} {...(errors.scope ? { error: errors.scope } : {})} />
+          <Field label="Reason" value={form.reason} maxLength={500} onChange={(e) => setForm({ ...form, reason: e.target.value })} {...(errors.reason ? { error: errors.reason } : {})} />
+          <Field label="Last day" hint="YYYY-MM-DD" placeholder="YYYY-MM-DD" value={form.expires} onChange={(e) => setForm({ ...form, expires: e.target.value })} {...(errors.expires ? { error: errors.expires } : {})} />
+          <Button type="submit" disabled={request.isPending}>{request.isPending ? 'Sending' : 'Send request'}</Button>
+        </form>
+        {request.isError && <Banner kind="danger" title="The request was not sent">{changeProblem(request.error)}</Banner>}
+        {request.isSuccess && <Banner kind="success" title="Request sent. An access administrator will decide on it." />}
+      </Card>
+    </section>
+  )
+}
+
+function DelegationList({ isAdmin }: { isAdmin: boolean }) {
+  const q = useDelegations()
+  const decide = useDecideDelegation()
+  const cancel = useCancelDelegation()
+  const revoke = useRevokeDelegation()
+  const { user } = useWorkspace()
+  const items: DelegationData[] = q.data?.data.items ?? []
+  const mine = (d: DelegationData) => d.requestedByUserId === user?.userId
+  const error = decide.error ?? cancel.error ?? revoke.error
+  return (
+    <section aria-labelledby="del-heading" className="page__section">
+      <h2 id="del-heading">{isAdmin ? 'Temporary access requests' : 'Your temporary access requests'}</h2>
+      {q.isError && <p role="alert">Requests could not be loaded.</p>}
+      {q.isSuccess && items.length === 0 && <p>No requests yet.</p>}
+      {items.length > 0 && (
+        <div className="table-wrap">
+          <table className="table">
+            <caption className="visually-hidden">Temporary access requests</caption>
+            <thead><tr><th scope="col">Access</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Last day</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
+            <tbody>
+              {items.map((d) => {
+                const v = statusView(d.statusCode)
+                return (
+                  <tr key={d.delegationId}>
+                    <th scope="row">{d.scopeName}<br /><span className="muted">{d.reason}</span></th>
+                    <td>{d.requestedByName}</td><td>{d.delegateName}</td><td>{formatDate(d.expiresAtUtc)}</td>
+                    <td><Badge tone={v.tone} label={v.label} />{d.decidedByName && <><br /><span className="muted">by {d.decidedByName}</span></>}</td>
+                    <td>
+                      {d.canDecide && (
+                        <>
+                          <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: true })}>Approve {d.scopeName} for {d.delegateName}</Button>{' '}
+                          <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: false })}>Decline {d.scopeName} for {d.delegateName}</Button>
+                        </>
+                      )}
+                      {d.statusCode === 'REQUESTED' && mine(d) && <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(d.delegationId)}>Cancel request for {d.scopeName}</Button>}
+                      {d.canRevoke && <Button variant="secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(d.delegationId)}>End access to {d.scopeName} for {d.delegateName}</Button>}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {error && <Banner kind="danger" title="That change was not made">{changeProblem(error)}</Banner>}
+    </section>
+  )
+}
+
+function ReviewSection() {
+  const q = useAccessReview(true)
+  const review = useRecordReview()
+  const data = q.data?.data
+  return (
+    <section aria-labelledby="rev-heading" className="page__section">
+      <h2 id="rev-heading">Access review</h2>
+      <p className="muted">Every grant in force. Certify the ones that are still needed and revoke the rest. You cannot review your own access. Flagged grants come first.</p>
+      {q.isError && <p role="alert">The review could not be loaded.</p>}
+      {data && (
+        <>
+          <Banner kind={data.flagged > 0 ? 'warning' : 'success'} title={data.flagged > 0 ? `${data.flagged} grant${data.flagged === 1 ? ' needs' : 's need'} a look` : 'No grant is flagged'} />
+          <div className="table-wrap">
+            <table className="table">
+              <caption className="visually-hidden">Grants in force</caption>
+              <thead><tr><th scope="col">Person</th><th scope="col">Scope</th><th scope="col">Granted</th><th scope="col">Last sign-in</th><th scope="col">Last review</th><th scope="col">Flags</th><th scope="col">Action</th></tr></thead>
+              <tbody>
+                {data.items.map((g: AccessReviewItem) => (
+                  <tr key={g.grantId}>
+                    <th scope="row">{g.userName}<br /><span className="muted">{domainText(g.domainCode)}</span></th>
+                    <td>{g.grantType === 'DENY' ? 'Deny ' : ''}{g.scopeType.toLowerCase().replace('_', ' ')}: {g.scopeName}</td>
+                    <td>{formatDate(g.effectiveStartUtc)}{g.effectiveEndUtc ? <><br /><span className="muted">until {formatDate(g.effectiveEndUtc)}</span></> : null}</td>
+                    <td>{g.lastLoginAtUtc ? formatDate(g.lastLoginAtUtc) : 'Never'}</td>
+                    <td>{g.lastReviewedAtUtc ? `${formatDate(g.lastReviewedAtUtc)}, ${g.lastDecision === 'CERTIFIED' ? 'certified' : 'revoked'}` : 'Not reviewed'}</td>
+                    <td>{g.flags.length === 0 ? 'None' : <ul className="plain">{g.flags.map((f) => <li key={f}>{flagText(f)}</li>)}</ul>}</td>
+                    <td>
+                      {g.canReview ? (
+                        <>
+                          <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'CERTIFIED' })}>Certify {g.userName}: {g.scopeName}</Button>{' '}
+                          <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'REVOKED' })}>Revoke {g.userName}: {g.scopeName}</Button>
+                        </>
+                      ) : <span className="muted">Your own access</span>}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {review.isError && <Banner kind="danger" title="The review was not recorded">{changeProblem(review.error)}</Banner>}
+        </>
+      )}
+    </section>
+  )
+}
+
+function DomainSection() {
+  const q = useAccessDomains(true)
+  return (
+    <section aria-labelledby="dom-heading" className="page__section">
+      <h2 id="dom-heading">Access domains</h2>
+      <p className="muted">Employee, investor, university partner and platform administrator access are kept apart. A person belongs to one domain, holds only its roles and has only the permissions it allows.</p>
+      {q.isError && <p role="alert">Domains could not be loaded.</p>}
+      {q.data && (
+        <div className="table-wrap">
+          <table className="table">
+            <caption className="visually-hidden">Access domains</caption>
+            <thead><tr><th scope="col">Domain</th><th scope="col" className="num">People</th><th scope="col">Roles</th><th scope="col">Permissions allowed</th></tr></thead>
+            <tbody>
+              {q.data.data.items.map((d) => (
+                <tr key={d.domainCode}>
+                  <th scope="row">{domainText(d.domainCode)}</th><td className="num">{d.users}</td>
+                  <td>{d.roles.join(', ') || 'None yet'}</td><td>{d.permissions.join(', ') || 'None'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
+  )
+}

@@ -1,0 +1,78 @@
+namespace CampusInsights.Api.Domain;
+
+/// <summary>
+/// Pure rules for access (Phase 16 part D): the four access domains (IAM-005), temporary delegation (IAM-004) and periodic access review (IAM-006). Every limit is a starting value.
+/// </summary>
+public static class AccessRules
+{
+    public const string Employee = "EMPLOYEE";
+    public const string Investor = "INVESTOR";
+    public const string UniversityPartner = "UNIVERSITY_PARTNER";
+    public const string PlatformAdmin = "PLATFORM_ADMIN";
+
+    public static readonly IReadOnlyList<string> Domains = [Employee, Investor, UniversityPartner, PlatformAdmin];
+
+    /// <summary>The longest a delegation may last, in days, and the shortest reason that explains one.</summary>
+    public const int MaxDelegationDays = 30;
+    public const int MinReasonLength = 10;
+    public const int MaxReasonLength = 500;
+
+    /// <summary>A grant is flagged when its user has not signed in for this many days, when it was last reviewed (or granted, if never reviewed) longer ago than the cycle, or when it ends within the warning window.</summary>
+    public const int InactiveUserDays = 90;
+    public const int ReviewCycleDays = 180;
+    public const int ExpiringSoonDays = 14;
+
+    public const string Requested = "REQUESTED";
+    public const string Approved = "APPROVED";
+    public const string Rejected = "REJECTED";
+    public const string Revoked = "REVOKED";
+    public const string Cancelled = "CANCELLED";
+    public const string Expired = "EXPIRED";
+
+    public static readonly IReadOnlySet<string> DelegationScopes = new HashSet<string>(StringComparer.Ordinal) { "REGION", "PROPERTY" };
+    public static readonly IReadOnlySet<string> ReviewDecisions = new HashSet<string>(StringComparer.Ordinal) { "CERTIFIED", "REVOKED" };
+
+    public static bool IsDomain(string? code) => code is not null && Domains.Contains(code, StringComparer.Ordinal);
+
+    /// <summary>A user may hold a role only when both are in the same domain.</summary>
+    public static bool RoleAllowed(string userDomain, string roleDomain) => string.Equals(userDomain, roleDomain, StringComparison.Ordinal);
+
+    /// <summary>The permissions a user really has: those their roles grant that their domain also allows.</summary>
+    public static IReadOnlyList<string> EffectivePermissions(IEnumerable<string> fromRoles, IReadOnlySet<string> domainAllows) =>
+        fromRoles.Where(domainAllows.Contains).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).ToList();
+
+    /// <summary>Why a delegation request cannot be made, by field, or an empty map.</summary>
+    public static IReadOnlyDictionary<string, string> DelegationProblems(string? scopeType, string? reason, DateTime? expiresAtUtc, DateTime nowUtc)
+    {
+        var errors = new Dictionary<string, string>();
+        if (scopeType is null || !DelegationScopes.Contains(scopeType)) errors["scopeType"] = "Use REGION or PROPERTY.";
+        var r = reason?.Trim() ?? "";
+        if (r.Length < MinReasonLength || r.Length > MaxReasonLength) errors["reason"] = $"Give a reason of {MinReasonLength} to {MaxReasonLength} characters.";
+        if (expiresAtUtc is not { } e) errors["expiresAtUtc"] = "An expiry is required.";
+        else if (e.ToUniversalTime() <= nowUtc) errors["expiresAtUtc"] = "The expiry must be in the future.";
+        else if (e.ToUniversalTime() > nowUtc.AddDays(MaxDelegationDays)) errors["expiresAtUtc"] = $"Temporary access lasts at most {MaxDelegationDays} days.";
+        return errors;
+    }
+
+    /// <summary>The status to show: a requested or approved delegation past its expiry reads EXPIRED.</summary>
+    public static string EffectiveStatus(string status, DateTime expiresAtUtc, DateTime nowUtc) =>
+        status is Requested or Approved && expiresAtUtc <= nowUtc ? Expired : status;
+
+    /// <summary>Someone other than the person asking for access or receiving it decides on it.</summary>
+    public static bool MayDecide(bool isAdmin, long deciderKey, long requesterKey, long delegateKey) => isAdmin && deciderKey != requesterKey && deciderKey != delegateKey;
+
+    /// <summary>A delegation can be ended while it is approved and has not expired.</summary>
+    public static bool CanRevoke(string effectiveStatus) => effectiveStatus == Approved;
+
+    /// <summary>Why a grant needs a look, as codes. A reviewer is never the user whose grant it is (checked by the caller).</summary>
+    public static IReadOnlyList<string> ReviewFlags(DateTime grantStartUtc, DateTime? grantEndUtc, DateTime? lastLoginUtc, DateTime? lastReviewedUtc, DateTime nowUtc)
+    {
+        var flags = new List<string>();
+        if (lastLoginUtc is null) flags.Add("NEVER_SIGNED_IN");
+        else if ((nowUtc - lastLoginUtc.Value).TotalDays > InactiveUserDays) flags.Add("USER_INACTIVE");
+        var basis = lastReviewedUtc ?? grantStartUtc;
+        if ((nowUtc - basis).TotalDays > ReviewCycleDays) flags.Add("REVIEW_OVERDUE");
+        if (grantEndUtc is { } end && end > nowUtc && (end - nowUtc).TotalDays <= ExpiringSoonDays) flags.Add("EXPIRING_SOON");
+        return flags;
+    }
+}

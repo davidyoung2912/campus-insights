@@ -39,6 +39,8 @@ SELECT N'OperatingSnapshots' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactProp
 SELECT N'FinancialTransactions' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactFinancialTransaction;
 SELECT N'WorkOrders' CheckName,COUNT_BIG(*) ActualValue FROM dw.FactWorkOrder;
 SELECT N'DemoUsers' CheckName,COUNT_BIG(*) ActualValue FROM app.AppUser;
+/* IAM-005: a user holds only roles from their own access domain, so this count must be 0 (the trigger on app.UserRole enforces it). */
+SELECT N'RoleDomainMismatches' CheckName,COUNT_BIG(*) ActualValue FROM app.UserRole ur JOIN app.AppUser u ON u.AppUserKey=ur.AppUserKey JOIN app.Role r ON r.RoleKey=ur.RoleKey WHERE u.AccessDomainCode<>r.AccessDomainCode;
 
 /* Any row returned by either query is a PK/FK convention violation. */
 SELECT sch.name SchemaName,t.name TableName,c.name ForeignKeyColumn,ty.name SqlType

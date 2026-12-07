@@ -653,6 +653,20 @@ BEGIN TRY
    (N'demo.dataadmin',N'Demo Data Administrator',N'demo.dataadmin@campusinsights.local',1),(N'demo.legal',N'Demo Legal and Risk User',N'demo.legal@campusinsights.local',1);
   /* Every demo user signs in with the same fictional demo password (docs/demo-accounts.md). PBKDF2-HMAC-SHA512, 600,000 iterations, the API's stored format. */
   UPDATE app.AppUser SET PasswordHash=N'pbkdf2$600000$z9cHRL9RRVeznAdMRzGWXg==$8ALj/C7JViJuYq68oAJoUFlOmTrsQPuKKS0FZQmrZmQkje8gfcXMZKNxkYYMFgmHpCWYF03gNDfikT3xI9nuTQ==' WHERE IsSynthetic=1;
+  /* Access domains (IAM-005). Roles and users carry one domain; the trigger on app.UserRole refuses a mismatch, so the domains are set before the roles are assigned. Every
+     other persona is an employee persona. A domain's permissions are the only ones a user in it can hold, whatever a role says. */
+  UPDATE app.Role SET AccessDomainCode=N'INVESTOR' WHERE RoleCode=N'INVESTOR_REPORTING';
+  UPDATE app.Role SET AccessDomainCode=N'PLATFORM_ADMIN' WHERE RoleCode=N'DATA_ADMIN';
+  UPDATE app.AppUser SET AccessDomainCode=N'INVESTOR' WHERE ExternalSubject=N'demo.investor';
+  UPDATE app.AppUser SET AccessDomainCode=N'PLATFORM_ADMIN' WHERE ExternalSubject=N'demo.dataadmin';
+  INSERT INTO app.AccessDomainPermission(AccessDomainCode,PermissionKey)
+  SELECT v.DomainCode,p.PermissionKey FROM(VALUES
+   (N'INVESTOR',N'INVESTOR.READ'),(N'INVESTOR',N'REPORTS.EXPORT'),
+   (N'UNIVERSITY_PARTNER',N'PARTNER.READ'),(N'UNIVERSITY_PARTNER',N'REPORTS.EXPORT'),
+   (N'PLATFORM_ADMIN',N'ADMIN.DATA'),(N'PLATFORM_ADMIN',N'ADMIN.ACCESS'))v(DomainCode,PermissionCode)
+  JOIN app.Permission p ON p.PermissionCode=v.PermissionCode;
+  INSERT INTO app.AccessDomainPermission(AccessDomainCode,PermissionKey)
+  SELECT N'EMPLOYEE',p.PermissionKey FROM app.Permission p WHERE p.PermissionCode<>N'ADMIN.ACCESS';
   INSERT INTO app.UserRole(AppUserKey,RoleKey,EffectiveStartUtc)
   SELECT u.AppUserKey,r.RoleKey,'2026-01-01' FROM(VALUES
    (N'demo.ceo',N'EXECUTIVE'),(N'demo.coo',N'COO'),(N'demo.cfo',N'FINANCE'),(N'demo.asset.east',N'ASSET_MANAGER'),

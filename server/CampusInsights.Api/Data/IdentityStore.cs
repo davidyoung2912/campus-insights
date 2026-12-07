@@ -25,8 +25,10 @@ public sealed class DapperIdentityStore(IDbConnectionFactory db) : IIdentityStor
         var rows = await c.QueryAsync<string>(new CommandDefinition("""
             SELECT DISTINCT pe.PermissionCode
             FROM app.UserRole ur
+            JOIN app.AppUser u ON u.AppUserKey = ur.AppUserKey
             JOIN app.RolePermission rp ON rp.RoleKey = ur.RoleKey
             JOIN app.Permission pe ON pe.PermissionKey = rp.PermissionKey
+            JOIN app.AccessDomainPermission dp ON dp.PermissionKey = pe.PermissionKey AND dp.AccessDomainCode = u.AccessDomainCode
             WHERE ur.AppUserKey = @userKey AND ur.EffectiveStartUtc <= @now AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc > @now)
             ORDER BY pe.PermissionCode
             """, new { userKey, now }, cancellationToken: ct));
