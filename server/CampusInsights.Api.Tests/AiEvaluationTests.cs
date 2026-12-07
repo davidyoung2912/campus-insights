@@ -23,6 +23,8 @@ public class AiEvaluationTests
         ["What is our total capacity?", "metric_lookup", "metric", "total_inventory"],
         ["Why is NOI off?", "variance_contributors", "measure", "noi_vs_budget"],
         ["What is behind net operating income?", "variance_contributors", "measure", "noi_vs_budget"],
+        ["Which properties are furthest below NOI budget?", "property_comparison", "measure", "noi_vs_budget"],
+        ["Which properties are furthest above NOI budget?", "property_comparison", "order", "highest"],
         ["What is net operating income?", "metric_lookup", "metric", "noi"],
         ["What is our NOI margin?", "metric_lookup", "metric", "noi_margin"],
         ["What is operating revenue so far this year?", "metric_lookup", "metric", "operating_revenue"],

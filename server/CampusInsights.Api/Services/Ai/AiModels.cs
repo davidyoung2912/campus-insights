@@ -196,6 +196,12 @@ public sealed class OfflineAiModel : IAiModel
                 plan.Add((AiToolNames.VarianceContributors, D("measure", "noi_vs_budget")));
                 return plan;
             }
+            // Which properties are furthest from the NOI budget.
+            if (finance == "noi" && Has("budget", "plan", "target") && Has("properties", "property", "which", "compare", "rank", "best", "worst", "highest", "lowest", "top", "bottom"))
+            {
+                plan.Add((AiToolNames.PropertyComparison, new Dictionary<string, object> { ["measure"] = "noi_vs_budget", ["order"] = Has("highest", "best", "top", "above", "ahead") ? "highest" : "lowest" }));
+                return plan;
+            }
             if (Has("why", "change", "changed", "moved", "drop", "dropped", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut", "compare", "rank", "best", "worst", "highest", "lowest", "top", "bottom", "properties")) return [];
             plan.Add((AiToolNames.MetricLookup, D("metric", finance)));
             return plan;
