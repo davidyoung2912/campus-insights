@@ -1,4 +1,4 @@
-import type { DashboardData } from '../../../shared/api/types'
+import type { DashboardData } from '../../api/types'
 import { describe, expect, it } from 'vitest'
 import { applyComparison, dashboardQuery } from './dashboardQuery'
 

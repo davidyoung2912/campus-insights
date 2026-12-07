@@ -35,6 +35,15 @@ export function defaultSelection(data: FilterContextData): ContextSelection {
   return { academicYearId: data.defaultAcademicYearId, termType: term?.termTypeCode ?? DEFAULT_TERM_TYPE, comparison: 'PRIOR_YEAR' }
 }
 
+/**
+ * A persona's starting values from the server's workspace configuration (`defaultFilters`). Only values this app understands are applied; anything else is ignored, so a
+ * configuration the client does not know cannot break the context bar.
+ */
+export function withDefaults(selection: ContextSelection, defaults: Readonly<Record<string, string>> | undefined): ContextSelection {
+  const comparison = defaults?.comparison
+  return comparison === 'PRIOR_YEAR' || comparison === 'NONE' ? { ...selection, comparison } : selection
+}
+
 export const regionOptions = (data: FilterContextData): Option[] => data.regions.map((r) => ({ value: r.regionId, label: r.regionName }))
 
 /** Properties the user may pick, narrowed to the chosen region. */

@@ -10,11 +10,13 @@ All data is fictional and synthetic (a fictional operator, "Northstar Student Li
 
 ## Steps in this release
 
-The catalogue's storyline (`docs/03_...`, section 12) has ten steps. Steps 1 to 3 are in v0.1, with step 1 reduced: the executive cockpit arrives with the workspace framework (Phase 8).
+The catalogue's storyline (`docs/03_...`, section 12) has ten steps. Steps 1 to 3 are in v0.1, with step 1 reduced to the regional briefing. The executive and COO cockpits (the two Phase 8 rows) are the full step 1.
 
 | Step | Sign in as | Do | What to say |
 | --- | --- | --- | --- |
 | 1 (reduced) | `demo.regional.east` | Open Performance. The regional briefing opens first; read the KPI strip and the property ranking. | One set of definitions drives every persona. Each figure carries its data label and as-of time. Open a metric definition from a KPI. |
+| 1 (Phase 8) | `demo.ceo` | Sign in. Home is the executive cockpit: read the briefing, the scorecard, then Material movements. Open the exception queue's link to Work. | One configuration names this persona's home, widgets and actions. The briefing sentences print the same certified numbers as the cards. |
+| 1b (Phase 8) | `demo.coo` | Sign in. Home is the operations cockpit: Properties needing attention, then the action queue. | A different persona is a different configuration over the same widgets and the same scope rules. Work orders arrive with Phase 10a. |
 | 2 | `demo.regional.east` | In the property comparison, open **E-004**, then use the scenario switcher for **SCN-005** (pace below target). | Pace lags the target and last year at the same point. Lease execution and physical occupancy are shown apart on purpose. |
 | 2b | `demo.regional.east` | Switcher: **SCN-009** (E-002). | Executed leases look strong, but cancellations explain why net leased beds are lower. |
 | 3 | `demo.analyst` | Performance, leasing view. Change the term, compare with the prior cycle, step through the pace chart with the arrow keys, open the funnel table. | Matched pace curves, stage conversion and cancellation. The funnel is a table because its stages have different eligible cohorts; a funnel chart would mislead. |

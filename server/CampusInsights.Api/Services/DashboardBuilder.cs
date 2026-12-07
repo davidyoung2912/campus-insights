@@ -15,11 +15,21 @@ public static class DashboardParameters
 
     /// <summary>The ranking widget lists at most this many properties; the full list is in the table.</summary>
     public const int RankingLimit = 10;
+
+    /// <summary>A property whose pace moved at least this many percentage points against the same point last year (either way) is a material movement on the executive cockpit.</summary>
+    public const decimal MaterialMovementPoints = 3m;
+
+    /// <summary>The executive and operations cockpits list at most this many movements, properties needing attention, exceptions and actions; the work tab has the rest.</summary>
+    public const int CockpitListLimit = 8;
 }
+
+/// <summary>The exceptions and actions the caller may see, already scoped by the action service, with how many exist in all (the lists are capped).</summary>
+public sealed record DashboardExtras(IReadOnlyList<ExceptionSummary> Exceptions, int ExceptionTotal, IReadOnlyList<ActionSummary> Actions, int ActionTotal);
 
 /// <summary>What the composite dashboards are made from: the results of the leasing and occupancy services, already scoped and qualified. Parts a dashboard does not use are null.</summary>
 public sealed record DashboardInputs(DateOnly AsOf, string TermTypeCode, LeasingSummaryResult Summary, OccupancyResult Occupancy, LeasingPaceResult? Pace = null,
-    OccupancyTrendResult? Trend = null, FunnelResult? Funnel = null, StageAgingResult? Aging = null, CancellationResult? Cancellations = null, PreleasingResult? Preleasing = null);
+    OccupancyTrendResult? Trend = null, FunnelResult? Funnel = null, StageAgingResult? Aging = null, CancellationResult? Cancellations = null, PreleasingResult? Preleasing = null,
+    DashboardExtras? Extras = null);
 
 /// <summary>
 /// Turns service results into <see cref="DashboardData"/>. Framework-free and pure, so it is tested without a database. It never calculates a metric: every number is a
@@ -152,7 +162,7 @@ public static class DashboardBuilder
     private static TableColumn Col(string key, string label, string type, bool numeric = true) => new(key, label, type, numeric ? "RIGHT" : "LEFT", true);
 
     /// <summary>Property comparison for the regional manager: pace, change against last year, and occupancy side by side.</summary>
-    public static Widget ComparisonTable(DashboardInputs i)
+    public static Widget ComparisonTable(DashboardInputs i, string key = "property-comparison", string title = "Property comparison", int priority = 40)
     {
         var occupancy = i.Occupancy.Properties.ToDictionary(p => p.PropertyId);
         var rows = i.Summary.Properties.OrderBy(p => p.Row.PropertyName, StringComparer.Ordinal).Select(p =>
@@ -165,12 +175,12 @@ public static class DashboardBuilder
                 ["propertyId"] = p.Row.PropertyId, ["route"] = RouteOf(p.Row.PropertyId),
             };
         }).ToList();
-        var table = new DataTableWidget("Property comparison",
+        var table = new DataTableWidget(title,
         [
             Col("property", "Property", "LINK", false), Col("pace", "Leasing pace", "PERCENT"), Col("paceChange", "Pace vs last year (pp)", "NUMBER"),
             Col("physicalOccupancy", "Physical occupancy", "PERCENT"), Col("leasedOccupancy", "Leased occupancy", "PERCENT"), Col("availableBeds", "Available beds", "NUMBER"),
         ], rows, TotalRows: rows.Count);
-        return new Widget("property-comparison", "TABLE", "Property comparison", 40, true, "Pace change is in percentage points against the same point last year.", Table: table);
+        return new Widget(key, "TABLE", title, priority, true, "Pace change is in percentage points against the same point last year.", Table: table);
     }
 
     /// <summary>Per-property funnel counts and conversion for the analyst. The rates come from the calculator; nothing is recomputed here.</summary>
@@ -238,6 +248,127 @@ public static class DashboardBuilder
         widgets.Add(new Widget("inventory", "KPI_STRIP", "Beds", 40, true, "Physical inventory at the latest snapshot.", Kpis: Inventory(i)));
         return new DashboardData("PROPERTY", "P06", name, scope, [PaceCard(i), NetLeasedCard(i), PhysicalCard(i), LeasedCard(i), AvailableCard(i), CancellationCard(i)],
             Order(widgets), $"{i.Summary.Year.AcademicYearCode} {i.TermTypeCode.ToLowerInvariant()} term", ["propertyId", "academicYearId", "termType", "asOfDate"], LastUpdatedText: Updated(i));
+    }
+
+    // ---- Executive and operations cockpits (Phase 8) --------------------------------------------------------------------------------------------------------------
+
+    private static KpiCard OfflineCard(DashboardInputs i) =>
+        Card("offline-beds", i.Occupancy.Metrics.OfflineBeds, i.Occupancy.Status, "Excluded from rentable inventory");
+
+    private static string Percent(decimal v) => (v * 100m).ToString("0.0", CultureInfo.InvariantCulture) + "%";
+
+    private static string Points(decimal v) => $"{Math.Abs(v).ToString("0.0", CultureInfo.InvariantCulture)} percentage points";
+
+    private static string Count(decimal v) => v.ToString("N0", CultureInfo.InvariantCulture);
+
+    /// <summary>The sentence about leasing pace. Every figure is a calculator result printed as text; with no value it says so rather than showing 0.</summary>
+    private static string PaceSentence(DashboardInputs i)
+    {
+        var pace = i.Summary.Metrics.LeasingPace;
+        if (pace.Value is not { } value) return "Leasing pace has no value for this scope and term.";
+        var text = $"Leasing pace is {Percent(value)} of target beds";
+        if (i.Summary.Metrics.PriorYear.Delta.Value is not { } delta) return text + ", with no prior-year comparison for this scope.";
+        if (Math.Abs(delta) < DashboardParameters.FlatBandPoints) return text + ", level with the same point last year.";
+        return text + $", {Points(delta)} {(delta > 0 ? "ahead of" : "behind")} the same point last year.";
+    }
+
+    private static string OccupancySentence(DashboardInputs i)
+    {
+        var m = i.Occupancy.Metrics;
+        var parts = new List<string>();
+        parts.Add(m.PhysicalOccupancy.Value is { } p ? $"Physical occupancy is {Percent(p)}" : "Physical occupancy has no value");
+        if (m.LeasedOccupancy.Value is { } l) parts.Add($"leased occupancy is {Percent(l)}");
+        var text = string.Join(" and ", parts) + ".";
+        if (m.AvailableBeds.Value is { } a) text += $" {Count(a)} rentable beds have no lease.";
+        return text;
+    }
+
+    private static string ExceptionSentence(DashboardInputs i) => i.Extras is null
+        ? ""
+        : i.Extras.ExceptionTotal == 0 ? " No open exceptions are in your scope." : $" {Count(i.Extras.ExceptionTotal)} open {(i.Extras.ExceptionTotal == 1 ? "exception needs" : "exceptions need")} attention.";
+
+    private static Widget Briefing(string key, string title, int priority, string text) => new(key, "NARRATIVE", title, priority, true, Text: text);
+
+    /// <summary>Properties whose pace moved most against last year, largest move first. Only moves of at least <see cref="DashboardParameters.MaterialMovementPoints"/> points are listed.</summary>
+    public static Widget MaterialMovements(DashboardInputs i, int priority)
+    {
+        var items = i.Summary.Properties.Where(p => p.Metrics.PriorYear.Delta.Value is { } d && Math.Abs(d) >= DashboardParameters.MaterialMovementPoints)
+            .OrderByDescending(p => Math.Abs(p.Metrics.PriorYear.Delta.Value!.Value)).ThenBy(p => p.Row.PropertyCode, StringComparer.Ordinal)
+            .Take(DashboardParameters.CockpitListLimit)
+            .Select(p => (IReadOnlyDictionary<string, object?>)Item(p.Row.PropertyName, p.Metrics.PriorYear.Delta.Value, "PERCENT_POINTS",
+                $"Pace {(p.Metrics.LeasingPace.Value is { } now ? Percent(now) : "n/a")} against {(p.Metrics.PriorYear.PriorYearPace.Value is { } before ? Percent(before) : "n/a")} last year", p.Row.PropertyId)).ToList();
+        return new Widget("material-movements", "RANKING", "Material movements", priority, true,
+            $"Properties whose leasing pace moved {DashboardParameters.MaterialMovementPoints:0.#} percentage points or more against the same point last year, largest first.", Items: items);
+    }
+
+    /// <summary>Properties with the lowest physical occupancy first; a property without a value goes last and says why.</summary>
+    public static Widget NeedingAttention(DashboardInputs i, int priority)
+    {
+        var items = i.Occupancy.Properties.OrderBy(p => p.Metrics.PhysicalOccupancy.Value ?? decimal.MaxValue).ThenBy(p => p.PropertyName, StringComparer.Ordinal)
+            .Take(DashboardParameters.CockpitListLimit)
+            .Select(p => (IReadOnlyDictionary<string, object?>)Item(p.PropertyName, p.Metrics.PhysicalOccupancy.Value, "PERCENT",
+                p.Metrics.AvailableBeds.Value is { } a ? $"{Count(a)} rentable beds without a lease" : "No occupancy snapshot yet", p.PropertyId)).ToList();
+        return new Widget("properties-needing-attention", "RANKING", "Properties needing attention", priority, true, "Lowest physical occupancy first. Select a property for its detail.", Items: items);
+    }
+
+    private static Dictionary<string, object?> ExceptionItem(ExceptionSummary e) => new()
+    {
+        ["exceptionId"] = e.ExceptionId, ["severityCode"] = e.SeverityCode, ["statusCode"] = e.StatusCode, ["title"] = e.Title, ["exceptionCode"] = e.ExceptionCode, ["propertyId"] = e.PropertyId,
+        ["propertyName"] = e.PropertyName, ["metricCode"] = e.MetricCode, ["detectedAtUtc"] = e.DetectedAtUtc, ["estimatedExposure"] = e.EstimatedExposure, ["currencyCode"] = e.CurrencyCode,
+    };
+
+    private static Dictionary<string, object?> ActionItem(ActionSummary a) => new()
+    {
+        ["actionId"] = a.ActionId, ["title"] = a.Title, ["priorityCode"] = a.PriorityCode, ["statusCode"] = a.StatusCode, ["dueDate"] = a.DueDate, ["assignedToName"] = a.AssignedToName,
+        ["propertyId"] = a.PropertyId, ["propertyName"] = a.PropertyName, ["isOverdue"] = a.IsOverdue,
+    };
+
+    private static Widget? ExceptionQueue(DashboardInputs i, int priority) => i.Extras is null ? null : new Widget("exception-queue", "EXCEPTION_LIST", "Exception queue", priority, true,
+        i.Extras.ExceptionTotal > i.Extras.Exceptions.Count ? $"Showing {i.Extras.Exceptions.Count} of {Count(i.Extras.ExceptionTotal)}. The Work tab has the full list." : null,
+        Items: i.Extras.Exceptions.Select(e => (IReadOnlyDictionary<string, object?>)ExceptionItem(e)).ToList(), Route: "/work");
+
+    private static Widget? ActionQueueWidget(DashboardInputs i, int priority) => i.Extras is null ? null : new Widget("action-queue", "ACTION_QUEUE", "Action queue", priority, true,
+        i.Extras.ActionTotal > i.Extras.Actions.Count ? $"Showing {i.Extras.Actions.Count} of {Count(i.Extras.ActionTotal)}. The Work tab has the full list." : null,
+        Items: i.Extras.Actions.Select(a => (IReadOnlyDictionary<string, object?>)ActionItem(a)).ToList(), Route: "/work");
+
+    /// <summary>The executive cockpit (P01): the portfolio at a glance, what moved, and what needs a decision.</summary>
+    public static DashboardData Executive(DashboardInputs i, ScopeContext scope)
+    {
+        var kpis = new List<KpiCard> { PaceCard(i), PhysicalCard(i), LeasedCard(i), AttainmentCard(i) };
+        if (i.Cancellations is not null) kpis.Add(CancellationCard(i));
+        var widgets = new List<Widget>
+        {
+            new("executive-kpis", "KPI_STRIP", "Portfolio scorecard", 10, true, "Leasing and occupancy for everything in your scope.", Kpis: kpis),
+            Briefing("executive-briefing", "Briefing", 20, PaceSentence(i) + " " + OccupancySentence(i) + ExceptionSentence(i)),
+            ComparisonTable(i, "portfolio-scorecard", "Property scorecard", 30),
+            MaterialMovements(i, 40),
+        };
+        Add(widgets, "occupancy-trend", "Occupancy trend", 50, OccupancyTrend(i));
+        if (ExceptionQueue(i, 60) is { } queue) widgets.Add(queue);
+        return new DashboardData("EXECUTIVE", "P01", "Executive cockpit", scope, kpis, Order(widgets),
+            $"{i.Summary.PropertiesInScope} {(i.Summary.PropertiesInScope == 1 ? "property" : "properties")} in scope, {i.Summary.Year.AcademicYearCode} {i.TermTypeCode.ToLowerInvariant()} term",
+            ["regionId", "marketId", "campusId", "academicYearId", "termType", "asOfDate"], i.Extras?.Exceptions, i.Extras?.Actions, LastUpdatedText: Updated(i));
+    }
+
+    /// <summary>The COO operations cockpit (P02): occupancy and leasing across properties, which need attention, and the open work. Work orders join in Phase 10a.</summary>
+    public static DashboardData Operations(DashboardInputs i, ScopeContext scope)
+    {
+        var kpis = new List<KpiCard> { PhysicalCard(i), LeasedCard(i), AvailableCard(i), OfflineCard(i), PaceCard(i) };
+        if (i.Preleasing is not null) kpis.Add(PreleasingCard(i));
+        if (i.Cancellations is not null) kpis.Add(CancellationCard(i));
+        var widgets = new List<Widget>
+        {
+            new("operations-kpis", "KPI_STRIP", "Operations at a glance", 10, true, "Occupancy, availability and leasing for everything in your scope.", Kpis: kpis),
+            Briefing("operations-briefing", "Briefing", 20, OccupancySentence(i) + " " + PaceSentence(i) + ExceptionSentence(i)),
+            NeedingAttention(i, 30),
+            ComparisonTable(i, "property-comparison", "Property comparison", 40),
+        };
+        Add(widgets, "occupancy-trend", "Occupancy trend", 50, OccupancyTrend(i));
+        if (ExceptionQueue(i, 60) is { } queue) widgets.Add(queue);
+        if (ActionQueueWidget(i, 70) is { } actions) widgets.Add(actions);
+        return new DashboardData("OPERATIONS", "P02", "Operations cockpit", scope, kpis, Order(widgets),
+            $"{i.Summary.PropertiesInScope} {(i.Summary.PropertiesInScope == 1 ? "property" : "properties")} in scope, {i.Summary.Year.AcademicYearCode} {i.TermTypeCode.ToLowerInvariant()} term",
+            ["regionId", "marketId", "campusId", "academicYearId", "termType", "asOfDate"], i.Extras?.Exceptions, i.Extras?.Actions, LastUpdatedText: Updated(i));
     }
 
     private static List<KpiCard> Inventory(DashboardInputs i) =>

@@ -1,0 +1,36 @@
+import { useCallback } from 'react'
+import { Link } from 'react-router'
+import { contextSummary } from '../../../shared/context/contextModel'
+import { House } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
+import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import type { DashboardData } from '../../../shared/api/types'
+import { arrangeWidgets, canDo, type HomeDashboard } from '../logic/home'
+
+const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit' }
+
+/**
+ * Home for a persona whose workspace configuration names a cockpit: one composite call, then the widgets the configuration lists, in its order. Everything shown is the
+ * server's; the links at the end follow the configured permitted actions.
+ */
+export function CockpitHome({ page }: { page: HomeDashboard }) {
+  const { workspace, filters, selection } = useWorkspace()
+  const result = useDashboard(page)
+  const keys = workspace?.homeWidgets
+  const arrange = useCallback((d: DashboardData) => arrangeWidgets(d, keys), [keys])
+  const subtext = selection && filters ? contextSummary(selection, filters) : 'Your briefing'
+  return (
+    <>
+      <PageHeader title={workspace?.workspaceTitle ?? 'Home'} subtext={subtext} icon={House} />
+      <div className="page">
+        <DashboardBody result={result} label={LABEL[page]} arrange={arrange} />
+        <nav aria-label="Go further" className="subnav">
+          <Link to="/performance" className="subnav__link">Performance detail</Link>
+          {canDo(workspace, 'action.update') && <Link to="/work" className="subnav__link">Exceptions and actions</Link>}
+        </nav>
+      </div>
+    </>
+  )
+}

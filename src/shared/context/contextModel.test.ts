@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FilterContextData } from '../api/types'
-import { comparisonLabel, contextItems, contextSummary, defaultSelection, freshnessLabel, propertyOptions, reconcile, regionOptions, scopeLabel, termLabel, termTypeLabel, termTypeOptions, toAnalyticsFilters, yearOptions } from './contextModel'
+import { withDefaults, comparisonLabel, contextItems, contextSummary, defaultSelection, freshnessLabel, propertyOptions, reconcile, regionOptions, scopeLabel, termLabel, termTypeLabel, termTypeOptions, toAnalyticsFilters, yearOptions } from './contextModel'
 
 const term = (id: string, yearId: string, type: string) => ({ academicTermId: id, academicTermCode: id, academicYearId: yearId, campusId: 'c', termTypeCode: type, startDate: '2026-08-01', endDate: '2026-12-01' })
 const prop = (id: string, name: string, regionId: string) => ({ propertyId: id, propertyCode: id, propertyName: name, regionId, marketId: 'm', bedCapacity: 100 })
@@ -20,6 +20,19 @@ describe('defaultSelection', () => {
   })
   it('falls back to Fall when the server names no default term', () => {
     expect(defaultSelection({ ...data, defaultAcademicTermId: undefined }).termType).toBe('FALL')
+  })
+})
+
+describe('withDefaults', () => {
+  const base = defaultSelection(data)
+  it('applies a known comparison from the workspace configuration', () => {
+    expect(withDefaults(base, { comparison: 'NONE' }).comparison).toBe('NONE')
+    expect(withDefaults({ ...base, comparison: 'NONE' }, { comparison: 'PRIOR_YEAR' }).comparison).toBe('PRIOR_YEAR')
+  })
+  it('ignores a missing configuration and values it does not know', () => {
+    expect(withDefaults(base, undefined)).toBe(base)
+    expect(withDefaults(base, {})).toBe(base)
+    expect(withDefaults(base, { comparison: 'SOMETHING_ELSE', other: 'x' })).toBe(base)
   })
 })
 

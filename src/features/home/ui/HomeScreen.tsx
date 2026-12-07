@@ -3,11 +3,18 @@ import { Card } from '../../../shared/ui/Card'
 import { House } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { homeDashboardOf } from '../logic/home'
+import { CockpitHome } from './CockpitHome'
 
-/** Home: the briefing. For now it shows who the user is and what the workspace holds, read from `/me` and `/workspace`; dashboards land in Phase 5. */
+/**
+ * Home: the briefing. A persona whose workspace configuration names a cockpit (executive, COO) gets it; everyone else gets a short summary of who they are and what the
+ * workspace holds, read from `/me` and `/workspace`.
+ */
 export default function HomeScreen() {
   const { user, workspace, status } = useWorkspace()
   if (status.workspace === 'pending' && !workspace) return <PageLoading label="Loading your workspace" />
+  const cockpit = homeDashboardOf(workspace)
+  if (cockpit) return <CockpitHome page={cockpit} />
   const title = workspace?.workspaceTitle ?? 'Home'
   return (
     <>
@@ -20,7 +27,7 @@ export default function HomeScreen() {
               ? `You have ${workspace.navigation.length} ${workspace.navigation.length === 1 ? 'area' : 'areas'} available as ${workspace.activePersonaCode.replaceAll('_', ' ').toLowerCase()}.`
               : 'The workspace is not available right now.'}
           </p>
-          <p className="muted">Dashboards, trends and rankings arrive in the next phases. The view filters above already follow your access.</p>
+          <p className="muted">Your dashboards are under Performance. The view filters above already follow your access.</p>
         </Card>
       </div>
     </>

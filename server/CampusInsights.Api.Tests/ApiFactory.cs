@@ -24,6 +24,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeIdentityStore Identity { get; }
     public FakeReferenceStore Reference { get; } = new();
     public FakeAnalyticsStore Analytics { get; } = new();
+    public CockpitActionStore Actions { get; } = new();
 
     public ApiFactory()
     {
@@ -51,6 +52,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IReferenceStore>();
             services.RemoveAll<IOccupancyStore>();
             services.RemoveAll<ILeasingStore>();
+            services.RemoveAll<IActionStore>();
+            services.AddSingleton<IActionStore>(Actions);
             services.AddSingleton<IIdentityStore>(Identity);
             services.AddSingleton<IReferenceStore>(Reference);
             services.AddSingleton<IOccupancyStore>(Analytics);

@@ -3,9 +3,9 @@ import { Building2 } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useDashboard } from '../hooks/useDashboard'
+import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { isPropertyId } from '../logic/pages'
-import { DashboardBody } from './DashboardBody'
+import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 
 /** Property detail: inventory, leasing pace, cancellation and availability for one property. Lease execution and physical occupancy are separate cards. */
 export default function PropertyScreen() {

@@ -745,6 +745,7 @@ paths:
         '503': *id002
       x-required-permissions:
       - PORTFOLIO.READ
+      - LEASING.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
       - $ref: '#/components/parameters/q_propertyId'
@@ -781,6 +782,7 @@ paths:
         '503': *id002
       x-required-permissions:
       - PORTFOLIO.READ
+      - LEASING.READ
       parameters:
       - $ref: '#/components/parameters/q_regionId'
       - $ref: '#/components/parameters/q_propertyId'
@@ -4166,6 +4168,27 @@ components:
         layout:
           type: object
           additionalProperties: true
+        configVersion:
+          type: integer
+          description: Version of the persona's server-side workspace configuration (Phase 8).
+        homeDashboard:
+          type: string
+          description: The composite dashboard the Home tab shows (`executive` or `operations`), or absent for the plain Home.
+        homeWidgets:
+          type: array
+          description: The widget keys Home draws, in order.
+          items:
+            type: string
+        defaultFilters:
+          type: object
+          description: Starting values for the context bar (`comparison` is read today).
+          additionalProperties:
+            type: string
+        permittedActions:
+          type: array
+          description: Action codes the person may take from this workspace. The endpoints still enforce the permission.
+          items:
+            type: string
       required:
       - user
       - activePersonaCode

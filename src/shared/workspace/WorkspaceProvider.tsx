@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { getFilterContext, getMe, getWorkspace } from '../api/endpoints'
 import { queryKeys, type KeyOwner } from '../api/queryKeys'
 import type { Envelope, FilterContextData, UserContext, WorkspaceData } from '../api/types'
-import { defaultSelection, reconcile, type ContextSelection } from '../context/contextModel'
+import { defaultSelection, reconcile, withDefaults, type ContextSelection } from '../context/contextModel'
 import { WorkspaceContext, type WorkspaceValue } from './useWorkspace'
 
 /**
@@ -20,7 +20,8 @@ export function WorkspaceProvider({ userId, children }: { userId: string; childr
   const filters = useQuery({ queryKey: queryKeys.filterContext(owner), queryFn: ({ signal }) => getFilterContext(signal) })
 
   const filterData = filters.data?.data
-  const selection = useMemo(() => (filterData ? reconcile(chosen ?? defaultSelection(filterData), filterData) : null), [chosen, filterData])
+  const configured = workspace.data?.data.defaultFilters
+  const selection = useMemo(() => (filterData ? reconcile(chosen ?? withDefaults(defaultSelection(filterData), configured), filterData) : null), [chosen, filterData, configured])
 
   // The provider re-renders only when a query or the state changes, so the value is built each time rather than memoised.
   const value: WorkspaceValue = {

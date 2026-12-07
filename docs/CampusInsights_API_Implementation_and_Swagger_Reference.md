@@ -331,6 +331,19 @@ Each widget has a stable `key`, type, title, explanatory text, priority, visibil
 
 `GET /dashboards/leasing`, `/dashboards/regional` and `/dashboards/property` need `PORTFOLIO.READ` and `LEASING.READ`. They take the analytics query (`regionId`, `marketId`, `campusId`, `propertyId`, `academicYearId`, `termType`, `asOfDate`, `fromDate`, `toDate`); `property` requires `propertyId`. An out-of-scope or unknown property, or an unknown academic year, is a 404 that reveals nothing. `meta.dataStatus`, `freshness` and `warnings` are the weakest of the parts the page was built from. Widget keys: `pace-curve` (LINE), `pace-ranking` (RANKING), `property-comparison` and `funnel` (TABLE), `stage-aging` (BAR), `occupancy-trend` (LINE), `inventory` (KPI_STRIP). A RANKING item is `{ label, value, unit, note, route, propertyId }`; its `route` is `/performance/properties/{propertyId}`, the property detail screen of Phase 5c. `priorityExceptions` and `actionQueue` are absent until Phase 7.
 
+### 5.2.2 Persona cockpits (Phase 8)
+
+`GET /dashboards/executive` (P01) and `GET /dashboards/operations` (P02) need `PORTFOLIO.READ` and `LEASING.READ` and take the same query as the leasing dashboards. They compose the leasing and occupancy services like the other composites and add the caller's open exceptions and unfinished actions from the action service, so scope is applied exactly where it already is. Widget keys, in priority order:
+
+- Executive: `executive-kpis` (KPI_STRIP: pace, physical and leased occupancy, target attainment, cancellation rate), `executive-briefing` (NARRATIVE: sentences that print calculator results, never a figure of their own), `portfolio-scorecard` (TABLE, one row per property), `material-movements` (RANKING: properties whose pace moved `DashboardParameters.MaterialMovementPoints` or more against last year, largest first), `occupancy-trend` (LINE), `exception-queue` (EXCEPTION_LIST).
+- Operations: `operations-kpis` (KPI_STRIP: physical and leased occupancy, available and offline beds, pace, pre-leasing, cancellation rate), `operations-briefing`, `properties-needing-attention` (RANKING, lowest physical occupancy first), `property-comparison` (TABLE), `occupancy-trend`, `exception-queue`, `action-queue` (ACTION_QUEUE). Work orders join in Phase 10a.
+
+`priorityExceptions` and `actionQueue` carry the same lists as the two queue widgets. The queues show at most `CockpitListLimit` items and say how many there are in all.
+
+### 5.2.3 Workspace configuration (Phase 8, E11-S01)
+
+`GET /workspace` now returns the persona's server-side configuration from `Domain/WorkspaceCatalog.cs`: `configVersion`, `homeDashboard` (`executive`, `operations` or absent for the plain Home; absent too when the caller lacks the permissions the dashboard needs), `homeWidgets` (the widget keys Home draws, in order; the client keeps only those and orders them as listed), `defaultFilters` (`comparison` is read today), `permittedActions` (configured action codes the caller has the permission for; the endpoints still enforce the permission) and `navigation` (the configured tabs the caller has permission for). A persona with no entry gets the default configuration: the Phase 7 tabs and the plain Home. Adding a persona dashboard is a catalogue entry plus a dashboard payload.
+
 ## 5.3 KPI card contract
 
 A `KpiCard` includes:

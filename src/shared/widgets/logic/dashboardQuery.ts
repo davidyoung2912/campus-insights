@@ -1,6 +1,6 @@
-import { normaliseFilters } from '../../../shared/api/queryKeys'
-import type { DashboardData } from '../../../shared/api/types'
-import { toAnalyticsFilters, type ContextSelection } from '../../../shared/context/contextModel'
+import { normaliseFilters } from '../../api/queryKeys'
+import type { DashboardData } from '../../api/types'
+import { toAnalyticsFilters, type ContextSelection } from '../../context/contextModel'
 
 /**
  * The query a dashboard page sends for the context bar's selection. The comparison choice is display state: the dashboards always carry the

@@ -2032,6 +2032,18 @@ export interface components {
             layout?: {
                 [key: string]: unknown;
             };
+            /** @description Version of the persona's server-side workspace configuration (Phase 8). */
+            configVersion?: number;
+            /** @description The composite dashboard the Home tab shows (`executive` or `operations`), or absent for the plain Home. */
+            homeDashboard?: string;
+            /** @description The widget keys Home draws, in order. */
+            homeWidgets?: string[];
+            /** @description Starting values for the context bar (`comparison` is read today). */
+            defaultFilters?: {
+                [key: string]: string;
+            };
+            /** @description Action codes the person may take from this workspace. The endpoints still enforce the permission. */
+            permittedActions?: string[];
         };
         FilterContextData: {
             regions: components["schemas"]["Region"][];

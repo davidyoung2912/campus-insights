@@ -12,8 +12,9 @@ export const getWorkspace = (personaCode: string | null, signal?: AbortSignal) =
 
 export const getFilterContext = (signal?: AbortSignal) => http.get<Envelope<FilterContextData>>('/filters/context', { signal })
 
-/** A composite dashboard page (`leasing`, `regional` or `property`): one call per page. The server ignores filters it does not use. */
-export const getDashboard = (page: 'leasing' | 'regional' | 'property', filters: Record<string, string>, signal?: AbortSignal) =>
+/** A composite dashboard page (`leasing`, `regional`, `property`, `executive` or `operations`): one call per page. The server ignores filters it does not use. */
+export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations'
+export const getDashboard = (page: DashboardPage, filters: Record<string, string>, signal?: AbortSignal) =>
   http.get<Envelope<DashboardData>>(`/dashboards/${page}`, { query: filters, signal })
 
 /** Actions and exceptions (Phase 7a API). Ids are public GUIDs; a record outside the user's scope is a 404. */

@@ -59,6 +59,8 @@ Phase 6b adds `Services/RequestMetrics.cs` (per-route request counts and timings
 
 Phase 7a adds exceptions, actions, comments and in-app notifications: `Domain/Lifecycle.cs` (pure state rules), `Data/ActionStore.cs`, `Services/ActionService.cs`, `Endpoints/ActionEndpoints.cs`. Every state change writes an `audit.AuditEvent`; scope is applied in SQL through `app.fnAllowedProperty`.
 
+Phase 8 adds the persona workspace framework: `Domain/WorkspaceCatalog.cs` (pure, versioned per-persona configuration of home dashboard, widget keys, tabs, default filters and permitted actions; `/workspace` returns it), `DashboardBuilder.Executive|Operations`, `DashboardService.ExecutiveAsync|OperationsAsync` and `/dashboards/executive|operations` (queues from `IActionService`). Client side, `features/home/` draws the configured cockpit; `useDashboard`, `DashboardBody` and `dashboardQuery` now live in `shared/widgets`. A new persona dashboard is a catalogue entry plus a builder and endpoint.
+
 ## Checks
 
 `npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `api:check` is a named placeholder.

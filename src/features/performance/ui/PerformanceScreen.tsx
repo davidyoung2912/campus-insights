@@ -4,10 +4,10 @@ import { contextSummary } from '../../../shared/context/contextModel'
 import { ChartColumn } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useDashboard } from '../hooks/useDashboard'
+import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { viewFrom, type PerformanceView } from '../logic/pages'
 import { scenarioChoices } from '../logic/scenarios'
-import { DashboardBody } from './DashboardBody'
+import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { ScenarioSwitcher } from './ScenarioSwitcher'
 
 const VIEWS: readonly { key: PerformanceView; label: string; subtext: string }[] = [

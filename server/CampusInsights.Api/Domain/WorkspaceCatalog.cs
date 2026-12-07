@@ -1,0 +1,73 @@
+using CampusInsights.Api.Auth;
+
+namespace CampusInsights.Api.Domain;
+
+/// <summary>One thing a persona may do from its workspace, and the permission that decides it. The server still enforces the permission on the endpoint; this only tells the client what to offer.</summary>
+public sealed record PermittedAction(string Code, string RequiredPermission);
+
+/// <param name="Version">Bumped whenever this persona's entry changes, so a client can tell the configuration moved.</param>
+/// <param name="HomeDashboard">The composite dashboard the Home tab shows (<c>executive</c> or <c>operations</c>), or null for the plain Home.</param>
+/// <param name="Tabs">Tab keys in order. A tab whose permission the person lacks is still dropped.</param>
+/// <param name="Widgets">The widget keys Home draws, in order. The dashboard payload carries them; this is the configured set.</param>
+/// <param name="DefaultFilters">Starting values for the context bar (<c>comparison</c> is the only one the client reads today).</param>
+public sealed record WorkspaceConfig(string PersonaCode, int Version, string Title, string HomeRoute, string? HomeDashboard, IReadOnlyList<string> Tabs, IReadOnlyList<string> Widgets,
+    IReadOnlyDictionary<string, string> DefaultFilters, IReadOnlyList<PermittedAction> Actions);
+
+/// <summary>
+/// Server-controlled, versioned workspace configuration per persona (E11-S01). Framework-free, so it is unit tested. Adding a persona dashboard is an entry here plus a dashboard
+/// payload; the client reads the configuration and draws what it names. A persona with no entry gets <see cref="Default"/>, which is the Phase 7 tab set and the plain Home.
+/// </summary>
+public static class WorkspaceCatalog
+{
+    /// <summary>The master list of tabs. Each persona's entry picks from it; the permission is the same one the tab's screens need.</summary>
+    private static readonly IReadOnlyDictionary<string, (string Label, string Route, string Icon, string? Permission)> Tabs = new Dictionary<string, (string, string, string, string?)>
+    {
+        ["home"] = ("Home", "/", "home", null),
+        ["performance"] = ("Performance", "/performance", "chart", PermissionCodes.PortfolioRead),
+        ["work"] = ("Work", "/work", "tasks", PermissionCodes.ActionsWrite),
+        ["analysis"] = ("Analysis", "/analysis", "explore", PermissionCodes.PortfolioRead),
+        ["me"] = ("Me", "/me", "user", null),
+    };
+
+    private static readonly string[] AllTabs = ["home", "performance", "work", "analysis", "me"];
+
+    private static readonly IReadOnlyDictionary<string, string> PriorYear = new Dictionary<string, string> { ["comparison"] = "PRIOR_YEAR" };
+
+    private static readonly PermittedAction[] WorkActions =
+    [
+        new("action.create", PermissionCodes.ActionsWrite), new("action.update", PermissionCodes.ActionsWrite), new("exception.update", PermissionCodes.ActionsWrite),
+        new("report.export", PermissionCodes.ReportsExport),
+    ];
+
+    public static readonly WorkspaceConfig Executive = new("EXECUTIVE", 1, "Executive cockpit", "/", "executive", AllTabs,
+        ["executive-kpis", "executive-briefing", "portfolio-scorecard", "material-movements", "occupancy-trend", "exception-queue"], PriorYear, WorkActions);
+
+    public static readonly WorkspaceConfig Coo = new("COO", 1, "Operations cockpit", "/", "operations", AllTabs,
+        ["operations-kpis", "operations-briefing", "properties-needing-attention", "property-comparison", "occupancy-trend", "exception-queue", "action-queue"], PriorYear, WorkActions);
+
+    public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
+
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo];
+
+    /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
+    public static WorkspaceConfig For(string? personaCode) =>
+        Configured.FirstOrDefault(c => string.Equals(c.PersonaCode, personaCode, StringComparison.OrdinalIgnoreCase)) ?? Default;
+
+    /// <summary>The configured tabs the person has permission for, in the configured order. Every persona keeps Home and Me.</summary>
+    public static IReadOnlyList<NavigationItemSpec> NavigationFor(WorkspaceConfig config, IReadOnlySet<string> permissions) =>
+        config.Tabs.Where(Tabs.ContainsKey)
+            .Select(k => (Key: k, Tab: Tabs[k]))
+            .Where(t => t.Tab.Permission is null || permissions.Contains(t.Tab.Permission))
+            .Select(t => new NavigationItemSpec(t.Key, t.Tab.Label, t.Tab.Route, t.Tab.Icon, t.Tab.Permission))
+            .ToList();
+
+    /// <summary>The configured actions the person has permission for.</summary>
+    public static IReadOnlyList<string> ActionsFor(WorkspaceConfig config, IReadOnlySet<string> permissions) =>
+        config.Actions.Where(a => permissions.Contains(a.RequiredPermission)).Select(a => a.Code).ToList();
+
+    /// <summary>Whether the home dashboard can be opened with these permissions: the same ones its endpoint requires.</summary>
+    public static bool CanOpenHome(WorkspaceConfig config, IReadOnlySet<string> permissions) =>
+        config.HomeDashboard is not null && permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead);
+}
+
+public sealed record NavigationItemSpec(string Key, string Label, string Route, string Icon, string? Permission);

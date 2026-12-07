@@ -1,17 +1,23 @@
 import { useMemo } from 'react'
-import { freshnessLabel } from '../../../shared/context/contextModel'
-import { PageLoading } from '../../../shared/ui/Skeleton'
-import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
-import { WidgetFrame } from '../../../shared/widgets/ui/WidgetFrame'
-import { WidgetRenderer } from '../../../shared/widgets/ui/WidgetRenderer'
+import { freshnessLabel } from '../../context/contextModel'
+import { PageLoading } from '../../ui/Skeleton'
+import { TrustBadge } from './TrustBadge'
+import { WidgetFrame } from './WidgetFrame'
+import { WidgetRenderer } from './WidgetRenderer'
 import { applyComparison } from '../logic/dashboardQuery'
+import type { DashboardData } from '../../api/types'
 import type { useDashboard } from '../hooks/useDashboard'
 
 /** The states and content of one composite dashboard page: loading, failure (an out-of-scope property reads as "not available to you"), then the widgets. */
-export function DashboardBody({ result, label }: { result: ReturnType<typeof useDashboard>; label: string }) {
+/** `arrange` lets a screen choose and order the widgets (a persona's configured set) after the comparison choice is applied. */
+export function DashboardBody({ result, label, arrange }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData }) {
   const { query, selection, errorCode, reference } = result
   const envelope = query.data
-  const dashboard = useMemo(() => (envelope && selection ? applyComparison(envelope.data, selection) : undefined), [envelope, selection])
+  const dashboard = useMemo(() => {
+    if (!envelope || !selection) return undefined
+    const compared = applyComparison(envelope.data, selection)
+    return arrange ? arrange(compared) : compared
+  }, [envelope, selection, arrange])
   if (!selection || (query.isPending && !envelope)) return <PageLoading label={`Loading ${label}`} />
   if (query.isError) {
     const denied = errorCode === 'forbidden' || errorCode === 'notFound' || errorCode === 'unauthenticated'

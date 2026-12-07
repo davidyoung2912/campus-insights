@@ -40,7 +40,9 @@ public sealed class WorkspaceService(ICurrentUser current, IIdentityStore identi
         var context = await UserContextAsync(personaCode, ct);
         var user = await current.LoadAsync(ct);
         var role = context.Roles.FirstOrDefault(r => r.RoleCode == context.ActiveRoleCode);
-        var navigation = NavigationRules.For((await access.PermissionsAsync(ct)));
+        var permissions = await access.PermissionsAsync(ct);
+        var config = WorkspaceCatalog.For(context.ActiveRoleCode);
+        var navigation = NavigationRules.For(config, permissions);
         JsonObject? layout = context.ActiveRoleCode is null ? null : await identity.DashboardLayoutAsync(user.Id, context.ActiveRoleCode, "DEFAULT", ct);
         var allowed = context.Scopes.Where(s => s.GrantType == "ALLOW").ToList();
         var scope = new ScopeContext(
@@ -48,10 +50,16 @@ public sealed class WorkspaceService(ICurrentUser current, IIdentityStore identi
             RegionIds: IdsOf(allowed, "REGION"),
             PropertyIds: IdsOf(allowed, "PROPERTY"),
             OwnershipVehicleIds: IdsOf(allowed, "OWNERSHIP_VEHICLE"));
-        return new WorkspaceData(context, context.ActiveRoleCode ?? "", NavigationRules.WorkspaceTitle(role?.RoleName), navigation, "/", new Dictionary<string, bool>(), scope, layout);
+        var home = WorkspaceCatalog.CanOpenHome(config, permissions);
+        return new WorkspaceData(context, context.ActiveRoleCode ?? "", home ? config.Title : NavigationRules.WorkspaceTitle(role?.RoleName), navigation, config.HomeRoute, new Dictionary<string, bool>(), scope, layout,
+            config.Version, home ? config.HomeDashboard : null, home ? config.Widgets : [], config.DefaultFilters, WorkspaceCatalog.ActionsFor(config, permissions));
     }
 
-    public async Task<IReadOnlyList<NavigationItem>> NavigationAsync(CancellationToken ct) => NavigationRules.For(await access.PermissionsAsync(ct));
+    public async Task<IReadOnlyList<NavigationItem>> NavigationAsync(CancellationToken ct)
+    {
+        var context = await UserContextAsync(null, ct);
+        return NavigationRules.For(WorkspaceCatalog.For(context.ActiveRoleCode), await access.PermissionsAsync(ct));
+    }
 
     private static Guid[]? IdsOf(IEnumerable<ScopeGrantSummary> grants, string type)
     {

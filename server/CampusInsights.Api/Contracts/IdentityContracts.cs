@@ -14,7 +14,8 @@ public sealed record UserContext(Guid UserId, string DisplayName, string? Email,
 public sealed record NavigationItem(string Key, string Label, string Route, string? Icon = null, string? RequiredPermission = null, IReadOnlyList<NavigationItem>? Children = null);
 
 public sealed record WorkspaceData(UserContext User, string ActivePersonaCode, string? WorkspaceTitle, IReadOnlyList<NavigationItem> Navigation, string DashboardRoute,
-    IReadOnlyDictionary<string, bool>? FeatureFlags, ScopeContext? DefaultContext, JsonObject? Layout);
+    IReadOnlyDictionary<string, bool>? FeatureFlags, ScopeContext? DefaultContext, JsonObject? Layout, int ConfigVersion = 1, string? HomeDashboard = null,
+    IReadOnlyList<string>? HomeWidgets = null, IReadOnlyDictionary<string, string>? DefaultFilters = null, IReadOnlyList<string>? PermittedActions = null);
 
 public sealed record UserPreferenceRequest(JsonObject? Preferences);
 
