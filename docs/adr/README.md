@@ -12,3 +12,4 @@ One short file per decision that shapes the build. Copy `000-template.md`, numbe
 | 006 | Fictional data only, and a standalone product |
 | 007 | The app shell works offline; business data never does |
 | 008 | English only |
+| 009 | The UX follows `princess` |
