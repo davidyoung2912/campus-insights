@@ -20,7 +20,7 @@ const fail = (message) => errors.push(message)
 const PUBLIC_ID = new Set([
   'dw.DimRegion', 'dw.DimMarket', 'dw.DimUniversity', 'dw.DimCampus', 'dw.DimProperty', 'dw.DimAcademicYear', 'dw.DimAcademicTerm', 'dw.DimOrganization',
   'dw.DimOwnershipVehicle', 'dw.DimProject', 'dw.FactPartnershipAgreement', 'dw.FactWorkOrder',
-  'app.Role', 'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification', 'app.ForecastVersion', 'app.ForecastScenario', 'ops.ServiceNotice', 'dw.MappingEntry', 'app.UserScopeGrant', 'app.AccessDelegation', 'dw.PropertyAnnualTarget', 'app.Annotation', 'app.ReportRecipient', 'app.MeetingPack',
+  'app.Role', 'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification', 'app.ForecastVersion', 'app.ForecastScenario', 'ops.ServiceNotice', 'dw.MappingEntry', 'app.UserScopeGrant', 'app.AccessDelegation', 'app.PartnerPack', 'app.PartnerIssue', 'dw.PropertyAnnualTarget', 'app.Annotation', 'app.ReportRecipient', 'app.MeetingPack',
 ])
 
 const schemaSql = read('db/01-schema.sql')

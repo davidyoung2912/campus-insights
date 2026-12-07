@@ -577,6 +577,15 @@ BEGIN TRY
   SELECT PartnershipAgreementKey,AgreementCode+N'-Q3',N'Prior quarter operating and financial report','2026-10-31',
          CASE WHEN AgreementCode=N'P3-SUMMIT' THEN N'IN_PROGRESS' ELSE N'COMPLETE' END,
          CASE WHEN AgreementCode=N'P3-SUMMIT' THEN N'NOT_STARTED' WHEN AgreementCode=N'P3-CEDAR' THEN N'INCOMPLETE' ELSE N'COMPLETE' END,N'UNIVERSITY_PARTNERSHIP' FROM dw.FactPartnershipAgreement;
+  /* Approved financial commitments (synthetic amounts, in the property's currency) and a few logged issues. */
+  INSERT INTO dw.FactPartnershipCommitment(PartnershipAgreementKey,CommitmentCode,Description,CommittedAmount,DeliveredAmount,CurrencyId,DueDate)
+  SELECT a.PartnershipAgreementKey,a.AgreementCode+v.Suffix,v.Descr,v.Committed,v.Delivered,p.CurrencyId,v.DueDate FROM dw.FactPartnershipAgreement a JOIN dw.DimProperty p ON p.PropertyKey=a.PropertyKey CROSS JOIN(VALUES
+   (N'-C1',N'Annual partner contribution',1200000.00,900000.00,CONVERT(date,'20261231')),(N'-C2',N'Capital improvement fund',2500000.00,1000000.00,CONVERT(date,'20270630')))v(Suffix,Descr,Committed,Delivered,DueDate);
+  INSERT INTO app.PartnerIssue(PartnershipAgreementKey,Title,SeverityCode,StatusCode,RaisedByUserKey,RaisedAtUtc,DueDate,ResolvedAtUtc,ResolutionNote)
+  SELECT a.PartnershipAgreementKey,v.Title,v.Severity,v.Status,u.AppUserKey,'2026-11-15',v.DueDate,v.Resolved,v.Note FROM dw.FactPartnershipAgreement a JOIN app.AppUser u ON u.ExternalSubject=N'demo.coo' JOIN(VALUES
+   (N'P3-CEDAR',N'Prior quarter report evidence still missing',N'HIGH',N'OPEN',CONVERT(date,'20261130'),CAST(NULL AS DATETIME2(3)),CAST(NULL AS NVARCHAR(500))),
+   (N'P3-SUMMIT',N'Capital milestone date to be confirmed with the university',N'MEDIUM',N'OPEN',CONVERT(date,'20261231'),NULL,NULL),
+   (N'P3-JUNIPER',N'Parking allocation question',N'LOW',N'RESOLVED',NULL,'2026-11-20',N'Agreed allocation confirmed in writing'))v(Code,Title,Severity,Status,DueDate,Resolved,Note) ON v.Code=a.AgreementCode;
 
   /* Ownership commitments, distributions and legal obligations (Phase 12 part 4), all USD. Commitment rows are quarterly snapshots (the latest on or before the as-of date applies).
      OV-SINGLE has no commitment row (no value, never 0). The 2027-03-31 FUND distribution is dated after today, so it is never read until its date. Legal rows are metadata only. */

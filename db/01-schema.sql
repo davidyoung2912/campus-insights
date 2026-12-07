@@ -874,6 +874,35 @@ IF OBJECT_ID(N'app.ActionReportLink',N'U') IS NULL CREATE TABLE app.ActionReport
  CONSTRAINT FK_ActionReportLink_Report FOREIGN KEY(ReportDefinitionKey) REFERENCES app.ReportDefinition(ReportDefinitionKey));
 GO
 
+/* PARTNERSHIP PACKS, ISSUE LOG AND COMMITMENTS (Phase 16 part E5) */
+IF OBJECT_ID(N'app.PartnerPack',N'U') IS NULL CREATE TABLE app.PartnerPack(
+ PartnerPackKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PartnershipAgreementKey BIGINT NOT NULL, PeriodFromDate DATE NOT NULL, PeriodToDate DATE NOT NULL,
+ AgreementVersion NVARCHAR(160) NOT NULL, DueInPeriod INT NOT NULL, CompletedInPeriod INT NOT NULL, OpenCount INT NOT NULL, OverdueCount INT NOT NULL, EvidenceIncompleteCount INT NOT NULL, OpenIssueCount INT NOT NULL,
+ StatusCode NVARCHAR(20) NOT NULL DEFAULT N'DRAFT', GeneratedByUserKey BIGINT NOT NULL, GeneratedAtUtc DATETIME2(3) NOT NULL, ApprovedByUserKey BIGINT NULL, ApprovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_PartnerPack_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_PartnerPack_Agreement FOREIGN KEY(PartnershipAgreementKey) REFERENCES dw.FactPartnershipAgreement(PartnershipAgreementKey),
+ CONSTRAINT FK_PartnerPack_Generator FOREIGN KEY(GeneratedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_PartnerPack_Approver FOREIGN KEY(ApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_PartnerPack_Status CHECK(StatusCode IN(N'DRAFT',N'APPROVED')), CONSTRAINT CK_PartnerPack_Period CHECK(PeriodFromDate<=PeriodToDate));
+GO
+IF OBJECT_ID(N'app.PartnerIssue',N'U') IS NULL CREATE TABLE app.PartnerIssue(
+ PartnerIssueKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PartnershipAgreementKey BIGINT NOT NULL, Title NVARCHAR(180) NOT NULL, SeverityCode NVARCHAR(20) NOT NULL,
+ StatusCode NVARCHAR(20) NOT NULL DEFAULT N'OPEN', RaisedByUserKey BIGINT NOT NULL, RaisedAtUtc DATETIME2(3) NOT NULL, DueDate DATE NULL, ResolvedAtUtc DATETIME2(3) NULL, ResolutionNote NVARCHAR(500) NULL,
+ CONSTRAINT UQ_PartnerIssue_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_PartnerIssue_Agreement FOREIGN KEY(PartnershipAgreementKey) REFERENCES dw.FactPartnershipAgreement(PartnershipAgreementKey),
+ CONSTRAINT FK_PartnerIssue_RaisedBy FOREIGN KEY(RaisedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_PartnerIssue_Severity CHECK(SeverityCode IN(N'LOW',N'MEDIUM',N'HIGH')), CONSTRAINT CK_PartnerIssue_Status CHECK(StatusCode IN(N'OPEN',N'RESOLVED')),
+ CONSTRAINT CK_PartnerIssue_Resolved CHECK((StatusCode=N'OPEN' AND ResolvedAtUtc IS NULL) OR (StatusCode=N'RESOLVED' AND ResolvedAtUtc IS NOT NULL)));
+GO
+IF OBJECT_ID(N'dw.FactPartnershipCommitment',N'U') IS NULL CREATE TABLE dw.FactPartnershipCommitment(
+ PartnershipCommitmentKey BIGINT IDENTITY PRIMARY KEY, PartnershipAgreementKey BIGINT NOT NULL, CommitmentCode NVARCHAR(50) NOT NULL, Description NVARCHAR(180) NOT NULL,
+ CommittedAmount DECIMAL(19,4) NOT NULL, DeliveredAmount DECIMAL(19,4) NOT NULL, CurrencyId BIGINT NOT NULL, DueDate DATE NOT NULL,
+ CONSTRAINT UQ_PartnershipCommitment_Code UNIQUE(CommitmentCode),
+ CONSTRAINT FK_PartnershipCommitment_Agreement FOREIGN KEY(PartnershipAgreementKey) REFERENCES dw.FactPartnershipAgreement(PartnershipAgreementKey),
+ CONSTRAINT FK_PartnershipCommitment_Currency FOREIGN KEY(CurrencyId) REFERENCES ref.Currency(CurrencyId),
+ CONSTRAINT CK_PartnershipCommitment_Amounts CHECK(CommittedAmount>0 AND DeliveredAmount>=0 AND DeliveredAmount<=CommittedAmount));
+GO
+
 /* OPERATIONS / METRIC CATALOGUE / AUDIT */
 IF OBJECT_ID(N'ops.PipelineRun',N'U') IS NULL CREATE TABLE ops.PipelineRun(
  PipelineRunKey BIGINT IDENTITY PRIMARY KEY, PipelineCode NVARCHAR(80) NOT NULL,

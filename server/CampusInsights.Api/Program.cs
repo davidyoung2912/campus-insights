@@ -106,6 +106,8 @@ services.AddScoped<IAnnotationStore, DapperAnnotationStore>();
 services.AddScoped<IAnnotationService, AnnotationService>();
 services.AddScoped<IReportCollabStore, DapperReportCollabStore>();
 services.AddScoped<IReportCollabService, ReportCollabService>();
+services.AddScoped<IPartnerWorkStore, DapperPartnerWorkStore>();
+services.AddScoped<IPartnerWorkService, PartnerWorkService>();
 services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();
@@ -225,6 +227,7 @@ v1.MapAccessEndpoints();
 v1.MapPropertyStructureEndpoints();
 v1.MapAnnotationEndpoints();
 v1.MapReportCollabEndpoints();
+v1.MapPartnerWorkEndpoints();
 v1.MapActionEndpoints();
 
 app.Run();

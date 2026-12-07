@@ -5860,6 +5860,214 @@ paths:
         '503': *id002
       x-required-permissions:
       - REPORTS.EXPORT
+  /api/v1/partnerships/{agreementId}/packs:
+    get:
+      summary: "List an agreement's KPI packs"
+      operationId: listPartnerPacks
+      tags:
+      - Partnerships
+      description: "Archive of generated packs, newest first. An agreement outside the caller's PARTNERSHIP grant is a 404."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerPackListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
+    post:
+      summary: "Generate a partner KPI pack"
+      operationId: generatePartnerPack
+      tags:
+      - Partnerships
+      description: "Snapshots the agreement's obligation counts for the period (default the last 90 days) with the agreement version. A draft until someone other than the generator approves it. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerPackListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerPackRequest'
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
+  /api/v1/partnerships/{agreementId}/packs/{packId}/approve:
+    post:
+      summary: "Approve a partner KPI pack"
+      operationId: approvePartnerPack
+      tags:
+      - Partnerships
+      description: "Needs REPORTS.APPROVE as well; refused for the person who generated the pack. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerPackListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      - REPORTS.APPROVE
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
+      - $ref: '#/components/parameters/partnerPackIdPath'
+  /api/v1/partnerships/{agreementId}/issues:
+    get:
+      summary: "List an agreement's issues"
+      operationId: listPartnerIssues
+      tags:
+      - Partnerships
+      description: "Open issues first, then by severity. An open issue past its due date is flagged overdue."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerIssueListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
+    post:
+      summary: "Log a partner issue"
+      operationId: createPartnerIssue
+      tags:
+      - Partnerships
+      description: "Title, severity LOW, MEDIUM or HIGH, optional due date not in the past. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerIssueListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerIssueRequest'
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
+  /api/v1/partnerships/{agreementId}/issues/{issueId}/resolve:
+    post:
+      summary: "Resolve a partner issue"
+      operationId: resolvePartnerIssue
+      tags:
+      - Partnerships
+      description: "A resolution note is required; resolving twice is a 409. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerIssueListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PartnerIssueResolveRequest'
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
+      - $ref: '#/components/parameters/issueIdPath'
+  /api/v1/partnerships/{agreementId}/commitments:
+    get:
+      summary: "List an agreement's financial commitments"
+      operationId: listPartnerCommitments
+      tags:
+      - Partnerships
+      description: "Approved commitments with delivery, and delivered as a share of committed per currency (a ratio of sums; currencies are never added)."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommitmentsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
 components:
   securitySchemes:
     bearerAuth:
@@ -6287,6 +6495,20 @@ components:
         type: string
         format: uuid
     packIdPath:
+      name: packId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    issueIdPath:
+      name: issueId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    partnerPackIdPath:
       name: packId
       in: path
       required: true
@@ -14841,6 +15063,251 @@ components:
           format: date
         notes:
           type: string
+      additionalProperties: false
+    PartnerPackData:
+      type: object
+      properties:
+        packId:
+          type: string
+          format: uuid
+        agreementId:
+          type: string
+          format: uuid
+        agreementVersion:
+          type: string
+        periodFrom:
+          type: string
+          format: date
+        periodTo:
+          type: string
+          format: date
+        dueInPeriod:
+          type: integer
+        completedInPeriod:
+          type: integer
+        openCount:
+          type: integer
+        overdueCount:
+          type: integer
+        evidenceIncompleteCount:
+          type: integer
+        openIssueCount:
+          type: integer
+        statusCode:
+          type: string
+          description: "DRAFT or APPROVED."
+        generatedByName:
+          type: string
+        generatedAtUtc:
+          type: string
+          format: date-time
+        approvedByName:
+          type: string
+        approvedAtUtc:
+          type: string
+          format: date-time
+        canApprove:
+          type: boolean
+      required:
+      - packId
+      - agreementId
+      - agreementVersion
+      - periodFrom
+      - periodTo
+      - dueInPeriod
+      - completedInPeriod
+      - openCount
+      - overdueCount
+      - evidenceIncompleteCount
+      - openIssueCount
+      - statusCode
+      - generatedByName
+      - generatedAtUtc
+      - canApprove
+      additionalProperties: false
+    PartnerPackListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartnerPackData'
+      required:
+      - items
+      additionalProperties: false
+    PartnerPackListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PartnerPackListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    PartnerPackRequest:
+      type: object
+      properties:
+        fromDate:
+          type: string
+          format: date
+        toDate:
+          type: string
+          format: date
+      additionalProperties: false
+    PartnerIssueData:
+      type: object
+      properties:
+        issueId:
+          type: string
+          format: uuid
+        agreementId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        severityCode:
+          type: string
+        statusCode:
+          type: string
+          description: "OPEN or RESOLVED."
+        raisedByName:
+          type: string
+        raisedAtUtc:
+          type: string
+          format: date-time
+        dueDate:
+          type: string
+          format: date
+        resolvedAtUtc:
+          type: string
+          format: date-time
+        resolutionNote:
+          type: string
+        isOverdue:
+          type: boolean
+      required:
+      - issueId
+      - agreementId
+      - title
+      - severityCode
+      - statusCode
+      - raisedByName
+      - raisedAtUtc
+      - isOverdue
+      additionalProperties: false
+    PartnerIssueListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PartnerIssueData'
+      required:
+      - items
+      additionalProperties: false
+    PartnerIssueListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PartnerIssueListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    PartnerIssueRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        severityCode:
+          type: string
+        dueDate:
+          type: string
+          format: date
+      additionalProperties: false
+    PartnerIssueResolveRequest:
+      type: object
+      properties:
+        resolutionNote:
+          type: string
+      additionalProperties: false
+    CommitmentData:
+      type: object
+      properties:
+        commitmentCode:
+          type: string
+        description:
+          type: string
+        committedAmount:
+          type: number
+          format: double
+        deliveredAmount:
+          type: number
+          format: double
+        currencyCode:
+          type: string
+        dueDate:
+          type: string
+          format: date
+      required:
+      - commitmentCode
+      - description
+      - committedAmount
+      - deliveredAmount
+      - currencyCode
+      - dueDate
+      additionalProperties: false
+    CommitmentTotalData:
+      type: object
+      properties:
+        currencyCode:
+          type: string
+        committedAmount:
+          type: number
+          format: double
+        deliveredAmount:
+          type: number
+          format: double
+        deliveredRatio:
+          type: number
+          format: double
+      required:
+      - currencyCode
+      - committedAmount
+      - deliveredAmount
+      additionalProperties: false
+    CommitmentsData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommitmentData'
+        totals:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommitmentTotalData'
+        basis:
+          type: string
+      required:
+      - items
+      - totals
+      - basis
+      additionalProperties: false
+    CommitmentsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CommitmentsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
   responses:
     '400': *id003

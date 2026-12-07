@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   AiAnswerData, AiCatalogueData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -176,3 +176,13 @@ export const listMeetingPacks = (signal?: AbortSignal) => http.get<Envelope<{ it
 export const createMeetingPack = (body: MeetingPackRequest) => http.post<Envelope<{ items: MeetingPackData[] }>>('/meeting-packs', body)
 export const updateMeetingPack = (packId: string, body: MeetingPackRequest) => http.put<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}`, body)
 export const recordMeetingHeld = (packId: string, body: { heldOn: string; notes?: string }) => http.post<Envelope<{ items: MeetingPackData[] }>>(`/meeting-packs/${encodeURIComponent(packId)}/held`, body)
+
+/** Partnerships: agreements, KPI packs, issue log and commitments (Phase 16 part E5). */
+export const listPartnerships = (signal?: AbortSignal) => http.get<Envelope<PartnershipsData>>('/partnerships', { signal })
+export const listPartnerPacks = (agreementId: string, signal?: AbortSignal) => http.get<Envelope<{ items: PartnerPackData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/packs`, { signal })
+export const generatePartnerPack = (agreementId: string) => http.post<Envelope<{ items: PartnerPackData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/packs`, {})
+export const approvePartnerPack = (agreementId: string, packId: string) => http.post<Envelope<{ items: PartnerPackData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/packs/${encodeURIComponent(packId)}/approve`)
+export const listPartnerIssues = (agreementId: string, signal?: AbortSignal) => http.get<Envelope<{ items: PartnerIssueData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/issues`, { signal })
+export const createPartnerIssue = (agreementId: string, body: { title: string; severityCode: string; dueDate?: string }) => http.post<Envelope<{ items: PartnerIssueData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/issues`, body)
+export const resolvePartnerIssue = (agreementId: string, issueId: string, resolutionNote: string) => http.post<Envelope<{ items: PartnerIssueData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/issues/${encodeURIComponent(issueId)}/resolve`, { resolutionNote })
+export const listPartnerCommitments = (agreementId: string, signal?: AbortSignal) => http.get<Envelope<CommitmentsData>>(`/partnerships/${encodeURIComponent(agreementId)}/commitments`, { signal })
