@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
-import type { WinstonPageData } from '../../../shared/api/types'
+import type { WinstonPageData, WinstonProposalParams } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
 import { useWide } from '../../../shared/hooks/useWide'
 import { Dialog } from '../../../shared/ui/Dialog'
@@ -9,11 +9,12 @@ import { DockPanel } from '../../../shared/ui/DockPanel'
 import { Compass } from '../../../shared/ui/icons'
 import type { AskRequest } from '../../../shared/winston/askContext'
 import { isKind, KIND_LABEL, seedFor, type ProposalKind } from '../../../shared/winston/proposals'
-import { typedStep } from '../../../shared/winston/typedStep'
+import { typedDetails, typedStep } from '../../../shared/winston/typedStep'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAsk } from '../hooks/useAssistant'
 import { MAX_QUESTION_CHARS, askErrorMessage, pushTurn, questionProblem, replaceTurn, type Turn } from '../logic/assistantModel'
+import { previousFor, propertyNamed, subjectAfter, type Subject } from '../logic/followUp'
 import { starterQuestion } from '../logic/winstonPages'
 import { PageTour } from './PageTour'
 import { ProposalReview } from './ProposalReview'
@@ -36,9 +37,11 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
   const [problem, setProblem] = useState<string | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
   const counter = useRef(0)
+  const subject = useRef<Subject | null>(null)
+  const { filters } = useWorkspace()
   // `n` makes asking for the same step again start it afresh.
-  const [reviewing, setReviewing] = useState<{ kind: ProposalKind; n: number } | null>(null)
-  const review = (kind: ProposalKind) => setReviewing((last) => ({ kind, n: (last?.n ?? 0) + 1 }))
+  const [reviewing, setReviewing] = useState<{ kind: ProposalKind; n: number; typed: WinstonProposalParams } | null>(null)
+  const review = (kind: ProposalKind, typed: WinstonProposalParams = {}) => setReviewing((last) => ({ kind, typed, n: (last?.n ?? 0) + 1 }))
   // Only kinds the server offers here and this page can seed (for example a comment needs an action in the address).
   const offered = page.proposals.filter(isKind).flatMap((kind) => { const seed = seedFor(kind, page, location.pathname); return seed ? [{ kind, seed }] : [] })
   const current = offered.find((o) => o.kind === reviewing?.kind)
@@ -55,18 +58,23 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
     // A command such as "save this view" opens its review; it is not sent anywhere.
     const step = typedStep(question, offered.map((o) => o.kind))
     if (step) {
-      review(step)
+      review(step, typedDetails(step, question))
       setText('')
       return
     }
     const id = `w${++counter.current}`
     setTurns((t) => pushTurn(t, { id, question: question.trim() }))
     setText('')
-    const property = about ?? propertyId
-    const context = { page: { pageCode: page.key }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}) }
+    const named = propertyNamed(question, filters?.properties ?? [])
+    const property = about ?? named ?? propertyId
+    const previous = previousFor(subject.current, named)
+    const context = { page: { pageCode: page.key }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(previous ? { previous } : {}) }
     // The promise, not per-call callbacks: a question sent as the sheet mounts must still get its answer.
     ask.mutateAsync({ question: question.trim(), context }).then(
-      (r) => setTurns((t) => replaceTurn(t, id, { answer: r.data })),
+      (r) => {
+        subject.current = subjectAfter(subject.current, question.trim(), r.data)
+        setTurns((t) => replaceTurn(t, id, { answer: r.data }))
+      },
       (e: unknown) => setTurns((t) => replaceTurn(t, id, { error: isApiError(e) ? askErrorMessage(e.code, e.message) : askErrorMessage(undefined) })),
     )
   }
@@ -97,7 +105,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
         </section>}
         <PageTour title={page.title} steps={page.guide} />
         {current ? (
-          <ProposalReview key={`${current.kind}-${reviewing?.n}`} kind={current.kind} seed={current.seed} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />
+          <ProposalReview key={`${current.kind}-${reviewing?.n}`} kind={current.kind} seed={{ ...current.seed, ...reviewing?.typed }} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />
         ) : offered.length > 0 && (
           <section aria-labelledby="winston-prepare-h">
             <h3 id="winston-prepare-h">What I can prepare here</h3>

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
@@ -5,11 +6,12 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services.Ai;
 
-public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null);
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, Guid? PreviousPropertyId = null);
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
-    string Mode, DateOnly? AsOf, string ScopeLabel, string? Notice, IReadOnlyList<AiNextStep>? NextSteps = null);
+    string Mode, DateOnly? AsOf, string ScopeLabel, string? Notice, IReadOnlyList<AiNextStep>? NextSteps = null,
+    Guid? PropertyId = null, bool IsFollowUp = false);
 
 public interface IAiOrchestrator
 {
@@ -41,15 +43,28 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
             throw ApiException.RateLimited(over);
         }
 
-        var context = new AiContext(input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice);
+        // A follow-up keeps the property it was about, unless the person named another (sent as the previous property).
+        var followUp = input.PreviousQuestion is not null && AiFollowUp.IsFollowUp(question);
+        var context = new AiContext(followUp ? input.PreviousPropertyId ?? input.PropertyId : input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice, followUp ? input.PreviousQuestion : null);
         var tools = toolboxFactory();
+        string? lead = null;
+        var noNext = false;
+        if (followUp && AiFollowUp.AsksForNext(question))
+        {
+            var next = await NextPropertyAsync(tools, context, ct);
+            noNext = next is null;
+            lead = next is { } n
+                ? $"Next by {(n.Measure == "noi_vs_budget" ? "NOI against budget" : "leased occupancy")}, furthest behind first: {n.Name}."
+                : "There is no further property in the ranking Winston reads. Name a property to look at it.";
+            if (next is { } found) context = context with { PropertyId = found.Id };
+        }
         IAiModel chosen = model.IsConfigured ? model : offline;
         string? notice = model.IsConfigured ? null : "Winston is in plain mode, so this answer lists the figures without commentary.";
         var outcome = "ANSWERED";
         AiModelOutput output;
         try
         {
-            output = await chosen.AnswerAsync(question, context, tools, ct);
+            output = noNext ? new AiModelOutput("", 0, 0) : await chosen.AnswerAsync(question, context, tools, ct);
         }
         catch (Exception ex) when (ex is not OperationCanceledException && ReferenceEquals(chosen, model))
         {
@@ -63,6 +78,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
         }
 
         var segments = AiAnswerParser.Parse(output.Text);
+        if (lead is not null) segments = [new AiSegment(AiAnswerKinds.Fact, lead), .. segments];
         if (segments.Count == 0) segments = [new AiSegment(AiAnswerKinds.Fact, "No answer could be produced for that question from the approved metrics.")];
         var classification = AiAnswerParser.Overall(segments);
         var status = tools.WorstStatus switch
@@ -79,9 +95,21 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
         await audit.WriteAsync(user.ExternalSubject, "AI_QUESTION_ASKED", "AI_ASSISTANT", null, AuditOutcome.Success,
             new { mode = chosen.Mode, tools = tools.ToolsUsed, inputTokens = output.InputTokens, outputTokens = output.OutputTokens, outcome, widgetKey = input.Chart?.WidgetKey, metricCode = input.Chart?.MetricCode, pageCode = input.Page?.Key }, ct);
 
-        var scope = input.PropertyId is not null ? "The property you selected" : input.RegionId is not null ? "The region you selected" : "Everything you can see";
+        var scope = context.PropertyId is not null ? "The property you selected" : input.RegionId is not null ? "The region you selected" : "Everything you can see";
         return new AiAnswerResult(Guid.NewGuid(), input.ConversationId ?? Guid.NewGuid(), string.Join("\n", segments.Select(s => s.Text)), classification, segments, tools.Sources.DistinctBy(s => (s.Label, s.PeriodLabel)).ToList(),
-            Suggestions(tools.ToolsUsed, input.Page), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice, AiNextSteps.Build(segments, tools.Sources));
+            Suggestions(tools.ToolsUsed, input.Page), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice, AiNextSteps.Build(segments, tools.Sources), context.PropertyId, followUp);
+    }
+
+    /// <summary>The property after the current one, furthest behind first (the first when none is current), read through the ordinary comparison tool as the signed-in person. Null at the end of the list.</summary>
+    private static async Task<(Guid Id, string Name, string Measure)?> NextPropertyAsync(IAiToolbox tools, AiContext context, CancellationToken ct)
+    {
+        var measure = AiFollowUp.RankingMeasure(context.PreviousQuestion!, context.Page);
+        var ranking = await tools.ExecuteAsync(AiToolNames.PropertyComparison, JsonSerializer.SerializeToElement(new { measure, order = "lowest" }), context with { PropertyId = null }, ct);
+        using var json = JsonDocument.Parse(ranking.Json);
+        if (!json.RootElement.TryGetProperty("properties", out var rows)) return null;
+        var list = rows.EnumerateArray().Select(r => (Id: r.GetProperty("propertyId").GetGuid(), Name: r.GetProperty("propertyName").GetString() ?? "")).ToList();
+        var at = context.PropertyId is { } current ? list.FindIndex(p => p.Id == current) : -1;
+        return at + 1 < list.Count ? (list[at + 1].Id, list[at + 1].Name, measure) : null;
     }
 
     /// <summary>Follow-up questions the assistant can answer, picked by which tools ran. Fixed text, so nothing here is invented.</summary>

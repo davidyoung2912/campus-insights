@@ -5464,6 +5464,13 @@ export interface components {
             notice?: string;
             /** @description Up to three suggested next steps. The kind is from a fixed list and the route comes from the tools that ran, never from model text. A CREATE_ACTION step is a draft the person reviews and saves. */
             nextSteps?: components["schemas"]["AiNextStep"][];
+            /**
+             * Format: uuid
+             * @description The property the answer was about, when it was about one.
+             */
+            propertyId?: string;
+            /** @description True when the previous question was used to understand this one. */
+            isFollowUp?: boolean;
         };
         ActionCreateRequest: {
             title: string;
@@ -5606,6 +5613,12 @@ export interface components {
                     periodFrom?: string;
                     periodTo?: string;
                     labels?: string[];
+                };
+                /** @description For a follow-up, the last standalone question and the property it was about. Used only when the new question reads as a follow-up. */
+                previous?: {
+                    question?: string;
+                    /** Format: uuid */
+                    propertyId?: string;
                 };
             };
             /** @enum {string} */

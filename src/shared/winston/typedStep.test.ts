@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { KIND_LABEL, type ProposalKind } from './proposals'
-import { typedStep } from './typedStep'
+import { typedDetails, typedStep } from './typedStep'
 
 const all = Object.keys(KIND_LABEL) as ProposalKind[]
 
@@ -17,6 +17,15 @@ describe('typed requests', () => {
   ])('%s opens %s', (text, kind) => expect(typedStep(text, all)).toBe(kind))
 
   it.each(['How do I save a view?', 'What actions are overdue?', 'Why is NOI off?', 'approve this report', 'publish the forecast'])('%s stays a question', (text) => expect(typedStep(text, all)).toBeNull())
+
+  it('fills the title or note from what else was typed', () => {
+    expect(typedDetails('ANNOTATE', 'Add a note: Chased the vendor')).toEqual({ text: 'Chased the vendor' })
+    expect(typedDetails('CREATE_ACTION', 'create an action: "Call the vendor: today"')).toEqual({ title: 'Call the vendor: today' })
+    expect(typedDetails('SAVE_VIEW', 'save this view as West region')).toEqual({ title: 'West region' })
+    expect(typedDetails('UPDATE_EXCEPTION', 'resolve this exception: fixed on site')).toEqual({ text: 'fixed on site', statusCode: 'RESOLVED' })
+    expect(typedDetails('SAVE_VIEW', 'save this view')).toEqual({})
+    expect(typedDetails('COMMENT_ACTION', 'add a comment as discussed')).toEqual({})
+  })
 
   it('opens only what the page offers, and shares wording with the page', () => {
     expect(typedStep('Save this view', ['ANNOTATE'])).toBeNull()

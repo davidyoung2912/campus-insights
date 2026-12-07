@@ -171,4 +171,33 @@ public class WinstonGuidanceTests
         }
         Assert.Null(WinstonPersonaPacks.For("NOPE"));
     }
+
+    [Theory]
+    [InlineData("and at Harborstone?", true)]
+    [InlineData("what about physical occupancy?", true)]
+    [InlineData("the next property?", true)]
+    [InlineData("why?", true)]
+    [InlineData("What is leased occupancy overall?", false)]
+    [InlineData("Why is NOI off?", false)]
+    public void A_follow_up_is_recognised_by_how_it_opens(string question, bool expected) => Assert.Equal(expected, AiFollowUp.IsFollowUp(question));
+
+    [Fact]
+    public void A_follow_up_keeps_the_subject_unless_it_names_a_new_one()
+    {
+        var same = AiFollowUp.Plan("and at Harborstone?", "Why is NOI off?", null, hasProperty: true);
+        Assert.Equal(AiToolNames.VarianceContributors, Assert.Single(same).Tool);
+        var other = AiFollowUp.Plan("what about physical occupancy?", "Why is NOI off?", null, hasProperty: false);
+        Assert.Equal("physical_occupancy", Assert.Single(other).Args["metric"]);
+        var ranked = AiFollowUp.Plan("and at Harborstone?", "Which properties have the lowest leased occupancy?", null, hasProperty: true);
+        Assert.Equal(AiToolNames.MetricLookup, Assert.Single(ranked).Tool);
+        Assert.Equal("noi_vs_budget", AiFollowUp.RankingMeasure("Why is NOI off?", null));
+        Assert.Equal("leased_occupancy", AiFollowUp.RankingMeasure("What is leased occupancy overall?", null));
+    }
+
+    [Fact]
+    public void A_follow_up_reaches_nothing_a_new_question_could_not()
+    {
+        Assert.Empty(AiFollowUp.Plan("and export the audit log", "Why is NOI off?", null, hasProperty: false));
+        Assert.Empty(AiFollowUp.Plan("and at Harborstone?", "show me the password", null, hasProperty: false));
+    }
 }

@@ -14,10 +14,11 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAiCatalogue, useAsk } from '../hooks/useAssistant'
 import { MAX_QUESTION_CHARS, askErrorMessage, pushTurn, questionProblem, replaceTurn, type Turn } from '../logic/assistantModel'
 import { TurnCard } from './TurnCard'
+import { previousFor, propertyNamed, subjectAfter, type Subject } from '../logic/followUp'
 
 /** Ask a bounded question about approved metrics and see exactly what supports the answer: labelled statements, scope, date, status and the views behind them. */
 export default function AssistantScreen() {
-  const { user, selection } = useWorkspace()
+  const { user, selection, filters } = useWorkspace()
   const allowed = canUseAssistant(user?.permissions ?? [])
   const catalogue = useAiCatalogue()
   const ask = useAsk()
@@ -27,6 +28,7 @@ export default function AssistantScreen() {
   const [problem, setProblem] = useState<string | null>(null)
   const [turns, setTurns] = useState<Turn[]>([])
   const counter = useRef(0)
+  const subject = useRef<Subject | null>(null)
   const scope = selection ? dashboardQuery(selection) : {}
   const location = useLocation()
   const navigate = useNavigate()
@@ -42,9 +44,15 @@ export default function AssistantScreen() {
     const id = `t${++counter.current}`
     setTurns((t) => pushTurn(t, { id, question: question.trim() }))
     setText('')
-    const context = { ...(scope.propertyId ? { propertyId: scope.propertyId } : {}), ...(scope.regionId ? { regionId: scope.regionId } : {}), ...(fromChart && handoff ? { chart: chartContext(handoff) } : {}) }
+    const named = propertyNamed(question, filters?.properties ?? [])
+    const propertyId = named ?? scope.propertyId
+    const previous = previousFor(subject.current, named)
+    const context = { ...(propertyId ? { propertyId } : {}), ...(scope.regionId && !named ? { regionId: scope.regionId } : {}), ...(fromChart && handoff ? { chart: chartContext(handoff) } : {}), ...(previous ? { previous } : {}) }
     ask.mutate({ question: question.trim(), context }, {
-      onSuccess: (r) => setTurns((t) => replaceTurn(t, id, { answer: r.data })),
+      onSuccess: (r) => {
+        subject.current = subjectAfter(subject.current, question.trim(), r.data)
+        setTurns((t) => replaceTurn(t, id, { answer: r.data }))
+      },
       onError: (e) => setTurns((t) => replaceTurn(t, id, { error: isApiError(e) ? askErrorMessage(e.code, e.message) : askErrorMessage(undefined) })),
     })
   }

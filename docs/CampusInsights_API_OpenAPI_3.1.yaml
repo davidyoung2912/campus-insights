@@ -10981,6 +10981,13 @@ components:
           description: Up to three suggested next steps. The kind is from a fixed list and the route comes from the tools that ran, never from model text. A CREATE_ACTION step is a draft the person reviews and saves.
           items:
             $ref: '#/components/schemas/AiNextStep'
+        propertyId:
+          type: string
+          format: uuid
+          description: The property the answer was about, when it was about one.
+        isFollowUp:
+          type: boolean
+          description: True when the previous question was used to understand this one.
       required:
       - answerId
       - answerText
@@ -11294,6 +11301,17 @@ components:
                   items:
                     type: string
                     maxLength: 60
+              additionalProperties: false
+            previous:
+              type: object
+              description: For a follow-up, the last standalone question and the property it was about. Used only when the new question reads as a follow-up.
+              properties:
+                question:
+                  type: string
+                  maxLength: 500
+                propertyId:
+                  type: string
+                  format: uuid
               additionalProperties: false
           additionalProperties: false
         responseStyle:

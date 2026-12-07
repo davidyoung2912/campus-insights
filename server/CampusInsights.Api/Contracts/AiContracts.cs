@@ -10,7 +10,10 @@ public sealed record AiChartContextRequest(string? WidgetKey = null, string? Met
 /// <summary>The page the question was asked from: a key from the Winston page catalogue, validated (422 when unknown or not permitted), never used as a query.</summary>
 public sealed record AiPageContextRequest(string? PageCode = null);
 
-public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null);
+/// <summary>The question before this one and the property it was about, for a follow-up. The question is the person's own text under the same rules as a new one.</summary>
+public sealed record AiPreviousContextRequest(string? Question = null, Guid? PropertyId = null);
+
+public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null, AiPreviousContextRequest? Previous = null);
 
 public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters, IReadOnlyList<string> Proposals, IReadOnlyList<string> Guide);
 
@@ -27,7 +30,8 @@ public sealed record AiSourceData(string SourceType, string Label, string? Metri
 /// <summary>The answer with its grounding: scope, as-of date, status, the labelled statements and the views that support them. No question text is stored; the answer is not kept.</summary>
 public sealed record AiAnswerData(Guid AnswerId, Guid ConversationId, string AnswerText, string AnswerClassification, IReadOnlyList<AiSegmentData> Segments, IReadOnlyList<AiSourceData> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, double EstimatedCost, bool RequiresHumanReview, string DataStatus,
-    string Mode, DateOnly? AsOfDate, string ScopeLabel, string? Notice = null, IReadOnlyList<AiNextStepData>? NextSteps = null);
+    string Mode, DateOnly? AsOfDate, string ScopeLabel, string? Notice = null, IReadOnlyList<AiNextStepData>? NextSteps = null,
+    Guid? PropertyId = null, bool IsFollowUp = false);
 
 public sealed record AiUseCaseData(string Code, string Title, string Risk, string Requirements, IReadOnlyList<string> Tools, string Control);
 
@@ -41,7 +45,7 @@ public static class AiMapper
 {
     public static AiAnswerData Map(AiAnswerResult r) => new(r.AnswerId, r.ConversationId, r.AnswerText, r.Classification, r.Segments.Select(s => new AiSegmentData(s.Kind, s.Text)).ToList(),
         r.Sources.Select(s => new AiSourceData(s.SourceType, s.Label, s.MetricCode, s.ResourceId, s.Route, s.PeriodLabel)).ToList(), r.SuggestedQuestions, r.ToolsUsed, r.InputTokens, r.OutputTokens,
-        (double)r.EstimatedCost, r.RequiresHumanReview, r.DataStatus, r.Mode, r.AsOf, r.ScopeLabel, r.Notice, (r.NextSteps ?? []).Select(n => new AiNextStepData(n.Kind, n.Title, n.Reason, n.Route)).ToList());
+        (double)r.EstimatedCost, r.RequiresHumanReview, r.DataStatus, r.Mode, r.AsOf, r.ScopeLabel, r.Notice, (r.NextSteps ?? []).Select(n => new AiNextStepData(n.Kind, n.Title, n.Reason, n.Route)).ToList(), r.PropertyId, r.IsFollowUp);
 
     public static AiCatalogueData Catalogue(string mode) => new(
         AiUseCases.All.Select(u => new AiUseCaseData(u.Code, u.Title, u.Risk.ToString().ToUpperInvariant(), u.Requirements, u.Tools, u.Control)).ToList(), AiUseCases.Prohibitions,

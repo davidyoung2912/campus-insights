@@ -70,6 +70,12 @@ Restricted-scope tools (needs the decision on investor and legal data), and the 
 - **Code review** of the four passes fixed: one failing briefing source blanked the whole briefing; focus was lost when a step opened; a finished step could not be reopened by typing; ratio, hour and score units would have been rounded to whole numbers (no headline card used them yet). The review was a read of the riskier files, not a line-by-line audit, and nothing has run in a browser.
 - Built and tests passing (your run); no SQL change.
 
+## Fifth pass (2026-12-07)
+
+- **Follow-ups** (`Services/Ai/AiFollowUp.cs`, `features/assistant/logic/followUp.ts`): a question opening with "and", "what about", "how about", "same" or "then", a bare "why", or "the next property" is read against the last standalone question and its property. Only that is carried, in memory, and nothing is stored. "Next property" walks the comparison ranking, furthest behind first, and stops at the end of the list the tool reads. A property named in the question is matched in the browser against the person's own list, on first questions too. A follow-up that changes only the period ("and last month?") keeps the previous period.
+- **Typed details:** words after a colon fill the title or note, "save this view as West" names it, and "resolve" or "dismiss" picks the exception status.
+- Built and tests passing (your run); no SQL change.
+
 ## Summary
 
 Today Winston is one page (`/me/assistant`) the person has to go and find, with a handoff from chart observations. The aim is the opposite: Winston is already there on every screen, knows what the person is looking at and what their role is for, says the useful thing without being asked (briefly, and only from rules we can check), and when the useful thing is "do this", offers to do it in one confirmation.

@@ -28,7 +28,9 @@ public static class AiEndpoints
             var (chart, problem) = AiChartRules.Check(c?.WidgetKey, c?.MetricCode, c?.PeriodFrom, c?.PeriodTo, c?.Labels);
             if (problem is not null) throw ApiException.Invalid(problem, new Dictionary<string, string[]> { ["context.chart"] = [problem] });
             var voice = WinstonPersonaPacks.For((await workspace.UserContextAsync(null, ct)).ActiveRoleCode)?.Voice;
-            var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice), ct);
+            var previous = body.Context?.Previous;
+            if (previous?.Question is not null && AiQuestionRules.Problem(previous.Question) is { } badPrevious) throw ApiException.Invalid(badPrevious, new Dictionary<string, string[]> { ["context.previous.question"] = [badPrevious] });
+            var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice, previous?.Question?.Trim(), previous?.PropertyId), ct);
             return Results.Ok(Envelope.Of(http, clock, AiMapper.Map(result), result.DataStatus));
         }).RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.AiUse).WithName("askBusinessIntelligence").WithTags(Tag);
 

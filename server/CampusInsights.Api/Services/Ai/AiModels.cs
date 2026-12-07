@@ -48,7 +48,11 @@ public static class AiPrompt
 
     public static string UserTurn(string question, AiContext context, DateOnly today) =>
         $"Today is {today:yyyy-MM-dd}. Scope: {(context.PropertyId is not null ? "one property the person selected" : context.RegionId is not null ? "one region the person selected" : "everything the person may see")}. "
-        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
+        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page)}{PreviousNote(context.PreviousQuestion)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
+
+    /// <summary>The question before this one, as quoted data, so a follow-up can be understood. It does not change which tools exist.</summary>
+    private static string PreviousNote(string? previous) => previous is null ? "" :
+        $"\nThis follows their previous question, quoted as text only: \"{previous.Replace('"', '\'').ReplaceLineEndings(" ")}\". Use it to understand what is being asked now.";
 
     /// <summary>The page the person is on: a catalogue entry (product text), never user text. It does not change which tools exist.</summary>
     private static string PageNote(WinstonPage? p) => p is null ? "" : $"\nThe person is on the \"{p.Title}\" page (page code {p.Key}).{(p.Snapshot is { } s ? $" page_snapshot can read it with page={s}." : "")}";
@@ -165,7 +169,7 @@ public sealed class OfflineAiModel : IAiModel
 
     public async Task<AiModelOutput> AnswerAsync(string question, AiContext context, IAiToolbox tools, CancellationToken ct)
     {
-        var plan = PlanPage(question, context.Page);
+        var plan = context.PreviousQuestion is { } previous ? AiFollowUp.Plan(question, previous, context.Page, context.PropertyId is not null) : PlanPage(question, context.Page);
         if (plan.Count == 0) return new AiModelOutput("FACT: " + OutOfScope, 0, 0);
         var lines = new List<string>();
         foreach (var (name, args) in plan)
@@ -176,7 +180,10 @@ public sealed class OfflineAiModel : IAiModel
         return new AiModelOutput(string.Join("\n", lines), 0, 0);
     }
 
-    private static string Normalise(string text) => " " + string.Join(' ', new string(text.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries)) + " ";
+    /// <summary>Whether the question is something Winston never serves.</summary>
+    public static bool IsRefused(string question) { var q = Normalise(question); return Refused.Any(w => q.Contains(" " + w)); }
+
+    public static string Normalise(string text) => " " + string.Join(' ', new string(text.ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : ' ').ToArray()).Split(' ', StringSplitOptions.RemoveEmptyEntries)) + " ";
 
     private static readonly (string Phrase, string Code)[] GlossaryAliases =
     [
