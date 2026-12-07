@@ -26,7 +26,7 @@ Status: the repo currently holds the specification and SQL/API package under `do
 
 - Every relational table PK and FK is `BIGINT`. API-addressable entities also have a distinct `UNIQUEIDENTIFIER` public ID (usually `PublicId`).
 - Resolve public GUIDs to internal BIGINT keys only inside the trusted data-access layer after authorization. Never serialize internal BIGINTs in routes, JSON, query strings, exports, notifications, JWT claims, browser state, errors, telemetry or AI tools. (Business measures such as counts and amounts are fine.)
-- The provisioning script is a full reset: it drops and recreates the database named exactly `CampusInsights` (and no other) so a re-run leaves a clean database. Its header must say so. No other script may drop anything.
+- The `CampusInsights` database already exists (created by the user). Scripts never create or drop the database. `db/00-drop-all.sql` drops only the objects the schema creates, listed by name, for test databases only; `db/01-schema.sql` is re-runnable. Their headers must say the reset destroys all data.
 - AI services get governed, parameterized tools only: no raw SQL from users or models.
 - Route guards in the client are UX only; authorization is enforced server-side.
 - Secrets (connection string, signing key) go in user-secrets or environment variables, never git.
