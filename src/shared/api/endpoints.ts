@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  ExportJob, FilterContextData, ForecastAnalysisData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -23,6 +23,16 @@ export const getRentRealization = (filters: Record<string, string>, signal?: Abo
 
 /** Forecast quality (FIN-014, FIN-016..018): shown as cards beneath the finance dashboard. */
 export const getForecastQuality = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<ForecastAnalysisData>>('/analytics/finance/forecast-quality', { query: filters, signal })
+
+/** Baseline forecasts and forecast versions (Phase 13). A baseline is computed live and labelled BASELINE; a version is a stored, reviewed and published snapshot of one. */
+export const getLeasingPaceForecast = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<PaceForecastData>>('/forecasts/baselines/leasing-pace', { query: filters, signal })
+export const getOccupancyForecast = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<OccupancyForecastData>>('/forecasts/baselines/occupancy', { query: filters, signal })
+export const listForecastVersions = (signal?: AbortSignal) => http.get<Envelope<{ items: ForecastVersionData[] }>>('/forecasts/versions', { signal })
+export const getForecastVersion = (id: string, signal?: AbortSignal) => http.get<Envelope<ForecastVersionDetailData>>(`/forecasts/versions/${id}`, { signal })
+export const createForecastVersion = (body: CreateForecastVersionRequest) => http.post<Envelope<ForecastVersionData>>('/forecasts/versions', body)
+export const reviewForecastVersion = (id: string) => http.post<Envelope<ForecastVersionData>>(`/forecasts/versions/${id}/review`)
+export const publishForecastVersion = (id: string) => http.post<Envelope<ForecastVersionData>>(`/forecasts/versions/${id}/publish`)
+export const discardForecastVersion = (id: string) => http.post<Envelope<ForecastVersionData>>(`/forecasts/versions/${id}/discard`)
 
 /** Actions and exceptions (Phase 7a API). Ids are public GUIDs; a record outside the user's scope is a 404. */
 export const listActions = (q: { propertyId?: string; status?: string; assignedToMe?: boolean; pageSize?: number }, signal?: AbortSignal) =>

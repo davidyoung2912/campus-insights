@@ -1075,6 +1075,27 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Formula:** Total model and tool cost / accepted completed tasks.
 - **Caveats:** Include failed/retried requests in operational cost; track per persona/task and model tier.
 
+## FCT-001 — Leasing Pace Forecast
+
+- **Priority:** Should / P1
+- **Definition:** Forecast net leased beds at term start for the next term that has a pace snapshot.
+- **Formula:** Current net leased beds x (sum of earlier terms' beds at term start / sum of earlier terms' beds at the same milestone). Range: lowest to highest of the earlier terms' implied results.
+- **Caveats:** Matched at exactly the same days before term start (the nearest milestone is never substituted). A baseline until a version is published; it assumes this term behaves like the earlier ones. Needs two earlier terms for a range.
+
+## FCT-002 — Occupancy Forecast
+
+- **Priority:** Should / P1
+- **Definition:** Forecast physical occupancy of rentable beds for each of the coming months.
+- **Formula:** Occupancy(month - 12) + (Occupancy(latest) - Occupancy(latest - 12)), held between 0% and 100%; occupancy is the sum of occupied beds over the sum of rentable beds. Range: largest past miss of the same method at that horizon.
+- **Caveats:** Needs the same month a year earlier; a month without it has no forecast (never 0). A baseline until a version is published.
+
+## FCT-003 — Forecast Backtest Error (WAPE)
+
+- **Priority:** Should / P1
+- **Definition:** How far a baseline would have missed in the past, and, for published versions, how far it did miss once actuals exist.
+- **Formula:** Sum of absolute differences between predicted and actual over the sum of actual. Bias is the signed sum over the same denominator.
+- **Caveats:** Pace is backtested leave-one-term-out; occupancy from every past origin 1 to 6 months ahead. WAPE has no value when the actuals sum to 0.
+
 ---
 
 # 12. Detailed calculation and aggregation standards

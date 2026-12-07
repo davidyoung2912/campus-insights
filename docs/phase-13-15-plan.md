@@ -1,0 +1,38 @@
+# Phase 13 to 15 plan (forecasting, governed AI, data operations)
+
+Resumable: each part is self-contained, so the session can be cleared after any part. Read this file, `CLAUDE.md` and the Phase 12.5 notes in `docs/implementation-plan.md`, then start the first part marked TODO. Branch: `phases-13-15` (from `main`). Pattern to copy for every metric or service slice: `Metrics/Enterprise*.cs`, `Endpoints/EnterpriseEndpoints.cs`, `Contracts/EnterpriseContracts.cs`.
+
+## Status
+
+| Part | Scope | Status |
+|---|---|---|
+| 13a | Forecast version lifecycle (draft, reviewed, published, immutable), leasing-pace and occupancy baselines with backtests and bands, registry rows | Built (awaiting your `dotnet` run and a database reset) |
+| 13b | Scenario workbench (hypothetical), forecast accuracy report, client Forecast screen | TODO |
+| 14a | AI use cases and risk ratings, curated tools, orchestrator, budgets, prohibitions test | TODO |
+| 14b | Assistant screen, grounding display, evaluation set | TODO |
+| 15a | Data operations workspace: data health, refresh history, quality results, certification, SCN-010 recovery | TODO |
+| 15b | Load test script, backup and restore drill, runbooks, secret and dependency scanning, accessibility audit, readiness review | TODO |
+
+## Summary
+
+The user asked (2026-12-07, overnight, unattended) for Phases 13, 14 and 15 to be completed in one pass, each committed and pushed, then a requirements check across Phases 0 to 15. I cannot run `dotnet` or the SQL scripts, so every part ends with a run list and new C# copies existing patterns closely, with xUnit tests the user runs. Front-end checks (`npm run test`, `lint`, `npx tsc -b`, `build`, `api:gen:check`, `api:check`, `standalone:check`) are run by me.
+
+Carried over from the 12.5 review (documented with reasons, nothing to build): REN-007 needs a lease-to-renewal link the schema lacks; REN-008 and EXP-001, 002, 004, 005, 007, 009 need records that are not in the data (purchase orders, invoices, budgets by vendor). The saved-views screen already exists as a section of the Reports screen.
+
+## Decisions taken without asking (change any of them)
+
+1. Forecast baselines are transparent, explainable methods (pace ratio, seasonal naive with drift), not fitted models; each carries a backtest and an empirical band. They are labelled BASELINE until a version is published.
+2. Forecast versions are bound to the author's property scope (a link table); a reader may open a version only when every property in it is inside their own scope. Review and publish need a person other than the author.
+3. New permissions `FORECAST.MANAGE` (create draft, scenarios) and `FORECAST.PUBLISH` (review, publish), seeded to the finance, executive and asset roles.
+4. The AI layer calls Claude through the Messages API from the server with a key from user-secrets or environment. With no key it falls back to a deterministic router over the same tools, so the demo and the evaluation set run offline. Model id is configuration (default `claude-sonnet-5-5`).
+5. AI tools are metric lookup, variance contributors, property comparison and exception summary. They call existing scoped services as the signed-in user; there is no SQL-generating or free-form data tool, and a test fails if one appears.
+6. SCN-010 recovery is a synthetic demonstration: it records a new pipeline run and marks the dataset current, audited, `ADMIN.DATA` only.
+
+## Risks
+
+- Nothing in this branch has been compiled. Expect a first round of compiler fixes from the user's `dotnet build`.
+- Schema additions need a database reset (`db/reset-db.ps1`) because tables and seed rows change.
+
+## What shipped
+
+- **13a.** `Metrics/ForecastModels.cs` (pure `LeasingPaceForecaster`, `OccupancyForecaster`, `BacktestSummary`; FCT-001..003), `ForecastStore.cs`, `ForecastService.cs`, `Domain/ForecastLifecycle.cs`, `Data/ForecastVersionStore.cs`, `Contracts/ForecastContracts.cs`, `Endpoints/ForecastEndpoints.cs` (`/forecasts/baselines/*`, `/forecasts/versions*`). Schema: `app.ForecastVersion`, `app.ForecastVersionProperty` and an immutability trigger. Seed: permissions `FORECAST.MANAGE`, `FORECAST.PUBLISH`, `AI.USE` (the last for Phase 14), FCT registry rows. Client: `features/forecast/` replaces the Analysis placeholder (baseline cards, version list with review/publish/discard). Fixture: `docs/kpi-fixtures.md` section 23; tests `ForecastTests.cs`.

@@ -74,6 +74,8 @@ DROP TABLE IF EXISTS dw.FactAssetPlanMilestone;
 DROP TABLE IF EXISTS dw.FactUnderwritingNoi;
 DROP TABLE IF EXISTS dw.FinancialPeriodStatus;
 DROP TABLE IF EXISTS dw.AccountMapping;
+DROP TABLE IF EXISTS app.ForecastVersionProperty;
+DROP TABLE IF EXISTS app.ForecastVersion;
 DROP TABLE IF EXISTS audit.AuditEvent;
 DROP TABLE IF EXISTS ops.MetricDefinition;
 DROP TABLE IF EXISTS ops.DataQualityResult;

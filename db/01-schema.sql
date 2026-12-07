@@ -746,6 +746,44 @@ IF OBJECT_ID(N'audit.AuditEvent',N'U') IS NULL CREATE TABLE audit.AuditEvent(
  CONSTRAINT CK_AuditEvent_Json CHECK(MetadataJson IS NULL OR ISJSON(MetadataJson)=1));
 GO
 
+/* FORECAST VERSIONS (Phase 13a). A version is a stored snapshot of a baseline forecast over the author's property scope. DRAFT, REVIEWED, PUBLISHED, SUPERSEDED, DISCARDED;
+   a published version is immutable (the trigger below refuses to change its content or to move it anywhere except SUPERSEDED). ScopeSignature is a hash of the
+   covered properties' public ids; app.ForecastVersionProperty lists them so a reader can be checked against their own scope. */
+IF OBJECT_ID(N'app.ForecastVersion',N'U') IS NULL CREATE TABLE app.ForecastVersion(
+ ForecastVersionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ModelCode NVARCHAR(30) NOT NULL, SubjectCode NVARCHAR(40) NOT NULL,
+ VersionNumber INT NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'DRAFT', ScopeSignature CHAR(64) NOT NULL, AsOfDate DATE NOT NULL,
+ HorizonMonths INT NULL, ResultJson NVARCHAR(MAX) NOT NULL, NoteText NVARCHAR(500) NULL,
+ AuthorUserKey BIGINT NOT NULL, ReviewedByUserKey BIGINT NULL, PublishedByUserKey BIGINT NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), ReviewedAtUtc DATETIME2(3) NULL, PublishedAtUtc DATETIME2(3) NULL, SupersededAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ForecastVersion_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_ForecastVersion_Number UNIQUE(ModelCode,SubjectCode,ScopeSignature,VersionNumber),
+ CONSTRAINT FK_ForecastVersion_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ForecastVersion_Reviewer FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ForecastVersion_Publisher FOREIGN KEY(PublishedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ForecastVersion_Model CHECK(ModelCode IN(N'LEASING_PACE',N'OCCUPANCY')),
+ CONSTRAINT CK_ForecastVersion_Status CHECK(StatusCode IN(N'DRAFT',N'REVIEWED',N'PUBLISHED',N'SUPERSEDED',N'DISCARDED')),
+ CONSTRAINT CK_ForecastVersion_Json CHECK(ISJSON(ResultJson)=1));
+GO
+IF OBJECT_ID(N'app.ForecastVersionProperty',N'U') IS NULL CREATE TABLE app.ForecastVersionProperty(
+ ForecastVersionKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ CONSTRAINT PK_ForecastVersionProperty PRIMARY KEY(ForecastVersionKey,PropertyKey),
+ CONSTRAINT FK_ForecastVersionProperty_Version FOREIGN KEY(ForecastVersionKey) REFERENCES app.ForecastVersion(ForecastVersionKey),
+ CONSTRAINT FK_ForecastVersionProperty_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+CREATE OR ALTER TRIGGER app.trgForecastVersionImmutable ON app.ForecastVersion AFTER UPDATE AS
+BEGIN
+ SET NOCOUNT ON;
+ IF EXISTS(SELECT 1 FROM deleted d JOIN inserted i ON i.ForecastVersionKey=d.ForecastVersionKey
+           WHERE d.StatusCode IN(N'PUBLISHED',N'SUPERSEDED',N'DISCARDED')
+             AND (i.ResultJson<>d.ResultJson OR i.ModelCode<>d.ModelCode OR i.SubjectCode<>d.SubjectCode OR i.AsOfDate<>d.AsOfDate OR i.ScopeSignature<>d.ScopeSignature
+                  OR i.AuthorUserKey<>d.AuthorUserKey OR i.VersionNumber<>d.VersionNumber
+                  OR (i.StatusCode<>d.StatusCode AND NOT(d.StatusCode=N'PUBLISHED' AND i.StatusCode=N'SUPERSEDED'))))
+ BEGIN
+  THROW 51000,N'A published forecast version is immutable.',1;
+ END
+END;
+GO
+
 /* INDEXES SUPPORTING THE FIRST UX AND API QUERIES */
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimProperty_RegionMarket' AND object_id=OBJECT_ID(N'dw.DimProperty')) CREATE INDEX IX_DimProperty_RegionMarket ON dw.DimProperty(RegionKey,MarketKey) INCLUDE(PropertyCode,PropertyName,TotalBedCapacity,TargetRentableBeds,OperatingStageCode);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimUnit_Property' AND object_id=OBJECT_ID(N'dw.DimUnit')) CREATE INDEX IX_DimUnit_Property ON dw.DimUnit(PropertyKey) INCLUDE(BuildingKey,FloorPlanKey,BedCapacity,IsRentable);

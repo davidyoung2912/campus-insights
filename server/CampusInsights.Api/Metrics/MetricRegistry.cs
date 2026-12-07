@@ -132,6 +132,11 @@ public static class MetricRegistry
     public const string ControllableExpenseVariance = "EXP-008";
     public const string VendorSlaCompliance = "EXP-010";
 
+    public const string ForecastDomain = "FORECAST";
+    public const string LeasingPaceForecastCode = "FCT-001";
+    public const string OccupancyForecastCode = "FCT-002";
+    public const string ForecastBacktestErrorCode = "FCT-003";
+
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
     private const string CountZero = "A true 0 is a value; a property with no snapshot contributes nothing and lowers coverage.";
@@ -511,6 +516,18 @@ public static class MetricRegistry
             "Share of the work orders completed in the period by vendors that were completed within the target days for their priority (starting values shared with MNT-003, untuned). Work orders with no vendor are not in it.",
             "On-time vendor work orders / Completed vendor work orders", "PERCENT", "RATIO_OF_SUMS",
             "PROCUREMENT", SyntheticCertified, Version, "Work order completion date between the period dates and on or before the as-of date.", "UNAVAILABLE (no value, never 0) when no vendor completed a work order."),
+        new(LeasingPaceForecastCode, "Leasing Pace Forecast", ForecastDomain,
+            "Forecast net leased beds at term start for the next term with a pace snapshot, from the latest milestone: this term's net leased beds scaled by how much earlier terms grew from the same milestone to term start. The range is the lowest to the highest of the earlier terms' implied results. A baseline until a version of it is published; it is not a fitted model.",
+            "Current net leased beds x (SUM earlier terms' beds at term start / SUM earlier terms' beds at the same milestone)", "BEDS", "SEMI_ADDITIVE_SUM",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Pace snapshots on or before the as-of date for the term; earlier terms matched at exactly the same days before term start.", "UNAVAILABLE (no value, never 0) when no earlier term has the milestone or the current term has no snapshot."),
+        new(OccupancyForecastCode, "Occupancy Forecast", ForecastDomain,
+            "Forecast physical occupancy of rentable beds for each of the coming months: the same month a year earlier plus the change in occupancy between the latest month and the same month a year before it, held between 0% and 100%. The range is the largest miss of the same method at that horizon in the past. A baseline until a version of it is published.",
+            "Occupancy(month - 12) + (Occupancy(latest) - Occupancy(latest - 12)); occupancy = SUM occupied beds / SUM rentable beds", "PERCENT", "RATIO_OF_SUMS",
+            "COO", SyntheticCertified, Version, "Monthly operating snapshots on or before the as-of date; the forecast months follow the latest snapshot month.", "UNAVAILABLE (no value, never 0) for a month whose year-earlier month, or the latest month's year-earlier month, has no snapshot or no rentable beds."),
+        new(ForecastBacktestErrorCode, "Forecast Backtest Error (WAPE)", ForecastDomain,
+            "How far a baseline would have missed in the past: the sum of absolute differences between what the method predicted from earlier data and what happened, over the sum of what happened. Bias, the signed version, is shown beside it. For a published version the same measure is taken against actuals once they exist (the forecast accuracy report).",
+            "SUM(|predicted - actual|) / SUM(actual)", "PERCENT", "RATIO_OF_SUMS",
+            "COO", SyntheticCertified, Version, "Leave-one-term-out for pace; every past origin with enough history, 1 to 6 months ahead, for occupancy; for the accuracy report, versions whose target date is on or before the as-of date.", "UNAVAILABLE (no value, never 0) when there is nothing to backtest or the actuals sum to 0."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

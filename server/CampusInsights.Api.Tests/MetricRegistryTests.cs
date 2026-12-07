@@ -44,10 +44,13 @@ public class MetricRegistryTests
     // Phase 12.5 part D. EXP-001, 002, 004, 005, 007 and 009 are not built: purchase orders, invoices, contracts and utility meters are not in the data.
     private static readonly string[] Expenses = ["EXP-003", "EXP-006", "EXP-008", "EXP-010"];
 
+    // Phase 13a. Baseline forecasts and their backtest error.
+    private static readonly string[] Forecast = ["FCT-001", "FCT-002", "FCT-003"];
+
     [Fact]
     public void Registry_holds_the_occupancy_leasing_finance_facilities_and_marketing_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership).Concat(InvestorAndLegal).Concat(RenewalsAndRent).Concat(Pipeline).Concat(Enterprise).Concat(Expenses), MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership).Concat(InvestorAndLegal).Concat(RenewalsAndRent).Concat(Pipeline).Concat(Enterprise).Concat(Expenses).Concat(Forecast), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 

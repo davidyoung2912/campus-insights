@@ -10,9 +10,9 @@ public sealed class FakeIdentityStore(InMemoryUserStore users) : IIdentityStore
 {
     private static readonly Dictionary<string, string[]> PermissionsByRole = new()
     {
-        ["ANALYST"] = ["ACTIONS.WRITE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
+        ["ANALYST"] = ["ACTIONS.WRITE", "FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
         ["COO"] = ["ACTIONS.WRITE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],
-        ["CFO"] = ["FINANCE.READ", "PORTFOLIO.READ"],
+        ["CFO"] = ["FINANCE.READ", "FORECAST.PUBLISH", "PORTFOLIO.READ"],
         ["DATA_ADMIN"] = ["ADMIN.ACCESS", "ADMIN.DATA"],
         ["FACILITIES"] = ["ACTIONS.WRITE", "OPERATIONS.READ", "PORTFOLIO.READ"],
         ["MARKETING"] = ["LEASING.READ", "PORTFOLIO.READ", "REPORTS.EXPORT"],

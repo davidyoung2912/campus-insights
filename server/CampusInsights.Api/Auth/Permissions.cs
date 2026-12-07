@@ -18,6 +18,9 @@ public static class PermissionCodes
     public const string PartnerRead = "PARTNER.READ";
     public const string InvestorRead = "INVESTOR.READ";
     public const string LegalRead = "LEGAL.READ";
+    public const string ForecastManage = "FORECAST.MANAGE";
+    public const string ForecastPublish = "FORECAST.PUBLISH";
+    public const string AiUse = "AI.USE";
 }
 
 /// <summary>Endpoint metadata: the permissions an endpoint needs (all of them). Empty means any signed-in user. A contract test requires every protected endpoint to carry this.</summary>

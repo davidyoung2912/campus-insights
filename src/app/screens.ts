@@ -17,7 +17,7 @@ export const Marketing = screen(() => import('../features/facilities/ui/Marketin
 export const Work = screen(() => import('../features/work/ui/WorkScreen'))
 export const WorkAction = screen(() => import('../features/work/ui/ActionScreen'))
 export const WorkException = screen(() => import('../features/work/ui/ExceptionScreen'))
-export const Analysis = screen(() => import('../features/performance/ui/AnalysisScreen'))
+export const Analysis = screen(() => import('../features/forecast/ui/ForecastScreen'))
 export const About = screen(() => import('../features/about/ui/AboutScreen'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */
 export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null

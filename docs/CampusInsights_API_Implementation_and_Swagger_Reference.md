@@ -1541,3 +1541,15 @@ Until these are validated, use synthetic data, demo identities and read-only ana
 - `PartnershipPageEnvelope`
 - `HealthData`
 - `HealthEnvelope`
+## Forecasting (Phase 13)
+
+| Operation | Route | Permission |
+|---|---|---|
+| getLeasingPaceForecast | `GET /api/v1/forecasts/baselines/leasing-pace` | `PORTFOLIO.READ`, `LEASING.READ` |
+| getOccupancyForecast | `GET /api/v1/forecasts/baselines/occupancy` | `PORTFOLIO.READ` |
+| listForecastVersions, getForecastVersion | `GET /api/v1/forecasts/versions[/{versionId}]` | `PORTFOLIO.READ`; only versions whose every property is in the caller's scope |
+| createForecastVersion | `POST /api/v1/forecasts/versions` | plus `FORECAST.MANAGE`; stores a DRAFT |
+| reviewForecastVersion, publishForecastVersion | `POST .../{versionId}/review`, `.../publish` | `FORECAST.PUBLISH`; never the author (403) |
+| discardForecastVersion | `POST .../{versionId}/discard` | author only, before publication |
+
+A baseline is labelled `BASELINE` and carries its method text, range and backtest. A published version is immutable (also enforced by a SQL trigger) and supersedes the earlier published version of the same model, subject and scope.

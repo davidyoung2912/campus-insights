@@ -568,3 +568,27 @@ one still open and one completed before the period are excluded. `sem.fnExpenseC
 
 Untuned starting values (Phase 12.5 part D): `ExpenseParameters.TopVendorCount` 3, vendor table limit 10, default period 90 days; SLA targets are `FacilitiesParameters`. Not built: EXP-001, 002 (purchase orders), EXP-004
 (contracts), EXP-005 (invoices), EXP-007 (utility meters) and EXP-009 (price variance): none of those records are in the data.
+
+## 23. Baseline forecasts (Phase 13)
+
+Starting values (named constants in `ForecastParameters`, **untuned**): horizon default 6 and maximum 12 months, season 12 months, backtest horizons 1 to 6 months. Tests: `ForecastTests.cs`.
+
+### FCT-001 leasing pace
+
+Two earlier terms, matched at the 90-day milestone: 2024-25 has 600 net leased beds at 90 days and 900 at term start; 2025-26 has 500 and 800. The coming term has 550 beds at 90 days (target 1,000).
+
+- Forecast = 550 x (900 + 800) / (600 + 500) = **850** beds (85.0% of target); the current rate is 55.0%.
+- Implied by each earlier term: 550 x 900 / 600 = 825 and 550 x 800 / 500 = 880, so the range is **825 to 880**.
+- Backtest (leave one term out): holding out 2024-25 predicts 600 x 800 / 500 = 960 against 900; holding out 2025-26 predicts 500 x 900 / 600 = 750 against 800. WAPE = (60 + 50) / 1,700 = **6.47%**, bias = (60 - 50) / 1,700 = **+0.59%**.
+- One earlier term: forecast 550 x 900 / 600 = 825, no range, no backtest. A milestone that no earlier term has (for example 75 days) gives no forecast (never the nearest milestone). At 0 days the forecast is the actual.
+
+### FCT-002 occupancy
+
+100 rentable beds each month. 2025 occupied beds, January to December: 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 98, 97. 2026: January 92, February 93, March 94 (latest month, 94.0%).
+
+- April 2026 = April 2025 (93%) + (94% - March 2025 92%) = **95%**; May 2026 = 94% + 2 points = **96%**.
+- Backtest: three past origins and horizons are re-forecast and all land exactly (every year-on-year change is 2 points), so WAPE is 0 and the band has no width. A month whose year-earlier month is missing has no forecast. The result is held between 0% and 100%.
+
+### FCT-003 backtest error
+
+The WAPE and bias of the two fixtures above. For published versions the same arithmetic is applied to the stored forecast against actuals once the target date has passed (Phase 13b).
