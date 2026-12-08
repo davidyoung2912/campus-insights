@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigationType } from 'react-router'
+import { Link, useLocation, useNavigationType } from 'react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { authProvider } from '../auth/instance'
+import { chosenAccount } from '../auth/chosenAccount'
 import { SESSION_ENDED_KEY } from '../auth/httpProvider'
 import { AuthError } from '../auth/provider'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../auth/demoAccounts'
@@ -42,6 +43,7 @@ export function SignInScreen() {
   const [serverError, setServerError] = useState('')
   const [wasReset, setWasReset] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(true)
+  const chosen = chosenAccount(useLocation().state)
   const { register, handleSubmit, formState: { errors } } = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { identifier: '', password: '', remember: true } })
 
   const run = async (identifier: string, password: string, remember: boolean) => {
@@ -73,6 +75,13 @@ export function SignInScreen() {
         <h1 className="visually-hidden">Campus Insights</h1>
         {ended && <Banner kind="info" title="Your session ended"><p>You were signed out. Sign in again to continue.</p></Banner>}
         <ErrorSummary title="Please fix the following" errors={problems} />
+        {chosen && (
+          <Card>
+            <h2>Try as {chosen.name}</h2>
+            <p>A fictional demonstration account: {chosen.role}.</p>
+            <Button icon={LogIn} block disabled={busy} onClick={() => void run(chosen.username, DEMO_PASSWORD, true)}>Sign in as {chosen.name}</Button>
+          </Card>
+        )}
         <Card>
           <form onSubmit={(e) => void handleSubmit((v) => run(v.identifier, v.password, v.remember))(e)} noValidate>
             <Field label="Email address or user name" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} error={errors.identifier?.message} {...register('identifier')} />
@@ -81,7 +90,7 @@ export function SignInScreen() {
               <input type="checkbox" {...register('remember')} />
               <span>Keep me signed in on this device</span>
             </label>
-            <Button icon={LogIn} type="submit" block disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+            <Button icon={LogIn} type="submit" block disabled={busy} variant={chosen ? 'secondary' : 'primary'}>{busy ? 'Signing in…' : 'Sign in'}</Button>
           </form>
         </Card>
         <p className="signin__learn"><LinkButton icon={BookOpen} to="/about" variant="secondary">Learn More</LinkButton></p>

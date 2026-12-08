@@ -13,6 +13,7 @@ import { Ban, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Columns2, Comp
 import { SITE_PAGES } from '../domain/content'
 import { TRACK_OF, TRACKS, type Track } from '../domain/path'
 import { Tabs } from './Tabs'
+import { TryAs } from './TryAs'
 
 export function Overview({ page }: { page: SitePage }) {
   return (
@@ -134,6 +135,7 @@ export function Roles({ page }: { page: SitePage }) {
                   <h3>{byName.get(u)?.name ?? u}</h3>
                   <p className="mk-tag">{byName.get(u)?.role}</p>
                   <p>{ROLE_BLURBS[u]}</p>
+                  <TryAs username={u} />
                 </li>
               ))}
             </ul>
@@ -340,6 +342,7 @@ function TourStops({ stops }: { stops: typeof TOUR }) {
           <p className="mk-tag">{s.who} · <code>{s.username}</code></p>
           <p><strong>Do:</strong> {s.do}</p>
           <p><strong>Notice:</strong> {s.say}</p>
+          <TryAs username={s.username} />
         </li>
       ))}
     </ol>

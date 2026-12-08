@@ -1,6 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { RULE_GROUPS, SCORECARD_SAMPLE } from '../features/about/domain/preview'
+import { OCCUPANCY_RULE, RULE_GROUPS, SCORECARD_SAMPLE } from '../features/about/domain/preview'
 import { PROOF, REVIEW_CARDS, EVERYDAY_TOOLS, TOOL_SHELVES } from '../features/about/domain/latest'
 import { PAGE_TOOLS } from '../shared/tools/toolModel'
 import { KIND_LABEL } from '../shared/widgets/logic/chartViews'
@@ -41,6 +41,11 @@ describe('About site claims match the code', () => {
     const metrics = readdirSync('server/CampusInsights.Api/Metrics').filter((f) => f.endsWith('.cs')).map((f) => read(`server/CampusInsights.Api/Metrics/${f}`)).join('\n')
     const named: Record<string, string> = { occ: 'PhysicalOccupancy', lease: 'LeasedOccupancy', noi: 'Noi', turn: 'TurnCycleTime', renew: 'RenewalConversionRate' }
     for (const c of SCORECARD_SAMPLE) expect(metrics, c.title).toContain(`const string ${named[c.key]} = "${c.metric.code}"`)
+  })
+
+  it('starts the draggable rule where the demonstration database does', () => {
+    const seeded = /N'OCCUPANCY_BELOW'[^\n]*N'HIGH',(\d+)\)/.exec(read('db/seed/01-synthetic-seed.sql'))?.[1]
+    expect(Number(seeded)).toBe(OCCUPANCY_RULE.start)
   })
 
   it('counts the rule kinds, prepared steps and chart views', () => {

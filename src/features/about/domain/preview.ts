@@ -49,6 +49,19 @@ export const SCORECARD_SAMPLE: KpiCardData[] = [
 
 export const YARDSTICK_ORDER: readonly string[] = ['An approved target', 'A stated standard', 'The budget', 'The same point last year', 'Otherwise nothing, and the card says so']
 
+/* ---------- A warning threshold to drag ---------- */
+
+/** The demonstration database's starting threshold for the occupancy rule; gates/about.test.ts checks it. */
+export const OCCUPANCY_RULE = { start: 90, min: 75, max: 99 }
+
+export const OCCUPANCY_SAMPLE: readonly { name: string; percent: number }[] = [
+  { name: 'Southbank Landing', percent: 76.4 }, { name: 'Foundry Lofts', percent: 82.1 }, { name: 'Westfield Commons', percent: 87.5 }, { name: 'Riverbend', percent: 89.2 }, { name: 'Maple Row', percent: 91.0 },
+  { name: 'Pioneer Court', percent: 92.8 }, { name: 'Lakeside Exchange', percent: 93.6 }, { name: 'Union Yard', percent: 95.3 }, { name: 'Harborstone', percent: 96.7 }, { name: 'Summit Commons', percent: 98.2 },
+]
+
+/** The app's rule: an exception is raised when occupancy is below the threshold, not when it equals it. */
+export const flagged = (threshold: number) => OCCUPANCY_SAMPLE.filter((p) => p.percent < threshold)
+
 /* ---------- Warning rules ---------- */
 
 export const RULE_GROUPS: readonly { title: string; rules: readonly { kind: string; text: string }[] }[] = [

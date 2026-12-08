@@ -211,3 +211,13 @@
 .mk-next__row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .mk-next__row p { margin: 0; display: grid; }
 @media print { .mk-tabs__list, .mk-next { display: none !important; } .mk-tabs__panel[hidden] { display: block !important; } }
+
+/* "Try as" sits at the foot of its tile. The threshold preview: a bar per property with the rule drawn across it; the word carries the state, not colour alone. */
+.mk-try { margin-top: auto; }
+.mk-rule { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.mk-rule li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px var(--space-3); padding: var(--space-1) var(--space-2); border-radius: var(--radius-button); }
+.mk-rule li.is-raised { background: var(--surface-warm); font-weight: 700; }
+.mk-rule__track { grid-column: 1 / -1; order: 4; position: relative; height: 0.5rem; background: var(--surface-info); border-radius: 999px; }
+.mk-rule__track span { display: block; height: 100%; background: var(--primary); border-radius: 999px; }
+.mk-rule__track i { position: absolute; top: -3px; bottom: -3px; width: 2px; background: var(--text); }
+.mk-rule__word { min-width: 4.5rem; text-align: end; }

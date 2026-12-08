@@ -4,7 +4,7 @@ import { Tabs } from './Tabs'
 import { CAPABILITIES, type SitePage } from '../domain/content'
 import { FORECAST_POINTS, RULE_GROUPS, YARDSTICK_ORDER } from '../domain/preview'
 import { EVERYDAY } from '../domain/sections'
-import { ApprovalPreview, ForecastPreview, ScorecardPreview } from './Previews'
+import { ApprovalPreview, ForecastPreview, ScorecardPreview, ThresholdPreview } from './Previews'
 import {
   ACTION_POINTS, EVERYDAY_TOOLS, KEEPING_UP, REVIEW_CARDS, ROOM_POINTS, SPOTLIGHTS, TAKE_AWAY, TOOL_POINTS, TOOL_SHELVES,
 } from '../domain/latest'
@@ -66,6 +66,7 @@ export function Product({ page }: { page: SitePage }) {
           { label: 'Warning rules', icon: TriangleAlert, content: (
             <>
               <p className="mk-lead">Twenty-eight kinds of rule run every hour and raise an exception you can turn into an action. The thresholds are starting values a data administrator can change.</p>
+              <ThresholdPreview />
               <div className="mk-grid">
                 {RULE_GROUPS.map((g) => (
                   <section key={g.title} className="mk-view">

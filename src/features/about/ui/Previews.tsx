@@ -3,7 +3,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Ban, Check, MessageCircleQuestion, RotateCcw, SquarePen } from '../../../shared/ui/icons'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { Scorecard } from '../../../shared/widgets/ui/Scorecard'
-import { APPROVERS, decide, EXCHANGES, FORECAST_SCORE, SCORECARD_SAMPLE, type ApproverId, type Outcome } from '../domain/preview'
+import { APPROVERS, decide, EXCHANGES, flagged, FORECAST_SCORE, OCCUPANCY_RULE, OCCUPANCY_SAMPLE, SCORECARD_SAMPLE, type ApproverId, type Outcome } from '../domain/preview'
 import { SampleWorkspace } from './SampleWorkspace'
 
 export function ScorecardPreview() {
@@ -46,6 +46,31 @@ export function WinstonPreview() {
           </>
         ) : <p className="muted">Choose a question.</p>}
       </div>
+    </div>
+  )
+}
+
+/** Drag the occupancy rule's threshold and see which sample properties it would raise. */
+export function ThresholdPreview() {
+  const [threshold, setThreshold] = useState(OCCUPANCY_RULE.start)
+  const raised = new Set(flagged(threshold).map((p) => p.name))
+  return (
+    <div className="mk-demo">
+      <p className="mk-tag">Try a rule, with sample figures</p>
+      <label htmlFor="rule-threshold"><strong>Warn me when physical occupancy is below {threshold}%</strong></label>
+      <input id="rule-threshold" type="range" className="tool-range" min={OCCUPANCY_RULE.min} max={OCCUPANCY_RULE.max} step={1} value={threshold} aria-valuetext={`${threshold} percent`} onChange={(e) => setThreshold(Number(e.target.value))} />
+      <p className="mk-demo__result" role="status">{raised.size === 0 ? 'No exception would be raised.' : `${raised.size} of ${OCCUPANCY_SAMPLE.length} properties would raise an exception.`}</p>
+      <ul className="mk-rule">
+        {OCCUPANCY_SAMPLE.map((p) => (
+          <li key={p.name} className={raised.has(p.name) ? 'is-raised' : undefined}>
+            <span>{p.name}</span>
+            <span className="mk-rule__track" aria-hidden="true"><span style={{ width: `${p.percent}%` }} /><i style={{ left: `${threshold}%` }} /></span>
+            <strong>{p.percent.toFixed(1)}%</strong>
+            <span className="mk-rule__word">{raised.has(p.name) ? '! Raised' : 'Fine'}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="muted">In the app a data administrator changes the threshold, and the next hourly run uses it.</p>
     </div>
   )
 }

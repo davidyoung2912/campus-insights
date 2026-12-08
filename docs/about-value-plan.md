@@ -8,6 +8,7 @@
 | V4 | Live previews: scorecard, Winston exchange, two-person approval | Built, not yet checked in a browser |
 | V5 | Strengths: yardsticks, the 28 warning rules, forecasts scored | Built, not yet checked in a browser |
 | V6 | Same content, easier to read: long pages folded into tabs, tour tracks, a next page on each | Built, not yet checked in a browser |
+| V7 | "Try as this role" on roles and tour stops; a warning threshold to drag | Built, not yet checked in a browser |
 
 ## Summary
 
