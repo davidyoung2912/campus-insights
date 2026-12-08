@@ -1,4 +1,5 @@
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
@@ -21,9 +22,9 @@ public interface IDashboardService
 
 /// <summary>
 /// Composes the leasing and occupancy services into page-level dashboards (one request per page, not one per widget). It adds no calculation and no data access of its own,
-/// so scope is enforced exactly where the services enforce it. The reads run one after another: the services share one scoped database connection per request.
+/// so scope is enforced exactly where the services enforce it (the approved targets are read for the caller's allowed properties only). The reads run one after another: the services share one scoped database connection per request.
 /// </summary>
-public sealed class DashboardService(ILeasingService leasing, IOccupancyService occupancy) : IDashboardService
+public sealed class DashboardService(ILeasingService leasing, IOccupancyService occupancy, ITargetStore targets, IClock clock) : IDashboardService
 {
     public async Task<DashboardResult> LeasingAsync(long userKey, DashboardRequest r, CancellationToken ct)
     {
@@ -35,7 +36,7 @@ public sealed class DashboardService(ILeasingService leasing, IOccupancyService 
         var occ = await occupancy.OccupancyAsync(userKey, r.AsOf, r.Filter, ct);
         var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf), r.AsOf, r.Filter, ct);
         var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, pace, trend, funnel, aging, cancellations);
-        return Result(DashboardBuilder.Leasing(inputs, r.Scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
+        return Result(await TargetedAsync(userKey, r, DashboardBuilder.Leasing(inputs, r.Scope), occ, null, ct), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
             summary.Quality, pace.Quality, funnel.Quality, aging.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings));
     }
 
@@ -47,7 +48,7 @@ public sealed class DashboardService(ILeasingService leasing, IOccupancyService 
         var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf), r.AsOf, r.Filter, ct);
         var preleasing = await occupancy.PreleasingAsync(userKey, r.AsOf, r.Year.AcademicYearId, r.TermTypeCode, r.Filter, ct);
         var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, Trend: trend, Cancellations: cancellations, Preleasing: preleasing);
-        return Result(DashboardBuilder.Regional(inputs, r.Scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
+        return Result(await TargetedAsync(userKey, r, DashboardBuilder.Regional(inputs, r.Scope), occ, preleasing, ct), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
             summary.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings),
             Quality(preleasing.Status, preleasing.Freshness, preleasing.Warnings));
     }
@@ -66,7 +67,7 @@ public sealed class DashboardService(ILeasingService leasing, IOccupancyService 
         var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, pace, trend, funnel, null, cancellations);
         var name = summary.Properties.FirstOrDefault()?.Row.PropertyName;
         var scope = r.Scope with { PropertyName = name };
-        return Result(DashboardBuilder.Property(inputs, scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue || occ.Metrics.PhysicalOccupancy.HasValue,
+        return Result(await TargetedAsync(userKey, r, DashboardBuilder.Property(inputs, scope), occ, null, ct), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue || occ.Metrics.PhysicalOccupancy.HasValue,
             summary.Quality, pace.Quality, funnel.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings));
     }
 
@@ -77,7 +78,7 @@ public sealed class DashboardService(ILeasingService leasing, IOccupancyService 
         var occ = await occupancy.OccupancyAsync(userKey, r.AsOf, r.Filter, ct);
         var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf), r.AsOf, r.Filter, ct);
         var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, Trend: trend, Cancellations: cancellations, Extras: extras);
-        return Result(DashboardBuilder.Executive(inputs, r.Scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue || occ.Metrics.PhysicalOccupancy.HasValue,
+        return Result(await TargetedAsync(userKey, r, DashboardBuilder.Executive(inputs, r.Scope), occ, null, ct), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue || occ.Metrics.PhysicalOccupancy.HasValue,
             summary.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings));
     }
 
@@ -89,9 +90,21 @@ public sealed class DashboardService(ILeasingService leasing, IOccupancyService 
         var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf), r.AsOf, r.Filter, ct);
         var preleasing = await occupancy.PreleasingAsync(userKey, r.AsOf, r.Year.AcademicYearId, r.TermTypeCode, r.Filter, ct);
         var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, Trend: trend, Cancellations: cancellations, Preleasing: preleasing, Extras: extras);
-        return Result(DashboardBuilder.Operations(inputs, r.Scope), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue || occ.Metrics.PhysicalOccupancy.HasValue,
+        return Result(await TargetedAsync(userKey, r, DashboardBuilder.Operations(inputs, r.Scope), occ, preleasing, ct), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue || occ.Metrics.PhysicalOccupancy.HasValue,
             summary.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings),
             Quality(preleasing.Status, preleasing.Freshness, preleasing.Warnings));
+    }
+
+    /// <summary>The dashboard with the year's approved annual targets on its physical occupancy and preleasing cards.</summary>
+    private async Task<DashboardData> TargetedAsync(long userKey, DashboardRequest r, DashboardData data, OccupancyResult occ, PreleasingResult? preleasing, CancellationToken ct)
+    {
+        var approved = await targets.ApprovedAsync(userKey, clock.UtcNow, r.Year.AcademicYearCode, ct);
+        var byProperty = approved.ToDictionary(t => (t.PropertyId, t.MetricCode), t => t.TargetValue);
+        TargetPart Part(Guid id, MetricValue v) => new(v.Numerator, v.Denominator, byProperty.TryGetValue((id, v.MetricCode), out var t) ? t : null);
+        data = Yardsticks.WithTargets(data, MetricRegistry.PhysicalOccupancy, occ.Properties.Select(p => Part(p.PropertyId, p.Metrics.PhysicalOccupancy)).ToList());
+        if (preleasing is not null)
+            data = Yardsticks.WithTargets(data, MetricRegistry.PreleasingPercentage, preleasing.Properties.Select(p => Part(p.Row.PropertyId, p.Value)).ToList());
+        return data;
     }
 
     /// <summary>The trend window: the last twelve months ending on the as-of date.</summary>

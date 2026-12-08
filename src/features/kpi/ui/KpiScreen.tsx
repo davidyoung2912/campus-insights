@@ -1,0 +1,124 @@
+import { useQuery } from '@tanstack/react-query'
+import { Link, useParams } from 'react-router'
+import { getKpiDetail, listActions, listExceptions } from '../../../shared/api/endpoints'
+import { isApiError } from '../../../shared/api/errors'
+import { queryKeys } from '../../../shared/api/queryKeys'
+import type { KpiDetailData } from '../../../shared/api/types'
+import { Button } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { Gauge, ListChecks } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { PageLoading } from '../../../shared/ui/Skeleton'
+import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
+import { formatValue, isNumber, NOT_AVAILABLE } from '../../../shared/widgets/logic/format'
+import { ownerName, yardstickBadge } from '../../../shared/widgets/logic/yardstick'
+import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
+import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
+import { YardstickLine } from '../../../shared/widgets/ui/YardstickLine'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { relatedWork, trendChart } from '../logic/kpiPage'
+
+/** One measure: where it stands, how it has moved, which properties are behind it, what it means and what is being done about it. */
+export default function KpiScreen() {
+  const { metricCode = '' } = useParams()
+  const { owner, selection, usesContext, user } = useWorkspace()
+  const filters = !usesContext ? {} : selection ? dashboardQuery(selection) : null
+  const detail = useQuery({
+    queryKey: queryKeys.analytics(owner, `kpi-${metricCode}`, filters ?? {}),
+    queryFn: ({ signal }) => getKpiDetail(metricCode, filters ?? {}, signal),
+    enabled: filters !== null && !!user,
+    retry: false,
+  })
+  const data = detail.data?.data
+  const header = <PageHeader title={data?.definition.name ?? 'Measure'} subtext="Where it stands and what is behind it" icon={Gauge} back />
+  if (detail.isError) {
+    const gone = isApiError(detail.error) && (detail.error.code === 'notFound' || detail.error.code === 'forbidden')
+    return (
+      <>
+        {header}
+        <div className="page">
+          <Card info><p role="alert">{gone ? 'That is not available to you.' : 'This measure could not be loaded.'}</p>{!gone && <Button variant="secondary" onClick={() => void detail.refetch()}>Try again</Button>}</Card>
+        </div>
+      </>
+    )
+  }
+  if (!data) return <>{header}<PageLoading label="Loading the measure" /></>
+  const m = data.metric
+  const chart = trendChart(data)
+  return (
+    <>
+      {header}
+      <div className="page">
+        {m && (
+          <Card>
+            <p className="kpi__value">{isNumber(m.value) ? money(m.value, m.unit, data.currencyCode) : NOT_AVAILABLE}</p>
+            {m.yardstick && <YardstickLine yardstick={m.yardstick} />}
+            <p><TrustBadge status={detail.data?.meta.dataStatus} /></p>
+          </Card>
+        )}
+        {data.note && <Card info><p>{data.note}</p></Card>}
+        {chart && <Card><ChartWidget chart={chart} asOfUtc={detail.data?.meta.asOfUtc} /></Card>}
+        {data.properties.length > 0 && <Properties data={data} />}
+        <Card labelledBy="kpi-about">
+          <h2 id="kpi-about">What it means</h2>
+          <p>{data.definition.definition}</p>
+          <p className="muted">Formula: {data.definition.formula}</p>
+          <p className="muted">{data.definition.code}, definition {data.definition.version}. Owner: {ownerName(data.definition.ownerRoleCode)}.</p>
+        </Card>
+        {user?.permissions.includes('ACTIONS.WRITE') && <Work code={data.definition.code} name={data.definition.name} />}
+      </div>
+    </>
+  )
+}
+
+const money = (value: number, unit: string, currency?: string) =>
+  unit === 'CURRENCY' && currency ? new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value) : formatValue(value, unit)
+
+function Properties({ data }: { data: KpiDetailData }) {
+  const { unit } = data.definition
+  return (
+    <Card labelledBy="kpi-properties">
+      <h2 id="kpi-properties">By property, worst first</h2>
+      <div className="table-wrap">
+        <table className="table">
+          <thead><tr><th scope="col">Property</th><th scope="col" className="num">Value</th><th scope="col">Standing</th></tr></thead>
+          <tbody>
+            {data.properties.map((p) => (
+              <tr key={p.propertyId}>
+                <th scope="row">{p.route && /^\/(?!\/)/.test(p.route) ? <Link to={p.route}>{p.propertyName}</Link> : p.propertyName}</th>
+                <td className="num">{isNumber(p.value) ? money(p.value, unit, data.currencyCode) : NOT_AVAILABLE}</td>
+                <td>{yardstickBadge(p.yardstick) ? <YardstickLine yardstick={p.yardstick} /> : <span className="muted">{p.yardstick.text}</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Card>
+  )
+}
+
+function Work({ code, name }: { code: string; name: string }) {
+  const { owner, selection } = useWorkspace()
+  const params: Record<string, string> = selection?.propertyId ? { propertyId: selection.propertyId } : {}
+  const exceptions = useQuery({ queryKey: queryKeys.work(owner, 'exceptions', params), queryFn: ({ signal }) => listExceptions({ ...params, pageSize: 100 }, signal) })
+  const actions = useQuery({ queryKey: queryKeys.work(owner, 'actions', { ...params, assignedToMe: 'false' }), queryFn: ({ signal }) => listActions({ ...params, assignedToMe: false, pageSize: 100 }, signal) })
+  const related = relatedWork(code, exceptions.data?.data.items ?? [], actions.data?.data.items ?? [])
+  const failed = exceptions.isError || actions.isError
+  return (
+    <Card labelledBy="kpi-work">
+      <h2 id="kpi-work">Exceptions and actions</h2>
+      {failed && <p role="alert">The exceptions and actions could not be loaded.</p>}
+      {!failed && related.exceptions.length === 0 && <p className="muted">No exception has been raised on this measure in this scope.</p>}
+      {related.exceptions.length > 0 && (
+        <ul>{related.exceptions.map((e) => <li key={e.exceptionId}><Link to={`/work/exceptions/${e.exceptionId}`}>{e.title}</Link>{e.propertyName && <span className="muted"> {e.propertyName}</span>}</li>)}</ul>
+      )}
+      {related.actions.length > 0 && (
+        <>
+          <h3>Actions on them</h3>
+          <ul>{related.actions.map((a) => <li key={a.actionId}><Link to={`/work/actions/${a.actionId}`}>{a.title}</Link> <span className="muted">{a.statusCode.replaceAll('_', ' ').toLowerCase()}</span></li>)}</ul>
+        </>
+      )}
+      <p><Link className="chip" to="/work" state={{ draftAction: `Improve ${name}`.slice(0, 200) }}><ListChecks aria-hidden="true" /> Create action</Link></p>
+    </Card>
+  )
+}

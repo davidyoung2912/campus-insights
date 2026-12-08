@@ -6,6 +6,7 @@ import { WaterfallChart } from './WaterfallChart'
 import type { BridgeRowInput } from '../logic/waterfall'
 import { ActionQueue, ExceptionList } from './ExceptionList'
 import { KpiStrip } from './KpiStrip'
+import { Scorecard } from './Scorecard'
 import { RankingList } from './RankingList'
 import { toRankingItems } from '../logic/adapt'
 import { WidgetBoundary } from './WidgetBoundary'
@@ -26,11 +27,13 @@ interface RendererProps {
   /** Passed to the Stale and Partial notices as their Reload button. */
   onReload?: () => void
   reloading?: boolean
+  /** On Home the persona's own strip of figures is drawn as a scorecard, worst first. */
+  scorecard?: boolean
 }
 
-function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string) {
+function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string, scorecard?: boolean) {
   switch (kind) {
-    case 'kpis': return <KpiStrip cards={w.kpis ?? []} now={now} label={w.title} />
+    case 'kpis': return scorecard && w.key.endsWith('-kpis') ? <Scorecard cards={w.kpis ?? []} /> : <KpiStrip cards={w.kpis ?? []} now={now} label={w.title} />
     case 'chart': return <ChartWidget chart={w.chart as ChartWidgetData} asOfUtc={asOfUtc} />
     case 'table': {
       const table = w.table as DataTableData
@@ -45,10 +48,10 @@ function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string) {
 }
 
 /** Draws a `DashboardData` payload: its widgets in priority order, each inside the shared state frame. Unknown widget types are not drawn. */
-export function WidgetRenderer({ dashboard, dataStatus, warnings, asOfUtc, now, onReload, reloading }: RendererProps) {
+export function WidgetRenderer({ dashboard, dataStatus, warnings, asOfUtc, now, onReload, reloading, scorecard }: RendererProps) {
   const plan = planWidgets(dashboard.widgets)
   const [presenting, setPresenting] = useState(false)
-  const slides = plan.filter(({ widget, kind }) => (kind === 'chart' || kind === 'kpis' || kind === 'ranking' || kind === 'table') && hasContent(kind, widget)).map(({ widget, kind }) => ({ key: widget.key, title: widget.title, node: body(kind, widget, now, asOfUtc) }))
+  const slides = plan.filter(({ widget, kind }) => (kind === 'chart' || kind === 'kpis' || kind === 'ranking' || kind === 'table') && hasContent(kind, widget)).map(({ widget, kind }) => ({ key: widget.key, title: widget.title, node: body(kind, widget, now, asOfUtc, scorecard) }))
   return (
     <div className="widgets">
       {slides.length > 0 && (
@@ -63,7 +66,7 @@ export function WidgetRenderer({ dashboard, dataStatus, warnings, asOfUtc, now, 
         return (
           <WidgetBoundary key={widget.key}>
             <WidgetFrame state={state} warnings={warnings} asOfUtc={asOfUtc} now={now} onReload={onReload} reloading={reloading}>
-              {body(kind, widget, now, asOfUtc)}
+              {body(kind, widget, now, asOfUtc, scorecard)}
             </WidgetFrame>
           </WidgetBoundary>
         )

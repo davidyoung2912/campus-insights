@@ -86,7 +86,7 @@ function ActionBody({ id }: { id: string }) {
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
         <Card>
-          <form onSubmit={send}>
+          <form className="form-flow" onSubmit={send}>
             <div className="field">
               <div className="field__top"><label htmlFor="action-note">Add a note</label></div>
               <p className="field__hint">Progress, blockers or the outcome. {COMMENT_MAX - text.length} characters left.</p>

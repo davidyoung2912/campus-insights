@@ -81,7 +81,7 @@ function Issues({ id }: { id: string }) {
       <h3 id="issues-h">Issue log</h3>
       {q.isSuccess && items.length === 0 && <p>No issues logged.</p>}
       <ul className="plain">{items.map((i) => <li key={i.issueId}><IssueRow id={id} issue={i} /></li>)}</ul>
-      <form onSubmit={submit} noValidate>
+      <form className="form-flow" onSubmit={submit} noValidate>
         <Field label="New issue" maxLength={180} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} {...(errors.title ? { error: errors.title } : {})} />
         <SelectField label="Severity" value={f.severity} options={SEVERITIES} onChange={(v) => setF({ ...f, severity: v })} />
         <Field label="Due (optional)" placeholder="YYYY-MM-DD" value={f.due} onChange={(e) => setF({ ...f, due: e.target.value })} {...(errors.due ? { error: errors.due } : {})} />
@@ -102,7 +102,7 @@ function IssueRow({ id, issue }: { id: string; issue: PartnerIssueData }) {
       {issue.resolutionNote && <><br /><span className="muted">{issue.resolutionNote}</span></>}
       {issue.statusCode === 'OPEN' && !open && <> <Button variant="tertiary" onClick={() => setOpen(true)}>Resolve {issue.title}</Button></>}
       {open && (
-        <form onSubmit={(e) => { e.preventDefault(); if (note.trim()) resolve.mutate({ issueId: issue.issueId, note: note.trim() }, { onSuccess: () => setOpen(false) }) }} noValidate>
+        <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (note.trim()) resolve.mutate({ issueId: issue.issueId, note: note.trim() }, { onSuccess: () => setOpen(false) }) }} noValidate>
           <Field label={`How was ${issue.title} resolved`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="row">
             <Button type="submit" disabled={resolve.isPending || !note.trim()}>Save resolution</Button>

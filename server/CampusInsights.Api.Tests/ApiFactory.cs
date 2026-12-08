@@ -121,6 +121,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILegalStore>(Legal);
             services.RemoveAll<IAiUsageStore>();
             services.AddSingleton<IAiUsageStore, InMemoryAiUsageStore>();
+            services.RemoveAll<ITargetStore>();
+            services.AddSingleton<ITargetStore, NoTargets>();
             services.RemoveAll<IReportCollabStore>();
             services.AddSingleton<IReportCollabStore, EmptyReportCollabStore>();
             services.RemoveAll<ISavedViewStore>();
@@ -138,6 +140,11 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IDbConnectionFactory, UnavailableDatabase>();
         });
     }
+}
+
+public sealed class NoTargets : ITargetStore
+{
+    public Task<IReadOnlyList<ApprovedTargetRow>> ApprovedAsync(long userKey, DateTime now, string academicYearCode, CancellationToken ct) => Task.FromResult<IReadOnlyList<ApprovedTargetRow>>([]);
 }
 
 public sealed class NoAudit : IAuditLog

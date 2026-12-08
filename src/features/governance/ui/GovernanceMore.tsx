@@ -151,7 +151,7 @@ export function MappingsSection() {
       {end.isError && <Banner kind="danger" title="The mapping was not ended">{changeProblem(end.error)}</Banner>}
       <Card>
         <h3>New mapping</h3>
-        <form onSubmit={submit} noValidate>
+        <form className="form-flow" onSubmit={submit} noValidate>
           <SelectField label="Type" value={form.type} options={MAPPING_TYPES.map((t) => ({ value: t, label: t.charAt(0) + t.slice(1).toLowerCase() }))} onChange={(v) => setForm({ ...form, type: v })} />
           <Field label="Source system" hint="For example SYN-LEASE." value={form.source} onChange={(e) => setForm({ ...form, source: e.target.value })} {...(errors.source ? { error: errors.source } : {})} />
           <Field label="Source value" value={form.value} maxLength={120} onChange={(e) => setForm({ ...form, value: e.target.value })} {...(errors.value ? { error: errors.value } : {})} />

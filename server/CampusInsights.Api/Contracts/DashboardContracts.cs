@@ -6,7 +6,11 @@ namespace CampusInsights.Api.Contracts;
 /// <summary>A metric on a card (<c>MetricValue</c> in the contract). Named differently from the calculator's MetricValue, which never leaves the server.</summary>
 public sealed record KpiMetric(string Code, string Label, string Unit, decimal? Value, string CertificationStatus, string DefinitionVersion, decimal? TargetValue = null,
     decimal? PriorValue = null, decimal? Variance = null, string? VarianceUnit = null, string? Trend = null, string? Favorability = null, decimal? Numerator = null,
-    decimal? Denominator = null, string? UnavailableReason = null, string? ComparisonLabel = null, string? DrilldownRoute = null);
+    decimal? Denominator = null, string? UnavailableReason = null, string? ComparisonLabel = null, string? DrilldownRoute = null,
+    string? OwnerRoleCode = null, KpiYardstick? Yardstick = null);
+
+/// <summary>What a figure is measured against, and how it stands. <c>Text</c> is the sentence to show; <c>Value</c> is the yardstick itself.</summary>
+public sealed record KpiYardstick(string SourceCode, string StatusCode, string Text, decimal? Value = null);
 
 /// <summary>A card's recent history for a sparkline: <c>From</c> and <c>To</c> name the first and last point, a null value is a gap (never zero).</summary>
 public sealed record KpiSpark(string From, string To, IReadOnlyList<double?> Values);

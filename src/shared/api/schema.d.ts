@@ -184,6 +184,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/kpis/{metricCode}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One measure with its yardstick, history and property breakdown
+         * @description Any signed-in person may read a definition. Figures need the permission of the dashboard that shows the measure; without it, or for a measure with no breakdown, the answer is the definition and a note.
+         */
+        get: operations["getKpiDetail"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/preferences": {
         parameters: {
             query?: never;
@@ -3945,6 +3965,18 @@ export interface components {
             unavailableReason?: string;
             comparisonLabel?: string;
             drilldownRoute?: string;
+            ownerRoleCode?: string;
+            yardstick?: components["schemas"]["KpiYardstick"];
+        };
+        /** @description What a figure is measured against (an approved target, a standard, the budget or last year) and how it stands. Text is the sentence to show. */
+        KpiYardstick: {
+            /** @enum {string} */
+            sourceCode: "TARGET" | "STANDARD" | "BUDGET" | "PRIOR_YEAR" | "NONE";
+            /** @enum {string} */
+            statusCode: "ON_TRACK" | "WATCH" | "BEHIND" | "NONE";
+            text: string;
+            /** Format: double */
+            value?: number;
         };
         KpiCard: {
             key: string;
@@ -5665,6 +5697,45 @@ export interface components {
             responseStyle?: "CONCISE" | "DETAILED" | "EXECUTIVE";
             /** Format: int32 */
             maxToolCalls?: number;
+        };
+        KpiDefinitionData: {
+            code: string;
+            name: string;
+            definition: string;
+            formula: string;
+            unit: string;
+            ownerRoleCode: string;
+            certificationStatus: string;
+            version: string;
+        };
+        KpiTrendPointData: {
+            label: string;
+            /** Format: double */
+            value?: number;
+            /** Format: double */
+            compare?: number;
+        };
+        KpiPropertyData: {
+            /** Format: uuid */
+            propertyId: string;
+            propertyName: string;
+            /** Format: double */
+            value?: number;
+            yardstick: components["schemas"]["KpiYardstick"];
+            route?: string;
+        };
+        KpiDetailData: {
+            definition: components["schemas"]["KpiDefinitionData"];
+            metric?: components["schemas"]["MetricValue"];
+            trend: components["schemas"]["KpiTrendPointData"][];
+            properties: components["schemas"]["KpiPropertyData"][];
+            compareLabel?: string;
+            currencyCode?: string;
+            note?: string;
+        };
+        KpiDetailDataEnvelope: {
+            data: components["schemas"]["KpiDetailData"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         UserPreferenceEnvelope: {
             data: {
@@ -8788,6 +8859,72 @@ export interface operations {
             };
             /** @description Required dependency is unavailable. */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getKpiDetail: {
+        parameters: {
+            query?: {
+                regionId?: string;
+                marketId?: string;
+                campusId?: string;
+                propertyId?: string;
+                academicYearId?: string;
+                termType?: string;
+                asOfDate?: string;
+            };
+            header?: never;
+            path: {
+                metricCode: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KpiDetailDataEnvelope"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
                 headers: {
                     [name: string]: unknown;
                 };

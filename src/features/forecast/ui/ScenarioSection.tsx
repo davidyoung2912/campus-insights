@@ -44,7 +44,7 @@ export function ScenarioSection() {
       <h2 id="scenario-heading">Scenario workbench</h2>
       <Banner kind="warning" title="Hypothetical">What-ifs on the leasing pace baseline. They are not forecasts and are never published.</Banner>
       <Card>
-        <form onSubmit={(e) => { e.preventDefault(); run('evaluate') }} noValidate>
+        <form className="form-flow" onSubmit={(e) => { e.preventDefault(); run('evaluate') }} noValidate>
           <Field label="Pace shift (points of target)" hint="Positive leases more beds by term start." type="number" inputMode="decimal" value={form.paceShift} onChange={set('paceShift')} error={tried ? problems.paceShift : undefined} />
           <Field label="Rent change (%)" hint="Use a negative number for a reduction." type="number" inputMode="decimal" value={form.rentChange} onChange={set('rentChange')} error={tried ? problems.rentChange : undefined} />
           <Field label="Beds taken offline" hint="Beds that cannot be leased, for example during works." type="number" inputMode="numeric" value={form.offlineBeds} onChange={set('offlineBeds')} error={tried ? problems.offlineBeds : undefined} />

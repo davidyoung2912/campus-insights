@@ -13,18 +13,18 @@
   --fs-title: 1.375rem;
   --fs-headline: 1.625rem;
   --fs-display: 2rem;
-  --lh-body: 1.55;
+  --lh-body: 1.45;
   --lh-heading: 1.2;
   --measure: 70ch;
 
-  /* Spacing: a 4px base unit expressed in rem at the 18px root (so 1 unit = 0.25rem; the larger steps are a little generous). */
+  /* Spacing: a 4px base unit (1 unit = 0.25rem). Vertical room is scarce, so the larger steps are tight, and tighter again on a phone. */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
-  --space-4: 1.125rem;
-  --space-5: 1.75rem;
-  --space-6: 2.25rem;
-  --space-7: 3.25rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.75rem;
+  --space-7: 2.5rem;
   --gutter: 1rem;
 
   /* Shape: buttons and pills share one radius, 8px cards and fields, a large top-left corner for hero cards. */
@@ -53,6 +53,10 @@
 
   --content-max: 64rem;
   --form-max: 20rem;
+}
+
+@media (max-width: 599px) {
+  :root { --gutter: 0.75rem; --space-4: 0.75rem; --space-5: 1rem; --space-6: 1.25rem; }
 }
 
 @media (min-width: 600px) {

@@ -742,3 +742,30 @@ Starting values, **untuned**: the deadline radar looks **60** days ahead (30 or 
 - **Deadline radar**, as of 6 December 2026 with 30 days: an item due 5 January is in, one due 6 January is out, and an incomplete item due before the as-of date is overdue. Evidence that is not complete or accepted is lacking; a project milestone keeps none.
 - **Capital position:** committed 1,000, contributed 600, distributed 150. A 150 call and a 75 distribution give unfunded **250**, contributed **75%** and distributions to paid-in **30%** (from 25%). No commitment snapshot gives no figures.
 - **Dataset reach:** the facilities dataset feeds **2** screens (Facilities and Procurement), from the documented lineage.
+
+## 28. Yardsticks (Phase 25)
+
+A figure is measured against, in this order: an approved annual target, an operating standard, the budget, last year, else "No target set". Hand-checked cases are in `YardstickTests.cs`.
+
+| Case | Inputs | Result |
+| --- | --- | --- |
+| Target over two properties | 90 of 100 beds against 94%; 180 of 200 against 91% | actual 90.0%, target (94 + 182) / 300 = 92.0%: 2.0 points below, Watch |
+| One property without a target | 95 of 100 against 94%; 65 of 100 with none | compared over 1 of 2: 1.0 points above, On track; no target bar |
+| Ceiling standard | cancellation rate 8.1% against 5% | 3.1 points above, Behind |
+| Budget | NOI 970 against 1,000 | 3.0% below, Watch |
+| No value | missing | not compared |
+
+Starting values, untuned (`YardstickParameters`):
+
+| Constant | Value |
+| --- | --- |
+| On track: shortfall at most | 0.5 points, or 1% of the yardstick |
+| Watch: shortfall at most (beyond is Behind) | 2 points, or 5% |
+| Work order SLA | 90% |
+| Ready by date | 95% |
+| Vendor SLA | 90% |
+| Cancellation rate ceiling | 5% |
+| Delinquency ceiling | 5% |
+| Partnership and legal obligation completion | 95% |
+
+Debt service coverage uses the existing covenant constant (1.25).

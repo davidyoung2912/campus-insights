@@ -27,6 +27,7 @@ export const PropertyStructure = screen(() => import('../features/portfolio/ui/P
 export const SearchPage = screen(() => import('../features/search/ui/SearchScreen'))
 export const Meetings = screen(() => import('../features/meetings/ui/MeetingsScreen'))
 export const PersonaIntro = screen(() => import('../features/persona/ui/PersonaIntroScreen'))
+export const Kpi = screen(() => import('../features/kpi/ui/KpiScreen'))
 export const About = screen(() => import('../features/about/ui/AboutSite'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */
 export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null

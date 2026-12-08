@@ -64,11 +64,11 @@
 @media (forced-colors: active) { .dialog { border: 2px solid CanvasText; } }
 
 /* Fields */
-.field { margin-bottom: var(--space-5); max-width: var(--form-max); }
+.field { margin-bottom: var(--space-3); max-width: var(--form-max); }
 .dialog .field { max-width: none; } /* a field fills the dialog it is in */
-.field label { display: block; font-weight: 600; margin-bottom: var(--space-2); }
+.field label { display: block; font-weight: 600; margin-bottom: var(--space-1); font-size: var(--fs-caption); }
 .field__top { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-1); }
-.field__top label { margin-bottom: var(--space-2); }
+.field__top label { margin-bottom: var(--space-1); }
 .helptip { display: contents; }
 .helptip__btn { display: inline-grid; place-items: center; min-width: 1.75rem; min-height: 1.75rem; margin: calc(var(--space-2) * -0.5) 0; padding: 0; background: transparent; border: 0; border-radius: 50%; color: var(--primary); cursor: pointer; position: relative; top: calc(var(--space-2) * -0.5); transition: background-color 0.15s, box-shadow 0.15s; }
 .helptip__btn svg { width: 1.25rem; height: 1.25rem; transition: transform 0.15s, stroke-width 0.15s; }
@@ -76,13 +76,16 @@
 .helptip__btn:hover svg, .helptip__btn:focus-visible svg { transform: scale(1.2); stroke-width: 3; }
 @media (prefers-reduced-motion: reduce) { .helptip__btn, .helptip__btn svg { transition: none; } .helptip__btn:hover svg, .helptip__btn:focus-visible svg { transform: none; } }
 .helptip__note { flex: 1 0 100%; box-sizing: border-box; margin: 0 0 var(--space-2); padding: var(--space-2) var(--space-3); background: var(--sky-tint); border-left: 0.25rem solid var(--primary); border-radius: var(--radius-card); font-size: var(--fs-caption); font-weight: 400; }
-.field__hint { margin: 0 0 var(--space-2); color: var(--text-muted); font-size: var(--fs-caption); }
+.field--bare .field__top { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.field__hint { margin: 0 0 var(--space-1); color: var(--text-muted); font-size: var(--fs-caption); }
 .field__control { position: relative; }
 .field__control .field__input { padding-inline-end: calc(var(--target-min) + var(--space-1)); }
 .field__reveal { position: absolute; inset-block: 2px; inset-inline-end: 2px; display: inline-grid; place-items: center; min-width: calc(var(--target-min) - 4px); background: transparent; border: 0; border-radius: calc(var(--radius-card) - 2px); color: var(--primary); cursor: pointer; }
 .field__reveal svg { width: 1.25rem; height: 1.25rem; }
 .field__reveal:hover { color: var(--primary-dark, var(--primary)); background: var(--brand-tint); }
 .field__input { width: 100%; min-height: var(--target-min); padding: var(--space-2) var(--space-3); background: var(--bg); color: var(--text); border: 2px solid var(--border-strong); border-radius: var(--radius-card); }
+/* With a mouse a single-line control matches the shorter button; a finger keeps the full target. */
+@media (pointer: fine) { .field__input:not(textarea) { min-height: 2.25rem; padding-block: var(--space-1); } }
 .field__input[aria-invalid='true'] { border-color: var(--danger); }
 .field__error { display: flex; align-items: flex-start; gap: var(--space-2); margin: var(--space-2) 0 0; color: var(--danger); font-weight: 600; }
 .error-reference { font-weight: 400; color: var(--text-muted, inherit); word-break: break-all; }
@@ -93,7 +96,7 @@
 /* Banners */
 .banner { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3); align-items: start; padding: var(--space-3) var(--space-4); background: var(--sky-tint); border-left: 0.5rem solid var(--primary); border-radius: var(--radius-card); }
 /* A form on a page leaves room before whatever follows it, so its last button never touches the next card or section. */
-.page > form { margin-bottom: var(--space-5); }
+.page > form { margin-bottom: var(--space-4); }
 .page > form:last-child { margin-bottom: 0; }
 
 /* A banner always leaves room before whatever follows it (cards, grids, text). */
@@ -172,15 +175,15 @@ textarea { max-width: min(100%, 32rem); }
 :root[data-motion='reduced'] .scroll-hint { animation: none; }
 
 /* Tip under the page header: warm tint, thumbs-up owl, Got It! button. The text keeps the normal text colour for contrast. */
-.page--tip { padding-block: var(--space-3) 0; }
-.page--head + .page--tip + .page { padding-top: var(--space-5); }
-.tip { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); background: var(--warning-tint); color: var(--text); border-left: 0.5rem solid var(--warning); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
-.tip__icon { width: 3rem; height: 3rem; object-fit: contain; }
-.tip__text { margin: 0; }
+.page--tip { padding-block: var(--space-2) 0; }
+.page--head + .page--tip + .page { padding-top: var(--space-3); }
+.tip { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-2) var(--space-3); background: var(--warning-tint); color: var(--text); border-left: 0.5rem solid var(--warning); border-radius: var(--radius-card); box-shadow: var(--shadow-card); }
+.tip__icon { width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.tip__text { margin: 0; font-size: var(--fs-caption); line-height: 1.35; }
 .tip__got { white-space: nowrap; }
 .btn.tip__got { min-height: 2rem; padding: 0 var(--space-3); font-size: 0.75em; font-weight: 600; border-width: 2px; background: var(--bg); color: var(--text); border-color: var(--border-strong); }
 .tip__count { color: var(--text-muted); white-space: nowrap; }
-@media (max-width: 30rem) { .tip { grid-template-columns: auto 1fr; } .tip__got { grid-column: 1 / -1; justify-self: start; } }
+@media (max-width: 30rem) { .tip { grid-template-columns: 1fr auto; gap: var(--space-2); } .tip__icon { display: none; } }
 
 /* The docked panel (Tools or Winston from 1024px): beside the page, not over it. Narrower below 1280px so the page keeps room. */
 .dock {

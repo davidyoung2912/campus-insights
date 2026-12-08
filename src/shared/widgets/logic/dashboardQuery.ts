@@ -11,12 +11,12 @@ export function dashboardQuery(selection: ContextSelection): Record<string, stri
   return normaliseFilters(rest)
 }
 
+const NO_YARDSTICK = { sourceCode: 'NONE', statusCode: 'NONE', text: 'No target set' } as const
+
 /** The dashboard with every card's comparison removed (variance, prior value, trend, label), for the "No comparison" choice. Other fields are untouched. */
 export function withoutComparison(d: DashboardData): DashboardData {
-  return {
-    ...d,
-    widgets: d.widgets.map((w) => (w.kpis ? { ...w, kpis: w.kpis.map((k) => ({ ...k, metric: { ...k.metric, variance: undefined, varianceUnit: undefined, priorValue: undefined, trend: 'UNKNOWN' as const, comparisonLabel: undefined } })) } : w)),
-  }
+  const strip = (kpis: DashboardData['kpis']) => kpis.map((k) => ({ ...k, metric: { ...k.metric, variance: undefined, varianceUnit: undefined, priorValue: undefined, trend: 'UNKNOWN' as const, comparisonLabel: undefined, yardstick: k.metric.yardstick?.sourceCode === 'PRIOR_YEAR' ? NO_YARDSTICK : k.metric.yardstick } }))
+  return { ...d, kpis: strip(d.kpis), widgets: d.widgets.map((w) => (w.kpis ? { ...w, kpis: strip(w.kpis) } : w)) }
 }
 
 /** Applies the context bar's comparison choice to a dashboard. */

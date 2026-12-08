@@ -41,7 +41,7 @@ export function NotesPanel({ anchor, heading = 'Notes', level = 2 }: { anchor: N
       ))}
       {remove.isError && <Banner kind="danger" title="The note was not removed">{changeProblem(remove.error)}</Banner>}
       <Card>
-        <form onSubmit={submit} noValidate>
+        <form className="form-flow" onSubmit={submit} noValidate>
           <Field label="Add a note" maxLength={MAX_NOTE} value={f.body} onChange={(e) => setF({ ...f, body: e.target.value })} {...(errors.body ? { error: errors.body } : {})} />
           {!onReport && (
             <>

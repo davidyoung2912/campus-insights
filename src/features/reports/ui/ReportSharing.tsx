@@ -20,7 +20,7 @@ const failure = (e: unknown): string =>
 export function ReportSharing({ report }: { report: ReportDefinition }) {
   return (
     <details className="report-sharing">
-      <summary>Share, notes and follow-up for {report.reportName}</summary>
+      <summary>Share, notes and follow-up<span className="visually-hidden"> for {report.reportName}</span></summary>
       <Recipients reportId={report.reportId} />
       <Deliveries reportId={report.reportId} />
       <NotesPanel anchor={{ reportId: report.reportId }} heading={`Notes on ${report.reportName}`} />
@@ -45,10 +45,12 @@ function Recipients({ reportId }: { reportId: string }) {
       {list.isError && <p role="alert">Recipients could not be loaded.</p>}
       {list.isSuccess && items.length === 0 && <p>No recipients.</p>}
       <ul className="plain">
-        {items.map((r) => <li key={r.recipientId}>{r.recipientName}: {recipientStatusText(r.statusCode)} <Button variant="tertiary" disabled={remove.isPending} onClick={() => remove.mutate(r.recipientId)}>Remove {r.recipientName}</Button></li>)}
+        {items.map((r) => <li key={r.recipientId}>{r.recipientName}: {recipientStatusText(r.statusCode)} <Button variant="tertiary" className="btn--small" disabled={remove.isPending} onClick={() => remove.mutate(r.recipientId)} aria-label={`Remove ${r.recipientName}`}>Remove</Button></li>)}
       </ul>
-      <SelectField label="Add a recipient" value={pick} emptyLabel="Choose a colleague" options={(candidates.data?.data.items ?? []).map((p) => ({ value: p.userId, label: p.displayName }))} onChange={setPick} />
-      <Button variant="secondary" disabled={!pick || add.isPending} onClick={() => add.mutate(pick, { onSuccess: () => setPick('') })}>Ask for this recipient</Button>
+      <div className="button-row">
+        <SelectField label="Add a recipient" value={pick} emptyLabel="Choose a colleague" options={(candidates.data?.data.items ?? []).map((p) => ({ value: p.userId, label: p.displayName }))} onChange={setPick} />
+        <Button variant="secondary" disabled={!pick || add.isPending} onClick={() => add.mutate(pick, { onSuccess: () => setPick('') })}>Ask for this recipient</Button>
+      </div>
       {(add.isError || remove.isError) && <Banner kind="danger" title="That was not saved">{failure(add.error ?? remove.error)}</Banner>}
     </section>
   )
@@ -87,7 +89,7 @@ function FollowUp({ reportId }: { reportId: string }) {
   return (
     <section aria-label="Follow-up action">
       <h3>Follow up with an action</h3>
-      <form onSubmit={submit} noValidate>
+      <form className="form-flow" onSubmit={submit} noValidate>
         <Field label="Action title" maxLength={180} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} {...(errors.title ? { error: errors.title } : {})} />
         <SelectField label="Property" value={f.property} emptyLabel="Choose a property" options={properties.map((p) => ({ value: p.propertyId, label: p.propertyName }))} onChange={(v) => setF({ ...f, property: v })} {...(errors.property ? { error: errors.property } : {})} />
         <SelectField label="Priority" value={f.priority} options={PRIORITIES} onChange={(v) => setF({ ...f, priority: v })} />

@@ -9,8 +9,10 @@ import { safeRoute } from '../logic/widgetModel'
 import type { KpiCardData } from '../../api/types'
 import { AskWinstonButton } from '../../winston/AskWinstonButton'
 import { definitionQuestion } from '../../winston/askQuestions'
+import { kpiRoute } from '../logic/yardstick'
 import { MetricDefinitionPopover } from './MetricDefinitionPopover'
 import { TrustBadge } from './TrustBadge'
+import { YardstickLine } from './YardstickLine'
 
 const ARROWS = { up: ArrowUp, down: ArrowDown, flat: ArrowRight, none: Minus } as const
 
@@ -26,10 +28,13 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
   const route = safeRoute(m.drilldownRoute ?? card.route)
   const bullet = hasValue ? kpiBullet(m) : null
   const spark = card.spark ? sparkline(card.spark.values, 96, 24) : null
+  const yard = m.yardstick
+  // The change line already says "vs budget" or "vs last year" with the amount, so those add only the standing to it.
+  const onChangeLine = hasValue && isNumber(m.variance) && (yard?.sourceCode === 'BUDGET' || yard?.sourceCode === 'PRIOR_YEAR')
   return (
     <article className="kpi" aria-label={card.title}>
       <div className="kpi__top">
-        <h3 className="kpi__title">{card.title}</h3>
+        <h3 className="kpi__title"><Link to={kpiRoute(m.code)}>{card.title}</Link></h3>
         <MetricDefinitionPopover metric={m} now={now} />
       </div>
       <p className={`kpi__value${hasValue ? '' : ' kpi__value--na'}`}>{text}</p>
@@ -41,6 +46,7 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
           {m.comparisonLabel && <span className="kpi__vs"> vs {m.comparisonLabel}</span>}
         </p>
       )}
+      {yard && hasValue && <YardstickLine yardstick={yard} textless={onChangeLine} />}
       {bullet && (
         <>
           <svg className="kpi__bullet" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true" focusable="false">

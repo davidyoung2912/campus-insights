@@ -87,7 +87,7 @@ function Gate({ projectId, gate }: { projectId: string; gate: StageGateData }) {
       {gate.evidence.length > 0 && <ul className="plain">{gate.evidence.map((e) => <li key={e.referenceCode + e.title}>{e.title} <span className="muted">({e.referenceCode}, added by {e.addedByName})</span></li>)}</ul>}
       {gate.canRequest && <Button variant="secondary" disabled={request.isPending} onClick={() => request.mutate(gate.gateCode)}>Request {gate.gateName}</Button>}
       {gate.statusCode === 'PENDING' && (
-        <form noValidate onSubmit={(e) => { e.preventDefault(); const found = evidenceProblems(f); setErrors(found); if (Object.keys(found).length) return; add.mutate({ gateId: gate.gateId ?? '', title: f.title.trim(), referenceCode: f.reference.trim() }, { onSuccess: () => setF({ title: '', reference: '' }) }) }}>
+        <form className="form-flow" noValidate onSubmit={(e) => { e.preventDefault(); const found = evidenceProblems(f); setErrors(found); if (Object.keys(found).length) return; add.mutate({ gateId: gate.gateId ?? '', title: f.title.trim(), referenceCode: f.reference.trim() }, { onSuccess: () => setF({ title: '', reference: '' }) }) }}>
           <Field label={`Evidence title for ${gate.gateName}`} maxLength={160} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} {...(errors.title ? { error: errors.title } : {})} />
           <Field label={`Document reference for ${gate.gateName}`} maxLength={80} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} {...(errors.reference ? { error: errors.reference } : {})} />
           <Button type="submit" variant="secondary" disabled={add.isPending}>Attach evidence</Button>

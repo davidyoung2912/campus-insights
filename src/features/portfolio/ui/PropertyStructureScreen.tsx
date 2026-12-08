@@ -45,7 +45,7 @@ function Structure({ propertyId }: { propertyId: string }) {
               <h2 id="st-head">{configurationText(d.configurationCode)}, {d.bedCapacity} beds</h2>
               <p>Lifecycle state on {formatDate(d.asOfDate)}: <strong>{d.currentLifecycleState ? stateText(d.currentLifecycleState) : 'not recorded'}</strong>.</p>
               {!d.siteBedsReconcile && <Banner kind="warning" title="The beds across sites do not add up to the property's capacity." />}
-              <form role="search" onSubmit={(e) => { e.preventDefault(); if (asOfText === '' || isIsoDate(asOfText)) setAsOf(asOfText) }}>
+              <form className="form-flow" role="search" onSubmit={(e) => { e.preventDefault(); if (asOfText === '' || isIsoDate(asOfText)) setAsOf(asOfText) }}>
                 <Field label="Show as of" hint="Leave blank for today. YYYY-MM-DD." placeholder="YYYY-MM-DD" value={asOfText} onChange={(e) => setAsOfText(e.target.value)} {...(asOfText !== '' && !isIsoDate(asOfText) ? { error: 'Use a date as YYYY-MM-DD.' } : {})} />
                 <Button type="submit">Show</Button>
               </form>
@@ -123,7 +123,7 @@ function LifecycleForm({ propertyId, current }: { propertyId: string; current: s
   return (
     <Card>
       <h3>Record a change of state</h3>
-      <form onSubmit={submit} noValidate>
+      <form className="form-flow" onSubmit={submit} noValidate>
         <SelectField label="New state" value={f.state} emptyLabel="Choose a state" options={LIFECYCLE_STATES.map((s) => ({ value: s, label: stateText(s) }))} onChange={(v) => setF({ ...f, state: v })} {...(errors.state ? { error: errors.state } : {})} />
         <Field label="Starts on" placeholder="YYYY-MM-DD" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} {...(errors.date ? { error: errors.date } : {})} />
         <Field label="Note" value={f.note} maxLength={300} onChange={(e) => setF({ ...f, note: e.target.value })} {...(errors.note ? { error: errors.note } : {})} />
@@ -180,7 +180,7 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
       {canPropose && (
         <Card>
           <h3>Propose a target</h3>
-          <form onSubmit={submit} noValidate>
+          <form className="form-flow" onSubmit={submit} noValidate>
             <Field label="Academic year" value={f.year} onChange={(e) => setF({ ...f, year: e.target.value })} {...(errors.year ? { error: errors.year } : {})} />
             <SelectField label="Measure" value={f.metric} emptyLabel="Choose a measure" options={METRICS} onChange={(v) => setF({ ...f, metric: v })} {...(errors.metric ? { error: errors.metric } : {})} />
             <Field label="Target" inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} {...(errors.value ? { error: errors.value } : {})} />

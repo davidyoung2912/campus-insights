@@ -59,16 +59,16 @@ function SavedViews() {
       {views.isSuccess && items.length === 0 && <p>No saved views yet.</p>}
       <ul className="plain-list">
         {items.map((v) => (
-          <li key={v.savedViewId} className="row-between">
+          <li key={v.savedViewId} className="item-row">
             <span>{v.viewName} <span className="muted">· {moduleLabel(v.moduleCode)}{v.isShared ? ' · Shared' : ''}{v.isOwner ? '' : ' · From a colleague'}</span></span>
             <span className="button-row">
-              <Button variant="secondary" onClick={() => apply(v)}>Apply</Button>
-              {v.isOwner && <Button variant="tertiary" disabled={remove.isPending} onClick={() => remove.mutate(v.savedViewId)}>Delete</Button>}
+              <Button variant="secondary" className="btn--small" onClick={() => apply(v)} aria-label={`Apply ${v.viewName}`}>Apply</Button>
+              {v.isOwner && <Button variant="tertiary" className="btn--small" disabled={remove.isPending} onClick={() => remove.mutate(v.savedViewId)} aria-label={`Delete ${v.viewName}`}>Delete</Button>}
             </span>
           </li>
         ))}
       </ul>
-      <form className="form-grid" onSubmit={(e) => { e.preventDefault(); if (selection && name.trim()) create.mutate({ viewName: name.trim(), moduleCode, filter: filterFromSelection(selection), isShared: shared }, { onSuccess: () => setName('') }) }}>
+      <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (selection && name.trim()) create.mutate({ viewName: name.trim(), moduleCode, filter: filterFromSelection(selection), isShared: shared }, { onSuccess: () => setName('') }) }}>
         <Field label="Save the current context as" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         <SelectField label="For" value={moduleCode} options={MODULES} onChange={setModuleCode} />
         <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Let colleagues use this view</label>
@@ -108,28 +108,30 @@ function ReportRow({ report }: { report: ReportDefinition }) {
   return (
     <div className="report-row">
       {renaming ? (
-        <form className="button-row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) rename.mutate(name.trim(), { onSuccess: () => setRenaming(false) }) }}>
+        <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) rename.mutate(name.trim(), { onSuccess: () => setRenaming(false) }) }}>
           <Field label="Report name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} />
           <Button type="submit" disabled={rename.isPending || !name.trim()}>{rename.isPending ? 'Saving' : 'Save name'}</Button>
           <Button variant="secondary" onClick={() => { setRenaming(false); setName(report.reportName) }}>Cancel</Button>
         </form>
       ) : (
-        <p>{canEdit(report) && <Button variant="tertiary" onClick={() => setRenaming(true)}>Rename</Button>} </p>
-      )}
-      <p><strong>{report.reportName}</strong> <span className="muted">· {moduleLabel(report.moduleCode)} · {audienceWord(report.audienceCode ?? 'INTERNAL')} · {statusWord(report.approvalStatusCode ?? 'DRAFT')}</span></p>
-      <div className="button-row">
-        <SelectField label="Format" value={format} options={FORMATS} onChange={(v) => setFormat(v as ExportFormat)} />
-        <Button variant="secondary" disabled={blocker !== null || run.isPending} onClick={() => run.mutate(format)}>Run export</Button>
-        {canSubmit(report) && <Button variant="secondary" disabled={submit.isPending} onClick={() => submit.mutate(undefined)}>Submit for approval</Button>}
-      </div>
-      {blocker && <p className="muted">{blocker}</p>}
-      {!blocker && (
-        <div className="button-row">
-          <SelectField label="Repeat" value={frequency} options={FREQUENCIES} onChange={setFrequency} />
-          <Button variant="tertiary" disabled={schedule.isPending} onClick={() => schedule.mutate(true)}>{sched?.isEnabled ? 'Change schedule' : 'Schedule'}</Button>
-          {sched?.isEnabled && <Button variant="tertiary" disabled={schedule.isPending} onClick={() => schedule.mutate(false)}>Stop schedule</Button>}
+        <div className="item-row">
+          <p><strong>{report.reportName}</strong> <span className="muted">· {moduleLabel(report.moduleCode)} · {audienceWord(report.audienceCode ?? 'INTERNAL')} · {statusWord(report.approvalStatusCode ?? 'DRAFT')}</span></p>
+          {canEdit(report) && <Button variant="tertiary" className="btn--small" onClick={() => setRenaming(true)} aria-label={`Rename ${report.reportName}`}>Rename</Button>}
         </div>
       )}
+      <div className="button-row">
+        <SelectField bare label="Format" value={format} options={FORMATS} onChange={(v) => setFormat(v as ExportFormat)} />
+        <Button variant="secondary" disabled={blocker !== null || run.isPending} onClick={() => run.mutate(format)}>Run export</Button>
+        {canSubmit(report) && <Button variant="secondary" disabled={submit.isPending} onClick={() => submit.mutate(undefined)}>Submit for approval</Button>}
+        {!blocker && (
+          <>
+            <SelectField bare label="Repeat" value={frequency} options={FREQUENCIES} onChange={setFrequency} />
+            <Button variant="secondary" disabled={schedule.isPending} onClick={() => schedule.mutate(true)}>{sched?.isEnabled ? 'Change schedule' : 'Schedule'}</Button>
+            {sched?.isEnabled && <Button variant="tertiary" disabled={schedule.isPending} onClick={() => schedule.mutate(false)}>Stop schedule</Button>}
+          </>
+        )}
+      </div>
+      {blocker && <p className="muted">{blocker}</p>}
       {sched?.isEnabled && sched.nextRunAtUtc && <p className="muted">Runs {FREQUENCIES.find((f) => f.value === sched.frequencyCode)?.label.toLowerCase()}; next {new Date(sched.nextRunAtUtc).toLocaleString()}. A notice appears when it is ready.</p>}
       {(run.isError || submit.isError || schedule.isError || rename.isError) && <Banner kind="danger" title={problem(run.error ?? submit.error ?? schedule.error ?? rename.error)} />}
       {run.isSuccess && <p role="status" className="muted">Export queued. It appears under Recent exports.</p>}
@@ -149,13 +151,12 @@ function RecentExports() {
   return (
     <Card labelledBy="jobs-h">
       <h2 id="jobs-h">Recent exports</h2>
-      <p className="muted">A finished export stays for 24 hours. Downloading checks your access again.</p>
-      {jobs.isSuccess && items.length === 0 && <p>No exports yet.</p>}
+      <p className="muted">{jobs.isSuccess && items.length === 0 ? 'No exports yet. ' : ''}A finished export stays for 24 hours. Downloading checks your access again.</p>
       <ul className="plain-list">
         {items.map((j) => (
-          <li key={j.jobId} className="row-between">
+          <li key={j.jobId} className="item-row">
             <span>{j.exportType} · {new Date(j.createdAtUtc).toLocaleString()} · <strong>{statusWord(j.status)}</strong>{j.status === 'FAILED' && ` · ${failureWord(j.failureCode)}`}</span>
-            {j.status === 'SUCCEEDED' && <Button variant="secondary" onClick={() => void download(j)}>Download</Button>}
+            {j.status === 'SUCCEEDED' && <Button variant="secondary" className="btn--small" onClick={() => void download(j)}>Download</Button>}
           </li>
         ))}
       </ul>

@@ -19,7 +19,7 @@ import type { useDashboard } from '../hooks/useDashboard'
 
 /** The states and content of one composite dashboard page: loading, failure (an out-of-scope property reads as "not available to you"), then the widgets. */
 /** `arrange` lets a screen choose and order the widgets (a persona's configured set) after the comparison choice is applied. */
-export function DashboardBody({ result, label, arrange, exportPage }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData; exportPage?: DashboardPage }) {
+export function DashboardBody({ result, label, arrange, exportPage, scorecard }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData; exportPage?: DashboardPage; scorecard?: boolean }) {
   const { query, selection, standalone, errorCode, reference, filters } = result
   const envelope = query.data
   const { filters: contextData, setSelection } = useWorkspace()
@@ -55,7 +55,7 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
       {exportPage && filters && <ExportBar page={exportPage} widgets={dashboard.widgets} filters={filters} asOf={(envelope.meta.asOfUtc ?? '').slice(0, 10)} />}
       <ChartLinkProvider>
       <TableExportContext.Provider value={exportPage && filters ? { page: exportPage, filters, asOf: (envelope.meta.asOfUtc ?? '').slice(0, 10) } : null}>
-        <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} />
+        <WidgetRenderer scorecard={scorecard} dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} />
       </TableExportContext.Provider>
       </ChartLinkProvider>
     </>

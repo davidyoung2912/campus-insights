@@ -139,6 +139,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'An exception about a late dataset is raised once for each property that reads that dataset.',
     'The Back button returns you to the list you came from.',
   ],
+  '/kpi/:metricCode': [
+    'The badge says how the measure stands; the sentence beside it says against what.',
+    'A standard marked as a starting value is a working assumption, not an agreed target.',
+    'Properties are listed worst first. Open one to see its own figures.',
+    'The view filters above change the scope of everything on this page.',
+    'Create an action here when a measure is behind, so someone owns the fix.',
+    'What it means gives the formula and the role that owns the definition.',
+  ],
   '/analysis': [
     'Analysis holds forecasts, forecast versions and what-if scenarios.',
     'Baseline forecasts are simple and open to inspection: a pace ratio for leasing and a seasonal drift for occupancy.',

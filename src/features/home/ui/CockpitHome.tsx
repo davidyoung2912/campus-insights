@@ -56,7 +56,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
         )}
         <WinstonBriefing />
         {editing && <ArrangePanel offered={offered} titles={titles} layout={layout} saving={save.isPending} failed={save.isError} onChange={(l) => save.mutate(l)} />}
-        <DashboardBody result={result} label={LABEL[page]} arrange={arrange} />
+        <DashboardBody result={result} label={LABEL[page]} arrange={arrange} scorecard />
         {!isStandalone(page) && <ScenarioSwitcher area="home" />}
         <nav aria-label="Go further" className="subnav">
           {DETAIL[page]}

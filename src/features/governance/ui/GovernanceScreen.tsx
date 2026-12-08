@@ -70,7 +70,7 @@ function NoticesSection() {
       <h2 id="notices-heading">Service notices</h2>
       <p className="muted">A notice appears as a banner for everyone signed in until it ends or you resolve it.</p>
       <Card>
-        <form onSubmit={submit} noValidate>
+        <form className="form-flow" onSubmit={submit} noValidate>
           <SelectField label="Kind" value={severity} options={NOTICE_SEVERITIES.map((s) => ({ value: s, label: s.charAt(0) + s.slice(1).toLowerCase() }))} onChange={setSeverity} />
           <Field label="Title" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} {...(errors.title ? { error: errors.title } : {})} />
           <Field label="Message" value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} {...(errors.body ? { error: errors.body } : {})} />

@@ -203,6 +203,8 @@ public static partial class AnalyticsEndpoints
     {
         var freshness = quality.Freshness with { Status = MetricStatusResolver.ToDataStatus(quality.Status, hasValue) };
         var scope = ScopeOf(f);
+        // Every dashboard leaves through here, so no card goes without a yardstick.
+        if (data is DashboardData dashboard) data = (T)(object)Yardsticks.Fill(dashboard);
         return Results.Ok(AnalyticEnvelope.Of(http, clock, data, freshness, DateTime.SpecifyKind(asOf.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc), scope,
             MetricRegistry.Version, quality.Warnings.ToArray()));
     }

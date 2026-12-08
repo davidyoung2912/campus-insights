@@ -59,7 +59,7 @@
 .tabs__item {
   position: relative;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1);
-  min-height: 4rem; padding: var(--space-2) var(--space-1);
+  min-height: 3.5rem; padding: var(--space-1);
   color: var(--text-muted); text-decoration: none; font-size: var(--fs-caption);
   border-top: 4px solid transparent;
   --tab: var(--primary); --tab-tint: var(--sky-tint);
@@ -77,7 +77,7 @@
 .tabs__item:not([aria-current='page']):hover { color: var(--text); background: color-mix(in srgb, var(--tab) 22%, transparent); border-top-color: color-mix(in srgb, var(--tab) 55%, transparent); }
 .tabs__logo, .tabs__brand { display: none; }
 
-.shell__main { padding-bottom: calc(4rem + env(safe-area-inset-bottom)); outline: none; }
+.shell__main { padding-bottom: calc(3.5rem + env(safe-area-inset-bottom)); outline: none; }
 
 @media (min-width: 1024px) {
   .shell { display: grid; grid-template-columns: 14rem minmax(0, 1fr); grid-template-rows: auto 1fr; grid-template-areas: 'rail top' 'rail main'; }
@@ -103,7 +103,7 @@
 /* Sheets (help, context on phone): a dialog that rises from the bottom edge on phones. */
 .sheet-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
 .sheet-list li { border-bottom: var(--border-width) solid var(--border); }
-.sheet-list a, .sheet-list button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: 3.5rem; padding: 0; background: transparent; border: 0; color: var(--link); font-weight: 600; text-align: start; cursor: pointer; }
+.sheet-list a, .sheet-list button { display: flex; align-items: center; gap: var(--space-3); width: 100%; min-height: var(--target-min); padding: 0; background: transparent; border: 0; color: var(--link); font-weight: 600; text-align: start; cursor: pointer; }
 
 /* Layout helpers. */
 .stack { display: flex; flex-direction: column; gap: var(--space-3); }
@@ -114,7 +114,7 @@
 .lucide { width: 1.25em; height: 1.25em; flex: none; vertical-align: -0.2em; }
 .link-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
 .link-list li { border-bottom: var(--border-width) solid var(--border); }
-.link-list a { display: flex; align-items: center; gap: var(--space-3); min-height: 3.5rem; }
+.link-list a { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target-min); }
 .link-list li:hover { background: var(--sec-tint); }
 .legend { margin: 0 0 var(--space-4); padding: 0; list-style: none; display: grid; gap: var(--space-2); }
 

@@ -20,6 +20,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/work/actions/:actionId',
   '/work/exceptions/:exceptionId',
   '/analysis',
+  '/kpi/:metricCode',
   '/search',
   '/me',
   '/me/settings',

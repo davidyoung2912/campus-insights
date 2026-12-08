@@ -45,7 +45,7 @@ function PackCard({ pack }: { pack: MeetingPackData }) {
         <p className="muted">{cadenceText(pack.cadenceCode)}. {pack.isActive ? `Next meeting ${formatDate(pack.nextMeetingDate)}.` : 'Retired.'}</p>
         <ol>{pack.items.map((i) => <li key={i.position}>{i.viewRoute ? <Link to={i.viewRoute}>{i.title}</Link> : i.title}{i.viewRoute ? <span className="muted"> {viewText(i.viewRoute)}</span> : null}</li>)}</ol>
         {pack.isActive && (
-          <form onSubmit={(e) => { e.preventDefault(); if (!isIsoDate(date) || date > today()) { setProblem('Use the date the meeting was held (YYYY-MM-DD), today or earlier.'); return } setProblem(null); held.mutate({ id: pack.packId, heldOn: date, notes: notes.trim() || undefined }, { onSuccess: () => { setDate(''); setNotes('') } }) }} noValidate>
+          <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!isIsoDate(date) || date > today()) { setProblem('Use the date the meeting was held (YYYY-MM-DD), today or earlier.'); return } setProblem(null); held.mutate({ id: pack.packId, heldOn: date, notes: notes.trim() || undefined }, { onSuccess: () => { setDate(''); setNotes('') } }) }} noValidate>
             <Field label={`Date held for ${pack.title}`} placeholder="YYYY-MM-DD" value={date} onChange={(e) => setDate(e.target.value)} {...(problem ? { error: problem } : {})} />
             <Field label={`Notes for ${pack.title}`} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
             <div className="row">
@@ -82,7 +82,7 @@ function NewPack() {
     <section aria-labelledby="newpack-h" className="page__section">
       <h2 id="newpack-h">New meeting pack</h2>
       <Card>
-        <form onSubmit={submit} noValidate>
+        <form className="form-flow" onSubmit={submit} noValidate>
           <Field label="Title" maxLength={160} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} {...(errors.title ? { error: errors.title } : {})} />
           <SelectField label="Repeats" value={f.cadence} options={CADENCES.map((c) => ({ value: c.value, label: c.label }))} onChange={(v) => setF({ ...f, cadence: v })} />
           <Field label="Next meeting" placeholder="YYYY-MM-DD" value={f.next} onChange={(e) => setF({ ...f, next: e.target.value })} {...(errors.next ? { error: errors.next } : {})} />

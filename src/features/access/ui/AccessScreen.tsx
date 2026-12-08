@@ -62,7 +62,7 @@ function RequestForm() {
       <h2 id="req-heading">Ask for temporary access for a colleague</h2>
       <p className="muted">You can pass on only what you can see yourself. An access administrator approves it, and it ends on the last day you give (at most 30 days).</p>
       <Card>
-        <form onSubmit={submit} noValidate>
+        <form className="form-flow" onSubmit={submit} noValidate>
           <SelectField label="Colleague" value={form.delegate} emptyLabel="Choose a colleague" options={(people.data?.data.items ?? []).map((p) => ({ value: p.userId, label: p.displayName }))} onChange={(v) => setForm({ ...form, delegate: v })} {...(errors.delegate ? { error: errors.delegate } : {})} />
           <SelectField label="Region or property" value={form.scope} emptyLabel="Choose what to share" options={options} onChange={(v) => setForm({ ...form, scope: v })} {...(errors.scope ? { error: errors.scope } : {})} />
           <Field label="Reason" value={form.reason} maxLength={500} onChange={(e) => setForm({ ...form, reason: e.target.value })} {...(errors.reason ? { error: errors.reason } : {})} />
@@ -107,13 +107,13 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
                       {d.canDecide && (
                         <>
                           <div className="row">
-                            <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: true })}>Approve {d.scopeName} for {d.delegateName}</Button>
-                            <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: false })}>Decline {d.scopeName} for {d.delegateName}</Button>
+                            <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: true })} aria-label={`Approve ${d.scopeName} for ${d.delegateName}`}>Approve</Button>
+                            <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: false })} aria-label={`Decline ${d.scopeName} for ${d.delegateName}`}>Decline</Button>
                           </div>
                         </>
                       )}
-                      {d.statusCode === 'REQUESTED' && mine(d) && <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(d.delegationId)}>Cancel request for {d.scopeName}</Button>}
-                      {d.canRevoke && <Button variant="secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(d.delegationId)}>End access to {d.scopeName} for {d.delegateName}</Button>}
+                      {d.statusCode === 'REQUESTED' && mine(d) && <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(d.delegationId)} aria-label={`Cancel request for ${d.scopeName}`}>Cancel</Button>}
+                      {d.canRevoke && <Button variant="secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(d.delegationId)} aria-label={`End access to ${d.scopeName} for ${d.delegateName}`}>End access</Button>}
                     </td>
                   </tr>
                 )

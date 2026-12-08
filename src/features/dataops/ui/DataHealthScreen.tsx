@@ -170,7 +170,7 @@ function Certification() {
     <section aria-labelledby="cert-heading" className="page__section">
       <h2 id="cert-heading">Metric certification</h2>
       <Card>
-        <form onSubmit={(e) => { e.preventDefault(); if (!isMetricCode(text)) { setProblem('Enter a metric code such as OCC-004.'); return } setProblem(null); setCode(text.trim().toUpperCase()) }} noValidate>
+        <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!isMetricCode(text)) { setProblem('Enter a metric code such as OCC-004.'); return } setProblem(null); setCode(text.trim().toUpperCase()) }} noValidate>
           <Field label="Metric code" hint="For example OCC-004 (leased occupancy)." value={text} onChange={(e) => setText(e.target.value)} maxLength={8} {...(problem ? { error: problem } : {})} />
           <Button type="submit" disabled={result.isFetching}>Check</Button>
         </form>

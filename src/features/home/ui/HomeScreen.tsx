@@ -4,6 +4,8 @@ import { Card } from '../../../shared/ui/Card'
 import { House } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
+import { Scorecard } from '../../../shared/widgets/ui/Scorecard'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { homeDashboardOf } from '../logic/home'
 import { CockpitHome } from './CockpitHome'
@@ -29,6 +31,7 @@ export default function HomeScreen() {
       <PageHeader title={title} subtext={user ? `Signed in as ${user.displayName}` : 'Your briefing'} icon={House} />
       <div className="page">
         <WinstonBriefing />
+        {user?.permissions.includes('PORTFOLIO.READ') && user.permissions.includes('LEASING.READ') && <LeasingScorecard />}
         <Card info>
           <h2>Your workspace</h2>
           <p>
@@ -41,4 +44,11 @@ export default function HomeScreen() {
       </div>
     </>
   )
+}
+
+/** The scorecard for a role with no cockpit of its own: the leasing and occupancy measures over its scope. */
+function LeasingScorecard() {
+  const { query } = useDashboard('regional')
+  if (query.isError) return <Card info><p>Your scorecard could not be loaded.</p></Card>
+  return query.data ? <Scorecard cards={query.data.data.kpis} /> : null
 }
