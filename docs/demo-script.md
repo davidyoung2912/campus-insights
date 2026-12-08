@@ -1,6 +1,6 @@
 # Demo script (v0.2)
 
-All data is fictional and synthetic (a fictional operator, "Northstar Student Living", 16 properties, 11,000 beds). Say so at the start; the welcome dialog and Help say it too. Nothing below describes a real company.
+All data is fictional and synthetic (a fictional operator, "Northstar Student Living", 16 properties, 11,000 beds). Say so at the start; the role introduction and Help say it too. Nothing below describes a real company.
 
 ## Before you start
 

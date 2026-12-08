@@ -114,6 +114,7 @@ public class DevelopmentGateTests
         public bool InScope { get; set; } = true;
         public GateResult Result { get; set; } = GateResult.Ok;
         public Guid Pending { get; } = Guid.NewGuid();
+        public Task<int> CountAwaitingAsync(long userKey, DateTime now, CancellationToken ct) => Task.FromResult(0);
         public Task<IReadOnlyList<BenefitFact>> BenefitsAsync(long userKey, DateTime now, DateOnly asOf, CancellationToken ct) => Task.FromResult<IReadOnlyList<BenefitFact>>([]);
         public Task<(IReadOnlyList<GateRowDb> Gates, IReadOnlyList<GateEvidenceRowDb> Evidence)?> GatesAsync(long userKey, DateTime now, Guid projectId, CancellationToken ct) =>
             Task.FromResult<(IReadOnlyList<GateRowDb>, IReadOnlyList<GateEvidenceRowDb>)?>(!InScope ? null : ([

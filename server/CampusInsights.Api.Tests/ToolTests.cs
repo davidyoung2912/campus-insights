@@ -40,6 +40,7 @@ public sealed class FixtureForecastStore : IForecastStore
 /// <summary>Stage gates for the tool tests: any project asked about has none requested yet. Nothing can be written through it.</summary>
 public sealed class FixtureProjectGateStore : IDevelopmentGateStore
 {
+    public Task<int> CountAwaitingAsync(long userKey, DateTime now, CancellationToken ct) => Task.FromResult(0);
     public Task<IReadOnlyList<BenefitFact>> BenefitsAsync(long userKey, DateTime now, DateOnly asOf, CancellationToken ct) => Task.FromResult<IReadOnlyList<BenefitFact>>([]);
     public Task<(IReadOnlyList<GateRowDb> Gates, IReadOnlyList<GateEvidenceRowDb> Evidence)?> GatesAsync(long userKey, DateTime now, Guid projectId, CancellationToken ct) =>
         Task.FromResult<(IReadOnlyList<GateRowDb>, IReadOnlyList<GateEvidenceRowDb>)?>(([], []));

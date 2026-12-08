@@ -11,6 +11,8 @@ describe('notificationLink', () => {
     expect(notificationLink({ typeCode: 'ACCESS_DELEGATION', relatedEntityId: id })?.to).toBe('/me/access')
     expect(notificationLink({ typeCode: 'REPORT_SHARED', relatedEntityId: id })?.to).toBe('/me/reports')
     expect(notificationLink({ typeCode: 'EXPORT_READY' })?.to).toBe('/me/reports')
+    expect(notificationLink({ typeCode: 'EXCEPTION_SUMMARY' })?.to).toBe('/work?tab=exceptions')
+    expect(notificationLink({ typeCode: 'DATA_FEED', relatedEntityId: id })?.to).toBe('/me/data-health')
   })
   it('never guesses: no link for an unknown type, a decision with no page, or an id that is not one', () => {
     expect(notificationLink({ typeCode: 'TARGET_DECISION', relatedEntityId: id })).toBeNull()

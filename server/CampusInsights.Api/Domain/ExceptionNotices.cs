@@ -1,0 +1,54 @@
+namespace CampusInsights.Api.Domain;
+
+/// <summary>An exception a run has just raised (never one that was already there).</summary>
+public sealed record NewException(Guid ExceptionId, string RuleKindCode, string? DatasetCode, string SeverityCode, Guid PropertyId, string Title);
+
+/// <summary>A person in a role, with one property their scope includes. The key stays inside the data layer and these rules.</summary>
+public sealed class NoticeRecipient
+{
+    public long UserKey { get; set; }
+    public string RoleCode { get; set; } = "";
+    public Guid PropertyId { get; set; }
+}
+
+public sealed record ExceptionNotice(long UserKey, string TypeCode, string Title, string Summary, string Route, Guid? RelatedId);
+
+/// <summary>
+/// Who hears about a newly raised exception (Phase 26 H6): only CRITICAL and HIGH, only people whose scope includes the property and whose role suits the kind of rule, once each.
+/// A data feed raises one exception per property that reads it, so it is said once per dataset. Past <see cref="MaxPerPerson"/>, a person gets one summary instead. Delivery is in the app only.
+/// </summary>
+public static class ExceptionNotices
+{
+    /// <summary>Untuned starting value.</summary>
+    public const int MaxPerPerson = 3;
+
+    public static IReadOnlyList<string> RolesFor(string ruleKindCode) => ruleKindCode switch
+    {
+        ExceptionRules.OccupancyBelow => ["COO", "ASSET_MANAGER", "REGIONAL_MANAGER", "PROPERTY_MANAGER", "LEASING_MANAGER"],
+        ExceptionRules.PastDueAbove => ["FINANCE", "ASSET_MANAGER", "REGIONAL_MANAGER", "PROPERTY_MANAGER"],
+        ExceptionRules.OverdueWorkOrdersAbove => ["FACILITIES", "REGIONAL_MANAGER", "PROPERTY_MANAGER"],
+        ExceptionRules.DatasetStatusAtLeast => ["DATA_ADMIN"],
+        _ => [],
+    };
+
+    public static bool IsUrgent(NewException e) => e.SeverityCode is "CRITICAL" or "HIGH";
+
+    public static IReadOnlyList<ExceptionNotice> Plan(IReadOnlyList<NewException> raised, IReadOnlyList<NoticeRecipient> recipients)
+    {
+        var notices = new List<ExceptionNotice>();
+        foreach (var person in recipients.GroupBy(r => r.UserKey).OrderBy(g => g.Key))
+        {
+            var mine = raised.Where(e => IsUrgent(e) && person.Any(r => r.PropertyId == e.PropertyId && RolesFor(e.RuleKindCode).Contains(r.RoleCode))).ToList();
+
+            foreach (var feed in mine.Where(e => e.RuleKindCode == ExceptionRules.DatasetStatusAtLeast).GroupBy(e => e.DatasetCode))
+                notices.Add(new ExceptionNotice(person.Key, "DATA_FEED", "A data feed needs attention", $"The {feed.Key} dataset is not current. Dashboards that read it show the same.", "/me/data-health", feed.First().ExceptionId));
+
+            var others = mine.Where(e => e.RuleKindCode != ExceptionRules.DatasetStatusAtLeast).ToList();
+            if (others.Count > MaxPerPerson)
+                notices.Add(new ExceptionNotice(person.Key, "EXCEPTION_SUMMARY", $"{others.Count} new exceptions need attention", $"The first is: {others[0].Title}.", "/work?tab=exceptions", null));
+            else
+                notices.AddRange(others.Select(e => new ExceptionNotice(person.Key, "EXCEPTION", e.SeverityCode == "CRITICAL" ? "New critical exception" : "New high exception", e.Title, $"/work/exceptions/{e.ExceptionId}", e.ExceptionId)));
+        }
+        return notices;
+    }
+}

@@ -1,23 +1,43 @@
 import { describe, expect, it } from 'vitest'
 import type { BriefingItemData } from '../api/types'
-import { digestLine, itemText, parseDigestDay, parseDismissed, pruneDismissed, safeBriefingRoute, shouldShowDigest, split, summaryLine } from './briefing'
+import { NO_PREFS, addDays, digestLine, dismiss, itemText, kindLabel, mute, parseAlertPrefs, parseDigestDay, restore, safeBriefingRoute, shouldShowDigest, snooze, split, summaryLine, unmute } from './briefing'
 
-const item = (code: string): BriefingItemData => ({ code, severity: 'HIGH', text: code, rule: 'r' })
+const item = (code: string, severity: BriefingItemData['severity'] = 'HIGH'): BriefingItemData => ({ code, severity, text: code, rule: 'r' })
+const today = '2026-12-07'
+const shownCodes = (items: BriefingItemData[], prefs = NO_PREFS, day = today) => split(items, prefs, day).shown.map((i) => i.code)
 
-describe('briefing dismissals', () => {
-  it('reads a stored list defensively', () => {
-    expect(parseDismissed(null)).toEqual([])
-    expect(parseDismissed('not json')).toEqual([])
-    expect(parseDismissed('{"a":1}')).toEqual([])
-    expect(parseDismissed('["a",3,"","b"]')).toEqual(['a', 'b'])
+describe('putting alerts aside', () => {
+  it('reads a saved layout defensively', () => {
+    expect(parseAlertPrefs(undefined)).toEqual(NO_PREFS)
+    expect(parseAlertPrefs({ dismissed: 'a', snoozed: 3, muted: null })).toEqual(NO_PREFS)
+    expect(parseAlertPrefs({ dismissed: ['a', 3, ''], snoozed: { b: '2026-12-09', c: 'soon' }, muted: ['K'] })).toEqual({ dismissed: ['a'], snoozed: { b: '2026-12-09' }, muted: ['K'] })
   })
-  it('drops codes that are no longer in the briefing', () => {
-    expect(pruneDismissed(['a', 'gone'], [item('a'), item('b')])).toEqual(['a'])
+  it('dismisses by code, so a changed situation comes back', () => {
+    const prefs = dismiss(NO_PREFS, 'ACTIONS_OVERDUE:1')
+    expect(shownCodes([item('ACTIONS_OVERDUE:1')], prefs)).toEqual([])
+    expect(shownCodes([item('ACTIONS_OVERDUE:2')], prefs)).toEqual(['ACTIONS_OVERDUE:2'])
   })
-  it('splits shown from hidden by code, so a changed code comes back', () => {
-    const { shown, hidden } = split([item('ACTIONS_OVERDUE:2'), item('EXCEPTION:1')], ['ACTIONS_OVERDUE:1', 'EXCEPTION:1'])
-    expect(shown.map((i) => i.code)).toEqual(['ACTIONS_OVERDUE:2'])
-    expect(hidden.map((i) => i.code)).toEqual(['EXCEPTION:1'])
+  it('snoozes for the days given, even when the count moves', () => {
+    const prefs = snooze(NO_PREFS, 'ACTIONS_OVERDUE:1', 7, today)
+    expect(shownCodes([item('ACTIONS_OVERDUE:3')], prefs, '2026-12-13')).toEqual([])
+    expect(shownCodes([item('ACTIONS_OVERDUE:3')], prefs, '2026-12-14')).toEqual(['ACTIONS_OVERDUE:3'])
+  })
+  it('snoozes one exception without hiding the others', () => {
+    expect(shownCodes([item('EXCEPTION:1'), item('EXCEPTION:2')], snooze(NO_PREFS, 'EXCEPTION:1', 1, today))).toEqual(['EXCEPTION:2'])
+  })
+  it('never mutes a critical item', () => {
+    const prefs = mute(NO_PREFS, 'EXCEPTION')
+    expect(shownCodes([item('EXCEPTION:1'), item('EXCEPTION:2', 'CRITICAL')], prefs)).toEqual(['EXCEPTION:2'])
+    expect(shownCodes([item('EXCEPTION:1')], unmute(prefs, 'EXCEPTION'))).toEqual(['EXCEPTION:1'])
+  })
+  it('brings a dismissed or snoozed item back, and drops snoozes that have run out', () => {
+    const prefs = snooze(dismiss(NO_PREFS, 'PARTNER_DUE:2'), 'PARTNER_DUE:2', 1, today)
+    expect(shownCodes([item('PARTNER_DUE:2')], restore(prefs, 'PARTNER_DUE:2'))).toEqual(['PARTNER_DUE:2'])
+    expect(Object.keys(snooze(prefs, 'LEGAL_DUE:1', 1, '2027-01-01').snoozed)).toEqual(['LEGAL_DUE'])
+  })
+  it('counts days across a month end and names a kind it does not know', () => {
+    expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect(kindLabel('SOMETHING_NEW')).toBe('Something new')
   })
 })
 

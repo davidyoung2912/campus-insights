@@ -1582,7 +1582,7 @@ A baseline is labelled `BASELINE` and carries its method text, range and backtes
 | getAiCatalogue | `GET /api/v1/ai/catalogue` | `AI.USE`; use cases, approved tools, limits, prohibitions, and which mode is answering |
 | getAiUsage | `GET /api/v1/ops/ai-usage` | `ADMIN.DATA`; today's totals, no per-person detail, no question text |
 | getWinstonPages | `GET /api/v1/winston/pages` | any signed-in person; the pages their permissions allow, with help, starters, prepared steps, role jobs and `canAsk` |
-| getWinstonBriefing | `GET /api/v1/winston/briefing` | Signed in; own exceptions and actions only with `PORTFOLIO.READ`, plus approvals, data and access signals the person's permissions allow |
+| getWinstonBriefing | `GET /api/v1/winston/briefing?personaCode=` | Signed in; own exceptions and actions only with `PORTFOLIO.READ`, plus scorecard, approval, data, access, obligation, project, work-order and ownership signals the person's permissions and grants allow. At most 12 items |
 | previewWinstonProposal | `POST /api/v1/winston/proposals/preview` | any signed-in person; each kind checks its own permission; writes nothing |
 | countWinstonProposalOutcome | `POST /api/v1/winston/proposals/outcome` | any signed-in person; adds to a daily count, no content or person |
 | getWinstonUse | `GET /api/v1/ops/winston-use` | `ADMIN.DATA`; counts by kind and an untuned time estimate |

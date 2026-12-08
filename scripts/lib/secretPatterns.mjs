@@ -13,6 +13,8 @@ export const PATTERNS = [
   { id: 'jwt', re: /\beyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/ },
   // A connection string with a literal password (key=value with no spaces, as in a connection string; code that assigns a variable is not one). Placeholders in angle brackets, braces or env references are fine.
   { id: 'connection-password', re: /\b(?:Password|Pwd)=(?![<{$%]|\s|;|"|'|unused|\*)[^;'"\s]{6,}/i },
+  // The API's manual-deploy constants (Program.cs) are filled in only on the publishing machine; committed, they must be empty.
+  { id: 'remote-override', re: /Remote(?:JwtSigningKey|ConnectionString)Override\s*=\s*"[^"]+"/ },
 ]
 
 /** Text that marks a line as a known harmless sample. */

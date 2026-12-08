@@ -68,6 +68,7 @@ describe('secret scan patterns', () => {
     expect(scanText(`token: ${jwt}`).map((f) => f.id)).toContain('jwt')
     expect(scanText('Server=db;Database=x;User Id=app;Password=Sup3rS3cret!;').map((f) => f.id)).toContain('connection-password') // secrets:allow
     expect(scanText('a\nb\nPwd=hunter22hunter').at(0)?.line).toBe(3)
+    expect(scanText('const string RemoteJwtSigningKeyOverride = "abcdefghijklmnop";').map((f) => f.id)).toContain('remote-override') // secrets:allow
   })
 
   it('leaves placeholders, variables and marked samples alone', async () => {
@@ -75,6 +76,7 @@ describe('secret scan patterns', () => {
     expect(scanText('Password=<password>;')).toEqual([])
     expect(scanText('Password=${DB_PASSWORD};')).toEqual([])
     expect(scanText('Password=;')).toEqual([])
+    expect(scanText('const string RemoteConnectionStringOverride = "";')).toEqual([])
     expect(scanText('password = ApiFactory.DemoPassword')).toEqual([])
     expect(scanText('Server=unused;Database=unused')).toEqual([])
     expect(scanText(`${ant} // secrets:allow`)).toEqual([])

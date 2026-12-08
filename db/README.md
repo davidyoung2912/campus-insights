@@ -2,7 +2,7 @@
 
 SQL Server 2022 (T-SQL), database `CampusInsights`, compatibility level 160. The scripts are plain `.sql` files that you run by hand; there are no migrations tools. The design source is `docs/CampusInsights_Technical_Architecture_and_Implementation_Specification.md` (section 4) and `docs/01_Business_Information_Model_and_Analytical_Specification.md`; the plan is `docs/implementation-plan.md` (Phase 1).
 
-**You create the empty `CampusInsights` database once.** The scripts never create or drop the database. Every script checks the database name and refuses to run anywhere else (it prints an error and skips the rest).
+**You create the empty `CampusInsights` database once.** The scripts never create or drop the database. Every script checks the database name and refuses to run anywhere else (it prints an error and skips the rest), unless the database is marked as a hosted Campus Insights database (below).
 
 ## Run order
 
@@ -25,6 +25,13 @@ From a command line (needs `sqlcmd`; Windows authentication unless you give a us
 ./db/reset-db.ps1                                   # drop, schema, seed, verify, roles
 ./db/reset-db.ps1 -Server "localhost\SQL2022"       # a named instance
 ./db/reset-db.ps1 -SkipDrop                         # an empty database: schema, seed, verify, roles
+```
+
+A hosted database, whose name the host chose (**destroys all data in the Campus Insights objects**). The first run needs it empty:
+
+```
+$env:CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD = '<password>'
+./db/reset-db.ps1 -Remote -Server "tcp:<host>,1433" -Database "<database>" -User "<user>"
 ```
 
 Or one file at a time, which is also how to find the line when something fails:

@@ -30,6 +30,7 @@ Status: the repo currently holds the specification and SQL/API package under `do
 - AI services get governed, parameterized tools only: no raw SQL from users or models.
 - Route guards in the client are UX only; authorization is enforced server-side.
 - Secrets (connection string, signing key) go in user-secrets or environment variables, never git.
+- `Program.cs` has four `Remote*Override` constants for publishing to the test host from Visual Studio. The user fills them in on that machine; they are always committed empty (`npm run secrets:check` fails otherwise).
 
 ## Source layout (`src/`)
 
@@ -126,6 +127,8 @@ Phase 25 (KPIs in the UX, plan `docs/kpi-ux-plan.md`, done) adds yardsticks: `Me
 Phase 26 (Home, plan `docs/home-and-alerts-plan.md`; H1 built, front end only) adds quick tasks on Home: `features/home/logic/quickTasks.ts` (page tasks by permission, role defaults, pins), `ui/QuickTasks.tsx`, tools and saved views as pinnable tasks, pins stored per persona with the dashboard layouts (layout code `TASKS`). A tool task opens the drawer through `shared/tools/openToolContext.ts`; tool pictures are in `shared/tools/toolIcon.ts`. `src/gates/quickTasks.test.ts` checks the defaults against routes, tool personas and seeded grants. A new role or tool default goes in `ROLE_TASKS`.
 
 Phase 26 H2 to H4: the briefing and notification endpoints are open to any signed-in person (exceptions and actions are still read only with `PORTFOLIO.READ`); `/alerts` and a top-bar bell show both, and `shared/notifications/notificationLink.ts` is the only map from notification type to route. Every seeded role has a cockpit in `WorkspaceCatalog` (`regional`, `leasing`, `property`, and `platform` via `Services/PlatformDashboardBuilder.cs`, `GET /dashboards/platform`, `ADMIN.DATA`). The Home board: `Domain/WidgetCatalog.cs` and `GET /me/widgets`, ids `page:key`, `features/home/logic/board.ts`, drawn by `shared/widgets/ui/WidgetBoard.tsx`. A new dashboard widget that should be addable goes in `WidgetCatalog` (`src/gates/widgets.test.ts` checks it against builders and endpoints).
+
+Phase 26 H5 and H6 (built, awaiting your `dotnet` run): the briefing takes `personaCode` and adds persona signals (measures behind through `Services/HomeScorecardService.cs`, obligations, milestones, gates, work orders, ownership vehicles); dismiss, snooze and mute are saved under layout code `ALERTS` (`shared/winston/briefing.ts`; a new briefing kind needs a label there). `Services/ExceptionRuleRunner.cs` runs the exception rules hourly (`Jobs:ExceptionRulesEnabled`), and `Domain/ExceptionNotices.cs` says who is notified of a newly raised CRITICAL or HIGH exception.
 
 ## Checks
 

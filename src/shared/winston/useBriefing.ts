@@ -1,26 +1,42 @@
-import { useQuery } from '@tanstack/react-query'
-import { useCallback, useState } from 'react'
-import { getWinstonBriefing } from '../api/endpoints'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { getDashboardLayout, getWinstonBriefing, saveDashboardLayout } from '../api/endpoints'
 import { queryKeys } from '../api/queryKeys'
-import { deviceStore } from '../data/deviceStorage'
 import { ALERT_REFRESH } from '../notifications/refresh'
 import { useWorkspace } from '../workspace/useWorkspace'
-import { DISMISSED_KEY, MAX_REMEMBERED, parseDismissed } from './briefing'
+import { ALERTS_LAYOUT_CODE, parseAlertPrefs, type AlertPrefs } from './briefing'
 
-/** The briefing, keyed under work so any change to an action or exception refreshes it. */
+/** The briefing for the active role, keyed under work so any change to an action or exception refreshes it. */
 export function useBriefing(enabled: boolean) {
-  const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.work(owner, 'winston-briefing'), queryFn: ({ signal }) => getWinstonBriefing(signal), enabled, staleTime: 60_000, ...ALERT_REFRESH })
+  const { owner, user } = useWorkspace()
+  const persona = user?.activeRoleCode
+  return useQuery({ queryKey: queryKeys.work(owner, 'winston-briefing', persona ?? ''), queryFn: ({ signal }) => getWinstonBriefing(persona, signal), enabled, staleTime: 60_000, ...ALERT_REFRESH })
 }
 
-/** Dismissed item codes, kept on this device only (never on the server). */
-export function useDismissed() {
-  const [dismissed, setDismissed] = useState<string[]>(() => parseDismissed(deviceStore()?.getItem(DISMISSED_KEY) ?? null))
-  const write = useCallback((next: string[]) => {
-    setDismissed(next)
-    try { deviceStore()?.setItem(DISMISSED_KEY, JSON.stringify(next.slice(0, MAX_REMEMBERED))) } catch { /* a full or blocked store only means the dismissal is not remembered */ }
-  }, [])
-  const dismiss = useCallback((code: string) => write([code, ...dismissed.filter((c) => c !== code)]), [dismissed, write])
-  const restore = useCallback((code: string) => write(dismissed.filter((c) => c !== code)), [dismissed, write])
-  return { dismissed, dismiss, restore }
+/** What the person dismissed, snoozed or muted in this role, saved with their layouts. */
+export function useAlertPrefs() {
+  const { owner, user } = useWorkspace()
+  const client = useQueryClient()
+  const persona = user?.activeRoleCode
+  const key = queryKeys.analytics(owner, 'alert-prefs', { persona: persona ?? '' })
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getDashboardLayout(persona as string, ALERTS_LAYOUT_CODE, signal), enabled: !!persona, retry: false })
+
+  // The change shows at once; saves go one at a time, in the order they were made.
+  const save = useMutation({
+    scope: { id: 'alert-prefs' },
+    mutationFn: (prefs: AlertPrefs) => saveDashboardLayout({ personaCode: persona as string, layoutCode: ALERTS_LAYOUT_CODE, layout: { ...prefs } }),
+    onMutate: async (prefs) => {
+      await client.cancelQueries({ queryKey: key })
+      client.setQueryData(key, (old: typeof query.data) => (old ? { ...old, data: { ...old.data, layout: { ...prefs } } } : old))
+    },
+    onError: () => client.invalidateQueries({ queryKey: key }),
+  })
+
+  return {
+    prefs: parseAlertPrefs(query.data?.data.layout),
+    loading: query.isLoading,
+    // Not offered when the saved choices could not be read: saving then would write over them.
+    canEdit: query.isSuccess,
+    save: (prefs: AlertPrefs) => save.mutate(prefs),
+    failed: save.isError,
+  }
 }

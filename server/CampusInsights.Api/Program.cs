@@ -16,12 +16,24 @@ using Microsoft.OpenApi;
 var builder = WebApplication.CreateBuilder(args);
 var services = builder.Services;
 
+// Manual remote deploy: paste values between the quotes before publishing from VS, and never commit them. Empty (the default) means not used.
+// A random 48+ character key.
+const string RemoteJwtSigningKeyOverride = "";
+// Host names the site answers to, ';'-separated (for example "myapp.example.com" or "*"). Without a real host here the base file's "localhost" makes every remote request a 400.
+const string RemoteAllowedHostsOverride = "";
+// A full connection string.
+const string RemoteConnectionStringOverride = "";
+// Browser origins allowed to call the API, ';'-separated, no trailing slash (for example "https://myapp.vercel.app").
+const string RemoteCorsOriginsOverride = "";
+if (RemoteAllowedHostsOverride.Length > 0) builder.Configuration["AllowedHosts"] = RemoteAllowedHostsOverride;
+
 // Required configuration: the API refuses to start without it. Secrets come from user-secrets or environment variables, never a tracked file.
-var connectionString = builder.Configuration.GetConnectionString("Default");
+var connectionString = RemoteConnectionStringOverride.Length > 0 ? RemoteConnectionStringOverride : builder.Configuration.GetConnectionString("Default");
 if (string.IsNullOrWhiteSpace(connectionString))
     throw new InvalidOperationException("ConnectionStrings:Default is not set. Use: dotnet user-secrets set \"ConnectionStrings:Default\" \"<connection string>\" --project server/CampusInsights.Api");
 
 services.AddOptions<JwtOptions>().BindConfiguration(JwtOptions.Section).ValidateDataAnnotations().ValidateOnStart();
+if (RemoteJwtSigningKeyOverride.Length > 0) services.PostConfigure<JwtOptions>(o => o.SigningKey = RemoteJwtSigningKeyOverride);
 services.AddOptions<AuthOptions>().BindConfiguration(AuthOptions.Section).ValidateDataAnnotations().ValidateOnStart();
 
 DapperSetup.Register();
@@ -121,11 +133,13 @@ services.AddScoped<IProjectGateReader>(sp => sp.GetRequiredService<IDevelopmentG
 services.AddScoped<ICollectionsForecastService, CollectionsForecastService>();
 services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 services.AddScoped<IWinstonBriefingService, WinstonBriefingService>();
+services.AddScoped<IHomeScorecardService, HomeScorecardService>();
 services.AddScoped<IWinstonProposalCheck, WinstonProposalCheck>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();
 services.AddScoped<IExportService, ExportService>();
 if (builder.Configuration.GetValue("Jobs:RunnerEnabled", true)) services.AddHostedService<ExportJobRunner>();
+if (builder.Configuration.GetValue("Jobs:ExceptionRulesEnabled", true)) services.AddHostedService<ExceptionRuleRunner>();
 services.AddScoped<IActionStore, DapperActionStore>();
 services.AddScoped<IActionService, ActionService>();
 services.AddScoped<IWorkReader>(sp => sp.GetRequiredService<IActionService>());
@@ -178,7 +192,9 @@ builder.WebHost.ConfigureKestrel(k =>
     k.Limits.RequestHeadersTimeout = TimeSpan.FromSeconds(15);
 });
 
-var origins = builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
+var origins = RemoteCorsOriginsOverride.Length > 0
+    ? RemoteCorsOriginsOverride.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    : builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
 services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders(Correlation.Header)));
 
 services.AddEndpointsApiExplorer();

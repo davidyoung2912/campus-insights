@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Services;
 
 public interface IWinstonBriefingService
 {
-    Task<WinstonBriefingData> BriefAsync(UserRecord user, DateOnly today, CancellationToken ct);
+    Task<WinstonBriefingData> BriefAsync(UserRecord user, string? roleCode, DateOnly today, CancellationToken ct);
 }
 
 /// <summary>
@@ -16,9 +16,14 @@ public interface IWinstonBriefingService
 /// rules. It uses no model and writes nothing, so it works with no key and costs nothing.
 /// </summary>
 public sealed class WinstonBriefingService(IActionService actions, IAccessService access, IReportStore reports, IDataOpsService dataOps, IAccessAdminService accessAdmin, ILeasingService leasing, IFinanceService finance,
-    ILogger<WinstonBriefingService> log) : IWinstonBriefingService
+    IHomeScorecardService scorecards, IPartnershipService partnerships, ILegalService legal, IDevelopmentService development, IDevelopmentGateStore gates, IFacilitiesService facilities, IInvestorService investor,
+    IClock clock, ILogger<WinstonBriefingService> log) : IWinstonBriefingService
 {
-    public async Task<WinstonBriefingData> BriefAsync(UserRecord user, DateOnly today, CancellationToken ct)
+    /// <summary>Work orders past target are said to the roles that run them, not to everyone who may read operations.</summary>
+    private static readonly IReadOnlySet<string> WorkOrderRoles = new HashSet<string>(StringComparer.Ordinal) { "FACILITIES", "PROPERTY_MANAGER", "REGIONAL_MANAGER" };
+
+    /// <param name="roleCode">The role the person is working as, already checked to be one they hold. It picks the scorecard and the work-order item; permissions decide what is read.</param>
+    public async Task<WinstonBriefingData> BriefAsync(UserRecord user, string? roleCode, DateOnly today, CancellationToken ct)
     {
         var permissions = await access.PermissionsAsync(ct);
         IReadOnlyList<ExceptionSummary> critical = [], high = [];
@@ -32,7 +37,7 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
             mine = (await actions.ListActionsAsync(user, new ActionFilter(null, null, null, AssignedToMe: true), null, ActionService.MaxPageSize, ct)).Items;
         }
         var canCreate = permissions.Contains(PermissionCodes.ActionsWrite);
-        var items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, await SignalsAsync(user, permissions, today, ct));
+        var items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, await PersonaSignalsAsync(await SignalsAsync(user, permissions, today, ct), user, roleCode, permissions, today, ct));
         return new WinstonBriefingData(today, items.Select(i => new BriefingItemData(i.Code, i.Severity, i.Text, i.Rule, i.Route, i.Proposal, i.ExceptionId, i.PropertyId, i.Subject)).ToList());
     }
 
@@ -94,5 +99,42 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
             });
         }
         return new BriefingSignals(reportCount, delegations, datasets, worst, expiring, review, pace, matched, noiVariance, noiBudget, currency, through);
+    }
+
+    /// <summary>The persona signals, each read only with the permission its own screen needs; agreements, vehicles and projects are reached only through grants of their own, inside the services.</summary>
+    private async Task<BriefingSignals> PersonaSignalsAsync(BriefingSignals signals, UserRecord user, string? roleCode, IReadOnlySet<string> permissions, DateOnly today, CancellationToken ct)
+    {
+        var s = signals;
+        var home = WorkspaceCatalog.For(roleCode);
+        if (WorkspaceCatalog.CanOpenHome(home, permissions))
+            await SourceAsync("scorecard", async () => s = s with { Behind = WinstonBriefingRules.Behind(await scorecards.CardsAsync(user.Id, home.HomeDashboard!, today, ct)) });
+        if (permissions.Contains(PermissionCodes.PartnerRead))
+            await SourceAsync("partnerships", async () =>
+            {
+                var (from, to) = partnerships.ResolvePeriod(today, null, null);
+                var totals = (await partnerships.PartnershipsAsync(user.Id, today, from, to, new OccupancyFilter(), ct)).Totals;
+                s = s with { PartnerOverdue = totals.OverdueCount, PartnerDueSoon = totals.DueSoonCount };
+            });
+        if (permissions.Contains(PermissionCodes.LegalRead))
+            await SourceAsync("legal", async () =>
+            {
+                var totals = (await legal.LegalAsync(user.Id, today, ct)).Totals;
+                s = s with { LegalOverdue = totals.OverdueCount, LegalDueSoon = totals.DueSoonCount };
+            });
+        if (permissions.Contains(PermissionCodes.FinanceRead) && permissions.Contains(PermissionCodes.OperationsRead))
+        {
+            await SourceAsync("milestones", async () => s = s with { MilestonesOverdue = (await development.DevelopmentAsync(user.Id, today, new OccupancyFilter(), ct)).Totals.OverdueMilestones });
+            if (permissions.Contains(PermissionCodes.ReportsApprove))
+                await SourceAsync("gates", async () => s = s with { GatesAwaitingDecision = await gates.CountAwaitingAsync(user.Id, clock.UtcNow, ct) });
+        }
+        if (roleCode is not null && WorkOrderRoles.Contains(roleCode) && permissions.Contains(PermissionCodes.OperationsRead))
+            await SourceAsync("work orders", async () =>
+            {
+                var (from, to) = facilities.ResolvePeriod(today, null, null);
+                s = s with { WorkOrdersOverdue = (await facilities.FacilitiesAsync(user.Id, today, from, to, new OccupancyFilter(), ct)).OverdueOpen };
+            });
+        if (permissions.Contains(PermissionCodes.InvestorRead))
+            await SourceAsync("vehicles", async () => s = s with { VehiclesWithoutSnapshot = (await investor.InvestorAsync(user.Id, today, ct)).Vehicles.Count(v => !v.Vehicle.HasPosition) });
+        return s;
     }
 }

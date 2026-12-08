@@ -21,8 +21,6 @@ import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
 import { UpdateBanner } from '../../shared/ui/UpdateBanner'
-import { WelcomeDialog } from '../../shared/ui/WelcomeDialog'
-import { markWelcomeSeen, welcomeSeen } from '../../shared/welcome/welcome'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavigation } from '../routes/tabs'
 import { canReach, rememberScroll, scrollTarget, staysOnPage } from '../routes/scrollMemory'
 import { TAB_ICONS } from './icons'
@@ -81,8 +79,6 @@ export function Shell() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [shortcut])
-  const [welcome, setWelcome] = useState(() => !welcomeSeen())
-  const closeWelcome = () => { markWelcomeSeen(); setWelcome(false) }
 
   const tabs = workspace ? tabsFromNavigation(workspace.navigation) : FALLBACK_TABS
   const area = areaAttribute(tabFor(location.pathname, tabs))
@@ -170,8 +166,6 @@ export function Shell() {
       {/* The pull tab on the right edge, from 1024px (hidden below, and while the slot is in use). The top-bar button does the same. */}
       <button type="button" className="tool-tab" aria-expanded={toolsOpen} onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
-      {/* The persona introduction says the same things as the welcome, so the dialog waits until it has been read. */}
-      {welcome && location.pathname !== '/welcome' && !welcomeSeen() && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
       {toolsOpen && <Suspense fallback={null}><ToolDrawer key={`${activePersona ?? ''}:${toolAsked}`} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
       {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}

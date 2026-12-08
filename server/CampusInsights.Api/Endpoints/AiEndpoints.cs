@@ -49,11 +49,13 @@ public static class AiEndpoints
             .RequirePermission().WithName("getWinstonPages").WithTags(Tag);
 
         // Winston's briefing: rules over what the person may already see. No model, no key, nothing written. Open to any signed-in person: each source inside checks the permission its own screen needs.
-        v1.MapGet("/winston/briefing", async (HttpContext http, ICurrentUser current, IWinstonBriefingService briefing, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapGet("/winston/briefing", async (string? personaCode, HttpContext http, ICurrentUser current, IWorkspaceService workspace, IWinstonBriefingService briefing, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
         {
             var today = DateOnly.FromDateTime(clock.UtcNow);
             if (!winston.Value.Enabled) return Results.Ok(Envelope.Of(http, clock, new WinstonBriefingData(today, []), DataStatuses.Illustrative));
-            return Results.Ok(Envelope.Of(http, clock, await briefing.BriefAsync(await current.LoadAsync(ct), today, ct), DataStatuses.Illustrative));
+            // As for page help: a role the person does not hold falls back to their default.
+            var role = (await workspace.UserContextAsync(personaCode, ct)).ActiveRoleCode;
+            return Results.Ok(Envelope.Of(http, clock, await briefing.BriefAsync(await current.LoadAsync(ct), role, today, ct), DataStatuses.Illustrative));
         })
             .RequirePermission().WithName("getWinstonBriefing").WithTags(Tag);
 

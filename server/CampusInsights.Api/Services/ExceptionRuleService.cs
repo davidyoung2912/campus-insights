@@ -9,11 +9,14 @@ public interface IExceptionRuleService
     Task<ExceptionRuleListData> ListAsync(CancellationToken ct);
     Task<ExceptionRuleData> UpdateAsync(UserRecord user, string ruleCode, ExceptionRuleUpdateRequest request, CancellationToken ct);
     Task<ExceptionRuleRunData> RunAsync(UserRecord user, DateOnly? asOfDate, CancellationToken ct);
+    /// <summary>The same run as of today, started by the timer and audited as the system.</summary>
+    Task<ExceptionRuleRunData> RunScheduledAsync(CancellationToken ct);
 }
 
 /// <summary>
 /// Raises exceptions from the configured rules (ACT-001) without duplicating them (ACT-005): one exception per rule, property and month, enforced by a unique index. A person who
-/// dismisses one has acknowledged it for that month. Every run and every rule change is audited. A run is an administrator action (<c>ADMIN.DATA</c>); nothing runs on a timer.
+/// dismisses one has acknowledged it for that month. Every run and every rule change is audited. A run is started by an administrator (<c>ADMIN.DATA</c>) or by the timer
+/// (<see cref="ExceptionRuleRunner"/>); either way a newly raised CRITICAL or HIGH exception is notified in the app to the people <see cref="ExceptionNotices"/> picks.
 /// </summary>
 public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog audit, IClock clock) : IExceptionRuleService
 {
@@ -37,7 +40,13 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
         return Map((await store.RulesAsync(ct)).First(x => x.RuleCode == rule.RuleCode));
     }
 
-    public async Task<ExceptionRuleRunData> RunAsync(UserRecord user, DateOnly? asOfDate, CancellationToken ct)
+    public const string TimerSubject = "system.exception-rules";
+
+    public Task<ExceptionRuleRunData> RunAsync(UserRecord user, DateOnly? asOfDate, CancellationToken ct) => RunAsAsync(user.ExternalSubject, "PERSON", asOfDate, ct);
+
+    public Task<ExceptionRuleRunData> RunScheduledAsync(CancellationToken ct) => RunAsAsync(TimerSubject, "TIMER", null, ct);
+
+    private async Task<ExceptionRuleRunData> RunAsAsync(string actorSubject, string trigger, DateOnly? asOfDate, CancellationToken ct)
     {
         var now = clock.UtcNow;
         var asOf = asOfDate ?? DateOnly.FromDateTime(now);
@@ -45,6 +54,7 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
         var period = ExceptionRules.PeriodOf(asOf);
 
         var items = new List<ExceptionRuleRunItem>();
+        var added = new List<NewException>();
         foreach (var row in (await store.RulesAsync(ct)).Where(x => x.IsEnabled))
         {
             var config = new ExceptionRuleConfig(row.RuleCode, row.RuleName, row.RuleKindCode, row.ExceptionTypeCode, row.MetricCode, row.DatasetCode, row.SeverityCode, row.ThresholdValue, row.IsEnabled);
@@ -54,14 +64,20 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
             foreach (var e in breaching)
             {
                 var code = $"EXC-R-{Guid.NewGuid():N}"[..20].ToUpperInvariant();
-                if (await store.RaiseAsync(row.RuleCode, code, e, period, now, ct)) raised++; else existing++;
+                if (await store.RaiseAsync(row.RuleCode, code, e, period, now, ct) is not { } id) { existing++; continue; }
+                raised++;
+                added.Add(new NewException(id, row.RuleKindCode, row.DatasetCode, row.SeverityCode, e.PropertyId, e.Title));
             }
             items.Add(new ExceptionRuleRunItem(row.RuleCode, observed.Count, breaching.Count, raised, existing));
         }
 
         var result = new ExceptionRuleRunData(asOf, period, items.Count, items.Sum(i => i.Raised), items.Sum(i => i.AlreadyRaised), items);
-        await audit.WriteAsync(user.ExternalSubject, "EXCEPTION_RULES_RUN", "EXCEPTION_RULE", null, AuditOutcome.Success,
-            new { asOfDate = asOf, rules = result.RulesEvaluated, raised = result.Raised, alreadyRaised = result.AlreadyRaised }, ct);
+        var urgent = added.Where(ExceptionNotices.IsUrgent).ToList();
+        var recipients = await store.RecipientsAsync(urgent.SelectMany(x => ExceptionNotices.RolesFor(x.RuleKindCode)).Distinct().ToList(), urgent.Select(x => x.PropertyId).Distinct().ToList(), now, ct);
+        var notices = ExceptionNotices.Plan(urgent, recipients);
+        await store.NotifyAsync(notices, now, ct);
+        await audit.WriteAsync(actorSubject, "EXCEPTION_RULES_RUN", "EXCEPTION_RULE", null, AuditOutcome.Success,
+            new { trigger, asOfDate = asOf, rules = result.RulesEvaluated, raised = result.Raised, alreadyRaised = result.AlreadyRaised, notified = notices.Count }, ct);
         return result;
     }
 

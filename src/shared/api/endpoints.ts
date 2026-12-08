@@ -106,7 +106,8 @@ export const saveSchedule = (id: string, body: { frequencyCode: string; timeZone
 /** The governed assistant (Phase 14). One question, one answer: nothing is kept on the server but a usage count. */
 export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string; page?: { pageCode: string }; chart?: { widgetKey?: string; metricCode?: string; periodFrom?: string; periodTo?: string; labels?: string[] } } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
 export const getWinstonPages = (personaCode: string | null, signal?: AbortSignal) => http.get<Envelope<WinstonPagesData>>('/winston/pages', { query: { personaCode: personaCode ?? undefined }, signal })
-export const getWinstonBriefing = (signal?: AbortSignal) => http.get<Envelope<WinstonBriefingData>>('/winston/briefing', { signal })
+export const getWinstonBriefing = (personaCode: string | undefined, signal?: AbortSignal) =>
+  http.get<Envelope<WinstonBriefingData>>(`/winston/briefing${personaCode ? `?personaCode=${encodeURIComponent(personaCode)}` : ''}`, { signal })
 export const previewWinstonProposal = (body: WinstonProposalRequest) => http.post<Envelope<ProposalPreviewData>>('/winston/proposals/preview', body)
 export const countWinstonProposal = (body: ProposalOutcomeRequest) => http.post<void>('/winston/proposals/outcome', body)
 export const getWinstonUse = (signal?: AbortSignal) => http.get<Envelope<WinstonUseData>>('/ops/winston-use', { signal })

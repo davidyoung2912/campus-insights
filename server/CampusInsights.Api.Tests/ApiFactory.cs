@@ -74,6 +74,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jwt:SigningKey", SigningKey);
         builder.UseSetting("Auth:LoginAttemptsPerMinute", "1000");
         builder.UseSetting("Jobs:RunnerEnabled", "false");
+        builder.UseSetting("Jobs:ExceptionRulesEnabled", "false");
         builder.UseSetting("Ai:Enabled", "false"); // the offline assistant answers; no test reaches the paid model
         builder.UseSetting("RateLimit:RequestsPerMinute", "100000");
         builder.ConfigureServices(services =>

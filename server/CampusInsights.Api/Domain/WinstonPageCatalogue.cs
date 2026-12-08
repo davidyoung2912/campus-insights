@@ -29,7 +29,7 @@ public static class WinstonPageCatalogue
             ["Home shows what needs you, then your quick tasks, then your figures and widgets.", "Use Edit under Quick tasks to pin and order your own.", "Use Arrange my widgets to add, hide, resize and reorder; the arrangement is kept for you."]),
         P("alerts", "Alerts", "/alerts", None, null,
             ["What needs me today?", "How do I use this?"],
-            ["Winston's briefing lists what needs you, with the rule that raised each item.", "Notifications are messages addressed to you; mark one read once you have seen it."]),
+            ["Winston's briefing lists what needs you, with the rule that raised each item.", "Later snoozes an item for 1 or 7 days, or mutes that kind; critical items cannot be muted.", "Notifications are messages addressed to you; mark one read once you have seen it."]),
         P("kpi", "KPI", "/kpi/:metricCode", None, null,
             ["What needs me today?", "How do I use this?"],
             ["The status says how the measure stands against its yardstick: an approved target, a standard, the budget or last year.", "Properties are listed worst first.", "Exceptions raised on this measure and the actions on them are at the foot of the page."]),

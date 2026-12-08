@@ -14,27 +14,43 @@
   hold only Campus Insights objects. Windows authentication is used unless -User and -Password are given. Nothing is written to disk and no
   connection string is stored. -I turns QUOTED_IDENTIFIER on, which the scripts need.
 
+  -Remote targets a hosted database whose name the host chose. -Server, -Database and -User must all be given, so nothing is reset by default.
+  The password is never stored: pass -Password or set CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD. The first run needs an empty database: it marks it
+  (database extended property CampusInsightsDatabase), and the scripts accept a marked database under any name. A database that has tables
+  but no mark is refused. -Remote skips db/03-roles.sql, which a shared host may not allow and the API does not need there.
+
 .EXAMPLE
   ./db/reset-db.ps1                                  # localhost, database CampusInsights, Windows auth
   ./db/reset-db.ps1 -Server "localhost\SQL2022"
   ./db/reset-db.ps1 -User sa -Password $env:SA_PASSWORD
   ./db/reset-db.ps1 -SkipDrop                        # schema and seed only (an empty database)
   ./db/reset-db.ps1 -SkipRoles
+  $env:CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD = '<password>'; ./db/reset-db.ps1 -Remote -Server 'tcp:<host>,1433' -Database '<database>' -User '<user>'
 #>
 [CmdletBinding()]
 param(
-  [string]$Server = 'localhost',
-  [string]$Database = 'CampusInsights',
+  [string]$Server,
+  [string]$Database,
   [string]$User,
   [string]$Password,
   [switch]$SkipDrop,
-  [switch]$SkipRoles
+  [switch]$SkipRoles,
+  [switch]$Remote
 )
 
 $ErrorActionPreference = 'Stop'
 
-if ($Database -ne 'CampusInsights') {
-  Write-Warning "Database is '$Database', not 'CampusInsights'. The scripts check the database name and will refuse to run elsewhere."
+if ($Remote) {
+  if (-not $Server -or -not $Database -or -not $User) { throw '-Remote needs -Server, -Database and -User.' }
+  if (-not $Password) { $Password = $env:CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD }
+  if (-not $Password) { throw 'The remote database needs a password: pass -Password or set the CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD environment variable.' }
+  $SkipRoles = $true
+} else {
+  if (-not $Server) { $Server = 'localhost' }
+  if (-not $Database) { $Database = 'CampusInsights' }
+  if ($Database -ne 'CampusInsights') {
+    Write-Warning "Database is '$Database', not 'CampusInsights'. The scripts will refuse it unless it was marked by an earlier -Remote run."
+  }
 }
 
 if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
@@ -54,6 +70,22 @@ if ($User) { $sqlArgs += @('-U', $User, '-P', $Password) } else { $sqlArgs += '-
 $sqlArgs += @('-C', '-b', '-I')
 
 $clock = [System.Diagnostics.Stopwatch]::StartNew()
+if ($Remote) {
+  Write-Host "==> checking the target database '$Database'" -ForegroundColor Cyan
+  # Mark an empty database once. One with tables and no mark belongs to something else and is left alone.
+  $mark = @"
+SET NOCOUNT ON;
+IF NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'CampusInsightsDatabase')
+BEGIN
+  IF EXISTS(SELECT 1 FROM sys.tables WHERE is_ms_shipped=0)
+    RAISERROR(N'This database has tables and is not marked as a Campus Insights database. Use an empty database. Nothing was changed.',16,1);
+  ELSE
+    EXEC sys.sp_addextendedproperty @name=N'CampusInsightsDatabase', @value=N'1';
+END
+"@
+  & sqlcmd @sqlArgs -Q $mark
+  if ($LASTEXITCODE -ne 0) { throw "The target database was refused (sqlcmd exit code $LASTEXITCODE). No script was run." }
+}
 foreach ($step in $steps) {
   Write-Host "==> $(Split-Path -Leaf $step)" -ForegroundColor Cyan
   & sqlcmd @sqlArgs -i $step

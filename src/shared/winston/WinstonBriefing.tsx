@@ -6,28 +6,30 @@ import { Mascot } from '../ui/Mascot'
 import { useWorkspace } from '../workspace/useWorkspace'
 import { deviceStore } from '../data/deviceStorage'
 import { X } from '../ui/icons'
-import { DIGEST_KEY, HOME_BRIEFING_ITEMS, digestLine, itemText, parseDigestDay, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, split, summaryLine } from './briefing'
-import { useBriefing, useDismissed } from './useBriefing'
+import { DIGEST_KEY, HOME_BRIEFING_ITEMS, SNOOZE_DAYS, canMute, digestLine, dismiss, itemText, kindLabel, kindOf, mute, parseDigestDay, restore, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, snooze, split, summaryLine, unmute } from './briefing'
+import { useAlertPrefs, useBriefing } from './useBriefing'
 
 /**
- * Winston's briefing (Winston everywhere, X4): up to five one-sentence items from the server's rules, each with the rule that raised it and one next step. `inbox` also lists what the
- * person dismissed, so nothing is lost. Dismissals live on this device. A quiet day says so. Nothing here uses a model, so it works with no key.
+ * Winston's briefing (Winston everywhere, X4): one-sentence items from the server's rules, each with the rule that raised it and one next step. An item can be dismissed, snoozed or its
+ * kind muted; `inbox` lists what was put aside, so nothing is lost. A quiet day says so. Nothing here uses a model, so it works with no key.
  */
 export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
   const { user } = useWorkspace()
   // Every signed-in person: the server reads each source only with the permission its own screen needs.
   const enabled = !!user
   const query = useBriefing(enabled)
-  const { dismissed, dismiss, restore } = useDismissed()
+  const { prefs, loading, canEdit, save, failed } = useAlertPrefs()
+  const [later, setLater] = useState<string | null>(null)
   const navigate = useNavigate()
   const headingId = useId()
   const listId = useId()
   const [all, setAll] = useState(false)
   const [digestDay, setDigestDay] = useState<string | null>(() => parseDigestDay(deviceStore()?.getItem(DIGEST_KEY) ?? null))
   if (!enabled || query.isError) return null
-  if (query.isPending) return null
-  const { shown, hidden } = split(query.data.data.items, dismissed)
+  // Waits for the saved choices too, so a snoozed item does not flash up and vanish.
+  if (query.isPending || loading) return null
   const today = query.data.data.asOf
+  const { shown, hidden } = split(query.data.data.items, prefs, today)
   // Items arrive most severe first, so the ones kept back on Home are the least urgent.
   const listed = inbox || all ? shown : shown.slice(0, HOME_BRIEFING_ITEMS)
   const canAct = (user?.permissions ?? []).includes('ACTIONS.WRITE')
@@ -60,9 +62,20 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
                   {i.proposal === 'CREATE_ACTION' && i.exceptionId && canAct && (
                     <Button variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: { draftException: { exceptionId: i.exceptionId, propertyId: i.propertyId, title: i.subject ?? i.text } } })}>Draft an action</Button>
                   )}
+                  {canEdit && (
+                    <Button variant="secondary" className="btn--small" aria-expanded={later === i.code} aria-label={`Snooze or mute: ${text}`} onClick={() => setLater(later === i.code ? null : i.code)}>Later</Button>
+                  )}
                 </div>
+                {canEdit && later === i.code && (
+                  <div className="briefing__actions" role="group" aria-label={`Snooze or mute: ${text}`}>
+                    {SNOOZE_DAYS.map((days) => (
+                      <Button key={days} variant="secondary" className="btn--small" onClick={() => { setLater(null); save(snooze(prefs, i.code, days, today)) }}>{days === 1 ? 'Snooze 1 day' : `Snooze ${days} days`}</Button>
+                    ))}
+                    {canMute(i) && <Button variant="secondary" className="btn--small" onClick={() => { setLater(null); save(mute(prefs, kindOf(i.code))) }}>Mute {kindLabel(kindOf(i.code)).toLowerCase()}</Button>}
+                  </div>
+                )}
               </div>
-              <button type="button" className="icon-btn briefing__dismiss" aria-label={`Dismiss: ${text}`} title="Dismiss" onClick={() => dismiss(i.code)}><X aria-hidden="true" /></button>
+              {canEdit && <button type="button" className="icon-btn briefing__dismiss" aria-label={`Dismiss: ${text}`} title="Dismiss" onClick={() => save(dismiss(prefs, i.code))}><X aria-hidden="true" /></button>}
             </li>
           )
         })}
@@ -70,15 +83,31 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
       {!inbox && shown.length > HOME_BRIEFING_ITEMS && (
         <Button variant="tertiary" aria-expanded={all} aria-controls={listId} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${shown.length}`}</Button>
       )}
+      {failed && <p role="alert">That choice could not be saved.</p>}
       {inbox && hidden.length > 0 && (
         <>
-          <h3>Dismissed on this device</h3>
+          <h3>Put aside</h3>
           <ul className="plain-list">
-            {hidden.map((i) => <li key={i.code}>{itemText(i)} <Button variant="tertiary" onClick={() => restore(i.code)}>Show again</Button></li>)}
+            {hidden.map((i) => (
+              <li key={i.code}>
+                {itemText(i)}{' '}
+                {canMute(i) && prefs.muted.includes(kindOf(i.code))
+                  ? <span className="muted">Muted.</span>
+                  : <Button variant="secondary" className="btn--small" onClick={() => save(restore(prefs, i.code))}>Show again</Button>}
+              </li>
+            ))}
           </ul>
         </>
       )}
-      {!inbox && hidden.length > 0 && <p className="muted">{hidden.length} dismissed. They are listed under <Link to="/alerts">Alerts</Link>.</p>}
+      {inbox && prefs.muted.length > 0 && (
+        <>
+          <h3>Muted</h3>
+          <div className="briefing__actions">
+            {prefs.muted.map((kind) => <Button key={kind} variant="secondary" className="btn--small" onClick={() => save(unmute(prefs, kind))}>Unmute {kindLabel(kind).toLowerCase()}</Button>)}
+          </div>
+        </>
+      )}
+      {!inbox && hidden.length > 0 && <p className="muted">{hidden.length} put aside. They are listed under <Link to="/alerts">Alerts</Link>.</p>}
     </Card>
   )
 }

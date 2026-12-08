@@ -1,7 +1,6 @@
 import { useMinimumDuration } from '../../../shared/hooks/useMinimumDuration'
 import { useNavigate } from 'react-router'
 import { markPersonaIntroSeen } from '../../../shared/welcome/personaIntro'
-import { markWelcomeSeen } from '../../../shared/welcome/welcome'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { House } from '../../../shared/ui/icons'
@@ -14,7 +13,7 @@ import { personaIntroFor, toolsFor, winstonFor } from '../domain/personaIntros'
 
 /**
  * The first-sign-in introduction for the active persona: who they are, what they are responsible for and aim for, what they need, and the features
- * that meet each need. Continuing marks it seen on this device (and the generic welcome with it, since this page says the same things), so the next
+ * that meet each need. Continuing marks it seen on this device, so the next
  * sign-in goes straight to Home until Reset Demonstration clears the flag. The words are data in `domain/personaIntros.ts`.
  */
 export default function PersonaIntroScreen() {
@@ -31,7 +30,6 @@ export default function PersonaIntroScreen() {
   if (!intro) return <NotFound />
   const proceed = () => {
     markPersonaIntroSeen(intro.code)
-    markWelcomeSeen()
     void navigate('/', { replace: true })
   }
   return (

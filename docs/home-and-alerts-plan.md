@@ -6,10 +6,10 @@
 | H2 | Alerts reach every role; a top-bar alerts button; notification links fixed | `dotnet` | built, build passes |
 | H3 | A cockpit for the five roles that have none | `dotnet` | built, build passes |
 | H4 | Widget board: add from a library, resize, reorder | `dotnet` | built, build passes |
-| H5 | Persona alerts, snooze and mute | `dotnet` | proposed |
-| H6 | Exception rules run on a timer and notify the right people | `dotnet` | proposed |
+| H5 | Persona alerts, snooze and mute | `dotnet` | built, awaiting your run |
+| H6 | Exception rules run on a timer and notify the right people | `dotnet` | built, awaiting your run |
 
-Phase 26, branch `phase-26-home`. H1 to H4 are built and on `main` (the build passes; not yet seen in a browser); H5 and H6 are not. No part needs a schema or seed change. Resume from this file at H5.
+Phase 26. H1 to H4 are built and on `main` (the build passes; not yet seen in a browser). H5 and H6 were built together and are not yet compiled or committed. No part needs a schema or seed change.
 
 ## Shipped
 
@@ -43,6 +43,24 @@ H4:
 - The library holds the widgets worth having on Home, not every table (account detail, property NOI and a few others stay on their pages).
 - The role's page counts as one of the three source pages even when its widgets are hidden.
 - All widgets start full width; half width is offered for charts, rankings, lists and sentences.
+
+H5:
+
+- The briefing takes `personaCode`, which picks the scorecard and the work-order item.
+- The server now returns up to 12 items (was 5), so that snoozed or muted ones do not crowd out the rest. Home still shows three.
+- The scorecard alert uses the pages' default filters (`Services/HomeScorecardService.cs`). A person who narrowed the context bar can see different figures there.
+- Work orders are said only to Facilities, Property Manager and Regional Manager.
+- "Gates awaiting your approval" needs `FINANCE.READ`, `OPERATIONS.READ` and `REPORTS.APPROVE` together, as the approve endpoint does. No seeded role holds all three, so no demo account sees it.
+- A snooze holds for its days even if the count changes; a dismissal still ends when it does. Dismissals saved on a device before this are not carried over.
+
+H6:
+
+- Open decision 2 was taken as proposed: the timer is on unless `Jobs:ExceptionRulesEnabled` is false. It first runs 30 seconds after start-up.
+- A run by hand notifies too: the rule is "newly raised", however the run started.
+- A data feed raises one exception per property, so it is notified once per dataset, to the data administrator, with a link to data health.
+- More than three new exceptions for one person in a run become one summary notification (untuned).
+- Of the seeded rules only occupancy and the two data feeds are HIGH, so only they notify.
+- Rule-raised exceptions are not matched against the seeded ones, so a property can show both.
 
 Run this (nothing to run in SQL):
 
@@ -171,6 +189,6 @@ One commit each, in table order. H1 first because it is visible at once and need
 ## Open decisions
 
 1. May a person add any widget they have permission for? Built as proposed (yes); say if it should be role suggestions only.
-2. Should the rule timer be on by default in the demo (proposed: yes)?
+2. Should the rule timer be on by default in the demo? Built as proposed (yes); `Jobs:ExceptionRulesEnabled=false` turns it off.
 3. Is in-app only still right, or should the installed app also show an unread badge on its icon (proposed: not yet)?
 4. Do the default task lists above match how you see each persona?

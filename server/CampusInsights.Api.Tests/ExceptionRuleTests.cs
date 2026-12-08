@@ -95,8 +95,12 @@ public class ExceptionRuleTests
         }
         public Task<IReadOnlyList<RuleObservation>> ObserveAsync(string kind, string? datasetCode, DateOnly asOf, CancellationToken ct) =>
             Task.FromResult<IReadOnlyList<RuleObservation>>([new RuleObservation(P1, "One", null, 9, null, null), new RuleObservation(P2, "Two", null, 2, null, null)]);
-        public Task<bool> RaiseAsync(string ruleCode, string exceptionCode, RaisedException e, DateOnly period, DateTime now, CancellationToken ct) =>
-            Task.FromResult(Raised.Add((ruleCode, e.PropertyId, period)));
+        public Task<Guid?> RaiseAsync(string ruleCode, string exceptionCode, RaisedException e, DateOnly period, DateTime now, CancellationToken ct) =>
+            Task.FromResult<Guid?>(Raised.Add((ruleCode, e.PropertyId, period)) ? Guid.NewGuid() : null);
+        public List<ExceptionNotice> Sent { get; } = [];
+        public Task<IReadOnlyList<NoticeRecipient>> RecipientsAsync(IReadOnlyList<string> roleCodes, IReadOnlyList<Guid> propertyIds, DateTime now, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyList<NoticeRecipient>>(propertyIds.Contains(P1) && roleCodes.Contains("FACILITIES") ? [new NoticeRecipient { UserKey = 7, RoleCode = "FACILITIES", PropertyId = P1 }] : []);
+        public Task NotifyAsync(IReadOnlyList<ExceptionNotice> notices, DateTime now, CancellationToken ct) { Sent.AddRange(notices); return Task.CompletedTask; }
     }
 
     private sealed class Clock : IClock { public DateTime UtcNow => new(2026, 12, 7, 9, 0, 0, DateTimeKind.Utc); }
@@ -123,6 +127,45 @@ public class ExceptionRuleTests
         Assert.Equal(0, second.Raised);
         Assert.Equal(1, second.AlreadyRaised);        // suppressed, not duplicated
         Assert.Equal(2, audit.Types.Count(t => t == "EXCEPTION_RULES_RUN"));
+    }
+
+    [Fact]
+    public async Task A_newly_raised_urgent_exception_is_notified_once_and_a_lesser_one_not_at_all()
+    {
+        var store = new FakeStore();
+        var svc = new ExceptionRuleService(store, new Audit(), new Clock());
+        await svc.RunScheduledAsync(CancellationToken.None);
+        Assert.Empty(store.Sent);                     // the rule is MEDIUM
+
+        store.Raised.Clear();
+        store.Rules[0].SeverityCode = "HIGH";
+        await svc.RunScheduledAsync(CancellationToken.None);
+        await svc.RunScheduledAsync(CancellationToken.None);
+        var notice = Assert.Single(store.Sent);       // the second run raises nothing, so it says nothing
+        Assert.Equal(7, notice.UserKey);
+        Assert.Equal("EXCEPTION", notice.TypeCode);
+    }
+
+    private static NewException New(string kind, Guid property, string? dataset = null, string severity = "HIGH") => new(Guid.NewGuid(), kind, dataset, severity, property, "Title");
+    private static NoticeRecipient Person(long key, string role, Guid property) => new() { UserKey = key, RoleCode = role, PropertyId = property };
+
+    [Fact]
+    public void A_notice_needs_a_role_that_suits_the_rule_and_the_property_in_scope()
+    {
+        var notices = ExceptionNotices.Plan([New(ExceptionRules.PastDueAbove, P1)], [Person(1, "FINANCE", P1), Person(2, "FACILITIES", P1), Person(3, "FINANCE", P2)]);
+        Assert.Equal(1, Assert.Single(notices).UserKey);
+    }
+
+    [Fact]
+    public void Many_new_exceptions_become_one_summary_and_a_dataset_is_said_once()
+    {
+        var many = Enumerable.Range(0, ExceptionNotices.MaxPerPerson + 1).Select(_ => New(ExceptionRules.OccupancyBelow, P1)).ToList();
+        var summary = Assert.Single(ExceptionNotices.Plan(many, [Person(1, "COO", P1)]));
+        Assert.Equal("EXCEPTION_SUMMARY", summary.TypeCode);
+        Assert.Null(summary.RelatedId);
+
+        var feed = ExceptionNotices.Plan([New(ExceptionRules.DatasetStatusAtLeast, P1, "FACILITIES"), New(ExceptionRules.DatasetStatusAtLeast, P2, "FACILITIES")], [Person(9, "DATA_ADMIN", P1), Person(9, "DATA_ADMIN", P2)]);
+        Assert.Equal("DATA_FEED", Assert.Single(feed).TypeCode);
     }
 
     [Fact]

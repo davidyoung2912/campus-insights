@@ -2481,7 +2481,7 @@ export interface paths {
         };
         /**
          * Winston's briefing for the signed-in person
-         * @description At most five one-sentence items from rules over what the person may see (their open exceptions and assigned actions only with PORTFOLIO.READ), each with the rule that raised it. No model is used and nothing is written.
+         * @description At most twelve one-sentence items from rules over what the person may see (their open exceptions and assigned actions only with PORTFOLIO.READ; scorecard measures behind their yardstick, obligations, project milestones and stage gates, work orders past target and ownership vehicles with no position, each only with the permission and grant its own screen needs), each with the rule that raised it. No model is used and nothing is written.
          */
         get: operations["getWinstonBriefing"];
         put?: never;
@@ -22736,7 +22736,10 @@ export interface operations {
     };
     getWinstonBriefing: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The role the person is working as; it picks the scorecard and the work-order item. A role they do not hold falls back to their default. */
+                personaCode?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;

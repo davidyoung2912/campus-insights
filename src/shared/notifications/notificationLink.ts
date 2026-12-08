@@ -13,6 +13,8 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   ACTION_ASSIGNED: record('/work/actions', 'Open the action'),
   ACTION_COMMENT: record('/work/actions', 'Open the action'),
   EXCEPTION: record('/work/exceptions', 'Open the exception'),
+  EXCEPTION_SUMMARY: page('/work?tab=exceptions', 'Open exceptions'),
+  DATA_FEED: page('/me/data-health', 'Open data health'),
   ACCESS_DELEGATION: page('/me/access', 'Open access'),
   REPORT_SHARED: page('/me/reports', 'Open reports'),
   EXPORT_READY: page('/me/reports', 'Open reports'),

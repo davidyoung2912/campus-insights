@@ -76,9 +76,9 @@ public class WinstonBriefingTests
     }
 
     [Fact]
-    public void The_briefing_never_exceeds_five_items_and_every_item_states_its_rule_and_an_in_app_route()
+    public void The_briefing_never_exceeds_its_limit_and_every_item_states_its_rule_and_an_in_app_route()
     {
-        var items = WinstonBriefingRules.Build(Enumerable.Range(0, 3).Select(_ => Exc("CRITICAL")).ToList(), Enumerable.Range(0, 3).Select(_ => Exc("HIGH")).ToList(), [Act(Today.AddDays(-3)), Act(Today)], Today, true);
+        var items = WinstonBriefingRules.Build(Enumerable.Range(0, 3).Select(_ => Exc("CRITICAL")).ToList(), Enumerable.Range(0, 3).Select(_ => Exc("HIGH")).ToList(), [Act(Today.AddDays(-3)), Act(Today)], Today, true, Everything);
         Assert.Equal(WinstonBriefingParameters.MaxItems, items.Count);
         Assert.All(items, i => { Assert.NotEmpty(i.Rule); Assert.StartsWith("/", i.Route); Assert.DoesNotContain("//", i.Route); });
     }
@@ -112,9 +112,8 @@ public class WinstonBriefingTests
     public void A_critical_exception_outranks_data_and_approvals_and_the_list_stays_within_the_limit()
     {
         var items = WinstonBriefingRules.Build([Exc("CRITICAL"), Exc("CRITICAL", "Rent roll gap")], [Exc("HIGH")], [Act(Today.AddDays(-2))], Today, true, new BriefingSignals(2, 1, 3, "FAILED", 4, 5));
-        Assert.Equal(WinstonBriefingParameters.MaxItems, items.Count);
-        Assert.Equal("CRITICAL", items[0].Severity);
-        Assert.Equal(new[] { "CRITICAL", "CRITICAL", "HIGH", "HIGH", "HIGH" }, items.Select(i => i.Severity).ToArray());
+        Assert.True(items.Count <= WinstonBriefingParameters.MaxItems);
+        Assert.Equal(new[] { "CRITICAL", "CRITICAL", "HIGH", "HIGH", "HIGH" }, items.Take(5).Select(i => i.Severity).ToArray());
     }
 
     [Fact]
@@ -131,6 +130,28 @@ public class WinstonBriefingTests
         Assert.Contains("6.0%", items[1].Text);
     }
 
+    private static readonly BriefingSignals Everything = new(2, 1, 3, "STALE", 4, 5, Behind: new BehindSignal(2, "OCC-001", "Physical occupancy", "3.0 points below last year"),
+        PartnerOverdue: 1, PartnerDueSoon: 2, LegalOverdue: 3, LegalDueSoon: 4, MilestonesOverdue: 5, GatesAwaitingDecision: 1, WorkOrdersOverdue: 6, VehiclesWithoutSnapshot: 1);
+
+    [Fact]
+    public void Each_persona_signal_is_one_item_with_a_rule_and_a_screen_and_a_zero_says_nothing()
+    {
+        var items = WinstonBriefingRules.FromSignals(Everything with { ReportsAwaitingApproval = 0, DelegationsAwaitingDecision = 0, DatasetsNeedingAttention = 0, GrantsExpiringSoon = 0, GrantsReviewOverdue = 0 });
+        Assert.Equal(new[] { "MEASURES_BEHIND:2:OCC-001", "PARTNER_OVERDUE:1", "LEGAL_OVERDUE:3", "PARTNER_DUE:2", "LEGAL_DUE:4", "MILESTONES_OVERDUE:5", "GATES_WAITING:1", "WORK_ORDERS_OVERDUE:6", "VEHICLES_NO_SNAPSHOT:1" }, items.Select(i => i.Code).ToArray());
+        Assert.All(items, i => { Assert.NotEmpty(i.Rule); Assert.StartsWith("/", i.Route); Assert.NotEqual("CRITICAL", i.Severity); });
+        Assert.Equal("/kpi/OCC-001", items[0].Route);
+        Assert.Empty(WinstonBriefingRules.FromSignals(new BriefingSignals(PartnerOverdue: 0, WorkOrdersOverdue: 0)));
+    }
+
+    [Fact]
+    public void Only_a_measure_that_stands_behind_is_counted()
+    {
+        KpiCard Card(string code, string status) => new(code, code, new KpiMetric(code, code, "PERCENT", 0.5m, "SYNTHETIC_CERTIFIED", "1", Yardstick: new KpiYardstick("STANDARD", status, "words")));
+        Assert.Null(WinstonBriefingRules.Behind([Card("A", "WATCH"), Card("B", "ON_TRACK")]));
+        var behind = WinstonBriefingRules.Behind([Card("A", "WATCH"), Card("B", "BEHIND"), Card("C", "BEHIND")])!;
+        Assert.Equal((2, "B"), (behind.Count, behind.MetricCode));
+    }
+
     [Fact]
     public async Task Without_portfolio_read_no_exception_or_action_is_read_and_the_other_sources_still_report()
     {
@@ -139,9 +160,10 @@ public class WinstonBriefingTests
         var reports = Stub<IReportStore>.Of((method, _) => method == nameof(IReportStore.CountPendingForApproverAsync) ? Task.FromResult(2) : throw new NotSupportedException(method));
         T Never<T>() where T : class => Stub<T>.Of((method, _) => { read.Add($"{typeof(T).Name}.{method}"); throw new NotSupportedException(method); });
         var service = new WinstonBriefingService(Never<IActionService>(), access, reports, Never<IDataOpsService>(), Never<IAccessAdminService>(), Never<ILeasingService>(), Never<IFinanceService>(),
-            NullLogger<WinstonBriefingService>.Instance);
+            Never<IHomeScorecardService>(), Never<IPartnershipService>(), Never<ILegalService>(), Never<IDevelopmentService>(), Never<IDevelopmentGateStore>(), Never<IFacilitiesService>(), Never<IInvestorService>(),
+            Never<IClock>(), NullLogger<WinstonBriefingService>.Instance);
 
-        var data = await service.BriefAsync(new UserRecord { Id = 1 }, Today, CancellationToken.None);
+        var data = await service.BriefAsync(new UserRecord { Id = 1 }, "LEGAL_RISK", Today, CancellationToken.None);
 
         Assert.Empty(read);
         Assert.Equal("APPROVALS_REPORTS:2", Assert.Single(data.Items).Code);

@@ -19,6 +19,8 @@ public enum GateResult { Ok, NotFound, Conflict, OutOfOrder, SelfDecision, NoEvi
 public interface IDevelopmentGateStore
 {
     Task<IReadOnlyList<BenefitFact>> BenefitsAsync(long userKey, DateTime now, DateOnly asOf, CancellationToken ct);
+    /// <summary>Pending gates on the caller's projects that someone else requested (the ones they could decide).</summary>
+    Task<int> CountAwaitingAsync(long userKey, DateTime now, CancellationToken ct);
     Task<(IReadOnlyList<GateRowDb> Gates, IReadOnlyList<GateEvidenceRowDb> Evidence)?> GatesAsync(long userKey, DateTime now, Guid projectId, CancellationToken ct);
     Task<(GateResult Result, Guid? Id)> RequestAsync(long userKey, DateTime now, Guid projectId, string gateCode, CancellationToken ct);
     Task<GateResult> AddEvidenceAsync(long userKey, DateTime now, Guid projectId, Guid gateId, string title, string reference, CancellationToken ct);
@@ -43,6 +45,15 @@ public sealed class DapperDevelopmentGateStore(IDbConnectionFactory db) : IDevel
 
     private static async Task<long?> ProjectKeyAsync(System.Data.Common.DbConnection c, System.Data.Common.DbTransaction? tx, long userKey, DateTime now, Guid projectId, CancellationToken ct) =>
         await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition($"SELECT pr.ProjectKey FROM {Scoped} WHERE pr.PublicId = @projectId", new { userKey, now, projectId }, tx, cancellationToken: ct));
+
+    public async Task<int> CountAwaitingAsync(long userKey, DateTime now, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteScalarAsync<int>(new CommandDefinition("""
+            SELECT COUNT(*) FROM app.ProjectStageGate s JOIN app.fnAllowedProject(@userKey, @now) a ON a.ProjectKey = s.ProjectKey
+            WHERE s.StatusCode = N'PENDING' AND s.RequestedByUserKey <> @userKey
+            """, new { userKey, now }, cancellationToken: ct));
+    }
 
     public async Task<(IReadOnlyList<GateRowDb> Gates, IReadOnlyList<GateEvidenceRowDb> Evidence)?> GatesAsync(long userKey, DateTime now, Guid projectId, CancellationToken ct)
     {

@@ -4362,7 +4362,14 @@ paths:
       operationId: getWinstonBriefing
       tags:
       - AI Business Intelligence
-      description: "At most five one-sentence items from rules over what the person may see (their open exceptions and assigned actions only with PORTFOLIO.READ), each with the rule that raised it. No model is used and nothing is written."
+      description: "At most twelve one-sentence items from rules over what the person may see (their open exceptions and assigned actions only with PORTFOLIO.READ; scorecard measures behind their yardstick, obligations, project milestones and stage gates, work orders past target and ownership vehicles with no position, each only with the permission and grant its own screen needs), each with the rule that raised it. No model is used and nothing is written."
+      parameters:
+      - name: personaCode
+        in: query
+        required: false
+        description: "The role the person is working as; it picks the scorecard and the work-order item. A role they do not hold falls back to their default."
+        schema:
+          type: string
       responses:
         '200':
           description: Successful response.

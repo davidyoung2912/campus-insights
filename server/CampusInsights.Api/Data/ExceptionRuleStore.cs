@@ -26,8 +26,11 @@ public interface IExceptionRuleStore
     Task<IReadOnlyList<ExceptionRuleRow>> RulesAsync(CancellationToken ct);
     Task<bool> UpdateRuleAsync(string ruleCode, bool? isEnabled, decimal? threshold, string? severity, DateTime now, CancellationToken ct);
     Task<IReadOnlyList<RuleObservation>> ObserveAsync(string kind, string? datasetCode, DateOnly asOf, CancellationToken ct);
-    /// <summary>Inserts the exception unless the rule has already raised one for this property and month. False means it was a duplicate (or the rule or property is unknown).</summary>
-    Task<bool> RaiseAsync(string ruleCode, string exceptionCode, RaisedException e, DateOnly period, DateTime now, CancellationToken ct);
+    /// <summary>Inserts the exception unless the rule has already raised one for this property and month. Returns its public id, or null for a duplicate (or an unknown rule or property).</summary>
+    Task<Guid?> RaiseAsync(string ruleCode, string exceptionCode, RaisedException e, DateOnly period, DateTime now, CancellationToken ct);
+    /// <summary>Active people holding one of the roles today, with each of the given properties their scope includes.</summary>
+    Task<IReadOnlyList<NoticeRecipient>> RecipientsAsync(IReadOnlyList<string> roleCodes, IReadOnlyList<Guid> propertyIds, DateTime now, CancellationToken ct);
+    Task NotifyAsync(IReadOnlyList<ExceptionNotice> notices, DateTime now, CancellationToken ct);
 }
 
 public sealed class DapperExceptionRuleStore(IDbConnectionFactory db) : IExceptionRuleStore
@@ -101,27 +104,52 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db) : IExcepti
         }
     }
 
-    public async Task<bool> RaiseAsync(string ruleCode, string exceptionCode, RaisedException e, DateOnly period, DateTime now, CancellationToken ct)
+    public async Task<Guid?> RaiseAsync(string ruleCode, string exceptionCode, RaisedException e, DateOnly period, DateTime now, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         var periodDate = period.ToDateTime(TimeOnly.MinValue);
         try
         {
-            var rows = await c.ExecuteAsync(new CommandDefinition("""
+            return await c.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition("""
                 INSERT INTO app.Exception(ExceptionCode, ExceptionTypeCode, SeverityCode, StatusCode, PropertyKey, MetricCode, Title, Description, EstimatedExposure, CurrencyId, DetectedAtUtc, IsSynthetic,
                                           ExceptionRuleKey, PeriodMonthStartDate, ObservedValue, ThresholdValue)
+                OUTPUT inserted.PublicId
                 SELECT @exceptionCode, r.ExceptionTypeCode, r.SeverityCode, N'OPEN', p.PropertyKey, r.MetricCode, @title, @description, @exposure,
                        CASE WHEN @exposure IS NULL THEN NULL ELSE p.CurrencyId END, @now, 1, r.ExceptionRuleKey, @periodDate, @observed, r.ThresholdValue
                 FROM ops.ExceptionRule r JOIN dw.DimProperty p ON p.PublicId = @propertyId
                 WHERE r.RuleCode = @ruleCode
                   AND NOT EXISTS(SELECT 1 FROM app.Exception x WHERE x.ExceptionRuleKey = r.ExceptionRuleKey AND x.PropertyKey = p.PropertyKey AND x.PeriodMonthStartDate = @periodDate)
                 """, new { ruleCode, exceptionCode, propertyId = e.PropertyId, title = e.Title, description = e.Description, exposure = e.Exposure, observed = e.ObservedValue, periodDate, now }, cancellationToken: ct));
-            return rows == 1;
         }
         catch (Microsoft.Data.SqlClient.SqlException ex) when (ex.Number is 2601 or 2627)
         {
             // A concurrent run raised the same exception between the check and the insert: the unique index held, so this is a duplicate.
-            return false;
+            return null;
         }
+    }
+
+    public async Task<IReadOnlyList<NoticeRecipient>> RecipientsAsync(IReadOnlyList<string> roleCodes, IReadOnlyList<Guid> propertyIds, DateTime now, CancellationToken ct)
+    {
+        if (roleCodes.Count == 0 || propertyIds.Count == 0) return [];
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<NoticeRecipient>(new CommandDefinition("""
+            SELECT DISTINCT u.AppUserKey AS UserKey, r.RoleCode, p.PublicId AS PropertyId
+            FROM app.AppUser u
+            JOIN app.UserRole ur ON ur.AppUserKey = u.AppUserKey AND ur.EffectiveStartUtc <= @now AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc > @now)
+            JOIN app.Role r ON r.RoleKey = ur.RoleKey
+            CROSS APPLY app.fnAllowedProperty(u.AppUserKey, @now) a
+            JOIN dw.DimProperty p ON p.PropertyKey = a.PropertyKey
+            WHERE u.UserStatusCode = N'ACTIVE' AND r.RoleCode IN @roleCodes AND p.PublicId IN @propertyIds
+            """, new { roleCodes, propertyIds, now }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task NotifyAsync(IReadOnlyList<ExceptionNotice> notices, DateTime now, CancellationToken ct)
+    {
+        if (notices.Count == 0) return;
+        await using var c = await db.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
+            VALUES(@UserKey, @TypeCode, LEFT(@Title, 160), LEFT(@Summary, 500), @Route, @RelatedId, @now)
+            """, notices.Select(n => new { n.UserKey, n.TypeCode, n.Title, n.Summary, n.Route, n.RelatedId, now }), cancellationToken: ct));
     }
 }

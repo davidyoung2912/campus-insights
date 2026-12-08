@@ -15,7 +15,7 @@ export function ExceptionRulesPanel() {
   return (
     <section aria-labelledby="rules-heading" className="page__section">
       <h2 id="rules-heading">Exception rules</h2>
-      <p className="muted">Each rule checks every property against a threshold. Thresholds are untuned starting values. Running the rules never duplicates an exception: a rule raises one per property per month, and dismissing it acknowledges it for that month.</p>
+      <p className="muted">Each rule checks every property against a threshold. Thresholds are untuned starting values. They run every hour, and you can run them now. Running the rules never duplicates an exception: a rule raises one per property per month, and dismissing it acknowledges it for that month.</p>
       <Button disabled={run.isPending} onClick={() => { setMessage(null); run.mutate(undefined, { onSuccess: (r) => setMessage(runSummary(r.data)), onError: fail }) }}>{run.isPending ? 'Running' : 'Run rules now'}</Button>
       {message && <Banner kind="info" title={message} />}
       {rules.isError && <p role="alert">Rules could not be loaded.</p>}

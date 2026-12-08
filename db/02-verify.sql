@@ -8,9 +8,9 @@ SET NOCOUNT ON;
 GO
 /* Safety guard: run this script inside the CampusInsights database. In the wrong database it prints an error and skips everything after it
    (SET NOEXEC ON stays on until the last line of the script turns it off). */
-IF DB_NAME() <> N'CampusInsights'
+IF DB_NAME() <> N'CampusInsights' AND NOT EXISTS(SELECT 1 FROM sys.extended_properties WHERE class=0 AND name=N'CampusInsightsDatabase')
 BEGIN
- RAISERROR(N'Run this script in the CampusInsights database (sqlcmd -d CampusInsights, or select it in SSMS). Nothing was changed.',16,1);
+ RAISERROR(N'Run this script in the CampusInsights database (sqlcmd -d CampusInsights, or select it in SSMS; a hosted database is marked by reset-db.ps1 -Remote). Nothing was changed.',16,1);
  SET NOEXEC ON;
 END
 GO
