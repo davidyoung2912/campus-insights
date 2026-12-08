@@ -27,11 +27,10 @@ From a command line (needs `sqlcmd`; Windows authentication unless you give a us
 ./db/reset-db.ps1 -SkipDrop                         # an empty database: schema, seed, verify, roles
 ```
 
-A hosted database, whose name the host chose (**destroys all data in the Campus Insights objects**). The first run needs it empty:
+The hosted test database (**destroys all data in the Campus Insights objects**). The first run needs it empty. Its server, database and user are the defaults of `-Remote`:
 
 ```
-$env:CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD = '<password>'
-./db/reset-db.ps1 -Remote -Server "tcp:<host>,1433" -Database "<database>" -User "<user>"
+./db/reset-db.ps1 -Remote -Password '<password>'
 ```
 
 Or one file at a time, which is also how to find the line when something fails:

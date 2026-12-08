@@ -54,7 +54,7 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
         var period = ExceptionRules.PeriodOf(asOf);
 
         var items = new List<ExceptionRuleRunItem>();
-        var added = new List<NewException>();
+        var added = new List<FreshException>();
         foreach (var row in (await store.RulesAsync(ct)).Where(x => x.IsEnabled))
         {
             var config = new ExceptionRuleConfig(row.RuleCode, row.RuleName, row.RuleKindCode, row.ExceptionTypeCode, row.MetricCode, row.DatasetCode, row.SeverityCode, row.ThresholdValue, row.IsEnabled);
@@ -66,7 +66,7 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
                 var code = $"EXC-R-{Guid.NewGuid():N}"[..20].ToUpperInvariant();
                 if (await store.RaiseAsync(row.RuleCode, code, e, period, now, ct) is not { } id) { existing++; continue; }
                 raised++;
-                added.Add(new NewException(id, row.RuleKindCode, row.DatasetCode, row.SeverityCode, e.PropertyId, e.Title));
+                added.Add(new FreshException(id, row.RuleKindCode, row.DatasetCode, row.SeverityCode, e.PropertyId, e.Title));
             }
             items.Add(new ExceptionRuleRunItem(row.RuleCode, observed.Count, breaching.Count, raised, existing));
         }

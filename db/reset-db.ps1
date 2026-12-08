@@ -14,8 +14,9 @@
   hold only Campus Insights objects. Windows authentication is used unless -User and -Password are given. Nothing is written to disk and no
   connection string is stored. -I turns QUOTED_IDENTIFIER on, which the scripts need.
 
-  -Remote targets a hosted database whose name the host chose. -Server, -Database and -User must all be given, so nothing is reset by default.
-  The password is never stored: pass -Password or set CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD. The first run needs an empty database: it marks it
+  -Remote targets the hosted test database (server tcp:db85994.public.databaseasp.net,1433, database and user db85994), encrypted and trusting
+  the server certificate. -Server, -Database and -User still override these. The password is never stored: pass -Password or set
+  CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD. The first run needs an empty database: it marks it
   (database extended property CampusInsightsDatabase), and the scripts accept a marked database under any name. A database that has tables
   but no mark is refused. -Remote skips db/03-roles.sql, which a shared host may not allow and the API does not need there.
 
@@ -25,7 +26,7 @@
   ./db/reset-db.ps1 -User sa -Password $env:SA_PASSWORD
   ./db/reset-db.ps1 -SkipDrop                        # schema and seed only (an empty database)
   ./db/reset-db.ps1 -SkipRoles
-  $env:CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD = '<password>'; ./db/reset-db.ps1 -Remote -Server 'tcp:<host>,1433' -Database '<database>' -User '<user>'
+  ./db/reset-db.ps1 -Remote -Password '<password>'   # the hosted test database
 #>
 [CmdletBinding()]
 param(
@@ -41,7 +42,9 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if ($Remote) {
-  if (-not $Server -or -not $Database -or -not $User) { throw '-Remote needs -Server, -Database and -User.' }
+  if (-not $Server) { $Server = 'tcp:db85994.public.databaseasp.net,1433' }
+  if (-not $Database) { $Database = 'db85994' }
+  if (-not $User) { $User = 'db85994' }
   if (-not $Password) { $Password = $env:CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD }
   if (-not $Password) { throw 'The remote database needs a password: pass -Password or set the CAMPUS_INSIGHTS_REMOTE_DB_PASSWORD environment variable.' }
   $SkipRoles = $true
@@ -68,6 +71,7 @@ if (-not $SkipRoles) { $steps.Add((Join-Path $PSScriptRoot '03-roles.sql')) }
 [string[]]$sqlArgs = @('-S', $Server, '-d', $Database)
 if ($User) { $sqlArgs += @('-U', $User, '-P', $Password) } else { $sqlArgs += '-E' }
 $sqlArgs += @('-C', '-b', '-I')
+if ($Remote) { $sqlArgs += '-N' }   # encrypt the connection; -C above trusts the server certificate
 
 $clock = [System.Diagnostics.Stopwatch]::StartNew()
 if ($Remote) {

@@ -146,7 +146,7 @@ public class ExceptionRuleTests
         Assert.Equal("EXCEPTION", notice.TypeCode);
     }
 
-    private static NewException New(string kind, Guid property, string? dataset = null, string severity = "HIGH") => new(Guid.NewGuid(), kind, dataset, severity, property, "Title");
+    private static FreshException New(string kind, Guid property, string? dataset = null, string severity = "HIGH") => new(Guid.NewGuid(), kind, dataset, severity, property, "Title");
     private static NoticeRecipient Person(long key, string role, Guid property) => new() { UserKey = key, RoleCode = role, PropertyId = property };
 
     [Fact]

@@ -1,7 +1,7 @@
 namespace CampusInsights.Api.Domain;
 
 /// <summary>An exception a run has just raised (never one that was already there).</summary>
-public sealed record NewException(Guid ExceptionId, string RuleKindCode, string? DatasetCode, string SeverityCode, Guid PropertyId, string Title);
+public sealed record FreshException(Guid ExceptionId, string RuleKindCode, string? DatasetCode, string SeverityCode, Guid PropertyId, string Title);
 
 /// <summary>A person in a role, with one property their scope includes. The key stays inside the data layer and these rules.</summary>
 public sealed class NoticeRecipient
@@ -31,9 +31,9 @@ public static class ExceptionNotices
         _ => [],
     };
 
-    public static bool IsUrgent(NewException e) => e.SeverityCode is "CRITICAL" or "HIGH";
+    public static bool IsUrgent(FreshException e) => e.SeverityCode is "CRITICAL" or "HIGH";
 
-    public static IReadOnlyList<ExceptionNotice> Plan(IReadOnlyList<NewException> raised, IReadOnlyList<NoticeRecipient> recipients)
+    public static IReadOnlyList<ExceptionNotice> Plan(IReadOnlyList<FreshException> raised, IReadOnlyList<NoticeRecipient> recipients)
     {
         var notices = new List<ExceptionNotice>();
         foreach (var person in recipients.GroupBy(r => r.UserKey).OrderBy(g => g.Key))
