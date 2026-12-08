@@ -734,3 +734,11 @@ Facilities, vendor and marketing tools use their dashboards' default 90 days. St
 - **Budget headroom** (section 16's Alpha): 1,000,000 - 300,000 - 500,000 - 50,000 = **150,000**; a 200,000 change order leaves **-50,000**.
 - **Move marketing budget** (section 14): web 100 a lease, referral 40. Moving 400 gives up 4 and adds 10: 20 leases become **26**. No more than the source spent can move.
 - **Gate readiness:** the first gate that is not approved decides the sentence: not requested, waiting without evidence, waiting for another person, or rejected.
+
+### Partnership, legal, ownership and data tools (Phase 24, T5)
+
+Starting values, **untuned**: the deadline radar looks **60** days ahead (30 or 90 can be picked) and writes at most **25** items.
+
+- **Deadline radar**, as of 6 December 2026 with 30 days: an item due 5 January is in, one due 6 January is out, and an incomplete item due before the as-of date is overdue. Evidence that is not complete or accepted is lacking; a project milestone keeps none.
+- **Capital position:** committed 1,000, contributed 600, distributed 150. A 150 call and a 75 distribution give unfunded **250**, contributed **75%** and distributions to paid-in **30%** (from 25%). No commitment snapshot gives no figures.
+- **Dataset reach:** the facilities dataset feeds **2** screens (Facilities and Procurement), from the documented lineage.

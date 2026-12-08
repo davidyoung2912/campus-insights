@@ -48,6 +48,19 @@ public sealed class FixtureProjectGateStore : IDevelopmentGateStore
     public Task<GateResult> DecideAsync(long userKey, DateTime now, Guid projectId, Guid gateId, bool approve, string? note, CancellationToken ct) => throw new InvalidOperationException();
 }
 
+/// <summary>Two datasets for the tool tests, one of them stale. Nothing can be written through it.</summary>
+public sealed class FixtureDatasetStore : IDataOpsStore
+{
+    private static DatasetRefreshRow Row(string code, string status) =>
+        new() { DatasetCode = code, SourceCode = "SYN", SourceName = "Synthetic", StatusCode = status, LastRefreshAtUtc = new DateTime(2026, 10, 30, 6, 0, 0, DateTimeKind.Utc), DataVersion = "1" };
+
+    public Task<IReadOnlyList<DatasetRefreshRow>> DatasetsAsync(string? status, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<DatasetRefreshRow>>([Row("INVENTORY", "CURRENT"), Row("FACILITIES", "STALE")]);
+    public Task<IReadOnlyList<PipelineRunRow>> RunsAsync(int limit, CancellationToken ct) => Task.FromResult<IReadOnlyList<PipelineRunRow>>([]);
+    public Task<IReadOnlyList<DataQualityRow>> QualityAsync(string? status, CancellationToken ct) => Task.FromResult<IReadOnlyList<DataQualityRow>>([]);
+    public Task<DataOpsChangeResult> ChangeAsync(string datasetCode, DataOpsAction action, DateTime nowUtc, CancellationToken ct) => throw new InvalidOperationException();
+}
+
 public class ToolCalculatorTests
 {
     private static readonly Dictionary<string, decimal> None = new();
@@ -305,6 +318,59 @@ public class ToolCalculatorTests
     }
 
     [Fact]
+    public void Deadlines_list_what_is_overdue_or_inside_the_window()
+    {
+        var asOf = new DateOnly(2026, 12, 6);
+        var r = ToolCalculators.Deadlines(asOf, 30, ["partnership obligations"],
+        [
+            new(new DateOnly(2027, 1, 5), "Legal", "V1", "Filing", false, "ACCEPTED"),          // day 30: in
+            new(new DateOnly(2027, 1, 6), "Legal", "V1", "Later filing", false, "INCOMPLETE"),  // day 31: out
+            new(new DateOnly(2026, 11, 1), "Partnership", "P1", "Report", true, "NOT_STARTED"),
+            new(new DateOnly(2026, 12, 20), "Project", "PRJ-A", "Permit", false, null),
+        ], NoChoice);
+        Assert.Equal(1m, Fact(r, "overdue"));
+        Assert.Equal(2m, Fact(r, "due"));
+        Assert.Equal(1m, Fact(r, "evidence"));
+        Assert.StartsWith("2026-11-01 OVERDUE - Partnership, P1: Report (evidence not started)", r.Draft);
+        Assert.Null(ToolCalculators.Deadlines(asOf, 30, [], [], NoChoice).Draft);
+    }
+
+    [Fact]
+    public void A_capital_call_and_a_distribution_move_the_vehicles_ratios()
+    {
+        var vehicle = new VehicleFact(Guid.NewGuid(), "V1", "Vehicle One", "FUND", new DateOnly(2026, 9, 30), 1_000m, 600m, "USD", 90m, 60m);
+        var r = ToolCalculators.CapitalPosition(vehicle, NoChoice, new Dictionary<string, decimal> { ["call"] = 150m, ["distribution"] = 75m });
+        Assert.Equal(400m, Line(r, "unfunded").Base);
+        Assert.Equal(250m, Line(r, "unfunded").Scenario);
+        Assert.Equal(0.75m, Line(r, "contributed").Scenario);
+        Assert.Equal(0.25m, Line(r, "dpi").Base);           // 150 of 600
+        Assert.Equal(0.30m, Line(r, "dpi").Scenario);       // 225 of 750
+        var none = ToolCalculators.CapitalPosition(vehicle with { Committed = null }, NoChoice, None);
+        Assert.Null(Line(none, "unfunded").Base);
+        Assert.Contains("no commitment snapshot", none.Summary);
+    }
+
+    [Fact]
+    public void A_datasets_reach_follows_the_documented_lineage()
+    {
+        var dataset = new DatasetRefreshData("FACILITIES", "SYN", "Synthetic", "STALE", new DateTime(2026, 12, 1, 6, 0, 0, DateTimeKind.Utc), null, 10, "1", null, null, "Reload it.");
+        var r = ToolCalculators.DatasetReach(dataset, NoChoice);
+        Assert.Equal(2m, Fact(r, "areas"));                  // Facilities and Procurement
+        Assert.Contains("- Procurement", r.Draft);
+        Assert.StartsWith("FACILITIES is stale.", r.Summary);
+        Assert.Null(Fact(ToolCalculators.DatasetReach(null, NoChoice), "areas"));
+    }
+
+    [Fact]
+    public void A_tool_over_several_sources_needs_one_whole_set()
+    {
+        var tool = ToolCatalog.Find("deadlines")!;
+        Assert.True(ToolCatalog.Allows(tool, new HashSet<string> { "LEGAL.READ" }));
+        Assert.True(ToolCatalog.Allows(tool, new HashSet<string> { "FINANCE.READ", "OPERATIONS.READ" }));
+        Assert.False(ToolCatalog.Allows(tool, new HashSet<string> { "FINANCE.READ" }));
+    }
+
+    [Fact]
     public void Only_declared_inputs_inside_their_limits_get_through()
     {
         var funnel = ToolCatalog.Find("funnel-back")!;
@@ -324,7 +390,8 @@ public class ToolCalculatorTests
     {
         var allowed = new[] { typeof(IForecastStore), typeof(IForecastService), typeof(ILeasingService), typeof(IOccupancyService), typeof(IRenewalService), typeof(IScenarioService),
             typeof(IFinanceService), typeof(IAssetInvestmentService), typeof(IFacilitiesService), typeof(IExpenseService), typeof(IDevelopmentService),
-            typeof(IProjectGateReader), typeof(IMarketingService), typeof(IWorkReader), typeof(IClock) };
+            typeof(IProjectGateReader), typeof(IMarketingService), typeof(IWorkReader), typeof(IPartnershipService), typeof(ILegalService), typeof(IInvestorService),
+            typeof(IDatasetReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }
@@ -357,9 +424,11 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         ["demo.analyst"] = ["FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
         ["demo.cfo"] = ["FINANCE.READ", "PORTFOLIO.READ"],
         ["demo.development"] = ["FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
+        ["demo.investor"] = ["INVESTOR.READ"],
+        ["demo.dataadmin"] = ["ADMIN.DATA"],
     };
 
-    private static string[] Offered(string who) => ToolCatalog.All.Where(t => t.Permissions.All(Held[who].Contains)).Select(t => t.Code).ToArray();
+    private static string[] Offered(string who) => ToolCatalog.For(Held[who].ToHashSet()).Select(t => t.Code).ToArray();
 
     private static async Task<string[]> Codes(HttpClient c) =>
         (await Json(await c.GetAsync("/api/v1/tools"))).GetProperty("data").GetProperty("items").EnumerateArray().Select(i => i.GetProperty("code").GetString()!).ToArray();
@@ -440,6 +509,15 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var project = new { choices = new Dictionary<string, string> { ["project"] = DevelopmentFixtures.Alpha.ToString() } };
         var r = await asset.PostAsJsonAsync("/api/v1/tools/headroom/run", project);
         Assert.True(r.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden, r.StatusCode.ToString());
+    }
+
+    [Fact]
+    public async Task A_vehicle_is_an_option_only_through_a_grant()
+    {
+        // The asset manager holds INVESTOR.READ but no vehicle grant.
+        var asset = await As("demo.asset");
+        var data = (await Json(await asset.PostAsJsonAsync("/api/v1/tools/capital/run", Body()))).GetProperty("data");
+        Assert.Empty(data.GetProperty("choosers")[0].GetProperty("options").EnumerateArray());
     }
 
     [Fact]

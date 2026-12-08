@@ -7,7 +7,7 @@ import { useLatest } from '../hooks/useLatest'
  * A panel docked to the right edge on wide screens, with the same header as a dialog. It is not modal: the page stays usable and focus is never trapped. Opening moves focus to the
  * panel, Escape (while focus is inside it) and Close both close it, and focus returns to what opened it. The page makes room for it (see components.css).
  */
-export function DockPanel({ title, subtext, icon: Icon, onClose, compact, children }: { title: string; subtext: string; icon: LucideIcon; onClose: () => void; compact?: boolean; children: ReactNode }) {
+export function DockPanel({ title, subtext, icon: Icon, onClose, compact, children }: { title: string; subtext?: string; icon: LucideIcon; onClose: () => void; compact?: boolean; children: ReactNode }) {
   const ref = useRef<HTMLElement>(null)
   const titleId = useId()
   const close = useLatest(onClose)
@@ -31,7 +31,7 @@ export function DockPanel({ title, subtext, icon: Icon, onClose, compact, childr
           <Icon aria-hidden="true" className="dialog__icon" />
           <h2 id={titleId}>{title}</h2>
         </div>
-        <p className="dialog__subtext">{subtext}</p>
+        {subtext && <p className="dialog__subtext">{subtext}</p>}
         <button type="button" className="page-header__back dialog__close" onClick={onClose}>
           <X aria-hidden="true" />
           <span>Close</span>

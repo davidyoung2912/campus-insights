@@ -98,6 +98,7 @@ services.AddScoped<Func<IAiToolbox>>(sp => () => ActivatorUtilities.CreateInstan
 services.AddScoped<IAiUsageStore, DapperAiUsageStore>();
 services.AddScoped<IDataOpsStore, DapperDataOpsStore>();
 services.AddScoped<IDataOpsService, DataOpsService>();
+services.AddScoped<IDatasetReader>(sp => sp.GetRequiredService<IDataOpsService>());
 services.AddScoped<IExceptionRuleStore, DapperExceptionRuleStore>();
 services.AddScoped<IExceptionRuleService, ExceptionRuleService>();
 services.AddScoped<IGovernanceStore, DapperGovernanceStore>();

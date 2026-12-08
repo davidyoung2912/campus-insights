@@ -7,10 +7,10 @@
 | T2 | Server tool framework, then the leasing tools | built, `dotnet build` passes; not checked in a browser |
 | T3 | Finance and asset tools | built, `dotnet build` passes; not checked in a browser |
 | T4 | Operations, procurement and development tools | built, `dotnet build` passes; not checked in a browser |
-| T5 | Partnerships, legal, ownership and data tools | not started |
+| T5 | Partnerships, legal, ownership and data tools | built, `dotnet build` passes; not checked in a browser |
 | T6 | Pins, handoffs, introductions, accessibility pass, docs | not started |
 
-Phase 24. T0 to T4 are built; T5 is next. Resume from this file.
+Phase 24. T0 to T5 are built; T6 is next. Resume from this file.
 
 ## Shipped
 
@@ -55,6 +55,14 @@ Also from the user's screenshots: buttons and chips are smaller with a mouse, th
 - The tool service reads actions and gates through read-only interfaces (`IWorkReader`, `IProjectGateReader`).
 - `turns` counts what fits in the 14-day exposure window, since the data holds counts, not each turn's date. Crews are typed.
 - `visit` is a text sheet to edit and copy rather than a print layout.
+
+**T5.** `deadlines`, `capital`, `blast`. Changes from the plan:
+
+- `deadlines` needs one of three permission sets (`anyOf` in the catalogue) and reads only the registers whose set is held.
+- `blast` lists screens from the documented lineage, not exceptions: the data administrator has no property access.
+- `usePageSubject` is used by the development screen only (the chosen project starts `headroom` and `gate-check`). No tool takes an agreement yet.
+
+Drawer styling, after the user asked for an opinion: cards inside a tool have a resting shadow and a firmer edge on hover without moving; tools in the list lift like buttons. The drawer's header is one row (no subtext) and the list is tighter, with the filter's label inside the box.
 
 ## Summary
 

@@ -43,7 +43,10 @@ export default function CalcTool({ context, memory, tool }: ToolViewProps) {
   const picked = state.picked ?? (context.propertyId ? [context.propertyId] : [])
   const compared = state.compared ?? []
   const scope = scopeKey(context)
-  const choices = state.chosen?.scope === scope ? state.chosen.values : {}
+  // What the page has selected is the starting choice, until the person picks another in the drawer.
+  const subject = context.subject
+  const fromPage: Record<string, string> = subject && tool.choices?.includes(subject.type) ? { [subject.type]: subject.id } : {}
+  const choices = { ...fromPage, ...(state.chosen?.scope === scope ? state.chosen.values : {}) }
 
   const built = buildRequest(context, inputs, state.applied, wantsProperties ? compared : undefined, choices)
   const ready = !wantsProperties || compared.length >= (tool.minProperties ?? 0)

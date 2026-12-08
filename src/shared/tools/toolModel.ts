@@ -27,6 +27,8 @@ export interface Tool {
   inputs?: readonly ToolInputSpec[]
   minProperties?: number
   maxProperties?: number
+  /** The pickers it offers, by key; a page selection of the same kind starts one. */
+  choices?: readonly string[]
 }
 
 /** A server tool in the drawer's own shape. It asks for whatever it lacks itself, so it has no needs here. */

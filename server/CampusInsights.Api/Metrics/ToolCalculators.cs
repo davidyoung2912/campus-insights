@@ -39,6 +39,13 @@ public static class ToolParameters
     /// <summary>The most exceptions, and actions, a visit sheet lists.</summary>
     public const int VisitListLimit = 8;
 
+    /// <summary>The deadline tool's windows, in days; the second is the starting one.</summary>
+    public static readonly IReadOnlyList<int> DeadlineWindows = [30, 60, 90];
+    public const int DefaultDeadlineDays = 60;
+
+    /// <summary>The most items the deadline list writes out.</summary>
+    public const int DeadlineListLimit = 25;
+
     public const string CompareBasis = "Each column is that property's own figures from the same services the dashboards use. No total or average is made across them.";
 }
 

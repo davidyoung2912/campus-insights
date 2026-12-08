@@ -6,8 +6,8 @@ import { useDialog } from '../hooks/useDialog'
 interface DialogProps {
   /** The dialog's name: its one heading. */
   title: string
-  /** One line saying what the dialog is for. Required, so every modal reads the same way. */
-  subtext: string
+  /** One line saying what the dialog is for. Give one, so every modal reads the same way; only a panel whose title says it all leaves it out. */
+  subtext?: string
   /** The icon shown before the title. Decorative: the title is the name. */
   icon: LucideIcon
   onClose: () => void
@@ -27,13 +27,13 @@ export function Dialog({ title, subtext, icon: Icon, onClose, compact, children 
   const descId = useId()
   return createPortal(
     <div className="dialog-backdrop">
-      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descId} tabIndex={-1}>
+      <div ref={ref} className="dialog" role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={subtext ? descId : undefined} tabIndex={-1}>
         <div className={compact ? 'dialog__head dialog__head--compact' : 'dialog__head'}>
           <div className="dialog__row">
             <Icon aria-hidden="true" className="dialog__icon" />
             <h2 id={titleId}>{title}</h2>
           </div>
-          <p id={descId} className="dialog__subtext">{subtext}</p>
+          {subtext && <p id={descId} className="dialog__subtext">{subtext}</p>}
           <button type="button" className="page-header__back dialog__close" onClick={onClose}>
             <X aria-hidden="true" />
             <span>Close</span>

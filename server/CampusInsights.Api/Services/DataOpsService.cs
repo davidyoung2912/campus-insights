@@ -4,10 +4,15 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IDataOpsService
+/// <summary>The datasets' recorded state, for callers that must not be able to change it.</summary>
+public interface IDatasetReader
+{
+    Task<IReadOnlyList<DatasetRefreshData>> DatasetsAsync(string? status, CancellationToken ct);
+}
+
+public interface IDataOpsService : IDatasetReader
 {
     Task<DataHealthData> HealthAsync(CancellationToken ct);
-    Task<IReadOnlyList<DatasetRefreshData>> DatasetsAsync(string? status, CancellationToken ct);
     Task<IReadOnlyList<PipelineRunData>> RunsAsync(int? limit, CancellationToken ct);
     Task<IReadOnlyList<DataQualityResultData>> QualityAsync(string? status, CancellationToken ct);
     Task<MetricCertificationData> CertificationAsync(string metricCode, CancellationToken ct);

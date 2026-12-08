@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { usePageSubject } from '../../../shared/hooks/usePageSubject'
 import type { StageGateData } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
@@ -17,8 +18,9 @@ export function ProjectWork() {
   const q = useComparison()
   const rows = q.data?.data.rows ?? []
   const [picked, setPicked] = useState('')
-  if (q.isSuccess && rows.length === 0) return null
   const id = picked || rows[0]?.projectId || ''
+  usePageSubject('project', id || undefined, rows.find((r) => r.projectId === id)?.projectName)
+  if (q.isSuccess && rows.length === 0) return null
   return (
     <>
       <section aria-labelledby="cmp-h" className="page__section">

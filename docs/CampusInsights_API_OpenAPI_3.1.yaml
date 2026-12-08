@@ -13237,6 +13237,10 @@ components:
         maxProperties:
           type: integer
           format: int32
+        choices:
+          type: array
+          items:
+            type: string
       required:
       - code
       - title

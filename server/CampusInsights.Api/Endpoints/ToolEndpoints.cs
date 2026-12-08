@@ -29,7 +29,7 @@ public static class ToolEndpoints
         {
             var tool = ToolCatalog.Find(code) ?? throw ApiException.NotFound();
             var have = await access.PermissionsAsync(ct);
-            if (!tool.Permissions.All(have.Contains)) throw ApiException.Forbidden();
+            if (!ToolCatalog.Allows(tool, have)) throw ApiException.Forbidden();
 
             var inputs = body.Inputs ?? new Dictionary<string, decimal>();
             var propertyIds = body.PropertyIds ?? [];
@@ -40,7 +40,7 @@ public static class ToolEndpoints
 
             var scope = Scope(filters, clock);
             var user = await current.LoadAsync(ct);
-            var run = await tools.RunAsync(user, tool, scope, inputs, propertyIds, choices, ct);
+            var run = await tools.RunAsync(user, have, tool, scope, inputs, propertyIds, choices, ct);
             return AnalyticsEndpoints.Respond(http, clock, run.Data, run.Quality, run.HasValue, scope.AsOf, scope.Filter);
         }).RequirePermission().WithName("runTool").WithTags(Tag);
 

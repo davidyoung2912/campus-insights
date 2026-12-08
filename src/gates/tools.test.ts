@@ -22,12 +22,15 @@ for (const [, one, many, permissions, single] of grantBlock.matchAll(/r\.RoleCod
   }
 }
 
+const sets = new Map([...catalogue.matchAll(/IReadOnlyList<string> (\w+) = \[([^\]]*)\]/g)].map((m) => [m[1]!, [...m[2]!.matchAll(/PermissionCodes\.(\w+)/g)].map((p) => codeOf.get(p[1]!)!)]))
 const list = (text: string) => [...text.matchAll(/"([\w-]+)"/g)].map((m) => m[1]!)
 const tools = [...catalogue.matchAll(/T\("([\w-]+)",[^\n]*\n\s*\[([^\]]*)\],\s*\n\s*\[([^\]]*)\],\s*\n\s*\[([^\]]*)\],/g)].map((m) => ({
   code: m[1]!,
   permissions: [...m[2]!.matchAll(/PermissionCodes\.(\w+)/g)].map((p) => codeOf.get(p[1]!)!),
   personas: list(m[3]!),
   pages: list(m[4]!),
+  // The entry's own text, to the next one: a tool over several sources lists sets, one of which must be held.
+  anyOf: [...(catalogue.slice(m.index).split(/\bT\("/)[1]!.match(/anyOf: \[([^\]]*)\]/)?.[1] ?? '').matchAll(/(\w+)/g)].map((n) => sets.get(n[1]!)!),
 }))
 
 describe('tool catalogue', () => {
@@ -42,6 +45,8 @@ describe('tool catalogue', () => {
   it('lists a tool only for seeded roles that may use it', () => {
     const wrong = tools.flatMap((t) => t.personas.flatMap((role) => t.permissions.filter((p) => !grants.get(role)?.has(p)).map((p) => `${t.code}: ${role} lacks ${p}`)))
     expect(wrong).toEqual([])
+    const noSet = tools.filter((t) => t.anyOf.length > 0).flatMap((t) => t.personas.filter((role) => !t.anyOf.some((set) => set.every((p) => grants.get(role)?.has(p)))).map((role) => `${t.code}: ${role}`))
+    expect(noSet).toEqual([])
   })
   it('runs and pictures every tool it lists', () => {
     const service = read('server/CampusInsights.Api/Services/ToolService.cs')

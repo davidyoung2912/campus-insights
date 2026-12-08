@@ -55,20 +55,22 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
   }, [openCode])
 
   return (
-    <Frame title="Tools" subtext="Instruments for the page you are on. No questions to ask." icon={PencilRuler} compact onClose={onClose}>
+    <Frame title="Tools" icon={PencilRuler} compact onClose={onClose}>
       <div className="stack tool-drawer">
         <p className="tool-for">For: <strong>{context.line}</strong></p>
         {open ? (
           <section className="stack" aria-labelledby="tool-open-h">
-            <div><Button variant="tertiary" onClick={() => show(null)}><ArrowLeft aria-hidden="true" /> All tools</Button></div>
-            <h3 id="tool-open-h" ref={heading} tabIndex={-1} className="tool-name"><ToolIcon code={open.code} /> {open.title}</h3>
+            <div className="tool-top">
+              <h3 id="tool-open-h" ref={heading} tabIndex={-1} className="tool-name"><ToolIcon code={open.code} /> {open.title}</h3>
+              <Button variant="secondary" className="btn--small" onClick={() => show(null)}><ArrowLeft aria-hidden="true" /> All tools</Button>
+            </div>
             {ask || !View ? <p>{ask}</p> : <Suspense fallback={<p className="muted">Loading the tool…</p>}><View key={open.code} context={context} memory={memory} tool={open} /></Suspense>}
           </section>
         ) : (
           <>
             <div className="field">
-              <div className="field__top"><label htmlFor={filterId}>Find a tool</label></div>
-              <input id={filterId} className="field__input" type="search" value={text} onChange={(e) => { memory.set('filter', e.target.value); setText(e.target.value) }} />
+              <label htmlFor={filterId} className="visually-hidden">Find a tool</label>
+              <input id={filterId} className="field__input" type="search" placeholder="Find a tool" value={text} onChange={(e) => { memory.set('filter', e.target.value); setText(e.target.value) }} />
             </div>
             {listing.isError && <p role="status">The calculating tools could not be loaded. The others still work.</p>}
             {groups.length === 0 && <p role="status">No tool matches that.</p>}

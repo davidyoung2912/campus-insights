@@ -6488,6 +6488,7 @@ export interface components {
             minProperties: number;
             /** Format: int32 */
             maxProperties: number;
+            choices?: string[];
         };
         ToolListData: {
             /** Format: int32 */

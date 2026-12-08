@@ -1,3 +1,4 @@
+using System.Globalization;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
@@ -12,7 +13,7 @@ public sealed record ToolRun(ToolResultData Data, AnalyticsQuality Quality, bool
 
 public interface IToolService
 {
-    Task<ToolRun> RunAsync(UserRecord user, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
+    Task<ToolRun> RunAsync(UserRecord user, IReadOnlySet<string> permissions, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
         IReadOnlyDictionary<string, string> choices, CancellationToken ct);
 }
 
@@ -22,9 +23,9 @@ public interface IToolService
 /// </summary>
 public sealed class ToolService(IForecastStore paceHistory, IForecastService forecasts, ILeasingService leasing, IOccupancyService occupancy, IRenewalService renewals, IScenarioService scenarios,
     IFinanceService finance, IAssetInvestmentService assets, IFacilitiesService facilities, IExpenseService expenses, IDevelopmentService development, IProjectGateReader gates,
-    IMarketingService marketing, IWorkReader queues, IClock clock) : IToolService
+    IMarketingService marketing, IWorkReader queues, IPartnershipService partnerships, ILegalService legal, IInvestorService investors, IDatasetReader datasets, IClock clock) : IToolService
 {
-    public Task<ToolRun> RunAsync(UserRecord user, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
+    public Task<ToolRun> RunAsync(UserRecord user, IReadOnlySet<string> permissions, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
         IReadOnlyDictionary<string, string> choices, CancellationToken ct)
     {
         var userKey = user.Id;
@@ -48,6 +49,9 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
             "gate-check" => GateCheckAsync(user, scope, choices, ct),
             "visit" => VisitAsync(user, scope, choices, ct),
             "channel-shift" => ChannelShiftAsync(userKey, scope, inputs, choices, ct),
+            "deadlines" => DeadlinesAsync(userKey, permissions, scope, choices, ct),
+            "capital" => CapitalAsync(userKey, scope, inputs, choices, ct),
+            "blast" => DatasetReachAsync(choices, ct),
             _ => throw ApiException.NotFound(),
         };
     }
@@ -148,6 +152,74 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
             Chooser("to", "Move to", priced, target, c => c.LeadSourceCode, c => c.LeadSourceName),
         };
         return new ToolRun(ToolCalculators.ChannelShift(r.CurrencyCode, source, target, choosers, inputs), r.Quality, target is not null);
+    }
+
+    private sealed record Option(string Value, string Label);
+
+    /// <summary>Each register is read only when the person holds what its own page asks for, and gives only what their grants reach.</summary>
+    private async Task<ToolRun> DeadlinesAsync(long userKey, IReadOnlySet<string> permissions, ToolScope s, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var windows = ToolParameters.DeadlineWindows.Select(d => new Option(d.ToString(CultureInfo.InvariantCulture), $"{d} days")).ToList();
+        var chosen = choices.ContainsKey("window") ? Pick(windows, choices, "window", w => w.Value)! : windows.First(w => w.Value == ToolParameters.DefaultDeadlineDays.ToString(CultureInfo.InvariantCulture));
+
+        var sources = new List<string>();
+        var items = new List<Deadline>();
+        var parts = new List<AnalyticsQuality>();
+        var records = 0;
+        var everywhere = new OccupancyFilter(null, null, null, null);
+        if (ToolCatalog.PartnershipSource.All(permissions.Contains))
+        {
+            var (from, to) = partnerships.ResolvePeriod(s.AsOf, null, null);
+            var r = await partnerships.PartnershipsAsync(userKey, s.AsOf, from, to, everywhere, ct);
+            sources.Add("partnership obligations");
+            parts.Add(r.Quality);
+            records += r.Agreements.Count;
+            items.AddRange(r.Agreements.SelectMany(a => a.Obligations.Where(o => !o.IsComplete)
+                .Select(o => new Deadline(o.DueDate, "Partnership", a.Agreement.AgreementCode, o.Name, o.IsOverdue, o.EvidenceStatusCode))));
+        }
+        if (ToolCatalog.LegalSource.All(permissions.Contains))
+        {
+            var r = await legal.LegalAsync(userKey, s.AsOf, ct);
+            sources.Add("legal obligations");
+            parts.Add(r.Quality);
+            records += r.Vehicles.Count;
+            items.AddRange(r.Vehicles.SelectMany(v => v.Obligations.Where(o => !o.IsComplete)
+                .Select(o => new Deadline(o.DueDate, "Legal", v.Vehicle.VehicleCode, o.Name, o.IsOverdue, o.EvidenceStatusCode))));
+        }
+        if (ToolCatalog.ProjectSource.All(permissions.Contains))
+        {
+            var r = await development.DevelopmentAsync(userKey, s.AsOf, everywhere, ct);
+            sources.Add("project milestones");
+            parts.Add(r.Quality);
+            records += r.Projects.Count;
+            items.AddRange(r.Projects.SelectMany(p => p.Milestones.Where(m => m.IsOpen)
+                .Select(m => new Deadline(m.Forecast, "Project", p.Project.ProjectCode, m.Name, m.IsOverdue, null))));
+        }
+
+        var chooser = Chooser("window", "Look ahead", windows, chosen, w => w.Value, w => w.Label);
+        var data = ToolCalculators.Deadlines(s.AsOf, int.Parse(chosen.Value, CultureInfo.InvariantCulture), sources, items, chooser);
+        return new ToolRun(data, DashboardService.Merge(parts), records > 0);
+    }
+
+    /// <summary>Vehicles come only through the person's ownership-vehicle grants; the page's property does not apply.</summary>
+    private async Task<ToolRun> CapitalAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var r = await investors.InvestorAsync(userKey, s.AsOf, ct);
+        var vehicles = r.Vehicles.OrderByDescending(v => v.Vehicle.HasPosition).ThenBy(v => v.Vehicle.VehicleCode, StringComparer.Ordinal).ToList();
+        var vehicle = Pick(vehicles, choices, "vehicle", v => v.Vehicle.VehicleId.ToString());
+        var chooser = Chooser("vehicle", "Vehicle", vehicles, vehicle, v => v.Vehicle.VehicleId.ToString(), v => v.Vehicle.VehicleName);
+        return new ToolRun(ToolCalculators.CapitalPosition(vehicle?.Vehicle, chooser, inputs), r.Quality, vehicle is { Vehicle.HasPosition: true });
+    }
+
+    private async Task<ToolRun> DatasetReachAsync(IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        // Anything not current first, which is what the person is likely asking about.
+        var list = (await datasets.DatasetsAsync(null, ct)).OrderBy(d => d.StatusCode == DataOps.Current).ThenBy(d => d.DatasetCode, StringComparer.Ordinal).ToList();
+        var dataset = Pick(list, choices, "dataset", d => d.DatasetCode);
+        var chooser = Chooser("dataset", "Dataset", list, dataset, d => d.DatasetCode, d => $"{d.DatasetCode} ({d.StatusCode.ToLowerInvariant()})");
+        var quality = new AnalyticsQuality(MetricStatus.Current,
+            new DataFreshness(dataset?.StatusCode ?? DataOps.Current, dataset?.LastRefreshAtUtc ?? clock.UtcNow), []);
+        return new ToolRun(ToolCalculators.DatasetReach(dataset, chooser), quality, dataset is not null);
     }
 
     /// <summary>Year to the last complete month, the period the finance dashboard opens on.</summary>

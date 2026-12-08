@@ -53,6 +53,7 @@
 .dialog__back { margin-top: 0; flex: none; }
 /* Compact header (Winston and Tools): title and Close on one line, one line of subtext under them. */
 .dialog__head--compact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); padding-block: var(--space-3); }
+.dialog__head--compact:not(:has(.dialog__subtext)) { padding-block: var(--space-2); }
 .dialog__head--compact .dialog__icon { width: 1.5rem; height: 1.5rem; }
 .dialog__head--compact h2 { font-size: var(--fs-lead); }
 .dialog__head--compact .dialog__subtext { grid-column: 1 / -1; grid-row: 2; margin-top: var(--space-1); }
@@ -206,17 +207,32 @@ textarea { max-width: min(100%, 32rem); }
 :root:has(.dock) .shell { padding-right: var(--dock-width); }
 
 /* Tool drawer */
-.tool-for { margin: 0; }
+.tool-for { margin: 0; color: var(--text-muted); font-size: var(--fs-caption); line-height: 1.35; }
+/* The tool's name and the way back share one row, and the gaps above a tool are kept small. */
+.tool-drawer, .tool-drawer > section { gap: var(--space-2); }
+.dialog__body:has(> .tool-drawer) { padding-top: var(--space-3); }
+/* The list: no space of its own around headings and messages; the gaps above do the separating. */
+.tool-drawer > :is(p, .field), .tool-drawer > section > h3 { margin: 0; }
+.tool-drawer > section > h3 { margin-bottom: var(--space-2); font-size: var(--fs-body, 1rem); }
+.tool-drawer > p[role='status'] { color: var(--text-muted); font-size: var(--fs-caption); line-height: 1.35; }
+@media (pointer: fine) { .tool-drawer .field__input:not(textarea) { min-height: 2.25rem; padding-block: var(--space-1); } }
+.tool-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.tool-top h3 { margin: 0; }
+.tool-top .btn { flex: none; }
+.tool-drawer > section > .stack > p.muted:first-child { margin: 0; }
 /* Helper text is secondary: smaller, and set a little apart from the box it explains. */
 .tool-drawer .muted { font-size: var(--fs-caption); line-height: 1.4; }
 .tool-drawer .field { margin-bottom: var(--space-2); }
+.tool-drawer > .field { margin-bottom: 0; }
 .tool-drawer .field > p { margin: var(--space-2) 0 0; }
 /* Tool content sits on soft tinted cards: blue for inputs and lists, teal for what the tool worked out. */
-.tool-drawer .tool-card, .tool-drawer .card { margin: 0; padding: var(--space-3); background: var(--sky-tint); border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--bg)); border-radius: var(--radius-card); box-shadow: none; }
+.tool-drawer .tool-card, .tool-drawer .card { margin: 0; padding: var(--space-3); background: var(--sky-tint); border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--bg)); border-radius: var(--radius-card); box-shadow: var(--shadow-card); transition: box-shadow var(--t-mid) var(--ease), border-color var(--t-fast) var(--ease); }
 .tool-drawer .tool-card--answer { background: var(--teal-tint); border-color: color-mix(in srgb, var(--teal, var(--primary)) 30%, var(--bg)); }
 .tool-drawer .tool-card > :is(h4, p, ul, dl):first-child { margin-top: 0; }
 .tool-drawer .tool-card > :last-child { margin-bottom: 0; }
 .tool-drawer ul.tool-card { padding-inline-start: var(--space-6); }
+/* A card inside a tool is not clickable and often holds inputs, so hover only firms its edge and shadow; nothing moves. */
+.tool-drawer .tool-card:is(:hover, :focus-within), .tool-drawer .card:is(:hover, :focus-within) { transform: none; border-color: var(--primary); box-shadow: 0 8px 20px -8px color-mix(in srgb, var(--primary) 45%, transparent); }
 .tool-facts { display: grid; gap: var(--space-2); margin: 0; }
 .tool-facts dt { color: var(--text-muted); font-size: var(--fs-caption); }
 .tool-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -229,8 +245,12 @@ textarea { max-width: min(100%, 32rem); }
 .tool-range { width: 100%; min-height: var(--target-min); accent-color: var(--primary); }
 textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .tool-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
-.tool-list__item { display: grid; gap: var(--space-1); width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: start; cursor: pointer; color: var(--text); background: var(--bg); border: 2px solid var(--border-strong); border-radius: var(--radius-card); }
-.tool-list__item:hover { border-color: var(--primary); background: var(--brand-tint); }
+.tool-list__item { display: grid; gap: var(--space-1); width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: start; cursor: pointer; color: var(--text); background: var(--bg); border: 2px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-card); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease), border-color var(--t-fast) var(--ease); }
+/* A tool in the list is a button, so it lifts like one. */
+.tool-list__item:hover { border-color: var(--primary); background: var(--brand-tint); transform: translateY(-2px); box-shadow: 0 0 0 1px var(--primary), 0 10px 22px -8px color-mix(in srgb, var(--primary) 55%, transparent); }
+.tool-list__item:active { transform: translateY(0) scale(0.99); }
+@media (prefers-reduced-motion: reduce) { .tool-list__item { transition: none; } .tool-list__item:hover, .tool-list__item:active { transform: none; } }
+:root[data-motion='reduced'] .tool-list__item:is(:hover, :active) { transform: none; }
 .tool-list__title { font-weight: 700; color: var(--link); }
 .tool-name { display: flex; align-items: center; gap: var(--space-2); }
 .calc-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-block: var(--space-2) var(--space-3); }

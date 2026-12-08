@@ -16,9 +16,11 @@ public sealed record ToolInput(string Key, string Label, string Kind, decimal Mi
 /// <param name="Permissions">Every one is required. They decide access, and are checked again when the tool runs.</param>
 /// <param name="Personas">Whose "For your role" list it is on. Relevance only, not a security control.</param>
 /// <param name="Pages">Page catalogue keys that list it under "On this page".</param>
+/// <param name="AnyOf">For a tool over several sources: at least one of these sets must be held in full. Each source is then read only with its own set.</param>
 /// <param name="MinProperties">Properties the person must choose (0 for a tool that works on the page's scope).</param>
 public sealed record ToolSpec(string Code, string Title, string Summary, IReadOnlyList<string> Permissions, IReadOnlyList<string> Personas, IReadOnlyList<string> Pages,
-    IReadOnlyList<ToolInput> Inputs, int MinProperties = 0, int MaxProperties = 0, IReadOnlyList<string>? Choices = null);
+    IReadOnlyList<ToolInput> Inputs, int MinProperties = 0, int MaxProperties = 0, IReadOnlyList<string>? Choices = null,
+    IReadOnlyList<IReadOnlyList<string>>? AnyOf = null);
 
 /// <summary>
 /// The calculating tools of the tool drawer (docs/tool-drawer-plan.md, T2). Framework-free and versioned like <see cref="WorkspaceCatalog"/>. The page instruments run in the browser and
@@ -26,7 +28,12 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 3;
+    public const int Version = 4;
+
+    /// <summary>What each deadline source needs, the same as its own page.</summary>
+    public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
+    public static readonly IReadOnlyList<string> LegalSource = [PermissionCodes.LegalRead];
+    public static readonly IReadOnlyList<string> ProjectSource = [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead];
 
     /// <summary>The longest value a choice may send: a public id or a business code.</summary>
     public const int MaxChoiceLength = 64;
@@ -37,8 +44,8 @@ public static class ToolCatalog
 
     private static ToolInput Share(string key, string label) => new(key, label, ToolInputKinds.Number, 0m, 100m);
 
-    private static ToolSpec T(string code, string title, string summary, string[] permissions, string[] personas, string[] pages, ToolInput[] inputs, int minProperties = 0, int maxProperties = 0, string[]? choices = null)
-        => new(code, title, summary, permissions, personas, pages, inputs, minProperties, maxProperties, choices);
+    private static ToolSpec T(string code, string title, string summary, string[] permissions, string[] personas, string[] pages, ToolInput[] inputs, int minProperties = 0, int maxProperties = 0, string[]? choices = null, IReadOnlyList<string>[]? anyOf = null)
+        => new(code, title, summary, permissions, personas, pages, inputs, minProperties, maxProperties, choices, anyOf);
 
     public static readonly IReadOnlyList<ToolSpec> All =
     [
@@ -160,11 +167,32 @@ public static class ToolCatalog
             ["MARKETING"],
             ["marketing"],
             [new("amount", "Amount to move", ToolInputKinds.Number, 0m, MaxAmount)], choices: ["from", "to"]),
+        T("deadlines", "Deadline radar", "What is overdue or coming due, and what lacks evidence.",
+            [],
+            ["UNIVERSITY_PARTNERSHIP", "LEGAL_RISK", "DEVELOPMENT"],
+            ["partnerships", "legal", "development"],
+            [], choices: ["window"], anyOf: [PartnershipSource, LegalSource, ProjectSource]),
+        T("capital", "Capital position", "A vehicle's unfunded commitment and payouts, with a next call or distribution.",
+            [PermissionCodes.InvestorRead],
+            ["INVESTOR_REPORTING", "LEGAL_RISK"],
+            ["investor"],
+            [
+                new("call", "Next capital call", ToolInputKinds.Number, 0m, MaxAmount),
+                new("distribution", "Next distribution", ToolInputKinds.Number, 0m, MaxAmount),
+            ], choices: ["vehicle"]),
+        T("blast", "What does this dataset touch?", "The screens that read a dataset, starting with one that is not current.",
+            [PermissionCodes.AdminData],
+            ["DATA_ADMIN"],
+            ["data-health"],
+            [], choices: ["dataset"]),
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));
 
-    public static IReadOnlyList<ToolSpec> For(IReadOnlySet<string> permissions) => All.Where(t => t.Permissions.All(permissions.Contains)).ToList();
+    public static bool Allows(ToolSpec tool, IReadOnlySet<string> permissions) =>
+        tool.Permissions.All(permissions.Contains) && (tool.AnyOf is null || tool.AnyOf.Any(set => set.All(permissions.Contains)));
+
+    public static IReadOnlyList<ToolSpec> For(IReadOnlySet<string> permissions) => All.Where(t => Allows(t, permissions)).ToList();
 
     /// <summary>The first problem with what was sent, by field, or null. Only declared inputs inside their limits get through.</summary>
     public static (string Field, string Problem)? Problem(ToolSpec spec, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds, IReadOnlyDictionary<string, string>? choices = null)
