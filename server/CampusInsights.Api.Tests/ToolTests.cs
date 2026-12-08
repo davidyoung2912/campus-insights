@@ -128,6 +128,98 @@ public class ToolCalculatorTests
         Assert.Null(Line(r, "prospects").Base);
     }
 
+    private static readonly FinancePeriod OctNov = new(FinanceFixtures.Oct, FinanceFixtures.Nov);
+    private static readonly BasisTotals Actual = new(true, 1_000m, 100m, 500m, 300m);
+    private static readonly BasisTotals Planned = new(true, 1_000m, 100m, 450m, 280m);
+
+    [Fact]
+    public void Noi_moves_with_revenue_and_controllable_expense_only()
+    {
+        var r = ToolCalculators.NoiSensitivity(OctNov, "USD", Actual, Planned, new Dictionary<string, decimal> { ["revenuePercent"] = 10m, ["expensePercent"] = -10m });
+        Assert.Equal(400m, Line(r, "noi").Base);          // 900 - 500
+        Assert.Equal(520m, Line(r, "noi").Scenario);      // 990 - (200 + 270)
+        Assert.Equal(-50m, Line(r, "vs-budget").Base);    // 400 - 450
+        Assert.Equal(70m, Line(r, "vs-budget").Scenario);
+        Assert.True(r.Hypothetical);
+        var none = ToolCalculators.NoiSensitivity(OctNov, "USD", BasisTotals.Empty, BasisTotals.Empty, None);
+        Assert.All(none.Comparison!.Lines, l => Assert.Null(l.Scenario));
+    }
+
+    [Fact]
+    public void Covenant_headroom_is_cash_flow_over_what_the_covenant_needs()
+    {
+        var noi = AssetInvestmentCalculator.FinalNoi(FinanceFixtures.Actuals, FinanceFixtures.ClosedPeriods);
+        var asset = AssetInvestmentCalculator.Compute(FinanceFixtures.Properties, AssetFixtures.Period, noi, AssetFixtures.Facts);
+        var r = ToolCalculators.CovenantHeadroom("USD", asset.Properties, None);
+        Assert.Equal(93_000m, Fact(r, "noi"));
+        Assert.Equal(14_000m, Fact(r, "room"));                       // 89,000 - 1.25 x 60,000
+        Assert.Equal(14_000m / 93_000m, Fact(r, "room-share"));
+        Assert.Null(r.Table);                                          // only FX-A has debt
+        var tighter = ToolCalculators.CovenantHeadroom("USD", asset.Properties, new Dictionary<string, decimal> { ["covenant"] = 1.5m });
+        Assert.Equal(-1_000m, Fact(tighter, "room"));
+        Assert.Contains("already under", tighter.Summary);
+        Assert.Null(Fact(ToolCalculators.CovenantHeadroom("USD", [], None), "dscr"));
+    }
+
+    [Fact]
+    public void Value_is_a_year_of_noi_over_the_cap_rate()
+    {
+        var implied = MetricValue.Ratio("AST-005", 600_000m, 10_000_000m);
+        var r = ToolCalculators.ValueAtCapRate("USD", implied, None);
+        Assert.Equal(10_000_000m, Line(r, "value").Base);
+        Assert.Equal(10_500_000m, Line(r, "value").Scenario);          // 5% more NOI
+        var typed = ToolCalculators.ValueAtCapRate("USD", implied, new Dictionary<string, decimal> { ["capRatePercent"] = 5m, ["noiChangePercent"] = 0m });
+        Assert.Equal(12_000_000m, Line(typed, "value").Scenario);
+        var none = ToolCalculators.ValueAtCapRate("USD", MetricValue.Unavailable("AST-005", UnavailableReason.NoData), None);
+        Assert.Null(Line(none, "value").Scenario);
+    }
+
+    private static AccountRow Account(string code, string noiClass, decimal actual, decimal budget) =>
+        new(code, $"Account {code}", noiClass, "X", true, actual, budget, null,
+            FinanceCalculator.Compare(noiClass == NoiClasses.Revenue ? Direction.HigherIsFavorable : Direction.LowerIsFavorable, actual, budget));
+
+    [Fact]
+    public void The_commentary_says_what_moved_largest_first_and_never_why()
+    {
+        var r = ToolCalculators.VarianceNote(OctNov, "USD", FinanceCalculator.Compare(Direction.HigherIsFavorable, 400m, 450m),
+            [Account("4000", NoiClasses.Revenue, 990m, 1_000m), Account("5000", NoiClasses.OperatingExpense, 340m, 300m), Account("6100", NoiClasses.Unmapped, 999m, 0m)], None);
+        var lines = r.Draft!.Split('\n');
+        Assert.Equal("Oct 2026 to Nov 2026: net operating income was 400 USD, 50 USD below the budget of 450 USD.", lines[0]);
+        Assert.Equal("Account 5000 was 40 USD above budget (340 USD against 300 USD), which reduces NOI.", lines[1]);
+        Assert.Equal("Account 4000 was 10 USD below budget (990 USD against 1,000 USD), which reduces NOI.", lines[2]);
+        Assert.Equal(3, lines.Length);
+        Assert.Null(ToolCalculators.VarianceNote(OctNov, "USD", FinanceCalculator.Compare(Direction.HigherIsFavorable, 400m, null), [], None).Draft);
+    }
+
+    [Fact]
+    public void The_close_check_names_the_open_months_and_unmapped_accounts()
+    {
+        var months = new[]
+        {
+            new FinanceMonth(FinanceFixtures.Oct, PeriodStatuses.Closed, null, null, null, null, null),
+            new FinanceMonth(FinanceFixtures.Nov, PeriodStatuses.Provisional, null, null, null, null, null),
+        };
+        var r = ToolCalculators.CloseCheck(OctNov, "USD", months, [Account("6100", NoiClasses.Unmapped, 999m, 0m)]);
+        Assert.Equal(1m, Fact(r, "not-closed"));
+        Assert.Equal(1m, Fact(r, "unmapped"));
+        Assert.Equal("The figures can still change: 1 of 2 months are not closed (Nov 2026), and 1 account has no approved mapping.", r.Summary);
+        Assert.StartsWith("Every month", ToolCalculators.CloseCheck(OctNov, "USD", months.Take(1).ToList(), []).Summary);
+    }
+
+    [Fact]
+    public void Collections_take_the_typed_share_off_each_age()
+    {
+        var rows = FinanceFixtures.Receivables.ToList();
+        var buckets = ReceivablesParameters.Buckets.Select(b => (b, FinanceCalculator.Aged(rows, b))).ToList();
+        var r = ToolCalculators.Collections("USD", FinanceCalculator.Balance(rows), FinanceCalculator.Delinquent(rows), buckets,
+            new Dictionary<string, decimal> { ["collect1To30"] = 50m, ["collect31To60"] = 100m });
+        Assert.Equal(13_000m, Fact(r, "collected"));               // half of 14,000 and all of 6,000
+        Assert.Equal(95_000m, Line(r, "open").Base);
+        Assert.Equal(82_000m, Line(r, "open").Scenario);
+        Assert.Equal(11_000m, Line(r, "late").Base);
+        Assert.Equal(5_000m, Line(r, "late").Scenario);
+    }
+
     [Fact]
     public void Only_declared_inputs_inside_their_limits_get_through()
     {
@@ -146,7 +238,8 @@ public class ToolCalculatorTests
     [Fact]
     public void The_tool_service_depends_only_on_things_that_read()
     {
-        var allowed = new[] { typeof(IForecastStore), typeof(IForecastService), typeof(ILeasingService), typeof(IOccupancyService), typeof(IRenewalService), typeof(IScenarioService), typeof(IClock) };
+        var allowed = new[] { typeof(IForecastStore), typeof(IForecastService), typeof(ILeasingService), typeof(IOccupancyService), typeof(IRenewalService), typeof(IScenarioService),
+            typeof(IFinanceService), typeof(IAssetInvestmentService), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }
@@ -173,6 +266,10 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return new { filters, inputs, propertyIds };
     }
 
+    /// <summary>The codes of the leasing tools or the finance tools, in catalogue order.</summary>
+    private static string[] Offered(string kind) =>
+        ToolCatalog.All.Where(t => t.Permissions.Contains("FINANCE.READ") == (kind == "FINANCE")).Select(t => t.Code).ToArray();
+
     private static async Task<string[]> Codes(HttpClient c) =>
         (await Json(await c.GetAsync("/api/v1/tools"))).GetProperty("data").GetProperty("items").EnumerateArray().Select(i => i.GetProperty("code").GetString()!).ToArray();
 
@@ -187,15 +284,16 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task The_list_holds_only_what_the_permissions_allow_and_running_checks_them_again()
     {
-        Assert.Equal(ToolCatalog.All.Select(t => t.Code), await Codes(await As("demo.analyst")));
+        Assert.Equal(Offered("LEASING"), await Codes(await As("demo.analyst")));
+        Assert.Equal(Offered("FINANCE"), await Codes(await As("demo.cfo")));
         var coo = await As("demo.coo"); // no FORECAST.MANAGE
         Assert.DoesNotContain("whatif", await Codes(coo));
         Assert.Equal(HttpStatusCode.Forbidden, (await coo.PostAsJsonAsync("/api/v1/tools/whatif/run", Body())).StatusCode);
 
-        var cfo = await As("demo.cfo"); // no LEASING.READ
-        Assert.Empty(await Codes(cfo));
-        foreach (var t in ToolCatalog.All)
-            Assert.Equal(HttpStatusCode.Forbidden, (await cfo.PostAsJsonAsync($"/api/v1/tools/{t.Code}/run", Body())).StatusCode);
+        var cfo = await As("demo.cfo"); // FINANCE.READ, no LEASING.READ
+        foreach (var code in Offered("LEASING"))
+            Assert.Equal(HttpStatusCode.Forbidden, (await cfo.PostAsJsonAsync($"/api/v1/tools/{code}/run", Body())).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await coo.PostAsJsonAsync("/api/v1/tools/noi-sense/run", Body())).StatusCode);
     }
 
     [Fact]
@@ -220,15 +318,25 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Every_tool_runs_and_no_answer_exposes_an_internal_key()
     {
-        var c = await As("demo.analyst");
+        var analyst = await As("demo.analyst");
+        var cfo = await As("demo.cfo");
         foreach (var t in ToolCatalog.All)
         {
+            var c = Offered("FINANCE").Contains(t.Code) ? cfo : analyst;
             var r = await c.PostAsJsonAsync($"/api/v1/tools/{t.Code}/run", Body(propertyIds: t.MaxProperties > 0 ? [KpiFixtures.S, KpiFixtures.A] : null));
             Assert.True(r.StatusCode == HttpStatusCode.OK, $"{t.Code}: {r.StatusCode}");
             var text = await r.Content.ReadAsStringAsync();
             Assert.DoesNotMatch(new Regex(@"""\w+Key""\s*:"), text);
             Assert.Equal(t.Code, JsonDocument.Parse(text).RootElement.GetProperty("data").GetProperty("code").GetString());
         }
+    }
+
+    [Fact]
+    public async Task A_finance_tool_on_a_property_outside_the_scope_is_a_404()
+    {
+        var cfo = await As("demo.cfo");
+        foreach (var code in Offered("FINANCE"))
+            Assert.Equal(HttpStatusCode.NotFound, (await cfo.PostAsJsonAsync($"/api/v1/tools/{code}/run", Body(propertyId: Guid.NewGuid()))).StatusCode);
     }
 
     [Fact]

@@ -20,7 +20,7 @@ public interface IToolService
 /// every dependency here only reads (a test keeps it so). A property outside the person's scope is a 404 that reveals nothing.
 /// </summary>
 public sealed class ToolService(IForecastStore paceHistory, IForecastService forecasts, ILeasingService leasing, IOccupancyService occupancy, IRenewalService renewals, IScenarioService scenarios,
-    IClock clock) : IToolService
+    IFinanceService finance, IAssetInvestmentService assets, IClock clock) : IToolService
 {
     public Task<ToolRun> RunAsync(long userKey, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds, CancellationToken ct) => tool.Code switch
     {
@@ -29,12 +29,44 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
         "funnel-back" => FunnelBackAsync(userKey, scope, inputs, ct),
         "whatif" => WhatIfAsync(userKey, scope, inputs, ct),
         "compare" => CompareAsync(userKey, scope, propertyIds, ct),
+        "noi-sense" => FinanceAsync(userKey, scope, r => ToolCalculators.NoiSensitivity(r.Period, r.CurrencyCode, r.Actual, r.Budget, inputs), ct),
+        "variance-note" => FinanceAsync(userKey, scope, r => ToolCalculators.VarianceNote(r.Period, r.CurrencyCode, r.NoiVsBudget, r.Accounts, inputs), ct),
+        "close-check" => FinanceAsync(userKey, scope, r => ToolCalculators.CloseCheck(r.Period, r.CurrencyCode, r.Months, r.Accounts), ct),
+        "collect" => CollectAsync(userKey, scope, inputs, ct),
+        "dscr" => AssetAsync(userKey, scope, a => ToolCalculators.CovenantHeadroom(a.CurrencyCode, a.Result.Properties, inputs), ct),
+        "value" => AssetAsync(userKey, scope, a => ToolCalculators.ValueAtCapRate(a.CurrencyCode, a.Result.CapRate, inputs), ct),
         _ => throw ApiException.NotFound(),
     };
 
     private static void RequireProperty(ToolScope scope, int inScope)
     {
         if (scope.Filter.PropertyId is not null && inScope == 0) throw ApiException.NotFound();
+    }
+
+    /// <summary>Year to the last complete month, the period the finance dashboard opens on.</summary>
+    private async Task<ToolRun> FinanceAsync(long userKey, ToolScope s, Func<FinanceResult, ToolResultData> work, CancellationToken ct)
+    {
+        var r = await finance.FinanceAsync(userKey, s.AsOf, finance.ResolvePeriod(s.AsOf, null, null), s.Filter, ct);
+        RequireProperty(s, r.PropertiesInScope);
+        return new ToolRun(work(r), r.Quality, r.Actual.HasRows);
+    }
+
+    private async Task<ToolRun> CollectAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, CancellationToken ct)
+    {
+        var r = await finance.ReceivablesAsync(userKey, s.AsOf, s.Filter, ct);
+        RequireProperty(s, r.PropertiesInScope);
+        return new ToolRun(ToolCalculators.Collections(r.CurrencyCode, r.Balance, r.Delinquent, r.Buckets, inputs), r.Quality, r.Balance.HasValue);
+    }
+
+    /// <summary>The twelve months to the last complete month, for the measures that look back a year.</summary>
+    private async Task<ToolRun> AssetAsync(long userKey, ToolScope s, Func<AssetInvestmentAnswer, ToolResultData> work, CancellationToken ct)
+    {
+        var from = FinanceCalculator.LastCompleteMonth(s.AsOf).AddMonths(-(AssetInvestmentParameters.TrailingMonths - 1));
+        var a = await assets.InvestmentAsync(userKey, s.AsOf, finance.ResolvePeriod(s.AsOf, from, null), s.Filter, ct);
+        RequireProperty(s, a.Finance.PropertiesInScope);
+        var warnings = a.Finance.Warnings.ToList();
+        warnings.Add("Debt service and value estimates are synthetic demonstration data, not a real loan or appraisal.");
+        return new ToolRun(work(a), new AnalyticsQuality(a.Finance.Status, a.Finance.Freshness, warnings), a.HasData);
     }
 
     private async Task<ToolRun> PaceTargetAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, CancellationToken ct)

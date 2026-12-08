@@ -26,9 +26,11 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 1;
+    public const int Version = 2;
 
     private const decimal MaxCount = 100_000m;
+
+    private static ToolInput Share(string key, string label) => new(key, label, ToolInputKinds.Number, 0m, 100m);
 
     private static ToolSpec T(string code, string title, string summary, string[] permissions, string[] personas, string[] pages, ToolInput[] inputs, int minProperties = 0, int maxProperties = 0)
         => new(code, title, summary, permissions, personas, pages, inputs, minProperties, maxProperties);
@@ -73,6 +75,48 @@ public static class ToolCatalog
             ["REGIONAL_MANAGER", "COO", "ANALYST", "EXECUTIVE"],
             ["performance"],
             [], 2, 4),
+        T("noi-sense", "NOI sensitivity", "Move revenue and controllable expense and see income, margin and the gap to budget.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE", "ASSET_MANAGER", "REGIONAL_MANAGER"],
+            ["finance", "finance-property", "asset"],
+            [
+                new("revenuePercent", "Revenue change (%)", ToolInputKinds.Range, -20m, 20m),
+                new("expensePercent", "Controllable expense change (%)", ToolInputKinds.Range, -20m, 20m),
+            ]),
+        T("dscr", "Covenant headroom", "How far income can fall before debt service coverage reaches the covenant.",
+            [PermissionCodes.FinanceRead],
+            ["ASSET_MANAGER", "FINANCE"],
+            ["asset"],
+            [new("covenant", "Covenant (times)", ToolInputKinds.Number, 1m, 3m, "Starts at a stand-in value, not a loan term.")]),
+        T("value", "Value at a cap rate", "What a change in income does to value at a cap rate.",
+            [PermissionCodes.FinanceRead],
+            ["ASSET_MANAGER"],
+            ["asset"],
+            [
+                new("noiChangePercent", "Change in NOI (%)", ToolInputKinds.Number, -50m, 50m),
+                new("capRatePercent", "Cap rate (%)", ToolInputKinds.Number, 1m, 20m, "Starts at the rate implied by the last valuation."),
+            ]),
+        T("variance-note", "Variance commentary", "A draft of what moved against budget, for you to edit.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE", "PROCUREMENT"],
+            ["finance", "finance-property", "procurement"],
+            [new("accounts", "Accounts to include", ToolInputKinds.Integer, 1m, 10m)]),
+        T("close-check", "Close check", "Open months and unmapped accounts that keep results provisional.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE"],
+            ["finance", "finance-property"],
+            []),
+        T("collect", "Collections what-if", "Collect a share of each age of debt and see what is left.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE"],
+            ["finance", "finance-property"],
+            [
+                Share("collectCurrent", "Current: share collected (%)"),
+                Share("collect1To30", "1 to 30 days (%)"),
+                Share("collect31To60", "31 to 60 days (%)"),
+                Share("collect61To90", "61 to 90 days (%)"),
+                Share("collect90Plus", "Over 90 days (%)"),
+            ]),
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));

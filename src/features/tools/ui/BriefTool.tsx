@@ -16,7 +16,7 @@ export default function BriefTool({ context }: ToolViewProps) {
     void navigator.clipboard.writeText(text).then(() => setSaid('Copied.'), () => setSaid('The text could not be copied. Select it below instead.'))
   }
   return (
-    <div className="stack">
+    <div className="stack tool-card">
       <div><Button onClick={copy}>Copy the briefing</Button></div>
       <p role="status">{said}</p>
       <label htmlFor={id}>The briefing</label>

@@ -26,7 +26,7 @@ Each area also has a pale tint and a header gradient (`--header-*-start/end`). T
 
 ## Tokens
 
-`src/styles/tokens.css`: Figtree (400, 500, 600, 700 via `@fontsource`), a type scale in `rem`, a 4px spacing unit, 12px buttons and pills, 8px cards, a large top-left hero corner, three elevation steps, one easing curve with three durations, 44px minimum targets (48px and 52px at the larger text sizes). Text size is a percentage of the browser's own setting (100%, 125%, 150%), so a device preference still counts.
+`src/styles/tokens.css`: Figtree (400, 500, 600, 700 via `@fontsource`), a type scale in `rem`, a 4px spacing unit, 12px buttons and pills, 8px cards, a large top-left hero corner, three elevation steps, one easing curve with three durations, 44px minimum targets (48px and 52px at the larger text sizes; with a mouse, buttons are 36px and chips 32px; touch screens get the full size). Text size is a percentage of the browser's own setting (100%, 125%, 150%), so a device preference still counts.
 
 ## The app frame
 

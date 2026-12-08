@@ -7,6 +7,10 @@
   font-weight: 600; text-align: center; text-decoration: none; cursor: pointer;
 }
 .btn__icon { flex: none; width: 1.15em; height: 1.15em; }
+/* With a mouse the full touch size is bulky, so standard buttons are shorter. Touch screens keep the full target. */
+@media (pointer: fine) {
+  .btn { min-height: 2.25rem; padding: 0 var(--space-4); font-size: var(--fs-caption); }
+}
 /* A compact action inside a list row: as wide as its words, still comfortably over the minimum target. */
 .btn.btn--small { width: auto; min-height: 2.25rem; padding: 0 var(--space-3); font-size: var(--fs-caption); text-decoration: none; }
 .btn--block { display: flex; width: 100%; max-width: var(--form-max); }
@@ -122,26 +126,28 @@
 .badge--neutral { color: var(--text-muted); }
 
 /* Filter chip */
-.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); background: var(--sky-tint); color: var(--text); border: 2px solid var(--primary); border-radius: var(--radius-pill); font-weight: 500; cursor: pointer; }
+.chip { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 2rem; padding: 0 var(--space-3); background: var(--sky-tint); color: var(--text); border: 2px solid var(--primary); border-radius: var(--radius-pill); font-size: var(--fs-caption); font-weight: 500; cursor: pointer; }
+/* Compact for a mouse; a finger still gets the full target. */
+@media (pointer: coarse) { .chip { min-height: var(--target-min); } }
 .chip[aria-pressed='true'] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 700; }
 
 /* Button rollovers: a soft glow and a small lift; pressing settles back down. Off for reduced motion. */
-.btn, .topbar__btn, .chip, .context-bar__chip, .page-header__back {
+.btn, .topbar__btn, .chip, .context-bar__chip, .page-header__back, .subnav__link {
   transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease), background-color var(--t-fast) var(--ease), border-color var(--t-fast) var(--ease);
 }
-.btn:not(:disabled, [aria-disabled='true'], .btn--tertiary):hover, .chip:hover, .context-bar__chip:hover, .page-header__back:hover {
+.btn:not(:disabled, [aria-disabled='true'], .btn--tertiary):hover, .chip:hover, .context-bar__chip:hover, .page-header__back:hover, .subnav__link:hover {
   transform: translateY(-2px);
   /* The first shadow is a ring that thickens the outline without moving anything. */
   box-shadow: 0 0 0 1px var(--primary), 0 6px 16px -4px color-mix(in srgb, var(--primary) 55%, transparent), 0 0 14px color-mix(in srgb, var(--primary-bright, var(--primary)) 35%, transparent);
 }
-.btn:not(:disabled, [aria-disabled='true']):active, .chip:active, .context-bar__chip:active, .page-header__back:active { transform: translateY(0) scale(0.98); box-shadow: none; }
+.btn:not(:disabled, [aria-disabled='true']):active, .chip:active, .context-bar__chip:active, .page-header__back:active, .subnav__link:active { transform: translateY(0) scale(0.98); box-shadow: none; }
 .icon-btn { transition: transform var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease); }
 .icon-btn:hover { transform: scale(1.08); }
 @media (prefers-reduced-motion: reduce) {
-  .btn, .topbar__btn, .chip, .context-bar__chip, .icon-btn, .page-header__back { transition: none; }
-  .btn:hover, .chip:hover, .context-bar__chip:hover, .icon-btn:hover, .btn:active, .chip:active, .context-bar__chip:active, .page-header__back:hover, .page-header__back:active { transform: none; }
+  .btn, .topbar__btn, .chip, .context-bar__chip, .icon-btn, .page-header__back, .subnav__link { transition: none; }
+  .btn:hover, .chip:hover, .context-bar__chip:hover, .icon-btn:hover, .btn:active, .chip:active, .context-bar__chip:active, .page-header__back:hover, .page-header__back:active, .subnav__link:hover, .subnav__link:active { transform: none; }
 }
-:root[data-motion='reduced'] :is(.btn, .chip, .context-bar__chip, .icon-btn, .page-header__back):is(:hover, :active) { transform: none; }
+:root[data-motion='reduced'] :is(.btn, .chip, .context-bar__chip, .icon-btn, .page-header__back, .subnav__link):is(:hover, :active) { transform: none; }
 :root[data-motion='reduced'] .skeleton { animation: none; }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } }
 
@@ -201,6 +207,16 @@ textarea { max-width: min(100%, 32rem); }
 
 /* Tool drawer */
 .tool-for { margin: 0; }
+/* Helper text is secondary: smaller, and set a little apart from the box it explains. */
+.tool-drawer .muted { font-size: var(--fs-caption); line-height: 1.4; }
+.tool-drawer .field { margin-bottom: var(--space-2); }
+.tool-drawer .field > p { margin: var(--space-2) 0 0; }
+/* Tool content sits on soft tinted cards: blue for inputs and lists, teal for what the tool worked out. */
+.tool-drawer .tool-card, .tool-drawer .card { margin: 0; padding: var(--space-3); background: var(--sky-tint); border: 1px solid color-mix(in srgb, var(--primary) 22%, var(--bg)); border-radius: var(--radius-card); box-shadow: none; }
+.tool-drawer .tool-card--answer { background: var(--teal-tint); border-color: color-mix(in srgb, var(--teal, var(--primary)) 30%, var(--bg)); }
+.tool-drawer .tool-card > :is(h4, p, ul, dl):first-child { margin-top: 0; }
+.tool-drawer .tool-card > :last-child { margin-bottom: 0; }
+.tool-drawer ul.tool-card { padding-inline-start: var(--space-6); }
 .tool-facts { display: grid; gap: var(--space-2); margin: 0; }
 .tool-facts dt { color: var(--text-muted); font-size: var(--fs-caption); }
 .tool-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
@@ -218,7 +234,7 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .tool-list__title { font-weight: 700; color: var(--link); }
 .tool-name { display: flex; align-items: center; gap: var(--space-2); }
 .calc-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-block: var(--space-2) var(--space-3); }
-.calc-keys .chip { justify-content: center; min-height: var(--target-min); }
+.calc-keys .chip { justify-content: center; min-height: var(--target-min); font-size: 1rem; }
 .calc-keys .calc-keys__equals { grid-column: 1 / -1; background: var(--primary); color: var(--on-primary); font-size: var(--fs-lead); font-weight: 700; }
 .calc-result { margin: 0; font-size: var(--fs-lead); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .calc-change { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: center; }

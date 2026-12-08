@@ -48,7 +48,7 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
           <p id={`${id}-help`} className="muted">Type or tap a sum, then press = or Enter. For example 15% of 1,200, or 940 + 3%.</p>
           {s.error && <p id={`${id}-err`} className="field__error" role="alert"><span>{s.error}</span></p>}
         </div>
-        <p role="status" className="calc-result">{s.tape[0] ? <>{s.tape[0].expression} = <strong>{showNumber(s.tape[0].value)}</strong></> : 'No result yet.'}</p>
+        <p role="status" className="calc-result tool-card tool-card--answer">{s.tape[0] ? <>{s.tape[0].expression} = <strong>{showNumber(s.tape[0].value)}</strong></> : 'No result yet.'}</p>
         <div className="calc-keys" role="group" aria-label="Keypad">
           {KEYS.map((k) => <button key={k} type="button" className="chip" aria-label={KEY_NAMES[k] ?? k} onClick={() => append(k)}>{k}</button>)}
           <button type="button" className="chip" aria-label="Delete last character" onClick={() => update({ expression: s.expression.slice(0, -1), error: null })}>⌫</button>
@@ -78,7 +78,7 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
         <button type="button" className="chip" aria-label="Clear the memory" onClick={() => update({ memory: 0 })}>MC</button>
       </div>
 
-      <section aria-labelledby={`${id}-change`}>
+      <section aria-labelledby={`${id}-change`} className="tool-card">
         <h4 id={`${id}-change`}>Change between two figures</h4>
         <div className="calc-change">
           <label htmlFor={`${id}-from`}>From</label>
@@ -93,7 +93,7 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
       </section>
 
       {s.tape.length > 0 && (
-        <section aria-labelledby={`${id}-tape`}>
+        <section aria-labelledby={`${id}-tape`} className="tool-card">
           <h4 id={`${id}-tape`}>Tape</h4>
           <ol className="calc-tape">
             {s.tape.map((line) => (

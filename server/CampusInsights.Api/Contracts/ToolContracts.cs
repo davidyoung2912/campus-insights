@@ -28,8 +28,10 @@ public sealed record ToolTableRowData(string Key, string Label, string Unit, IRe
 
 public sealed record ToolTableData(string Caption, IReadOnlyList<string> Columns, IReadOnlyList<ToolTableRowData> Rows);
 
+/// <param name="Summary">The answer in one sentence, where a tool has one.</param>
+/// <param name="Draft">Text for the person to edit and copy. It is never saved or sent from here.</param>
 public sealed record ToolResultData(string Code, bool Hypothetical, string? CurrencyCode, IReadOnlyList<ToolInputValueData> Inputs, IReadOnlyList<ToolFactData> Facts,
-    ToolComparisonData? Comparison, ToolTableData? Table, IReadOnlyList<string> Working, string Basis);
+    ToolComparisonData? Comparison, ToolTableData? Table, IReadOnlyList<string> Working, string Basis, string? Summary = null, string? Draft = null);
 
 public static class ToolMapper
 {

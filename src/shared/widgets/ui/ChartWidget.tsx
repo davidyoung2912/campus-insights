@@ -77,7 +77,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   const spot = step && step.ctx === ctx && step.i < insights.length ? step.i : null
   const marks: readonly Mark[] = spot === null ? [] : insights[spot].marks
   const panel = (fallback?: string) => (
-    <InsightPanel insights={insights} spot={spot} fallback={fallback} detail={spot === null ? null : <InsightDetail insight={insights[spot]} series={visible} title={chart.title} metricCode={chart.metricCode} />}
+    <InsightPanel insights={insights} spot={spot} fallback={fallback} detail={spot === null ? null : <InsightDetail insight={insights[spot]} series={visible} title={chart.title} metricCode={chart.metricCode} inDialog={expanded} />}
       onShow={() => setStep({ ctx, i: 0 })} onNext={() => setStep({ ctx, i: spot === null ? 0 : (spot + 1) % insights.length })} onClear={() => setStep(null)} />
   )
   const empty = !series.some((s) => s.points.some((p) => typeof p.y === 'number'))

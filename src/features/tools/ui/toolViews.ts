@@ -1,5 +1,5 @@
 import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react'
-import { BadgeCheck, Calculator, CalendarDays, Copy, FlaskConical, Gauge, Layers, PencilRuler, PiggyBank, Sigma, StickyNote, Users, type LucideIcon } from '../../../shared/ui/icons'
+import { BadgeCheck, Building2, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, type LucideIcon } from '../../../shared/ui/icons'
 import type { ToolContext } from '../../../shared/tools/toolContext'
 import type { ToolMemory } from '../../../shared/tools/toolMemory'
 import type { Tool } from '../../../shared/tools/toolModel'
@@ -24,7 +24,8 @@ export const TOOL_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentTy
 export const CALC_VIEW: LazyExoticComponent<ComponentType<ToolViewProps>> = lazy(() => import('./CalcTool'))
 
 const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dates: CalendarDays, working: Sigma, quote: BadgeCheck, brief: Copy, notes: StickyNote,
-  'pace-target': Gauge, 'net-rent': PiggyBank, 'funnel-back': Users, whatif: FlaskConical, compare: Layers }
+  'pace-target': Gauge, 'net-rent': PiggyBank, 'funnel-back': Users, whatif: FlaskConical, compare: Layers,
+  'noi-sense': TrendingUp, dscr: ShieldCheck, value: Building2, 'variance-note': FileText, 'close-check': ClipboardCheck, collect: Landmark }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

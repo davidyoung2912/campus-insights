@@ -6554,6 +6554,8 @@ export interface components {
             table?: components["schemas"]["ToolTableData"];
             working: string[];
             basis: string;
+            summary?: string;
+            draft?: string;
         };
         ToolListDataEnvelope: {
             data: components["schemas"]["ToolListData"];

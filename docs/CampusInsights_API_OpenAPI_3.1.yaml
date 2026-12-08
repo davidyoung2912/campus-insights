@@ -13417,6 +13417,10 @@ components:
             type: string
         basis:
           type: string
+        summary:
+          type: string
+        draft:
+          type: string
       required:
       - code
       - hypothetical

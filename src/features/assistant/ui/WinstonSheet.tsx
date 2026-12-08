@@ -52,7 +52,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
   const routeProperty = matchPath(page.route, location.pathname)?.params.propertyId
   const propertyId = routeProperty && GUID.test(routeProperty) ? routeProperty : scope.propertyId
 
-  const submit = (question: string, about?: string) => {
+  const submit = (question: string, about?: string, chart?: AskRequest['chart']) => {
     const p = questionProblem(question)
     setProblem(p)
     if (p) return
@@ -69,7 +69,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
     const named = propertyNamed(question, filters?.properties ?? [])
     const property = about ?? named ?? propertyId
     const previous = previousFor(subject.current, named)
-    const context = { page: { pageCode: page.key }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(previous ? { previous } : {}) }
+    const context = { page: { pageCode: page.key }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}) }
     // The promise, not per-call callbacks: a question sent as the sheet mounts must still get its answer.
     ask.mutateAsync({ question: question.trim(), context }).then(
       (r) => {
@@ -85,7 +85,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
   useEffect(() => {
     if (!request || !canAsk || sent.current === request.n) return
     sent.current = request.n
-    submit(request.question, request.propertyId)
+    submit(request.question, request.propertyId, request.chart)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, canAsk])
 

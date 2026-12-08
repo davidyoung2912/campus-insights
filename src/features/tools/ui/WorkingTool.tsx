@@ -18,7 +18,7 @@ function Definition({ code }: { code: string }) {
   if (q.isError) return <p className="muted">The written definition could not be loaded.</p>
   const d = q.data.data
   return (
-    <section>
+    <section className="tool-card">
       <h4>Definition</h4>
       <p>{d.definitionText}</p>
       {d.formulaText && <p><strong>Formula:</strong> {d.formulaText}</p>}
@@ -41,7 +41,7 @@ export default function WorkingTool({ memory }: ToolViewProps) {
           {cards.map((c) => <option key={c.key} value={c.key}>{c.title}: {valueText(c.metric)}</option>)}
         </select>
       </div>
-      <dl className="tool-facts">{workingFor(card).map((l) => <div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd></div>)}</dl>
+      <dl className="tool-facts tool-card tool-card--answer">{workingFor(card).map((l) => <div key={l.label}><dt>{l.label}</dt><dd>{l.value}</dd></div>)}</dl>
       <Definition code={card.metric.code} />
     </div>
   )

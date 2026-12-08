@@ -713,3 +713,14 @@ Offer at the average rent of 800 with a one-off 500 over 10 months, to 20 beds.
 ### Quick what-if and Compare properties
 
 The what-if is the scenario arithmetic of section 23 (`ScenarioCalculator`), unchanged. The comparison computes nothing: each column is one property's own occupancy, leasing and rent figures, with no total or average across them, and rent in another currency left blank.
+
+### Finance and asset tools (Phase 24, T3)
+
+Finance tools use the year to the last complete month, as the finance dashboard does; the asset tools use the twelve months to it. Starting values, **untuned**: value tool **+5%** NOI; commentary **5** accounts; covenant **1.25** (section 13d); collection shares **0%**.
+
+- **NOI sensitivity:** revenue 1,000 less concessions 100, expense 500 of which 300 controllable, budget NOI 450. NOI 400. Revenue +10% and controllable -10%: 990 - (200 + 270) = **520**, **70** over budget.
+- **Covenant headroom** (section 13d's FX-A, October and November): NOI 93,000, cash flow 89,000, debt service 60,000. Room = 89,000 - 1.25 x 60,000 = **14,000**, 15.05% of NOI. At 1.5 times the room is **-1,000**.
+- **Value at a cap rate:** NOI 600,000 on a value of 10,000,000 is 6%. NOI +5% gives **10,500,000**; at a typed 5% with no change, **12,000,000**. No twelve closed months or no value estimate gives no value.
+- **Variance commentary:** accounts ordered by the size of actual less budget; more revenue helps NOI, more concession or expense reduces it. Unmapped accounts are not described. No budget gives no draft.
+- **Close check:** a month that is open, provisional or has no status is not closed; closed and restated are.
+- **Collections what-if** (section 13 receivables: open 95,000, of which 11,000 is 31 days or more): 50% of 1-30 (14,000) and 100% of 31-60 (6,000) collects **13,000**, leaving **82,000** open and **5,000** late.

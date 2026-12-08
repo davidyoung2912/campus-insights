@@ -5,12 +5,12 @@
 | T0 | Drawer frame, shared right-panel slot, tool registry, page subject, calculator | built, not yet checked in a browser |
 | T1 | Page instruments for everyone (client only) | built, not yet checked in a browser |
 | T2 | Server tool framework, then the leasing tools | built, `dotnet build` passes; not checked in a browser |
-| T3 | Finance and asset tools | not started |
+| T3 | Finance and asset tools | built, `dotnet build` passes; not checked in a browser |
 | T4 | Operations, procurement and development tools | not started |
 | T5 | Partnerships, legal, ownership and data tools | not started |
 | T6 | Pins, handoffs, introductions, accessibility pass, docs | not started |
 
-Phase 24. T0, T1 and T2 are built; T3 is next. Resume from this file.
+Phase 24. T0 to T3 are built; T4 is next. Resume from this file.
 
 ## Shipped
 
@@ -39,6 +39,15 @@ Phase 24. T0, T1 and T2 are built; T3 is next. Resume from this file.
 - Copying a result is left to T6 with the other handoffs.
 
 Also fixed while T2 was in hand, from the user's screenshots: the dashboard status line and export bar (now one labelled disclosure), the calculator (an = key in place of "Work it out"), and the spacing of "Why?" on ranking rows.
+
+**T3.** `noi-sense`, `dscr`, `value`, `variance-note`, `close-check`, `collect`. Changes from the plan:
+
+- Finance tools use the year to the last complete month; `dscr` and `value` the twelve months to it.
+- `value` takes the NOI change as a percent, so it means the same at any scope.
+- `dscr` shows the scope's totals and, with more than one property, the room by property, since a covenant is per loan.
+- The result gained a one-line summary and an editable draft.
+
+Also from the user's screenshots: buttons and chips are smaller with a mouse, the page sub-navigation links look and roll over like buttons, the ranking tile map is named tiles instead of hexagons (and compact negative money reads `-$247K`), a chart's Ask Winston step opens the Winston drawer, and the tool drawer uses tinted cards.
 
 ## Summary
 

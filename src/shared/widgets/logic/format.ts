@@ -37,7 +37,7 @@ export function formatValue(value: number | null | undefined, unit: string, o: F
   switch (unit) {
     case 'PERCENT': return `${ONE.format(value * 100)}%`
     case 'PERCENT_POINTS': return `${ONE.format(value)} pp`
-    case 'CURRENCY': return o.compact ? `$${COMPACT.format(value)}` : MONEY.format(value)
+    case 'CURRENCY': return o.compact ? `${value < 0 ? '-' : ''}$${COMPACT.format(Math.abs(value))}` : MONEY.format(value)
     case 'DAYS': return `${ONE.format(value)} ${Math.abs(value) === 1 ? 'day' : 'days'}`
     case 'HOURS': return `${ONE.format(value)} h`
     case 'RATIO': return `${TWO.format(value)}x`

@@ -24,11 +24,17 @@ public static class ToolParameters
     public const string FunnelBasis =
         "Straight-line: leases divided by the share of applications that lease, then by the share of prospects who apply, rounded up. It assumes conversion stays the same however many prospects there are.";
 
+    /// <summary>The value tool's starting change in NOI.</summary>
+    public const decimal DefaultNoiChangePercent = 5m;
+
+    /// <summary>The variance commentary's starting number of accounts.</summary>
+    public const int DefaultNoteAccounts = 5;
+
     public const string CompareBasis = "Each column is that property's own figures from the same services the dashboards use. No total or average is made across them.";
 }
 
 /// <summary>Pure arithmetic of the calculating tools, over figures the governed services returned. A figure that cannot be worked out has no value and a reason, never 0.</summary>
-public static class ToolCalculators
+public static partial class ToolCalculators
 {
     private const string NoData = nameof(UnavailableReason.NoData);
     private const string ZeroDenominator = nameof(UnavailableReason.ZeroDenominator);

@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
+import type { ToolMemory } from '../../../shared/tools/toolMemory'
 import { runTool } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
@@ -68,7 +69,7 @@ export default function CalcTool({ context, memory, tool }: ToolViewProps) {
   return (
     <div className="stack">
       {(inputs.length > 0 || wantsProperties) && (
-        <form className="stack" onSubmit={submit} noValidate>
+        <form className="stack tool-card" onSubmit={submit} noValidate>
           {wantsProperties && (
             <fieldset className="tool-pick">
               <legend>Choose {tool.minProperties} to {tool.maxProperties} properties</legend>
@@ -113,20 +114,45 @@ export default function CalcTool({ context, memory, tool }: ToolViewProps) {
           <div><Button variant="secondary" onClick={() => void run.refetch()}>Try again</Button></div>
         </div>
       )}
-      {run.data && !run.isError && <Result envelope={run.data} />}
+      {run.data && !run.isError && <Result envelope={run.data} memory={memory} />}
     </div>
   )
 }
 
-function Result({ envelope }: { envelope: Envelope<ToolResultData> }) {
+/** A draft to edit and copy. It stays in the drawer's memory until the figures behind it change; nothing is saved or sent. */
+function Draft({ code, text, memory }: { code: string; text: string; memory: ToolMemory }) {
+  const [edit, update] = useToolState(memory, `draft:${code}`, { from: text, value: text })
+  const [said, setSaid] = useState('')
+  const id = useId()
+  const value = edit.from === text ? edit.value : text
+  const copy = () => {
+    // Over plain http (not localhost) there is no clipboard; the box can still be selected and copied by hand.
+    if (!navigator.clipboard) { setSaid('Copying needs an https or localhost address. Select the text instead.'); return }
+    void navigator.clipboard.writeText(value).then(() => setSaid('Copied.'), () => setSaid('The text could not be copied. Select it instead.'))
+  }
+  return (
+    <div className="stack tool-card">
+      <label htmlFor={id}>Draft, yours to edit</label>
+      <textarea id={id} className="field__input tool-brief" rows={10} value={value} onChange={(e) => update({ from: text, value: e.target.value })} />
+      <div className="row">
+        <Button variant="secondary" onClick={copy}>Copy the draft</Button>
+        {value !== text && <Button variant="tertiary" onClick={() => update({ from: text, value: text })}>Start again</Button>}
+      </div>
+      <p role="status" className="muted">{said}</p>
+    </div>
+  )
+}
+
+function Result({ envelope, memory }: { envelope: Envelope<ToolResultData>; memory: ToolMemory }) {
   const { data, meta } = envelope
   const currency = data.currencyCode
   const asOf = asOfText(meta.asOfUtc)
   return (
     <div className="stack">
+      {data.summary && <p className="tool-card tool-card--answer"><strong>{data.summary}</strong></p>}
       {data.hypothetical && <p><span className="badge badge--watch">Hypothetical</span> Not a forecast or a commitment.</p>}
       {data.facts.length > 0 && (
-        <dl className="tool-facts">
+        <dl className="tool-facts tool-card tool-card--answer">
           {data.facts.map((f) => (
             <div key={f.key}>
               <dt>{f.label}</dt>
@@ -136,7 +162,7 @@ function Result({ envelope }: { envelope: Envelope<ToolResultData> }) {
         </dl>
       )}
       {data.comparison && (
-        <dl className="tool-facts">
+        <dl className="tool-facts tool-card tool-card--answer">
           {data.comparison.lines.map((l) => {
             const delta = toolDelta(l.delta, l.unit, currency)
             return (
@@ -149,10 +175,19 @@ function Result({ envelope }: { envelope: Envelope<ToolResultData> }) {
           })}
         </dl>
       )}
-      {data.table && (
+      {data.draft && <Draft code={data.code} text={data.draft} memory={memory} />}
+      {data.table && data.table.columns.length === 1 && (
+        <section className="tool-card">
+          <h4>{data.table.caption}</h4>
+          <dl className="tool-pairs">
+            {data.table.rows.map((row) => <div key={row.key}><dt>{row.label}</dt><dd>{toolValue(row.values[0], row.unit, currency)}</dd></div>)}
+          </dl>
+        </section>
+      )}
+      {data.table && data.table.columns.length > 1 && (
         <section aria-label={data.table.caption} className="stack">
           {data.table.rows.map((row) => (
-            <div key={row.key}>
+            <div key={row.key} className="tool-card">
               <h4>{row.label}</h4>
               <dl className="tool-pairs">
                 {data.table?.columns.map((column, i) => (
@@ -164,13 +199,13 @@ function Result({ envelope }: { envelope: Envelope<ToolResultData> }) {
         </section>
       )}
       <p><TrustBadge status={meta.dataStatus} />{asOf && <span className="muted"> As of {asOf}.</span>}</p>
-      <details>
+      <details className="tool-card">
         <summary>How this was worked out</summary>
         <ul>{data.working.map((w) => <li key={w}>{w}</li>)}</ul>
         <p className="muted">{data.basis}</p>
       </details>
       {(meta.warnings?.length ?? 0) > 0 && (
-        <details>
+        <details className="tool-card">
           <summary>Things to know about the data ({meta.warnings?.length})</summary>
           <ul>{meta.warnings?.map((w) => <li key={w}>{w}</li>)}</ul>
         </details>

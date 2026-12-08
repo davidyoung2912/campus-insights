@@ -21,7 +21,7 @@ export default function DatesTool({ context, memory }: ToolViewProps) {
     <div className="stack">
       <p className="muted">Counted from today, {formatDate(today)}.</p>
       {terms.slice(0, MAX_TERMS).map((t) => (
-        <section key={t.academicTermId}>
+        <section key={t.academicTermId} className="tool-card">
           <h4>{t.campusName ?? 'Campus'}, {t.academicTermName ?? t.academicTermCode}</h4>
           <dl className="tool-facts">
             <div><dt>Term starts</dt><dd>{formatDate(t.startDate)}, {untilText(daysBetween(today, t.startDate) ?? 0)}</dd></div>
@@ -31,7 +31,7 @@ export default function DatesTool({ context, memory }: ToolViewProps) {
       ))}
       {terms.length > MAX_TERMS && <p className="muted">{terms.length - MAX_TERMS} more terms are in scope. Pick a property to narrow them.</p>}
       {usesContext && filters && terms.length === 0 && <p>No term is recorded for this scope, year and term type.</p>}
-      <section>
+      <section className="tool-card">
         <h4>Date arithmetic</h4>
         <Field label="Start date" type="date" value={s.from} onChange={(e) => update({ from: e.target.value })} />
         <Field label="Days until this date" type="date" value={s.to} onChange={(e) => update({ to: e.target.value })} />

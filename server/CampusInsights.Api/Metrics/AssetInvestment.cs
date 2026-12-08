@@ -28,7 +28,8 @@ public sealed record AssetInvestmentFacts(IReadOnlyList<UnderwritingRow> Underwr
 
 /// <summary>One property's asset investment figures. A measure without its inputs has no value (never 0).</summary>
 public sealed record AssetPropertyInvestment(FinanceProperty Property, decimal? Noi, decimal? UnderwritingNoi, MetricValue UnderwritingVariance, decimal? UnderwritingVariancePercent,
-    int MilestonesDue, int MilestonesCompleted, MetricValue MilestoneCompletion, decimal? Value, MetricValue CapRate, MetricValue Dscr, bool BelowDscrCovenant);
+    int MilestonesDue, int MilestonesCompleted, MetricValue MilestoneCompletion, decimal? Value, MetricValue CapRate, MetricValue Dscr, bool BelowDscrCovenant,
+    decimal? DscrNoi = null);
 
 public sealed record AssetProjectReturn(ProjectReturnRow Project, MetricValue Return);
 
@@ -97,19 +98,19 @@ public static class AssetInvestmentCalculator
             if (cap.HasValue) { capNoi += ttm!.Value; capValue += valuation!.ValueAmount; capCount++; }
 
             // AST-006: net operating cash flow (NOI less the replacement reserve) over debt service, months with a debt row and a closed NOI.
-            decimal cash = 0m, service = 0m;
+            decimal cash = 0m, service = 0m, coveredNoi = 0m;
             var debtMonths = 0;
             foreach (var d in facts.Debt.Where(x => x.PropertyId == p.PropertyId && x.MonthStartDate >= period.FromMonth && x.MonthStartDate <= period.ToMonth))
             {
                 if (!noi.TryGetValue((p.PropertyId, d.MonthStartDate), out var monthNoi)) continue;
-                cash += monthNoi - d.ReplacementReserve; service += d.DebtService; debtMonths++;
+                cash += monthNoi - d.ReplacementReserve; service += d.DebtService; coveredNoi += monthNoi; debtMonths++;
             }
             var dscr = debtMonths == 0 ? MetricValue.Unavailable(MetricRegistry.DebtServiceCoverage, UnavailableReason.NoData) : MetricValue.Ratio(MetricRegistry.DebtServiceCoverage, cash, service);
             if (dscr.HasValue) { dscrCash += cash; dscrService += service; dscrCount++; }
             var below = dscr.HasValue && dscr.Value < AssetInvestmentParameters.DscrCovenant;
             if (below) belowCovenant++;
 
-            rows.Add(new AssetPropertyInvestment(p, compared == 0 ? null : a, compared == 0 ? null : u, variance, variancePercent, msDue, msDone, completion, valuation?.ValueAmount, cap, dscr, below));
+            rows.Add(new AssetPropertyInvestment(p, compared == 0 ? null : a, compared == 0 ? null : u, variance, variancePercent, msDue, msDone, completion, valuation?.ValueAmount, cap, dscr, below, debtMonths == 0 ? null : coveredNoi));
         }
 
         // AST-004: completed projects with a measured benefit and invested capital.

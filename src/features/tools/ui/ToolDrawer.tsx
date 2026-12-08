@@ -56,7 +56,7 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
 
   return (
     <Frame title="Tools" subtext="Instruments for the page you are on. No questions to ask." icon={PencilRuler} compact onClose={onClose}>
-      <div className="stack">
+      <div className="stack tool-drawer">
         <p className="tool-for">For: <strong>{context.line}</strong></p>
         {open ? (
           <section className="stack" aria-labelledby="tool-open-h">
