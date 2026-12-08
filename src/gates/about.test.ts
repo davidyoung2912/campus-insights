@@ -1,5 +1,6 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
+import { RULE_GROUPS, SCORECARD_SAMPLE } from '../features/about/domain/preview'
 import { PROOF, REVIEW_CARDS, EVERYDAY_TOOLS, TOOL_SHELVES } from '../features/about/domain/latest'
 import { PAGE_TOOLS } from '../shared/tools/toolModel'
 import { KIND_LABEL } from '../shared/widgets/logic/chartViews'
@@ -29,6 +30,17 @@ describe('About site claims match the code', () => {
     expect(EVERYDAY_TOOLS).toEqual(expect.arrayContaining(PAGE_TOOLS.map((t) => t.title)))
     expect(proof('tools beside the page')).toBe(EVERYDAY_TOOLS.length + shelved.length)
     expect(new Set(shelved).size).toBe(shelved.length)
+  })
+
+  it('lists every warning rule the code can run', () => {
+    const kinds = [...read('server/CampusInsights.Api/Domain/ExceptionRules.cs').matchAll(/public const string \w+ = "([A-Z0-9_]+_(?:BELOW|ABOVE|AT_LEAST|ABOVE_\d+))";/g)].map((m) => m[1]!)
+    expect(RULE_GROUPS.flatMap((g) => g.rules.map((r) => r.kind)).sort()).toEqual(kinds.sort())
+  })
+
+  it('links each sample measure to the measure it names', () => {
+    const metrics = readdirSync('server/CampusInsights.Api/Metrics').filter((f) => f.endsWith('.cs')).map((f) => read(`server/CampusInsights.Api/Metrics/${f}`)).join('\n')
+    const named: Record<string, string> = { occ: 'PhysicalOccupancy', lease: 'LeasedOccupancy', noi: 'Noi', turn: 'TurnCycleTime', renew: 'RenewalConversionRate' }
+    for (const c of SCORECARD_SAMPLE) expect(metrics, c.title).toContain(`const string ${named[c.key]} = "${c.metric.code}"`)
   })
 
   it('counts the rule kinds, prepared steps and chart views', () => {

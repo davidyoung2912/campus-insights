@@ -4,9 +4,12 @@ import { SITE_PAGES } from './content'
 import { ASK_STEPS, COVERAGE, DUTIES, FAMILIES, MORE_TOUR, OVERVIEW_FAQ, TRY_THESE } from './sections'
 
 describe('About site sections', () => {
-  it('has a status page and ends with the tour', () => {
+  it('puts the technical pages after the tour', () => {
     expect(SITE_PAGES.map((p) => p.path)).toContain('status')
-    expect(SITE_PAGES.at(-1)?.path).toBe('demo')
+    const technical = SITE_PAGES.filter((p) => p.group === 'technical')
+    expect(technical.map((p) => p.path)).toEqual(['trust', 'security', 'status'])
+    expect(SITE_PAGES.slice(-technical.length)).toEqual(technical)
+    expect(SITE_PAGES.at(-technical.length - 1)?.path).toBe('demo')
   })
 
   it('tours only real demonstration accounts', () => {

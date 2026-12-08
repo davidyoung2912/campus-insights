@@ -13,22 +13,25 @@ export interface SitePage {
   label: string
   title: string
   summary: string
+  /** Pages for a technical reader sit apart in the menu, after the rest. */
+  group?: 'technical'
 }
 
-/** The sub pages, in navigation order. `path` is relative to /about ('' is the overview). */
+/** The sub pages, in navigation order: what sells the product first, the technical pages last. `path` is relative to /about ('' is the overview). */
 export const SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'Student-housing operating intelligence', summary: 'What Campus Insights is and why it is different.' },
-  { path: 'product', label: 'Product', title: 'One platform, every part of the portfolio', summary: 'Leasing, pricing, collections, finance, operations, assets, risk, partners and investors in one place.' },
-  { path: 'operations', label: 'Operations', title: 'See it, then do something about it', summary: 'Price a floor plan, chase a balance, run turn season and decide, with a second person where it matters.' },
-  { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
+  { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
+  { path: 'product', label: 'Product', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
   { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Thirty-six tools that work from the page you are on.' },
   { path: 'charts', label: 'Charts', title: 'Every chart, live', summary: 'Twenty-five views to switch between, explore and present. Try them here.' },
-  { path: 'together', label: 'Teamwork', title: 'Work that moves between people', summary: 'Hand-offs, approvals, meetings, decisions and snapshots, tied to the records they are about.' },
-  { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.' },
   { path: 'assistant', label: 'Ask Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },
-  { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.' },
-  { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.' },
+  { path: 'together', label: 'Teamwork', title: 'Work that moves between people', summary: 'Hand-offs, approvals, meetings, decisions and snapshots, tied to the records they are about.' },
+  { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
+  { path: 'value', label: 'Value', title: 'What is it worth to you?', summary: 'Your beds, your rent, your assumptions. See the arithmetic.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
+  { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.', group: 'technical' },
+  { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.', group: 'technical' },
+  { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.', group: 'technical' },
 ] as const
 
 export interface Stat { value: string; label: string }
@@ -61,25 +64,6 @@ export const CAPABILITIES: readonly Capability[] = [
     'A stage funnel with conversion and cancellation, shown as a table because the stages cover different cohorts',
     'Renewal conversion, offer rate and rent realisation',
     'Unit readiness and lead performance',
-  ] },
-  { icon: 'finance', title: 'Pricing and collections', lead: 'The two levers on revenue between the lease and the ledger.', items: [
-    'Rates by floor plan against surveyed rents, with a projected sell-out date',
-    'Rate changes and concessions, approved by a second person',
-    'Resident ageing, promises to pay and write-off requests, by account code',
-  ] },
-  { icon: 'facilities', title: 'Turns and maintenance', lead: 'Run turn season from one board.', items: [
-    'A turn board with risk, a ready curve and a stack plan',
-    'Maintenance triage, preventive visits and an equipment watch',
-    'Replacement planning that feeds the capital request list',
-  ] },
-  { icon: 'shield', title: 'Suppliers, utilities, people and risk', lead: 'The cost lines and exposures that quietly move NOI.', items: [
-    'Contracts, purchase requests, invoices and vendor scorecards',
-    'Utility use against an expected band, with investigations and savings',
-    'Staffing, overtime, incidents, inspections, insurance and the risk register',
-  ] },
-  { icon: 'marketing', title: 'Market and residents', lead: 'Why the numbers are moving, from outside and inside.', items: [
-    'Enrolment, competing supply and rent surveys by campus',
-    'Campaigns from impression to lease, survey scores and move-out reasons',
   ] },
   { icon: 'finance', title: 'Finance', lead: 'Every figure names its period, currency, budget version and certification.', items: [
     'An NOI bridge whose parts add up to the total',
@@ -119,11 +103,6 @@ export const CAPABILITIES: readonly Capability[] = [
     'CSV, Excel and PDF that never show more than the dashboard, and a report builder',
     'Report approval before anything reaches a partner or investor',
     'Meeting mode with minutes, a decision register and frozen snapshots',
-  ] },
-  { icon: 'forecast', title: 'Tools beside the page', lead: 'Calculators that start from what you are looking at and show their working.', items: [
-    'Six everyday tools, from a calculator to “Can I quote this?”',
-    'Thirty role tools such as beds to target, covenant headroom, turn capacity and repair or replace',
-    'Read-only, with what-ifs labelled hypothetical; a next step opens the usual form for you to save',
   ] },
   { icon: 'data', title: 'Data operations', lead: 'The people who keep the data honest get their own workspace.', items: [
     'Data health, refresh history and pipeline runs',

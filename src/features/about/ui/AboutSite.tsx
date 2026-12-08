@@ -1,9 +1,10 @@
 import { lazy, Suspense } from 'react'
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { SITE_PAGES, pageFor, type SitePage } from '../domain/content'
-import { Assistant, Demo, Overview, Product, Roles, Security, Status, Trust } from './Pages'
-import { Operations, Teamwork, Tools } from './FeaturePages'
+import { Assistant, Demo, Overview, Roles, Security, Status, Trust } from './Pages'
+import { Product, Teamwork, Tools } from './FeaturePages'
+import { Story, Value } from './ValuePages'
 import { SiteLayout } from './SiteLayout'
 
 /** Its own chunk: only this page needs the chart code. */
@@ -11,7 +12,7 @@ const ChartGallery = lazy(() => import('./ChartGallery'))
 const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, product: Product, operations: Operations, tools: Tools, charts: Charts, together: Teamwork, roles: Roles, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
+  '': Overview, story: Story, product: Product, value: Value, tools: Tools, charts: Charts, together: Teamwork, roles: Roles, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
 }
 
 /**
@@ -25,6 +26,8 @@ export default function AboutSite() {
         const View = PAGES[page.path]
         return View ? <Route key={page.path} path={page.path} index={page.path === ''} element={<SiteLayout page={page}><View page={page} /></SiteLayout>} /> : null
       })}
+      {/* Operations was merged into Product; old links still land. */}
+      <Route path="operations" element={<Navigate to="/about/product" replace />} />
       <Route path="*" element={<SiteLayout page={pageFor('') ?? SITE_PAGES[0]!}><NotFound /></SiteLayout>} />
     </Routes>
   )

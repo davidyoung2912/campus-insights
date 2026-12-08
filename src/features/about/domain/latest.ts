@@ -19,10 +19,12 @@ export const PROOF: readonly Stat[] = [
 export interface Door { to: string; title: string; text: string }
 
 export const NEW_DOORS: readonly Door[] = [
-  { to: '/about/operations', title: 'Work the business, not just watch it', text: 'Set a rate, chase a balance, move a unit turn along, approve a purchase. Eight reviews and four operating pages.' },
+  { to: '/about/story', title: 'Follow one problem to the end', text: 'A property falls behind. Seven steps from the warning to the result.' },
+  { to: '/about/product', title: 'Work the business, not just watch it', text: 'Set a rate, chase a balance, move a unit turn along, approve a purchase. Eight reviews and four operating pages.' },
   { to: '/about/tools', title: 'Tools that read the page', text: 'Thirty-six instruments that start from what is on screen and show their working.' },
   { to: '/about/assistant', title: 'Winston on every page', text: 'Explains a figure, walks you through a screen and prepares the next step for you to confirm.' },
   { to: '/about/together', title: 'Work that moves between people', text: 'Hand-offs, approvals, meeting mode, decisions and snapshots, all tied to the records they are about.' },
+  { to: '/about/value', title: 'What is it worth to you?', text: 'Put your own beds and rent in and see the arithmetic.' },
 ]
 
 export const LOOP: readonly Beat[] = [

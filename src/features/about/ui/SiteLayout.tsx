@@ -4,11 +4,15 @@ import { useSession } from '../../../shared/auth/useSession'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
 import { SITE_PAGES, SYNTHETIC_NOTE, type SitePage } from '../domain/content'
-import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, ClipboardCheck, Calculator, ChartColumn, MessageSquare, type LucideIcon } from '../../../shared/ui/icons'
+import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, type LucideIcon } from '../../../shared/ui/icons'
 
-const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, operations: ClipboardCheck, tools: Calculator, charts: ChartColumn, together: MessageSquare, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
+const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, charts: ChartColumn, together: MessageSquare, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
 const APP = 'Campus Insights'
+
+const navItem = (p: SitePage) => (
+  <li key={p.path}><NavLink to={p.path === '' ? '/about' : `/about/${p.path}`} end className="mk-nav__link">{createElement(SITE_ICONS[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}</NavLink></li>
+)
 
 /** The frame of the About site: skip link, brand and page links, the page, and a footer with the call to action and the synthetic-data note. */
 export function SiteLayout({ page, children }: { page: SitePage; children: ReactNode }) {
@@ -38,11 +42,11 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
         </div>
       </header>
       <nav className="mk-nav" aria-label="About">
-        <ul className="mk-wrap mk-nav__list">
-          {SITE_PAGES.map((p) => (
-            <li key={p.path}><NavLink to={p.path === '' ? '/about' : `/about/${p.path}`} end className="mk-nav__link">{createElement(SITE_ICONS[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}</NavLink></li>
-          ))}
-        </ul>
+        <ul className="mk-wrap mk-nav__list">{SITE_PAGES.filter((p) => !p.group).map(navItem)}</ul>
+        <div className="mk-wrap mk-nav__tech">
+          <span className="mk-nav__label" id="mk-nav-tech">For technical readers</span>
+          <ul className="mk-nav__list" aria-labelledby="mk-nav-tech">{SITE_PAGES.filter((p) => p.group === 'technical').map(navItem)}</ul>
+        </div>
       </nav>
       <main id="main" ref={main} tabIndex={-1} className="mk-main">{children}</main>
       <footer className="mk-foot">

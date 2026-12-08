@@ -1,12 +1,13 @@
 import { LinkButton } from '../../../shared/ui/Button'
 import { DEMO_ACCOUNTS } from '../../../shared/auth/demoAccounts'
-import { ASSISTANT_POINTS, CAPABILITIES, FRESHNESS_LABELS, PILLARS, ROLE_BLURBS, ROLE_GROUPS, SECURITY_POINTS, STATS, STORIES, SYNTHETIC_NOTE, TOUR, TRUST_POINTS, type SitePage } from '../domain/content'
+import { ASSISTANT_POINTS, FRESHNESS_LABELS, PILLARS, ROLE_BLURBS, ROLE_GROUPS, SECURITY_POINTS, STATS, STORIES, SYNTHETIC_NOTE, TOUR, TRUST_POINTS, type SitePage } from '../domain/content'
 import {
-  A11Y_POINTS, ANATOMY, ASK_EXAMPLES, ASK_STEPS, ASK_WONT, ASSISTANT_FAQ, BUILD_PHASES, CONTRASTS, COVERAGE, DECISIONS, DEMO_FAQ, DOMAINS, DUTIES, EVERYDAY, FAMILIES, GOVERNANCE, GUARDS, HOOD,
+  A11Y_POINTS, ANATOMY, ASK_EXAMPLES, ASK_STEPS, ASK_WONT, ASSISTANT_FAQ, BUILD_PHASES, CONTRASTS, COVERAGE, DECISIONS, DEMO_FAQ, DOMAINS, DUTIES, FAMILIES, GOVERNANCE, GUARDS, HOOD,
   HOW_IT_WORKS, MORE_TOUR, NOT_CLAIMED, ONE_QUESTION, OVERVIEW_FAQ, PIPELINE, PROBLEMS, RULES, SESSION_STEPS, TRY_THESE, VIGNETTES, WORKSPACE_POINTS,
 } from '../domain/sections'
+import { WinstonPreview } from './Previews'
 import { LOOP, NEW_DOORS, PREPARED_STEPS, PROOF, WINSTON_MOMENTS } from '../domain/latest'
-import { Band, CapabilityCard, Checklist, FaqList, Hero, PointGrid, SiteTable, StepList } from './Blocks'
+import { Band, Checklist, FaqList, Hero, PointGrid, SiteTable, StepList } from './Blocks'
 import { Compass, Layers, BookOpen, LogIn } from '../../../shared/ui/icons'
 
 export function Overview({ page }: { page: SitePage }) {
@@ -18,7 +19,7 @@ export function Overview({ page }: { page: SitePage }) {
         </p>
         <div className="row">
           <LinkButton icon={Compass} to="/about/demo" className="mk-hero__btn">Take the tour</LinkButton>
-          <LinkButton icon={Layers} to="/about/product" variant="secondary" className="mk-hero__btn">Explore the product</LinkButton>
+          <LinkButton icon={Layers} to="/about/story" variant="secondary" className="mk-hero__btn">Follow one problem</LinkButton>
         </div>
       </Hero>
       <section className="mk-stats" aria-label="The demonstration portfolio">
@@ -105,34 +106,6 @@ export function Overview({ page }: { page: SitePage }) {
   )
 }
 
-export function Product({ page }: { page: SitePage }) {
-  return (
-    <>
-      <Hero page={page} pose="graphs" kicker="Product" />
-      <Band id="cap" title="What it covers" lead="Every area shares one scope model, one set of definitions and one way of labelling a figure, so moving between them feels like one product.">
-        <ul className="mk-grid mk-grid--3">{CAPABILITIES.map((c) => <CapabilityCard key={c.title} c={c} />)}</ul>
-      </Band>
-      <Band id="families" tone="warm" title="A measure for every question" lead="Measures are grouped into families, each with a documented definition, a hand-calculated test and a place in the dictionary.">
-        <ul className="mk-family">
-          {FAMILIES.map((f) => <li key={f.code}><strong>{f.title}</strong><code>{f.code}</code><span>{f.text}</span></li>)}
-        </ul>
-      </Band>
-      <Band id="path" title="How a figure reaches your screen" lead="Every number takes the same path, which is why every number can be explained.">
-        <StepList steps={PIPELINE} />
-      </Band>
-      <Band id="everyday" tone="warm" title="The everyday tools around the numbers" lead="Small things, done properly, that make it a product people use rather than a report people open once.">
-        <PointGrid points={EVERYDAY} />
-      </Band>
-      <Band id="hood" title="Under the hood" lead="For the technical reader: a deliberately plain, auditable stack.">
-        <PointGrid points={HOOD} />
-      </Band>
-      <Band id="frame" title="Designed for the phone in your pocket" lead="The app is phone first, installable like any app, and scales to a tablet and a desktop rail from 1024 pixels." tone="warm">
-        <PointGrid points={PILLARS.filter((p) => p.icon === 'phone' || p.icon === 'flow')} />
-      </Band>
-    </>
-  )
-}
-
 export function Roles({ page }: { page: SitePage }) {
   const byName = new Map(DEMO_ACCOUNTS.map((a) => [a.username, a]))
   return (
@@ -196,6 +169,17 @@ export function Trust({ page }: { page: SitePage }) {
       <Band id="gov" title="Governance you can open" lead="Controls that are usually a binder on a shelf are screens a data administrator uses.">
         <PointGrid points={GOVERNANCE} />
       </Band>
+      <Band id="path" title="How a figure reaches your screen" lead="Every number takes the same path, which is why every number can be explained.">
+        <StepList steps={PIPELINE} />
+      </Band>
+      <Band id="families" tone="warm" title="A measure for every question" lead="Measures are grouped into families, each with a documented definition, a hand-calculated test and a place in the dictionary.">
+        <ul className="mk-family">
+          {FAMILIES.map((f) => <li key={f.code}><strong>{f.title}</strong><code>{f.code}</code><span>{f.text}</span></li>)}
+        </ul>
+      </Band>
+      <Band id="hood" title="Under the hood" lead="A deliberately plain, auditable stack.">
+        <PointGrid points={HOOD} />
+      </Band>
       <Band id="honest" tone="warm" title="What we do not claim" lead="Trust includes saying where the edges are.">
         <PointGrid points={NOT_CLAIMED} />
       </Band>
@@ -207,6 +191,9 @@ export function Assistant({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="idea" kicker="Winston" />
+      <Band id="live" title="Try an exchange" lead="Ask, read the labelled answer, then see what happens before anything is done.">
+        <WinstonPreview />
+      </Band>
       <Band id="moments" title="Things you can say to him" lead="Not a chat box bolted on the side. He knows which page you are on and what your role is for.">
         <ul className="mk-grid mk-grid--3">
           {WINSTON_MOMENTS.map((m) => <li key={m.title} className="mk-tile"><h3>{m.title}</h3><p>{m.text}</p></li>)}

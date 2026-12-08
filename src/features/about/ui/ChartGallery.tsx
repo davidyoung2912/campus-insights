@@ -8,20 +8,11 @@ import { FanChart } from '../../../shared/widgets/ui/FanChart'
 import { PortfolioMap } from '../../../shared/widgets/ui/PortfolioMap'
 import { PresentationMode } from '../../../shared/widgets/ui/PresentationMode'
 import SunburstChart from '../../../shared/widgets/ui/SunburstChart'
-import { WorkspaceContext, type WorkspaceValue } from '../../../shared/workspace/useWorkspace'
 import type { SitePage } from '../domain/content'
 import { CHART_POINTS } from '../domain/latest'
 import { FAN_SAMPLE, MAP_SAMPLE, SAMPLE_GROUPS, SUNBURST_SAMPLE, type Sample } from '../domain/samples'
 import { Band, Hero, PointGrid } from './Blocks'
-
-/**
- * The charts ask the workspace who is looking and which property is chosen. The About site has neither, so they get an empty one: no Winston step and no page filter,
- * and nothing is fetched.
- */
-const NOBODY: WorkspaceValue = {
-  owner: { userId: 'about', persona: null }, user: undefined, roles: [], workspace: undefined, activePersona: null, setPersona: () => undefined, usesContext: false,
-  filters: undefined, filtersMeta: undefined, selection: null, setSelection: () => undefined, status: { workspace: 'success', filters: 'success' }, refetch: () => undefined,
-}
+import { SampleWorkspace } from './SampleWorkspace'
 
 const GROUP_ICONS: Record<string, LucideIcon> = { time: TrendingUp, compare: Columns2, parts: ChartPie, plans: CalendarRange, more: LayoutGrid }
 
@@ -35,7 +26,7 @@ export default function ChartGallery({ page }: { page: SitePage }) {
   const shown = SAMPLE_GROUPS.find((g) => g.id === presenting)
   const jumps = [...SAMPLE_GROUPS.map((g) => ({ id: g.id, title: g.title })), { id: 'more', title: 'More views' }]
   return (
-    <WorkspaceContext.Provider value={NOBODY}>
+    <SampleWorkspace>
       <Hero page={page} pose="graphs" kicker="Charts">
         <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">See them on live pages</LinkButton></div>
       </Hero>
@@ -77,6 +68,6 @@ export default function ChartGallery({ page }: { page: SitePage }) {
         <PointGrid points={CHART_POINTS} />
       </Band>
       {shown && <PresentationMode slides={shown.samples.map((s) => ({ key: s.kind, title: s.title, node: <ChartWidget chart={widget(s)} headingLevel={3} expanded /> }))} onClose={() => setPresenting(null)} />}
-    </WorkspaceContext.Provider>
+    </SampleWorkspace>
   )
 }
