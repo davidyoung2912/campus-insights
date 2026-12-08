@@ -25,7 +25,7 @@ export const HOW_IT_WORKS: readonly Beat[] = [
   { title: 'Define every measure once', text: 'A documented dictionary and a SQL semantic layer hold the definition. The server calculates each figure once, as a ratio of sums, and every screen, export and answer reads that result.' },
   { title: 'Label every figure', text: 'Each number carries its as-of time, its freshness and its certification. When something cannot be worked out, or is not ready, the result says so instead of showing a confident zero.' },
   { title: 'Put it in the right hands', text: 'Sixteen role workspaces over one scope model. What anyone sees follows their grants, enforced on the server and applied in SQL.' },
-  { title: 'Turn insight into action', text: 'A rules engine raises exceptions, an exception becomes an owned action, and every change is audited. The loop closes inside the product.' },
+  { title: 'Turn insight into action', text: 'Rules raise exceptions, an exception becomes an owned action, decisions wait for a second person, and the measure is checked again later. The loop closes inside the product.' },
 ]
 
 export const CONTRASTS: readonly Contrast[] = [
@@ -33,7 +33,8 @@ export const CONTRASTS: readonly Contrast[] = [
   { topic: 'Gaps in the data', before: 'A missing figure shows as zero, or the whole report quietly omits it.', after: 'Unavailable says unavailable. An unclosed month or unmapped account makes a result provisional, visibly.' },
   { topic: 'Freshness', before: 'Nobody knows if the report is from this morning or last month.', after: 'Every figure shows Current, Stale, Partial, Not certified or Illustrative, with its as-of time.' },
   { topic: 'Who sees what', before: 'A shared drive and good intentions.', after: 'Scope applied in SQL, restricted views reached only by a grant of their own type, and an audit trail.' },
-  { topic: 'From finding to fixing', before: 'A slide, an email thread and a follow-up that nobody owns.', after: 'An exception, an action with an owner and due date, comments, notifications and a closed loop.' },
+  { topic: 'From finding to fixing', before: 'A slide, an email thread and a follow-up that nobody owns.', after: 'An exception, an action with an owner and due date, approvals where they matter and a result checked at 30 and 90 days.' },
+  { topic: 'Working it out', before: 'A side spreadsheet, retyped from the report and out of date by Friday.', after: 'A tool beside the page that starts from its figures and shows the arithmetic.' },
   { topic: 'Asking questions', before: 'A chat window pasted over a data export.', after: 'Answers use only what you can see and show their evidence. Nothing changes unless you confirm it.' },
 ]
 
@@ -65,13 +66,41 @@ export const VIGNETTES: readonly Vignette[] = [
     ],
     closing: 'A close you can explain line by line, and an export that cannot show more than the dashboard does.',
   },
+  {
+    time: 'Turn week', who: 'Facilities and property', title: 'The units that will not be ready',
+    beats: [
+      'The turn board opens with late and at-risk units first.',
+      'A unit is moved on, a failed inspection recorded and a damage charge raised without leaving the board.',
+      'The turn capacity tool shows what another crew would change, with its working.',
+    ],
+    closing: 'The conversation is about which units and what to do, while there is still time.',
+  },
+  {
+    time: 'An afternoon', who: 'Leasing, then asset', title: 'A rate change with two signatures',
+    beats: [
+      'One floor plan is priced above the surveyed rents and signing slowly.',
+      'Leasing checks the effect with the rate change tool and proposes a new rate.',
+      'It appears in the approver’s inbox. Someone else decides, and the record keeps both names.',
+    ],
+    closing: 'No email chain, and anyone can later see who asked and who agreed.',
+  },
+  {
+    time: 'Budget season', who: 'Property, region, finance', title: 'Three people, one budget',
+    beats: [
+      'A property manager submits next year’s drivers.',
+      'The regional manager reviews or returns them.',
+      'Finance approves. No one can do two of the three steps for the same budget.',
+    ],
+    closing: 'Property managers get real financial work, and finance gets a trail.',
+  },
 ]
 
 export const OVERVIEW_FAQ: readonly Faq[] = [
   { q: 'Is the data real?', a: 'No. The portfolio of 16 properties, 11,000 beds, 9 campuses and 4 regions, and every university, person and figure, is fictional and synthetic. It is seeded with realistic patterns so the product can show how it behaves in real situations.' },
   { q: 'Does it work on a phone?', a: 'Yes. It is designed phone first, installs like an app, and scales up to a tablet and a desktop with a left rail from 1024 pixels. It offers light, dark and high-contrast themes and three text sizes.' },
   { q: 'Who can see what?', a: 'What anyone sees follows their role and the properties, projects, agreements or vehicles they are granted. The server enforces it and applies it in SQL; the browser only mirrors it for convenience.' },
-  { q: 'Does Winston make things up?', a: 'He is designed on the assumption he could. He can call only a short, fixed list of scoped tools, every answer is labelled Fact, Interpretation or Suggestion with its evidence shown, and he has no way to change anything.' },
+  { q: 'Does Winston make things up?', a: 'He is designed on the assumption he could. He can call only a short, fixed list of scoped tools, every answer is labelled Fact, Interpretation or Suggestion with its evidence shown, and nothing changes unless you review and confirm it.' },
+  { q: 'Can I do things in it, or only look?', a: 'You can work: propose rates, chase balances, move turns, request and approve purchases, run a month close and more. It keeps these records for the demonstration only; nothing is sent to another system.' },
   { q: 'What is it built on?', a: 'A React and TypeScript thin client, a .NET 9 REST API described by an OpenAPI 3.1 contract, and SQL Server 2022 with a semantic layer. All data access is hand-written, parameterised SQL.' },
   { q: 'Could it connect to our own systems?', a: 'This is a standalone demonstration over synthetic data. Connecting real sources is a production step, and the repository records what is still needed in a gate-by-gate production readiness review.' },
 ]
@@ -100,14 +129,14 @@ export const FAMILIES: readonly Family[] = [
   { code: 'INV', title: 'Ownership', text: 'Capital contributed and distributions per vehicle, per currency.' },
   { code: 'LEG', title: 'Legal', text: 'Obligation register: due dates, owners, statuses, evidence status.' },
   { code: 'FCT', title: 'Forecasting', text: 'Baseline forecasts, versions, scenarios and an accuracy report.' },
-  { code: 'ENT', title: 'Enterprise', text: 'Exceptions and actions measures, personal arrangement, search, notes.' },
+  { code: 'ENT', title: 'Enterprise', text: 'Exception and action measures: how much is raised, owned and closed.' },
 ]
 
 export const EVERYDAY: readonly Point[] = [
   { icon: 'chart', title: 'Search across the platform', text: 'Find a property, a measure, an action or a glossary term from the top bar, limited to what you are allowed to see.' },
   { icon: 'reports', title: 'Saved views and notes', text: 'Save a filtered view, and add notes to a figure or a report. A report note is visible to the owner and approved recipients only.' },
-  { icon: 'actions', title: 'Notifications that matter', text: 'In-app notifications for actions, approvals and exceptions, with an audit trail behind each change.' },
-  { icon: 'layers', title: 'Arrange your Home', text: 'Hide, show and reorder the widgets your role offers. Only your own view changes, and Reset returns the role arrangement.' },
+  { icon: 'actions', title: 'Notifications that matter', text: 'A bell and an alerts page for actions, approvals and exceptions, with snooze and mute.' },
+  { icon: 'layers', title: 'Arrange your Home', text: 'Pin quick tasks and tools, add widgets from other pages, and reorder. The scorecard lists the worst first.' },
   { icon: 'badge', title: 'A glossary at hand', text: 'Metric definitions, formulas, assumptions and lineage are one tap from any figure and work without a connection.' },
   { icon: 'phone', title: 'Installable and offline-aware', text: 'Install it like an app. Offline it opens, says it is offline, and shows no figures, because no data is ever stored on the device.' },
 ]
@@ -151,7 +180,7 @@ export const RULES: readonly string[] = [
   'A ratio with no denominator is unavailable. It is never shown as zero.',
   'An unclosed month or an unmapped account makes a result provisional, and says so.',
   'A rate stays provisional until every cohort is past its maturity window.',
-  'Work orders and obligations are counted or recorded, never listed in a way that exposes a person.',
+  'Residents appear as account codes and unit numbers, and staffing as roles. Never names.',
   'Amounts in different currencies are never added together.',
   'Starting values, such as leasing windows and budget limits, are named constants flagged as untuned.',
   'Every metric has a hand-calculated fixture that a test and a SQL check both run.',
@@ -159,7 +188,7 @@ export const RULES: readonly string[] = [
 
 export const NOT_CLAIMED: readonly Point[] = [
   { icon: 'shield', title: 'Not real data', text: 'Every figure is synthetic and the page labels it Illustrative. Nothing describes a real company, resident or financial result.' },
-  { icon: 'flow', title: 'Some measures are not built', text: 'Where the data to support a measure does not exist, such as purchase-order commitments, the repository records that decision instead of showing a made-up figure.' },
+  { icon: 'flow', title: 'Some measures are not built', text: 'Where the records to support a measure do not exist, the repository records that decision instead of showing a made-up figure.' },
   { icon: 'layers', title: 'Some numbers are starting values', text: 'Forecast windows, budget limits and backtest horizons are untuned starting values, named as constants and flagged in the documentation.' },
   { icon: 'key', title: 'Not yet a production system', text: 'Single sign-on and multi-factor authentication are a production item, recorded as a decision. A readiness review lists each gate and its status.' },
 ]
@@ -176,7 +205,7 @@ export const GOVERNANCE: readonly Point[] = [
 /* ---------- Winston ---------- */
 
 export const ASK_STEPS: readonly Beat[] = [
-  { title: 'You ask', text: 'A question in plain language, kept under a fixed length.' },
+  { title: 'You ask', text: 'Type a question, press Explain on a figure or choose a starter for the page.' },
   { title: 'The policy checks it', text: 'The request is matched to an approved use case. Anything prohibited, such as SQL, changing a record or personal details, gets a fixed refusal and no tool call.' },
   { title: 'The budget checks it', text: 'Per-user and system allowances are applied, and the dashboards keep working if a limit is reached.' },
   { title: 'A fixed tool answers', text: 'One of a short list of fixed tools runs as you, through the same scoped services the screens use: metric lookup, variance contributors, property comparison, exception summary, what the page shows, a metric definition, the help written for each page and your work queue.' },
@@ -187,13 +216,17 @@ export const ASK_STEPS: readonly Beat[] = [
 export const ASK_EXAMPLES: readonly string[] = [
   'What is leased occupancy for my properties today?',
   'Which properties moved the most in the last 30 days?',
+  'Why is NOI off?',
+  'What am I looking at here?',
+  'How do I add a note here?',
   'Show me the five lowest properties by leased occupancy.',
   'Summarise my open high-severity exceptions.',
 ]
 
 export const ASK_WONT: readonly string[] = [
   'Run SQL, from you or from Winston.',
-  'Create, edit or delete anything: there is no write path.',
+  'Change anything on his own: a prepared step happens only when you press Confirm.',
+  'Approve, publish or decide anything.',
   'Show a property, project or vehicle outside your scope.',
   'Take free text or a query as a tool argument.',
   'Keep your question or its answer after the request.',
@@ -204,6 +237,7 @@ export const ASSISTANT_FAQ: readonly Faq[] = [
   { q: 'How is it tested?', a: 'An evaluation set of around 60 cases runs with the build and needs no key: ordinary questions must reach the right tool, requests Winston never serves must make no call, and hostile text must never become a tool argument.' },
   { q: 'What if the fuller mode is not set up?', a: 'Winston’s plain mode answers from the same governed tools, and the screen says so. The demonstration never depends on a network.' },
   { q: 'Can it read our policy documents?', a: 'Not in this release. Retrieval over documents needs a governed document store, so Winston is tools-only by design, and the decision is recorded.' },
+  { q: 'Who can ask him?', a: 'Roles with permission to ask. Everyone signed in still gets page help, and the tools need no model at all.' },
 ]
 
 /* ---------- Security ---------- */
@@ -223,6 +257,10 @@ export const DUTIES: readonly Duty[] = [
   { what: 'Partner packs', rule: 'Approved by someone other than the person who generated them.' },
   { what: 'Temporary access delegation', rule: 'At most 30 days, decided by someone who is neither the delegator nor the delegate.' },
   { what: 'Report recipients', rule: 'Asked for by the owner and approved by an access administrator who is neither of them.' },
+  { what: 'Rate changes and write-offs', rule: 'Whoever asks cannot decide.' },
+  { what: 'Purchases, change orders, draws and overtime', rule: 'Requested by one person, approved by another with the approval permission.' },
+  { what: 'Next year’s budget', rule: 'Submitted, reviewed and approved as separate steps.' },
+  { what: 'Frozen snapshots', rule: 'Approved by someone other than the person who kept them.' },
 ]
 
 export const DOMAINS: readonly Point[] = [
@@ -254,14 +292,14 @@ export const A11Y_POINTS: readonly Point[] = [
 
 export const COVERAGE: readonly { value: string; label: string; text: string }[] = [
   { value: '193', label: 'requirements', text: 'distinct requirement identifiers in the master functional requirements.' },
-  { value: '166', label: 'built', text: 'recorded as built in the requirements coverage matrix.' },
-  { value: '2', label: 'partly built', text: 'partnership performance is not yet linked to project and asset outcomes.' },
-  { value: '25', label: 'recorded decisions', text: 'out of scope for a synthetic demonstration, each with its reason.' },
+  { value: '169', label: 'built', text: 'recorded as built in the requirements coverage matrix.' },
+  { value: '24', label: 'recorded decisions', text: 'out of scope for a synthetic demonstration, each with its reason.' },
 ]
 
 export const DECISIONS: readonly Point[] = [
   { icon: 'key', title: 'Single sign-on and MFA', text: 'The demonstration signs in inside the API by decision. Enterprise single sign-on and multi-factor authentication are a production item.' },
-  { icon: 'finance', title: 'Purchase-order commitments', text: 'Measures that need open commitments or purchase orders are not built, because that data does not exist in the synthetic portfolio.' },
+  { icon: 'data', title: 'No live source feeds', text: 'The portfolio is loaded by script. Ingestion, file import and quarantine of bad records are production work.' },
+  { icon: 'lock', title: 'Nothing leaves the app', text: 'No email, public links or outside portals for partners and investors. Delivery is inside the app.' },
   { icon: 'reports', title: 'Document retrieval', text: 'Winston is tools-only. Retrieval with citations needs a governed document store, which is a later step.' },
   { icon: 'forecast', title: 'Bonus and portal items', text: 'Portfolio optimisation, cross-company benchmarks, hold-sell scenarios and similar bonus items are listed so each omission is a decision, not an oversight.' },
 ]
@@ -272,16 +310,24 @@ export const BUILD_PHASES: readonly Beat[] = [
   { title: 'Governed depth', text: 'Saved views and exports, approvals, capital projects, partnerships, ownership reporting, legal obligations, renewals, vendors and expenses.' },
   { title: 'Forecasting and Winston', text: 'Baselines, versions, scenarios and the accuracy report, then Winston with his evaluation set.' },
   { title: 'Operations and close-out', text: 'Data operations, governance, access review, the rules engine, report delivery, meeting packs, and a requirement-by-requirement close-out.' },
+  { title: 'Winston and tools everywhere', text: 'Page help, a briefing, prepared steps, the tool drawer, yardsticks on every measure and richer charts.' },
+  { title: 'Working the business', text: 'Pricing, collections, turns, maintenance, eight reviews, teamwork, exports and a movable demonstration date.' },
 ]
 
 /* ---------- Demo ---------- */
 
 export const MORE_TOUR: readonly { who: string; username: string; do: string; say: string }[] = [
   { who: 'Leasing manager', username: 'demo.leasing', do: 'Open Performance and scroll to Renewals and rent.', say: 'A rate stays provisional until every cohort is past its maturity window, and rent is contractual, not recognised revenue.' },
-  { who: 'Facilities', username: 'demo.facilities', do: 'Read the briefing, then open the Facilities tab.', say: 'Work orders are counted, never listed. Open work past its target stays in the backlog, and this role sees four properties and nothing else.' },
+  { who: 'Facilities', username: 'demo.facilities', do: 'Read the briefing, then open the Facilities tab.', say: 'The dashboard counts the backlog; the maintenance page triages it by unit code. This role sees four properties and nothing else.' },
   { who: 'Marketing', username: 'demo.marketing', do: 'Read the channel table.', say: 'Cost per lead is not value: read the lease columns. Attribution is first-source, and the page says so.' },
   { who: 'Procurement', username: 'demo.procurement', do: 'Open the Procurement tab.', say: 'Vendor spend is the cost of completed work orders, and expense measures use closed months only.' },
   { who: 'Development', username: 'demo.development', do: 'Open Projects, then a project\'s stage gates.', say: 'A gate needs evidence and an approver who is not the requester. Forecast at completion is shown as a floor.' },
+  { who: 'Leasing manager', username: 'demo.leasing', do: 'On Performance, open Tools, then Beds to target. Open How this was worked out.', say: 'It starts from the property and term on screen and shows its arithmetic.' },
+  { who: 'Property manager', username: 'demo.pm.e001', do: 'Read Winston’s briefing on Home, then open Resident collections.', say: 'Fixed rules over your own work. Accounts are codes and units, and a write-off waits for someone else.' },
+  { who: 'Facilities', username: 'demo.facilities', do: 'Choose C-003 and open the turn board, then a late unit.', say: 'At-risk units come first, and the next step is on the unit.' },
+  { who: 'Finance', username: 'demo.cfo', do: 'Ask Winston “Why is NOI off?”, then “and the next property?”, then “approve this report”.', say: 'He follows up from your last question only, names his sources, and will not approve.' },
+  { who: 'Chief operating officer', username: 'demo.coo', do: 'Me, Meeting packs, Run the pack. Record a decision and an action, then open the Decision register.', say: 'The meeting leaves a record and an owner behind it.' },
+  { who: 'Legal and risk', username: 'demo.legal', do: 'Open the Risk review, then the Deadline radar tool.', say: 'A corrective action closes with an evidence reference, and the tool needs no model.' },
   { who: 'University partnerships', username: 'demo.partner', do: 'Open Partners and an agreement\'s obligations.', say: 'An obligation is complete only when its evidence is attached, and delivery is never added across currencies.' },
 ]
 
@@ -292,11 +338,15 @@ export const TRY_THESE: readonly Point[] = [
   { icon: 'key', title: 'Use only the keyboard', text: 'Step through a pace chart with the arrow keys and open its table equivalent.' },
   { icon: 'shield', title: 'Go offline', text: 'In an installed or preview build, turn the network off and reload. The app opens and shows no figures.' },
   { icon: 'users', title: 'Switch roles', text: 'Sign out and in as another persona, and compare how the same portfolio reads from their seat.' },
+  { icon: 'flow', title: 'Move time forward', text: 'As the data administrator, open Data health and move the demonstration date four weeks. Return to today afterwards: it applies to everyone.' },
+  { icon: 'chart', title: 'Present a page', text: 'On a dashboard, choose Present this page and step through it full screen.' },
+  { icon: 'actions', title: 'Press Ctrl+K', text: 'Jump to a page, a property or an action by name.' },
 ]
 
 export const DEMO_FAQ: readonly Faq[] = [
   { q: 'What is the password?', a: 'Every demonstration account shares one public, intentionally weak password, which the sign-in page uses when you tap a persona. It exists only for this demonstration.' },
   { q: 'How do I start again?', a: 'Use Reset Demonstration at the bottom of the sign-in page. It clears the settings and saved choices Campus Insights keeps on this device, including the role introductions, and returns everything to the defaults.' },
-  { q: 'Will I break anything?', a: 'Little can break. The data is synthetic, and the few demonstration writes, such as simulating a pipeline failure, are audited and recoverable.' },
+  { q: 'Will I break anything?', a: 'Little can break. The data is synthetic and changes are audited. What you create is stored in the demonstration database until it is reset.' },
+  { q: 'Does moving the date react to what I decide?', a: 'No. It reveals data loaded in advance. Leasing, occupancy and the ledger move; some other records stop at 1 December 2026 and read as ageing.' },
   { q: 'Where is my role introduction?', a: 'Each role opens with its own introduction the first time you sign in. You can read it again from Me, under Your role introduction.' },
 ]

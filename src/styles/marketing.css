@@ -15,8 +15,9 @@
 .mk-nav__link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); border-radius: var(--radius-button); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .mk-nav__link:hover { background: var(--sky-tint); }
 .mk-nav__link[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
-/* Phones: every page link on screen, four across with the icon above the words, rather than a row that runs off the side. */
+/* Phones: every page link on screen, four across with the icon above the words, rather than a row that runs off the side. It scrolls away, because three rows held at the top would hide the page. */
 @media (max-width: 40rem) {
+  .mk-nav { position: static; }
   .mk-nav__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .mk-nav__list > li { display: flex; }
   .mk-nav__link { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: var(--space-1); font-size: var(--fs-caption); line-height: 1.2; text-align: center; white-space: normal; }
@@ -131,3 +132,17 @@
 .mk-examples li { padding: var(--space-3) var(--space-4); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-button); font-weight: 600; }
 .mk-examples li::before { content: '\201C'; color: var(--teal); margin-inline-end: var(--space-1); }
 .mk-examples li::after { content: '\201D'; color: var(--teal); margin-inline-start: var(--space-1); }
+
+/* Feature spotlights and name chips. */
+.mk-spot { display: grid; gap: var(--space-4); align-items: center; padding: var(--space-5); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); }
+.mk-spot + .mk-spot { margin-top: var(--space-4); }
+.mk-spot h3 { margin: 0 0 var(--space-2); color: var(--primary); font-size: var(--fs-title); }
+.mk-spot p { margin: 0 0 var(--space-2); }
+.mk-spot__art { justify-self: center; width: 8rem; height: auto; }
+@media (min-width: 800px) {
+  .mk-spot { grid-template-columns: 10rem minmax(0, 1fr); }
+  .mk-spot:nth-of-type(even) { grid-template-columns: minmax(0, 1fr) 10rem; }
+  .mk-spot:nth-of-type(even) .mk-spot__art { order: 2; }
+}
+.mk-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.mk-chips li { padding: var(--space-2) var(--space-3); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-button); font-weight: 600; }

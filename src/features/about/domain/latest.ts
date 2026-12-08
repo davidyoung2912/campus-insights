@@ -1,0 +1,157 @@
+import type { Point, Stat } from './content'
+import type { Beat } from './sections'
+
+/**
+ * The words for the newer parts of the product: the operating pages and reviews, the tools and charts, Winston's reach and working together. Same rule as content.ts:
+ * describe only what is built. Counts quoted here are checked against the code by gates/about.test.ts.
+ */
+
+/* ---------- Overview ---------- */
+
+export const PROOF: readonly Stat[] = [
+  { value: '36', label: 'tools beside the page' },
+  { value: '8', label: 'working reviews' },
+  { value: '28', label: 'kinds of warning rule' },
+  { value: '20', label: 'steps Winston can prepare' },
+  { value: '25', label: 'chart views' },
+]
+
+export interface Door { to: string; title: string; text: string }
+
+export const NEW_DOORS: readonly Door[] = [
+  { to: '/about/operations', title: 'Work the business, not just watch it', text: 'Set a rate, chase a balance, move a unit turn along, approve a purchase. Eight reviews and four operating pages.' },
+  { to: '/about/tools', title: 'Tools that read the page', text: 'Thirty-six instruments that start from what is on screen and show their working.' },
+  { to: '/about/assistant', title: 'Winston on every page', text: 'Explains a figure, walks you through a screen and prepares the next step for you to confirm.' },
+  { to: '/about/together', title: 'Work that moves between people', text: 'Hand-offs, approvals, meeting mode, decisions and snapshots, all tied to the records they are about.' },
+]
+
+export const LOOP: readonly Beat[] = [
+  { title: 'See it', text: 'A figure with its basis and freshness, ranked so the worst comes first.' },
+  { title: 'Understand it', text: 'Open the working, switch the chart, or ask Winston why.' },
+  { title: 'Act on it', text: 'Raise an action, propose a rate, open an investigation, request a purchase.' },
+  { title: 'Get it agreed', text: 'Money and policy decisions wait for a second person in one approvals inbox.' },
+  { title: 'Follow it through', text: 'Name a measure and see how it stood 30 and 90 days later, shown as a change observed, not proof of cause.' },
+]
+
+/* ---------- Operations ---------- */
+
+export interface Spotlight { id: string; kicker: string; title: string; text: string; items: readonly string[] }
+
+export const SPOTLIGHTS: readonly Spotlight[] = [
+  { id: 'pricing', kicker: 'Pricing', title: 'Set the rate with the evidence in view', text: 'Rates by floor plan against surveyed rents and the speed of signing.', items: [
+    'A sell-out date projected by a stated rule, and no projection when the pace cannot support one',
+    'Propose a rate change; someone else approves it',
+    'Run concessions with a bed cap, and be warned when one goes over',
+  ] },
+  { id: 'collections', kicker: 'Resident collections', title: 'Chase the balance, keep the dignity', text: 'Accounts are codes and unit numbers. Never names.', items: [
+    'Ageing, how balances move between buckets, and a collection curve by billing month',
+    'A worklist with promises to pay, and a warning when one is broken',
+    'A write-off is asked for by one person and decided by another',
+  ] },
+  { id: 'turns', kicker: 'Turn season', title: 'Know which units will miss move-in', text: 'Late and at-risk units come first, not last.', items: [
+    'A turn board by stage, a ready curve toward move-in and a building stack plan',
+    'Move a unit on, record a failed inspection, raise a damage charge',
+    'Warnings for stuck stages and high inspection failure',
+  ] },
+  { id: 'maintenance', kicker: 'Maintenance', title: 'Fix the cause, not the same call again', text: 'Triage today’s work and plan for what is ageing.', items: [
+    'A triage queue with priority, vendor and status',
+    'Preventive visits, repeat failures and an equipment watch list',
+    'A replacement plan, and a failing asset turned into a capital request',
+  ] },
+]
+
+export interface ReviewCard { code: string; icon: Point['icon']; title: string; see: string; act: readonly string[] }
+
+export const REVIEW_CARDS: readonly ReviewCard[] = [
+  { code: 'contracts', icon: 'finance', title: 'Contracts and purchasing', see: 'Spend against budget, contracts ending and invoices to check.', act: ['Request and approve a purchase', 'Start a renewal or tender', 'Catch an invoice billed twice'] },
+  { code: 'utilities', icon: 'data', title: 'Utilities', see: 'Consumption against an expected band, weather and last year.', act: ['Open an investigation', 'Record the fix and expected saving', 'Approve overage billing'] },
+  { code: 'market', icon: 'chart', title: 'Market and demand', see: 'Enrolment, new supply and beds per student by campus.', act: ['Log a rent survey', 'Watch new supply', 'Feed an assumption into a forecast scenario'] },
+  { code: 'experience', icon: 'marketing', title: 'Campaigns and residents', see: 'Campaign results, survey scores and why residents leave.', act: ['Plan, launch or pause a campaign', 'Move budget, with approval', 'Start a recovery plan'] },
+  { code: 'capital', icon: 'asset', title: 'Capital and debt', see: 'Requests, change orders, contingency and loan covenants.', act: ['Submit, rank and approve capital', 'Decide a change order or draw', 'Sign a covenant certificate'] },
+  { code: 'close', icon: 'badge', title: 'Budget and close', see: 'Month close, variances to explain and next year’s budget.', act: ['Complete close tasks', 'Explain a variance', 'Submit, review and approve a budget, three people'] },
+  { code: 'people', icon: 'users', title: 'Staffing', see: 'Vacancies, overtime and workload by role, never by name.', act: ['Open a requisition', 'Ask for and approve overtime', 'Plan seasonal staffing'] },
+  { code: 'risk', icon: 'shield', title: 'Risk and insurance', see: 'Incidents, inspections, policies and the risk register.', act: ['Add a corrective action', 'Close it with an evidence reference', 'Start a policy renewal'] },
+]
+
+/* ---------- Tools and charts ---------- */
+
+export const TOOL_POINTS: readonly Point[] = [
+  { icon: 'layers', title: 'Starts where you are', text: 'A tool picks up the property, term and figures on the page, so there is little to type.' },
+  { icon: 'badge', title: 'Shows its working', text: 'Named inputs, visible arithmetic and the same answer every time. These are instruments, not a conversation.' },
+  { icon: 'flow', title: 'Stays with you', text: 'On a wide screen the drawer docks beside the page, keeps what you typed and follows you to the next one. Alt+T opens it.' },
+  { icon: 'actions', title: 'Leads to a next step', text: 'A result can open the usual form with the title filled in. Nothing is saved until you save it.' },
+  { icon: 'key', title: 'Yours to pin', text: 'Pins are kept with your account, so your instruments follow you to another device and onto Home.' },
+  { icon: 'lock', title: 'Cannot change anything', text: 'Calculating tools read only what your role may read, and a test keeps them unable to write.' },
+]
+
+export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'Show the working', 'Can I quote this?', 'Copy a briefing', 'Notes here']
+
+export const TOOL_SHELVES: readonly { title: string; tools: readonly string[] }[] = [
+  { title: 'Leasing and planning', tools: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Rate change check', 'Quick what-if', 'Compare properties'] },
+  { title: 'Finance', tools: ['NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Variance commentary', 'Close check', 'Collections what-if', 'Refinance check'] },
+  { title: 'Properties and operations', tools: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Property visit sheet', 'Payment plan'] },
+  { title: 'Suppliers, projects and demand', tools: ['Vendor review sheet', 'Contract renewal', 'Budget headroom', 'Gate readiness', 'Move marketing budget', 'Beds per student'] },
+  { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'What does this dataset touch?'] },
+]
+
+export const CHART_POINTS: readonly Point[] = [
+  { icon: 'chart', title: 'Switch the view honestly', text: 'A chart offers only the views that read truthfully for its data. No donut of a time series, no stacked percentages.' },
+  { icon: 'flow', title: 'Linked across the page', text: 'Highlight a property in one chart and find it in the others. Solo a series, pin a point and compare.' },
+  { icon: 'badge', title: 'It points things out', text: 'Peaks, lows and gaps to target, with suggested next steps from fixed rules. It never claims a cause.' },
+  { icon: 'reports', title: 'Take it into the room', text: 'Present a whole page full screen, or save a chart as an image or copy it as a table.' },
+  { icon: 'layers', title: 'Tables you can shape', text: 'Reorder, hide, filter and sort columns. Your layout is remembered on your device.' },
+  { icon: 'key', title: 'Readable without the picture', text: 'Charts come with a table that says the same thing, and work by keyboard.' },
+]
+
+/* ---------- Winston ---------- */
+
+export const WINSTON_MOMENTS: readonly Beat[] = [
+  { title: '“What needs me today?”', text: 'A briefing from fixed rules over your exceptions, actions, approvals, pace, NOI, obligations and data. Snooze or mute what can wait.' },
+  { title: '“Explain this figure”', text: 'Press Explain on a headline figure, Why? on a ranking row, or ask from a chart. The question is written for you.' },
+  { title: '“Walk me through it”', text: 'Pages have their own help and starter questions, fitted to your role.' },
+  { title: '“And the next property?”', text: 'Follow-ups work. Winston keeps only your last question and property, not a conversation.' },
+  { title: '“Save this view”', text: 'Type a command. Review says what will happen and what will not, and Confirm does it.' },
+  { title: '“Approve this report”', text: 'He will not. Approving, publishing and deciding stay with people.' },
+]
+
+export const PREPARED_STEPS: readonly string[] = [
+  'Create an action, or up to ten from selected exceptions', 'Update an action or comment on it', 'Update an exception', 'Add a note to a figure',
+  'Save a view or a what-if scenario', 'Download a table', 'Draft a report, submit it, schedule it or ask for a recipient',
+  'Add a meeting item or record a meeting', 'Create a forecast version', 'Raise a partner issue or add gate evidence',
+  'Mark notifications read, or reset Home',
+]
+
+/* ---------- Teamwork ---------- */
+
+export const ACTION_POINTS: readonly Point[] = [
+  { icon: 'users', title: 'One owner, many hands', text: 'Helpers, watchers, a checklist and mentions, offering only people who can already see the property.' },
+  { icon: 'flow', title: 'Hand-offs that are accepted', text: 'Pass work to a colleague who accepts or returns it, or send it to a team queue to be claimed.' },
+  { icon: 'badge', title: 'Ask, escalate, record', text: 'Ask a colleague a question on the action, escalate it, and read the whole history in one place.' },
+  { icon: 'chart', title: 'Did it work?', text: 'Follow a measure from the day work starts and look again at 30 and 90 days.' },
+  { icon: 'actions', title: 'One playbook, many properties', text: 'Raise the same action at up to twenty properties at once, tied together by one playbook code.' },
+  { icon: 'phone', title: 'Quick on a phone', text: 'Swipe to complete your own action. Nothing is sent until the Undo has passed.' },
+]
+
+export const ROOM_POINTS: readonly Point[] = [
+  { icon: 'reports', title: 'Meeting mode', text: 'Run a pack: live views on the agenda, decisions and actions captured as you go, minutes at the end.' },
+  { icon: 'badge', title: 'Decision register', text: 'What was decided, when, and on which property.' },
+  { icon: 'key', title: 'Frozen snapshots', text: '“What we saw on Monday”: dated figures, approved by someone else, that no later refresh can change.' },
+  { icon: 'users', title: 'Team page and weekly review', text: 'A region’s open work, notes and recent decisions for everyone with that scope.' },
+  { icon: 'layers', title: 'Notes, shares and collections', text: 'Notes with replies and resolve, saved views for named people or roles, and collections of pages by topic.' },
+  { icon: 'lock', title: 'Send a link, never the data', text: 'Send a page to a colleague. They see it under their own access.' },
+]
+
+export const TAKE_AWAY: readonly string[] = [
+  'CSV, Excel and PDF built by the server, never showing more than you can see',
+  'A whole review as one workbook, one sheet per table',
+  'A report builder over approved measures, saved and scheduled for delivery inside the app',
+  'Printable packs, an action register and an export centre',
+  'A calendar file for action due dates and key dates',
+]
+
+export const KEEPING_UP: readonly Point[] = [
+  { icon: 'bot', title: 'Alerts and the bell', text: 'One place for what has been raised and sent to you, with snooze and mute.' },
+  { icon: 'flow', title: 'Follow what matters', text: 'Follow a property, a measure or an action, and see what changed since your last visit.' },
+  { icon: 'chart', title: 'Compare and command bar', text: 'Pin properties to a compare tray. Ctrl+K finds a page, a property or an action.' },
+  { icon: 'layers', title: 'A Home you arrange', text: 'Quick tasks you pin, widgets from other pages, and a scorecard that lists the worst first.' },
+]

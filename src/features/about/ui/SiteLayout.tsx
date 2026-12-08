@@ -4,9 +4,9 @@ import { useSession } from '../../../shared/auth/useSession'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
 import { SITE_PAGES, SYNTHETIC_NOTE, type SitePage } from '../domain/content'
-import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, type LucideIcon } from '../../../shared/ui/icons'
+import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, ClipboardCheck, Calculator, MessageSquare, type LucideIcon } from '../../../shared/ui/icons'
 
-const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
+const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, operations: ClipboardCheck, tools: Calculator, together: MessageSquare, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
 const APP = 'Campus Insights'
 
@@ -48,7 +48,7 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
       <footer className="mk-foot">
         <div className="mk-wrap">
           <h2 className="mk-h2">See it for yourself</h2>
-          <p className="mk-lead">Sixteen roles, one portfolio, every number explained. Pick a role and look around.</p>
+          <p className="mk-lead">Sixteen roles, one portfolio, every number explained and something to do about it. Pick a role and look around.</p>
           <div className="row">
             <LinkButton icon={LogIn} to={cta.to}>{cta.label}</LinkButton>
             <LinkButton icon={Compass} to="/about/demo" variant="secondary">Take the five-minute tour</LinkButton>

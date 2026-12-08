@@ -18,10 +18,13 @@ export interface SitePage {
 /** The sub pages, in navigation order. `path` is relative to /about ('' is the overview). */
 export const SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'Student-housing operating intelligence', summary: 'What Campus Insights is and why it is different.' },
-  { path: 'product', label: 'Product', title: 'One platform, every part of the portfolio', summary: 'Leasing, finance, operations, assets, partners and investors in one place.' },
+  { path: 'product', label: 'Product', title: 'One platform, every part of the portfolio', summary: 'Leasing, pricing, collections, finance, operations, assets, risk, partners and investors in one place.' },
+  { path: 'operations', label: 'Operations', title: 'See it, then do something about it', summary: 'Price a floor plan, chase a balance, run turn season and decide, with a second person where it matters.' },
   { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
+  { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Thirty-six tools and twenty-five chart views that work from the page you are on.' },
+  { path: 'together', label: 'Teamwork', title: 'Work that moves between people', summary: 'Hand-offs, approvals, meetings, decisions and snapshots, tied to the records they are about.' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.' },
-  { path: 'assistant', label: 'Ask Winston', title: 'Winston stays inside the rules', summary: 'Answers use only what you can see. Nothing changes unless you confirm it.' },
+  { path: 'assistant', label: 'Ask Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },
   { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.' },
   { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
@@ -44,8 +47,8 @@ export const PILLARS: readonly Point[] = [
   { icon: 'badge', title: 'One set of definitions', text: 'Occupancy, pace, funnel, renewal and financial measures are calculated once, on the server, from a documented dictionary. Two people never get two answers.' },
   { icon: 'shield', title: 'Honest numbers', text: 'A figure that cannot be worked out says so. It is never shown as zero, and a ratio is always a ratio of sums, never an average of averages.' },
   { icon: 'users', title: 'Built for the role', text: 'An executive, a property manager and a finance lead open different homes over the same certified numbers, limited to the properties they are granted.' },
-  { icon: 'flow', title: 'From insight to action', text: 'A late pace or an overdue obligation becomes an exception, then an action with an owner, comments and a trail, not a slide in a meeting.' },
-  { icon: 'bot', title: 'Governed answers', text: 'Winston can only call a short list of fixed, scoped tools. No free-text queries, no write path, every answer labelled and audited.' },
+  { icon: 'flow', title: 'From insight to action', text: 'A late pace or an overdue obligation becomes an exception, then an action with an owner. Rates, purchases and write-offs are worked and approved in the same place.' },
+  { icon: 'bot', title: 'Help that stays in bounds', text: 'Winston explains and prepares from a short list of fixed, scoped tools. Every answer is labelled, and nothing happens until you confirm.' },
   { icon: 'phone', title: 'Works where you do', text: 'Phone first, scaling to tablet and desktop. Installable, three themes, adjustable text size, keyboard and screen-reader support.' },
 ]
 
@@ -58,6 +61,25 @@ export const CAPABILITIES: readonly Capability[] = [
     'Renewal conversion, offer rate and rent realisation',
     'Unit readiness and lead performance',
   ] },
+  { icon: 'finance', title: 'Pricing and collections', lead: 'The two levers on revenue between the lease and the ledger.', items: [
+    'Rates by floor plan against surveyed rents, with a projected sell-out date',
+    'Rate changes and concessions, approved by a second person',
+    'Resident ageing, promises to pay and write-off requests, by account code',
+  ] },
+  { icon: 'facilities', title: 'Turns and maintenance', lead: 'Run turn season from one board.', items: [
+    'A turn board with risk, a ready curve and a stack plan',
+    'Maintenance triage, preventive visits and an equipment watch',
+    'Replacement planning that feeds the capital request list',
+  ] },
+  { icon: 'shield', title: 'Suppliers, utilities, people and risk', lead: 'The cost lines and exposures that quietly move NOI.', items: [
+    'Contracts, purchase requests, invoices and vendor scorecards',
+    'Utility use against an expected band, with investigations and savings',
+    'Staffing, overtime, incidents, inspections, insurance and the risk register',
+  ] },
+  { icon: 'marketing', title: 'Market and residents', lead: 'Why the numbers are moving, from outside and inside.', items: [
+    'Enrolment, competing supply and rent surveys by campus',
+    'Campaigns from impression to lease, survey scores and move-out reasons',
+  ] },
   { icon: 'finance', title: 'Finance', lead: 'Every figure names its period, currency, budget version and certification.', items: [
     'An NOI bridge whose parts add up to the total',
     'Profit and loss, receivables ageing and cash application',
@@ -65,7 +87,7 @@ export const CAPABILITIES: readonly Capability[] = [
     'A cash collections forecast with its own backtest',
   ] },
   { icon: 'facilities', title: 'Operations and procurement', lead: 'Know where work is stuck and what it costs.', items: [
-    'Open work orders counted, with how many are past target and the SLA on completed work',
+    'Work-order backlog, how much is past target and the SLA on completed work',
     'Unit turns and the availability they put at risk',
     'Vendor performance on the actual cost of completed work',
     'Expense measures drawn from closed months only',
@@ -82,7 +104,8 @@ export const CAPABILITIES: readonly Capability[] = [
   ] },
   { icon: 'actions', title: 'Exceptions and actions', lead: 'A rules engine watches the numbers so people do not have to.', items: [
     'Rules are data: change a threshold without a release',
-    'Exceptions turn into actions with owners, comments and notifications',
+    'Twenty-eight kinds of rule, checked every hour',
+    'Exceptions turn into actions with owners, helpers, checklists and escalation',
     'Actions can link to a business-plan initiative or the report they follow up',
   ] },
   { icon: 'forecast', title: 'Forecasts and scenarios', lead: 'Plan with a baseline that is scored against what actually happened.', items: [
@@ -92,13 +115,13 @@ export const CAPABILITIES: readonly Capability[] = [
     'What-if scenarios, always labelled hypothetical',
   ] },
   { icon: 'reports', title: 'Reports and meetings', lead: 'Take the numbers into the room, safely.', items: [
-    'Saved views and formula-safe CSV export that never shows more than the dashboard',
+    'CSV, Excel and PDF that never show more than the dashboard, and a report builder',
     'Report approval before anything reaches a partner or investor',
-    'Meeting packs with an agenda of live views and a rolling cadence',
+    'Meeting mode with minutes, a decision register and frozen snapshots',
   ] },
   { icon: 'forecast', title: 'Tools beside the page', lead: 'Calculators that start from what you are looking at and show their working.', items: [
-    'A calculator, term clock, the working behind a figure and a briefing you can copy',
-    'Role tools such as beds to target, covenant headroom, backlog burn-down and a deadline radar',
+    'Six everyday tools, from a calculator to “Can I quote this?”',
+    'Thirty role tools such as beds to target, covenant headroom, turn capacity and repair or replace',
     'Read-only, with what-ifs labelled hypothetical; a next step opens the usual form for you to save',
   ] },
   { icon: 'data', title: 'Data operations', lead: 'The people who keep the data honest get their own workspace.', items: [
@@ -115,6 +138,9 @@ export const STORIES: readonly Story[] = [
   { code: 'Scenario 1', title: 'Strong demand, weak conversion', text: 'Enquiries are healthy but applications are not following. The funnel points at the leasing process, not at marketing spend, so the right team gets the action.' },
   { code: 'Scenario 2', title: 'Strong leases, lower net beds', text: 'Executed leases look excellent. Cancellations explain why net leased beds are lower. Both are shown, apart, on purpose.' },
   { code: 'Scenario 3', title: 'A lease-up judged fairly', text: 'A new property is measured on its own trajectory, not against stabilised peers that started years earlier.' },
+  { code: 'Scenario 4', title: 'Full, but costs rising', text: 'Occupancy looks healthy while NOI trails budget. Utilities, repairs and contracts show where it is going.' },
+  { code: 'Scenario 5', title: 'Turns that run late', text: 'One property’s turns, backlog and repair spend tell the same story from three directions.' },
+  { code: 'Scenario 6', title: 'A utility spike', text: 'Consumption leaves its expected band, an investigation is opened and the saving is recorded.' },
 ]
 
 export interface RoleGroup { title: string; blurb: string; usernames: readonly string[] }
@@ -131,21 +157,21 @@ export const ROLE_GROUPS: readonly RoleGroup[] = [
 
 export const ROLE_BLURBS: Readonly<Record<string, string>> = {
   'demo.ceo': 'An executive cockpit: briefing, scorecard and the material movements across all 16 properties.',
-  'demo.coo': 'Properties needing attention and the action queue, across operations.',
-  'demo.cfo': 'The finance briefing, NOI bridge, ledger detail and forecast quality.',
+  'demo.coo': 'Properties needing attention, staffing, meeting packs and the decision register.',
+  'demo.cfo': 'NOI bridge, ledger, forecast quality, capital and covenants, and approvals.',
   'demo.asset.east': 'Asset watchlist and investment measures for one region.',
-  'demo.regional.east': 'The regional briefing and a ranked property comparison, with a scenario switcher.',
-  'demo.pm.e001': 'One property, and nothing else: the server shows only what this grant allows.',
-  'demo.leasing': 'Pace, funnel, renewals and lead performance for the leasing team.',
-  'demo.analyst': 'Matched pace curves, stage conversion, cancellation and the forecast workbench.',
-  'demo.marketing': 'Spend, cost per lead and the lease columns that tell the real story.',
+  'demo.regional.east': 'Ranked properties, a weekly review, approvals waiting and a team page.',
+  'demo.pm.e001': 'One property: its turn board, collections and budget, and nothing outside the grant.',
+  'demo.leasing': 'Pace, funnel, renewals and floor-plan pricing, with rate changes to propose.',
+  'demo.analyst': 'Pace curves, the forecast workbench and a report builder to schedule from.',
+  'demo.marketing': 'Channels, campaigns to plan or pause, resident scores and move-out reasons.',
   'demo.partner': 'Partner obligations, packs, issues and commitments, with evidence.',
-  'demo.facilities': 'Work-order backlog, SLA, unit turns and readiness for four properties.',
-  'demo.procurement': 'Vendor performance and expense measures from closed months.',
-  'demo.development': 'Capital projects, underwriting versus actual and stage gates.',
+  'demo.facilities': 'Turn board, triage, equipment and utility investigations for four properties.',
+  'demo.procurement': 'Contracts, purchase approvals, invoice checks and vendor performance.',
+  'demo.development': 'Capital projects, change orders and draws, and stage gates that need evidence.',
   'demo.investor': 'Ownership position and distributions, by vehicle, per currency.',
   'demo.dataadmin': 'Data health, refresh and certification, plus access governance.',
-  'demo.legal': 'The legal obligation register: dates, owners and statuses, never documents.',
+  'demo.legal': 'Obligations, the risk register, inspections and insurance, never documents.',
 }
 
 export const FRESHNESS_LABELS: readonly { label: string; text: string }[] = [
@@ -169,11 +195,11 @@ export const ASSISTANT_POINTS: readonly Point[] = [
   { icon: 'lock', title: 'Fixed tools', text: 'Winston reaches data only through a short list of governed tools that call the same scoped services you use. There is no raw SQL, from you or from Winston.' },
   { icon: 'users', title: 'It acts as you', text: 'Tools run as the signed-in user, so it can never see a property, project or vehicle that you cannot.' },
   { icon: 'badge', title: 'Answers are labelled', text: 'Each answer carries the evidence it used, its freshness and certification, and what it is not able to say.' },
-  { icon: 'key', title: 'Nothing to write with', text: 'No tool takes free text, a query or a write path, and a test fails the build if one ever does.' },
+  { icon: 'key', title: 'His tools only read', text: 'No tool takes free text, a query or a write path, and a test fails the build if one ever does. A confirmed step goes through the same endpoint the screen uses.' },
   { icon: 'data', title: 'Budgeted and audited', text: 'Every request is checked, counted against a budget and audited. Usage records counts only, never the question or the answer.' },
-  { icon: 'badge', title: 'On every page', text: 'Winston opens from the top bar with help and starter questions for the page you are on, and for your role.' },
+  { icon: 'badge', title: 'On every page', text: 'Winston opens from the top bar, or docks beside your work on a wide screen, with starter questions for the page and your role.' },
   { icon: 'flow', title: 'Looks out for you', text: 'A short briefing on Home lists what needs you, from fixed rules over what you can already see. A quiet day says so.' },
-  { icon: 'users', title: 'It prepares, you confirm', text: 'Winston can set up a step such as an action, a note or a report draft. You review it, and nothing happens until you confirm. Approving and publishing stay with you.' },
+  { icon: 'users', title: 'He prepares, you confirm', text: 'Twenty kinds of step, from an action to a scheduled report. You review each one, and the audit trail notes that Winston prepared it.' },
   { icon: 'bot', title: 'Works with no key', text: 'When the fuller mode is unavailable, Winston’s plain mode answers from the same tools. The demonstration never depends on a network.' },
 ]
 

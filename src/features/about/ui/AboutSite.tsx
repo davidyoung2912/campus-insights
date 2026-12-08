@@ -2,10 +2,11 @@ import { Route, Routes } from 'react-router'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { SITE_PAGES, pageFor, type SitePage } from '../domain/content'
 import { Assistant, Demo, Overview, Product, Roles, Security, Status, Trust } from './Pages'
+import { Operations, Teamwork, Tools } from './FeaturePages'
 import { SiteLayout } from './SiteLayout'
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, product: Product, roles: Roles, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
+  '': Overview, product: Product, operations: Operations, tools: Tools, together: Teamwork, roles: Roles, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
 }
 
 /**

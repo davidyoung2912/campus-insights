@@ -14,9 +14,9 @@ describe('About site sections', () => {
     for (const s of MORE_TOUR) expect(names.has(s.username), s.username).toBe(true)
   })
 
-  it('keeps the coverage figures adding up (built + partly built + decisions = requirements)', () => {
+  it('keeps the coverage figures adding up (built + decisions = requirements)', () => {
     const n = (label: string) => Number(COVERAGE.find((c) => c.label === label)?.value)
-    expect(n('built') + n('partly built') + n('recorded decisions')).toBe(n('requirements'))
+    expect(n('built') + n('recorded decisions')).toBe(n('requirements'))
   })
 
   it('has real content in every list', () => {

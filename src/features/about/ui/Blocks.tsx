@@ -1,6 +1,9 @@
 import type { ReactNode } from 'react'
 import { BadgeCheck, Bot, ChartColumn, ClipboardCheck, Database, FlaskConical, Gauge, HardHat, KeyRound, Landmark, Layers, Lock, Megaphone, ShieldCheck, Smartphone, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
-import type { Capability, IconName, Point } from '../domain/content'
+import { Mascot } from '../../../shared/ui/Mascot'
+import type { MascotPose } from '../../../shared/ui/mascotPoses'
+import type { Capability, IconName, Point, SitePage } from '../domain/content'
+import type { Spotlight } from '../domain/latest'
 
 const ICONS: Readonly<Record<IconName, LucideIcon>> = {
   chart: ChartColumn, finance: Landmark, facilities: Wrench, marketing: Megaphone, asset: HardHat, actions: ClipboardCheck, forecast: FlaskConical, reports: Layers, data: Database,
@@ -10,6 +13,42 @@ const ICONS: Readonly<Record<IconName, LucideIcon>> = {
 export function SiteIcon({ name }: { name: IconName }) {
   const Icon = ICONS[name]
   return <span className="mk-icon"><Icon aria-hidden="true" /></span>
+}
+
+export function Hero({ page, pose, kicker, children }: { page: SitePage; pose: MascotPose; kicker: string; children?: ReactNode }) {
+  return (
+    <section className="mk-hero" aria-labelledby="mk-title">
+      <div className="mk-wrap mk-hero__grid">
+        <div>
+          <p className="mk-kicker">{kicker}</p>
+          <h1 id="mk-title" className="mk-h1">{page.title}</h1>
+          <p className="mk-hero__lead">{page.summary}</p>
+          {children}
+        </div>
+        <Mascot pose={pose} size={240} className="mk-hero__art" />
+      </div>
+    </section>
+  )
+}
+
+/** A feature told at length: the owl beside what it does. The sides alternate on a wide screen (styles/marketing.css). */
+export function SpotlightRow({ spotlight, pose }: { spotlight: Spotlight; pose: MascotPose }) {
+  return (
+    <section className="mk-spot" aria-labelledby={`spot-${spotlight.id}`}>
+      <Mascot pose={pose} size={160} className="mk-spot__art" />
+      <div>
+        <p className="mk-tag">{spotlight.kicker}</p>
+        <h3 id={`spot-${spotlight.id}`}>{spotlight.title}</h3>
+        <p>{spotlight.text}</p>
+        <ul className="mk-checks">{spotlight.items.map((i) => <li key={i}>{i}</li>)}</ul>
+      </div>
+    </section>
+  )
+}
+
+/** Short names in a wrapping row. */
+export function Chips({ items }: { items: readonly string[] }) {
+  return <ul className="mk-chips">{items.map((i) => <li key={i}>{i}</li>)}</ul>
 }
 
 /** A band of the page. `tone` picks the background; `id` labels the region by its heading. */

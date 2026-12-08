@@ -1,37 +1,20 @@
 import { LinkButton } from '../../../shared/ui/Button'
 import { DEMO_ACCOUNTS } from '../../../shared/auth/demoAccounts'
-import { Mascot } from '../../../shared/ui/Mascot'
-import type { MascotPose } from '../../../shared/ui/mascotPoses'
 import { ASSISTANT_POINTS, CAPABILITIES, FRESHNESS_LABELS, PILLARS, ROLE_BLURBS, ROLE_GROUPS, SECURITY_POINTS, STATS, STORIES, SYNTHETIC_NOTE, TOUR, TRUST_POINTS, type SitePage } from '../domain/content'
 import {
   A11Y_POINTS, ANATOMY, ASK_EXAMPLES, ASK_STEPS, ASK_WONT, ASSISTANT_FAQ, BUILD_PHASES, CONTRASTS, COVERAGE, DECISIONS, DEMO_FAQ, DOMAINS, DUTIES, EVERYDAY, FAMILIES, GOVERNANCE, GUARDS, HOOD,
   HOW_IT_WORKS, MORE_TOUR, NOT_CLAIMED, ONE_QUESTION, OVERVIEW_FAQ, PIPELINE, PROBLEMS, RULES, SESSION_STEPS, TRY_THESE, VIGNETTES, WORKSPACE_POINTS,
 } from '../domain/sections'
-import { Band, CapabilityCard, Checklist, FaqList, PointGrid, SiteTable, StepList } from './Blocks'
+import { LOOP, NEW_DOORS, PREPARED_STEPS, PROOF, WINSTON_MOMENTS } from '../domain/latest'
+import { Band, CapabilityCard, Checklist, FaqList, Hero, PointGrid, SiteTable, StepList } from './Blocks'
 import { Compass, Layers, BookOpen, LogIn } from '../../../shared/ui/icons'
-
-function Hero({ page, pose, kicker, children }: { page: SitePage; pose: MascotPose; kicker: string; children?: React.ReactNode }) {
-  return (
-    <section className="mk-hero" aria-labelledby="mk-title">
-      <div className="mk-wrap mk-hero__grid">
-        <div>
-          <p className="mk-kicker">{kicker}</p>
-          <h1 id="mk-title" className="mk-h1">{page.title}</h1>
-          <p className="mk-hero__lead">{page.summary}</p>
-          {children}
-        </div>
-        <Mascot pose={pose} size={240} className="mk-hero__art" />
-      </div>
-    </section>
-  )
-}
 
 export function Overview({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="presenting" kicker="Campus Insights">
         <p className="mk-hero__body">
-          See how a student-housing portfolio is leasing, filling and performing, know what needs attention today, and trace every figure back to where it came from.
+          See how a student-housing portfolio is leasing, filling and performing. Then price it, chase it, fix it and approve it in the same place, with tools and Winston beside you and every figure traceable.
         </p>
         <div className="row">
           <LinkButton icon={Compass} to="/about/demo" className="mk-hero__btn">Take the tour</LinkButton>
@@ -43,6 +26,25 @@ export function Overview({ page }: { page: SitePage }) {
           {STATS.map((s) => <li key={s.label}><strong>{s.value}</strong><span>{s.label}</span></li>)}
         </ul>
       </section>
+      <Band id="more" title="More than a dashboard" lead="Most reporting stops at the chart. This is where the newer parts of the product take over.">
+        <ul className="mk-grid">
+          {NEW_DOORS.map((d) => (
+            <li key={d.to} className="mk-tile mk-tile--link">
+              <h3>{d.title}</h3>
+              <p>{d.text}</p>
+              <LinkButton icon={BookOpen} to={d.to} variant="secondary">Show me</LinkButton>
+            </li>
+          ))}
+        </ul>
+      </Band>
+      <section className="mk-stats" aria-label="What is in the product">
+        <ul className="mk-wrap mk-stats__list">
+          {PROOF.map((s) => <li key={s.label}><strong>{s.value}</strong><span>{s.label}</span></li>)}
+        </ul>
+      </section>
+      <Band id="loop" title="From a number to something done">
+        <StepList steps={LOOP} />
+      </Band>
       <Band id="problem" title="Why student housing needs its own operating intelligence" lead="The business runs on one calendar, many systems and a lot of sensitive information. Generic reporting struggles with all three.">
         <PointGrid points={PROBLEMS} />
       </Band>
@@ -52,7 +54,7 @@ export function Overview({ page }: { page: SitePage }) {
       <Band id="how" title="How it works" lead="Four ideas, applied everywhere, are what make the rest of the product believable.">
         <StepList steps={HOW_IT_WORKS} />
       </Band>
-      <Band id="day" tone="warm" title="A day in the life" lead="Three illustrative moments, using what the demonstration actually does.">
+      <Band id="day" tone="warm" title="A day in the life" lead="Illustrative moments, using what the demonstration actually does.">
         <ul className="mk-vignettes">
           {VIGNETTES.map((v) => (
             <li key={v.title} className="mk-vignette">
@@ -84,10 +86,10 @@ export function Overview({ page }: { page: SitePage }) {
       <Band id="next" title="Go deeper" tone="warm">
         <ul className="mk-grid mk-grid--3">
           {[
-            { to: '/about/product', t: 'The product', d: 'Nine areas of the business, one platform.' },
+            { to: '/about/product', t: 'The product', d: 'Every area of the business on one platform.' },
             { to: '/about/trust', t: 'Why the numbers hold up', d: 'Definitions, labels and lineage.' },
             { to: '/about/roles', t: 'Sixteen role workspaces', d: 'Leadership to legal, each with a purpose-built home.' },
-            { to: '/about/assistant', t: 'Ask Winston', d: 'A short list of fixed tools, labelled answers, nothing to write with.' },
+            { to: '/about/assistant', t: 'Ask Winston', d: 'On every page: explains, guides and prepares, and you confirm.' },
             { to: '/about/security', t: 'Security and access', d: 'Scope, separation of duties and nothing sensitive on the device.' },
             { to: '/about/status', t: 'Where it stands', d: 'What is built, what is a decision, and what production still needs.' },
           ].map((l) => (
@@ -205,17 +207,25 @@ export function Assistant({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="idea" kicker="Winston" />
-      <Band id="gov" title="Answers you can put in front of an auditor" lead="Ask a question in plain language and get an answer built from certified measures, with its evidence and its limits stated. The design assumes an answer can be wrong and makes that safe.">
+      <Band id="moments" title="Things you can say to him" lead="Not a chat box bolted on the side. He knows which page you are on and what your role is for.">
+        <ul className="mk-grid mk-grid--3">
+          {WINSTON_MOMENTS.map((m) => <li key={m.title} className="mk-tile"><h3>{m.title}</h3><p>{m.text}</p></li>)}
+        </ul>
+      </Band>
+      <Band id="prepare" tone="warm" title="What he can set up for you" lead="Choose or type the step, read what will happen, then confirm. Close it and nothing has changed.">
+        <Checklist items={PREPARED_STEPS} />
+      </Band>
+      <Band id="gov" tone="warm" title="Answers you can put in front of an auditor" lead="Ask a question in plain language and get an answer built from certified measures, with its evidence and its limits stated. The design assumes an answer can be wrong and makes that safe.">
         <PointGrid points={ASSISTANT_POINTS} />
       </Band>
-      <Band id="steps" tone="warm" title="What happens when you ask" lead="Six steps, the same every time.">
+      <Band id="steps" title="What happens when you ask" lead="Six steps, the same every time.">
         <StepList steps={ASK_STEPS} />
       </Band>
-      <Band id="examples" title="The kind of question it answers" lead="Plain-language questions about occupancy, movement, rankings and open exceptions, within your scope.">
+      <Band id="examples" tone="warm" title="The kind of question he answers" lead="Plain-language questions about occupancy, NOI, movement, rankings, definitions and your own queue, within your scope.">
         <ul className="mk-examples">{ASK_EXAMPLES.map((e) => <li key={e}>{e}</li>)}</ul>
         <p className="mk-quote">Every answer shows where it comes from, the as-of date and the data status, so you can open the same view and check it.</p>
       </Band>
-      <Band id="wont" tone="warm" title="What it will not do" lead="Boundaries that are tested, not promised.">
+      <Band id="wont" title="What he will not do" lead="Boundaries that are tested, not promised.">
         <Checklist items={ASK_WONT} />
       </Band>
       <Band id="faq" title="Questions about Winston">
@@ -258,10 +268,10 @@ export function Demo({ page }: { page: SitePage }) {
       <Hero page={page} pose="thumbs-up" kicker="Try it">
         <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
       </Hero>
-      <Band id="tour" title="Twelve stops" lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. The first six take about five minutes; the rest go deeper.">
+      <Band id="tour" title={`${TOUR.length + MORE_TOUR.length} stops`} lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. The first six take about five minutes; the rest go deeper.">
         <ol className="mk-steps">
           {[...TOUR, ...MORE_TOUR].map((s) => (
-            <li key={s.username} className="mk-tile">
+            <li key={s.do} className="mk-tile">
               <p className="mk-tag">{s.who} · <code>{s.username}</code></p>
               <p><strong>Do:</strong> {s.do}</p>
               <p><strong>Notice:</strong> {s.say}</p>
