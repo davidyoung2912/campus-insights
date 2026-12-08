@@ -2,7 +2,7 @@ import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
-  InventoryMixData, AiAnswerData, AiCatalogueData, WinstonPagesData, WinstonBriefingData, WinstonProposalRequest, ProposalPreviewData, ProposalOutcomeRequest, WinstonUseData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, ServerToolList, ToolRunRequest, ToolResultData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  UserPreferences, InventoryMixData, AiAnswerData, AiCatalogueData, WinstonPagesData, WinstonBriefingData, WinstonProposalRequest, ProposalPreviewData, ProposalOutcomeRequest, WinstonUseData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, ServerToolList, ToolRunRequest, ToolResultData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -10,6 +10,10 @@ export const getMe = (signal?: AbortSignal) => http.get<Envelope<UserContext>>('
 
 export const getWorkspace = (personaCode: string | null, signal?: AbortSignal) =>
   http.get<Envelope<WorkspaceData>>('/workspace', { query: { personaCode: personaCode ?? undefined }, signal })
+
+/** `PUT` replaces the person's whole set, so a writer reads first and sends the others back unchanged. */
+export const getPreferences = (signal?: AbortSignal) => http.get<Envelope<UserPreferences>>('/me/preferences', { signal })
+export const savePreferences = (body: UserPreferences) => http.put<Envelope<UserPreferences>>('/me/preferences', body)
 
 export const getFilterContext = (signal?: AbortSignal) => http.get<Envelope<FilterContextData>>('/filters/context', { signal })
 

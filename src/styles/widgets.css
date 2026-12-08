@@ -196,9 +196,17 @@
 .chart__drill-link:hover { text-decoration: underline; }
 .chart__drill-filter { min-height: var(--target-min); padding: 0 var(--space-3); border: 0; border-inline-start: var(--border-width) solid var(--border); background: var(--sky-tint); color: var(--text); font: inherit; font-size: 0.875rem; cursor: pointer; }
 .chart__drill-filter:hover { background: var(--primary); color: var(--on-primary); }
-.waterfall { display: block; width: 100%; height: auto; max-height: 16rem; margin-bottom: var(--space-3); }
-.waterfall__value { fill: var(--text); font-size: 11px; font-weight: 700; }
-.waterfall__label { fill: var(--text-muted); font-size: 11px; }
+.waterfall { margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.waterfall__row { display: grid; grid-template-columns: clamp(6.5rem, 30%, 15rem) minmax(0, 1fr) 4.5rem; align-items: center; gap: var(--space-2); padding: 2px var(--space-1); border-radius: 6px; }
+.waterfall__row:hover { background: var(--sky-tint); }
+.waterfall__label { color: var(--text-muted); font-size: var(--fs-caption); line-height: 1.25; text-align: end; }
+.waterfall__track { position: relative; height: 0.875rem; }
+.waterfall__rect { position: absolute; top: 0; bottom: 0; min-width: 2px; border-radius: 3px; background: var(--primary); transform-origin: left; animation: chart-grow 0.55s var(--ease, ease) backwards; animation-delay: calc(var(--i, 0) * 40ms); print-color-adjust: exact; }
+.waterfall__row--up .waterfall__rect { background: var(--success); }
+.waterfall__row--down .waterfall__rect { background: var(--danger); }
+.waterfall__row--start, .waterfall__row--end { font-weight: 700; }
+.waterfall__row--start .waterfall__label, .waterfall__row--end .waterfall__label { color: var(--text); }
+.waterfall__value { font-size: var(--fs-caption); font-weight: 700; text-align: end; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .sankey { display: grid; gap: var(--space-3); }
 .sankey__svg { display: block; width: 100%; height: auto; max-height: 22rem; }
 .sankey__label { fill: var(--text); font-size: 11px; }
@@ -283,11 +291,6 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 .sunburst__arc.is-dim { opacity: 0.4; }
 .sunburst__svg { overflow: visible; }
 .sunburst__name { fill: var(--text); font-size: 13px; font-weight: 700; }
-.waterfall { overflow: visible; }
-.waterfall__bar { cursor: pointer; transition: opacity 0.2s; }
-.waterfall__bar.is-dim { opacity: 0.4; }
-.waterfall__rect { transform-box: fill-box; transform-origin: bottom; animation: chart-rise 0.55s var(--ease, ease) backwards; animation-delay: calc(var(--i, 0) * 60ms); filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.2)); transition: transform 0.18s var(--ease, ease), filter 0.18s; }
-.waterfall__bar:hover .waterfall__rect, .waterfall__bar.is-hot .waterfall__rect { transform: translateY(-4px) scaleX(1.06); filter: drop-shadow(0 8px 8px rgb(0 0 0 / 0.35)) brightness(1.1); }
 .heat__cell { transition: transform 0.15s var(--ease, ease), box-shadow 0.15s; }
 .heat__cell:not(.heat__cell--na):is(:hover, :active) { transform: scale(1.12); z-index: 2; box-shadow: 0 8px 14px -4px rgb(0 0 0 / 0.4); outline: 2px solid var(--primary); }
 .kpi__spark { transition: transform 0.2s var(--ease, ease), filter 0.2s; transform-origin: left center; }
@@ -295,11 +298,11 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 
 @media (prefers-reduced-motion: reduce) {
   .chart__bar, .chart__reveal, .donut__enter, .scatter__dot, .sunburst__enter, .waterfall__rect, .hbars__bar, .funnel__bar, .ranking__bar, .is-spot, .chart__spot-ring, .donut__centre { animation: none; }
-  :is(.chart__bar.is-hot, .treemap__tile:hover, .treemap__tile.is-hot, .scatter__dot:hover, .scatter__dot.is-hot, .sunburst__arc:hover, .sunburst__arc.is-hot, .waterfall__bar:hover .waterfall__rect, .waterfall__bar.is-hot .waterfall__rect, .heat__cell:hover, .kpi:hover .kpi__spark) { transform: none; }
+  :is(.chart__bar.is-hot, .treemap__tile:hover, .treemap__tile.is-hot, .scatter__dot:hover, .scatter__dot.is-hot, .sunburst__arc:hover, .sunburst__arc.is-hot, .heat__cell:hover, .kpi:hover .kpi__spark) { transform: none; }
   :is(.hbars__row, .funnel__step, .ranking__item, .donut__item):is(:hover, :focus-within, :active, .is-hot) { transform: none; }
 }
 :root[data-motion='reduced'] :is(.chart__bar, .chart__reveal, .donut__enter, .scatter__dot, .sunburst__enter, .waterfall__rect, .hbars__bar, .funnel__bar, .ranking__bar, .is-spot, .chart__spot-ring, .donut__centre) { animation: none; }
-:root[data-motion='reduced'] :is(.chart__bar.is-hot, .treemap__tile:hover, .treemap__tile.is-hot, .scatter__dot:hover, .scatter__dot.is-hot, .sunburst__arc:hover, .sunburst__arc.is-hot, .waterfall__bar:hover .waterfall__rect, .waterfall__bar.is-hot .waterfall__rect, .heat__cell:hover, .kpi:hover .kpi__spark, .hbars__row:hover, .funnel__step:hover, .ranking__item:hover, .donut__item:hover) { transform: none; }
+:root[data-motion='reduced'] :is(.chart__bar.is-hot, .treemap__tile:hover, .treemap__tile.is-hot, .scatter__dot:hover, .scatter__dot.is-hot, .sunburst__arc:hover, .sunburst__arc.is-hot, .heat__cell:hover, .kpi:hover .kpi__spark, .hbars__row:hover, .funnel__step:hover, .ranking__item:hover, .donut__item:hover) { transform: none; }
 
 /* View and range chips draw in one after another, and the chosen one pops when it is pressed. */
 @keyframes chip-in { from { transform: translateY(8px) scale(0.85); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -364,7 +367,7 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 
 /* Bullet chart */
 .bullet__list { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
-.bullet__row { display: grid; grid-template-columns: 1fr; gap: var(--space-1); padding: var(--space-1); border-radius: 6px; animation: bullet-in 0.4s ease both; animation-delay: calc(var(--i, 0) * 40ms); }
+.bullet__row { display: grid; grid-template-columns: 1fr; gap: var(--space-1); padding: var(--space-1); border-radius: 6px; animation: bullet-in 0.4s ease both; animation-delay: calc(var(--i, 0) * 40ms); print-color-adjust: exact; }
 .bullet__label { font-weight: 600; overflow-wrap: anywhere; }
 .bullet__svg { display: block; width: 100%; height: 1.5rem; border-radius: 3px; overflow: hidden; }
 .bullet__band { stroke: none; }

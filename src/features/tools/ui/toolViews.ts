@@ -8,6 +8,8 @@ export interface ToolViewProps {
   context: ToolContext
   memory: ToolMemory
   tool: Tool
+  /** Move to another tool in the drawer. */
+  onOpenTool: (code: string) => void
 }
 
 /** One chunk per tool, loaded when it is first opened. */

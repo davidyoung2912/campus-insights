@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X, type LucideIcon } from './icons'
 import { useLatest } from '../hooks/useLatest'
+import { titleCase } from './titleCase'
 
 /**
  * A panel docked to the right edge on wide screens, with the same header as a dialog. It is not modal: the page stays usable and focus is never trapped. Opening moves focus to the
@@ -29,7 +30,7 @@ export function DockPanel({ title, subtext, icon: Icon, onClose, compact, childr
       <div className={compact ? 'dialog__head dialog__head--compact' : 'dialog__head'}>
         <div className="dialog__row">
           <Icon aria-hidden="true" className="dialog__icon" />
-          <h2 id={titleId}>{title}</h2>
+          <h2 id={titleId}>{titleCase(title)}</h2>
         </div>
         {subtext && <p className="dialog__subtext">{subtext}</p>}
         <button type="button" className="page-header__back dialog__close" onClick={onClose}>

@@ -30,3 +30,9 @@ Record each pass here with the date, tester, tool and version, the routes covere
 ## Winston surfaces to include in the manual pass (added 2026-12-07)
 
 The docked panel from 1024 px (not modal: check focus moves in, Escape closes it, focus returns, and the page beside it stays usable at 200% zoom), the review-and-confirm step (labels, announced preview and errors), the page walk-through, and the use report table. None of these has been tried in a browser or with a screen reader.
+
+## Tool drawer, to include in the manual pass (added 2026-12-07)
+
+Checked in the code only: the drawer reuses `DockPanel` or `Dialog`; focus follows a tool opening and returns to its button; the pin and group buttons keep one name and report pressed or expanded; copy, save and update results are announced.
+
+By hand: Alt+T and Escape; focus return when opened from the edge tab (it is hidden while the drawer is docked); switching to Winston from **Ask Winston** (focus should land in Winston); **Create an action** while already on Work; the range sliders' announced values; 200% zoom and 320 px width with a result open; the pin's pressed state in all three themes.

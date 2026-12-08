@@ -10,7 +10,7 @@ import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { personaIntroFor, winstonFor } from '../domain/personaIntros'
+import { personaIntroFor, toolsFor, winstonFor } from '../domain/personaIntros'
 
 /**
  * The first-sign-in introduction for the active persona: who they are, what they are responsible for and aim for, what they need, and the features
@@ -82,6 +82,11 @@ export default function PersonaIntroScreen() {
         <Card labelledBy="pi-winston">
           <h2 id="pi-winston">Winston, your guide</h2>
           <ul>{winstonFor(intro.code).map((w) => <li key={w}>{w}</li>)}</ul>
+        </Card>
+
+        <Card labelledBy="pi-tools">
+          <h2 id="pi-tools">Tools beside the page</h2>
+          <ul>{toolsFor(intro.code).map((t) => <li key={t}>{t}</li>)}</ul>
         </Card>
 
         <div className="persona__go">

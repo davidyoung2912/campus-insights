@@ -320,5 +320,32 @@ export const winstonFor = (code: string): readonly string[] => [
   'Where your role allows, Winston can prepare a step such as a note or an action. Nothing happens until you confirm it.',
 ]
 
+/** The calculating tools listed "For your role" in the Tools drawer, by name; a test keeps this in step with the server's catalogue. */
+export const ROLE_TOOLS: Readonly<Record<string, readonly string[]>> = {
+  EXECUTIVE: ['Beds to target', 'Quick what-if', 'Compare properties'],
+  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity'],
+  FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if'],
+  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet'],
+  REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet'],
+  PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet'],
+  LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if'],
+  ANALYST: ['Funnel back-solver', 'Quick what-if', 'Compare properties'],
+  MARKETING: ['Funnel back-solver', 'Move marketing budget'],
+  UNIVERSITY_PARTNERSHIP: ['Deadline radar'],
+  FACILITIES: ['Backlog burn-down', 'Turn capacity'],
+  PROCUREMENT: ['Variance commentary', 'Vendor review sheet'],
+  DEVELOPMENT: ['Budget headroom', 'Gate readiness', 'Deadline radar'],
+  INVESTOR_REPORTING: ['Capital position'],
+  DATA_ADMIN: ['What does this dataset touch?'],
+  LEGAL_RISK: ['Deadline radar', 'Capital position'],
+}
+
+/** What the Tools drawer does for a role. */
+export const toolsFor = (code: string): readonly string[] => [
+  'Open Tools from the top bar (or press Alt+T) for a calculator, a term clock, the working behind a figure and a briefing you can copy.',
+  ...(ROLE_TOOLS[code]?.length ? [`For your role: ${ROLE_TOOLS[code].join(', ')}.`] : []),
+  'Tools read only what you can already see and change nothing. Pin the ones you use most.',
+]
+
 export const personaIntroFor = (code: string | null | undefined): PersonaIntro | undefined =>
   code ? PERSONA_INTROS.find((p) => p.code === code) : undefined

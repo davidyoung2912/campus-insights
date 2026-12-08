@@ -2,6 +2,7 @@ import { useRef, useState, type ComponentType } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { ArrowLeft } from './icons'
 import { TipCard } from './TipCard'
+import { titleCase } from './titleCase'
 import { canGoBack } from './trail'
 
 interface PageHeaderProps {
@@ -32,7 +33,7 @@ export function PageHeader({ title, subtext, back, icon: Icon }: PageHeaderProps
       >
         <div className="page-header__row">
           {Icon && <Icon key={key} aria-hidden="true" className="page-header__icon" />}
-          <h1 className="page-header__title">{title}</h1>
+          <h1 className="page-header__title">{titleCase(title)}</h1>
         </div>
         {subtext && <p className="page-header__subtext">{subtext}</p>}
         {back && (

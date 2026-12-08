@@ -212,11 +212,19 @@ textarea { max-width: min(100%, 32rem); }
 .tool-drawer, .tool-drawer > section { gap: var(--space-2); }
 .dialog__body:has(> .tool-drawer) { padding-top: var(--space-3); }
 /* The list: no space of its own around headings and messages; the gaps above do the separating. */
-.tool-drawer > :is(p, .field), .tool-drawer > section > h3 { margin: 0; }
-.tool-drawer > section > h3 { margin-bottom: var(--space-2); font-size: var(--fs-body, 1rem); }
+.tool-drawer > :is(p, .field) { margin: 0; }
+.tool-group { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-2); }
+.tool-drawer .tool-group h3 { margin: 0; font-size: var(--fs-body, 1rem); }
+.tool-group__fold { flex: none; justify-content: center; width: 2rem; padding: 0; }
+@media (pointer: coarse) { .tool-group__fold { width: var(--target-min); } }
 .tool-drawer > p[role='status'] { color: var(--text-muted); font-size: var(--fs-caption); line-height: 1.35; }
 @media (pointer: fine) { .tool-drawer .field__input:not(textarea) { min-height: 2.25rem; padding-block: var(--space-1); } }
 .tool-top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.tool-top__actions { display: flex; flex: none; align-items: center; gap: var(--space-2); }
+.tool-pin { justify-content: center; width: 2.25rem; padding: 0; }
+.tool-pin[aria-pressed='true'] { color: var(--text); background: var(--brand-tint); border-color: var(--primary); }
+.tool-pin[aria-pressed='true'] svg { fill: currentColor; }
+@media (pointer: coarse) { .tool-pin { width: var(--target-min); } }
 .tool-top h3 { margin: 0; }
 .tool-top .btn { flex: none; }
 .tool-drawer > section > .stack > p.muted:first-child { margin: 0; }
@@ -245,6 +253,7 @@ textarea { max-width: min(100%, 32rem); }
 .tool-range { width: 100%; min-height: var(--target-min); accent-color: var(--primary); }
 textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .tool-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.tool-list[hidden] { display: none; }
 .tool-list__item { display: grid; gap: var(--space-1); width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: start; cursor: pointer; color: var(--text); background: var(--bg); border: 2px solid var(--border-strong); border-radius: var(--radius-card); box-shadow: var(--shadow-card); transition: transform var(--t-fast) var(--ease), box-shadow var(--t-mid) var(--ease), border-color var(--t-fast) var(--ease); }
 /* A tool in the list is a button, so it lifts like one. */
 .tool-list__item:hover { border-color: var(--primary); background: var(--brand-tint); transform: translateY(-2px); box-shadow: 0 0 0 1px var(--primary), 0 10px 22px -8px color-mix(in srgb, var(--primary) 55%, transparent); }

@@ -8,9 +8,9 @@
 | T3 | Finance and asset tools | built, `dotnet build` passes; not checked in a browser |
 | T4 | Operations, procurement and development tools | built, `dotnet build` passes; not checked in a browser |
 | T5 | Partnerships, legal, ownership and data tools | built, `dotnet build` passes; not checked in a browser |
-| T6 | Pins, handoffs, introductions, accessibility pass, docs | not started |
+| T6 | Pins, handoffs, introductions, accessibility pass, docs | built, front end and the API spec; keyboard and screen reader check still yours |
 
-Phase 24. T0 to T5 are built; T6 is next. Resume from this file.
+Phase 24. T0 to T6 are built. Resume from this file.
 
 ## Shipped
 
@@ -63,6 +63,15 @@ Also from the user's screenshots: buttons and chips are smaller with a mouse, th
 - `usePageSubject` is used by the development screen only (the chosen project starts `headroom` and `gate-check`). No tool takes an agreement yet.
 
 Drawer styling, after the user asked for an opinion: cards inside a tool have a resting shadow and a firmer edge on hover without moving; tools in the list lift like buttons. The drawer's header is one row (no subtext) and the list is tighter, with the filter's label inside the box.
+
+**T6.** Pins (`shared/tools/pins.ts`, `/me/preferences`, at most 8, a starting value), result handoffs (`features/tools/ui/Handoffs.tsx`: copy, create an action, add a note, ask Winston, save a what-if), a Tools card in each persona introduction, an About capability, demo script and accessibility notes. Changes from the plan:
+
+- Pin from the open tool's header, not from the list, which stays compact.
+- **Add a note** opens the `notes` tool on the property in view.
+- **Ask Winston** appears only for tools whose subject it can answer about (occupancy and NOI), with a fixed question.
+- Copy and the next steps are on calculating tools; the everyday tools keep their own.
+- The accessibility pass was a read of the code, not a browser or screen reader check.
+- The API spec described `/me/preferences` as returning the workspace; it now describes the preferences.
 
 ## Summary
 

@@ -666,8 +666,8 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 |GET|/api/v1/workspace|getWorkspace|PORTFOLIO.READ|—|WorkspaceEnvelope|
 |GET|/api/v1/navigation|getNavigation|PORTFOLIO.READ|—|WorkspaceEnvelope|
 |GET|/api/v1/filters/context|getFilterContext|PORTFOLIO.READ|—|FilterContextEnvelope|
-|GET|/api/v1/me/preferences|getUserPreferences|PORTFOLIO.READ|—|WorkspaceEnvelope|
-|PUT|/api/v1/me/preferences|updateUserPreferences|PORTFOLIO.READ|UserPreferenceRequest|WorkspaceEnvelope|
+|GET|/api/v1/me/preferences|getUserPreferences|PORTFOLIO.READ|—|UserPreferenceEnvelope|
+|PUT|/api/v1/me/preferences|updateUserPreferences|PORTFOLIO.READ|UserPreferenceRequest|UserPreferenceEnvelope|
 |GET|/api/v1/me/dashboard-layouts/{personaCode}|getDashboardLayout|PORTFOLIO.READ|—|WorkspaceEnvelope|
 |PUT|/api/v1/me/dashboard-layouts/{personaCode}|saveDashboardLayout|PORTFOLIO.READ|DashboardLayoutRequest|WorkspaceEnvelope|
 

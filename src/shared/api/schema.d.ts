@@ -5666,6 +5666,14 @@ export interface components {
             /** Format: int32 */
             maxToolCalls?: number;
         };
+        UserPreferenceEnvelope: {
+            data: {
+                preferences: {
+                    [key: string]: unknown;
+                };
+            };
+            meta: components["schemas"]["ResponseMeta"];
+        };
         UserPreferenceRequest: {
             preferences: {
                 [key: string]: unknown;
@@ -8804,7 +8812,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceEnvelope"];
+                    "application/json": components["schemas"]["UserPreferenceEnvelope"];
                 };
             };
             /** @description Validation or filter error. */
@@ -8909,7 +8917,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceEnvelope"];
+                    "application/json": components["schemas"]["UserPreferenceEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

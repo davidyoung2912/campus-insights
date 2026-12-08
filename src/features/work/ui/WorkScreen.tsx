@@ -23,6 +23,11 @@ const TABS: readonly { key: Tab; label: string }[] = [
   { key: 'notifications', label: 'Notifications' },
 ]
 
+const readDraft = ({ key, state }: { key: string; state: unknown }) => {
+  const title = (state as { draftAction?: unknown } | null)?.draftAction
+  return { key, title: typeof title === 'string' && title.trim() ? title.slice(0, 200) : undefined, exception: readDraftException(state) }
+}
+
 /**
  * Work: actions and follow-ups, exceptions, and in-app notifications. A phone-first list with one tap into a record; changes happen on the record.
  * Writes need a connection (there is no offline queue), and who may change what is the server's decision.
@@ -33,9 +38,17 @@ export default function WorkScreen() {
   const view = actionViewFrom(params.get('view'))
   // A drafted title can arrive from Ask Winston in router state: open the dialog with it, once. The person still reviews and saves.
   const location = useLocation()
-  const [draftTitle] = useState(() => { const d = (location.state as { draftAction?: unknown } | null)?.draftAction; return typeof d === 'string' && d.trim() ? d.slice(0, 200) : undefined })
-  const [draftException] = useState(() => readDraftException(location.state))
+  // It can arrive while this screen is already open (the tool drawer sits beside it), so each new visit is read.
+  const [draft, setDraft] = useState(() => readDraft(location))
+  const { title: draftTitle, exception: draftException } = draft
   const [creating, setCreating] = useState(draftTitle !== undefined || draftException !== undefined)
+  if (draft.key !== location.key) {
+    const next = readDraft(location)
+    if (next.title !== undefined || next.exception !== undefined) {
+      setDraft(next)
+      setCreating(true)
+    } else setDraft({ ...draft, key: location.key })
+  }
   const [raising, setRaising] = useState(false)
   const navigate = useNavigate()
   return (

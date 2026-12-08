@@ -96,6 +96,11 @@ export const CAPABILITIES: readonly Capability[] = [
     'Report approval before anything reaches a partner or investor',
     'Meeting packs with an agenda of live views and a rolling cadence',
   ] },
+  { icon: 'forecast', title: 'Tools beside the page', lead: 'Calculators that start from what you are looking at and show their working.', items: [
+    'A calculator, term clock, the working behind a figure and a briefing you can copy',
+    'Role tools such as beds to target, covenant headroom, backlog burn-down and a deadline radar',
+    'Read-only, with what-ifs labelled hypothetical; a next step opens the usual form for you to save',
+  ] },
   { icon: 'data', title: 'Data operations', lead: 'The people who keep the data honest get their own workspace.', items: [
     'Data health, refresh history and pipeline runs',
     'Metric certification and quality results',

@@ -46,6 +46,19 @@ Winston's button is in the top bar. With no model key it answers in plain mode, 
 | From an exception | `demo.pm.e001` | On Work, open Winston and choose **Create actions for several exceptions**; tick two and review. | At most ten, each with its own title, created only when confirmed and marked in the audit trail as prepared by Winston. |
 | The limit | `demo.cfo` | Ask `approve this report`. | Winston never approves, publishes or decides. |
 
+## Tools
+
+The **Tools** button is in the top bar (Alt+T); from 1024 px there is also a tab on the right edge. Say that tools are instruments, not a conversation: named inputs, visible working, the same answer every time, and no model involved.
+
+| Step | Sign in as | Do | What to say |
+| --- | --- | --- | --- |
+| Page values | `demo.leasing` | On Performance, open Tools, then **Beds to target**. Open **How this was worked out**. | It starts from the property and term on screen and shows its arithmetic. |
+| What-if | `demo.analyst` | Open **Quick what-if**, move the pace slider, **Update figures**, name it and **Save as scenario**. Find it on Analysis. | Labelled hypothetical. Saving keeps the inputs only. |
+| Stays with you | `demo.cfo` | On Finance, open **Covenant headroom**, then go to another page. | Docked beside the page, it keeps what you typed and follows the new page's scope. |
+| Next step | `demo.cfo` | Press **Create an action** under a result. | It opens the usual form with a title filled in. Nothing is saved until you save it. |
+| Pin | any | Open a tool and press the pin. | Pins are kept with your account, so they follow you to another device. |
+| No model needed | `demo.legal` | Open **Deadline radar**. | Roles that cannot ask Winston still get tools, over only what they may read. |
+
 ## Stories in the data (richer seed)
 
 The seed gives each property its own profile (see `db/README.md`), so these stories from the scenario catalogue (`docs/03_...`) now show in the figures. Each persona's screen has a **Demo scenarios** card (below its dashboard) that lists the stories for that screen and jumps the context bar to the property; a story whose property is outside the signed-in user's scope reads "Not in your scope", and a user who can reach none sees no card. Look for them with any role that can reach the property:

@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { X, type LucideIcon } from './icons'
 import { useDialog } from '../hooks/useDialog'
+import { titleCase } from './titleCase'
 
 interface DialogProps {
   /** The dialog's name: its one heading. */
@@ -31,7 +32,7 @@ export function Dialog({ title, subtext, icon: Icon, onClose, compact, children 
         <div className={compact ? 'dialog__head dialog__head--compact' : 'dialog__head'}>
           <div className="dialog__row">
             <Icon aria-hidden="true" className="dialog__icon" />
-            <h2 id={titleId}>{title}</h2>
+            <h2 id={titleId}>{titleCase(title)}</h2>
           </div>
           {subtext && <p id={descId} className="dialog__subtext">{subtext}</p>}
           <button type="button" className="page-header__back dialog__close" onClick={onClose}>

@@ -12,6 +12,7 @@ import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
 import { unavailableText } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { buildRequest, pageValue, scopeKey, toolDelta, toolValue, type TypedValues } from '../logic/calcTool'
+import { Handoffs } from './Handoffs'
 import type { ToolViewProps } from './toolViews'
 import { useToolState } from './useToolState'
 
@@ -33,7 +34,7 @@ const failure = (e: unknown): string => {
 }
 
 /** One form and one result for every calculating tool the server offers, drawn from the tool's own description. It runs with the page's values as soon as it opens. */
-export default function CalcTool({ context, memory, tool }: ToolViewProps) {
+export default function CalcTool({ context, memory, tool, onOpenTool }: ToolViewProps) {
   const { owner, filters } = useWorkspace()
   const inputs = tool.inputs ?? []
   const wantsProperties = (tool.maxProperties ?? 0) > 0
@@ -137,6 +138,10 @@ export default function CalcTool({ context, memory, tool }: ToolViewProps) {
         </div>
       )}
       {run.data && !run.isError && <Result envelope={run.data} memory={memory} />}
+      {/* Not while the last answer stands in for the next: the next step must be about the figures on show. */}
+      {run.data && !run.isError && !run.isPlaceholderData && (
+        <Handoffs key={JSON.stringify(built.request)} tool={tool} context={context} request={built.request} data={run.data.data} asOf={asOfText(run.data.meta.asOfUtc) || null} onOpenTool={onOpenTool} />
+      )}
     </div>
   )
 }
