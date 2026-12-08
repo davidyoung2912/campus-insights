@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { COOKIE_HEADER, SESSION_ENDED_KEY, SESSION_MARKER_KEY, createHttpAuthProvider } from './httpProvider'
+import { COOKIE_HEADER, RENEW_BEFORE_MS, SESSION_ENDED_KEY, SESSION_MARKER_KEY, createHttpAuthProvider } from './httpProvider'
 import { AuthError } from './provider'
 
 const memory = () => {
@@ -111,6 +111,46 @@ describe('signOut', () => {
     const { provider } = setup([reply(200, session()), reply(503, {})])
     await provider.signIn({ identifier: 'a', password: 'b' })
     await provider.signOut()
+    expect(provider.current()).toBeNull()
+  })
+})
+
+describe('renewal before expiry', () => {
+  const jwt = (name: string) => `h.${btoa(JSON.stringify({ iat: 5_000, exp: 5_900, name }))}.s`
+  const lifetime = 900_000
+  const signedIn = async (responses: Response[]) => {
+    let time = 1_000
+    const calls: { url: string; init: RequestInit }[] = []
+    const queue = [reply(200, session(jwt('first'))), ...responses]
+    const provider = createHttpAuthProvider({
+      baseUrl: '/api/v1', storage: memory(), now: () => time, online: () => true,
+      fetch: ((url: string, init: RequestInit) => { calls.push({ url, init }); return Promise.resolve(queue.shift() ?? reply(500, {})) }) as typeof fetch,
+    })
+    await provider.signIn({ identifier: 'a', password: 'b' })
+    calls.length = 0
+    return { provider, calls, advance: (ms: number) => { time += ms } }
+  }
+
+  it('uses the token as it is while it has time left', async () => {
+    const { provider, calls, advance } = await signedIn([reply(200, {})])
+    advance(lifetime - RENEW_BEFORE_MS - 1)
+    await provider.http.get('/x')
+    expect(calls.map((c) => c.url)).toEqual(['/api/v1/x'])
+  })
+
+  it('renews first, once for requests made together, so none is sent with a token about to expire', async () => {
+    const { provider, calls, advance } = await signedIn([reply(200, session(jwt('second'))), reply(200, {}), reply(200, {})])
+    advance(lifetime - RENEW_BEFORE_MS)
+    await Promise.all([provider.http.get('/x'), provider.http.get('/y')])
+    expect(calls.map((c) => c.url)).toEqual(['/api/v1/auth/refresh', '/api/v1/x', '/api/v1/y'])
+    expect(header(calls[1], 'authorization')).toBe(`Bearer ${jwt('second')}`)
+  })
+
+  it('sends nothing more once the renewal is refused', async () => {
+    const { provider, calls, advance } = await signedIn([reply(401, { code: 'unauthenticated' })])
+    advance(lifetime)
+    await expect(provider.http.get('/x')).rejects.toMatchObject({ code: 'unauthenticated' })
+    expect(calls.map((c) => c.url)).toEqual(['/api/v1/auth/refresh'])
     expect(provider.current()).toBeNull()
   })
 })

@@ -11,6 +11,8 @@ export interface HttpOptions {
   token: () => string | null
   /** Swap the refresh cookie for a new session. Resolves true when a new access token is now available. */
   refresh: () => Promise<boolean>
+  /** True when the access token is about to expire, so it is renewed before the request rather than after a 401. */
+  expiring?: () => boolean
   /** Called when a refresh fails: the session is over. */
   onSignedOut?: () => void
   timeoutMs?: number
@@ -52,7 +54,7 @@ export function viaWinston<T>(run: () => T): T {
   try { return run() } finally { winstonStep = false }
 }
 
-/** A small fetch wrapper: bearer token, one silent refresh on 401, a timeout, and every failure as an `ApiError`. */
+/** A small fetch wrapper: bearer token, renewal just before expiry, one silent refresh on 401, a timeout, and every failure as an `ApiError`. */
 export function createHttp(opts: HttpOptions): Http {
   const doFetch = opts.fetch ?? ((...a: Parameters<typeof fetch>) => fetch(...a))
   const timeoutMs = opts.timeoutMs ?? 15_000
@@ -87,6 +89,10 @@ export function createHttp(opts: HttpOptions): Http {
   const request = async <T>(method: string, path: string, options: RequestOptions = {}): Promise<T> => {
     // Read before any await, while `viaWinston` still holds the mark.
     const o = winstonStep ? { ...options, headers: { ...options.headers, [WINSTON_STEP_HEADER]: '1' } } : options
+    if (!o.anonymous && opts.expiring?.() && online() && !(await refreshOnce()) && !opts.token()) {
+      // The renewal was refused and the session is gone: sending without a token could only be a 401.
+      throw new ApiError('unauthenticated', { status: 401, message: 'signedOut' })
+    }
     let res = await send(method, path, o)
     if (res.status === 401 && !o.anonymous) {
       if (await refreshOnce()) res = await send(method, path, o)

@@ -27,6 +27,20 @@ export interface HttpAuthOptions {
   online?: () => boolean
 }
 
+/** How long before expiry the access token is renewed. Starting value, untuned. */
+export const RENEW_BEFORE_MS = 60_000
+
+/**
+ * The token's lifetime from its own `iat` and `exp`. Both are the server's clock, so a device whose clock is wrong still renews on time.
+ * Null when the token cannot be read; it is then renewed only after a 401.
+ */
+function lifetimeMs(token: string): number | null {
+  try {
+    const { iat, exp } = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { iat?: unknown; exp?: unknown }
+    return typeof iat === 'number' && typeof exp === 'number' && exp > iat ? (exp - iat) * 1000 : null
+  } catch { return null }
+}
+
 const read = (kv: KeyValue | null | undefined): string | null => { try { return kv?.getItem(SESSION_MARKER_KEY) ?? null } catch { return null } }
 
 /** The real sign-in provider: email or user name plus password against `/auth/login`, with refresh through the cookie. */
@@ -35,6 +49,7 @@ export function createHttpAuthProvider(opts: HttpAuthOptions): AuthProvider & { 
   const listeners = new Set<() => void>()
   let current: Session | null = null
   let access: string | null = null
+  let renewAt: number | null = null
   let remember = read(opts.persistent) !== null
   const cookieHeaders = (): Record<string, string> => ({ [COOKIE_HEADER]: remember ? 'persist' : 'session' })
   const hasMarker = () => read(opts.storage) !== null || read(opts.persistent) !== null
@@ -48,11 +63,13 @@ export function createHttpAuthProvider(opts: HttpAuthOptions): AuthProvider & { 
   }
   const take = (r: SessionResponse): Session => {
     access = r.accessToken
+    const lifetime = lifetimeMs(access)
+    renewAt = lifetime === null ? null : now() + lifetime - RENEW_BEFORE_MS
     mark(true)
     current = { signedInAt: now(), user: { userId: r.user.userId, displayName: r.user.displayName, email: r.user.email, roles: r.user.roles } }
     return current
   }
-  const clear = () => { remember = false; access = null; current = null; mark(false) }
+  const clear = () => { remember = false; access = null; renewAt = null; current = null; mark(false) }
 
   let restoring: Promise<boolean> | null = null
   const restore = (): Promise<boolean> => (restoring ??= (async () => {
@@ -71,7 +88,7 @@ export function createHttpAuthProvider(opts: HttpAuthOptions): AuthProvider & { 
     }
   })().finally(() => { restoring = null }))
 
-  const raw = createHttp({ baseUrl: opts.baseUrl, fetch: opts.fetch, timeoutMs: opts.timeoutMs, online: opts.online, token: () => access, refresh: () => restore(), onSignedOut: () => { clear(); notify() } })
+  const raw = createHttp({ baseUrl: opts.baseUrl, fetch: opts.fetch, timeoutMs: opts.timeoutMs, online: opts.online, token: () => access, expiring: () => access !== null && renewAt !== null && now() >= renewAt, refresh: () => restore(), onSignedOut: () => { clear(); notify() } })
 
   return {
     http: raw,
