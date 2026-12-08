@@ -1,5 +1,6 @@
 import { LinkButton } from '../../../shared/ui/Button'
-import { ChartColumn, LogIn } from '../../../shared/ui/icons'
+import { Bell, CalendarDays, ChartColumn, ClipboardCheck, Download, LayoutGrid, ListChecks, LogIn, Presentation, TrendingUp, TriangleAlert, Wrench } from '../../../shared/ui/icons'
+import { Tabs } from './Tabs'
 import { CAPABILITIES, type SitePage } from '../domain/content'
 import { FORECAST_POINTS, RULE_GROUPS, YARDSTICK_ORDER } from '../domain/preview'
 import { EVERYDAY } from '../domain/sections'
@@ -24,42 +25,67 @@ export function Product({ page }: { page: SitePage }) {
         <ol className="mk-yard" aria-label="What a measure is judged against, in order">{YARDSTICK_ORDER.map((y) => <li key={y}>{y}</li>)}</ol>
         <ScorecardPreview />
       </Band>
-      <Band id="daily" tone="warm" title="Four pages for the daily work" lead="Where property, leasing and facilities teams spend their week.">
-        {SPOTLIGHTS.map((s) => <SpotlightRow key={s.id} spotlight={s} pose={POSES[s.id] ?? 'winston'} />)}
+      <Band id="work" tone="warm" title="Do the work" lead="The daily pages, the reviews that end in a decision and everything else it covers.">
+        <Tabs label="Do the work" tabs={[
+          { label: 'Daily pages', icon: CalendarDays, content: (
+            <>
+              <p className="mk-lead">Where property, leasing and facilities teams spend their week.</p>
+              {SPOTLIGHTS.map((s) => <SpotlightRow key={s.id} spotlight={s} pose={POSES[s.id] ?? 'winston'} />)}
+            </>
+          ) },
+          { label: 'Eight reviews', icon: ClipboardCheck, content: (
+            <>
+              <p className="mk-lead">Each review is figures, charts and lists whose rows offer actions. You are offered only what your role may do, and the person who asks is never the one who approves.</p>
+              <ul className="mk-grid mk-grid--3">
+                {REVIEW_CARDS.map((r) => (
+                  <li key={r.code} className="mk-tile mk-tile--tall">
+                    <SiteIcon name={r.icon} />
+                    <h3>{r.title}</h3>
+                    <p className="mk-tile__lead">{r.see}</p>
+                    <ul className="mk-checks">{r.act.map((a) => <li key={a}>{a}</li>)}</ul>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) },
+          { label: 'Everything it covers', icon: LayoutGrid, content: (
+            <>
+              <p className="mk-lead">One scope model, one set of definitions and one way of labelling a figure, so moving between areas feels like one product.</p>
+              <ul className="mk-grid mk-grid--3">{CAPABILITIES.map((c) => <CapabilityCard key={c.title} c={c} />)}</ul>
+            </>
+          ) },
+          { label: 'Everyday tools', icon: Wrench, content: (
+            <>
+              <PointGrid points={EVERYDAY} />
+            </>
+          ) },
+        ]} />
       </Band>
-      <Band id="reviews" title="Eight reviews that end in a decision" lead="Each review is figures, charts and lists whose rows offer actions. You are offered only what your role may do, and the person who asks is never the one who approves.">
-        <ul className="mk-grid mk-grid--3">
-          {REVIEW_CARDS.map((r) => (
-            <li key={r.code} className="mk-tile mk-tile--tall">
-              <SiteIcon name={r.icon} />
-              <h3>{r.title}</h3>
-              <p className="mk-tile__lead">{r.see}</p>
-              <ul className="mk-checks">{r.act.map((a) => <li key={a}>{a}</li>)}</ul>
-            </li>
-          ))}
-        </ul>
-      </Band>
-      <Band id="watch" tone="warm" title="It watches so you do not have to" lead="Twenty-eight kinds of rule run every hour and raise an exception you can turn into an action. The thresholds are starting values a data administrator can change.">
-        <div className="mk-grid">
-          {RULE_GROUPS.map((g) => (
-            <section key={g.title} className="mk-view">
-              <h3>{g.title}</h3>
-              <ul className="mk-checks">{g.rules.map((r) => <li key={r.kind}>{r.text}</li>)}</ul>
-            </section>
-          ))}
-        </div>
-      </Band>
-      <Band id="forecasts" title="Forecasts that are marked against reality" lead="Most forecasts are never checked. These are.">
-        <div className="mk-gallery">
-          <ForecastPreview />
-          <Checklist items={FORECAST_POINTS} />
-        </div>
-      </Band>
-      <Band id="cap" tone="warm" title="Everything it covers" lead="One scope model, one set of definitions and one way of labelling a figure, so moving between areas feels like one product.">
-        <ul className="mk-grid mk-grid--3">{CAPABILITIES.map((c) => <CapabilityCard key={c.title} c={c} />)}</ul>
-      </Band>
-      <Band id="everyday" title="The everyday tools around the numbers">
-        <PointGrid points={EVERYDAY} />
+      <Band id="ahead" title="It looks ahead for you" lead="Warnings before you go looking, and forecasts that are checked.">
+        <Tabs label="Looking ahead" tabs={[
+          { label: 'Warning rules', icon: TriangleAlert, content: (
+            <>
+              <p className="mk-lead">Twenty-eight kinds of rule run every hour and raise an exception you can turn into an action. The thresholds are starting values a data administrator can change.</p>
+              <div className="mk-grid">
+                {RULE_GROUPS.map((g) => (
+                  <section key={g.title} className="mk-view">
+                    <h3>{g.title}</h3>
+                    <ul className="mk-checks">{g.rules.map((r) => <li key={r.kind}>{r.text}</li>)}</ul>
+                  </section>
+                ))}
+              </div>
+            </>
+          ) },
+          { label: 'Forecasts', icon: TrendingUp, content: (
+            <>
+              <p className="mk-lead">Most forecasts are never checked. These are.</p>
+              <div className="mk-gallery">
+                <ForecastPreview />
+                <Checklist items={FORECAST_POINTS} />
+              </div>
+            </>
+          ) },
+        ]} />
       </Band>
     </>
   )
@@ -95,20 +121,36 @@ export function Teamwork({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="celebration" kicker="Teamwork"><SignIn /></Hero>
-      <Band id="actions" title="Actions more than one person can work" lead="Work does not stay with whoever noticed it.">
-        <PointGrid points={ACTION_POINTS} />
-      </Band>
       <Band id="two" title="Two people, enforced" lead="Play either person and try to approve.">
         <ApprovalPreview />
       </Band>
-      <Band id="room" tone="warm" title="In the room and after it" lead="Meetings, decisions and what everyone saw at the time.">
-        <PointGrid points={ROOM_POINTS} />
-      </Band>
-      <Band id="keeping" title="Keeping up without chasing" lead="The app brings you what moved, so you do not have to go looking.">
-        <PointGrid points={KEEPING_UP} />
-      </Band>
-      <Band id="away" tone="warm" title="Taking it with you" lead="Delivery stays inside the app: no email and no public links.">
-        <Checklist items={TAKE_AWAY} />
+      <Band id="together" tone="warm" title="Working together" lead="Actions, meetings, alerts and exports, all tied to the records they are about.">
+        <Tabs label="Working together" tabs={[
+          { label: 'Actions', icon: ListChecks, content: (
+            <>
+              <p className="mk-lead">Work does not stay with whoever noticed it.</p>
+              <PointGrid points={ACTION_POINTS} />
+            </>
+          ) },
+          { label: 'In the room', icon: Presentation, content: (
+            <>
+              <p className="mk-lead">Meetings, decisions and what everyone saw at the time.</p>
+              <PointGrid points={ROOM_POINTS} />
+            </>
+          ) },
+          { label: 'Keeping up', icon: Bell, content: (
+            <>
+              <p className="mk-lead">The app brings you what moved, so you do not have to go looking.</p>
+              <PointGrid points={KEEPING_UP} />
+            </>
+          ) },
+          { label: 'Taking it with you', icon: Download, content: (
+            <>
+              <p className="mk-lead">Delivery stays inside the app: no email and no public links.</p>
+              <Checklist items={TAKE_AWAY} />
+            </>
+          ) },
+        ]} />
       </Band>
     </>
   )

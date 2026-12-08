@@ -4,7 +4,8 @@ import { useSession } from '../../../shared/auth/useSession'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
 import { SITE_PAGES, SYNTHETIC_NOTE, type SitePage } from '../domain/content'
-import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, type LucideIcon } from '../../../shared/ui/icons'
+import { nextPage } from '../domain/path'
+import { ArrowRight, LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, type LucideIcon } from '../../../shared/ui/icons'
 
 const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, charts: ChartColumn, together: MessageSquare, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
@@ -31,6 +32,7 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
     window.scrollTo(0, 0)
     main.current?.focus({ preventScroll: true })
   }, [pathname])
+  const next = nextPage(page.path)
   const cta = session ? { to: '/', label: 'Open the app' } : { to: '/', label: 'Sign in to the demo' }
   return (
     <div className="mk">
@@ -48,7 +50,17 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
           <ul className="mk-nav__list" aria-labelledby="mk-nav-tech">{SITE_PAGES.filter((p) => p.group === 'technical').map(navItem)}</ul>
         </div>
       </nav>
-      <main id="main" ref={main} tabIndex={-1} className="mk-main">{children}</main>
+      <main id="main" ref={main} tabIndex={-1} className="mk-main">
+        {children}
+        {next && (
+          <nav className="mk-next" aria-label="Next page">
+            <div className="mk-wrap mk-next__row">
+              <p><span className="muted">Next</span> <strong>{next.title}</strong></p>
+              <LinkButton icon={ArrowRight} to={`/about/${next.path}`}>{next.label}</LinkButton>
+            </div>
+          </nav>
+        )}
+      </main>
       <footer className="mk-foot">
         <div className="mk-wrap">
           <h2 className="mk-h2">See it for yourself</h2>

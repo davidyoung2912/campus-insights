@@ -8,7 +8,11 @@ import {
 import { WinstonPreview } from './Previews'
 import { LOOP, NEW_DOORS, PREPARED_STEPS, PROOF, WINSTON_MOMENTS } from '../domain/latest'
 import { Band, Checklist, FaqList, Hero, PointGrid, SiteTable, StepList } from './Blocks'
-import { Compass, Layers, BookOpen, LogIn } from '../../../shared/ui/icons'
+import { Link } from 'react-router'
+import { Ban, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Columns2, Compass, Database, Grid3x3, Info, KeyRound, Landmark, Layers, Lock, LogIn, MessageCircleQuestion, MessageSquare, Play, ShieldCheck, SquarePen, TrendingUp, TriangleAlert, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
+import { SITE_PAGES } from '../domain/content'
+import { TRACK_OF, TRACKS, type Track } from '../domain/path'
+import { Tabs } from './Tabs'
 
 export function Overview({ page }: { page: SitePage }) {
   return (
@@ -27,7 +31,7 @@ export function Overview({ page }: { page: SitePage }) {
           {STATS.map((s) => <li key={s.label}><strong>{s.value}</strong><span>{s.label}</span></li>)}
         </ul>
       </section>
-      <Band id="more" title="More than a dashboard" lead="Most reporting stops at the chart. This is where the newer parts of the product take over.">
+      <Band id="more" title="Where to start" lead="Six ways in, depending on what you care about.">
         <ul className="mk-grid">
           {NEW_DOORS.map((d) => (
             <li key={d.to} className="mk-tile mk-tile--link">
@@ -37,70 +41,79 @@ export function Overview({ page }: { page: SitePage }) {
             </li>
           ))}
         </ul>
+        <ul className="mk-also">
+          {SITE_PAGES.filter((p) => ['charts', 'roles', 'trust', 'security', 'status', 'demo'].includes(p.path)).map((p) => <li key={p.path}><Link to={`/about/${p.path}`}>{p.label}</Link> <span className="muted">{p.summary}</span></li>)}
+        </ul>
       </Band>
       <section className="mk-stats" aria-label="What is in the product">
         <ul className="mk-wrap mk-stats__list">
           {PROOF.map((s) => <li key={s.label}><strong>{s.value}</strong><span>{s.label}</span></li>)}
         </ul>
       </section>
-      <Band id="loop" title="From a number to something done">
-        <StepList steps={LOOP} />
+      <Band id="why" tone="warm" title="Why it matters">
+        <Tabs label="Why it matters" tabs={[
+          { label: 'The problem', icon: TriangleAlert, content: (
+            <>
+              <p className="mk-lead">The business runs on one calendar, many systems and a lot of sensitive information. Generic reporting struggles with all three.</p>
+              <PointGrid points={PROBLEMS} />
+            </>
+          ) },
+          { label: 'What is different', icon: BadgeCheck, content: (
+            <>
+              <p className="mk-lead">Student housing runs on a single, unforgiving calendar. A pace problem found in March is a vacancy problem in September. Campus Insights is built to find it early and to be believed when it does.</p>
+              <PointGrid points={PILLARS} />
+            </>
+          ) },
+          { label: 'How it works', icon: Workflow, content: (
+            <>
+              <p className="mk-lead">Four ideas, applied everywhere, are what make the rest of the product believable.</p>
+              <StepList steps={HOW_IT_WORKS} />
+              <StepList steps={LOOP} />
+            </>
+          ) },
+          { label: 'Compared', icon: Columns2, content: (
+            <>
+              <p className="mk-lead">The difference between reporting that has to be defended and reporting that defends itself.</p>
+              <SiteTable caption="Typical reporting compared with Campus Insights" head={['Topic', 'Typical reporting', 'Campus Insights']} rows={CONTRASTS.map((c) => [c.topic, c.before, c.after])} />
+            </>
+          ) },
+        ]} />
       </Band>
-      <Band id="problem" title="Why student housing needs its own operating intelligence" lead="The business runs on one calendar, many systems and a lot of sensitive information. Generic reporting struggles with all three.">
-        <PointGrid points={PROBLEMS} />
-      </Band>
-      <Band id="why" tone="warm" title="Most dashboards show numbers. This one shows why you can trust them." lead="Student housing runs on a single, unforgiving calendar. A pace problem found in March is a vacancy problem in September. Campus Insights is built to find it early and to be believed when it does.">
-        <PointGrid points={PILLARS} />
-      </Band>
-      <Band id="how" title="How it works" lead="Four ideas, applied everywhere, are what make the rest of the product believable.">
-        <StepList steps={HOW_IT_WORKS} />
-      </Band>
-      <Band id="day" tone="warm" title="A day in the life" lead="Illustrative moments, using what the demonstration actually does.">
-        <ul className="mk-vignettes">
-          {VIGNETTES.map((v) => (
-            <li key={v.title} className="mk-vignette">
-              <p className="mk-tag">{v.time} · {v.who}</p>
-              <h3>{v.title}</h3>
-              <ul>{v.beats.map((b) => <li key={b}>{b}</li>)}</ul>
-              <p className="mk-vignette__close">{v.closing}</p>
-            </li>
-          ))}
-        </ul>
-      </Band>
-      <Band id="compare" title="What changes" lead="The difference between reporting that has to be defended and reporting that defends itself.">
-        <SiteTable caption="Typical reporting compared with Campus Insights" head={['Topic', 'Typical reporting', 'Campus Insights']} rows={CONTRASTS.map((c) => [c.topic, c.before, c.after])} />
-      </Band>
-      <Band id="stories" title="The stories the data tells" lead="The synthetic portfolio is seeded with real-world patterns, so the product proves itself on the situations operators actually face." tone="warm">
-        <ul className="mk-grid mk-grid--3">
-          {STORIES.map((s) => (
-            <li key={s.title} className="mk-tile">
-              <p className="mk-tag">{s.code}</p>
-              <h3>{s.title}</h3>
-              <p>{s.text}</p>
-            </li>
-          ))}
-        </ul>
+      <Band id="practice" title="In practice" lead="Illustrative moments and patterns, using what the demonstration actually does.">
+        <Tabs label="In practice" tabs={[
+          { label: 'A day in the life', icon: CalendarDays, content: (
+            <>
+              <p className="mk-lead">Illustrative moments, using what the demonstration actually does.</p>
+              <ul className="mk-vignettes">
+                {VIGNETTES.map((v) => (
+                  <li key={v.title} className="mk-vignette">
+                    <p className="mk-tag">{v.time} · {v.who}</p>
+                    <h3>{v.title}</h3>
+                    <ul>{v.beats.map((b) => <li key={b}>{b}</li>)}</ul>
+                    <p className="mk-vignette__close">{v.closing}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) },
+          { label: 'Stories in the data', icon: BookOpen, content: (
+            <>
+              <p className="mk-lead">The synthetic portfolio is seeded with real-world patterns, so the product proves itself on the situations operators actually face.</p>
+              <ul className="mk-grid mk-grid--3">
+                {STORIES.map((s) => (
+                  <li key={s.title} className="mk-tile">
+                    <p className="mk-tag">{s.code}</p>
+                    <h3>{s.title}</h3>
+                    <p>{s.text}</p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) },
+        ]} />
       </Band>
       <Band id="faq" title="Questions people ask first">
         <FaqList items={OVERVIEW_FAQ} />
-      </Band>
-      <Band id="next" title="Go deeper" tone="warm">
-        <ul className="mk-grid mk-grid--3">
-          {[
-            { to: '/about/product', t: 'The product', d: 'Every area of the business on one platform.' },
-            { to: '/about/trust', t: 'Why the numbers hold up', d: 'Definitions, labels and lineage.' },
-            { to: '/about/roles', t: 'Sixteen role workspaces', d: 'Leadership to legal, each with a purpose-built home.' },
-            { to: '/about/assistant', t: 'Ask Winston', d: 'On every page: explains, guides and prepares, and you confirm.' },
-            { to: '/about/security', t: 'Security and access', d: 'Scope, separation of duties and nothing sensitive on the device.' },
-            { to: '/about/status', t: 'Where it stands', d: 'What is built, what is a decision, and what production still needs.' },
-          ].map((l) => (
-            <li key={l.to} className="mk-tile mk-tile--link">
-              <h3>{l.t}</h3>
-              <p>{l.d}</p>
-              <LinkButton icon={BookOpen} to={l.to} variant="secondary">Read more</LinkButton>
-            </li>
-          ))}
-        </ul>
       </Band>
     </>
   )
@@ -112,24 +125,20 @@ export function Roles({ page }: { page: SitePage }) {
     <>
       <Hero page={page} pose="wave" kicker="Roles" />
       <Band id="who" title="Different roles, same truth" lead="A workspace is a configuration: a home, a set of widgets, tabs, default filters and permitted actions. A new role is a catalogue entry, not a new product. What anyone sees follows their grants, and the server enforces it.">
-        {ROLE_GROUPS.map((g, i) => {
-          const hid = `grp-${i}`
-          return (
-            <section key={g.title} className="mk-group" aria-labelledby={hid}>
-              <h3 id={hid}>{g.title}</h3>
-              <p className="muted">{g.blurb}</p>
-              <ul className="mk-grid mk-grid--3">
-                {g.usernames.map((u) => (
-                  <li key={u} className="mk-tile">
-                    <h4>{byName.get(u)?.name ?? u}</h4>
-                    <p className="mk-tag">{byName.get(u)?.role}</p>
-                    <p>{ROLE_BLURBS[u]}</p>
-                  </li>
-                ))}
-              </ul>
-            </section>
-          )
-        })}
+        <Tabs label="Role groups" tabs={ROLE_GROUPS.map((g) => ({ label: g.title, icon: Users, content: (
+          <div className="mk-group">
+            <p className="muted">{g.blurb}</p>
+            <ul className="mk-grid mk-grid--3">
+              {g.usernames.map((u) => (
+                <li key={u} className="mk-tile">
+                  <h3>{byName.get(u)?.name ?? u}</h3>
+                  <p className="mk-tag">{byName.get(u)?.role}</p>
+                  <p>{ROLE_BLURBS[u]}</p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) }))} />
       </Band>
       <Band id="question" tone="warm" title="One question, four seats" lead="Ask how the East region is doing, and each role gets the answer that fits their job, from the same certified numbers.">
         <ul className="mk-grid mk-grid--3">
@@ -152,33 +161,64 @@ export function Trust({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="reading" kicker="Trust" />
-      <Band id="how" title="How the numbers earn belief" lead="The fastest way to lose a leadership team is two dashboards that disagree. These rules make that structurally hard.">
-        <PointGrid points={TRUST_POINTS} />
+      <Band id="numbers" title="Why the numbers hold up" lead="The fastest way to lose a leadership team is two dashboards that disagree. These rules make that structurally hard.">
+        <Tabs label="Why the numbers hold up" tabs={[
+          { label: 'Principles', icon: BadgeCheck, content: (
+            <>
+              <PointGrid points={TRUST_POINTS} />
+            </>
+          ) },
+          { label: 'Labels', icon: Info, content: (
+            <>
+              <p className="mk-lead">No figure appears without saying how much to lean on it.</p>
+              <dl className="mk-labels">
+                {FRESHNESS_LABELS.map((l) => <div key={l.label}><dt>{l.label}</dt><dd>{l.text}</dd></div>)}
+              </dl>
+            </>
+          ) },
+          { label: 'Anatomy of a figure', icon: Layers, content: (
+            <>
+              <p className="mk-lead">Six things travel with every number, so you never have to ask how far to lean on it.</p>
+              <StepList steps={ANATOMY} />
+            </>
+          ) },
+          { label: 'Rules we never break', icon: ShieldCheck, content: (
+            <>
+              <p className="mk-lead">Each one is enforced in code and covered by a test, not left to convention.</p>
+              <Checklist items={RULES} />
+            </>
+          ) },
+        ]} />
       </Band>
-      <Band id="labels" title="A label on every figure" lead="No figure appears without saying how much to lean on it." tone="warm">
-        <dl className="mk-labels">
-          {FRESHNESS_LABELS.map((l) => <div key={l.label}><dt>{l.label}</dt><dd>{l.text}</dd></div>)}
-        </dl>
-      </Band>
-      <Band id="anatomy" title="The anatomy of a trusted figure" lead="Six things travel with every number, so you never have to ask how far to lean on it.">
-        <StepList steps={ANATOMY} />
-      </Band>
-      <Band id="rules" tone="warm" title="Rules we never break" lead="Each one is enforced in code and covered by a test, not left to convention.">
-        <Checklist items={RULES} />
-      </Band>
-      <Band id="gov" title="Governance you can open" lead="Controls that are usually a binder on a shelf are screens a data administrator uses.">
-        <PointGrid points={GOVERNANCE} />
-      </Band>
-      <Band id="path" title="How a figure reaches your screen" lead="Every number takes the same path, which is why every number can be explained.">
-        <StepList steps={PIPELINE} />
-      </Band>
-      <Band id="families" tone="warm" title="A measure for every question" lead="Measures are grouped into families, each with a documented definition, a hand-calculated test and a place in the dictionary.">
-        <ul className="mk-family">
-          {FAMILIES.map((f) => <li key={f.code}><strong>{f.title}</strong><code>{f.code}</code><span>{f.text}</span></li>)}
-        </ul>
-      </Band>
-      <Band id="hood" title="Under the hood" lead="A deliberately plain, auditable stack.">
-        <PointGrid points={HOOD} />
+      <Band id="machinery" tone="warm" title="Behind the figures" lead="Governance, the path a number takes and the stack underneath.">
+        <Tabs label="Behind the figures" tabs={[
+          { label: 'Governance', icon: ClipboardCheck, content: (
+            <>
+              <p className="mk-lead">Controls that are usually a binder on a shelf are screens a data administrator uses.</p>
+              <PointGrid points={GOVERNANCE} />
+            </>
+          ) },
+          { label: 'Path to your screen', icon: Workflow, content: (
+            <>
+              <p className="mk-lead">Every number takes the same path, which is why every number can be explained.</p>
+              <StepList steps={PIPELINE} />
+            </>
+          ) },
+          { label: 'Measure families', icon: Grid3x3, content: (
+            <>
+              <p className="mk-lead">Measures are grouped into families, each with a documented definition, a hand-calculated test and a place in the dictionary.</p>
+              <ul className="mk-family">
+                {FAMILIES.map((f) => <li key={f.code}><strong>{f.title}</strong><code>{f.code}</code><span>{f.text}</span></li>)}
+              </ul>
+            </>
+          ) },
+          { label: 'Under the hood', icon: Database, content: (
+            <>
+              <p className="mk-lead">A deliberately plain, auditable stack.</p>
+              <PointGrid points={HOOD} />
+            </>
+          ) },
+        ]} />
       </Band>
       <Band id="honest" tone="warm" title="What we do not claim" lead="Trust includes saying where the edges are.">
         <PointGrid points={NOT_CLAIMED} />
@@ -194,26 +234,51 @@ export function Assistant({ page }: { page: SitePage }) {
       <Band id="live" title="Try an exchange" lead="Ask, read the labelled answer, then see what happens before anything is done.">
         <WinstonPreview />
       </Band>
-      <Band id="moments" title="Things you can say to him" lead="Not a chat box bolted on the side. He knows which page you are on and what your role is for.">
-        <ul className="mk-grid mk-grid--3">
-          {WINSTON_MOMENTS.map((m) => <li key={m.title} className="mk-tile"><h3>{m.title}</h3><p>{m.text}</p></li>)}
-        </ul>
+      <Band id="does" tone="warm" title="What he does" lead="Not a chat box bolted on the side. He knows which page you are on and what your role is for.">
+        <Tabs label="What Winston does" tabs={[
+          { label: 'Things to say', icon: MessageSquare, content: (
+            <>
+              <ul className="mk-grid mk-grid--3">
+                {WINSTON_MOMENTS.map((m) => <li key={m.title} className="mk-tile"><h3>{m.title}</h3><p>{m.text}</p></li>)}
+              </ul>
+            </>
+          ) },
+          { label: 'Steps he prepares', icon: SquarePen, content: (
+            <>
+              <p className="mk-lead">Choose or type the step, read what will happen, then confirm. Close it and nothing has changed.</p>
+              <Checklist items={PREPARED_STEPS} />
+            </>
+          ) },
+          { label: 'Questions he answers', icon: MessageCircleQuestion, content: (
+            <>
+              <p className="mk-lead">Plain-language questions about occupancy, NOI, movement, rankings, definitions and your own queue, within your scope.</p>
+              <ul className="mk-examples">{ASK_EXAMPLES.map((e) => <li key={e}>{e}</li>)}</ul>
+              <p className="mk-quote">Every answer shows where it comes from, the as-of date and the data status, so you can open the same view and check it.</p>
+            </>
+          ) },
+        ]} />
       </Band>
-      <Band id="prepare" tone="warm" title="What he can set up for you" lead="Choose or type the step, read what will happen, then confirm. Close it and nothing has changed.">
-        <Checklist items={PREPARED_STEPS} />
-      </Band>
-      <Band id="gov" tone="warm" title="Answers you can put in front of an auditor" lead="Ask a question in plain language and get an answer built from certified measures, with its evidence and its limits stated. The design assumes an answer can be wrong and makes that safe.">
-        <PointGrid points={ASSISTANT_POINTS} />
-      </Band>
-      <Band id="steps" title="What happens when you ask" lead="Six steps, the same every time.">
-        <StepList steps={ASK_STEPS} />
-      </Band>
-      <Band id="examples" tone="warm" title="The kind of question he answers" lead="Plain-language questions about occupancy, NOI, movement, rankings, definitions and your own queue, within your scope.">
-        <ul className="mk-examples">{ASK_EXAMPLES.map((e) => <li key={e}>{e}</li>)}</ul>
-        <p className="mk-quote">Every answer shows where it comes from, the as-of date and the data status, so you can open the same view and check it.</p>
-      </Band>
-      <Band id="wont" title="What he will not do" lead="Boundaries that are tested, not promised.">
-        <Checklist items={ASK_WONT} />
+      <Band id="safe" title="Why it is safe" lead="The design assumes an answer can be wrong and makes that harmless.">
+        <Tabs label="Why Winston is safe" tabs={[
+          { label: 'Controls', icon: ShieldCheck, content: (
+            <>
+              <p className="mk-lead">Ask a question in plain language and get an answer built from certified measures, with its evidence and its limits stated. The design assumes an answer can be wrong and makes that safe.</p>
+              <PointGrid points={ASSISTANT_POINTS} />
+            </>
+          ) },
+          { label: 'What happens when you ask', icon: Workflow, content: (
+            <>
+              <p className="mk-lead">Six steps, the same every time.</p>
+              <StepList steps={ASK_STEPS} />
+            </>
+          ) },
+          { label: 'What he will not do', icon: Ban, content: (
+            <>
+              <p className="mk-lead">Boundaries that are tested, not promised.</p>
+              <Checklist items={ASK_WONT} />
+            </>
+          ) },
+        ]} />
       </Band>
       <Band id="faq" title="Questions about Winston">
         <FaqList items={ASSISTANT_FAQ} />
@@ -229,17 +294,33 @@ export function Security({ page }: { page: SitePage }) {
       <Band id="sec" title="Built so the safe path is the only path" lead="Security here is mostly structure: decisions the server makes, and guard tests that fail the build if the structure is broken.">
         <PointGrid points={SECURITY_POINTS} />
       </Band>
-      <Band id="session" tone="warm" title="A session, step by step" lead="Short-lived, rotating and never on disk.">
-        <StepList steps={SESSION_STEPS} />
-      </Band>
-      <Band id="duties" title="Two people for anything that matters" lead="Separation of duties is a rule in the code, not a policy document.">
-        <SiteTable caption="Where a second person is required" head={['What', 'The rule']} rows={DUTIES.map((d) => [d.what, d.rule])} />
-      </Band>
-      <Band id="domains" tone="warm" title="Four access domains" lead="Who a person is decides which permissions can ever be granted to them, and a database trigger enforces it.">
-        <PointGrid points={DOMAINS} />
-      </Band>
-      <Band id="guards" title="Guard tests that fail the build" lead="The structure is checked on every change, across the whole source tree.">
-        <Checklist items={GUARDS} />
+      <Band id="detail" tone="warm" title="In detail">
+        <Tabs label="Security in detail" tabs={[
+          { label: 'A session', icon: KeyRound, content: (
+            <>
+              <p className="mk-lead">Short-lived, rotating and never on disk.</p>
+              <StepList steps={SESSION_STEPS} />
+            </>
+          ) },
+          { label: 'Two people', icon: Users, content: (
+            <>
+              <p className="mk-lead">Separation of duties is a rule in the code, not a policy document.</p>
+              <SiteTable caption="Where a second person is required" head={['What', 'The rule']} rows={DUTIES.map((d) => [d.what, d.rule])} />
+            </>
+          ) },
+          { label: 'Access domains', icon: Lock, content: (
+            <>
+              <p className="mk-lead">Who a person is decides which permissions can ever be granted to them, and a database trigger enforces it.</p>
+              <PointGrid points={DOMAINS} />
+            </>
+          ) },
+          { label: 'Guard tests', icon: ShieldCheck, content: (
+            <>
+              <p className="mk-lead">The structure is checked on every change, across the whole source tree.</p>
+              <Checklist items={GUARDS} />
+            </>
+          ) },
+        ]} />
       </Band>
       <Band id="a11y" title="For everyone who needs it" lead="The interface targets WCAG 2.2 AA, and the work is visible in the product rather than claimed in a footnote." tone="warm">
         <PointGrid points={A11Y_POINTS} />
@@ -249,22 +330,36 @@ export function Security({ page }: { page: SitePage }) {
   )
 }
 
+const TRACK_ICONS: Record<Track, LucideIcon> = { Leasing: TrendingUp, Finance: Landmark, Operations: Wrench, 'Partners and risk': ShieldCheck }
+
+function TourStops({ stops }: { stops: typeof TOUR }) {
+  return (
+    <ol className="mk-steps">
+      {stops.map((s) => (
+        <li key={s.do} className="mk-tile">
+          <p className="mk-tag">{s.who} · <code>{s.username}</code></p>
+          <p><strong>Do:</strong> {s.do}</p>
+          <p><strong>Notice:</strong> {s.say}</p>
+        </li>
+      ))}
+    </ol>
+  )
+}
+
 export function Demo({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="thumbs-up" kicker="Try it">
         <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
       </Hero>
-      <Band id="tour" title={`${TOUR.length + MORE_TOUR.length} stops`} lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. The first six take about five minutes; the rest go deeper.">
-        <ol className="mk-steps">
-          {[...TOUR, ...MORE_TOUR].map((s) => (
-            <li key={s.do} className="mk-tile">
-              <p className="mk-tag">{s.who} · <code>{s.username}</code></p>
-              <p><strong>Do:</strong> {s.do}</p>
-              <p><strong>Notice:</strong> {s.say}</p>
-            </li>
-          ))}
-        </ol>
+      <Band id="tour" title={`${TOUR.length + MORE_TOUR.length} stops`} lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. Start with the first set, about five minutes, then follow what interests you.">
+        <Tabs label="Tour tracks" tabs={[
+          { label: `Start here (${TOUR.length})`, icon: Play, content: <TourStops stops={TOUR} /> },
+          ...TRACKS.map((track) => {
+            const stops = MORE_TOUR.filter((s) => TRACK_OF[s.username] === track)
+            return { label: `${track} (${stops.length})`, icon: TRACK_ICONS[track], content: <TourStops stops={stops} /> }
+          }),
+        ]} />
       </Band>
       <Band id="try" tone="warm" title="Things to try" lead="Small experiments that show the care in the details.">
         <PointGrid points={TRY_THESE} />

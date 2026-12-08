@@ -7,6 +7,7 @@
 | V3 | Value calculator page | Built, not yet checked in a browser |
 | V4 | Live previews: scorecard, Winston exchange, two-person approval | Built, not yet checked in a browser |
 | V5 | Strengths: yardsticks, the 28 warning rules, forecasts scored | Built, not yet checked in a browser |
+| V6 | Same content, easier to read: long pages folded into tabs, tour tracks, a next page on each | Built, not yet checked in a browser |
 
 ## Summary
 
@@ -24,7 +25,7 @@ Front end only, made-up figures, no API calls. Previews that are scripted say so
 
 ## Phases
 
-V1 to V5 as in the table, in one run.
+V1 to V5 in one run, then V6. V6 changed the earlier idea of cutting: the user asked to keep the coverage, so sections fold into tabs. Only the Overview's duplicate link grid was merged away.
 
 ## Risks
 
