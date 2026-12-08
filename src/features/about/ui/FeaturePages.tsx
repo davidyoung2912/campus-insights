@@ -1,9 +1,8 @@
 import { LinkButton } from '../../../shared/ui/Button'
-import { LogIn } from '../../../shared/ui/icons'
-import { KIND_LABEL } from '../../../shared/widgets/logic/chartViews'
+import { ChartColumn, LogIn } from '../../../shared/ui/icons'
 import type { SitePage } from '../domain/content'
 import {
-  ACTION_POINTS, CHART_POINTS, EVERYDAY_TOOLS, KEEPING_UP, LOOP, REVIEW_CARDS, ROOM_POINTS, SPOTLIGHTS, TAKE_AWAY, TOOL_POINTS, TOOL_SHELVES,
+  ACTION_POINTS, EVERYDAY_TOOLS, KEEPING_UP, LOOP, REVIEW_CARDS, ROOM_POINTS, SPOTLIGHTS, TAKE_AWAY, TOOL_POINTS, TOOL_SHELVES,
 } from '../domain/latest'
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
 import { Band, Checklist, Chips, Hero, PointGrid, SiteIcon, SpotlightRow, StepList } from './Blocks'
@@ -43,7 +42,7 @@ export function Operations({ page }: { page: SitePage }) {
 export function Tools({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="calculating" kicker="Tools and charts"><SignIn /></Hero>
+      <Hero page={page} pose="calculating" kicker="Tools"><SignIn /></Hero>
       <Band id="drawer" title="An instrument for the question in front of you" lead="Open the Tools drawer on any page. What it offers first depends on the page you are on and the role you hold.">
         <PointGrid points={TOOL_POINTS} />
       </Band>
@@ -59,11 +58,8 @@ export function Tools({ page }: { page: SitePage }) {
           </section>
         ))}
       </Band>
-      <Band id="charts" title="Charts that work as hard as you do" lead="The same figure can be a line, a bridge, a heat map or a timeline, whenever that reading is true.">
-        <Chips items={Object.values(KIND_LABEL)} />
-      </Band>
-      <Band id="explore" tone="warm" title="Explore, present and share" lead="Everything here works on the charts already on your pages.">
-        <PointGrid points={CHART_POINTS} />
+      <Band id="charts" title="And twenty-five ways to draw it" lead="Switch views, explore, present and share, wherever a reading is true.">
+        <div className="row"><LinkButton icon={ChartColumn} to="/about/charts">Try the charts</LinkButton></div>
       </Band>
     </>
   )

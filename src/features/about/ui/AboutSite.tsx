@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { SITE_PAGES, pageFor, type SitePage } from '../domain/content'
@@ -5,8 +6,12 @@ import { Assistant, Demo, Overview, Product, Roles, Security, Status, Trust } fr
 import { Operations, Teamwork, Tools } from './FeaturePages'
 import { SiteLayout } from './SiteLayout'
 
+/** Its own chunk: only this page needs the chart code. */
+const ChartGallery = lazy(() => import('./ChartGallery'))
+const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
+
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, product: Product, operations: Operations, tools: Tools, together: Teamwork, roles: Roles, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
+  '': Overview, product: Product, operations: Operations, tools: Tools, charts: Charts, together: Teamwork, roles: Roles, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
 }
 
 /**

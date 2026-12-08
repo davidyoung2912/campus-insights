@@ -4,9 +4,9 @@ import { useSession } from '../../../shared/auth/useSession'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
 import { SITE_PAGES, SYNTHETIC_NOTE, type SitePage } from '../domain/content'
-import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, ClipboardCheck, Calculator, MessageSquare, type LucideIcon } from '../../../shared/ui/icons'
+import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, ClipboardCheck, Calculator, ChartColumn, MessageSquare, type LucideIcon } from '../../../shared/ui/icons'
 
-const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, operations: ClipboardCheck, tools: Calculator, together: MessageSquare, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
+const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, operations: ClipboardCheck, tools: Calculator, charts: ChartColumn, together: MessageSquare, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
 const APP = 'Campus Insights'
 
