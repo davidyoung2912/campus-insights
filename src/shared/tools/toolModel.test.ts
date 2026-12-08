@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGE_TOOLS, filterTools, groupTools, missingNeed, offeredTools, type Tool } from './toolModel'
+import { PAGE_TOOLS, calcTools, filterTools, groupTools, missingNeed, offeredTools, type Tool } from './toolModel'
 
 const tool = (code: string, over: Partial<Tool> = {}): Tool => ({ code, title: code, summary: '', kind: 'CALC', permissions: [], personas: ['FINANCE'], pages: [], needs: [], ...over })
 
@@ -33,5 +33,13 @@ describe('filterTools and needs', () => {
   it('asks for what is missing', () => {
     expect(missingNeed(tool('x', { needs: ['property'] }), {})).toMatch(/property/)
     expect(missingNeed(tool('x', { needs: ['property'] }), { property: 'id' })).toBeNull()
+  })
+})
+
+describe('calcTools', () => {
+  it('takes a server tool as it is, still subject to the permissions held', () => {
+    const [t] = calcTools([{ code: 'compare', title: 'Compare', summary: '', permissions: ['LEASING.READ'], personas: ['COO'], pages: ['performance'], inputs: [], minProperties: 2, maxProperties: 4 }])
+    expect(t).toMatchObject({ kind: 'CALC', needs: [], minProperties: 2 })
+    expect(offeredTools([t!], [])).toEqual([])
   })
 })

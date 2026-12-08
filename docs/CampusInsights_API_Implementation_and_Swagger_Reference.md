@@ -832,6 +832,15 @@ Phase 9 implements summary, profit-and-loss, variance-bridge, account-detail and
 |---|---|---|---|---|---|
 |POST|/api/v1/ai/ask|askBusinessIntelligence|PORTFOLIO.READ|AiAskRequest|AiAnswerEnvelope|
 
+### Tools
+
+|method|path|operationId|permission|request|response|
+|---|---|---|---|---|---|
+|GET|/api/v1/tools|listTools|any signed-in user (list filtered by permission)|—|ToolListDataEnvelope|
+|POST|/api/v1/tools/{code}/run|runTool|the tool's own|ToolRunRequest|ToolResultDataEnvelope|
+
+The tool drawer's calculating tools (`pace-target`, `net-rent`, `funnel-back`, `whatif`, `compare`). A run takes the allow-listed filters, numbers for the tool's declared inputs inside their limits and, for `compare`, two to four property ids. An unknown tool or a property outside scope is 404; a missing permission 403; an input or filter outside the rules 400; `whatif` with no pace baseline 409. Nothing is written. The answer holds figures (with a reason and no value where one cannot be worked out), an optional comparison or table, the working in sentences and the basis; data status and warnings are in `meta`.
+
 ### Administration & Data Operations
 
 |method|path|operationId|permission|request|response|

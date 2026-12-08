@@ -1,0 +1,38 @@
+using System.Text.Json;
+using CampusInsights.Api.Domain;
+
+namespace CampusInsights.Api.Contracts;
+
+public sealed record ToolInputData(string Key, string Label, string Kind, decimal Min, decimal Max, string? Hint);
+
+public sealed record ToolData(string Code, string Title, string Summary, IReadOnlyList<string> Permissions, IReadOnlyList<string> Personas, IReadOnlyList<string> Pages,
+    IReadOnlyList<ToolInputData> Inputs, int MinProperties, int MaxProperties);
+
+public sealed record ToolListData(int Version, IReadOnlyList<ToolData> Items);
+
+/// <summary>The page's filters (the allow-listed ones), the inputs the person changed, and for a tool that asks, the properties chosen. Public ids only.</summary>
+public sealed record ToolRunRequest(Dictionary<string, JsonElement>? Filters, Dictionary<string, decimal>? Inputs, IReadOnlyList<Guid>? PropertyIds);
+
+/// <summary>The value an input ran with. <see cref="FromPage"/> is false when the person typed it.</summary>
+public sealed record ToolInputValueData(string Key, decimal? Value, bool FromPage);
+
+/// <summary>One figure. Without a value it carries the reason, never a 0.</summary>
+public sealed record ToolFactData(string Key, string Label, string Unit, decimal? Value, string? Reason);
+
+public sealed record ToolComparisonLineData(string Key, string Label, string Unit, decimal? Base, decimal? Scenario, decimal? Delta);
+
+public sealed record ToolComparisonData(string BaseLabel, string ScenarioLabel, IReadOnlyList<ToolComparisonLineData> Lines);
+
+/// <summary>One measure across the table's columns; a column with no value is null.</summary>
+public sealed record ToolTableRowData(string Key, string Label, string Unit, IReadOnlyList<decimal?> Values);
+
+public sealed record ToolTableData(string Caption, IReadOnlyList<string> Columns, IReadOnlyList<ToolTableRowData> Rows);
+
+public sealed record ToolResultData(string Code, bool Hypothetical, string? CurrencyCode, IReadOnlyList<ToolInputValueData> Inputs, IReadOnlyList<ToolFactData> Facts,
+    ToolComparisonData? Comparison, ToolTableData? Table, IReadOnlyList<string> Working, string Basis);
+
+public static class ToolMapper
+{
+    public static ToolData Map(ToolSpec t) => new(t.Code, t.Title, t.Summary, t.Permissions, t.Personas, t.Pages,
+        t.Inputs.Select(i => new ToolInputData(i.Key, i.Label, i.Kind, i.Min, i.Max, i.Hint)).ToList(), t.MinProperties, t.MaxProperties);
+}

@@ -45,15 +45,16 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
           <div className="field__top"><label htmlFor={`${id}-sum`}>Sum</label></div>
           <input ref={input} id={`${id}-sum`} className="field__input" autoComplete="off" spellCheck={false} value={s.expression} maxLength={MAX_EXPRESSION}
             onChange={(e) => update({ expression: e.target.value, error: null })} aria-invalid={s.error ? true : undefined} aria-describedby={`${id}-help${s.error ? ` ${id}-err` : ''}`} />
-          <p id={`${id}-help`} className="muted">For example 15% of 1,200, or 940 + 3%. ans is the last result, m the memory.</p>
+          <p id={`${id}-help`} className="muted">Type or tap a sum, then press = or Enter. For example 15% of 1,200, or 940 + 3%.</p>
           {s.error && <p id={`${id}-err`} className="field__error" role="alert"><span>{s.error}</span></p>}
         </div>
+        <p role="status" className="calc-result">{s.tape[0] ? <>{s.tape[0].expression} = <strong>{showNumber(s.tape[0].value)}</strong></> : 'No result yet.'}</p>
         <div className="calc-keys" role="group" aria-label="Keypad">
           {KEYS.map((k) => <button key={k} type="button" className="chip" aria-label={KEY_NAMES[k] ?? k} onClick={() => append(k)}>{k}</button>)}
           <button type="button" className="chip" aria-label="Delete last character" onClick={() => update({ expression: s.expression.slice(0, -1), error: null })}>⌫</button>
           <button type="button" className="chip" aria-label="Clear the sum" onClick={() => update({ expression: '', error: null })}>C</button>
+          <button type="submit" className="chip calc-keys__equals" aria-label="Equals">=</button>
         </div>
-        <Button type="submit">Work it out</Button>
       </form>
       {figures.length > 0 && (
         <div className="field">
@@ -68,7 +69,7 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
           </select>
         </div>
       )}
-      <p role="status" className="calc-result">{last === undefined ? 'No result yet.' : <>Result <strong>{showNumber(last)}</strong></>}</p>
+      <p className="muted">In a sum, ans is the last result and m is the memory.</p>
       <div className="row" role="group" aria-label={`Memory, now ${showNumber(s.memory)}`}>
         <span className="muted">Memory {showNumber(s.memory)}</span>
         <button type="button" className="chip" aria-label="Add the result to memory" disabled={last === undefined} onClick={() => remember(1)}>M+</button>

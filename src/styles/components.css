@@ -204,6 +204,13 @@ textarea { max-width: min(100%, 32rem); }
 .tool-facts { display: grid; gap: var(--space-2); margin: 0; }
 .tool-facts dt { color: var(--text-muted); font-size: var(--fs-caption); }
 .tool-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.tool-facts dd.muted { font-weight: 400; }
+.tool-pairs { margin: 0; }
+.tool-pairs div { display: flex; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-1); border-bottom: 1px solid var(--border-strong); }
+.tool-pairs dt { min-width: 0; overflow-wrap: anywhere; }
+.tool-pairs dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; text-align: end; }
+.tool-pick { display: grid; gap: var(--space-2); max-height: 16rem; overflow-y: auto; margin: 0; padding: var(--space-3); border: 2px solid var(--border-strong); border-radius: var(--radius-card); }
+.tool-range { width: 100%; min-height: var(--target-min); accent-color: var(--primary); }
 textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .tool-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .tool-list__item { display: grid; gap: var(--space-1); width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: start; cursor: pointer; color: var(--text); background: var(--bg); border: 2px solid var(--border-strong); border-radius: var(--radius-card); }
@@ -212,6 +219,7 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .tool-name { display: flex; align-items: center; gap: var(--space-2); }
 .calc-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-block: var(--space-2) var(--space-3); }
 .calc-keys .chip { justify-content: center; min-height: var(--target-min); }
+.calc-keys .calc-keys__equals { grid-column: 1 / -1; background: var(--primary); color: var(--on-primary); font-size: var(--fs-lead); font-weight: 700; }
 .calc-result { margin: 0; font-size: var(--fs-lead); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .calc-change { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2); align-items: center; }
 .calc-tape { display: grid; gap: var(--space-2); margin: 0 0 var(--space-2); padding: 0; list-style: none; font-variant-numeric: tabular-nums; }

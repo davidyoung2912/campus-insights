@@ -678,3 +678,38 @@ As of 2026-12-07 the last closed month is November 2026 and the history is June 
 - **Project comparison** (`DevelopmentGateTests`): a completed project with budget 480,000, spent 455,000 and no commitments has cost variance -25,000; a milestone finishing on 2025-10-14 against a baseline end of 2025-09-30 is 14 days late; NOI 1,000 baseline and 1,200 measured is +20%; a zero baseline or no measurement gives no value.
 - **Commitment delivery** (`PartnerWorkTests`): delivered over committed per currency as a ratio of sums, for example USD 500 + 1,500 delivered of 1,000 + 3,000 committed = 50%.
 
+
+## 27. Tool drawer calculating tools (Phase 24, T2)
+
+Hand checks in `ToolTests.cs`. None of these is a KPI with a metric code: each is arithmetic over figures the governed services return. A figure that cannot be worked out has a reason and no value.
+
+Starting values, **untuned** (`ToolParameters`): funnel back-solver **25** further leases; rent tool **20** beds given the concession, a one-off concession of 0 and the scenario term of 10 months.
+
+### Beds to target
+
+Next term starts 2027-08-20 and the as-of date is 175 days before it. This term: 350 net leased 245 days out, 500 at 175 days; target 1,000. Last term: 400 at 175 days, 900 at term start.
+
+- Still to lease 1,000 - 500 = **500**; weeks left 175 / 7 = **25**; needed **20** a week.
+- Recent rate (500 - 350) / 10 weeks = **15** a week. Last year, same weeks, (900 - 400) / 25 = **20** a week.
+- Baseline projection (section 23 method) 500 x 900 / 400 = **1,125**, 125 over target.
+- A typed target of 400 leaves **0** to lease and is marked as the person's own. On term start day there are no weeks left, so the weekly rate has no value.
+
+### Rent and concession
+
+Offer at the average rent of 800 with a one-off 500 over 10 months, to 20 beds.
+
+- Net monthly rent 800 - 500 / 10 = **750**; concession rate 500 / 8,000 = **6.25%**.
+- Concession cost 20 x 500 = **10,000**; extra beds 10,000 / (8,000 - 500) = 1.33, rounded up to **2**.
+- No average rent and none typed gives no value. A concession over the whole lease's rent is refused with 400.
+
+### Funnel back-solver
+
+25 further leases; 40 of 100 applications lease, 50 of 200 prospects apply.
+
+- Applications 25 x 100 / 40 = 62.5, rounded up to **63**; prospects 63 x 200 / 50 = **252**.
+- At a typed 50% of applications leasing: **50** applications and **200** prospects.
+- A zero rate has no value.
+
+### Quick what-if and Compare properties
+
+The what-if is the scenario arithmetic of section 23 (`ScenarioCalculator`), unchanged. The comparison computes nothing: each column is one property's own occupancy, leasing and rent figures, with no total or average across them, and rent in another currency left blank.

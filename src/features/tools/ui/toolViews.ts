@@ -1,11 +1,13 @@
 import { createElement, lazy, type ComponentType, type LazyExoticComponent } from 'react'
-import { BadgeCheck, Calculator, CalendarDays, Copy, PencilRuler, Sigma, StickyNote, type LucideIcon } from '../../../shared/ui/icons'
+import { BadgeCheck, Calculator, CalendarDays, Copy, FlaskConical, Gauge, Layers, PencilRuler, PiggyBank, Sigma, StickyNote, Users, type LucideIcon } from '../../../shared/ui/icons'
 import type { ToolContext } from '../../../shared/tools/toolContext'
 import type { ToolMemory } from '../../../shared/tools/toolMemory'
+import type { Tool } from '../../../shared/tools/toolModel'
 
 export interface ToolViewProps {
   context: ToolContext
   memory: ToolMemory
+  tool: Tool
 }
 
 /** One chunk per tool, loaded when it is first opened. */
@@ -18,7 +20,11 @@ export const TOOL_VIEWS: Readonly<Record<string, LazyExoticComponent<ComponentTy
   notes: lazy(() => import('./NotesTool')),
 }
 
-const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dates: CalendarDays, working: Sigma, quote: BadgeCheck, brief: Copy, notes: StickyNote }
+/** Every calculating tool is drawn by this one, unless it is given a view of its own above. */
+export const CALC_VIEW: LazyExoticComponent<ComponentType<ToolViewProps>> = lazy(() => import('./CalcTool'))
+
+const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dates: CalendarDays, working: Sigma, quote: BadgeCheck, brief: Copy, notes: StickyNote,
+  'pace-target': Gauge, 'net-rent': PiggyBank, 'funnel-back': Users, whatif: FlaskConical, compare: Layers }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

@@ -4,13 +4,13 @@
 |---|---|---|
 | T0 | Drawer frame, shared right-panel slot, tool registry, page subject, calculator | built, not yet checked in a browser |
 | T1 | Page instruments for everyone (client only) | built, not yet checked in a browser |
-| T2 | Server tool framework, then the leasing tools | not started |
+| T2 | Server tool framework, then the leasing tools | built, `dotnet build` passes; not checked in a browser |
 | T3 | Finance and asset tools | not started |
 | T4 | Operations, procurement and development tools | not started |
 | T5 | Partnerships, legal, ownership and data tools | not started |
 | T6 | Pins, handoffs, introductions, accessibility pass, docs | not started |
 
-Phase 24. T0 and T1 are built; T2 is next. Resume from this file.
+Phase 24. T0, T1 and T2 are built; T3 is next. Resume from this file.
 
 ## Shipped
 
@@ -27,6 +27,18 @@ Phase 24. T0 and T1 are built; T2 is next. Resume from this file.
 - Figures come from what is drawn (`shared/tools/pageFigures.ts`, reported by `KpiStrip` and `DashboardBody`), not from the query cache, which also holds pages the person has left.
 - `notes` is on the property in view only (a metric or month is typed in the note form), and needs `PORTFOLIO.READ` because without it there is no property to pick.
 - Fixed on the way: the "About" note on a card wrote a ratio's two sums in the ratio's unit.
+
+**T2.** `GET /tools`, `POST /tools/{code}/run`, one form and result view, and `pace-target`, `net-rent`, `funnel-back`, `whatif`, `compare`. Changes from the plan:
+
+- Inputs run on **Update figures** (or **Compare**), not as they are typed. The tool still runs with the page's values as soon as it opens.
+- `whatif` runs through the tool endpoint over the same scenario service, not the `evaluate` endpoint, so it shares the form.
+- `pace-target` and `whatif` count down to the next term to start, as the baseline does. A warning says so when another year is selected.
+- `net-rent` also asks for the months in the lease and the beds given the concession.
+- The run request has no subject id yet; T5 adds it with the first tool that needs one.
+- The comparison and the property table are stacked lists, to fit the drawer's width.
+- Copying a result is left to T6 with the other handoffs.
+
+Also fixed while T2 was in hand, from the user's screenshots: the dashboard status line and export bar (now one labelled disclosure), the calculator (an = key in place of "Work it out"), and the spacing of "Why?" on ranking rows.
 
 ## Summary
 

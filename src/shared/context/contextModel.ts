@@ -127,8 +127,13 @@ const STATUS_WORDS: Readonly<Record<DataStatus, string>> = {
 /** The freshness text beside the bar: the status in words, and the as-of time when there is one. Status is never colour alone. */
 export function freshnessLabel(status: DataStatus, asOfUtc: string | undefined, timeZone: string | undefined = undefined): string {
   const words = STATUS_WORDS[status]
+  const when = asOfText(asOfUtc, timeZone)
+  return when ? `${words} · as of ${when}` : words
+}
+
+/** The as-of time for reading, or null when there is none. */
+export function asOfText(asOfUtc: string | undefined, timeZone: string | undefined = undefined): string | null {
   const at = asOfUtc ? new Date(asOfUtc) : null
-  if (!at || Number.isNaN(at.getTime())) return words
-  const when = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(at)
-  return `${words} · as of ${when}`
+  if (!at || Number.isNaN(at.getTime())) return null
+  return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short', timeZone }).format(at)
 }

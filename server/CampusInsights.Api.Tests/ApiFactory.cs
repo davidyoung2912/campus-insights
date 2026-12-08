@@ -99,6 +99,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IMarketingStore>(Marketing);
             services.RemoveAll<IRenewalStore>();
             services.AddSingleton<IRenewalStore>(Renewals);
+            services.RemoveAll<IForecastStore>();
+            services.AddSingleton<IForecastStore>(new FixtureForecastStore());
             services.RemoveAll<IPipelineStore>();
             services.AddSingleton<IPipelineStore>(Pipeline);
             services.RemoveAll<IEnterpriseStore>();

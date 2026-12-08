@@ -2244,6 +2244,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the calculating tools the caller may use
+         * @description The tool drawer's server tools, filtered to the caller's permissions, with their inputs and limits. Personas and pages order the list; they grant nothing.
+         */
+        get: operations["listTools"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tools/{code}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Run a calculating tool
+         * @description Works a tool out over the page's scope as the caller. Needs the tool's own permissions. Writes nothing. A property outside scope is a 404; a figure that cannot be worked out has a reason and no value.
+         */
+        post: operations["runTool"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/forecasts/scenarios/evaluate": {
         parameters: {
             query?: never;
@@ -6423,6 +6463,104 @@ export interface components {
         };
         ForecastVersionListEnvelope: {
             data: components["schemas"]["ForecastVersionList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ToolInputData: {
+            key: string;
+            label: string;
+            /** @enum {string} */
+            kind: "NUMBER" | "INTEGER" | "RANGE";
+            /** Format: double */
+            min: number;
+            /** Format: double */
+            max: number;
+            hint?: string;
+        };
+        ToolData: {
+            code: string;
+            title: string;
+            summary: string;
+            permissions: string[];
+            personas: string[];
+            pages: string[];
+            inputs: components["schemas"]["ToolInputData"][];
+            /** Format: int32 */
+            minProperties: number;
+            /** Format: int32 */
+            maxProperties: number;
+        };
+        ToolListData: {
+            /** Format: int32 */
+            version: number;
+            items: components["schemas"]["ToolData"][];
+        };
+        ToolRunRequest: {
+            filters?: {
+                [key: string]: string;
+            };
+            inputs?: {
+                [key: string]: number;
+            };
+            propertyIds?: string[];
+        };
+        ToolInputValueData: {
+            key: string;
+            /** Format: double */
+            value?: number;
+            fromPage: boolean;
+        };
+        ToolFactData: {
+            key: string;
+            label: string;
+            unit: string;
+            /** Format: double */
+            value?: number;
+            reason?: string;
+        };
+        ToolComparisonLineData: {
+            key: string;
+            label: string;
+            unit: string;
+            /** Format: double */
+            base?: number;
+            /** Format: double */
+            scenario?: number;
+            /** Format: double */
+            delta?: number;
+        };
+        ToolComparisonData: {
+            baseLabel: string;
+            scenarioLabel: string;
+            lines: components["schemas"]["ToolComparisonLineData"][];
+        };
+        ToolTableRowData: {
+            key: string;
+            label: string;
+            unit: string;
+            values: (number | null)[];
+        };
+        ToolTableData: {
+            caption: string;
+            columns: string[];
+            rows: components["schemas"]["ToolTableRowData"][];
+        };
+        ToolResultData: {
+            code: string;
+            hypothetical: boolean;
+            currencyCode?: string;
+            inputs: components["schemas"]["ToolInputValueData"][];
+            facts: components["schemas"]["ToolFactData"][];
+            comparison?: components["schemas"]["ToolComparisonData"];
+            table?: components["schemas"]["ToolTableData"];
+            working: string[];
+            basis: string;
+        };
+        ToolListDataEnvelope: {
+            data: components["schemas"]["ToolListData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        ToolResultDataEnvelope: {
+            data: components["schemas"]["ToolResultData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** @description A what-if on the leasing pace baseline. Inputs only; nothing here is a forecast. */
@@ -21053,6 +21191,214 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ForecastVersionDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listTools: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolListDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    runTool: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolResultDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

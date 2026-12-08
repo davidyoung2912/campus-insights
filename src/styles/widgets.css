@@ -110,7 +110,8 @@
 .ranking__item { display: grid; grid-template-columns: 2rem 1fr auto; gap: var(--space-3); align-items: start; }
 .ranking__rank { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 2px solid var(--primary); border-radius: 50%; font-weight: 700; font-size: var(--fs-caption); }
 .ranking__label { font-weight: 600; }
-.ranking__track { display: block; height: 0.5rem; margin-top: var(--space-1); background: var(--surface-warm); border-radius: var(--radius-pill); overflow: hidden; }
+.ranking__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2) var(--space-4); }
+.ranking__track { display: block; height: 0.5rem; margin-top: var(--space-2); background: var(--surface-warm); border-radius: var(--radius-pill); overflow: hidden; }
 .ranking__bar { display: block; height: 100%; background: var(--primary); }
 .ranking__value { font-weight: 700; font-variant-numeric: tabular-nums; }
 .item { padding-bottom: var(--space-3); border-bottom: var(--border-width) solid var(--border); }
@@ -162,8 +163,12 @@
 :root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { transform: none; }
 
 /* Print and CSV export bar above a dashboard's widgets. */
-.export-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); }
-.export-bar select { min-height: 2.75rem; max-width: 100%; }
+.export-bar { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
+.export-bar__row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.export-bar__panel { display: grid; gap: var(--space-3); max-width: 28rem; padding: var(--space-3); border: 2px solid var(--border-strong); border-radius: var(--radius-card); }
+.export-bar__panel .field { margin: 0; }
+.export-bar__said { margin: 0; }
+.export-bar__said:empty { position: absolute; width: 1px; height: 1px; overflow: hidden; }
 
 /* Reports and views screen. */
 .plain-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; display: grid; gap: var(--space-3); }

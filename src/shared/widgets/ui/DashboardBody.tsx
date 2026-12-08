@@ -1,7 +1,8 @@
 import { useMinimumDuration } from '../../hooks/useMinimumDuration'
 import { useEffect, useMemo } from 'react'
 import { pageFigures } from '../../tools/pageFigures'
-import { freshnessLabel } from '../../context/contextModel'
+import { asOfText } from '../../context/contextModel'
+import { trustFor } from '../logic/trust'
 import { useWorkspace } from '../../workspace/useWorkspace'
 import { Button } from '../../ui/Button'
 import { PageLoading } from '../../ui/Skeleton'
@@ -38,6 +39,7 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
     return <WidgetFrame state={denied ? 'unauthorized' : 'error'} errorCode={errorCode} reference={reference} now={query.errorUpdatedAt} onRetry={() => void query.refetch()}>{null}</WidgetFrame>
   }
   if (!envelope || !dashboard) return null
+  const asOf = asOfText(envelope.meta.asOfUtc)
   return (
     <>
       {focused && selection && (
@@ -47,7 +49,8 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
         </div>
       )}
       <p className="meta-line">
-        <TrustBadge status={envelope.meta.dataStatus} /> <span className="muted">{freshnessLabel(envelope.meta.dataStatus, envelope.meta.asOfUtc)}</span>
+        <TrustBadge status={envelope.meta.dataStatus} />{' '}
+        <span className="muted">{trustFor(envelope.meta.dataStatus).explain}{asOf ? ` Figures as of ${asOf}.` : ''}</span>
       </p>
       {exportPage && filters && <ExportBar page={exportPage} widgets={dashboard.widgets} filters={filters} asOf={(envelope.meta.asOfUtc ?? '').slice(0, 10)} />}
       <ChartLinkProvider>

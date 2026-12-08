@@ -43,9 +43,13 @@ export function RankingList({ title, items, headingLevel = 3 }: { title: string;
             <li key={`${n}-${it.label}`} className={h.cls('ranking__item', it.label)} {...h.on(it.label)}>
               <span className="ranking__rank">{n + 1}</span>
               <span className="ranking__body">
-                <span className="ranking__label">{route ? <Link to={route}>{it.label}</Link> : it.label}</span>
-                {it.note && <span className="muted"> {it.note}</span>}
-                {route && <AskWinstonButton question={rowQuestion(route)} about={it.label} propertyId={propertyIdFromRoute(route) ?? undefined} label="Why?" />}
+                <span className="ranking__head">
+                  <span>
+                    <span className="ranking__label">{route ? <Link to={route}>{it.label}</Link> : it.label}</span>
+                    {it.note && <span className="muted"> {it.note}</span>}
+                  </span>
+                  {route && <AskWinstonButton question={rowQuestion(route)} about={it.label} propertyId={propertyIdFromRoute(route) ?? undefined} label="Why?" />}
+                </span>
                 <span className="ranking__track" aria-hidden="true"><span className="ranking__bar" style={{ width: `${isNumber(it.value) && top > 0 ? Math.max(2, (Math.abs(it.value) / top) * 100) : 0}%` }} /></span>
               </span>
               <span className="ranking__value">{isNumber(it.value) ? formatValue(it.value, it.unit) : NOT_AVAILABLE}</span>

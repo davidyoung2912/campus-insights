@@ -1,7 +1,9 @@
 /**
  * The tool drawer's registry and selectors (docs/tool-drawer-plan.md, T0). Framework-free. Permissions decide whether a tool is offered; personas and pages only decide where it is
- * listed, and are not a security control. The registry here holds the page instruments that run in the browser; calculating tools come from the server from T2.
+ * listed, and are not a security control. The registry here holds the page instruments that run in the browser; the calculating tools are listed by the server.
  */
+import type { ServerTool, ToolInputSpec } from '../api/types'
+
 
 /** PAGE rearranges what is already on screen; CALC applies a business rule on the server. */
 export type ToolKind = 'PAGE' | 'CALC'
@@ -21,7 +23,14 @@ export interface Tool {
   pages: readonly string[]
   /** What it cannot work without. A missing need is asked for, never guessed. */
   needs: readonly ToolNeed[]
+  /** Calculating tools only: what the form asks for, and how many properties are to be chosen. */
+  inputs?: readonly ToolInputSpec[]
+  minProperties?: number
+  maxProperties?: number
 }
+
+/** A server tool in the drawer's own shape. It asks for whatever it lacks itself, so it has no needs here. */
+export const calcTools = (listed: readonly ServerTool[]): Tool[] => listed.map((t) => ({ ...t, kind: 'CALC' as const, needs: [] }))
 
 export const PAGE_TOOLS: readonly Tool[] = [
   { code: 'calc', title: 'Calculator', summary: 'Sums, percent of, percent change and points, with a memory and a tape.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },

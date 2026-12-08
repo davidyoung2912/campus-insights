@@ -3,7 +3,7 @@ import { createReport, downloadTable, type DashboardPage } from '../../api/endpo
 import { isApiError } from '../../api/errors'
 import type { Widget } from '../../api/types'
 import { Button } from '../../ui/Button'
-import { Download, Printer } from '../../ui/icons'
+import { ChevronDown, Download, Printer } from '../../ui/icons'
 import { csvFileName, exportFilters, exportableTables, reportModule } from '../logic/exportModel'
 
 /** Print the page, or download one of its tables as a CSV the server builds for this user (permissions and scope are checked there, so a refusal is shown, not hidden). */
@@ -15,6 +15,8 @@ export function ExportBar({ page, widgets, filters, asOf }: { page: DashboardPag
   const [message, setMessage] = useState('')
   const [name, setName] = useState('')
   const nameId = useId()
+  const panelId = useId()
+  const [open, setOpen] = useState(false)
 
   const download = async () => {
     setBusy(true)
@@ -51,25 +53,32 @@ export function ExportBar({ page, widgets, filters, asOf }: { page: DashboardPag
 
   return (
     <div className="export-bar no-print">
-      <Button variant="tertiary" icon={Printer} onClick={() => window.print()}>Print</Button>
-      {tables.length > 0 && (
-        <>
-          <label htmlFor={id} className="visually-hidden">Table to export</label>
-          <select id={id} value={key} onChange={(e) => setKey(e.target.value)}>
-            {tables.map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
-          </select>
-          <Button variant="secondary" icon={Download} onClick={() => void download()} disabled={busy || !key}>Download CSV</Button>
-        </>
+      <div className="export-bar__row">
+        {tables.length > 0 && (
+          <Button variant="secondary" icon={Download} aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={() => setOpen((v) => !v)}>
+            Download or save a table <ChevronDown aria-hidden="true" />
+          </Button>
+        )}
+        <Button variant="tertiary" icon={Printer} onClick={() => window.print()}>Print page</Button>
+      </div>
+      {open && (
+        <div id={panelId} className="export-bar__panel">
+          <div className="field">
+            <div className="field__top"><label htmlFor={id}>Table from this page</label></div>
+            <select id={id} className="field__input" value={key} onChange={(e) => setKey(e.target.value)}>
+              {tables.map((t) => <option key={t.key} value={t.key}>{t.title}</option>)}
+            </select>
+          </div>
+          <div><Button icon={Download} onClick={() => void download()} disabled={busy || !key}>Download CSV</Button></div>
+          <div className="field">
+            <div className="field__top"><label htmlFor={nameId}>Or save it as a report</label></div>
+            <p id={`${nameId}-hint`} className="field__hint">Name it to run it again later. A report keeps this table and your filters, not today’s figures.</p>
+            <input id={nameId} aria-describedby={`${nameId}-hint`} className="field__input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div><Button variant="secondary" onClick={() => void saveReport()} disabled={busy || !key || !name.trim()}>Save as report</Button></div>
+        </div>
       )}
-      {tables.length > 0 && (
-        <>
-          <label htmlFor={nameId} className="visually-hidden">Report name</label>
-          <input id={nameId} value={name} maxLength={120} placeholder="Report name" onChange={(e) => setName(e.target.value)} />
-          <Button variant="tertiary" onClick={() => void saveReport()} disabled={busy || !key || !name.trim()}>Save as report</Button>
-          <span className="muted">A report keeps the chosen table and your filters, not the figures.</span>
-        </>
-      )}
-      <span role="status" className="muted">{message}</span>
+      <p role="status" className="muted export-bar__said">{message}</p>
     </div>
   )
 }
