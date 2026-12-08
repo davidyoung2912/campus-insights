@@ -106,7 +106,7 @@ function IssueRow({ id, issue }: { id: string; issue: PartnerIssueData }) {
           <Field label={`How was ${issue.title} resolved`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="row">
             <Button type="submit" disabled={resolve.isPending || !note.trim()}>Save resolution</Button>
-            <Button variant="tertiary" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button>
           </div>
         </form>
       )}

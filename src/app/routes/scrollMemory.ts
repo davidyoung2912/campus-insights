@@ -47,5 +47,11 @@ export function scrollTarget(store: ScrollStore | null, key: string, type: 'POP'
   return recallScroll(store, key) ?? 0
 }
 
+/**
+ * True when a navigation only changes the view within a page (a filter or tab kept in the address): same path, replacing the history entry. The person stays where they are,
+ * with focus on the control they pressed.
+ */
+export const staysOnPage = (previousPath: string | null, path: string, type: 'POP' | 'PUSH' | 'REPLACE'): boolean => type === 'REPLACE' && previousPath === path
+
 /** True when a page is tall enough to scroll to `y` now; the shell keeps trying while a list is still loading. */
 export const canReach = (y: number, scrollHeight: number, viewport: number): boolean => y <= Math.max(0, scrollHeight - viewport) + 1

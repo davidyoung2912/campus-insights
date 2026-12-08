@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { BriefingItemData } from '../api/types'
-import { digestLine, parseDigestDay, parseDismissed, pruneDismissed, safeBriefingRoute, shouldShowDigest, split, summaryLine } from './briefing'
+import { digestLine, itemText, parseDigestDay, parseDismissed, pruneDismissed, safeBriefingRoute, shouldShowDigest, split, summaryLine } from './briefing'
 
 const item = (code: string): BriefingItemData => ({ code, severity: 'HIGH', text: code, rule: 'r' })
 
@@ -53,5 +53,12 @@ describe('daily digest', () => {
     const a: BriefingItemData = { code: 'a', severity: 'MEDIUM', text: 'Soon thing.', rule: 'r' }
     const b: BriefingItemData = { code: 'b', severity: 'CRITICAL', text: 'Critical thing.', rule: 'r' }
     expect(digestLine([a, b])).toBe('Today’s digest: 2 things need you. Most urgent: Critical thing.')
+  })
+})
+
+describe('item text', () => {
+  it('drops the severity the badge already says, and nothing else', () => {
+    expect(itemText({ severity: 'HIGH', text: 'High: Pace below target at Alder Hall.' })).toBe('Pace below target at Alder Hall.')
+    expect(itemText({ severity: 'HIGH', text: 'Net operating income is below budget.' })).toBe('Net operating income is below budget.')
   })
 })

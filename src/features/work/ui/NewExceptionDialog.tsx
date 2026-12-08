@@ -63,7 +63,7 @@ export function NewExceptionDialog({ onClose, onCreated }: { onClose: () => void
           </Banner>
         )}
         <div className="dialog__actions">
-          <Button variant="tertiary" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Raise exception'}</Button>
         </div>
       </form>

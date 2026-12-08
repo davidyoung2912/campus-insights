@@ -25,6 +25,11 @@ export interface Tool {
 
 export const PAGE_TOOLS: readonly Tool[] = [
   { code: 'calc', title: 'Calculator', summary: 'Sums, percent of, percent change and points, with a memory and a tape.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
+  { code: 'dates', title: 'Term clock', summary: 'Days and weeks to term start and move-in, and date arithmetic.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
+  { code: 'working', title: 'Show the working', summary: 'What is behind a headline figure: its sums, target, definition and standing.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
+  { code: 'quote', title: 'Can I quote this?', summary: 'Anything stale, missing or not certified on this page.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
+  { code: 'brief', title: 'Copy a briefing', summary: 'This page’s headline figures as plain text for a message or an agenda.', kind: 'PAGE', permissions: [], personas: 'any', pages: [], needs: [] },
+  { code: 'notes', title: 'Notes here', summary: 'Read and add notes on the property in view.', kind: 'PAGE', permissions: ['PORTFOLIO.READ'], personas: 'any', pages: [], needs: ['property'] },
 ]
 
 export const offeredTools = (tools: readonly Tool[], permissions: readonly string[]): Tool[] => tools.filter((t) => t.permissions.every((p) => permissions.includes(p)))

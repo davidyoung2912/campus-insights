@@ -237,7 +237,7 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
             {preview
               ? <Button disabled={busy} onClick={() => void apply()}>{preview.effect === 'FORM' ? 'Open the form' : 'Confirm'}</Button>
               : <Button disabled={busy} onClick={() => void review()}>Review</Button>}
-            <Button variant="tertiary" disabled={busy} onClick={cancel}>Cancel</Button>
+            <Button variant="secondary" disabled={busy} onClick={cancel}>Cancel</Button>
           </div>
         </>
       )}

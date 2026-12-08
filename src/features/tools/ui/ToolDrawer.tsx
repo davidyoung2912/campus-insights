@@ -11,7 +11,7 @@ import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
 import { ArrowLeft, PencilRuler } from '../../../shared/ui/icons'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { TOOL_VIEWS } from './toolViews'
+import { TOOL_VIEWS, ToolIcon } from './toolViews'
 
 /**
  * The tool drawer: instruments that fit the person and the page. Docked beside the page on wide screens, a dialog below that. The list shows only tools the person's permissions allow;
@@ -51,13 +51,13 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
   }, [openCode])
 
   return (
-    <Frame title="Tools" subtext="Instruments for the page you are on. No questions to ask." icon={PencilRuler} onClose={onClose}>
+    <Frame title="Tools" subtext="Instruments for the page you are on. No questions to ask." icon={PencilRuler} compact onClose={onClose}>
       <div className="stack">
         <p className="tool-for">For: <strong>{context.line}</strong></p>
         {open ? (
           <section className="stack" aria-labelledby="tool-open-h">
             <div><Button variant="tertiary" onClick={() => show(null)}><ArrowLeft aria-hidden="true" /> All tools</Button></div>
-            <h3 id="tool-open-h" ref={heading} tabIndex={-1}>{open.title}</h3>
+            <h3 id="tool-open-h" ref={heading} tabIndex={-1} className="tool-name"><ToolIcon code={open.code} /> {open.title}</h3>
             {ask || !View ? <p>{ask}</p> : <Suspense fallback={<p className="muted">Loading the tool…</p>}><View context={context} memory={memory} /></Suspense>}
           </section>
         ) : (
@@ -74,7 +74,7 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
                   {g.tools.map((t) => (
                     <li key={t.code}>
                       <button type="button" id={`tool-${t.code}`} className="tool-list__item" onClick={() => show(t.code)}>
-                        <span className="tool-list__title">{t.title}</span>
+                        <span className="tool-list__title tool-name"><ToolIcon code={t.code} /> {t.title}</span>
                         <span className="muted">{t.summary}</span>
                       </button>
                     </li>

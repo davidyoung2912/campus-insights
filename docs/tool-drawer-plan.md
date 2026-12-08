@@ -3,14 +3,14 @@
 | Part | Scope | Status |
 |---|---|---|
 | T0 | Drawer frame, shared right-panel slot, tool registry, page subject, calculator | built, not yet checked in a browser |
-| T1 | Page instruments for everyone (client only) | not started |
+| T1 | Page instruments for everyone (client only) | built, not yet checked in a browser |
 | T2 | Server tool framework, then the leasing tools | not started |
 | T3 | Finance and asset tools | not started |
 | T4 | Operations, procurement and development tools | not started |
 | T5 | Partnerships, legal, ownership and data tools | not started |
 | T6 | Pins, handoffs, introductions, accessibility pass, docs | not started |
 
-Phase 24. T0 is built; T1 is next. Resume from this file.
+Phase 24. T0 and T1 are built; T2 is next. Resume from this file.
 
 ## Shipped
 
@@ -21,6 +21,12 @@ Phase 24. T0 is built; T1 is next. Resume from this file.
 - On a phone the top-bar button is its icon alone.
 - `usePageSubject` exists but no screen calls it until T5.
 - T1's row says five browser tools; with `calc` there are six.
+
+**T1.** `dates`, `working`, `quote`, `brief`, `notes`, and "Use a figure from this page" in the calculator. Changes from the plan:
+
+- Figures come from what is drawn (`shared/tools/pageFigures.ts`, reported by `KpiStrip` and `DashboardBody`), not from the query cache, which also holds pages the person has left.
+- `notes` is on the property in view only (a metric or month is typed in the note form), and needs `PORTFOLIO.READ` because without it there is no property to pick.
+- Fixed on the way: the "About" note on a card wrote a ratio's two sums in the ratio's unit.
 
 ## Summary
 

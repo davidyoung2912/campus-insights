@@ -5,8 +5,8 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { groundingLine, safeRoute, segmentLabel, sourceKey, statusWarning, type Turn } from '../logic/assistantModel'
 
-/** One question and its answer: labelled statements, grounding line, sources, next steps and follow-up questions. Shared by the Ask Winston screen and the page sheet. */
-export function TurnCard({ turn, onAsk, onDraft, busy }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; busy: boolean }) {
+/** One question and its answer: labelled statements, grounding line, sources, next steps and follow-up questions. Shared by the Ask Winston screen and the page sheet, where `compact` folds the sources. */
+export function TurnCard({ turn, onAsk, onDraft, busy, compact = false }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; busy: boolean; compact?: boolean }) {
   const headingId = useId()
   const a = turn.answer
   const warning = a ? statusWarning(a.dataStatus) : null
@@ -27,17 +27,19 @@ export function TurnCard({ turn, onAsk, onDraft, busy }: { turn: Turn; onAsk: (q
           {a.requiresHumanReview && <p className="muted">Draft for your review: this includes an interpretation or a suggestion.</p>}
           <p className="muted">{groundingLine(a)}</p>
           {warning && <Banner kind="warning" title={warning} />}
-          {a.sources.length > 0 && (
-            <>
-              <h4>Where this comes from</h4>
+          {a.sources.length > 0 && (() => {
+            const list = (
               <ul className="plain-list">
                 {a.sources.map((s) => {
                   const route = safeRoute(s.route ?? '')
                   return <li key={sourceKey(s)}>{route ? <Link to={route}>{s.label}</Link> : s.label}{s.metricCode ? ` (${s.metricCode})` : ''}{s.periodLabel ? `, ${s.periodLabel}` : ''}</li>
                 })}
               </ul>
-            </>
-          )}
+            )
+            return compact
+              ? <details className="fold"><summary><h4>Where this comes from ({a.sources.length})</h4></summary>{list}</details>
+              : <><h4>Where this comes from</h4>{list}</>
+          })()}
           {(a.nextSteps ?? []).length > 0 && (
             <>
               <h4>Next steps</h4>

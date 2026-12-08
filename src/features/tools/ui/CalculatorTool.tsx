@@ -1,6 +1,8 @@
 import { useId, useRef, type FormEvent } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { addToTape, describeChange, evaluate, showNumber, tidy, MAX_EXPRESSION, type TapeLine } from '../logic/calculator'
+import { valueText } from '../logic/figures'
+import { usePageFigures } from './usePageFigures'
 import { useToolState } from './useToolState'
 import type { ToolViewProps } from './toolViews'
 
@@ -22,6 +24,7 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
   const [s, update] = useToolState(memory, 'calc', EMPTY)
   const input = useRef<HTMLInputElement>(null)
   const id = useId()
+  const figures = usePageFigures().cards.filter((c) => typeof c.metric.value === 'number')
   const last = s.tape[0]?.value
   const change = s.from.trim() && s.to.trim() ? describeChange(s.from, s.to, s.percentages) : null
 
@@ -52,6 +55,19 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
         </div>
         <Button type="submit">Work it out</Button>
       </form>
+      {figures.length > 0 && (
+        <div className="field">
+          <div className="field__top"><label htmlFor={`${id}-figure`}>Use a figure from this page</label></div>
+          <select id={`${id}-figure`} className="field__input" value="" onChange={(e) => {
+            const m = figures.find((c) => c.key === e.target.value)?.metric
+            // A percentage arrives as a decimal, so it goes in as "92.5%", which the calculator reads back as the same number.
+            if (m && typeof m.value === 'number') { append(m.unit === 'PERCENT' ? `${tidy(m.value * 100)}%` : String(m.value)); input.current?.focus() }
+          }}>
+            <option value="" disabled>Choose a figure</option>
+            {figures.map((c) => <option key={c.key} value={c.key}>{c.title}: {valueText(c.metric)}</option>)}
+          </select>
+        </div>
+      )}
       <p role="status" className="calc-result">{last === undefined ? 'No result yet.' : <>Result <strong>{showNumber(last)}</strong></>}</p>
       <div className="row" role="group" aria-label={`Memory, now ${showNumber(s.memory)}`}>
         <span className="muted">Memory {showNumber(s.memory)}</span>

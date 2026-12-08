@@ -139,7 +139,9 @@
 /* Performance sub-navigation and the demo scenario list. */
 .subnav { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-5) 0 var(--space-3); }
 .subnav__link { display: inline-flex; align-items: center; min-height: var(--target-min); padding: var(--space-2) var(--space-5); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); color: var(--link); font-weight: 600; text-decoration: none; }
-.subnav__link[aria-current='page'] { background: var(--primary); border-color: var(--primary); color: var(--on-primary, #fff); }
+/* The chosen view is a light fill with a firm outline, so it never reads as an action button. High contrast keeps the solid fill. */
+.subnav__link[aria-current='page'] { background: color-mix(in srgb, var(--primary) 16%, var(--bg)); border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); color: var(--primary); font-weight: 700; }
+:root[data-contrast='high'] .subnav__link[aria-current='page'] { background: var(--primary); color: var(--on-primary, #fff); }
 .scenario-list { display: grid; gap: var(--space-2); margin: var(--space-3) 0; padding: 0; list-style: none; }
 
 /* Work tab: button rows, view chips and the note list. */
@@ -471,7 +473,35 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 .briefing__head img { flex: none; width: 4rem; height: 4rem; }
 .briefing__head h2 { margin: 0; }
 .briefing__actions { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-top: var(--space-1); }
+/* One row per item: severity, then the sentence, its rule and its actions, with dismiss in the corner. */
+.briefing__list { margin: 0; padding: 0; list-style: none; container-type: inline-size; }
+.briefing__item { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto; column-gap: var(--space-3); align-items: start; padding: var(--space-3) 0; border-top: var(--border-width) solid var(--border); }
+.briefing__badge { justify-self: start; }
+.briefing__text { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.briefing__rule { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--fs-caption); }
+.briefing__body .briefing__actions { margin-top: var(--space-2); }
+/* On a narrow card the badge sits above the sentence, so the words get the width. */
+@container (max-width: 30rem) {
+  .briefing__item { grid-template-columns: minmax(0, 1fr) auto; row-gap: var(--space-2); }
+  .briefing__badge { grid-column: 1; grid-row: 1; align-self: center; }
+  .briefing__body { grid-column: 1 / -1; grid-row: 2; }
+  .briefing__dismiss { grid-column: 2; grid-row: 1; }
+}
 .winston-sheet .plain-list { margin: 0; }
+.winston-ask label { display: block; margin-bottom: var(--space-1); font-weight: 600; font-size: var(--fs-caption); }
+.winston-ask__row { display: flex; gap: var(--space-2); }
+.winston-ask__row .field__input { flex: 1; min-width: 0; max-width: none; }
+.winston-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.winston-chips .btn.btn--small { justify-content: flex-start; padding-block: var(--space-1); text-align: start; white-space: normal; }
+.winston-foot { margin: 0; font-size: var(--fs-caption); }
+.winston-folds { display: grid; gap: var(--space-2); }
+.fold > summary { display: flex; align-items: center; gap: var(--space-2); min-height: 2.25rem; cursor: pointer; color: var(--link); list-style: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::before { content: '▸'; flex: none; }
+.fold[open] > summary::before { content: '▾'; }
+.fold > summary :is(h3, h4) { margin: 0; font-size: var(--fs-body); font-weight: 600; }
+.winston-folds > .fold { border-top: var(--border-width) solid var(--border); padding-top: var(--space-1); }
+.fold__body { padding-block: var(--space-2); }
 .briefing__digest { margin: var(--space-2) 0; }
 .ask-winston { font-size: var(--fs-small, 0.85rem); }
 .tour-highlight { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-card); }

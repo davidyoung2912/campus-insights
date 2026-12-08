@@ -7,6 +7,8 @@
   font-weight: 600; text-align: center; text-decoration: none; cursor: pointer;
 }
 .btn__icon { flex: none; width: 1.15em; height: 1.15em; }
+/* A compact action inside a list row: as wide as its words, still comfortably over the minimum target. */
+.btn.btn--small { width: auto; min-height: 2.25rem; padding: 0 var(--space-3); font-size: var(--fs-caption); text-decoration: none; }
 .btn--block { display: flex; width: 100%; max-width: var(--form-max); }
 .btn--primary { background: linear-gradient(135deg, var(--primary), var(--primary-bright)); color: var(--on-primary); }
 .btn--primary:hover { background: linear-gradient(135deg, var(--primary-dark), var(--primary)); border-color: var(--primary-dark); }
@@ -45,6 +47,12 @@
 .dialog__subtext { margin: var(--space-2) 0 0; font-size: var(--fs-caption); line-height: 1.35; }
 .dialog__close { margin-top: var(--space-3); }
 .dialog__back { margin-top: 0; flex: none; }
+/* Compact header (Winston and Tools): title and Close on one line, one line of subtext under them. */
+.dialog__head--compact { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--space-2); padding-block: var(--space-3); }
+.dialog__head--compact .dialog__icon { width: 1.5rem; height: 1.5rem; }
+.dialog__head--compact h2 { font-size: var(--fs-lead); }
+.dialog__head--compact .dialog__subtext { grid-column: 1 / -1; grid-row: 2; margin-top: var(--space-1); }
+.dialog__head--compact .dialog__close { grid-column: 2; grid-row: 1; margin-top: 0; }
 @media (min-width: 600px) {
   .dialog-backdrop { padding: var(--space-5); }
 }
@@ -193,10 +201,15 @@ textarea { max-width: min(100%, 32rem); }
 
 /* Tool drawer */
 .tool-for { margin: 0; }
+.tool-facts { display: grid; gap: var(--space-2); margin: 0; }
+.tool-facts dt { color: var(--text-muted); font-size: var(--fs-caption); }
+.tool-facts dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .tool-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .tool-list__item { display: grid; gap: var(--space-1); width: 100%; min-height: var(--target-min); padding: var(--space-3); text-align: start; cursor: pointer; color: var(--text); background: var(--bg); border: 2px solid var(--border-strong); border-radius: var(--radius-card); }
 .tool-list__item:hover { border-color: var(--primary); background: var(--brand-tint); }
 .tool-list__title { font-weight: 700; color: var(--link); }
+.tool-name { display: flex; align-items: center; gap: var(--space-2); }
 .calc-keys { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-block: var(--space-2) var(--space-3); }
 .calc-keys .chip { justify-content: center; min-height: var(--target-min); }
 .calc-result { margin: 0; font-size: var(--fs-lead); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }

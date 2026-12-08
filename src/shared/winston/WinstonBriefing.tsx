@@ -5,7 +5,8 @@ import { Card } from '../ui/Card'
 import { Mascot } from '../ui/Mascot'
 import { useWorkspace } from '../workspace/useWorkspace'
 import { deviceStore } from '../data/deviceStorage'
-import { DIGEST_KEY, digestLine, parseDigestDay, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, split, summaryLine } from './briefing'
+import { X } from '../ui/icons'
+import { DIGEST_KEY, digestLine, itemText, parseDigestDay, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, split, summaryLine } from './briefing'
 import { useBriefing, useDismissed } from './useBriefing'
 
 /**
@@ -29,30 +30,34 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
     <Card labelledBy={headingId}>
       <div className="briefing__head">
         <Mascot pose="thinking" size={64} />
-        <h2 id={headingId}>{inbox ? 'What Winston has flagged' : 'Winston’s Briefing'}</h2>
+        <h2 id={headingId}>{inbox ? 'What Winston has Flagged' : 'Winston’s Briefing'}</h2>
       </div>
       <p className="muted" role="status">{summaryLine(shown.length)} As of {query.data.data.asOf}.</p>
       {!inbox && shouldShowDigest(digestDay, today, shown.length) && (
         <p className="briefing__digest">
           {digestLine(shown)}{' '}
-          <Button variant="tertiary" onClick={() => { setDigestDay(today); try { deviceStore()?.setItem(DIGEST_KEY, today) } catch { /* a blocked store only means the digest shows again */ } }}>Got it</Button>
+          <Button variant="secondary" className="tip__got" onClick={() => { setDigestDay(today); try { deviceStore()?.setItem(DIGEST_KEY, today) } catch { /* a blocked store only means the digest shows again */ } }}>Got It!</Button>
         </p>
       )}
       {shown.length === 0 && <div className="empty"><Mascot pose="idea" size={72} /></div>}
-      <ul className="plain-list">
+      <ul className="briefing__list">
         {shown.map((i) => {
           const route = safeBriefingRoute(i.route)
+          const text = itemText(i)
           return (
-            <li key={i.code}>
-              <span className={`badge badge--${severityTone(i.severity)}`}>{severityLabel(i.severity)}</span> {i.text}
-              <span className="muted"> {i.rule}</span>
-              <span className="briefing__actions">
-                {route && <Link to={route}>Open</Link>}
-                {i.proposal === 'CREATE_ACTION' && i.exceptionId && canAct && (
-                  <Button variant="secondary" onClick={() => void navigate('/work', { state: { draftException: { exceptionId: i.exceptionId, propertyId: i.propertyId, title: i.subject ?? i.text } } })}>Draft an action</Button>
-                )}
-                <Button variant="tertiary" onClick={() => dismiss(i.code)}>Dismiss</Button>
-              </span>
+            <li key={i.code} className="briefing__item">
+              <span className={`badge badge--${severityTone(i.severity)} briefing__badge`}>{severityLabel(i.severity)}</span>
+              <div className="briefing__body">
+                <p className="briefing__text">{text}</p>
+                <p className="briefing__rule">{i.rule}</p>
+                <div className="briefing__actions">
+                  {route && <Link className="btn btn--secondary btn--small" to={route} aria-label={`Open: ${text}`}>Open</Link>}
+                  {i.proposal === 'CREATE_ACTION' && i.exceptionId && canAct && (
+                    <Button variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: { draftException: { exceptionId: i.exceptionId, propertyId: i.propertyId, title: i.subject ?? i.text } } })}>Draft an action</Button>
+                  )}
+                </div>
+              </div>
+              <button type="button" className="icon-btn briefing__dismiss" aria-label={`Dismiss: ${text}`} title="Dismiss" onClick={() => dismiss(i.code)}><X aria-hidden="true" /></button>
             </li>
           )
         })}
@@ -61,7 +66,7 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
         <>
           <h3>Dismissed on this device</h3>
           <ul className="plain-list">
-            {hidden.map((i) => <li key={i.code}>{i.text} <Button variant="tertiary" onClick={() => restore(i.code)}>Show again</Button></li>)}
+            {hidden.map((i) => <li key={i.code}>{itemText(i)} <Button variant="tertiary" onClick={() => restore(i.code)}>Show again</Button></li>)}
           </ul>
         </>
       )}

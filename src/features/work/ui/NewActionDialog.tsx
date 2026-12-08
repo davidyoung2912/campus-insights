@@ -99,7 +99,7 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle 
           </Banner>
         )}
         <div className="dialog__actions">
-          <Button variant="tertiary" onClick={onClose}>Cancel</Button>
+          <Button variant="secondary" onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Create action'}</Button>
         </div>
       </form>

@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import { CircleHelp } from '../../ui/icons'
-import { formatAge, formatValue } from '../logic/format'
+import { formatAge } from '../logic/format'
 import { trustForCertification } from '../logic/trust'
 import type { MetricValue } from '../../api/types'
 
@@ -10,6 +10,8 @@ export function MetricDefinitionPopover({ metric, now }: { metric: MetricValue; 
   const id = useId()
   const trust = trustForCertification(metric.certificationStatus)
   const hasParts = typeof metric.numerator === 'number' && typeof metric.denominator === 'number'
+  // The two sums are counts or amounts, not values in the ratio's own unit (920 beds is not 92,000%).
+  const plain = (n: number | undefined) => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n ?? 0)
   return (
     <span className="helptip">
       <button type="button" className="helptip__btn" aria-expanded={open} aria-controls={id} aria-label={`About ${metric.label}`} onClick={() => setOpen((o) => !o)}>
@@ -18,7 +20,7 @@ export function MetricDefinitionPopover({ metric, now }: { metric: MetricValue; 
       {open && (
         <span id={id} className="helptip__note" role="note">
           <strong>{metric.label}</strong> ({metric.code}), definition {metric.definitionVersion}. {trust.label}: {trust.explain}
-          {hasParts && <> Worked out as {formatValue(metric.numerator, metric.unit)} divided by {formatValue(metric.denominator, metric.unit)}.</>}
+          {hasParts && <> Worked out as {plain(metric.numerator)} divided by {plain(metric.denominator)}.</>}
           {metric.freshness?.asOfUtc && <> As of {formatAge(metric.freshness.asOfUtc, now)}.</>}
           {metric.comparisonLabel && <> Compared with {metric.comparisonLabel}.</>}
         </span>

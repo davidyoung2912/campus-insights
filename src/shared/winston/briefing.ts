@@ -30,6 +30,12 @@ const SEVERITY_LABEL: Record<BriefingItemData['severity'], string> = { CRITICAL:
 export const severityLabel = (s: BriefingItemData['severity']): string => SEVERITY_LABEL[s]
 export const severityTone = (s: BriefingItemData['severity']): 'bad' | 'watch' | 'info' => (s === 'CRITICAL' ? 'bad' : s === 'HIGH' ? 'watch' : 'info')
 
+/** The server's sentence starts with the severity ("High: …"), which the badge beside it already says. */
+export function itemText(item: Pick<BriefingItemData, 'severity' | 'text'>): string {
+  const prefix = `${severityLabel(item.severity)}: `
+  return item.text.startsWith(prefix) ? item.text.slice(prefix.length) : item.text
+}
+
 /** The sentence a screen reader hears when the briefing loads: how many items need the person, or that none do. */
 export const summaryLine = (shownCount: number): string => (shownCount === 0 ? 'Nothing needs you right now.' : shownCount === 1 ? 'One thing needs you.' : `${shownCount} things need you.`)
 
@@ -50,5 +56,5 @@ export function digestLine(shown: readonly BriefingItemData[]): string {
   if (shown.length === 0) return summaryLine(0)
   const rank = (s: BriefingItemData['severity']): number => (s === 'CRITICAL' ? 0 : s === 'HIGH' ? 1 : 2)
   const first = [...shown].sort((a, b) => rank(a.severity) - rank(b.severity))[0]!
-  return `Today’s digest: ${summaryLine(shown.length)} Most urgent: ${first.text}`
+  return `Today’s digest: ${summaryLine(shown.length)} Most urgent: ${itemText(first)}`
 }

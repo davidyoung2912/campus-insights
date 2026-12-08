@@ -111,7 +111,7 @@ function ReportRow({ report }: { report: ReportDefinition }) {
         <form className="button-row" onSubmit={(e) => { e.preventDefault(); if (name.trim()) rename.mutate(name.trim(), { onSuccess: () => setRenaming(false) }) }}>
           <Field label="Report name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} />
           <Button type="submit" disabled={rename.isPending || !name.trim()}>{rename.isPending ? 'Saving' : 'Save name'}</Button>
-          <Button variant="tertiary" onClick={() => { setRenaming(false); setName(report.reportName) }}>Cancel</Button>
+          <Button variant="secondary" onClick={() => { setRenaming(false); setName(report.reportName) }}>Cancel</Button>
         </form>
       ) : (
         <p>{canEdit(report) && <Button variant="tertiary" onClick={() => setRenaming(true)}>Rename</Button>} </p>

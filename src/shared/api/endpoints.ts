@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   InventoryMixData, AiAnswerData, AiCatalogueData, WinstonPagesData, WinstonBriefingData, WinstonProposalRequest, ProposalPreviewData, ProposalOutcomeRequest, WinstonUseData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -159,6 +159,8 @@ export const recordPropertyLifecycle = (propertyId: string, body: LifecycleChang
 export const proposePropertyTarget = (propertyId: string, body: TargetProposalRequest) => http.post<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/targets`, body)
 export const decidePropertyTarget = (propertyId: string, targetId: string, approve: boolean, note?: string) =>
   http.post<Envelope<PropertyStructureData>>(`/properties/${encodeURIComponent(propertyId)}/targets/${encodeURIComponent(targetId)}/${approve ? 'approve' : 'reject'}`, note ? { note } : {})
+
+export const getMetricDefinition = (metricCode: string, signal?: AbortSignal) => http.get<Envelope<MetricDefinition>>(`/metric-definitions/${encodeURIComponent(metricCode)}`, { signal })
 
 /** Annotations and cross-domain search (Phase 16 part E). */
 export const listAnnotations = (filter: { propertyId?: string; metricCode?: string; periodMonthStartDate?: string; reportId?: string }, signal?: AbortSignal) => {

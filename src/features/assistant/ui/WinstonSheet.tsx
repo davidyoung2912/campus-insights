@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { WinstonPageData, WinstonProposalParams } from '../../../shared/api/types'
@@ -23,7 +23,8 @@ import { TurnCard } from './TurnCard'
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 /**
- * Winston on the page the person is on (Winston everywhere, X0). It opens with what Winston can do here (the page's starter questions), never an empty box, and never opens by itself.
+ * Winston on the page the person is on (Winston everywhere, X0). The question box and the latest answer come first; everything else is folded to a line. It opens with the page's starter
+ * questions, never an empty box, and never opens by itself.
  * The page key is sent with each question; the server checks it against its catalogue. A property page also sends its public property id. Answers stay in memory until the sheet closes.
  */
 export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: { page: WinstonPageData; canAsk: boolean; jobs: readonly string[]; request: (AskRequest & { n: number }) | null; onClose: () => void }) {
@@ -88,51 +89,72 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [request, canAsk])
 
+  const latest = turns[turns.length - 1]
+  const earlier = turns.slice(0, -1).reverse()
+  // A new answer or a step to review appears at the top, so bring the top into view wherever the person had scrolled to.
+  const top = useRef<HTMLDivElement>(null)
+  const reviewBox = useRef<HTMLDivElement>(null)
+  useEffect(() => { top.current?.closest('.dialog__body')?.scrollTo({ top: 0 }) }, [turns.length, reviewing?.n])
+  // The button that asked for a review is folded away below, so focus follows to the review itself.
+  useEffect(() => { if (reviewing) reviewBox.current?.focus({ preventScroll: true }) }, [reviewing])
+  const turnCard = (t: Turn) => <TurnCard key={t.id} turn={t} compact busy={ask.isPending} onAsk={(q) => submit(q)} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
+  const starters = (
+    <ul className="winston-chips">
+      {page.starters.map((s) => <li key={s}><Button variant="secondary" className="btn--small" disabled={ask.isPending} onClick={() => submit(starterQuestion(s))}>{s}</Button></li>)}
+    </ul>
+  )
+
   return (
-    <Frame title="Winston" subtext={`Help on ${page.title}. Winston reads what you can already see and changes nothing without your confirmation.`} icon={Compass} onClose={onClose}>
-      <div className="stack winston-sheet">
-        {page.key === 'home' && jobs.length > 0 && (
-          <section aria-labelledby="winston-jobs-h">
-            <h3 id="winston-jobs-h">For your role</h3>
-            <ul>{jobs.map((j) => <li key={j}>{j}</li>)}</ul>
-          </section>
-        )}
-        {canAsk && <section aria-labelledby="winston-starters-h">
-          <h3 id="winston-starters-h">Ask about this page</h3>
-          <ul className="plain-list">
-            {page.starters.map((s) => <li key={s}><Button variant="tertiary" disabled={ask.isPending} onClick={() => submit(starterQuestion(s))}>{s}</Button></li>)}
-          </ul>
-        </section>}
-        <PageTour title={page.title} steps={page.guide} />
-        {current ? (
-          <ProposalReview key={`${current.kind}-${reviewing?.n}`} kind={current.kind} seed={{ ...current.seed, ...reviewing?.typed }} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />
-        ) : offered.length > 0 && (
-          <section aria-labelledby="winston-prepare-h">
-            <h3 id="winston-prepare-h">What I can prepare here</h3>
-            <p className="muted">You review each step; nothing happens until you confirm.</p>
-            <ul className="plain-list">
-              {offered.map((o) => <li key={o.kind}><Button variant="secondary" onClick={() => review(o.kind)}>{KIND_LABEL[o.kind]}</Button></li>)}
-            </ul>
-          </section>
-        )}
-        {canAsk && <form onSubmit={(e) => { e.preventDefault(); submit(text) }} noValidate>
-          <div className="field">
-            <div className="field__top"><label htmlFor={inputId}>Or ask your own question</label></div>
-            <textarea id={inputId} className="field__input" rows={2} maxLength={MAX_QUESTION_CHARS} value={text} onChange={(e) => setText(e.target.value)}
+    <Frame title="Winston" subtext={`Help on ${page.title}`} icon={Compass} compact onClose={onClose}>
+      <div ref={top} className="stack winston-sheet">
+        {canAsk && <form className="winston-ask" onSubmit={(e) => { e.preventDefault(); submit(text) }} noValidate>
+          <label htmlFor={inputId}>Ask a question</label>
+          <div className="winston-ask__row">
+            <input id={inputId} className="field__input" autoComplete="off" maxLength={MAX_QUESTION_CHARS} value={text} onChange={(e) => setText(e.target.value)}
               aria-invalid={problem ? true : undefined} aria-describedby={problem ? errorId : undefined} />
-            {problem && <p id={errorId} className="field__error"><span>{problem}</span></p>}
+            <Button type="submit" className="btn--small" disabled={ask.isPending}>{ask.isPending ? 'Asking…' : 'Ask'}</Button>
           </div>
-          <Button type="submit" disabled={ask.isPending}>{ask.isPending ? 'Asking…' : 'Ask'}</Button>
+          {problem && <p id={errorId} className="field__error"><span>{problem}</span></p>}
         </form>}
-        <section aria-live="polite" aria-label="Answers">
-          {[...turns].reverse().map((t) => (
-            <TurnCard key={t.id} turn={t} busy={ask.isPending} onAsk={(q) => submit(q)} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
-          ))}
-        </section>
-        {canAsk
-          ? <p className="muted"><Link to="/me/winston" onClick={onClose}>Open the full Ask Winston screen</Link> to see what Winston can and cannot do.</p>
-          : <p className="muted">Questions are not switched on for your role. Page help and prepared steps still work.</p>}
+        {current && (
+          <div ref={reviewBox} tabIndex={-1}>
+            <ProposalReview key={`${current.kind}-${reviewing?.n}`} kind={current.kind} seed={{ ...current.seed, ...reviewing?.typed }} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />
+          </div>
+        )}
+        <section aria-live="polite" aria-label="Answer">{latest && turnCard(latest)}</section>
+        <div className="winston-folds">
+          {canAsk && (latest
+            ? <Fold title="Ask about this page">{starters}</Fold>
+            : <section aria-label="Suggested questions">{starters}</section>)}
+          {earlier.length > 0 && <Fold title={`Earlier answers (${earlier.length})`}><div className="stack">{earlier.map(turnCard)}</div></Fold>}
+          {offered.length > 0 && (
+            <Fold title="What I can prepare here">
+              <p className="muted">You review each step; nothing happens until you confirm.</p>
+              <ul className="winston-chips">
+                {offered.map((o) => <li key={o.kind}><Button variant="secondary" className="btn--small" onClick={() => review(o.kind)}>{KIND_LABEL[o.kind]}</Button></li>)}
+              </ul>
+            </Fold>
+          )}
+          {page.guide.length > 0 && <Fold title={`How ${page.title} works`}><PageTour title={page.title} steps={page.guide} /></Fold>}
+          {page.key === 'home' && jobs.length > 0 && <Fold title="For your role"><ul>{jobs.map((j) => <li key={j}>{j}</li>)}</ul></Fold>}
+        </div>
+        <p className="muted winston-foot">
+          Winston reads what you can already see and changes nothing without your confirmation.{' '}
+          {canAsk
+            ? <Link to="/me/winston" onClick={onClose}>Open the full Ask Winston screen</Link>
+            : 'Questions are not switched on for your role. Page help and prepared steps still work.'}
+        </p>
       </div>
     </Frame>
+  )
+}
+
+/** One closed line until it is wanted, so the answer stays in view. */
+function Fold({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <details className="fold">
+      <summary><h3>{title}</h3></summary>
+      <div className="fold__body">{children}</div>
+    </details>
   )
 }

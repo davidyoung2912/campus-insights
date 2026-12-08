@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { canReach, MAX_REMEMBERED, recallScroll, rememberScroll, scrollTarget, SCROLL_KEY } from './scrollMemory'
+import { canReach, MAX_REMEMBERED, recallScroll, rememberScroll, scrollTarget, SCROLL_KEY, staysOnPage } from './scrollMemory'
 
 const memory = () => {
   const m = new Map<string, string>()
@@ -46,5 +46,14 @@ describe('scroll memory', () => {
     expect(canReach(500, 2000, 800)).toBe(true)
     expect(canReach(1500, 2000, 800)).toBe(false)
     expect(canReach(0, 100, 800)).toBe(true)
+  })
+})
+
+describe('a change of view within a page', () => {
+  it('is a replace to the same path, and nothing else', () => {
+    expect(staysOnPage('/work', '/work', 'REPLACE')).toBe(true)
+    expect(staysOnPage('/work', '/work', 'PUSH')).toBe(false)
+    expect(staysOnPage('/work', '/performance', 'REPLACE')).toBe(false)
+    expect(staysOnPage(null, '/work', 'REPLACE')).toBe(false)
   })
 })

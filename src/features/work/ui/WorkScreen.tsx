@@ -47,7 +47,6 @@ export default function WorkScreen() {
         </nav>
         {tab === 'actions' && (
           <>
-            <WinstonBriefing inbox />
             <div className="work-toolbar">
               <nav aria-label="Action views" className="subnav">
                 {ACTION_VIEWS.map((v) => <Link key={v.key} to={`/work?tab=actions&view=${v.key}`} replace aria-current={v.key === view.key ? 'page' : undefined} className="subnav__link">{v.label}</Link>)}
@@ -55,6 +54,8 @@ export default function WorkScreen() {
               <Button icon={Plus} onClick={() => setCreating(true)}>New action</Button>
             </div>
             <ActionList assignedToMe={view.assignedToMe} view={view.key} />
+            {/* After the list: the views above filter the actions, so the actions come straight under them. */}
+            <WinstonBriefing inbox />
           </>
         )}
         {tab === 'exceptions' && (

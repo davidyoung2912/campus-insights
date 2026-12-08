@@ -1,5 +1,6 @@
 import { useMinimumDuration } from '../../hooks/useMinimumDuration'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
+import { pageFigures } from '../../tools/pageFigures'
 import { freshnessLabel } from '../../context/contextModel'
 import { useWorkspace } from '../../workspace/useWorkspace'
 import { Button } from '../../ui/Button'
@@ -29,6 +30,8 @@ export function DashboardBody({ result, label, arrange, exportPage }: { result: 
     return arrange ? arrange(compared) : compared
   }, [envelope, selection, standalone, arrange])
   const loading = useMinimumDuration((!selection && !standalone) || (query.isPending && !envelope))
+  const meta = envelope?.meta
+  useEffect(() => (meta ? pageFigures.report({ status: { dataStatus: meta.dataStatus, asOfUtc: meta.asOfUtc, warnings: meta.warnings ?? [] } }) : undefined), [meta])
   if (loading) return <PageLoading label={`Loading ${label}`} />
   if (query.isError) {
     const denied = errorCode === 'forbidden' || errorCode === 'notFound' || errorCode === 'unauthenticated'

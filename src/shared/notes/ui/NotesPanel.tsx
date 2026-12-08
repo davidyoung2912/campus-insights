@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { Banner } from '../../ui/Banner'
 import { Button } from '../../ui/Button'
 import { Card } from '../../ui/Card'
@@ -9,7 +9,10 @@ import { changeProblem } from '../logic/problem'
 import { MAX_NOTE, monthStart, noteProblems } from '../logic/notesModel'
 
 /** Notes on a property or a report: who wrote what and when, with a form to add one. A note on a property shows to everyone who can see the property. */
-export function NotesPanel({ anchor, heading = 'Notes' }: { anchor: NoteAnchor; heading?: string }) {
+export function NotesPanel({ anchor, heading = 'Notes', level = 2 }: { anchor: NoteAnchor; heading?: string; level?: 2 | 4 }) {
+  // The drawer can show notes beside a page that already has its own notes, so the heading id must be unique.
+  const headingId = useId()
+  const Heading = `h${level}` as const
   const q = useNotes(anchor)
   const add = useAddNote()
   const remove = useRemoveNote()
@@ -25,8 +28,8 @@ export function NotesPanel({ anchor, heading = 'Notes' }: { anchor: NoteAnchor; 
   }
   const items = q.data?.data.items ?? []
   return (
-    <section aria-labelledby="notes-heading" className="page__section">
-      <h2 id="notes-heading">{heading}</h2>
+    <section aria-labelledby={headingId} className="page__section">
+      <Heading id={headingId}>{heading}</Heading>
       {q.isError && <p role="alert">Notes could not be loaded.</p>}
       {q.isSuccess && items.length === 0 && <p>No notes yet.</p>}
       {items.map((n) => (

@@ -21,7 +21,7 @@ import { UpdateBanner } from '../../shared/ui/UpdateBanner'
 import { WelcomeDialog } from '../../shared/ui/WelcomeDialog'
 import { markWelcomeSeen, welcomeSeen } from '../../shared/welcome/welcome'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavigation } from '../routes/tabs'
-import { canReach, rememberScroll, scrollTarget } from '../routes/scrollMemory'
+import { canReach, rememberScroll, scrollTarget, staysOnPage } from '../routes/scrollMemory'
 import { TAB_ICONS } from './icons'
 
 const WinstonSheet = lazy(() => import('../../features/assistant/ui/WinstonSheet'))
@@ -36,6 +36,7 @@ export function Shell() {
   const location = useLocation()
   const navType = useNavigationType()
   const main = useRef<HTMLElement>(null)
+  const shownPath = useRef<string | null>(null)
   const [announce, setAnnounce] = useState('')
   const [help, setHelp] = useState(false)
   // One right-hand slot for Tools and Winston (see rightPanel.ts for what follows the person from page to page).
@@ -54,7 +55,8 @@ export function Shell() {
   const pageKey = location.key
   const askWinston = useMemo(() => (canAsk && showWinston ? (r: AskRequest) => { setAsked((last) => ({ ...r, n: (last?.n ?? 0) + 1, at: pageKey })); setPanel({ kind: 'winston', at: pageKey }) } : null), [canAsk, showWinston, pageKey])
   const toolsOpen = shown === 'tools'
-  const toggleTools = () => setPanel(toolsOpen ? null : { kind: 'tools', at: location.key })
+  // Leaving Winston forgets the question a page button handed it, so coming back does not ask it again.
+  const toggleTools = () => { setAsked(null); setPanel(toolsOpen ? null : { kind: 'tools', at: location.key }) }
   const shortcut = useLatest(toggleTools)
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -76,8 +78,13 @@ export function Shell() {
   // On each route change: move focus to the page, name it for screen readers and the browser tab, and restore or reset the scroll position.
   useEffect(() => {
     const store = sessionStore()
+    if (staysOnPage(shownPath.current, location.pathname, navType)) {
+      rememberScroll(store, location.key, window.scrollY)
+      return
+    }
     const y = scrollTarget(store, location.key, navType)
     const frame = requestAnimationFrame(() => {
+      shownPath.current = location.pathname
       main.current?.focus({ preventScroll: true })
       const heading = main.current?.querySelector('h1')?.textContent?.trim()
       document.title = pageTitle(heading)
@@ -86,7 +93,7 @@ export function Shell() {
       window.scrollTo(0, canReach(y, document.documentElement.scrollHeight, window.innerHeight) ? y : Math.max(0, document.documentElement.scrollHeight - window.innerHeight))
     })
     return () => cancelAnimationFrame(frame)
-  }, [location.key, navType])
+  }, [location.key, location.pathname, navType])
 
   useEffect(() => {
     const store = sessionStore()
@@ -109,7 +116,7 @@ export function Shell() {
                 {roles.map((r) => <option key={r.roleId} value={r.personaCode ?? r.roleCode}>{r.roleName}</option>)}
               </select>
             )}
-            {showWinston && <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setPanel({ kind: 'winston', at: location.key })}><Compass aria-hidden="true" /> <span>Winston</span></button>}
+            {showWinston && <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => { setAsked(null); setPanel({ kind: 'winston', at: location.key }) }}><Compass aria-hidden="true" /> <span>Winston</span></button>}
             <button type="button" className="topbar__btn topbar__btn--text topbar__btn--tools" aria-label="Tools" aria-expanded={toolsOpen} aria-keyshortcuts="Alt+T" onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
             <Link className="topbar__btn" to="/search" aria-label="Search"><Search aria-hidden="true" /></Link>
             <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
