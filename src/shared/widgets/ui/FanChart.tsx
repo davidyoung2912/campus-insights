@@ -17,11 +17,14 @@ export function FanChart({ title, points, unit, anchor, caption }: { title: stri
   return (
     <figure className="fan" aria-labelledby={`${id}-t`}>
       <figcaption id={`${id}-t`} className="visually-hidden">{title}. {f.text}</figcaption>
-      <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} className="fan__svg" aria-hidden="true" focusable="false">
-        {f.ticks.map((t) => <g key={t.y}><line x1={BOX.left} x2={BOX.width - BOX.right} y1={t.y} y2={t.y} className="chart__grid" /><text x={BOX.left - 6} y={t.y} textAnchor="end" dominantBaseline="middle" className="chart__tick">{t.text}</text></g>)}
-        {f.labels.map((l, i) => i % stride === 0 && <text key={i} x={l.x} y={BOX.height - BOX.bottom + 16} textAnchor="middle" className="chart__tick">{l.text}</text>)}
-        {f.band && <path d={f.band} className="fan__band" />}
-        <path d={f.line} className="fan__line" fill="none" />
+      <svg viewBox={`0 0 ${BOX.width} ${BOX.height}`} className="fan__svg" role="group" aria-label={`${title}: one dot for each point`}>
+        {/* Only the drawing is hidden: the dots take focus, so nothing above them may be. */}
+        <g aria-hidden="true">
+          {f.ticks.map((t) => <g key={t.y}><line x1={BOX.left} x2={BOX.width - BOX.right} y1={t.y} y2={t.y} className="chart__grid" /><text x={BOX.left - 6} y={t.y} textAnchor="end" dominantBaseline="middle" className="chart__tick">{t.text}</text></g>)}
+          {f.labels.map((l, i) => i % stride === 0 && <text key={i} x={l.x} y={BOX.height - BOX.bottom + 16} textAnchor="middle" className="chart__tick">{l.text}</text>)}
+          {f.band && <path d={f.band} className="fan__band" />}
+          <path d={f.line} className="fan__line" fill="none" />
+        </g>
         {f.dots.map((d, i) => (
           <circle key={i} cx={d.x} cy={d.y} r={on === i ? 7 : 4.5} className={`fan__dot${d.ranged ? '' : ' fan__dot--actual'}`} tabIndex={0} role="img" aria-label={d.text}
             onPointerEnter={(e) => { if (e.pointerType === 'mouse') setOn(i) }} onPointerLeave={(e) => { if (e.pointerType === 'mouse') setOn(null) }} onFocus={() => setOn(i)} onBlur={() => setOn(null)} onClick={() => setOn(on === i ? null : i)} />

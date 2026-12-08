@@ -29,6 +29,11 @@ describe('accessibility rules', () => {
     expect(offenders).toEqual([])
   })
 
+  it('nothing that can take focus sits inside a drawing hidden from assistive technology', () => {
+    const offenders = tsx.filter((f) => [...read(f).matchAll(/<svg\b[\s\S]*?<\/svg>/g)].some(([svg]) => /\baria-hidden/.test(tags(svg, 'svg')[0] ?? '') && /\btabIndex=/.test(svg)))
+    expect(offenders).toEqual([])
+  })
+
   it('links that open a new tab say how they protect the opener', () => {
     const offenders = tsx.filter((f) => tags(read(f), 'a').some((t) => /target=["']_blank["']/.test(t) && !/rel=["'][^"']*noopener/.test(t)))
     expect(offenders).toEqual([])
