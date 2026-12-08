@@ -2,11 +2,11 @@
 
 | Part | Scope | Status |
 |---|---|---|
-| K1 | Every figure card carries a yardstick and a status in words | built, awaiting your `dotnet` run |
-| K2 | A role scorecard on Home, worst first | built, awaiting your `dotnet` run |
-| K3 | A KPI page: trend, properties, definition, exceptions and actions | built, awaiting your `dotnet` run |
+| K1 | Every figure card carries a yardstick and a status in words | done |
+| K2 | A role scorecard on Home, worst first | done |
+| K3 | A KPI page: trend, properties, definition, exceptions and actions | done |
 
-Phase 25. Built in one pass at the user's request; the server code has not been compiled. Resume from this file.
+Phase 25. Built in one pass at the user's request; `dotnet build` and `dotnet test` pass (user's run). Resume from this file.
 
 ## Shipped
 
