@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getAction, getException, listActionAssignees, listActionComments, listActions, listExceptions, listNotifications } from '../../../shared/api/endpoints'
+import { getAction, getException, listActionAssignees, listActionComments, listActions, listExceptions } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -26,11 +26,6 @@ export function useExceptions() {
     queryFn: ({ signal }) => listExceptions({ ...params, pageSize: 100 }, signal),
     enabled: selection !== null,
   })
-}
-
-export function useNotifications() {
-  const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.work(owner, 'notifications'), queryFn: ({ signal }) => listNotifications({ pageSize: 50 }, signal) })
 }
 
 export function useAction(id: string) {

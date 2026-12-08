@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect, useRef, useState, useMemo } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { useLatest } from '../../shared/hooks/useLatest'
@@ -7,13 +7,16 @@ import { pageFor } from '../../shared/pages/pageFor'
 import { AskWinstonContext, type AskRequest } from '../../shared/winston/askContext'
 import { useWide } from '../../shared/hooks/useWide'
 import { createToolMemory } from '../../shared/tools/toolMemory'
+import { OpenToolContext } from '../../shared/tools/openToolContext'
 import { isToolsShortcut, visiblePanel, type RightPanel } from '../routes/rightPanel'
 import { sessionStore } from '../../shared/data/deviceStorage'
 import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { CircleHelp, CircleUser, Compass, PencilRuler, Search } from '../../shared/ui/icons'
+import { Bell, CircleHelp, CircleUser, Compass, PencilRuler, Search } from '../../shared/ui/icons'
+import { useUnreadCount } from '../../shared/notifications/useNotifications'
+import { unreadBadge } from '../../shared/notifications/notificationLink'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
@@ -34,6 +37,7 @@ const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
 export function Shell() {
   const { workspace, roles, activePersona, setPersona, status, refetch, user } = useWorkspace()
   const location = useLocation()
+  const unread = useUnreadCount()
   const navType = useNavigationType()
   const main = useRef<HTMLElement>(null)
   const shownPath = useRef<string | null>(null)
@@ -58,6 +62,14 @@ export function Shell() {
   // Leaving Winston forgets the question a page button handed it, so coming back does not ask it again.
   const toggleTools = () => { setAsked(null); setPanel(toolsOpen ? null : { kind: 'tools', at: location.key }) }
   const shortcut = useLatest(toggleTools)
+  // A quick task on a page opens the drawer on its tool. A drawer already open is drawn afresh, so it reads the choice.
+  const [toolAsked, setToolAsked] = useState(0)
+  const openTool = useCallback((code: string) => {
+    toolMemory.set('open', code)
+    setToolAsked((n) => n + 1)
+    setAsked(null)
+    setPanel({ kind: 'tools', at: pageKey })
+  }, [toolMemory, pageKey])
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const typing = e.target instanceof HTMLElement && (e.target.isContentEditable || e.target.matches('input, textarea, select'))
@@ -105,6 +117,7 @@ export function Shell() {
 
   return (
     <AskWinstonContext value={askWinston}>
+    <OpenToolContext value={openTool}>
     <div className="shell" data-area={area} style={{ ['--tab-count' as string]: tabs.length }}>
       <a className="skip-link" href="#main">Skip to main content</a>
       <div className="shell__top">
@@ -116,10 +129,14 @@ export function Shell() {
                 {roles.map((r) => <option key={r.roleId} value={r.personaCode ?? r.roleCode}>{r.roleName}</option>)}
               </select>
             )}
-            {showWinston && <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => { setAsked(null); setPanel({ kind: 'winston', at: location.key }) }}><Compass aria-hidden="true" /> <span>Winston</span></button>}
+            {showWinston && <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label="Winston" aria-haspopup="dialog" onClick={() => { setAsked(null); setPanel({ kind: 'winston', at: location.key }) }}><Compass aria-hidden="true" /> <span>Winston</span></button>}
             <button type="button" className="topbar__btn topbar__btn--text topbar__btn--tools" aria-label="Tools" aria-expanded={toolsOpen} aria-keyshortcuts="Alt+T" onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
+            <Link className="topbar__btn" to="/alerts" aria-label={unread > 0 ? `Alerts: ${unread} unread` : 'Alerts'}>
+              <Bell aria-hidden="true" />
+              {unreadBadge(unread) && <span className="topbar__count" aria-hidden="true">{unreadBadge(unread)}</span>}
+            </Link>
             <Link className="topbar__btn" to="/search" aria-label="Search"><Search aria-hidden="true" /></Link>
-            <button type="button" className="topbar__btn topbar__btn--text" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
+            <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label="Help" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
             <Link className="topbar__btn" to="/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
           </div>
         </header>
@@ -156,9 +173,10 @@ export function Shell() {
       {/* The persona introduction says the same things as the welcome, so the dialog waits until it has been read. */}
       {welcome && location.pathname !== '/welcome' && !welcomeSeen() && <WelcomeDialog onClose={closeWelcome} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
-      {toolsOpen && <Suspense fallback={null}><ToolDrawer key={activePersona ?? ''} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
+      {toolsOpen && <Suspense fallback={null}><ToolDrawer key={`${activePersona ?? ''}:${toolAsked}`} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
       {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}
     </div>
+    </OpenToolContext>
     </AskWinstonContext>
   )
 }

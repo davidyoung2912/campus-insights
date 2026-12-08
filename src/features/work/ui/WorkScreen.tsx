@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { markNotificationRead } from '../../../shared/api/endpoints'
-import { useWorkMutation, useActions, useExceptions, useNotifications } from '../hooks/useWork'
+import { useActions, useExceptions } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
@@ -9,12 +8,11 @@ import { ListChecks, Plus } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { readDraftException } from '../../../shared/winston/draftState'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
-import { formatAge } from '../../../shared/widgets/logic/format'
+import { NotificationList } from '../../../shared/notifications/NotificationList'
 import { ExceptionRow } from './ExceptionRow'
 import { NewActionDialog } from './NewActionDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
-import { problemText } from '../logic/problemText'
 
 type Tab = 'actions' | 'exceptions' | 'notifications'
 const TABS: readonly { key: Tab; label: string }[] = [
@@ -24,8 +22,8 @@ const TABS: readonly { key: Tab; label: string }[] = [
 ]
 
 const readDraft = ({ key, state }: { key: string; state: unknown }) => {
-  const title = (state as { draftAction?: unknown } | null)?.draftAction
-  return { key, title: typeof title === 'string' && title.trim() ? title.slice(0, 200) : undefined, exception: readDraftException(state) }
+  const { draftAction: title, newAction } = (state ?? {}) as { draftAction?: unknown; newAction?: unknown }
+  return { key, title: typeof title === 'string' && title.trim() ? title.slice(0, 200) : undefined, exception: readDraftException(state), blank: newAction === true }
 }
 
 /**
@@ -36,15 +34,15 @@ export default function WorkScreen() {
   const [params] = useSearchParams()
   const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'actions'
   const view = actionViewFrom(params.get('view'))
-  // A drafted title can arrive from Ask Winston in router state: open the dialog with it, once. The person still reviews and saves.
+  // A drafted title can arrive from Ask Winston in router state, or an empty form from a quick task: open the dialog, once. The person still reviews and saves.
   const location = useLocation()
   // It can arrive while this screen is already open (the tool drawer sits beside it), so each new visit is read.
   const [draft, setDraft] = useState(() => readDraft(location))
   const { title: draftTitle, exception: draftException } = draft
-  const [creating, setCreating] = useState(draftTitle !== undefined || draftException !== undefined)
+  const [creating, setCreating] = useState(draftTitle !== undefined || draftException !== undefined || draft.blank)
   if (draft.key !== location.key) {
     const next = readDraft(location)
-    if (next.title !== undefined || next.exception !== undefined) {
+    if (next.title !== undefined || next.exception !== undefined || next.blank) {
       setDraft(next)
       setCreating(true)
     } else setDraft({ ...draft, key: location.key })
@@ -105,32 +103,4 @@ function ExceptionList() {
   const rows = query.data.data.items
   if (rows.length === 0) return <Card info><p>No exceptions in your scope.</p></Card>
   return <section className="item-list"><ul>{rows.map((e) => <ExceptionRow key={e.exceptionId} e={e} now={query.dataUpdatedAt} />)}</ul></section>
-}
-
-function NotificationList() {
-  const query = useNotifications()
-  const read = useWorkMutation(markNotificationRead)
-  if (query.isPending || query.isError) return <QueryGate query={query} label="notifications" />
-  const rows = query.data.data.items
-  if (rows.length === 0) return <Card info><p>No notifications. You will see one when an action is assigned to you or someone comments on it.</p></Card>
-  return (
-    <>
-      {read.isError && <p role="alert" className="field__error">{problemText(read.error, 'marking it read')}</p>}
-      <section className="item-list">
-        <ul>
-          {rows.map((n) => (
-            <li key={n.notificationId} className="item">
-              <p className="item__title">{n.title}{!n.isRead && <span className="badge badge--info"> New</span>}</p>
-              <p>{n.summary}</p>
-              <p className="item__meta">
-                <span className="muted">{formatAge(n.createdAtUtc, query.dataUpdatedAt)}</span>
-                {n.relatedEntityId && <Link to={`/work/actions/${n.relatedEntityId}`}>Open the action</Link>}
-                {!n.isRead && <Button variant="tertiary" onClick={() => read.mutate(n.notificationId)}>Mark read</Button>}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </section>
-    </>
-  )
 }

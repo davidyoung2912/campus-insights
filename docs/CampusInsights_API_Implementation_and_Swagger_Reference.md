@@ -705,6 +705,8 @@ The following endpoint list is generated from the companion OpenAPI 3.1 file. It
 |GET|/api/v1/dashboards/partnerships|getPartnershipsDashboard|PORTFOLIO.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/investor|getInvestorDashboard|INVESTOR.READ|—|DashboardEnvelope|
 |GET|/api/v1/dashboards/legal|getLegalDashboard|LEGAL.READ|—|DashboardEnvelope|
+|GET|/api/v1/dashboards/platform|getPlatformDashboard|ADMIN.DATA|—|DashboardEnvelope|
+|GET|/api/v1/me/widgets|getMyWidgetLibrary|Signed in|—|WidgetLibraryEnvelope|
 |GET|/api/v1/analytics/investor/vehicles|listInvestorVehicles|INVESTOR.READ|—|InvestorVehiclesEnvelope|
 |GET|/api/v1/analytics/investor/vehicles/{vehicleId}|getInvestorVehicle|INVESTOR.READ|—|InvestorVehicleEnvelope|
 |GET|/api/v1/analytics/legal/obligations|listLegalObligations|LEGAL.READ|—|LegalRegisterEnvelope|
@@ -824,8 +826,8 @@ Phase 9 implements summary, profit-and-loss, variance-bridge, account-detail and
 
 |method|path|operationId|permission|request|response|
 |---|---|---|---|---|---|
-|GET|/api/v1/notifications|listNotifications|PORTFOLIO.READ|—|NotificationPageEnvelope|
-|POST|/api/v1/notifications/{notificationId}/read|markNotificationRead|PORTFOLIO.READ|—|NotificationEnvelope|
+|GET|/api/v1/notifications|listNotifications|Signed in (own only)|—|NotificationPageEnvelope|
+|POST|/api/v1/notifications/{notificationId}/read|markNotificationRead|Signed in (own only)|—|NotificationEnvelope|
 
 ### AI Business Intelligence
 
@@ -1580,7 +1582,7 @@ A baseline is labelled `BASELINE` and carries its method text, range and backtes
 | getAiCatalogue | `GET /api/v1/ai/catalogue` | `AI.USE`; use cases, approved tools, limits, prohibitions, and which mode is answering |
 | getAiUsage | `GET /api/v1/ops/ai-usage` | `ADMIN.DATA`; today's totals, no per-person detail, no question text |
 | getWinstonPages | `GET /api/v1/winston/pages` | any signed-in person; the pages their permissions allow, with help, starters, prepared steps, role jobs and `canAsk` |
-| getWinstonBriefing | `GET /api/v1/winston/briefing` | `PORTFOLIO.READ`; rules over own exceptions and actions, plus approvals, data and access signals the person's permissions allow |
+| getWinstonBriefing | `GET /api/v1/winston/briefing` | Signed in; own exceptions and actions only with `PORTFOLIO.READ`, plus approvals, data and access signals the person's permissions allow |
 | previewWinstonProposal | `POST /api/v1/winston/proposals/preview` | any signed-in person; each kind checks its own permission; writes nothing |
 | countWinstonProposalOutcome | `POST /api/v1/winston/proposals/outcome` | any signed-in person; adds to a daily count, no content or person |
 | getWinstonUse | `GET /api/v1/ops/winston-use` | `ADMIN.DATA`; counts by kind and an untuned time estimate |

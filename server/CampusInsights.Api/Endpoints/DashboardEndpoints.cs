@@ -8,7 +8,7 @@ using CampusInsights.Api.Services;
 namespace CampusInsights.Api.Endpoints;
 
 /// <summary>
-/// Page-level composite dashboards for the leasing analyst, the regional manager, the property detail and (Phase 8) the executive and COO cockpits. They take the same query as the analytics endpoints and follow the
+/// Page-level composite dashboards for the leasing analyst, the regional manager, the property detail and (Phase 8) the executive and COO cockpits, plus (Phase 26) the platform briefing. They take the same query as the analytics endpoints and follow the
 /// same rules: public GUIDs only, an out-of-scope or unknown property is a 404 that reveals nothing, and the default as-of date is today. Each page is built by one
 /// call to <see cref="IDashboardService"/>, which composes the leasing and occupancy services.
 /// </summary>
@@ -37,6 +37,22 @@ public static class DashboardEndpoints
         v1.MapGet("/dashboards/operations", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IActionService actions, IClock clock, CancellationToken ct)
             => Run(q, http, current, leasing, clock, ct, async (u, r) => await dashboards.OperationsAsync(u.Id, r, await Extras(actions, u, r, ct), ct), requireProperty: false))
             .RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead).WithName("getOperationsDashboard").WithTags(tag);
+
+        // The platform briefing takes no scope filters. The access parts are read only for someone who may administer access.
+        v1.MapGet("/dashboards/platform", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IAccessService access, IDataOpsService dataOps, IAccessAdminService accessAdmin, IClock clock, CancellationToken ct) =>
+        {
+            var (asOf, _, _) = AnalyticsEndpoints.Common(q, clock);
+            var user = await current.LoadAsync(ct);
+            AccessReviewData? review = null;
+            int? toDecide = null;
+            if ((await access.PermissionsAsync(ct)).Contains(PermissionCodes.AdminAccess))
+            {
+                review = await accessAdmin.ReviewListAsync(user, ct);
+                toDecide = (await accessAdmin.ListAsync(user, true, ct)).Items.Count(d => d.CanDecide);
+            }
+            var data = PlatformDashboardBuilder.Build(await dataOps.HealthAsync(ct), review, toDecide, AnalyticsEndpoints.ScopeOf(new OccupancyFilter()), asOf);
+            return Results.Ok(Envelope.Of(http, clock, data));
+        }).RequirePermission(PermissionCodes.AdminData).WithName("getPlatformDashboard").WithTags(tag);
 
         return v1;
     }

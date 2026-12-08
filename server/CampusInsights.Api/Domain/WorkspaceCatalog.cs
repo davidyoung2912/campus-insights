@@ -6,7 +6,7 @@ namespace CampusInsights.Api.Domain;
 public sealed record PermittedAction(string Code, string RequiredPermission);
 
 /// <param name="Version">Bumped whenever this persona's entry changes, so a client can tell the configuration moved.</param>
-/// <param name="HomeDashboard">The composite dashboard the Home tab shows (<c>executive</c>, <c>operations</c> or <c>finance</c>), or null for the plain Home.</param>
+/// <param name="HomeDashboard">The composite dashboard the Home tab shows (<c>executive</c>, <c>operations</c>, <c>finance</c> and so on), or null for the plain Home.</param>
 /// <param name="Tabs">Tab keys in order. A tab whose permission the person lacks is still dropped.</param>
 /// <param name="Widgets">The widget keys Home draws, in order. The dashboard payload carries them; this is the configured set.</param>
 /// <param name="DefaultFilters">Starting values for the context bar (<c>comparison</c> is the only one the client reads today).</param>
@@ -90,9 +90,26 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig LegalRisk = new("LEGAL_RISK", 1, "Legal and risk workspace", "/", "legal", ["home", "legal", "investor", "me"],
         ["legal-kpis", "legal-basis", "legal-vehicles", "legal-open-obligations"], new Dictionary<string, string>(), WorkActions);
 
+    // The last five roles to get a cockpit (Phase 26 H3). The first four reuse the leasing, regional and property payloads, whose headline cards the client draws as the "-kpis" widget.
+    public static readonly WorkspaceConfig RegionalManager = new("REGIONAL_MANAGER", 1, "Regional cockpit", "/", "regional", AllTabs,
+        ["regional-kpis", "pace-ranking", "property-comparison", "occupancy-trend"], PriorYear, WorkActions);
+
+    /// <summary>The property payload needs a property: Home uses the context bar's, or the first in scope with a picker.</summary>
+    public static readonly WorkspaceConfig PropertyManager = new("PROPERTY_MANAGER", 1, "Property cockpit", "/", "property", AllTabs,
+        ["property-kpis", "pace-curve", "occupancy-trend", "funnel", "inventory"], PriorYear, WorkActions);
+
+    public static readonly WorkspaceConfig LeasingManager = new("LEASING_MANAGER", 1, "Leasing cockpit", "/", "leasing", AllTabs,
+        ["leasing-kpis", "pace-curve", "pace-ranking", "funnel", "stage-aging"], PriorYear, WorkActions);
+
+    public static readonly WorkspaceConfig Analyst = new("ANALYST", 1, "Analyst workspace", "/", "leasing", AllTabs,
+        ["leasing-kpis", "pace-curve", "funnel", "occupancy-trend", "pace-ranking"], PriorYear, WorkActions);
+
+    public static readonly WorkspaceConfig DataAdmin = new("DATA_ADMIN", 1, "Platform workspace", "/", "platform", AllTabs,
+        ["platform-basis", "platform-datasets", "platform-quality", "platform-access"], new Dictionary<string, string>(), WorkActions);
+
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);
 
-    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Asset, Facilities, Marketing, Procurement, Development, Partnership, InvestorReporting, LegalRisk];
+    private static readonly IReadOnlyList<WorkspaceConfig> Configured = [Executive, Coo, Finance, Asset, Facilities, Marketing, Procurement, Development, Partnership, InvestorReporting, LegalRisk, RegionalManager, PropertyManager, LeasingManager, Analyst, DataAdmin];
 
     /// <summary>The entry for a persona code, or <see cref="Default"/> when it has none.</summary>
     public static WorkspaceConfig For(string? personaCode) =>
@@ -121,6 +138,7 @@ public static class WorkspaceCatalog
         "partnerships" => permissions.Contains(PermissionCodes.PartnerRead),
         "investor" => permissions.Contains(PermissionCodes.InvestorRead),
         "legal" => permissions.Contains(PermissionCodes.LegalRead),
+        "platform" => permissions.Contains(PermissionCodes.AdminData),
         "development" => permissions.Contains(PermissionCodes.FinanceRead) && permissions.Contains(PermissionCodes.OperationsRead),
         _ => permissions.Contains(PermissionCodes.PortfolioRead) && permissions.Contains(PermissionCodes.LeasingRead),
     };

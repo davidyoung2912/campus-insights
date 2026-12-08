@@ -11,7 +11,7 @@ import { NotFound } from '../shared/ui/NotFound'
 import { SignInScreen } from '../shared/ui/SignInScreen'
 import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
-import { About, PersonaIntro, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, WorkAction, WorkException, Kpi } from './screens'
+import { About, PersonaIntro, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, WorkAction, WorkException, Kpi, Alerts } from './screens'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -65,6 +65,7 @@ export default function App() {
                 <Route path="me/assistant" element={<KeepStateRedirect to="/me/winston" />} />
                 <Route path="me/data-health" element={<DataHealth />} />
                 <Route path="search" element={<SearchPage />} />
+                <Route path="alerts" element={<Alerts />} />
                 <Route path="me/meetings" element={<Meetings />} />
                 <Route path="me/access" element={<Access />} />
                 <Route path="me/governance" element={<Governance />} />

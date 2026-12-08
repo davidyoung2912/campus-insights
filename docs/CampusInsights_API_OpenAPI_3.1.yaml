@@ -424,6 +424,30 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/UserPreferenceRequest'
+  /api/v1/me/widgets:
+    get:
+      summary: List the widgets the caller may put on Home
+      operationId: getMyWidgetLibrary
+      tags:
+      - Identity & Workspace
+      description: The Home widget library, filtered to the dashboards the caller's permissions open. Titles and descriptions only, no data; each widget's figures come from its dashboard endpoint.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WidgetLibraryEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
   /api/v1/me/dashboard-layouts/{personaCode}:
     get:
       summary: Get persona dashboard layout
@@ -1279,6 +1303,33 @@ paths:
         '503': *id002
       x-required-permissions:
       - LEGAL.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+  /api/v1/dashboards/platform:
+    get:
+      summary: Get Platform briefing dashboard
+      operationId: getPlatformDashboard
+      tags:
+      - Dashboards
+      description: The Data Administrator's Home - dataset refresh state, failing quality rules and, for a holder of ADMIN.ACCESS, the access grants flagged for review. No KPI cards. Only asOfDate applies.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
       parameters:
       - $ref: '#/components/parameters/asOfDate'
   /api/v1/analytics/investor/vehicles:
@@ -3681,7 +3732,7 @@ paths:
       operationId: listNotifications
       tags:
       - Notifications
-      description: List in-app notifications
+      description: The caller's own in-app notifications. Any signed-in person.
       responses:
         '200':
           description: Successful response.
@@ -3698,8 +3749,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
       parameters:
       - $ref: '#/components/parameters/unreadOnly'
       - $ref: '#/components/parameters/pageSize'
@@ -3727,8 +3777,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
       parameters:
       - $ref: '#/components/parameters/notificationId'
   /api/v1/ai/ask:
@@ -4313,7 +4362,7 @@ paths:
       operationId: getWinstonBriefing
       tags:
       - AI Business Intelligence
-      description: "At most five one-sentence items from rules over the person's own open exceptions and assigned actions, each with the rule that raised it. No model is used and nothing is written."
+      description: "At most five one-sentence items from rules over what the person may see (their open exceptions and assigned actions only with PORTFOLIO.READ), each with the rule that raised it. No model is used and nothing is written."
       responses:
         '200':
           description: Successful response.
@@ -4330,8 +4379,7 @@ paths:
         '429': *id009
         '500': *id001
         '503': *id002
-      x-required-permissions:
-      - PORTFOLIO.READ
+      x-required-permissions: []
   /api/v1/winston/proposals/preview:
     post:
       summary: "Check a Winston proposal and say what confirming would do"
@@ -11845,6 +11893,52 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/MetricDefinition'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    WidgetLibraryItem:
+      type: object
+      properties:
+        widgetCode:
+          type: string
+        pageCode:
+          type: string
+        pageTitle:
+          type: string
+        key:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        sizes:
+          type: array
+          items:
+            type: string
+            enum: [HALF, FULL]
+      required: [widgetCode, pageCode, pageTitle, key, title, description, sizes]
+      additionalProperties: false
+    WidgetLibraryData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/WidgetLibraryItem'
+        maxWidgets:
+          type: integer
+        maxSourcePages:
+          type: integer
+      required: [items, maxWidgets, maxSourcePages]
+      additionalProperties: false
+    WidgetLibraryEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WidgetLibraryData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

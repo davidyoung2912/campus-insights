@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Endpoints;
 
 /// <summary>
 /// Exceptions, actions and notifications. Reads need PORTFOLIO.READ and writes ACTIONS.WRITE; scope is applied in the store, so an exception, action or property outside the
-/// caller's scope is a 404 that reveals nothing. Notifications belong to the caller alone.
+/// caller's scope is a 404 that reveals nothing. Notifications belong to the caller alone, so any signed-in person may read and mark their own.
 /// </summary>
 public static class ActionEndpoints
 {
@@ -72,11 +72,11 @@ public static class ActionEndpoints
 
         v1.MapGet("/notifications", async (bool? unreadOnly, int? pageSize, string? cursor, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
             => Results.Ok(Envelope.Of(http, clock, await svc.ListNotificationsAsync(await current.LoadAsync(ct), unreadOnly == true, cursor, pageSize, ct))))
-            .RequirePermission(read).WithName("listNotifications").WithTags("Notifications");
+            .RequirePermission().WithName("listNotifications").WithTags("Notifications");
 
         v1.MapPost("/notifications/{notificationId:guid}/read", async (Guid notificationId, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
             => Results.Ok(Envelope.Of(http, clock, await svc.MarkNotificationReadAsync(await current.LoadAsync(ct), notificationId, ct))))
-            .RequirePermission(read).WithName("markNotificationRead").WithTags("Notifications");
+            .RequirePermission().WithName("markNotificationRead").WithTags("Notifications");
 
         return v1;
     }

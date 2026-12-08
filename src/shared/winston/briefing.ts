@@ -36,6 +36,9 @@ export function itemText(item: Pick<BriefingItemData, 'severity' | 'text'>): str
   return item.text.startsWith(prefix) ? item.text.slice(prefix.length) : item.text
 }
 
+/** Starting value, untuned: how many items Home shows before "Show all", so the figures stay near the top. */
+export const HOME_BRIEFING_ITEMS = 3
+
 /** The sentence a screen reader hears when the briefing loads: how many items need the person, or that none do. */
 export const summaryLine = (shownCount: number): string => (shownCount === 0 ? 'Nothing needs you right now.' : shownCount === 1 ? 'One thing needs you.' : `${shownCount} things need you.`)
 

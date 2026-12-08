@@ -1,5 +1,11 @@
+using System.Reflection;
+using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
+using CampusInsights.Api.Metrics;
+using CampusInsights.Api.Services;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace CampusInsights.Api.Tests;
 
@@ -124,4 +130,35 @@ public class WinstonBriefingTests
         Assert.Equal("HIGH", items[1].Severity);
         Assert.Contains("6.0%", items[1].Text);
     }
+
+    [Fact]
+    public async Task Without_portfolio_read_no_exception_or_action_is_read_and_the_other_sources_still_report()
+    {
+        var read = new List<string>();
+        var access = Stub<IAccessService>.Of((_, _) => Task.FromResult<IReadOnlySet<string>>(new HashSet<string> { PermissionCodes.ReportsApprove }));
+        var reports = Stub<IReportStore>.Of((method, _) => method == nameof(IReportStore.CountPendingForApproverAsync) ? Task.FromResult(2) : throw new NotSupportedException(method));
+        T Never<T>() where T : class => Stub<T>.Of((method, _) => { read.Add($"{typeof(T).Name}.{method}"); throw new NotSupportedException(method); });
+        var service = new WinstonBriefingService(Never<IActionService>(), access, reports, Never<IDataOpsService>(), Never<IAccessAdminService>(), Never<ILeasingService>(), Never<IFinanceService>(),
+            NullLogger<WinstonBriefingService>.Instance);
+
+        var data = await service.BriefAsync(new UserRecord { Id = 1 }, Today, CancellationToken.None);
+
+        Assert.Empty(read);
+        Assert.Equal("APPROVALS_REPORTS:2", Assert.Single(data.Items).Code);
+    }
+}
+
+/// <summary>A stand-in for any interface: every call goes to one handler, so a test can fail on a read that should not happen.</summary>
+public class Stub<T> : DispatchProxy where T : class
+{
+    private Func<string, object?[]?, object?> _handler = (method, _) => throw new NotSupportedException(method);
+
+    public static T Of(Func<string, object?[]?, object?> handler)
+    {
+        var proxy = Create<T, Stub<T>>();
+        ((Stub<T>)(object)proxy)._handler = handler;
+        return proxy;
+    }
+
+    protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) => _handler(targetMethod!.Name, args);
 }

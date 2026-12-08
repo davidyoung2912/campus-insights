@@ -2,14 +2,54 @@
 
 | Part | Scope | Needs you | Status |
 |---|---|---|---|
-| H1 | Quick tasks on Home, pinned and ordered per persona | nothing (front end only) | proposed |
-| H2 | Alerts reach every role; a top-bar alerts button; notification links fixed | `dotnet` | proposed |
-| H3 | A cockpit for the five roles that have none | `dotnet` | proposed |
-| H4 | Widget board: add from a library, resize, reorder | `dotnet` | proposed |
+| H1 | Quick tasks on Home, pinned and ordered per persona | nothing (front end only) | built, not yet seen in a browser |
+| H2 | Alerts reach every role; a top-bar alerts button; notification links fixed | `dotnet` | built, build passes |
+| H3 | A cockpit for the five roles that have none | `dotnet` | built, build passes |
+| H4 | Widget board: add from a library, resize, reorder | `dotnet` | built, build passes |
 | H5 | Persona alerts, snooze and mute | `dotnet` | proposed |
 | H6 | Exception rules run on a timer and notify the right people | `dotnet` | proposed |
 
-Phase 26. Nothing here is built. No part needs a schema or seed change.
+Phase 26, branch `phase-26-home`. H1 to H4 are built and on `main` (the build passes; not yet seen in a browser); H5 and H6 are not. No part needs a schema or seed change. Resume from this file at H5.
+
+## Shipped
+
+H1, with these changes from the proposal below:
+
+- The catalogue is `src/features/home/logic/quickTasks.ts`, not `src/shared/tasks/`: only Home uses it.
+- Tool tasks come from the drawer's own list, so their names and permissions are not repeated.
+- There is no "question for Winston" target; no default needed one. "Ask Winston" opens its page.
+- "My property" is offered only to a person with exactly one property in scope.
+- The Home alerts card now shows three items with "Show all" (from "Home layout" below), so the tasks are not pushed down.
+- "Go further" is gone, and with it the unused `canDo`.
+- Home's page help in `WinstonPageCatalogue.cs` does not mention quick tasks yet; add it in H2, which needs a `dotnet` run anyway.
+
+H2:
+
+- Alerts is a page, `/alerts`, rather than a panel, so Back works and Winston has page help for it.
+- The bell counts unread notifications only, not briefing items.
+- A target decision has no page of its own, so its notification has no link.
+- Work keeps its Notifications tab and briefing list; both draw the shared components.
+- On a phone the top bar now shows icons only (Winston, Help) and the logo without the name, to make room for the bell.
+
+H3:
+
+- Regional manager uses the regional page; leasing manager and analyst use the leasing page with different widgets; property manager the property page; data administrator the new platform page.
+- The platform page has no KPI cards: its counts are not registered measures.
+- `CockpitTests.cs` expected COO configuration version 1; the catalogue says 2, so the test was corrected.
+
+H4:
+
+- Open decision 1 was taken as proposed: a person may add any widget their permissions allow.
+- The library holds the widgets worth having on Home, not every table (account detail, property NOI and a few others stay on their pages).
+- The role's page counts as one of the three source pages even when its widgets are hidden.
+- All widgets start full width; half width is offered for charts, rankings, lists and sentences.
+
+Run this (nothing to run in SQL):
+
+```
+dotnet build server/CampusInsights.sln
+dotnet test server/CampusInsights.sln
+```
 
 ## Summary
 
@@ -19,7 +59,7 @@ The three requests are one page. Home should answer, in this order: **what needs
 - There are no quick tasks; Home ends in two text links.
 - Winston's briefing is the only proactive part. Three of the 16 roles never see it, and nothing raises an exception unless an administrator presses Run.
 
-## What the code does today
+## What the code did before H1
 
 Widgets
 - `server/CampusInsights.Api/Domain/WorkspaceCatalog.cs:51` onwards gives 11 roles a cockpit and a fixed widget list. The rest fall to `Default` (`:93`), which has none: **Regional Manager, Property Manager, Leasing Manager, Analyst and Data Administrator** get a plain Home.
@@ -130,7 +170,7 @@ One commit each, in table order. H1 first because it is visible at once and need
 
 ## Open decisions
 
-1. May a person add any widget they have permission for (proposed), or only ones suggested for their role?
+1. May a person add any widget they have permission for? Built as proposed (yes); say if it should be role suggestions only.
 2. Should the rule timer be on by default in the demo (proposed: yes)?
 3. Is in-app only still right, or should the installed app also show an unread badge on its icon (proposed: not yet)?
 4. Do the default task lists above match how you see each persona?

@@ -1,5 +1,5 @@
 import { useMinimumDuration } from '../../hooks/useMinimumDuration'
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { pageFigures } from '../../tools/pageFigures'
 import { asOfText } from '../../context/contextModel'
 import { trustFor } from '../logic/trust'
@@ -18,8 +18,8 @@ import type { DashboardData } from '../../api/types'
 import type { useDashboard } from '../hooks/useDashboard'
 
 /** The states and content of one composite dashboard page: loading, failure (an out-of-scope property reads as "not available to you"), then the widgets. */
-/** `arrange` lets a screen choose and order the widgets (a persona's configured set) after the comparison choice is applied. */
-export function DashboardBody({ result, label, arrange, exportPage, scorecard }: { result: ReturnType<typeof useDashboard>; label: string; arrange?: (d: DashboardData) => DashboardData; exportPage?: DashboardPage; scorecard?: boolean }) {
+/** `render` lets a screen draw the widgets itself (the Home board) after the comparison choice is applied; the states, notice and trust line stay here. */
+export function DashboardBody({ result, label, render, exportPage }: { result: ReturnType<typeof useDashboard>; label: string; render?: (d: DashboardData) => ReactNode; exportPage?: DashboardPage }) {
   const { query, selection, standalone, errorCode, reference, filters } = result
   const envelope = query.data
   const { filters: contextData, setSelection } = useWorkspace()
@@ -27,9 +27,8 @@ export function DashboardBody({ result, label, arrange, exportPage, scorecard }:
   const region = selection?.regionId ? contextData?.regions.find((r) => r.regionId === selection.regionId)?.regionName : undefined
   const dashboard = useMemo(() => {
     if (!envelope || (!selection && !standalone)) return undefined
-    const compared = selection ? applyComparison(envelope.data, selection) : envelope.data
-    return arrange ? arrange(compared) : compared
-  }, [envelope, selection, standalone, arrange])
+    return selection ? applyComparison(envelope.data, selection) : envelope.data
+  }, [envelope, selection, standalone])
   const loading = useMinimumDuration((!selection && !standalone) || (query.isPending && !envelope))
   const meta = envelope?.meta
   useEffect(() => (meta ? pageFigures.report({ status: { dataStatus: meta.dataStatus, asOfUtc: meta.asOfUtc, warnings: meta.warnings ?? [] } }) : undefined), [meta])
@@ -55,7 +54,7 @@ export function DashboardBody({ result, label, arrange, exportPage, scorecard }:
       {exportPage && filters && <ExportBar page={exportPage} widgets={dashboard.widgets} filters={filters} asOf={(envelope.meta.asOfUtc ?? '').slice(0, 10)} />}
       <ChartLinkProvider>
       <TableExportContext.Provider value={exportPage && filters ? { page: exportPage, filters, asOf: (envelope.meta.asOfUtc ?? '').slice(0, 10) } : null}>
-        <WidgetRenderer scorecard={scorecard} dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} />
+        {render ? render(dashboard) : <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} />}
       </TableExportContext.Provider>
       </ChartLinkProvider>
     </>

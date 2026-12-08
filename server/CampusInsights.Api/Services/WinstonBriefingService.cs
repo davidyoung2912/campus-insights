@@ -12,7 +12,7 @@ public interface IWinstonBriefingService
 }
 
 /// <summary>
-/// Reads the person's own open exceptions and assigned actions through the action service (so scope is applied exactly as the Work screens apply it) and hands them to the pure
+/// With portfolio read, reads the person's own open exceptions and assigned actions through the action service (so scope is applied exactly as the Work screens apply it) and hands them to the pure
 /// rules. It uses no model and writes nothing, so it works with no key and costs nothing.
 /// </summary>
 public sealed class WinstonBriefingService(IActionService actions, IAccessService access, IReportStore reports, IDataOpsService dataOps, IAccessAdminService accessAdmin, ILeasingService leasing, IFinanceService finance,
@@ -20,13 +20,19 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
 {
     public async Task<WinstonBriefingData> BriefAsync(UserRecord user, DateOnly today, CancellationToken ct)
     {
-        var take = WinstonBriefingParameters.ExceptionItemsPerSeverity;
-        var critical = await actions.ListExceptionsAsync(user, new ExceptionFilter(null, null, Lifecycle.Open, "CRITICAL"), null, take, ct);
-        var high = await actions.ListExceptionsAsync(user, new ExceptionFilter(null, null, Lifecycle.Open, "HIGH"), null, take, ct);
-        var mine = await actions.ListActionsAsync(user, new ActionFilter(null, null, null, AssignedToMe: true), null, ActionService.MaxPageSize, ct);
         var permissions = await access.PermissionsAsync(ct);
+        IReadOnlyList<ExceptionSummary> critical = [], high = [];
+        IReadOnlyList<ActionItem> mine = [];
+        // The Work screens need portfolio read, so their records are not read at all without it.
+        if (permissions.Contains(PermissionCodes.PortfolioRead))
+        {
+            var take = WinstonBriefingParameters.ExceptionItemsPerSeverity;
+            critical = (await actions.ListExceptionsAsync(user, new ExceptionFilter(null, null, Lifecycle.Open, "CRITICAL"), null, take, ct)).Items;
+            high = (await actions.ListExceptionsAsync(user, new ExceptionFilter(null, null, Lifecycle.Open, "HIGH"), null, take, ct)).Items;
+            mine = (await actions.ListActionsAsync(user, new ActionFilter(null, null, null, AssignedToMe: true), null, ActionService.MaxPageSize, ct)).Items;
+        }
         var canCreate = permissions.Contains(PermissionCodes.ActionsWrite);
-        var items = WinstonBriefingRules.Build(critical.Items, high.Items, mine.Items, today, canCreate, await SignalsAsync(user, permissions, today, ct));
+        var items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, await SignalsAsync(user, permissions, today, ct));
         return new WinstonBriefingData(today, items.Select(i => new BriefingItemData(i.Code, i.Severity, i.Text, i.Rule, i.Route, i.Proposal, i.ExceptionId, i.PropertyId, i.Subject)).ToList());
     }
 

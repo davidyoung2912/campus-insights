@@ -2,7 +2,7 @@ import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
-  UserPreferences, KpiDetailData, InventoryMixData, AiAnswerData, AiCatalogueData, WinstonPagesData, WinstonBriefingData, WinstonProposalRequest, ProposalPreviewData, ProposalOutcomeRequest, WinstonUseData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, ServerToolList, ToolRunRequest, ToolResultData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
+  UserPreferences, KpiDetailData, InventoryMixData, AiAnswerData, AiCatalogueData, WinstonPagesData, WinstonBriefingData, WinstonProposalRequest, ProposalPreviewData, ProposalOutcomeRequest, WinstonUseData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, WidgetLibraryData, ServerToolList, ToolRunRequest, ToolResultData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
 /** Typed reads of the identity and reference endpoints. Each returns the whole envelope, so screens can show the response's own freshness. */
@@ -18,7 +18,7 @@ export const savePreferences = (body: UserPreferences) => http.put<Envelope<User
 export const getFilterContext = (signal?: AbortSignal) => http.get<Envelope<FilterContextData>>('/filters/context', { signal })
 
 /** A composite dashboard page (`leasing`, `regional`, `property`, `executive`, `operations` or `finance`): one call per page. The server ignores filters it does not use. */
-export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'procurement' | 'asset' | 'development' | 'partnerships' | 'investor' | 'legal'
+export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'procurement' | 'asset' | 'development' | 'partnerships' | 'investor' | 'legal' | 'platform'
 export const getDashboard = (page: DashboardPage, filters: Record<string, string>, signal?: AbortSignal) =>
   http.get<Envelope<DashboardData>>(`/dashboards/${page}`, { query: filters, signal })
 
@@ -157,6 +157,7 @@ export const listAccessDomains = (signal?: AbortSignal) => http.get<Envelope<{ i
 
 /** A person's saved dashboard layout for one of their roles (ENT-007). The layout is free-form JSON the client defines; the server stores and returns it. */
 export type DashboardLayoutPayload = { personaCode: string; layoutCode: string; layout: Record<string, unknown> }
+export const getWidgetLibrary = (signal?: AbortSignal) => http.get<Envelope<WidgetLibraryData>>('/me/widgets', { signal })
 export const getDashboardLayout = (personaCode: string, layoutCode: string, signal?: AbortSignal) =>
   http.get<Envelope<DashboardLayoutPayload>>(`/me/dashboard-layouts/${encodeURIComponent(personaCode)}?layoutCode=${encodeURIComponent(layoutCode)}`, { signal })
 export const saveDashboardLayout = (body: DashboardLayoutPayload) => http.put<Envelope<DashboardLayoutPayload>>(`/me/dashboard-layouts/${encodeURIComponent(body.personaCode)}`, body)

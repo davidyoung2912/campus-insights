@@ -1,0 +1,29 @@
+import { describe, expect, it } from 'vitest'
+import { notificationLink, unreadBadge } from './notificationLink'
+
+const id = '11111111-2222-3333-4444-555555555555'
+
+describe('notificationLink', () => {
+  it('opens the record each type is about', () => {
+    expect(notificationLink({ typeCode: 'ACTION_ASSIGNED', relatedEntityId: id })?.to).toBe(`/work/actions/${id}`)
+    expect(notificationLink({ typeCode: 'ACTION_COMMENT', relatedEntityId: id })?.to).toBe(`/work/actions/${id}`)
+    expect(notificationLink({ typeCode: 'EXCEPTION', relatedEntityId: id })?.to).toBe(`/work/exceptions/${id}`)
+    expect(notificationLink({ typeCode: 'ACCESS_DELEGATION', relatedEntityId: id })?.to).toBe('/me/access')
+    expect(notificationLink({ typeCode: 'REPORT_SHARED', relatedEntityId: id })?.to).toBe('/me/reports')
+    expect(notificationLink({ typeCode: 'EXPORT_READY' })?.to).toBe('/me/reports')
+  })
+  it('never guesses: no link for an unknown type, a decision with no page, or an id that is not one', () => {
+    expect(notificationLink({ typeCode: 'TARGET_DECISION', relatedEntityId: id })).toBeNull()
+    expect(notificationLink({ typeCode: 'SOMETHING_NEW', relatedEntityId: id })).toBeNull()
+    expect(notificationLink({ typeCode: 'EXCEPTION' })).toBeNull()
+    expect(notificationLink({ typeCode: 'ACTION_ASSIGNED', relatedEntityId: '../me' })).toBeNull()
+  })
+})
+
+describe('unreadBadge', () => {
+  it('shows nothing for none and caps a large count', () => {
+    expect(unreadBadge(0)).toBeNull()
+    expect(unreadBadge(7)).toBe('7')
+    expect(unreadBadge(240)).toBe('99+')
+  })
+})

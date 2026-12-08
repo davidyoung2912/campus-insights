@@ -21,6 +21,10 @@ public sealed record UserPreferenceRequest(JsonObject? Preferences);
 
 public sealed record PreferencesData(JsonObject Preferences);
 
+public sealed record WidgetLibraryItem(string WidgetCode, string PageCode, string PageTitle, string Key, string Title, string Description, IReadOnlyList<string> Sizes);
+
+public sealed record WidgetLibraryData(IReadOnlyList<WidgetLibraryItem> Items, int MaxWidgets, int MaxSourcePages);
+
 public sealed record DashboardLayoutRequest(string? PersonaCode, string? LayoutCode, JsonObject? Layout);
 
 public sealed record DashboardLayoutData(string PersonaCode, string LayoutCode, JsonObject Layout);

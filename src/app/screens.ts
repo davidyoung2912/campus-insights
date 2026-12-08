@@ -24,6 +24,7 @@ export const Governance = screen(() => import('../features/governance/ui/Governa
 export const Reference = screen(() => import('../features/governance/ui/ReferenceScreen'))
 export const Access = screen(() => import('../features/access/ui/AccessScreen'))
 export const PropertyStructure = screen(() => import('../features/portfolio/ui/PropertyStructureScreen'))
+export const Alerts = screen(() => import('../features/alerts/ui/AlertsScreen'))
 export const SearchPage = screen(() => import('../features/search/ui/SearchScreen'))
 export const Meetings = screen(() => import('../features/meetings/ui/MeetingsScreen'))
 export const PersonaIntro = screen(() => import('../features/persona/ui/PersonaIntroScreen'))

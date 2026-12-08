@@ -48,6 +48,14 @@ public static partial class IdentityEndpoints
             return Results.Ok(Envelope.Of(http, clock, new PreferencesData(await identity.PreferencesAsync(user.Id, ct))));
         }).RequirePermission().WithName("updateUserPreferences").WithTags("Identity & Workspace");
 
+        // The widgets the caller may put on Home. Product text only; each widget's figures still come from its dashboard endpoint, which checks again.
+        v1.MapGet("/me/widgets", async (HttpContext http, IAccessService access, IClock clock, CancellationToken ct) =>
+        {
+            var items = WidgetCatalog.For(await access.PermissionsAsync(ct))
+                .Select(w => new WidgetLibraryItem(w.Code, w.Page, WidgetCatalog.PageTitle(w.Page), w.Key, w.Title, w.Description, w.Sizes)).ToList();
+            return Results.Ok(Envelope.Of(http, clock, new WidgetLibraryData(items, WidgetCatalog.MaxWidgets, WidgetCatalog.MaxSourcePages)));
+        }).RequirePermission().WithName("getMyWidgetLibrary").WithTags("Identity & Workspace");
+
         v1.MapGet("/me/dashboard-layouts/{personaCode}", async (string personaCode, string? layoutCode, HttpContext http, ICurrentUser current, IWorkspaceService ws, IIdentityStore identity, IClock clock, CancellationToken ct) =>
         {
             await RequireHeldRole(ws, personaCode, ct);

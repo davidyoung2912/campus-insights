@@ -155,6 +155,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Scenarios are hypothetical. They are labelled that way and never replace a forecast.',
     'The accuracy report scores published versions against what actually happened.',
   ],
+  '/alerts': [
+    'The bell at the top opens this page from anywhere. Its number counts unread notifications.',
+    'Winston’s briefing lists what needs you, with the rule that raised each item.',
+    'Dismissed briefing items are kept below, so you can show one again.',
+    'Mark a notification read once you have seen it.',
+    'A notification with a button opens the record or page it is about.',
+    'Alerts are read again every few minutes while the app is open, and when you come back to it.',
+  ],
   '/search': [
     'Search finds properties, actions, metrics, projects and reports.',
     'Results are grouped by type. Pick a result to open it.',

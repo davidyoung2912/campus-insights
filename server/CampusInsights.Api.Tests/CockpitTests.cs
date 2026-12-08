@@ -53,9 +53,11 @@ public class WorkspaceCatalogTests
     {
         Assert.Equal("executive", WorkspaceCatalog.For("EXECUTIVE").HomeDashboard);
         Assert.Equal("operations", WorkspaceCatalog.For("coo").HomeDashboard);
-        Assert.Null(WorkspaceCatalog.For("ANALYST").HomeDashboard);
+        Assert.Equal("leasing", WorkspaceCatalog.For("ANALYST").HomeDashboard);
+        Assert.Equal("property", WorkspaceCatalog.For("PROPERTY_MANAGER").HomeDashboard);
+        Assert.Equal("platform", WorkspaceCatalog.For("DATA_ADMIN").HomeDashboard);
         Assert.Null(WorkspaceCatalog.For(null).HomeDashboard);
-        Assert.Same(WorkspaceCatalog.Default, WorkspaceCatalog.For("PROPERTY_MANAGER"));
+        Assert.Same(WorkspaceCatalog.Default, WorkspaceCatalog.For("CFO"));
     }
 
     [Fact]
@@ -195,7 +197,7 @@ public class CockpitApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var coo = (await Json(await (await As("demo.coo")).GetAsync("/api/v1/workspace"))).GetProperty("data");
         Assert.Equal("operations", coo.GetProperty("homeDashboard").GetString());
         Assert.Equal("Operations cockpit", coo.GetProperty("workspaceTitle").GetString());
-        Assert.Equal(1, coo.GetProperty("configVersion").GetInt32());
+        Assert.Equal(2, coo.GetProperty("configVersion").GetInt32());
         Assert.Contains("exception-queue", coo.GetProperty("homeWidgets").EnumerateArray().Select(w => w.GetString()));
         Assert.Contains("report.export", coo.GetProperty("permittedActions").EnumerateArray().Select(w => w.GetString()));
         Assert.Equal("PRIOR_YEAR", coo.GetProperty("defaultFilters").GetProperty("comparison").GetString());

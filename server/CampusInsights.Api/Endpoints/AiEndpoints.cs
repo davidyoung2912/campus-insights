@@ -48,14 +48,14 @@ public static class AiEndpoints
         })
             .RequirePermission().WithName("getWinstonPages").WithTags(Tag);
 
-        // Winston's briefing: rules over the person's own open exceptions and assigned actions. No model, no key, nothing written; it needs the same read the Work screens need.
+        // Winston's briefing: rules over what the person may already see. No model, no key, nothing written. Open to any signed-in person: each source inside checks the permission its own screen needs.
         v1.MapGet("/winston/briefing", async (HttpContext http, ICurrentUser current, IWinstonBriefingService briefing, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
         {
             var today = DateOnly.FromDateTime(clock.UtcNow);
             if (!winston.Value.Enabled) return Results.Ok(Envelope.Of(http, clock, new WinstonBriefingData(today, []), DataStatuses.Illustrative));
             return Results.Ok(Envelope.Of(http, clock, await briefing.BriefAsync(await current.LoadAsync(ct), today, ct), DataStatuses.Illustrative));
         })
-            .RequirePermission(PermissionCodes.PortfolioRead).WithName("getWinstonBriefing").WithTags(Tag);
+            .RequirePermission().WithName("getWinstonBriefing").WithTags(Tag);
 
         // A proposal is checked here and nothing else: it says what confirming would do. The client then calls the existing endpoint with the person's own token, so this route writes nothing.
         v1.MapPost("/winston/proposals/preview", async (WinstonProposalRequest body, HttpContext http, ICurrentUser current, IAccessService access, IWinstonProposalCheck check, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>

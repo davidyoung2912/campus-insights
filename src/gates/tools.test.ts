@@ -50,7 +50,7 @@ describe('tool catalogue', () => {
   })
   it('runs and pictures every tool it lists', () => {
     const service = read('server/CampusInsights.Api/Services/ToolService.cs')
-    const views = read('src/features/tools/ui/toolViews.ts')
+    const views = read('src/shared/tools/toolIcon.ts')
     expect(tools.filter((t) => !service.includes(`"${t.code}" =>`)).map((t) => t.code)).toEqual([])
     expect(tools.filter((t) => !new RegExp(`['\\s]${t.code}'?: [A-Z]`).test(views)).map((t) => t.code)).toEqual([])
   })

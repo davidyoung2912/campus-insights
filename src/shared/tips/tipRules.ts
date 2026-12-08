@@ -22,6 +22,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/analysis',
   '/kpi/:metricCode',
   '/search',
+  '/alerts',
   '/me',
   '/me/settings',
   '/me/reports',

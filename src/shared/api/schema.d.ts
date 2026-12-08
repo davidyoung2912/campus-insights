@@ -228,6 +228,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/widgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the widgets the caller may put on Home
+         * @description The Home widget library, filtered to the dashboards the caller's permissions open. Titles and descriptions only, no data; each widget's figures come from its dashboard endpoint.
+         */
+        get: operations["getMyWidgetLibrary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/dashboard-layouts/{personaCode}": {
         parameters: {
             query?: never;
@@ -744,6 +764,26 @@ export interface paths {
          * @description Page-level composite endpoint for the legal obligation register. Needs LEGAL.READ and an OWNERSHIP_VEHICLE scope grant. The register holds dates, owners and statuses only. Only asOfDate applies.
          */
         get: operations["getLegalDashboard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dashboards/platform": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Platform briefing dashboard
+         * @description The Data Administrator's Home - dataset refresh state, failing quality rules and, for a holder of ADMIN.ACCESS, the access grants flagged for review. No KPI cards. Only asOfDate applies.
+         */
+        get: operations["getPlatformDashboard"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2049,7 +2089,7 @@ export interface paths {
         };
         /**
          * List in-app notifications
-         * @description List in-app notifications
+         * @description The caller's own in-app notifications. Any signed-in person.
          */
         get: operations["listNotifications"];
         put?: never;
@@ -2441,7 +2481,7 @@ export interface paths {
         };
         /**
          * Winston's briefing for the signed-in person
-         * @description At most five one-sentence items from rules over the person's own open exceptions and assigned actions, each with the rule that raised it. No model is used and nothing is written.
+         * @description At most five one-sentence items from rules over what the person may see (their open exceptions and assigned actions only with PORTFOLIO.READ), each with the rule that raised it. No model is used and nothing is written.
          */
         get: operations["getWinstonBriefing"];
         put?: never;
@@ -5844,6 +5884,24 @@ export interface components {
             data: components["schemas"]["MetricDefinition"];
             meta: components["schemas"]["ResponseMeta"];
         };
+        WidgetLibraryItem: {
+            widgetCode: string;
+            pageCode: string;
+            pageTitle: string;
+            key: string;
+            title: string;
+            description: string;
+            sizes: ("HALF" | "FULL")[];
+        };
+        WidgetLibraryData: {
+            items: components["schemas"]["WidgetLibraryItem"][];
+            maxWidgets: number;
+            maxSourcePages: number;
+        };
+        WidgetLibraryEnvelope: {
+            data: components["schemas"]["WidgetLibraryData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
         DashboardEnvelope: {
             data: components["schemas"]["DashboardData"];
             meta: components["schemas"]["ResponseMeta"];
@@ -9140,6 +9198,107 @@ export interface operations {
             };
         };
     };
+    getMyWidgetLibrary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetLibraryEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     getDashboardLayout: {
         parameters: {
             query?: never;
@@ -12015,6 +12174,110 @@ export interface operations {
         };
     };
     getLegalDashboard: {
+        parameters: {
+            query?: {
+                /** @description Snapshot / effective date. Defaults to today. */
+                asOfDate?: components["parameters"]["asOfDate"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getPlatformDashboard: {
         parameters: {
             query?: {
                 /** @description Snapshot / effective date. Defaults to today. */

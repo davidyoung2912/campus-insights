@@ -6,7 +6,7 @@ import { Mascot } from '../ui/Mascot'
 import { useWorkspace } from '../workspace/useWorkspace'
 import { deviceStore } from '../data/deviceStorage'
 import { X } from '../ui/icons'
-import { DIGEST_KEY, digestLine, itemText, parseDigestDay, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, split, summaryLine } from './briefing'
+import { DIGEST_KEY, HOME_BRIEFING_ITEMS, digestLine, itemText, parseDigestDay, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, split, summaryLine } from './briefing'
 import { useBriefing, useDismissed } from './useBriefing'
 
 /**
@@ -15,16 +15,21 @@ import { useBriefing, useDismissed } from './useBriefing'
  */
 export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
   const { user } = useWorkspace()
-  const enabled = (user?.permissions ?? []).includes('PORTFOLIO.READ')
+  // Every signed-in person: the server reads each source only with the permission its own screen needs.
+  const enabled = !!user
   const query = useBriefing(enabled)
   const { dismissed, dismiss, restore } = useDismissed()
   const navigate = useNavigate()
   const headingId = useId()
+  const listId = useId()
+  const [all, setAll] = useState(false)
   const [digestDay, setDigestDay] = useState<string | null>(() => parseDigestDay(deviceStore()?.getItem(DIGEST_KEY) ?? null))
   if (!enabled || query.isError) return null
   if (query.isPending) return null
   const { shown, hidden } = split(query.data.data.items, dismissed)
   const today = query.data.data.asOf
+  // Items arrive most severe first, so the ones kept back on Home are the least urgent.
+  const listed = inbox || all ? shown : shown.slice(0, HOME_BRIEFING_ITEMS)
   const canAct = (user?.permissions ?? []).includes('ACTIONS.WRITE')
   return (
     <Card labelledBy={headingId}>
@@ -40,8 +45,8 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
         </p>
       )}
       {shown.length === 0 && <div className="empty"><Mascot pose="idea" size={72} /></div>}
-      <ul className="briefing__list">
-        {shown.map((i) => {
+      <ul id={listId} className="briefing__list">
+        {listed.map((i) => {
           const route = safeBriefingRoute(i.route)
           const text = itemText(i)
           return (
@@ -62,6 +67,9 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
           )
         })}
       </ul>
+      {!inbox && shown.length > HOME_BRIEFING_ITEMS && (
+        <Button variant="tertiary" aria-expanded={all} aria-controls={listId} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${shown.length}`}</Button>
+      )}
       {inbox && hidden.length > 0 && (
         <>
           <h3>Dismissed on this device</h3>
@@ -70,7 +78,7 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
           </ul>
         </>
       )}
-      {!inbox && hidden.length > 0 && <p className="muted">{hidden.length} dismissed. They are listed under Work.</p>}
+      {!inbox && hidden.length > 0 && <p className="muted">{hidden.length} dismissed. They are listed under <Link to="/alerts">Alerts</Link>.</p>}
     </Card>
   )
 }
