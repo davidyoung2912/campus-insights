@@ -31,6 +31,9 @@ export interface FormatOptions {
   compact?: boolean
 }
 
+/** A server field already in percent (20 means 20%) as the ratio that `PERCENT` expects. Nothing stays nothing. */
+export const fromPercent = (value: number | null | undefined): number | undefined => (isNumber(value) ? value / 100 : undefined)
+
 /** The value and its unit as words and symbols. `PERCENT` is a ratio as a decimal (0.925 is 92.5%); `PERCENT_POINTS` is already in points. */
 export function formatValue(value: number | null | undefined, unit: string, o: FormatOptions = {}): string {
   if (!isNumber(value)) return NOT_AVAILABLE

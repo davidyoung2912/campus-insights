@@ -20,6 +20,7 @@ import { unreadBadge } from '../../shared/notifications/notificationLink'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
+import { DemoDateNote } from '../../shared/demo/DemoDateNote'
 import { UpdateBanner } from '../../shared/ui/UpdateBanner'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavigation } from '../routes/tabs'
 import { canReach, rememberScroll, scrollTarget, staysOnPage } from '../routes/scrollMemory'
@@ -155,6 +156,7 @@ export function Shell() {
           <OfflineNote />
           <UpdateBanner />
           <ServiceNotices />
+          <DemoDateNote />
           {status.workspace === 'error' && (
             <Banner kind="warning" title="Your workspace could not load" action={<Button icon={RotateCcw} variant="secondary" onClick={refetch}>Try again</Button>}>
               Only Home and Me are shown until it loads. Nothing was changed.

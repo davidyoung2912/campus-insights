@@ -7,7 +7,7 @@ import { viaWinston } from '../../../shared/api/http'
 import type { MeetingPackData, ProposalOutcomeRequest, ProposalPreviewData, WinstonProposalParams } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
-import { csvFileName, exportFilters, exportableTables, reportModule } from '../../../shared/widgets/logic/exportModel'
+import { exportFileName, exportFilters, exportableTables, reportModule } from '../../../shared/widgets/logic/exportModel'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { cleanParams, KIND_LABEL, missingField, priorityFor, TABLED, TITLED, type ProposalKind } from '../../../shared/winston/proposals'
 import { ProposalFields, type BulkChoice } from './ProposalFields'
@@ -67,7 +67,7 @@ async function confirm(kind: ProposalKind, p: WinstonProposalParams, { pack, fil
       await createSavedView({ viewName: p.title!, moduleCode: p.moduleCode!, filter: exportFilters(filters) })
       return
     case 'EXPORT_TABLE':
-      save(await downloadTable(p.dashboard!, p.widgetKey!, exportFilters(filters), 'CSV'), csvFileName(p.dashboard!, p.widgetKey!, filters.asOfDate ?? 'latest'))
+      save(await downloadTable(p.dashboard!, p.widgetKey!, exportFilters(filters), 'CSV'), exportFileName(p.dashboard!, p.widgetKey!, filters.asOfDate ?? 'latest'))
       return
     case 'CREATE_REPORT_DRAFT':
       await createReport({ reportName: p.title!, moduleCode: reportModule(p.dashboard!), definition: { dashboard: p.dashboard, widget: p.widgetKey, filters: exportFilters(filters) } })

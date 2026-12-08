@@ -1,0 +1,46 @@
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Services;
+
+namespace CampusInsights.Api.Endpoints;
+
+/// <summary>The Home board's pricing, collections and turns widgets: the page services, once for each property in scope. Takes region, property and as-of date only.</summary>
+public static class WorklistDashboardEndpoints
+{
+    /// <summary>The most properties one call reads: the whole synthetic portfolio and some room.</summary>
+    private const int MaxProperties = 50;
+
+    public static RouteGroupBuilder MapWorklistDashboardEndpoints(this RouteGroupBuilder v1)
+    {
+        const string tag = "Dashboards";
+
+        v1.MapGet("/dashboards/pricing", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReferenceStore reference, IPricingService s, IClock clock, CancellationToken ct)
+            => Run(q, http, current, reference, clock, ct, s.SheetAsync, WorklistDashboardBuilder.Pricing))
+            .RequirePermission(PermissionCodes.LeasingRead).WithName("getPricingDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/collections", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReferenceStore reference, IResidentCollectionsService s, IClock clock, CancellationToken ct)
+            => Run(q, http, current, reference, clock, ct, s.GetAsync, WorklistDashboardBuilder.Collections))
+            .RequirePermission(PermissionCodes.CollectionsWork).WithName("getCollectionsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/turns", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReferenceStore reference, ITurnService s, IClock clock, CancellationToken ct)
+            => Run(q, http, current, reference, clock, ct, s.BoardAsync, WorklistDashboardBuilder.Turns))
+            .RequirePermission(PermissionCodes.OperationsRead).WithName("getTurnsDashboard").WithTags(tag);
+
+        return v1;
+    }
+
+    private static async Task<IResult> Run<T>(AnalyticsQuery q, HttpContext http, ICurrentUser current, IReferenceStore reference, IClock clock, CancellationToken ct,
+        Func<UserRecord, Guid, CancellationToken, Task<T>> sheet, Func<IReadOnlyList<T>, ScopeContext, DateOnly, DashboardData> build)
+    {
+        var (asOf, _, filter) = AnalyticsEndpoints.Common(q, clock);
+        var user = await current.LoadAsync(ct);
+        var (all, _) = await reference.PropertiesAsync(user.Id, clock.UtcNow, new PropertyQuery(q.RegionId, null, null, 0, MaxProperties, DapperReferenceStore.PropertyOrders["propertyName:asc"]), ct);
+        var chosen = all.Where(p => q.PropertyId is null || p.PropertyId == q.PropertyId).ToList();
+        if (q.PropertyId is not null && chosen.Count == 0) throw ApiException.NotFound();
+        var sheets = new List<T>();
+        foreach (var p in chosen) sheets.Add(await sheet(user, p.PropertyId, ct));
+        return Results.Ok(Envelope.Of(http, clock, build(sheets, AnalyticsEndpoints.ScopeOf(filter), asOf), DataStatuses.Illustrative));
+    }
+}

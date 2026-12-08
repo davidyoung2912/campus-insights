@@ -17,6 +17,9 @@ import { COMMENT_MAX, isGuid, moveLabel, nextActionStatuses, parseAmount } from 
 import { LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
 import { moveIcon } from './moveIcon'
+import { ActionCollaboration } from './ActionCollaboration'
+import { FollowThrough } from './FollowThrough'
+import { ShareButton } from '../../../shared/share/ShareButton'
 
 /** One action: its facts, the moves the lifecycle allows, and a note box. Notes are listed oldest first. */
 export default function ActionScreen() {
@@ -83,9 +86,12 @@ function ActionBody({ id }: { id: string }) {
               }}>{moveLabel(a.statusCode, to)}</Button>
             ))}
             <AskWinstonButton question={ACTIONS_QUESTION} about="overdue actions" propertyId={a.propertyId} label="Ask Winston what is overdue" />
+            <ShareButton />
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
+        <ActionCollaboration actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
+        <FollowThrough actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <Card>
           <form className="form-flow" onSubmit={send}>
             <div className="field">

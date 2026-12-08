@@ -5,7 +5,7 @@ import { saveBlob } from '../../ui/download'
 import { downloadTable } from '../../api/endpoints'
 import { isApiError } from '../../api/errors'
 import { TableExportContext } from './ExportContext'
-import { csvFileName, exportFilters } from '../logic/exportModel'
+import { exportFileName, exportFilters } from '../logic/exportModel'
 import { useTableLayout } from '../hooks/useTableLayout'
 import { alignOf, cellText, toCards, type ColumnInput, type Row } from '../logic/table'
 import { applyLayout, filterRows, fullOrder, isDefaultLayout, moveColumn, moveColumnTo, nextSorts, sortRowsMulti, sortState, toggleColumn, DEFAULT_LAYOUT } from '../logic/tableLayout'
@@ -47,7 +47,7 @@ export function DataTable({ table, headingLevel = 3, exportKey }: { table: DataT
     setBusy(true)
     setMessage('')
     try {
-      saveBlob(await downloadTable(source.page, exportKey, exportFilters(source.filters), 'CSV'), csvFileName(source.page, exportKey, source.asOf))
+      saveBlob(await downloadTable(source.page, exportKey, exportFilters(source.filters), 'CSV'), exportFileName(source.page, exportKey, source.asOf))
       setMessage('Download started.')
     } catch (e) {
       setMessage(isApiError(e) && e.code === 'forbidden' ? 'Your role cannot export this table.' : 'The export could not be made. Try again.')

@@ -24,7 +24,7 @@ public interface IPartnerWorkService
 public sealed class PartnerWorkService(IPartnerWorkStore store, IPartnershipService partnerships, IAuditLog audit, IClock clock) : IPartnerWorkService
 {
     private DateTime Now => clock.UtcNow;
-    private DateOnly Today => DateOnly.FromDateTime(Now);
+    private DateOnly Today => clock.Today;
     private static ApiException Bad(IReadOnlyDictionary<string, string> p) => ApiException.Invalid(errors: p.ToDictionary(x => x.Key, x => new[] { x.Value }));
 
     public async Task<PartnerPackListData> PacksAsync(UserRecord user, Guid agreementId, CancellationToken ct) => await ListPacks(user, agreementId, ct);

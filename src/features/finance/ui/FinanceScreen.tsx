@@ -1,7 +1,8 @@
 import { contextSummary } from '../../../shared/context/contextModel'
-import { Landmark } from '../../../shared/ui/icons'
+import { Coins, Landmark } from '../../../shared/ui/icons'
 import { CollectionsForecastCard } from './CollectionsForecastCard'
 import { ForecastQualityCards } from './ForecastQualityCards'
+import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
@@ -21,6 +22,7 @@ export default function FinanceScreen() {
     <>
       <PageHeader title="Finance" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
+        <RelatedPages pages={[{ to: '/collections', label: 'Resident collections', icon: Coins, permission: 'COLLECTIONS.WORK' }]} />
         <DashboardBody exportPage="finance" result={result} label="the finance workspace" />
         <ScenarioSwitcher area="finance" />
         <ForecastQualityCards />

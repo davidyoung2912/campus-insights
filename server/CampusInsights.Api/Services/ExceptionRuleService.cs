@@ -49,8 +49,8 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
     private async Task<ExceptionRuleRunData> RunAsAsync(string actorSubject, string trigger, DateOnly? asOfDate, CancellationToken ct)
     {
         var now = clock.UtcNow;
-        var asOf = asOfDate ?? DateOnly.FromDateTime(now);
-        if (asOf > DateOnly.FromDateTime(now)) throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["asOfDate"] = ["The as-of date cannot be in the future."] });
+        var asOf = asOfDate ?? clock.Today;
+        if (asOf > clock.Today) throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["asOfDate"] = ["The as-of date cannot be in the future."] });
         var period = ExceptionRules.PeriodOf(asOf);
 
         var items = new List<ExceptionRuleRunItem>();

@@ -1620,3 +1620,28 @@ Permissions and scope are in the OpenAPI file (`x-required-permissions`). Writes
 
 Earlier close-out parts (exception rules, governance, access delegation and review, property structure, annotations and search) are in the OpenAPI file under their own tags.
 
+### Expansion batch 1: shared actions, pricing, collections, turns
+
+Request and response shapes are in the OpenAPI file. Every write returns the refreshed record or page. Records are scoped to the reader's properties; a second person decides rate changes and write-offs.
+
+| Routes | Permission |
+| --- | --- |
+| `GET /actions/{actionId}/collaboration`; `PUT .../kind`; `POST .../participants`, `.../checklist`, `.../escalate`, `.../mentions`; `PATCH .../checklist/{itemId}`; `DELETE .../participants/{userId}` | reading actions; writing them |
+| `GET /shares/recipients`, `POST /shares`, `GET /approvals` | any signed-in person; the lists hold only what they may reach or decide |
+| `GET /pricing/floor-plans?propertyId=`; `POST /pricing/rate-changes`, `.../{id}/decide`, `.../{id}/withdraw`; `POST /pricing/concessions`, `.../{id}/end` | `LEASING.READ`, plus `PRICING.PROPOSE` or `PRICING.APPROVE` to change |
+| `GET /collections?propertyId=`; `PUT /collections/accounts/{id}/case`; `POST .../write-offs`; `POST /collections/write-offs/{id}/decide` | `COLLECTIONS.WORK`; deciding also `COLLECTIONS.APPROVE` |
+| `GET /turns/board?propertyId=`, `GET /maintenance?propertyId=`; turn, triage and preventive writes | `OPERATIONS.READ`; writing also `TURNS.WORK` |
+
+### Expansion batch 2: follow-through, snapshots, sell-out and the demonstration date
+
+| Routes | Permission |
+| --- | --- |
+| `GET /actions/{actionId}/follow-through`, `GET /actions/team-queue`, `POST /actions/requests/{id}/answer` | `PORTFOLIO.READ` |
+| `PUT /actions/{actionId}/measure`, `.../team`; `POST .../handoffs`, `.../requests`, `.../claim`; `POST /actions/handoffs/{id}/decide` | `ACTIONS.WRITE` |
+| `GET /snapshots`, `GET /snapshots/{id}`, `POST /snapshots`, `.../{id}/discard` | `REPORTS.EXPORT` plus the frozen page's own permission |
+| `POST /snapshots/{id}/approve` | also `REPORTS.APPROVE`; never the person who kept it |
+| `GET /dashboards/pricing`, `/dashboards/collections`, `/dashboards/turns` | the page's own permission |
+| `GET /demo/date` | any signed-in person |
+| `PUT /demo/date` | `ADMIN.DATA`; 1 December 2026 to 30 September 2027, or empty for the real date |
+
+The demonstration date replaces "today" for business dates only. Sign-in, access expiry, audit and notification times always use the real clock.

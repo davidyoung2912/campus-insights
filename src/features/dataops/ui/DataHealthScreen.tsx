@@ -7,6 +7,7 @@ import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { CircleUser, TriangleAlert, RotateCcw, ClipboardCheck } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
+import { DemoDateCard } from '../../../shared/demo/DemoDateCard'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { canAdministerData } from '../../../shared/workspace/access'
@@ -40,6 +41,7 @@ export default function DataHealthScreen() {
     <>
       <PageHeader title="Data health" subtext="Freshness, quality and certification of the data behind every figure" icon={CircleUser} back />
       <div className="page">
+        <DemoDateCard />
         {health.isPending && <p role="status">Loading data health&hellip;</p>}
         {health.isError && <Banner kind="danger" title="Data health could not be loaded">Try again shortly.</Banner>}
         {health.data && <Overview data={health.data.data} />}

@@ -50,7 +50,7 @@ public static class ToolEndpoints
     private static ToolScope Scope(IReadOnlyDictionary<string, string> f, IClock clock)
     {
         Guid? Id(string key) => f.TryGetValue(key, out var v) ? Guid.Parse(v) : null;
-        var asOf = f.TryGetValue("asOfDate", out var d) ? DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture) : DateOnly.FromDateTime(clock.UtcNow);
+        var asOf = f.TryGetValue("asOfDate", out var d) ? DateOnly.ParseExact(d, "yyyy-MM-dd", CultureInfo.InvariantCulture) : clock.Today;
         return new ToolScope(asOf, f.GetValueOrDefault("termType") ?? AnalyticsEndpoints.DefaultTermType, Id("academicYearId"),
             new OccupancyFilter(Id("regionId"), Id("marketId"), Id("campusId"), Id("propertyId")));
     }

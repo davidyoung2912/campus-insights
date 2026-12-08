@@ -99,6 +99,31 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db) : IExcepti
                            CAST(NULL AS DECIMAL(19,4)) AS Denominator, CAST(NULL AS DECIMAL(19,4)) AS Exposure
                     FROM dw.DimProperty p WHERE p.IsActive = 1
                     """, new { rank }, cancellationToken: ct))).ToList();
+            case ExceptionRules.TurnsAtRiskAbove:
+                return (await c.QueryAsync<RuleObservation>(new CommandDefinition("""
+                    SELECT p.PublicId AS PropertyId, p.PropertyName, CAST(NULL AS CHAR(3)) AS CurrencyCode, CAST(x.Found AS DECIMAL(19,4)) AS Numerator,
+                           CAST(NULL AS DECIMAL(19,4)) AS Denominator, CAST(NULL AS DECIMAL(19,4)) AS Exposure
+                    FROM(SELECT i.PropertyKey, COUNT(*) AS Found FROM app.TurnBoardItem i
+                         WHERE i.StageCode <> N'READY' AND DATEDIFF(DAY, @asOfDate, i.MoveInDate)
+                               < @perStage * CASE i.StageCode WHEN N'INSPECT' THEN 6 WHEN N'REPAIR' THEN 5 WHEN N'PAINT' THEN 4 WHEN N'CLEAN' THEN 3 WHEN N'FURNISH' THEN 2 ELSE 1 END
+                         GROUP BY i.PropertyKey) x JOIN dw.DimProperty p ON p.PropertyKey = x.PropertyKey
+                    """, new { asOfDate, perStage = TurnParameters.DaysPerStage }, cancellationToken: ct))).ToList();
+            case ExceptionRules.PreventiveOverdueAbove:
+                return (await c.QueryAsync<RuleObservation>(new CommandDefinition("""
+                    SELECT p.PublicId AS PropertyId, p.PropertyName, CAST(NULL AS CHAR(3)) AS CurrencyCode, CAST(x.Found AS DECIMAL(19,4)) AS Numerator,
+                           CAST(NULL AS DECIMAL(19,4)) AS Denominator, CAST(NULL AS DECIMAL(19,4)) AS Exposure
+                    FROM(SELECT e.PropertyKey, COUNT(*) AS Found FROM app.PreventiveTask t JOIN dw.DimEquipment e ON e.EquipmentKey = t.EquipmentKey
+                         WHERE t.CompletedDate IS NULL AND t.DueDate < @asOfDate GROUP BY e.PropertyKey) x JOIN dw.DimProperty p ON p.PropertyKey = x.PropertyKey
+                    """, new { asOfDate }, cancellationToken: ct))).ToList();
+            case ExceptionRules.BrokenPromisesAbove:
+                return (await c.QueryAsync<RuleObservation>(new CommandDefinition("""
+                    SELECT p.PublicId AS PropertyId, p.PropertyName, CAST(NULL AS CHAR(3)) AS CurrencyCode, CAST(x.Found AS DECIMAL(19,4)) AS Numerator,
+                           CAST(NULL AS DECIMAL(19,4)) AS Denominator, CAST(NULL AS DECIMAL(19,4)) AS Exposure
+                    FROM(SELECT a.PropertyKey, COUNT(*) AS Found FROM app.CollectionCase k JOIN dw.DimResidentAccount a ON a.ResidentAccountKey = k.ResidentAccountKey
+                         WHERE k.PromiseDate < @asOfDate AND k.StageCode <> N'CLOSED'
+                           AND EXISTS(SELECT 1 FROM app.ResidentCharge r WHERE r.ResidentAccountKey = k.ResidentAccountKey AND r.DueDate < @asOfDate AND r.Amount - r.PaidAmount - r.WrittenOffAmount > 0)
+                         GROUP BY a.PropertyKey) x JOIN dw.DimProperty p ON p.PropertyKey = x.PropertyKey
+                    """, new { asOfDate }, cancellationToken: ct))).ToList();
             default:
                 return [];
         }

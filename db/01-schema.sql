@@ -734,7 +734,7 @@ IF OBJECT_ID(N'ops.ExceptionRule',N'U') IS NULL CREATE TABLE ops.ExceptionRule(
  ExceptionTypeCode NVARCHAR(40) NOT NULL, MetricCode NVARCHAR(40) NULL, DatasetCode NVARCHAR(80) NULL, SeverityCode NVARCHAR(20) NOT NULL,
  ThresholdValue DECIMAL(19,4) NOT NULL, IsEnabled BIT NOT NULL DEFAULT(1), UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
  CONSTRAINT UQ_ExceptionRule_Code UNIQUE(RuleCode),
- CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST')),
+ CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE')),
  CONSTRAINT CK_ExceptionRule_Severity CHECK(SeverityCode IN(N'LOW',N'MEDIUM',N'HIGH',N'CRITICAL')));
 GO
 IF OBJECT_ID(N'app.Exception',N'U') IS NULL CREATE TABLE app.Exception(
@@ -1149,7 +1149,7 @@ IF OBJECT_ID(N'dw.FinancialPeriodStatus',N'U') IS NULL CREATE TABLE dw.Financial
 GO
 CREATE OR ALTER VIEW sem.vwLatestPropertyOccupancy AS
 WITH R AS(SELECT s.*,d.DateValue SnapshotDate,ROW_NUMBER() OVER(PARTITION BY s.PropertyKey ORDER BY d.DateValue DESC) rn
-          FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey)
+          FROM dw.FactPropertyOperatingSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey WHERE d.DateValue<=CONVERT(date,SYSUTCDATETIME()))
 SELECT p.PublicId PropertyId,p.PropertyCode,p.PropertyName,r.PublicId RegionId,r.RegionName,x.SnapshotDate,
        x.TotalBedCapacity,x.RentableBeds,x.OfflineBeds,x.PhysicalOccupiedBeds,x.LeasedBeds,x.AvailableBeds,x.ReadyVacantBeds,
        CAST(100.0*x.PhysicalOccupiedBeds/NULLIF(x.RentableBeds,0) AS DECIMAL(9,2)) PhysicalOccupancyPct,
@@ -1864,6 +1864,229 @@ SELECT p.PropertyKey,cu.CurrencyCode,COALESCE(a.ControllableActual,0) Controllab
        COALESCE(s.RentableBedMonths,0) RentableBedMonths,(SELECT COUNT(*) FROM M) ClosedMonths
 FROM dw.DimProperty p JOIN ref.Currency cu ON cu.CurrencyId=p.CurrencyId
 LEFT JOIN Act a ON a.PropertyKey=p.PropertyKey LEFT JOIN Bud b ON b.PropertyKey=p.PropertyKey LEFT JOIN Beds s ON s.PropertyKey=p.PropertyKey;
+GO
+/* =====================================================================================================================================
+   EXPANSION BATCH 1 (docs/data-and-review-expansion-plan.md, R1 to R3). New tables only, so an existing database takes them by running this script
+   again and then the new seed files (db/seed/02 to 04). dw holds seeded records; app holds what people manage.
+   ===================================================================================================================================== */
+/* R1: actions that more than one person works. The accountable owner stays app.ActionItem.AssignedToUserKey. */
+IF OBJECT_ID(N'app.ActionDetail',N'U') IS NULL CREATE TABLE app.ActionDetail(
+ ActionItemKey BIGINT NOT NULL, ActionKindCode NVARCHAR(30) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT PK_ActionDetail PRIMARY KEY(ActionItemKey),
+ CONSTRAINT FK_ActionDetail_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT CK_ActionDetail_Kind CHECK(ActionKindCode IN(N'GENERAL',N'COLLECTIONS',N'TURN',N'PRICING',N'MAINTENANCE',N'VENDOR',N'DATA')));
+GO
+IF OBJECT_ID(N'app.ActionParticipant',N'U') IS NULL CREATE TABLE app.ActionParticipant(
+ ActionParticipantKey BIGINT IDENTITY PRIMARY KEY, ActionItemKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, ParticipantRoleCode NVARCHAR(20) NOT NULL,
+ AddedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ActionParticipant_Person UNIQUE(ActionItemKey,AppUserKey),
+ CONSTRAINT FK_ActionParticipant_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionParticipant_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ActionParticipant_Role CHECK(ParticipantRoleCode IN(N'HELPER',N'WATCHER')));
+GO
+IF OBJECT_ID(N'app.ActionChecklistItem',N'U') IS NULL CREATE TABLE app.ActionChecklistItem(
+ ActionChecklistItemKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ActionItemKey BIGINT NOT NULL,
+ ItemText NVARCHAR(200) NOT NULL, IsDone BIT NOT NULL DEFAULT(0), DoneByUserKey BIGINT NULL, DoneAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ActionChecklistItem_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ActionChecklistItem_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionChecklistItem_Done FOREIGN KEY(DoneByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF OBJECT_ID(N'app.ActionActivity',N'U') IS NULL CREATE TABLE app.ActionActivity(
+ ActionActivityKey BIGINT IDENTITY PRIMARY KEY, ActionItemKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, ActivityCode NVARCHAR(30) NOT NULL,
+ Detail NVARCHAR(300) NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_ActionActivity_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionActivity_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+/* R2: pricing. A floor plan is named by property and FloorPlanCode, so it needs no public id of its own. */
+IF OBJECT_ID(N'dw.FactRateCard',N'U') IS NULL CREATE TABLE dw.FactRateCard(
+ RateCardKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, FloorPlanKey BIGINT NOT NULL, AcademicYearKey BIGINT NOT NULL,
+ MonthlyRatePerBed DECIMAL(19,4) NOT NULL, EffectiveFromDate DATE NOT NULL,
+ CONSTRAINT UQ_RateCard UNIQUE(FloorPlanKey,AcademicYearKey,EffectiveFromDate),
+ CONSTRAINT FK_RateCard_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_RateCard_Plan FOREIGN KEY(FloorPlanKey) REFERENCES dw.DimFloorPlan(FloorPlanKey),
+ CONSTRAINT FK_RateCard_Year FOREIGN KEY(AcademicYearKey) REFERENCES dw.DimAcademicYear(AcademicYearKey));
+GO
+IF OBJECT_ID(N'dw.FactMarketComp',N'U') IS NULL CREATE TABLE dw.FactMarketComp(
+ MarketCompKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, CompCode NVARCHAR(30) NOT NULL, CompName NVARCHAR(120) NOT NULL,
+ BedroomCount TINYINT NOT NULL, MonthlyRatePerBed DECIMAL(19,4) NOT NULL, SurveyedDate DATE NOT NULL, DistanceMiles DECIMAL(5,2) NOT NULL,
+ CONSTRAINT UQ_MarketComp UNIQUE(PropertyKey,CompCode,BedroomCount,SurveyedDate),
+ CONSTRAINT FK_MarketComp_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.RateChange',N'U') IS NULL CREATE TABLE app.RateChange(
+ RateChangeKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, FloorPlanKey BIGINT NOT NULL,
+ AcademicYearKey BIGINT NOT NULL, CurrentRate DECIMAL(19,4) NOT NULL, ProposedRate DECIMAL(19,4) NOT NULL, ReasonCode NVARCHAR(30) NOT NULL,
+ StatusCode NVARCHAR(20) NOT NULL, RequestedByUserKey BIGINT NOT NULL, RequestedAtUtc DATETIME2(3) NOT NULL, DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_RateChange_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_RateChange_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_RateChange_Plan FOREIGN KEY(FloorPlanKey) REFERENCES dw.DimFloorPlan(FloorPlanKey),
+ CONSTRAINT FK_RateChange_Year FOREIGN KEY(AcademicYearKey) REFERENCES dw.DimAcademicYear(AcademicYearKey),
+ CONSTRAINT FK_RateChange_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_RateChange_Decider FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_RateChange_Status CHECK(StatusCode IN(N'PENDING',N'APPROVED',N'REJECTED',N'WITHDRAWN')),
+ CONSTRAINT CK_RateChange_Rates CHECK(CurrentRate>0 AND ProposedRate>0),
+ CONSTRAINT CK_RateChange_SecondPerson CHECK(StatusCode=N'WITHDRAWN' OR DecidedByUserKey IS NULL OR DecidedByUserKey<>RequestedByUserKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_RateChange_Pending' AND object_id=OBJECT_ID(N'app.RateChange')) CREATE UNIQUE INDEX UX_RateChange_Pending ON app.RateChange(FloorPlanKey,AcademicYearKey) WHERE StatusCode=N'PENDING';
+GO
+IF OBJECT_ID(N'app.ConcessionProgram',N'U') IS NULL CREATE TABLE app.ConcessionProgram(
+ ConcessionProgramKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, FloorPlanKey BIGINT NULL,
+ ProgramName NVARCHAR(120) NOT NULL, AmountPerBed DECIMAL(19,4) NOT NULL, BedCap INT NOT NULL, BedsUsed INT NOT NULL DEFAULT(0),
+ StartDate DATE NOT NULL, EndDate DATE NULL, StatusCode NVARCHAR(20) NOT NULL, CreatedByUserKey BIGINT NOT NULL,
+ CONSTRAINT UQ_Concession_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Concession_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Concession_Plan FOREIGN KEY(FloorPlanKey) REFERENCES dw.DimFloorPlan(FloorPlanKey),
+ CONSTRAINT FK_Concession_User FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Concession_Status CHECK(StatusCode IN(N'ACTIVE',N'ENDED')),
+ CONSTRAINT CK_Concession_Amounts CHECK(AmountPerBed>0 AND BedCap>0 AND BedsUsed>=0));
+GO
+/* R2: resident accounts and collections. An account is a code and a unit, never a person's name. */
+IF OBJECT_ID(N'dw.DimResidentAccount',N'U') IS NULL CREATE TABLE dw.DimResidentAccount(
+ ResidentAccountKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AccountCode NVARCHAR(40) NOT NULL,
+ PropertyKey BIGINT NOT NULL, UnitKey BIGINT NOT NULL, LeaseKey BIGINT NOT NULL, HasGuarantor BIT NOT NULL,
+ CONSTRAINT UQ_ResidentAccount_PublicId UNIQUE(PublicId), CONSTRAINT UQ_ResidentAccount_Code UNIQUE(AccountCode),
+ CONSTRAINT FK_ResidentAccount_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_ResidentAccount_Unit FOREIGN KEY(UnitKey) REFERENCES dw.DimUnit(UnitKey),
+ CONSTRAINT FK_ResidentAccount_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey));
+GO
+IF OBJECT_ID(N'app.ResidentCharge',N'U') IS NULL CREATE TABLE app.ResidentCharge(
+ ResidentChargeKey BIGINT IDENTITY PRIMARY KEY, ResidentAccountKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ChargeTypeCode NVARCHAR(20) NOT NULL,
+ DueDate DATE NOT NULL, Amount DECIMAL(19,4) NOT NULL, PaidAmount DECIMAL(19,4) NOT NULL DEFAULT(0), PaidDate DATE NULL, WrittenOffAmount DECIMAL(19,4) NOT NULL DEFAULT(0),
+ CONSTRAINT FK_ResidentCharge_Account FOREIGN KEY(ResidentAccountKey) REFERENCES dw.DimResidentAccount(ResidentAccountKey),
+ CONSTRAINT FK_ResidentCharge_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ResidentCharge_Type CHECK(ChargeTypeCode IN(N'RENT',N'UTILITY',N'FEE',N'DAMAGE')),
+ CONSTRAINT CK_ResidentCharge_Amounts CHECK(Amount>0 AND PaidAmount>=0 AND WrittenOffAmount>=0 AND PaidAmount+WrittenOffAmount<=Amount));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentCharge_Account' AND object_id=OBJECT_ID(N'app.ResidentCharge')) CREATE INDEX IX_ResidentCharge_Account ON app.ResidentCharge(ResidentAccountKey,DueDate) INCLUDE(Amount,PaidAmount,PaidDate,WrittenOffAmount);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentCharge_Property' AND object_id=OBJECT_ID(N'app.ResidentCharge')) CREATE INDEX IX_ResidentCharge_Property ON app.ResidentCharge(PropertyKey,DueDate) INCLUDE(ResidentAccountKey,ChargeTypeCode,Amount,PaidAmount,PaidDate,WrittenOffAmount);
+GO
+IF OBJECT_ID(N'app.CollectionCase',N'U') IS NULL CREATE TABLE app.CollectionCase(
+ CollectionCaseKey BIGINT IDENTITY PRIMARY KEY, ResidentAccountKey BIGINT NOT NULL, StageCode NVARCHAR(20) NOT NULL, PromiseDate DATE NULL, PromiseAmount DECIMAL(19,4) NULL,
+ UpdatedByUserKey BIGINT NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CollectionCase_Account UNIQUE(ResidentAccountKey),
+ CONSTRAINT FK_CollectionCase_Account FOREIGN KEY(ResidentAccountKey) REFERENCES dw.DimResidentAccount(ResidentAccountKey),
+ CONSTRAINT FK_CollectionCase_User FOREIGN KEY(UpdatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CollectionCase_Stage CHECK(StageCode IN(N'REMINDER',N'GUARANTOR',N'PLAN',N'ESCALATED',N'CLOSED')));
+GO
+IF OBJECT_ID(N'app.WriteOffRequest',N'U') IS NULL CREATE TABLE app.WriteOffRequest(
+ WriteOffRequestKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentAccountKey BIGINT NOT NULL, Amount DECIMAL(19,4) NOT NULL,
+ ReasonCode NVARCHAR(30) NOT NULL, StatusCode NVARCHAR(20) NOT NULL, RequestedByUserKey BIGINT NOT NULL, RequestedAtUtc DATETIME2(3) NOT NULL,
+ DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_WriteOff_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_WriteOff_Account FOREIGN KEY(ResidentAccountKey) REFERENCES dw.DimResidentAccount(ResidentAccountKey),
+ CONSTRAINT FK_WriteOff_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_WriteOff_Decider FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_WriteOff_Status CHECK(StatusCode IN(N'PENDING',N'APPROVED',N'REJECTED')),
+ CONSTRAINT CK_WriteOff_Amount CHECK(Amount>0),
+ CONSTRAINT CK_WriteOff_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>RequestedByUserKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_WriteOff_Pending' AND object_id=OBJECT_ID(N'app.WriteOffRequest')) CREATE UNIQUE INDEX UX_WriteOff_Pending ON app.WriteOffRequest(ResidentAccountKey) WHERE StatusCode=N'PENDING';
+GO
+/* R3: the turn board, work order triage and equipment. Triage is an overlay: the work order fact is never changed by the API. */
+IF OBJECT_ID(N'app.WorkOrderTriage',N'U') IS NULL CREATE TABLE app.WorkOrderTriage(
+ WorkOrderKey BIGINT NOT NULL, PriorityCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(30) NOT NULL, VendorKey BIGINT NULL,
+ UpdatedByUserKey BIGINT NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT PK_WorkOrderTriage PRIMARY KEY(WorkOrderKey),
+ CONSTRAINT FK_Triage_WorkOrder FOREIGN KEY(WorkOrderKey) REFERENCES dw.FactWorkOrder(WorkOrderKey),
+ CONSTRAINT FK_Triage_Vendor FOREIGN KEY(VendorKey) REFERENCES dw.DimVendor(VendorKey),
+ CONSTRAINT FK_Triage_User FOREIGN KEY(UpdatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Triage_Priority CHECK(PriorityCode IN(N'LOW',N'MEDIUM',N'HIGH',N'CRITICAL')),
+ CONSTRAINT CK_Triage_Status CHECK(StatusCode IN(N'OPEN',N'IN_PROGRESS',N'ON_HOLD',N'COMPLETED',N'CANCELLED')));
+GO
+IF OBJECT_ID(N'app.TurnBoardItem',N'U') IS NULL CREATE TABLE app.TurnBoardItem(
+ TurnBoardItemKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, UnitKey BIGINT NOT NULL,
+ SeasonCode NVARCHAR(30) NOT NULL, MoveOutDate DATE NOT NULL, MoveInDate DATE NOT NULL, StageCode NVARCHAR(20) NOT NULL, StageEnteredDate DATE NOT NULL,
+ VendorKey BIGINT NULL, FailedInspections INT NOT NULL DEFAULT(0),
+ CONSTRAINT UQ_TurnBoard_PublicId UNIQUE(PublicId), CONSTRAINT UQ_TurnBoard_Unit UNIQUE(SeasonCode,UnitKey),
+ CONSTRAINT FK_TurnBoard_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_TurnBoard_Unit FOREIGN KEY(UnitKey) REFERENCES dw.DimUnit(UnitKey),
+ CONSTRAINT FK_TurnBoard_Vendor FOREIGN KEY(VendorKey) REFERENCES dw.DimVendor(VendorKey),
+ CONSTRAINT CK_TurnBoard_Stage CHECK(StageCode IN(N'INSPECT',N'REPAIR',N'PAINT',N'CLEAN',N'FURNISH',N'SIGN_OFF',N'READY')));
+GO
+IF OBJECT_ID(N'app.TurnStageEvent',N'U') IS NULL CREATE TABLE app.TurnStageEvent(
+ TurnStageEventKey BIGINT IDENTITY PRIMARY KEY, TurnBoardItemKey BIGINT NOT NULL, StageCode NVARCHAR(20) NOT NULL, EventCode NVARCHAR(30) NOT NULL, EventDate DATE NOT NULL, AppUserKey BIGINT NULL,
+ CONSTRAINT FK_TurnEvent_Item FOREIGN KEY(TurnBoardItemKey) REFERENCES app.TurnBoardItem(TurnBoardItemKey),
+ CONSTRAINT FK_TurnEvent_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF OBJECT_ID(N'dw.DimEquipment',N'U') IS NULL CREATE TABLE dw.DimEquipment(
+ EquipmentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), EquipmentCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, BuildingKey BIGINT NOT NULL,
+ SystemCode NVARCHAR(20) NOT NULL, InstallYear SMALLINT NOT NULL, ExpectedLifeYears SMALLINT NOT NULL, WarrantyEndDate DATE NULL, ConditionScore TINYINT NOT NULL, ReplacementCost DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_Equipment_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Equipment_Code UNIQUE(EquipmentCode),
+ CONSTRAINT FK_Equipment_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Equipment_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey),
+ CONSTRAINT CK_Equipment_Condition CHECK(ConditionScore BETWEEN 1 AND 5));
+GO
+IF OBJECT_ID(N'dw.FactEquipmentRepair',N'U') IS NULL CREATE TABLE dw.FactEquipmentRepair(
+ EquipmentRepairKey BIGINT IDENTITY PRIMARY KEY, EquipmentKey BIGINT NOT NULL, RepairDate DATE NOT NULL, Cost DECIMAL(19,4) NOT NULL, ResolutionCode NVARCHAR(30) NOT NULL,
+ CONSTRAINT FK_EquipmentRepair_Equipment FOREIGN KEY(EquipmentKey) REFERENCES dw.DimEquipment(EquipmentKey));
+GO
+IF OBJECT_ID(N'app.PreventiveTask',N'U') IS NULL CREATE TABLE app.PreventiveTask(
+ PreventiveTaskKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), EquipmentKey BIGINT NOT NULL, DueDate DATE NOT NULL,
+ CompletedDate DATE NULL, CompletedByUserKey BIGINT NULL,
+ CONSTRAINT UQ_Preventive_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Preventive_Equipment FOREIGN KEY(EquipmentKey) REFERENCES dw.DimEquipment(EquipmentKey),
+ CONSTRAINT FK_Preventive_User FOREIGN KEY(CompletedByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+/* The exception rule kinds grew with this batch. An existing database has the older CHECK: replace it once. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind' AND definition NOT LIKE N'%TURNS_AT_RISK_ABOVE%')
+ ALTER TABLE ops.ExceptionRule DROP CONSTRAINT CK_ExceptionRule_Kind;
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind')
+ ALTER TABLE ops.ExceptionRule ADD CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE'));
+GO
+/* ACTION FOLLOW-THROUGH (expansion batch 2, B3). A measure on an action, team queues, hand-offs the receiver accepts, requests for information and frozen table snapshots. */
+IF OBJECT_ID(N'app.ActionMeasure',N'U') IS NULL CREATE TABLE app.ActionMeasure(
+ ActionMeasureKey BIGINT IDENTITY PRIMARY KEY, ActionItemKey BIGINT NOT NULL, MeasureCode NVARCHAR(40) NOT NULL, BaselineDate DATE NOT NULL, BaselineValue DECIMAL(19,4) NULL,
+ CONSTRAINT UQ_ActionMeasure_Action UNIQUE(ActionItemKey),
+ CONSTRAINT FK_ActionMeasure_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT CK_ActionMeasure_Code CHECK(MeasureCode IN(N'LEASED_OCCUPANCY',N'PHYSICAL_OCCUPANCY',N'RESIDENT_PAST_DUE',N'OPEN_WORK_ORDERS')));
+IF OBJECT_ID(N'app.ActionTeam',N'U') IS NULL CREATE TABLE app.ActionTeam(
+ ActionTeamKey BIGINT IDENTITY PRIMARY KEY, ActionItemKey BIGINT NOT NULL, RoleCode NVARCHAR(50) NOT NULL, ClaimedByUserKey BIGINT NULL, ClaimedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ActionTeam_Action UNIQUE(ActionItemKey),
+ CONSTRAINT FK_ActionTeam_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionTeam_Claimer FOREIGN KEY(ClaimedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.ActionHandoff',N'U') IS NULL CREATE TABLE app.ActionHandoff(
+ ActionHandoffKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ActionItemKey BIGINT NOT NULL, FromUserKey BIGINT NOT NULL, ToUserKey BIGINT NOT NULL,
+ Note NVARCHAR(300) NULL, StatusCode NVARCHAR(20) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, DecidedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ActionHandoff_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ActionHandoff_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionHandoff_From FOREIGN KEY(FromUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ActionHandoff_To FOREIGN KEY(ToUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ActionHandoff_Status CHECK(StatusCode IN(N'PENDING',N'ACCEPTED',N'RETURNED')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ActionHandoff_Pending' AND object_id=OBJECT_ID(N'app.ActionHandoff'))
+ CREATE UNIQUE INDEX UX_ActionHandoff_Pending ON app.ActionHandoff(ActionItemKey) WHERE StatusCode=N'PENDING';
+IF OBJECT_ID(N'app.ActionRequest',N'U') IS NULL CREATE TABLE app.ActionRequest(
+ ActionRequestKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ActionItemKey BIGINT NOT NULL, AskedByUserKey BIGINT NOT NULL, AskedOfUserKey BIGINT NOT NULL,
+ Question NVARCHAR(500) NOT NULL, Answer NVARCHAR(1000) NULL, CreatedAtUtc DATETIME2(3) NOT NULL, AnsweredAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ActionRequest_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ActionRequest_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionRequest_By FOREIGN KEY(AskedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ActionRequest_Of FOREIGN KEY(AskedOfUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.PageSnapshot',N'U') IS NULL CREATE TABLE app.PageSnapshot(
+ PageSnapshotKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), Title NVARCHAR(120) NOT NULL, DashboardCode NVARCHAR(30) NOT NULL, WidgetCode NVARCHAR(60) NOT NULL,
+ AsOfDate DATE NOT NULL, ContentJson NVARCHAR(MAX) NOT NULL, StatusCode NVARCHAR(20) NOT NULL, CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ ApprovedByUserKey BIGINT NULL, ApprovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_PageSnapshot_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_PageSnapshot_Creator FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_PageSnapshot_Approver FOREIGN KEY(ApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_PageSnapshot_Status CHECK(StatusCode IN(N'DRAFT',N'APPROVED',N'DISCARDED')),
+ CONSTRAINT CK_PageSnapshot_SecondPerson CHECK(ApprovedByUserKey IS NULL OR ApprovedByUserKey<>CreatedByUserKey));
+IF OBJECT_ID(N'app.PageSnapshotProperty',N'U') IS NULL CREATE TABLE app.PageSnapshotProperty(
+ PageSnapshotPropertyKey BIGINT IDENTITY PRIMARY KEY, PageSnapshotKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ CONSTRAINT UQ_PageSnapshotProperty UNIQUE(PageSnapshotKey,PropertyKey),
+ CONSTRAINT FK_PageSnapshotProperty_Snapshot FOREIGN KEY(PageSnapshotKey) REFERENCES app.PageSnapshot(PageSnapshotKey),
+ CONSTRAINT FK_PageSnapshotProperty_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+CREATE OR ALTER TRIGGER app.trgPageSnapshotImmutable ON app.PageSnapshot AFTER UPDATE AS
+BEGIN
+ SET NOCOUNT ON;
+ IF EXISTS(SELECT 1 FROM deleted d JOIN inserted i ON i.PageSnapshotKey=d.PageSnapshotKey
+           WHERE i.ContentJson<>d.ContentJson OR i.AsOfDate<>d.AsOfDate OR i.CreatedByUserKey<>d.CreatedByUserKey OR i.DashboardCode<>d.DashboardCode OR i.WidgetCode<>d.WidgetCode
+              OR d.StatusCode<>N'DRAFT')
+ BEGIN
+  THROW 51000,N'A snapshot''s figures never change.',1;
+ END
+END;
 GO
 SET NOEXEC OFF;
 GO

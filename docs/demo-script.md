@@ -80,6 +80,20 @@ Not shown yet (the schema holds no data for them): SCN-010 stale feed (use Data 
 
 Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, asset, partnership, AI assistant, data administrator) arrive in later phases and should not be promised.
 
+## Pricing, collections, turns and working together
+
+1. As `demo.leasing`, choose the E-004 property and open Performance, then Pricing: one floor plan is priced above the surveyed rents and has a change waiting.
+2. As a person who may approve pricing for that property (a regional or asset manager), open Work, then Waiting for my approval, and decide it.
+3. As `demo.pm.e001`, open Resident collections from quick tasks: aging, how balances moved, and a write-off already asked for (someone else must decide it).
+4. As a facilities or property user, choose C-003 and open the turn board: late and at-risk units come first. Open one to move it on or raise a damage charge, then open Maintenance.
+5. On any action, add a step and a helper, ask a colleague to look, or escalate. Send to a colleague on any dashboard sends a link, never figures.
+
+## Following through and moving time
+
+1. Open an action: choose a measure to follow, hand it to a colleague (who accepts or returns it), ask someone a question, or send it to a team queue.
+2. On a leasing or finance dashboard, open "Download or save a table", name it and keep today's figures. Sign in as an approver and approve it under Me, Snapshots.
+3. As the data administrator, open Me, Data health and move the demonstration date forward four weeks. Preleasing for Fall 2027 rises, occupancy and the ledger gain months, and a banner says the date is moved. Return to today afterwards: it applies to everyone.
+
 ## Limitations to state
 
 - Fictional data; the demo sign-in and its shared password are for demonstration only.
@@ -87,3 +101,5 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 - No offline data by design (`docs/data-classification.md`).
 - Window and display constants (for example the leasing windows and request-time thresholds) are starting values, marked untuned in the docs.
 - The request metrics view (`GET /api/v1/ops/request-metrics`, `demo.dataadmin`) is in memory and resets when the API restarts.
+
+- Moving the date changes leasing pace, signed leases, occupancy and the ledger. Prospects, applications, marketing spend, work orders, turns, resident balances and receivables stop at 1 December 2026, so they age or read as stale. Nothing responds to decisions made in the app.

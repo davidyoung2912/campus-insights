@@ -70,7 +70,7 @@ public static partial class ReferenceEndpoints
         v1.MapGet("/properties/{propertyId:guid}/inventory", async (Guid propertyId, DateOnly? asOfDate, HttpContext http, ICurrentUser current, IReferenceStore store, IClock clock, CancellationToken ct) =>
         {
             var u = await current.LoadAsync(ct);
-            var inv = await store.InventoryAsync(u.Id, clock.UtcNow, propertyId, asOfDate, ct) ?? throw ApiException.NotFound();
+            var inv = await store.InventoryAsync(u.Id, clock.UtcNow, propertyId, asOfDate ?? clock.Today, ct) ?? throw ApiException.NotFound();
             var freshness = await store.FreshnessAsync("INVENTORY", ct);
             return Results.Ok(AnalyticEnvelope.Of(http, clock, inv, freshness, DateTime.SpecifyKind(inv.AsOfDate.ToDateTime(TimeOnly.MinValue), DateTimeKind.Utc)));
         }).RequirePermission(read).WithName("getPropertyInventory").WithTags(tag);
@@ -109,7 +109,7 @@ public static partial class ReferenceEndpoints
             var (properties, _) = await store.PropertiesAsync(u.Id, now, new PropertyQuery(null, null, null, 0, MaxPageSize, DapperReferenceStore.PropertyOrders["propertyName:asc"]), ct);
             var years = await store.AcademicYearsAsync(u.Id, now, ct);
             var terms = await store.AcademicTermsAsync(u.Id, now, null, null, ct);
-            var today = DateOnly.FromDateTime(now);
+            var today = clock.Today;
             var term = FilterDefaults.DefaultTerm(terms, today);
             var year = FilterDefaults.DefaultYear(years, term, today);
             return Results.Ok(Envelope.Of(http, clock, new FilterContextData(regions, markets, properties, years, terms, year?.AcademicYearId, term?.AcademicTermId)));

@@ -83,7 +83,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         if (!AiToolNames.Approved.Contains(name)) return Fail($"There is no tool called {name}.");
         used.Add(name);
         var user = await current.LoadAsync(ct);
-        var date = DateArg(input, "asOfDate") ?? DateOnly.FromDateTime(clock.UtcNow);
+        var date = DateArg(input, "asOfDate") ?? clock.Today;
         var property = GuidArg(input, "propertyId") ?? context.PropertyId;
         var region = GuidArg(input, "regionId") ?? context.RegionId;
         var output = name switch
@@ -272,7 +272,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         if (level is not null && !Lifecycle.Levels.Contains(level)) return Fail("severity must be LOW, MEDIUM, HIGH or CRITICAL.");
         var page = await actions.ListExceptionsAsync(user, new ExceptionFilter(region, property, Lifecycle.Open, level), null, AiLimits.ListLimit, ct);
         var items = page.Items;
-        var today = DateOnly.FromDateTime(clock.UtcNow);
+        var today = clock.Today;
         Note(today, MetricStatus.Current);
         if (items.Count == 0) return new AiToolOutput(JsonSerializer.Serialize(new { count = 0 }, Json), ["There are no open exceptions in your scope."],
             new AiSource("EXCEPTION", "Open exceptions", null, ExceptionRoute, $"as of {today:yyyy-MM-dd}"));
@@ -428,7 +428,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         if (page is null || !WinstonPageCatalogue.TryGet(page, out var entry) || entry is null) return Fail("page must be one of the pages Winston knows.");
         var permissions = await access.PermissionsAsync(ct);
         if (!entry.Permissions.All(permissions.Contains)) return Fail("Your role does not include that page.");
-        Note(DateOnly.FromDateTime(clock.UtcNow), MetricStatus.Current);
+        Note(clock.Today, MetricStatus.Current);
         var route = entry.Route.Contains(':') ? "/" + entry.Route.Split('/', StringSplitOptions.RemoveEmptyEntries)[0] : entry.Route;
         var json = JsonSerializer.Serialize(new { page = entry.Key, title = entry.Title, help = entry.Guide }, Json);
         return new AiToolOutput(json, entry.Guide.Select(g => $"{entry.Title}: {g}").ToList(), new AiSource("HELP", $"{entry.Title} help", null, route, "product help"));
@@ -439,7 +439,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     {
         var want = (kind ?? "all").ToLowerInvariant();
         if (want is not ("all" or "actions" or "exceptions")) return Fail("kind must be all, actions or exceptions.");
-        var today = DateOnly.FromDateTime(clock.UtcNow);
+        var today = clock.Today;
         Note(today, MetricStatus.Current);
         var facts = new List<string>();
         object? actionJson = null, exceptionJson = null;

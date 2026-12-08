@@ -4,7 +4,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { canAdministerData, canUseAssistant } from '../../../shared/workspace/access'
-import { Compass, CircleUser, Info, FileText, LogOut, Settings } from '../../../shared/ui/icons'
+import { Images, Compass, CircleUser, Info, FileText, LogOut, Settings } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 
 /** Me: the profile, display settings and sign-out. Metric definitions, data health and help join this page in later phases. */
@@ -35,6 +35,7 @@ export default function MeScreen() {
           <LinkButton to="/welcome" variant="secondary" icon={Info}>Your role introduction</LinkButton>
           <LinkButton to="/me/glossary" variant="secondary" icon={Info}>Glossary and assumptions</LinkButton>
           <LinkButton to="/me/reports" variant="secondary" icon={FileText}>Reports and views</LinkButton>
+          <LinkButton to="/me/snapshots" variant="secondary" icon={Images}>Snapshots</LinkButton>
           <LinkButton to="/me/settings" variant="secondary" icon={Settings}>Display settings</LinkButton>
         </div>
       </div>

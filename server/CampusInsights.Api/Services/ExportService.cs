@@ -17,8 +17,14 @@ public static class ExportFormats
     public static string Extension(string format) => format switch { Xlsx => "xlsx", Pdf => "pdf", _ => "csv" };
 }
 
+/// <summary>One dashboard table as it stands now: what an export prints and a snapshot keeps.</summary>
+public sealed record BuiltTable(string Title, DateOnly AsOf, IReadOnlyList<string> Notes, IReadOnlyList<string> Headers, IReadOnlyList<IReadOnlyList<object?>> Rows);
+
 public interface IExportService
 {
+    /// <summary>The table behind an export, with the same permission and scope checks.</summary>
+    Task<BuiltTable> TableAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct);
+
     /// <summary>
     /// One dashboard table as CSV, XLSX or PDF for <paramref name="user"/>. The caller's permissions and scope are checked on every call (a run and a download are both calls), by the same services and
     /// stores that build the dashboard, so an export can never show more than the dashboard would.
@@ -35,6 +41,24 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
     public async Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct)
     {
         if (!ExportFormats.All.Contains(format)) throw ApiException.Invalid("That export format is not available.");
+        var built = await TableAsync(user, permissions, spec, ct);
+        var (title, asOf, comments, headers, rows) = built;
+        var name = $"campus-insights-{spec.Dashboard}-{spec.Widget}-{asOf:yyyyMMdd}.{ExportFormats.Extension(format)}";
+        switch (format)
+        {
+            case ExportFormats.Xlsx:
+                return new ExportFile(name, XlsxWriter.Write(title, comments, headers, rows), XlsxWriter.ContentType, rows.Count);
+            case ExportFormats.Pdf:
+                return new ExportFile(name, PdfWriter.Write(title, comments, headers, rows.Select(r => (IReadOnlyList<string>)r.Select(Display).ToList()).ToList()), PdfWriter.ContentType, rows.Count);
+            default:
+                // A byte-order mark so a spreadsheet reads the UTF-8 correctly.
+                var csv = CsvWriter.Write(comments, headers, rows);
+                return new ExportFile(name, [.. new System.Text.UTF8Encoding(true).GetPreamble(), .. System.Text.Encoding.UTF8.GetBytes(csv)], "text/csv; charset=utf-8", rows.Count);
+        }
+    }
+
+    public async Task<BuiltTable> TableAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct)
+    {
         if (!ExportCatalog.Dashboards.ContainsKey(spec.Dashboard)) throw ApiException.Invalid("That dashboard cannot be exported.");
         if (!ExportCatalog.Required(spec.Dashboard).All(permissions.Contains)) throw ApiException.Forbidden();
 
@@ -61,19 +85,11 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
 
         var rows = table.Rows.Select(r => (IReadOnlyList<object?>)table.Columns.Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList()).ToList();
         var headers = table.Columns.Select(c => c.Label).ToList();
-        var name = $"campus-insights-{spec.Dashboard}-{spec.Widget}-{asOf:yyyyMMdd}.{ExportFormats.Extension(format)}";
-        switch (format)
-        {
-            case ExportFormats.Xlsx:
-                return new ExportFile(name, XlsxWriter.Write(table.Title, comments, headers, rows), XlsxWriter.ContentType, rows.Count);
-            case ExportFormats.Pdf:
-                return new ExportFile(name, PdfWriter.Write(table.Title, comments, headers, rows.Select(r => (IReadOnlyList<string>)r.Select(Display).ToList()).ToList()), PdfWriter.ContentType, rows.Count);
-            default:
-                // A byte-order mark so a spreadsheet reads the UTF-8 correctly.
-                var csv = CsvWriter.Write(comments, headers, rows);
-                return new ExportFile(name, [.. new System.Text.UTF8Encoding(true).GetPreamble(), .. System.Text.Encoding.UTF8.GetBytes(csv)], "text/csv; charset=utf-8", rows.Count);
-        }
+        return new BuiltTable(table.Title, asOf, comments, headers, rows);
     }
+
+    /// <summary>A cell as a snapshot stores it: the same text the CSV and PDF print.</summary>
+    public static string Text(object? v) => Display(v);
 
     /// <summary>A cell as printed text for the PDF (the same value formats the CSV uses).</summary>
     private static string Display(object? v) => v switch { null => "", string s => s, _ => CsvWriter.Cell(v) };

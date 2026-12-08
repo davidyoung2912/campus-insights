@@ -1332,6 +1332,117 @@ paths:
       - ADMIN.DATA
       parameters:
       - $ref: '#/components/parameters/asOfDate'
+  /api/v1/dashboards/pricing:
+    get:
+      summary: Get Pricing dashboard
+      operationId: getPricingDashboard
+      tags:
+      - Dashboards
+      description: Pricing position by property in scope. Region, property and asOfDate apply.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: regionId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/collections:
+    get:
+      summary: Get Collections dashboard
+      operationId: getCollectionsDashboard
+      tags:
+      - Dashboards
+      description: Past-due balances and follow-up by property in scope. No accounts are listed. Region, property and asOfDate apply.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - COLLECTIONS.WORK
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: regionId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/turns:
+    get:
+      summary: Get Turns dashboard
+      operationId: getTurnsDashboard
+      tags:
+      - Dashboards
+      description: Turn readiness by property in scope. Region, property and asOfDate apply.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: regionId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
   /api/v1/analytics/investor/vehicles:
     get:
       summary: List authorized ownership vehicles with capital measures
@@ -6644,6 +6755,1494 @@ paths:
       - $ref: '#/components/parameters/q_propertyId'
       - $ref: '#/components/parameters/asOfDate'
       - $ref: '#/components/parameters/horizonQ'
+  /api/v1/actions/{actionId}/collaboration:
+    get:
+      summary: "Get action collaboration"
+      operationId: getActionCollaboration
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/kind:
+    put:
+      summary: "Set action kind"
+      operationId: setActionKind
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ActionKindRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/participants:
+    post:
+      summary: "Add action participant"
+      operationId: addActionParticipant
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ParticipantRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/participants/{userId}:
+    delete:
+      summary: "Remove action participant"
+      operationId: removeActionParticipant
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/checklist:
+    post:
+      summary: "Add checklist item"
+      operationId: addChecklistItem
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistCreateRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/checklist/{itemId}:
+    patch:
+      summary: "Update checklist item"
+      operationId: updateChecklistItem
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChecklistUpdateRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: itemId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/escalate:
+    post:
+      summary: "Escalate action"
+      operationId: escalateAction
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscalateRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/mentions:
+    post:
+      summary: "Mention on action"
+      operationId: mentionOnAction
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionCollaborationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MentionRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/shares/recipients:
+    get:
+      summary: "List share recipients"
+      operationId: listShareRecipients
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareRecipientDataListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/shares:
+    post:
+      summary: "Share page"
+      operationId: sharePage
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ShareResultDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ShareRequest'
+  /api/v1/approvals:
+    get:
+      summary: "List approvals"
+      operationId: listApprovals
+      tags:
+      - "Collaboration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApprovalInboxDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/pricing/floor-plans:
+    get:
+      summary: "Get floor plan pricing"
+      operationId: getFloorPlanPricing
+      tags:
+      - "Pricing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - name: propertyId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/pricing/rate-changes:
+    post:
+      summary: "Propose rate change"
+      operationId: proposeRateChange
+      tags:
+      - "Pricing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      - PRICING.PROPOSE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateChangeRequest'
+  /api/v1/pricing/rate-changes/{rateChangeId}/decide:
+    post:
+      summary: "Decide rate change"
+      operationId: decideRateChange
+      tags:
+      - "Pricing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      - PRICING.APPROVE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      parameters:
+      - name: rateChangeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/pricing/rate-changes/{rateChangeId}/withdraw:
+    post:
+      summary: "Withdraw rate change"
+      operationId: withdrawRateChange
+      tags:
+      - "Pricing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      - PRICING.PROPOSE
+      parameters:
+      - name: rateChangeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/pricing/concessions:
+    post:
+      summary: "Start concession"
+      operationId: startConcession
+      tags:
+      - "Pricing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      - PRICING.PROPOSE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConcessionRequest'
+  /api/v1/pricing/concessions/{concessionId}/end:
+    post:
+      summary: "End concession"
+      operationId: endConcession
+      tags:
+      - "Pricing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PricingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      - PRICING.PROPOSE
+      parameters:
+      - name: concessionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/collections:
+    get:
+      summary: "Get resident collections"
+      operationId: getResidentCollections
+      tags:
+      - "Collections"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentCollectionsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - COLLECTIONS.WORK
+      parameters:
+      - name: propertyId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/collections/accounts/{accountId}/case:
+    put:
+      summary: "Set collection case"
+      operationId: setCollectionCase
+      tags:
+      - "Collections"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentCollectionsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - COLLECTIONS.WORK
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CollectionCaseRequest'
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/collections/accounts/{accountId}/write-offs:
+    post:
+      summary: "Request write off"
+      operationId: requestWriteOff
+      tags:
+      - "Collections"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentCollectionsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - COLLECTIONS.WORK
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WriteOffRequestBody'
+      parameters:
+      - name: accountId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/collections/write-offs/{writeOffId}/decide:
+    post:
+      summary: "Decide write off"
+      operationId: decideWriteOff
+      tags:
+      - "Collections"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentCollectionsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - COLLECTIONS.WORK
+      - COLLECTIONS.APPROVE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecisionRequest'
+      parameters:
+      - name: writeOffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/turns/board:
+    get:
+      summary: "Get turn board"
+      operationId: getTurnBoard
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnBoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      parameters:
+      - name: propertyId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/turns/{turnId}/advance:
+    post:
+      summary: "Advance turn"
+      operationId: advanceTurn
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnBoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      - TURNS.WORK
+      parameters:
+      - name: turnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/turns/{turnId}/fail-inspection:
+    post:
+      summary: "Fail turn inspection"
+      operationId: failTurnInspection
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnBoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      - TURNS.WORK
+      parameters:
+      - name: turnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/turns/{turnId}/vendor:
+    put:
+      summary: "Set turn vendor"
+      operationId: setTurnVendor
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnBoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      - TURNS.WORK
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TurnVendorRequest'
+      parameters:
+      - name: turnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/turns/{turnId}/damage-charge:
+    post:
+      summary: "Raise damage charge"
+      operationId: raiseDamageCharge
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnBoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      - TURNS.WORK
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DamageChargeRequest'
+      parameters:
+      - name: turnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/maintenance:
+    get:
+      summary: "Get maintenance"
+      operationId: getMaintenance
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      parameters:
+      - name: propertyId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/maintenance/work-orders/{workOrderId}/triage:
+    put:
+      summary: "Triage work order"
+      operationId: triageWorkOrder
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      - TURNS.WORK
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TriageRequest'
+      parameters:
+      - name: workOrderId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/maintenance/preventive/{taskId}/complete:
+    post:
+      summary: "Complete preventive task"
+      operationId: completePreventiveTask
+      tags:
+      - "Turns & Maintenance"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MaintenanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      - TURNS.WORK
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/follow-through:
+    get:
+      summary: "Get follow through"
+      operationId: getFollowThrough
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/measure:
+    put:
+      summary: "Set action measure"
+      operationId: setActionMeasure
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MeasureRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/handoffs:
+    post:
+      summary: "Offer handoff"
+      operationId: offerHandoff
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoffRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/handoffs/{handoffId}/decide:
+    post:
+      summary: "Decide handoff"
+      operationId: decideHandoff
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandoffDecisionRequest'
+      parameters:
+      - name: handoffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/requests:
+    post:
+      summary: "Ask for information"
+      operationId: askForInformation
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InfoRequestCreate'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/requests/{requestId}/answer:
+    post:
+      summary: "Answer request"
+      operationId: answerRequest
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InfoAnswerRequest'
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/team:
+    put:
+      summary: "Set action team"
+      operationId: setActionTeam
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TeamRequest'
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/{actionId}/claim:
+    post:
+      summary: "Claim action"
+      operationId: claimAction
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FollowThroughDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      parameters:
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/actions/team-queue:
+    get:
+      summary: "List team queue"
+      operationId: listTeamQueue
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TeamQueueDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/snapshots:
+    get:
+      summary: "List snapshots"
+      operationId: listSnapshots
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+    post:
+      summary: "Create snapshot"
+      operationId: createSnapshot
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotDetailDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnapshotCreateRequest'
+  /api/v1/snapshots/{snapshotId}:
+    get:
+      summary: "Get snapshot"
+      operationId: getSnapshot
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotDetailDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      parameters:
+      - name: snapshotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/snapshots/{snapshotId}/approve:
+    post:
+      summary: "Approve snapshot"
+      operationId: approveSnapshot
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      - REPORTS.APPROVE
+      parameters:
+      - name: snapshotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/snapshots/{snapshotId}/discard:
+    post:
+      summary: "Discard snapshot"
+      operationId: discardSnapshot
+      tags:
+      - "Follow-through"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SnapshotListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      parameters:
+      - name: snapshotId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/demo/date:
+    get:
+      summary: "Get demo date"
+      operationId: getDemoDate
+      tags:
+      - "Demonstration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoDateDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+    put:
+      summary: "Set demo date"
+      operationId: setDemoDate
+      tags:
+      - "Demonstration"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DemoDateDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DemoDateRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -7108,6 +8707,1395 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    DemoDateData:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+        isMoved:
+          type: boolean
+        earliest:
+          type: string
+          format: date
+        latest:
+          type: string
+          format: date
+      required:
+      - today
+      - isMoved
+      - earliest
+      - latest
+      additionalProperties: false
+    DemoDateRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+      additionalProperties: false
+    DemoDateDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DemoDateData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MeasurePoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        value:
+          type: number
+          format: double
+      required:
+      - date
+      additionalProperties: false
+    ActionMeasureData:
+      type: object
+      properties:
+        measureCode:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+        baseline:
+          $ref: '#/components/schemas/MeasurePoint'
+        after30:
+          $ref: '#/components/schemas/MeasurePoint'
+        after90:
+          $ref: '#/components/schemas/MeasurePoint'
+      required:
+      - measureCode
+      - label
+      - unit
+      - baseline
+      additionalProperties: false
+    HandoffData:
+      type: object
+      properties:
+        handoffId:
+          type: string
+          format: uuid
+        fromName:
+          type: string
+        toName:
+          type: string
+        note:
+          type: string
+        statusCode:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        canDecide:
+          type: boolean
+      required:
+      - handoffId
+      - fromName
+      - toName
+      - statusCode
+      - createdAtUtc
+      - canDecide
+      additionalProperties: false
+    InfoRequestData:
+      type: object
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        askedByName:
+          type: string
+        askedOfName:
+          type: string
+        question:
+          type: string
+        answer:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        canAnswer:
+          type: boolean
+      required:
+      - requestId
+      - askedByName
+      - askedOfName
+      - question
+      - createdAtUtc
+      - canAnswer
+      additionalProperties: false
+    FollowThroughData:
+      type: object
+      properties:
+        actionId:
+          type: string
+          format: uuid
+        measure:
+          $ref: '#/components/schemas/ActionMeasureData'
+        handoffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/HandoffData'
+        requests:
+          type: array
+          items:
+            $ref: '#/components/schemas/InfoRequestData'
+        teamRoleCode:
+          type: string
+        canClaim:
+          type: boolean
+        canHandOff:
+          type: boolean
+      required:
+      - actionId
+      - handoffs
+      - requests
+      - canClaim
+      - canHandOff
+      additionalProperties: false
+    MeasureRequest:
+      type: object
+      properties:
+        measureCode:
+          type: string
+      additionalProperties: false
+    HandoffRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        note:
+          type: string
+      additionalProperties: false
+    HandoffDecisionRequest:
+      type: object
+      properties:
+        accept:
+          type: boolean
+      additionalProperties: false
+    InfoRequestCreate:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        question:
+          type: string
+      required:
+      additionalProperties: false
+    InfoAnswerRequest:
+      type: object
+      properties:
+        answer:
+          type: string
+      additionalProperties: false
+    TeamRequest:
+      type: object
+      properties:
+        roleCode:
+          type: string
+      additionalProperties: false
+    QueueItemData:
+      type: object
+      properties:
+        actionId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        priorityCode:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        propertyName:
+          type: string
+        roleCode:
+          type: string
+      required:
+      - actionId
+      - title
+      - priorityCode
+      - propertyName
+      - roleCode
+      additionalProperties: false
+    TeamQueueData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/QueueItemData'
+      required:
+      - items
+      additionalProperties: false
+    SnapshotSummary:
+      type: object
+      properties:
+        snapshotId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        dashboard:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        statusCode:
+          type: string
+        createdByName:
+          type: string
+        approvedByName:
+          type: string
+        canApprove:
+          type: boolean
+        canDiscard:
+          type: boolean
+      required:
+      - snapshotId
+      - title
+      - dashboard
+      - asOfDate
+      - statusCode
+      - createdByName
+      - canApprove
+      - canDiscard
+      additionalProperties: false
+    SnapshotListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/SnapshotSummary'
+      required:
+      - items
+      additionalProperties: false
+    SnapshotDetailData:
+      type: object
+      properties:
+        summary:
+          $ref: '#/components/schemas/SnapshotSummary'
+        columns:
+          type: array
+          items:
+            type: string
+        rows:
+          type: array
+          items:
+            type: array
+            items:
+              type: string
+        notes:
+          type: array
+          items:
+            type: string
+      required:
+      - summary
+      - columns
+      - rows
+      - notes
+      additionalProperties: false
+    SnapshotCreateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+        dashboard:
+          type: string
+        widget:
+          type: string
+        filters:
+          type: object
+          additionalProperties:
+            type: string
+      additionalProperties: false
+    FollowThroughDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FollowThroughData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SnapshotDetailDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SnapshotDetailData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SnapshotListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SnapshotListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TeamQueueDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TeamQueueData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ActionParticipantData:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+        roleCode:
+          type: string
+      required:
+      - userId
+      - displayName
+      - roleCode
+      additionalProperties: false
+    ChecklistItemData:
+      type: object
+      properties:
+        itemId:
+          type: string
+          format: uuid
+        text:
+          type: string
+        isDone:
+          type: boolean
+        doneByName:
+          type: string
+      required:
+      - itemId
+      - text
+      - isDone
+      additionalProperties: false
+    ActionActivityData:
+      type: object
+      properties:
+        atUtc:
+          type: string
+          format: date-time
+        byName:
+          type: string
+        activityCode:
+          type: string
+        detail:
+          type: string
+      required:
+      - atUtc
+      - byName
+      - activityCode
+      additionalProperties: false
+    ActionCollaborationData:
+      type: object
+      properties:
+        actionId:
+          type: string
+          format: uuid
+        kindCode:
+          type: string
+        participants:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionParticipantData'
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChecklistItemData'
+        activity:
+          type: array
+          items:
+            $ref: '#/components/schemas/ActionActivityData'
+      required:
+      - actionId
+      - kindCode
+      - participants
+      - checklist
+      - activity
+      additionalProperties: false
+    ActionKindRequest:
+      type: object
+      properties:
+        kindCode:
+          type: string
+      additionalProperties: false
+    ParticipantRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        roleCode:
+          type: string
+      additionalProperties: false
+    ChecklistCreateRequest:
+      type: object
+      properties:
+        text:
+          type: string
+      additionalProperties: false
+    ChecklistUpdateRequest:
+      type: object
+      properties:
+        isDone:
+          type: boolean
+      additionalProperties: false
+    EscalateRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+      additionalProperties: false
+    MentionRequest:
+      type: object
+      properties:
+        userIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      additionalProperties: false
+    ShareRecipientData:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+      required:
+      - userId
+      - displayName
+      additionalProperties: false
+    ShareRequest:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        route:
+          type: string
+        note:
+          type: string
+      additionalProperties: false
+    ShareResultData:
+      type: object
+      properties:
+        recipientName:
+          type: string
+      required:
+      - recipientName
+      additionalProperties: false
+    ApprovalItemData:
+      type: object
+      properties:
+        kindCode:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        requestedByName:
+          type: string
+        requestedAtUtc:
+          type: string
+          format: date-time
+        route:
+          type: string
+      required:
+      - kindCode
+      - title
+      - detail
+      - requestedByName
+      - requestedAtUtc
+      - route
+      additionalProperties: false
+    ApprovalInboxData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ApprovalItemData'
+      required:
+      - items
+      additionalProperties: false
+    FloorPlanPricing:
+      type: object
+      properties:
+        soldOutDate:
+          type: string
+          format: date
+          description: Projected date the plan reaches the sold-out share on last cycle's timing. Absent when it is not projected to.
+        projectedFillPercent:
+          type: number
+          description: Projected fill by term start. Absent when there is too little to project from.
+        floorPlanCode:
+          type: string
+        floorPlanName:
+          type: string
+        bedrooms:
+          type: integer
+          format: int32
+        totalBeds:
+          type: integer
+          format: int32
+        currentRate:
+          type: number
+          format: double
+        nextRate:
+          type: number
+          format: double
+        compLow:
+          type: number
+          format: double
+        compAverage:
+          type: number
+          format: double
+        compHigh:
+          type: number
+          format: double
+        premiumPercent:
+          type: number
+          format: double
+        lastYearLeasedPercent:
+          type: number
+          format: double
+        nextYearSignedPercent:
+          type: number
+          format: double
+        positionCode:
+          type: string
+      required:
+      - floorPlanCode
+      - floorPlanName
+      - bedrooms
+      - totalBeds
+      - positionCode
+      additionalProperties: false
+    RateChangeData:
+      type: object
+      properties:
+        rateChangeId:
+          type: string
+          format: uuid
+        floorPlanCode:
+          type: string
+        floorPlanName:
+          type: string
+        currentRate:
+          type: number
+          format: double
+        proposedRate:
+          type: number
+          format: double
+        reasonCode:
+          type: string
+        statusCode:
+          type: string
+        requestedByName:
+          type: string
+        requestedAtUtc:
+          type: string
+          format: date-time
+        decidedByName:
+          type: string
+        canDecide:
+          type: boolean
+        canWithdraw:
+          type: boolean
+      required:
+      - rateChangeId
+      - floorPlanCode
+      - floorPlanName
+      - currentRate
+      - proposedRate
+      - reasonCode
+      - statusCode
+      - requestedByName
+      - requestedAtUtc
+      - canDecide
+      - canWithdraw
+      additionalProperties: false
+    ConcessionData:
+      type: object
+      properties:
+        concessionId:
+          type: string
+          format: uuid
+        floorPlanName:
+          type: string
+        programName:
+          type: string
+        amountPerBed:
+          type: number
+          format: double
+        bedCap:
+          type: integer
+          format: int32
+        bedsUsed:
+          type: integer
+          format: int32
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        statusCode:
+          type: string
+        overCap:
+          type: boolean
+      required:
+      - concessionId
+      - programName
+      - amountPerBed
+      - bedCap
+      - bedsUsed
+      - startDate
+      - statusCode
+      - overCap
+      additionalProperties: false
+    PricingData:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        currencyCode:
+          type: string
+        currentYearName:
+          type: string
+        nextYearName:
+          type: string
+        propertySignedPercent:
+          type: number
+          format: double
+        floorPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/FloorPlanPricing'
+        rateChanges:
+          type: array
+          items:
+            $ref: '#/components/schemas/RateChangeData'
+        concessions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConcessionData'
+        canPropose:
+          type: boolean
+        basis:
+          type: string
+      required:
+      - propertyId
+      - propertyName
+      - currentYearName
+      - nextYearName
+      - floorPlans
+      - rateChanges
+      - concessions
+      - canPropose
+      - basis
+      additionalProperties: false
+    RateChangeRequest:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        floorPlanCode:
+          type: string
+        proposedRate:
+          type: number
+          format: double
+        reasonCode:
+          type: string
+      additionalProperties: false
+    DecisionRequest:
+      type: object
+      properties:
+        approve:
+          type: boolean
+      additionalProperties: false
+    ConcessionRequest:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        programName:
+          type: string
+        amountPerBed:
+          type: number
+          format: double
+        bedCap:
+          type: integer
+          format: int32
+      additionalProperties: false
+    ResidentAgingBucket:
+      type: object
+      properties:
+        bucketCode:
+          type: string
+        amount:
+          type: number
+          format: double
+        accounts:
+          type: integer
+          format: int32
+      required:
+      - bucketCode
+      - amount
+      - accounts
+      additionalProperties: false
+    RollRateData:
+      type: object
+      properties:
+        fromBucketCode:
+          type: string
+        toBucketCode:
+          type: string
+        accounts:
+          type: integer
+          format: int32
+      required:
+      - fromBucketCode
+      - toBucketCode
+      - accounts
+      additionalProperties: false
+    CollectionCurvePoint:
+      type: object
+      properties:
+        dueDate:
+          type: string
+          format: date
+        billed:
+          type: number
+          format: double
+        byDay5Percent:
+          type: number
+          format: double
+        byDay30Percent:
+          type: number
+          format: double
+        toDatePercent:
+          type: number
+          format: double
+      required:
+      - dueDate
+      - billed
+      additionalProperties: false
+    CollectionAccountData:
+      type: object
+      properties:
+        accountId:
+          type: string
+          format: uuid
+        accountCode:
+          type: string
+        unitCode:
+          type: string
+        hasGuarantor:
+          type: boolean
+        pastDue:
+          type: number
+          format: double
+        oldestDays:
+          type: integer
+          format: int32
+        stageCode:
+          type: string
+        promiseDate:
+          type: string
+          format: date
+        promiseAmount:
+          type: number
+          format: double
+        promiseBroken:
+          type: boolean
+        pendingWriteOff:
+          type: number
+          format: double
+      required:
+      - accountId
+      - accountCode
+      - unitCode
+      - hasGuarantor
+      - pastDue
+      - oldestDays
+      - promiseBroken
+      additionalProperties: false
+    WriteOffData:
+      type: object
+      properties:
+        writeOffId:
+          type: string
+          format: uuid
+        accountCode:
+          type: string
+        amount:
+          type: number
+          format: double
+        reasonCode:
+          type: string
+        requestedByName:
+          type: string
+        requestedAtUtc:
+          type: string
+          format: date-time
+        canDecide:
+          type: boolean
+      required:
+      - writeOffId
+      - accountCode
+      - amount
+      - reasonCode
+      - requestedByName
+      - requestedAtUtc
+      - canDecide
+      additionalProperties: false
+    ResidentCollectionsData:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        currencyCode:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        openBalance:
+          type: number
+          format: double
+        pastDue:
+          type: number
+          format: double
+        accountsPastDue:
+          type: integer
+          format: int32
+        accountCount:
+          type: integer
+          format: int32
+        brokenPromises:
+          type: integer
+          format: int32
+        aging:
+          type: array
+          items:
+            $ref: '#/components/schemas/ResidentAgingBucket'
+        rollRates:
+          type: array
+          items:
+            $ref: '#/components/schemas/RollRateData'
+        curve:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionCurvePoint'
+        worklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionAccountData'
+        worklistTotal:
+          type: integer
+          format: int32
+        writeOffs:
+          type: array
+          items:
+            $ref: '#/components/schemas/WriteOffData'
+        basis:
+          type: string
+      required:
+      - propertyId
+      - propertyName
+      - asOfDate
+      - openBalance
+      - pastDue
+      - accountsPastDue
+      - accountCount
+      - brokenPromises
+      - aging
+      - rollRates
+      - curve
+      - worklist
+      - worklistTotal
+      - writeOffs
+      - basis
+      additionalProperties: false
+    CollectionCaseRequest:
+      type: object
+      properties:
+        stageCode:
+          type: string
+        promiseDate:
+          type: string
+          format: date
+        promiseAmount:
+          type: number
+          format: double
+      additionalProperties: false
+    WriteOffRequestBody:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: double
+        reasonCode:
+          type: string
+      additionalProperties: false
+    VendorOption:
+      type: object
+      properties:
+        vendorCode:
+          type: string
+        vendorName:
+          type: string
+      required:
+      - vendorCode
+      - vendorName
+      additionalProperties: false
+    TurnItemData:
+      type: object
+      properties:
+        turnId:
+          type: string
+          format: uuid
+        unitCode:
+          type: string
+        buildingCode:
+          type: string
+        stageCode:
+          type: string
+        daysInStage:
+          type: integer
+          format: int32
+        moveInDate:
+          type: string
+          format: date
+        daysToMoveIn:
+          type: integer
+          format: int32
+        riskCode:
+          type: string
+        vendorCode:
+          type: string
+        vendorName:
+          type: string
+        failedInspections:
+          type: integer
+          format: int32
+      required:
+      - turnId
+      - unitCode
+      - buildingCode
+      - stageCode
+      - daysInStage
+      - moveInDate
+      - daysToMoveIn
+      - riskCode
+      - failedInspections
+      additionalProperties: false
+    ReadyCurvePoint:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        moveInsDue:
+          type: integer
+          format: int32
+        ready:
+          type: integer
+          format: int32
+      required:
+      - date
+      - moveInsDue
+      additionalProperties: false
+    TurnBoardData:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        seasonCode:
+          type: string
+        total:
+          type: integer
+          format: int32
+        ready:
+          type: integer
+          format: int32
+        atRisk:
+          type: integer
+          format: int32
+        late:
+          type: integer
+          format: int32
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnItemData'
+        readyCurve:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadyCurvePoint'
+        vendors:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorOption'
+        canWork:
+          type: boolean
+        basis:
+          type: string
+      required:
+      - propertyId
+      - propertyName
+      - asOfDate
+      - total
+      - ready
+      - atRisk
+      - late
+      - items
+      - readyCurve
+      - vendors
+      - canWork
+      - basis
+      additionalProperties: false
+    TurnVendorRequest:
+      type: object
+      properties:
+        vendorCode:
+          type: string
+      additionalProperties: false
+    DamageChargeRequest:
+      type: object
+      properties:
+        amount:
+          type: number
+          format: double
+      additionalProperties: false
+    TriageItemData:
+      type: object
+      properties:
+        workOrderId:
+          type: string
+          format: uuid
+        workOrderCode:
+          type: string
+        unitCode:
+          type: string
+        categoryCode:
+          type: string
+        priorityCode:
+          type: string
+        statusCode:
+          type: string
+        openedDate:
+          type: string
+          format: date
+        ageDays:
+          type: integer
+          format: int32
+        vendorCode:
+          type: string
+        triaged:
+          type: boolean
+      required:
+      - workOrderId
+      - workOrderCode
+      - categoryCode
+      - priorityCode
+      - statusCode
+      - openedDate
+      - ageDays
+      - triaged
+      additionalProperties: false
+    EquipmentData:
+      type: object
+      properties:
+        equipmentId:
+          type: string
+          format: uuid
+        equipmentCode:
+          type: string
+        buildingCode:
+          type: string
+        systemCode:
+          type: string
+        installYear:
+          type: integer
+          format: int32
+        ageYears:
+          type: integer
+          format: int32
+        conditionScore:
+          type: integer
+          format: int32
+        repairs:
+          type: integer
+          format: int32
+        repairCost:
+          type: number
+          format: double
+        replacementCost:
+          type: number
+          format: double
+        underWarranty:
+          type: boolean
+        replacementYear:
+          type: integer
+          format: int32
+        watch:
+          type: boolean
+      required:
+      - equipmentId
+      - equipmentCode
+      - buildingCode
+      - systemCode
+      - installYear
+      - ageYears
+      - conditionScore
+      - repairs
+      - repairCost
+      - replacementCost
+      - underWarranty
+      - replacementYear
+      - watch
+      additionalProperties: false
+    PreventiveData:
+      type: object
+      properties:
+        taskId:
+          type: string
+          format: uuid
+        equipmentCode:
+          type: string
+        systemCode:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        overdueDays:
+          type: integer
+          format: int32
+      required:
+      - taskId
+      - equipmentCode
+      - systemCode
+      - dueDate
+      - overdueDays
+      additionalProperties: false
+    ReplacementYearData:
+      type: object
+      properties:
+        year:
+          type: integer
+          format: int32
+        items:
+          type: integer
+          format: int32
+        cost:
+          type: number
+          format: double
+      required:
+      - year
+      - items
+      - cost
+      additionalProperties: false
+    MaintenanceData:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        currencyCode:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        queue:
+          type: array
+          items:
+            $ref: '#/components/schemas/TriageItemData'
+        queueTotal:
+          type: integer
+          format: int32
+        equipment:
+          type: array
+          items:
+            $ref: '#/components/schemas/EquipmentData'
+        preventive:
+          type: array
+          items:
+            $ref: '#/components/schemas/PreventiveData'
+        preventiveOverdue:
+          type: integer
+          format: int32
+        replacementPlan:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReplacementYearData'
+        vendors:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorOption'
+        canWork:
+          type: boolean
+        basis:
+          type: string
+      required:
+      - propertyId
+      - propertyName
+      - asOfDate
+      - queue
+      - queueTotal
+      - equipment
+      - preventive
+      - preventiveOverdue
+      - replacementPlan
+      - vendors
+      - canWork
+      - basis
+      additionalProperties: false
+    TriageRequest:
+      type: object
+      properties:
+        priorityCode:
+          type: string
+        statusCode:
+          type: string
+        vendorCode:
+          type: string
+      additionalProperties: false
+    ActionCollaborationDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ActionCollaborationData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ApprovalInboxDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ApprovalInboxData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MaintenanceDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MaintenanceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    PricingDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PricingData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ResidentCollectionsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ResidentCollectionsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ShareRecipientDataListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ShareRecipientData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ShareResultDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ShareResultData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TurnBoardDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TurnBoardData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
     DataFreshness:
       type: object
       properties:

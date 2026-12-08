@@ -147,5 +147,25 @@ FROM N d JOIN N b ON b.ScenarioCode=N'BASE' JOIN N u ON u.ScenarioCode=N'UPSIDE'
 SELECT N'StagesBeyondReached' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM dw.FactApplicationStageEvent e JOIN dw.DimLeaseStage s ON s.LeaseStageKey=e.LeaseStageKey JOIN dw.FactApplication a ON a.ApplicationKey=e.ApplicationKey
 JOIN dw.DimLeaseStage r ON r.StageCode=a.CurrentStageCode WHERE s.StageSequence>r.StageSequence;
+/* EXPANSION BATCH 1 (db/seed/02 to 04). Every Result must read PASS. */
+SELECT x.CheckName,x.ActualValue,CASE WHEN x.ActualValue>=x.AtLeast THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT N'BatchPermissions' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,5) AtLeast FROM app.Permission WHERE PermissionCode IN(N'PRICING.PROPOSE',N'PRICING.APPROVE',N'COLLECTIONS.WORK',N'COLLECTIONS.APPROVE',N'TURNS.WORK')
+     UNION ALL SELECT N'RateCardRows',COUNT_BIG(*),64 FROM dw.FactRateCard
+     UNION ALL SELECT N'MarketCompRows',COUNT_BIG(*),300 FROM dw.FactMarketComp
+     UNION ALL SELECT N'ResidentAccounts',COUNT_BIG(*),1000 FROM dw.DimResidentAccount
+     UNION ALL SELECT N'ResidentCharges',COUNT_BIG(*),5000 FROM app.ResidentCharge
+     UNION ALL SELECT N'CollectionCases',COUNT_BIG(*),20 FROM app.CollectionCase
+     UNION ALL SELECT N'PendingWriteOffs',COUNT_BIG(*),1 FROM app.WriteOffRequest WHERE StatusCode=N'PENDING'
+     UNION ALL SELECT N'PendingRateChanges',COUNT_BIG(*),1 FROM app.RateChange WHERE StatusCode=N'PENDING'
+     UNION ALL SELECT N'TurnBoardUnits',COUNT_BIG(*),100 FROM app.TurnBoardItem
+     UNION ALL SELECT N'EquipmentItems',COUNT_BIG(*),150 FROM dw.DimEquipment
+     UNION ALL SELECT N'PreventiveVisits',COUNT_BIG(*),300 FROM app.PreventiveTask) x;
+SELECT N'ResidentPaymentsAfterSeedDate' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ResidentCharge WHERE PaidDate>'2026-12-01';
+/* The finance receivables at 1 December 2026 equal the resident ledger, property by property (as seeded: a later write-off in the app changes the ledger, not that month's snapshot). */
+SELECT N'ReceivablesDifferFromResidentLedger' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT (SELECT SUM(s.OpenBalance) FROM dw.FactReceivableSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey WHERE s.PropertyKey=p.PropertyKey AND d.DateValue='2026-12-01') Snapshot,
+            (SELECT COALESCE(SUM(r.Amount-r.PaidAmount-r.WrittenOffAmount),0) FROM app.ResidentCharge r WHERE r.PropertyKey=p.PropertyKey AND r.DueDate<='2026-12-01') Ledger
+     FROM dw.DimProperty p) x WHERE x.Snapshot IS NULL OR ABS(x.Snapshot-x.Ledger)>0.01;
 SET NOEXEC OFF;
 GO

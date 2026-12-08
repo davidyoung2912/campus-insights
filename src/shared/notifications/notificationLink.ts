@@ -1,5 +1,8 @@
+import { isShareRoute } from '../share/shareRoutes'
+
 /**
- * Where a notification leads. One place maps the server's type code to a route; the stored target route is not used (older ones name pages that do not exist).
+ * Where a notification leads. One place maps the server's type code to a route; the stored target route is not used (older ones name pages that do not exist),
+ * except for a page a colleague sent, and then only when it is a plain path in an allowed area.
  * A type this app does not know, or one with no page of its own (a target decision), gets no link rather than a guess.
  */
 export interface NotificationLink { to: string; label: string }
@@ -12,6 +15,14 @@ const page = (to: string, label: string) => (): NotificationLink => ({ to, label
 const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLink | null>> = {
   ACTION_ASSIGNED: record('/work/actions', 'Open the action'),
   ACTION_COMMENT: record('/work/actions', 'Open the action'),
+  ACTION_MENTION: record('/work/actions', 'Open the action'),
+  ACTION_ESCALATED: record('/work/actions', 'Open the action'),
+  ACTION_SHARED: record('/work/actions', 'Open the action'),
+  ACTION_HANDOFF: record('/work/actions', 'Open the action'),
+  HANDOFF_ACCEPTED: record('/work/actions', 'Open the action'),
+  HANDOFF_RETURNED: record('/work/actions', 'Open the action'),
+  ACTION_REQUEST: record('/work/actions', 'Open the question'),
+  ACTION_ANSWERED: record('/work/actions', 'Open the answer'),
   EXCEPTION: record('/work/exceptions', 'Open the exception'),
   EXCEPTION_SUMMARY: page('/work?tab=exceptions', 'Open exceptions'),
   DATA_FEED: page('/me/data-health', 'Open data health'),
@@ -20,7 +31,10 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   EXPORT_READY: page('/me/reports', 'Open reports'),
 }
 
-export const notificationLink = (n: { typeCode: string; relatedEntityId?: string }): NotificationLink | null => LINKS[n.typeCode]?.(n.relatedEntityId) ?? null
+export const notificationLink = (n: { typeCode: string; relatedEntityId?: string; targetRoute?: string }): NotificationLink | null => {
+  if (n.typeCode === 'SHARED_PAGE') return n.targetRoute && isShareRoute(n.targetRoute) ? { to: n.targetRoute, label: 'Open the page' } : null
+  return LINKS[n.typeCode]?.(n.relatedEntityId) ?? null
+}
 
 /** The count on the alerts button. Nothing unread shows nothing; a large number is capped so the badge stays small. */
 export const unreadBadge = (count: number): string | null => (count <= 0 ? null : count > 99 ? '99+' : String(count))

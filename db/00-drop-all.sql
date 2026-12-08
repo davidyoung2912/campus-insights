@@ -67,6 +67,30 @@ DROP FUNCTION IF EXISTS sem.fnExpenseControl;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.PageSnapshotProperty;
+DROP TABLE IF EXISTS app.PageSnapshot;
+DROP TABLE IF EXISTS app.ActionRequest;
+DROP TABLE IF EXISTS app.ActionHandoff;
+DROP TABLE IF EXISTS app.ActionTeam;
+DROP TABLE IF EXISTS app.ActionMeasure;
+DROP TABLE IF EXISTS app.PreventiveTask;
+DROP TABLE IF EXISTS dw.FactEquipmentRepair;
+DROP TABLE IF EXISTS dw.DimEquipment;
+DROP TABLE IF EXISTS app.TurnStageEvent;
+DROP TABLE IF EXISTS app.TurnBoardItem;
+DROP TABLE IF EXISTS app.WorkOrderTriage;
+DROP TABLE IF EXISTS app.WriteOffRequest;
+DROP TABLE IF EXISTS app.CollectionCase;
+DROP TABLE IF EXISTS app.ResidentCharge;
+DROP TABLE IF EXISTS dw.DimResidentAccount;
+DROP TABLE IF EXISTS app.ConcessionProgram;
+DROP TABLE IF EXISTS app.RateChange;
+DROP TABLE IF EXISTS dw.FactMarketComp;
+DROP TABLE IF EXISTS dw.FactRateCard;
+DROP TABLE IF EXISTS app.ActionActivity;
+DROP TABLE IF EXISTS app.ActionChecklistItem;
+DROP TABLE IF EXISTS app.ActionParticipant;
+DROP TABLE IF EXISTS app.ActionDetail;
 DROP TABLE IF EXISTS dw.FactProjectBenefit;
 DROP TABLE IF EXISTS dw.FactDebtService;
 DROP TABLE IF EXISTS dw.FactPropertyValuation;

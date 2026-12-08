@@ -242,7 +242,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
     [GeneratedRegex("^[A-Za-z0-9_-]{1,60}$")]
     private static partial Regex InitiativePattern();
 
-    private DateOnly Today() => DateOnly.FromDateTime(clock.UtcNow);
+    private DateOnly Today() => clock.Today;
 
     private static (int Size, int Skip) Page(string? cursor, int? pageSize)
     {

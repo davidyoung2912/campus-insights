@@ -22,8 +22,11 @@ public static class ExceptionRules
     public const string PastDueAbove = "PAST_DUE_ABOVE";
     public const string OverdueWorkOrdersAbove = "OVERDUE_WORK_ORDERS_ABOVE";
     public const string DatasetStatusAtLeast = "DATASET_STATUS_AT_LEAST";
+    public const string TurnsAtRiskAbove = "TURNS_AT_RISK_ABOVE";
+    public const string PreventiveOverdueAbove = "PREVENTIVE_OVERDUE_ABOVE";
+    public const string BrokenPromisesAbove = "BROKEN_PROMISES_ABOVE";
 
-    public static readonly IReadOnlyList<string> Kinds = [OccupancyBelow, PastDueAbove, OverdueWorkOrdersAbove, DatasetStatusAtLeast];
+    public static readonly IReadOnlyList<string> Kinds = [OccupancyBelow, PastDueAbove, OverdueWorkOrdersAbove, DatasetStatusAtLeast, TurnsAtRiskAbove, PreventiveOverdueAbove, BrokenPromisesAbove];
 
     /// <summary>The first day of the month the as-of date falls in: the period an exception is about and the unit of deduplication.</summary>
     public static DateOnly PeriodOf(DateOnly asOf) => new(asOf.Year, asOf.Month, 1);
@@ -65,6 +68,9 @@ public static class ExceptionRules
         PastDueAbove => $"Delinquent balance high at {propertyName}",
         OverdueWorkOrdersAbove => $"Work orders past target at {propertyName}",
         DatasetStatusAtLeast => $"Data feed {rule.DatasetCode} needs attention for {propertyName}",
+        TurnsAtRiskAbove => $"Turns may miss move-in at {propertyName}",
+        PreventiveOverdueAbove => $"Preventive visits overdue at {propertyName}",
+        BrokenPromisesAbove => $"Payment promises broken at {propertyName}",
         _ => rule.RuleName,
     };
 
@@ -78,6 +84,9 @@ public static class ExceptionRules
             PastDueAbove => $"{v} percent of the open receivable balance is 31 or more days past due, above the rule threshold of {t} percent ({rule.RuleCode}).",
             OverdueWorkOrdersAbove => $"{v} open work orders are past their target days, above the rule threshold of {t} ({rule.RuleCode}).",
             DatasetStatusAtLeast => $"The {rule.DatasetCode} dataset is {DataOps.Statuses.FirstOrDefault(s => DataOps.Rank(s) == (int)value) ?? "not current"}. Dashboards that read it show the same status ({rule.RuleCode}).",
+            TurnsAtRiskAbove => $"{v} unit turns are late or at risk of missing move-in, above the rule threshold of {t} ({rule.RuleCode}).",
+            PreventiveOverdueAbove => $"{v} preventive visits are past their due date, above the rule threshold of {t} ({rule.RuleCode}).",
+            BrokenPromisesAbove => $"{v} resident payment promises have passed unpaid, above the rule threshold of {t} ({rule.RuleCode}).",
             _ => rule.RuleName,
         };
     }
@@ -86,7 +95,7 @@ public static class ExceptionRules
     public static string? ThresholdProblem(string kind, decimal threshold) => kind switch
     {
         OccupancyBelow or PastDueAbove => threshold is < 0 or > 100 ? "Use a percentage from 0 to 100." : null,
-        OverdueWorkOrdersAbove => threshold < 0 || threshold != decimal.Truncate(threshold) || threshold > 100_000 ? "Use a whole number from 0 to 100000." : null,
+        OverdueWorkOrdersAbove or TurnsAtRiskAbove or PreventiveOverdueAbove or BrokenPromisesAbove => threshold < 0 || threshold != decimal.Truncate(threshold) || threshold > 100_000 ? "Use a whole number from 0 to 100000." : null,
         DatasetStatusAtLeast => threshold is < 1 or > 4 || threshold != decimal.Truncate(threshold) ? "Use a status rank from 1 (uncertified) to 4 (unavailable)." : null,
         _ => "Unknown rule kind.",
     };

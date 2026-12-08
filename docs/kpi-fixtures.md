@@ -172,7 +172,7 @@ Points come out earliest milestone first (365, then 270). The current year only 
 | Leasing dataset refresh UNAVAILABLE | FAILED |
 | Executed lease cohort with agreements still inside the 30-day cancellation window | PROVISIONAL (when nothing outranks it), with a warning |
 
-Pace snapshots are taken at milestones (365, 270, 180, 120, 90, 60, 30, 14, 0 days before term start), so the 35-day monthly rule of section 4 does not fit; the limit is `LeasingParameters.MaxPaceSnapshotAgeDays` = 100, an **untuned starting value**.
+The seeded pace snapshots are weekly, counting back in sevens from the term start (the fixtures here use a few wider milestones), and they stop at the term start, so the 35-day monthly rule of section 4 does not fit a term already under way; the limit is `LeasingParameters.MaxPaceSnapshotAgeDays` = 100, an **untuned starting value**.
 
 ## 8. Funnel (LEA-001, 002, 004, 005)
 
@@ -769,3 +769,68 @@ Starting values, untuned (`YardstickParameters`):
 | Partnership and legal obligation completion | 95% |
 
 Debt service coverage uses the existing covenant constant (1.25).
+
+## 29. Pricing position (expansion batch 1, R2)
+
+Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.
+
+| Case | Inputs | Result |
+| --- | --- | --- |
+| Premium | rate 1,100 against a surveyed average of 1,000 | 10.0% above |
+| Above and slow | premium 10%, plan 20% signed, property 30% | ABOVE_AND_SLOW |
+| Below and fast | premium -8%, plan 40% signed, property 30% | BELOW_AND_FAST |
+| Edge of the band | premium exactly 5% | IN_LINE |
+| No survey | no average | no premium, UNKNOWN |
+| Change limit | 1,000 to 1,150 allowed; 1,000 to 1,151 not | |
+
+Starting values, untuned (`PricingParameters`): market band 5%, largest single change 15%.
+
+### Sell-out projection
+
+This cycle's signed beds are divided by last cycle's at the same number of days before term start. Last cycle's later signings, scaled by that ratio, give the date the plan reaches 95% of its beds. Only leases signed on or before the as-of date count.
+
+100 beds, 200 days before start; last cycle signed 5 beds at 250 days, 5 at 220, 20 at 150, 20 at 100 and 10 at 30.
+
+| Signed now | Result |
+| --- | --- |
+| 20 (ratio 2.0) | sold out 100 days before start; fill 100% |
+| 8 (ratio 0.8) | not sold out; about 48.0% by move-in |
+| any, with under 5 beds at the same point last cycle | no projection |
+
+Starting values, untuned (`SellOutParameters`): sold out at 95%, at least 5 comparable beds.
+
+## 30. Resident collections (expansion batch 1, R2)
+
+As of 2026-12-01. Account 1: rent 1,000 due 1 October (400 paid 3 October) and rent 1,000 due 1 December (unpaid). Account 2: rent 1,000 due 1 November, paid in full 20 November.
+
+| Measure | Result |
+| --- | --- |
+| Account 1 position | open 1,600; past due 600 (the charge due today is not past due); oldest 61 days, bucket 61 to 90 |
+| Roll over 30 days | account 1 from 31 to 60 into 61 to 90; account 2 current to current |
+| Curve, 1 October | day 5 40.0%, day 30 40.0%, to date 40.0% |
+| Curve, 1 November | day 5 0.0%, day 30 100.0%, to date 100.0% |
+| Curve, 1 December | day 5 and day 30 have no value (window not finished); to date 0.0% |
+| Broken promise | date passed and something still past due |
+
+Starting value, untuned: the roll comparison looks 30 days back (`RollDays`). A write-off lowers a balance on every date, including earlier ones: the record has no effective date. These balances are separate from the finance receivables snapshot and do not reconcile to it line by line.
+
+## 31. Turns and equipment (expansion batch 1, R3)
+
+As of 2026-12-01.
+
+| Case | Result |
+| --- | --- |
+| In paint (4 stages left, 8 days needed), move-in 9 December | ON_TRACK |
+| Same, move-in 8 December | AT_RISK |
+| Move-in 30 November, not ready | LATE |
+| Ready curve: move-ins 4 and 7 December, one unit ready 28 November | due 0, 0, 1, 2 and ready 1, 1, none, none on 28 November, 1, 4 and 7 December |
+| Equipment | watched at condition 2 or worse, or at its expected life |
+| Replacement year | install year plus life, never earlier than this year |
+
+Starting values, untuned (`TurnParameters`): 2 days a stage, watch condition 2, preventive horizon 60 days, replacement plan 5 years.
+
+## 32. Following an action through (expansion batch 2)
+
+Not a KPI: four plain readings kept beside an action, so its result can be looked at afterwards. The measure is chosen once, its value that day is the start, and the 30 and 90 day values are read on those days (nothing before the day arrives). Measures: leased occupancy, physical occupancy, resident balances past due, open work orders. The screen says this is the change seen after the action, not proof the action caused it.
+
+- Start 1 December, as of 30 December: the 30 day check is not due. As of 31 December it is read for 31 December.

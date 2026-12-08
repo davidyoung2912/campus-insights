@@ -20,7 +20,7 @@ public interface IPropertyStructureService
 public sealed class PropertyStructureService(IPropertyStructureStore store, IAuditLog audit, IClock clock) : IPropertyStructureService
 {
     private static ApiException Bad(string field, string message) => ApiException.Invalid(errors: new Dictionary<string, string[]> { [field] = [message] });
-    private DateOnly Today => DateOnly.FromDateTime(clock.UtcNow);
+    private DateOnly Today => clock.Today;
     private static DateOnly D(DateTime t) => DateOnly.FromDateTime(t);
 
     public async Task<PropertyStructureData> StructureAsync(UserRecord user, IReadOnlySet<string> permissions, Guid propertyId, DateOnly? asOf, CancellationToken ct)

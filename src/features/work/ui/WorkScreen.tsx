@@ -4,12 +4,14 @@ import { useActions, useExceptions } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, type LucideIcon } from '../../../shared/ui/icons'
+import { ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon } from '../../../shared/ui/icons'
+import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { readDraftException } from '../../../shared/winston/draftState'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { NotificationList } from '../../../shared/notifications/NotificationList'
 import { ExceptionRow } from './ExceptionRow'
+import { TeamQueue } from './TeamQueue'
 import { NewActionDialog } from './NewActionDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
@@ -56,6 +58,8 @@ export default function WorkScreen() {
     <>
       <PageHeader title="Work" subtext="Actions, exceptions and follow-ups" icon={ListChecks} />
       <div className="page">
+        <RelatedPages pages={[{ to: '/work/approvals', label: 'Waiting for my approval', icon: ThumbsUp, permission: 'PORTFOLIO.READ' }]} />
+        <TeamQueue />
         <nav aria-label="Work sections" className="subnav">
           {TABS.map((t) => <Link key={t.key} to={`/work?tab=${t.key}`} replace aria-current={t.key === tab ? 'page' : undefined} className="subnav__link">{createElement(TAB_ICONS[t.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{t.label}</Link>)}
         </nav>

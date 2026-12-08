@@ -165,7 +165,7 @@ public static partial class AnalyticsEndpoints
         return v1;
     }
 
-    private static DateOnly Today(IClock clock) => DateOnly.FromDateTime(clock.UtcNow);
+    private static DateOnly Today(IClock clock) => clock.Today;
 
     internal static (DateOnly AsOf, string TermType, OccupancyFilter Filter) Common(AnalyticsQuery q, IClock clock)
     {

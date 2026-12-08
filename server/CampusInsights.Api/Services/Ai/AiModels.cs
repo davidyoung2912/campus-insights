@@ -79,7 +79,7 @@ public sealed class AnthropicAiModel(IOptions<AiOptions> options, IClock clock) 
         var o = options.Value;
         AnthropicClient client = new() { ApiKey = Key(o) };
         var defs = tools.Specs.Select(ToTool).ToList();
-        List<MessageParam> messages = [new UserMessageParam { Content = AiPrompt.UserTurn(question, context, DateOnly.FromDateTime(clock.UtcNow)) }];
+        List<MessageParam> messages = [new UserMessageParam { Content = AiPrompt.UserTurn(question, context, clock.Today) }];
         long input = 0, output = 0;
         var calls = 0;
 

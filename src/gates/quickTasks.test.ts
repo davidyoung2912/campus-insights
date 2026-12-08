@@ -8,7 +8,8 @@ import { MAX_TASKS, MY_PROPERTY, PAGE_TASKS, ROLE_TASKS } from '../features/home
 const read = (path: string) => readFileSync(path, 'utf8')
 const routes = new Set([...read('src/app/App.tsx').matchAll(/path="([^"*]+)"/g)].map((m) => `/${m[1]}`))
 const seed = read('db/seed/01-synthetic-seed.sql')
-const grantBlock = seed.slice(seed.indexOf('INSERT INTO app.RolePermission'), seed.indexOf('INSERT INTO app.AppUser'))
+const added = read('db/seed/02-collaboration.sql')
+const grantBlock = seed.slice(seed.indexOf('INSERT INTO app.RolePermission'), seed.indexOf('INSERT INTO app.AppUser')) + added.slice(added.indexOf('INSERT INTO app.RolePermission'), added.indexOf('INSERT INTO app.ActionDetail'))
 const quoted = (text: string) => [...text.matchAll(/N'([^']+)'/g)].map((m) => m[1]!)
 const grants = new Map<string, Set<string>>()
 for (const [, one, many, permissions, single] of grantBlock.matchAll(/r\.RoleCode(?:=N'(\w+)'| IN\(([^)]*)\)) AND p\.PermissionCode(?: IN\(([^)]*)\)|=(N'[A-Z.]+'))/g)) {

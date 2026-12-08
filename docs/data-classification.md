@@ -12,6 +12,15 @@ Status: written in Phase 6a (E18-S03). All data in Campus Insights is fictional 
 | **Business data** | KPIs, dashboards, property and lease figures, scope and workspace payloads, anything from `/api/v1` | In memory only (the query cache). Never in the service worker, `localStorage`, `sessionStorage`, IndexedDB or the Cache API | Cleared on sign-out and on reload |
 | **Diagnostics** | Error class, route name, build version | In memory, no business values, no internal keys | Tab lifetime |
 
+## Row-level working lists (expansion batch 1)
+
+The collections, turn board and maintenance pages list rows, where earlier pages only counted. The rules:
+
+- A resident account is a code and a unit label. No name, contact detail or document is stored.
+- Every list is for one property in the reader's scope and needs the page's own permission (`COLLECTIONS.WORK`, `OPERATIONS.READ`).
+- These rows are business data: in memory only, never exported by these pages, never given to Winston.
+- A page sent to a colleague carries its address and an optional note, never figures. It goes only to someone in the same access domain, who sees it with their own access.
+
 ## Offline behaviour
 
 - The app shell opens offline (navigations fall back to `index.html`), shows a persistent "You are offline" note, and loads no figures. Figures load again when the connection returns.
@@ -28,3 +37,7 @@ The worker uses `registerType: 'prompt'`: a new version downloads in the backgro
 - `pwa.config.ts` is the one place the worker is configured. `src/gates/pwa.test.ts` fails if a `runtimeCaching` rule or an `importScripts` file appears, if `/api/` stops being denied, or if the precache patterns could match data files.
 - `deviceStorage.ts` is the only way to reach browser storage (checked by the architecture gate).
 - The CSP allows only the app's own origin plus the configured API origin (`vite.config.ts`).
+
+## Frozen snapshots
+
+A snapshot stores the rows of one dashboard table as they were (property names and figures, never resident records or internal keys) in `app.PageSnapshot`. It is readable only by someone who may see every property it covers and holds the page's permission, and is immutable once kept.

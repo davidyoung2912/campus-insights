@@ -1,7 +1,8 @@
 import { createElement } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { contextSummary } from '../../../shared/context/contextModel'
-import { ChartColumn, TrendingUp, MapPin, type LucideIcon } from '../../../shared/ui/icons'
+import { Coins, ChartColumn, TrendingUp, MapPin, type LucideIcon } from '../../../shared/ui/icons'
+import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
@@ -36,6 +37,7 @@ export default function PerformanceScreen() {
         <nav aria-label="Performance views" className="subnav">
           {VIEWS.map((v) => <Link key={v.key} to={`/performance?view=${v.key}`} replace aria-current={v.key === view ? 'page' : undefined} className="subnav__link">{createElement(VIEW_ICONS[v.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{v.label}</Link>)}
         </nav>
+        <RelatedPages pages={[{ to: '/pricing', label: 'Pricing', icon: Coins, permission: 'LEASING.READ' }]} />
         <DashboardBody result={result} label={`the ${current.label.toLowerCase()} dashboard`} />
         <RentalCards />
         <ScenarioSwitcher area="leasing" />

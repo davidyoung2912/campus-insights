@@ -1,0 +1,109 @@
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+
+namespace CampusInsights.Api.Services;
+
+public interface ICollaborationService
+{
+    Task<ActionCollaborationData> GetAsync(UserRecord user, Guid actionId, CancellationToken ct);
+    Task<ActionCollaborationData> SetKindAsync(UserRecord user, Guid actionId, ActionKindRequest request, CancellationToken ct);
+    Task<ActionCollaborationData> AddParticipantAsync(UserRecord user, Guid actionId, ParticipantRequest request, CancellationToken ct);
+    Task<ActionCollaborationData> RemoveParticipantAsync(UserRecord user, Guid actionId, Guid personId, CancellationToken ct);
+    Task<ActionCollaborationData> AddChecklistAsync(UserRecord user, Guid actionId, ChecklistCreateRequest request, CancellationToken ct);
+    Task<ActionCollaborationData> SetChecklistAsync(UserRecord user, Guid actionId, Guid itemId, ChecklistUpdateRequest request, CancellationToken ct);
+    Task<ActionCollaborationData> EscalateAsync(UserRecord user, Guid actionId, EscalateRequest request, CancellationToken ct);
+    Task<ActionCollaborationData> MentionAsync(UserRecord user, Guid actionId, MentionRequest request, CancellationToken ct);
+    Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(UserRecord user, CancellationToken ct);
+    Task<ShareResultData> ShareAsync(UserRecord user, ShareRequest request, CancellationToken ct);
+    Task<ApprovalInboxData> ApprovalsAsync(UserRecord user, CancellationToken ct);
+}
+
+/// <summary>Working an action together, sending a colleague a link and the approvals inbox. A share carries a route, never data, so the receiver sees only their own scope.</summary>
+public sealed class CollaborationService(ICollaborationStore store, IAccessService access, IAuditLog audit, IClock clock) : ICollaborationService
+{
+    private DateTime Now => clock.UtcNow;
+
+    public async Task<ActionCollaborationData> GetAsync(UserRecord user, Guid actionId, CancellationToken ct)
+        => await store.GetAsync(user.Id, Now, actionId, ct) ?? throw ApiException.NotFound();
+
+    public async Task<ActionCollaborationData> SetKindAsync(UserRecord user, Guid actionId, ActionKindRequest request, CancellationToken ct)
+    {
+        var kind = request.KindCode?.Trim().ToUpperInvariant();
+        if (kind is null || !CollaborationRules.Kinds.Contains(kind)) throw Field("kindCode", "Choose a kind from the list.");
+        return await Done(user, actionId, await store.SetKindAsync(user.Id, Now, actionId, kind, ct), "ACTION_KIND_SET", ct);
+    }
+
+    public async Task<ActionCollaborationData> AddParticipantAsync(UserRecord user, Guid actionId, ParticipantRequest request, CancellationToken ct)
+    {
+        var role = request.RoleCode?.Trim().ToUpperInvariant();
+        if (request.UserId is not { } person) throw Field("userId", "Choose a person.");
+        if (role is null || !CollaborationRules.ParticipantRoles.Contains(role)) throw Field("roleCode", "Choose helper or watcher.");
+        return await Done(user, actionId, await store.AddParticipantAsync(user.Id, Now, actionId, person, role, ct), "ACTION_PARTICIPANT_ADDED", ct);
+    }
+
+    public async Task<ActionCollaborationData> RemoveParticipantAsync(UserRecord user, Guid actionId, Guid personId, CancellationToken ct)
+        => await Done(user, actionId, await store.RemoveParticipantAsync(user.Id, Now, actionId, personId, ct), "ACTION_PARTICIPANT_REMOVED", ct);
+
+    public async Task<ActionCollaborationData> AddChecklistAsync(UserRecord user, Guid actionId, ChecklistCreateRequest request, CancellationToken ct)
+    {
+        var text = request.Text?.Trim();
+        if (string.IsNullOrEmpty(text) || text.Length > CollaborationRules.MaxChecklistText) throw Field("text", $"Enter up to {CollaborationRules.MaxChecklistText} characters.");
+        return await Done(user, actionId, await store.AddChecklistAsync(user.Id, Now, actionId, text, CollaborationRules.MaxChecklistItems, ct), "ACTION_CHECKLIST_ADDED", ct);
+    }
+
+    public async Task<ActionCollaborationData> SetChecklistAsync(UserRecord user, Guid actionId, Guid itemId, ChecklistUpdateRequest request, CancellationToken ct)
+    {
+        if (request.IsDone is not { } done) throw Field("isDone", "Say whether it is done.");
+        return await Done(user, actionId, await store.SetChecklistAsync(user.Id, Now, actionId, itemId, done, ct), "ACTION_CHECKLIST_SET", ct);
+    }
+
+    public async Task<ActionCollaborationData> EscalateAsync(UserRecord user, Guid actionId, EscalateRequest request, CancellationToken ct)
+    {
+        var reason = request.ReasonCode?.Trim().ToUpperInvariant();
+        if (reason is null || !CollaborationRules.EscalationReasons.Contains(reason)) throw Field("reasonCode", "Choose a reason from the list.");
+        var told = await store.EscalateAsync(user.Id, Now, actionId, CollaborationRules.EscalationRoles, CollaborationRules.ReasonText(reason), ct) ?? throw ApiException.NotFound();
+        await audit.WriteAsync(user.ExternalSubject, "ACTION_ESCALATED", "ACTION", actionId, AuditOutcome.Success, new { reason, told }, ct);
+        return await GetAsync(user, actionId, ct);
+    }
+
+    public async Task<ActionCollaborationData> MentionAsync(UserRecord user, Guid actionId, MentionRequest request, CancellationToken ct)
+    {
+        var ids = request.UserIds?.Distinct().ToList() ?? [];
+        if (ids.Count is 0 or > CollaborationRules.MaxMentions) throw Field("userIds", $"Mention from 1 to {CollaborationRules.MaxMentions} people.");
+        return await Done(user, actionId, await store.MentionAsync(user.Id, Now, actionId, ids, ct), "ACTION_MENTIONED", ct);
+    }
+
+    public Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(UserRecord user, CancellationToken ct) => store.ShareRecipientsAsync(user.Id, ct);
+
+    public async Task<ShareResultData> ShareAsync(UserRecord user, ShareRequest request, CancellationToken ct)
+    {
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        if (request.UserId is not { } person) throw Field("userId", "Choose a person.");
+        if (!CollaborationRules.IsShareRoute(request.Route)) throw Field("route", "That page cannot be sent.");
+        if (note is { Length: > CollaborationRules.MaxShareNote }) throw Field("note", $"Keep the note to {CollaborationRules.MaxShareNote} characters.");
+        var name = await store.ShareAsync(user.Id, Now, person, request.Route!, note, ct) ?? throw ApiException.NotFound();
+        await audit.WriteAsync(user.ExternalSubject, "PAGE_SHARED", "USER", person, AuditOutcome.Success, new { route = request.Route }, ct);
+        return new ShareResultData(name);
+    }
+
+    public async Task<ApprovalInboxData> ApprovalsAsync(UserRecord user, CancellationToken ct)
+    {
+        var p = await access.PermissionsAsync(ct);
+        var gates = p.Contains(PermissionCodes.FinanceRead) && p.Contains(PermissionCodes.OperationsRead) && p.Contains(PermissionCodes.ReportsApprove);
+        var rows = await store.ApprovalsAsync(user.Id, Now, p.Contains(PermissionCodes.PricingApprove), p.Contains(PermissionCodes.CollectionsApprove), p.Contains(PermissionCodes.ReportsApprove), gates, ct);
+        return new ApprovalInboxData(rows.Select(r => new ApprovalItemData(r.KindCode, r.Title, r.Detail, r.RequestedByName, r.RequestedAtUtc, r.Route)).ToList());
+    }
+
+    private async Task<ActionCollaborationData> Done(UserRecord user, Guid actionId, ActionCollabResult result, string eventType, CancellationToken ct)
+    {
+        if (result == ActionCollabResult.NotFound) throw ApiException.NotFound();
+        if (result == ActionCollabResult.InvalidPerson) throw Field("userId", "That person cannot see this property.");
+        if (result == ActionCollabResult.Limit) throw ApiException.Conflict("The checklist is full.");
+        await audit.WriteAsync(user.ExternalSubject, eventType, "ACTION", actionId, AuditOutcome.Success, null, ct);
+        return await GetAsync(user, actionId, ct);
+    }
+
+    private static ApiException Field(string name, string message) => ApiException.Invalid(errors: new Dictionary<string, string[]> { [name] = [message] });
+}

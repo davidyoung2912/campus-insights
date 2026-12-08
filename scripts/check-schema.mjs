@@ -8,7 +8,7 @@
 //   - db/00-drop-all.sql is the file `npm run db:gen` would write;
 //   - every INSERT in the seed names an existing table and existing columns, does not set an identity column, and supplies every NOT NULL column
 //     that has no default.
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { parseIndexNames, parseSchema, read, splitTop, stripComments } from './db-sql.mjs'
 import { buildDropAll } from './gen-drop-all.mjs'
 
@@ -21,13 +21,16 @@ const PUBLIC_ID = new Set([
   'dw.DimRegion', 'dw.DimMarket', 'dw.DimUniversity', 'dw.DimCampus', 'dw.DimProperty', 'dw.DimAcademicYear', 'dw.DimAcademicTerm', 'dw.DimOrganization',
   'dw.DimOwnershipVehicle', 'dw.DimProject', 'dw.FactPartnershipAgreement', 'dw.FactWorkOrder',
   'app.Role', 'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification', 'app.ForecastVersion', 'app.ForecastScenario', 'ops.ServiceNotice', 'dw.MappingEntry', 'app.UserScopeGrant', 'app.AccessDelegation', 'app.PartnerPack', 'app.ProjectStageGate', 'app.PartnerIssue', 'dw.PropertyAnnualTarget', 'app.Annotation', 'app.ReportRecipient', 'app.MeetingPack',
+  'app.ActionChecklistItem', 'app.RateChange', 'app.ConcessionProgram', 'dw.DimResidentAccount', 'app.WriteOffRequest', 'app.TurnBoardItem', 'dw.DimEquipment', 'app.PreventiveTask',
+  'app.ActionHandoff', 'app.ActionRequest', 'app.PageSnapshot',
 ])
 
 const schemaSql = read('db/01-schema.sql')
 const tables = parseSchema(schemaSql)
 const byName = new Map(tables.map((t) => [t.full, t]))
 if (tables.length === 0) fail('no tables parsed from db/01-schema.sql')
-for (const file of ['db/01-schema.sql', 'db/02-verify.sql', 'db/seed/01-synthetic-seed.sql']) {
+const SEEDS = readdirSync(new URL('../db/seed', import.meta.url)).filter((f) => f.endsWith('.sql')).sort().map((f) => `db/seed/${f}`)
+for (const file of ['db/01-schema.sql', 'db/02-verify.sql', ...SEEDS]) {
   read(file).split('\n').forEach((line, i) => {
     if (/^\s*GO\b/i.test(line) && !/^\s*GO\s*$/i.test(line)) fail(`${file}:${i + 1}: GO must be alone on its line (sqlcmd batch separator)`)
   })
@@ -95,7 +98,7 @@ try { dropOnDisk = readFileSync(new URL('../db/00-drop-all.sql', import.meta.url
 if (dropOnDisk && dropOnDisk !== buildDropAll()) fail('db/00-drop-all.sql is out of date: run npm run db:gen')
 
 // Seed inserts.
-const seed = stripComments(read('db/seed/01-synthetic-seed.sql'))
+const seed = SEEDS.map((f) => stripComments(read(f))).join('\n')
 const inserts = [...seed.matchAll(/INSERT\s+INTO\s+(#?\w+(?:\.\w+)?)\s*\(([^)]*)\)/gi)]
 let checked = 0
 for (const m of inserts) {

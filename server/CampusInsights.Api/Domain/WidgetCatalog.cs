@@ -42,6 +42,9 @@ public static class WidgetCatalog
         ["investor"] = ("Ownership", [PermissionCodes.InvestorRead]),
         ["legal"] = ("Legal obligations", [PermissionCodes.LegalRead]),
         ["platform"] = ("Platform", [PermissionCodes.AdminData]),
+        ["pricing"] = ("Pricing", [PermissionCodes.LeasingRead]),
+        ["collections"] = ("Resident collections", [PermissionCodes.CollectionsWork]),
+        ["turns"] = ("Unit turns", [PermissionCodes.OperationsRead]),
     };
 
     private static WidgetEntry W(string page, string key, string title, string description, bool wide = false) =>
@@ -49,6 +52,12 @@ public static class WidgetCatalog
 
     public static readonly IReadOnlyList<WidgetEntry> All =
     [
+        W("pricing", "pricing-position", "Pricing position by property", "Floor plans above or below the market, and changes waiting.", wide: true),
+        W("collections", "collections-past-due", "Past due by property", "Where resident balances are oldest and largest."),
+        W("collections", "collections-follow-up", "Collections follow-up", "Accounts behind, broken promises and write-offs waiting."),
+        W("turns", "turn-readiness", "Turn readiness by property", "Ready, at-risk and late turns.", wide: true),
+        W("turns", "turns-in-trouble", "Turns late or at risk", "One bar for each property in trouble."),
+
         W("executive", "executive-kpis", "Portfolio scorecard", "Leasing and occupancy headline figures."),
         W("executive", "executive-briefing", "Portfolio briefing", "Pace, occupancy and exceptions in sentences."),
         W("executive", "portfolio-scorecard", "Property scorecard", "Every property side by side.", wide: true),

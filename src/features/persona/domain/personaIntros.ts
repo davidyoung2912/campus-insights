@@ -71,6 +71,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['A bridge from budget to actual that reconciles to the dollar', 'Forecasts that get better, with the proof', 'Cash collected on time, and a view of what is coming'],
     needs: ['Parts that add up to the total, always', 'To know when a figure is provisional and why', 'Ledger-level detail without resident or transaction identity', 'Forecast accuracy and bias scored honestly'],
     features: [
+      { title: 'Resident collections', text: 'Balances by age, how they moved in 30 days, and write-offs that need a second person.', where: 'Finance' },
       { title: 'The finance briefing and basis line', text: 'Home opens on finance KPIs with a basis line that states the period, currency, budget version and certification of everything shown.', where: 'Home' },
       { title: 'NOI bridge and profit and loss', text: 'A bridge whose categories reconcile to the total, a full P&L, and account classes drawn from the effective-dated account mapping. An unmapped account or an unclosed month makes the result provisional.', where: 'Finance' },
       { title: 'Property ranking and account detail', text: 'Rank properties by NOI, open the lowest, and drill to ledger accounts. Detail is by account, never by resident.', where: 'Finance' },
@@ -107,6 +108,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Every property on pace by the key leasing dates', 'Problems found while they can still be fixed', 'A region that is never the surprise in the portfolio review'],
     needs: ['The region ranked, with the measure behind the ranking', 'Pace against target and against last year at the same point', 'Lease execution and physical occupancy kept apart', 'A way to track the actions I assign'],
     features: [
+      { title: 'Approvals in one list', text: 'Rate changes and write-offs waiting for you, decided on the page they belong to.', where: 'Work' },
       { title: 'Regional briefing', text: 'A KPI strip and a ranked property comparison for your region, each figure labelled with its freshness and certification.', where: 'Performance' },
       { title: 'Scenario switcher', text: 'Step through the demonstration scenarios, such as a property whose pace is below target, and see exactly how the funnel explains it.', where: 'Performance' },
       { title: 'Property detail', text: 'Open any property for pace, funnel, occupancy and readiness, then on to its structure: targets, sites and contacts.', where: 'Performance' },
@@ -125,6 +127,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Full by move-in, with no last-minute scramble', 'Fewer cancellations, faster conversion', 'No work order ageing unseen'],
     needs: ['My property, clearly, without other properties cluttering the screen', 'Pace against target and last year', 'To know what to do next', 'Honest figures I can repeat to my regional manager'],
     features: [
+      { title: 'Turns, maintenance and collections', text: 'See which units may miss move-in, triage open work and chase past-due accounts, shown as codes and units rather than names.', where: 'Quick tasks' },
       { title: 'Property performance', text: 'Pace, funnel, occupancy and readiness for your property, with prior-cycle comparison and a definition one tap from every figure.', where: 'Performance' },
       { title: 'Scoped to you', text: 'You see your property and nothing else. Paste the address of one outside your scope and the answer is Not available to you, revealing nothing about it.', where: 'Everywhere' },
       { title: 'Your action queue', text: 'Exceptions raised on your property turn into actions you can own, comment on and close, with notifications when things change.', where: 'Work' },
@@ -142,6 +145,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['On pace at every milestone date', 'Conversion that improves term over term', 'Renewals and rent that hold'],
     needs: ['Pace against target, prior year and a matched cohort', 'A funnel that is honest about each stage', 'Lead performance I can trust', 'Renewal and rent figures with maturity made clear'],
     features: [
+      { title: 'Pricing', text: 'Compare each floor plan rate with surveyed rents and signing, and propose a change for someone else to approve.', where: 'Performance, then Pricing' },
       { title: 'Matched pace curves', text: 'Leasing pace against target and against the same point last year, steppable with the arrow keys, with a table equivalent for every chart.', where: 'Performance' },
       { title: 'The funnel as a table', text: 'Stage conversion and cancellation shown as a table, because the stages cover different cohorts and a funnel chart would mislead.', where: 'Performance' },
       { title: 'Renewals and rent', text: 'Renewal conversion and offer rate, rent realisation and the rest. A rate stays provisional until every cohort is past its maturity window.', where: 'Performance' },
@@ -213,6 +217,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Backlog down and ageing under control', 'SLA met on completed work', 'No unit unready on its start date'],
     needs: ['A backlog that includes work past its target', 'Turns and readiness against the calendar', 'Which properties are worst, and why', 'Owners and a trail for each fix'],
     features: [
+      { title: 'Turn board and maintenance', text: 'Move turns through their stages, triage work orders and plan preventive visits and replacements.', where: 'Facilities' },
       { title: 'The facilities briefing', text: 'Open work orders, how many are past target and SLA on completed work, as your home page and as its own tab.', where: 'Home and Facilities' },
       { title: 'Backlog by age', text: 'Work orders counted by how long they have waited. Open work past its target stays in the backlog; the SLA rate covers completed work only.', where: 'Facilities' },
       { title: 'Priority table and property ranking', text: 'Properties ranked by backlog with the priority mix, so you start where it hurts.', where: 'Facilities' },

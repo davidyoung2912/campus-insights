@@ -28,7 +28,7 @@ public interface IReportCollabService
 public sealed class ReportCollabService(IReportCollabStore store, IAuditLog audit, IClock clock) : IReportCollabService
 {
     private static ApiException Bad(string field, string message) => ApiException.Invalid(errors: new Dictionary<string, string[]> { [field] = [message] });
-    private DateOnly Today => DateOnly.FromDateTime(clock.UtcNow);
+    private DateOnly Today => clock.Today;
 
     private static RecipientData Map(RecipientRow r, UserRecord viewer, bool isAdmin) => new(r.RecipientId, r.ReportId, r.ReportName, r.RecipientUserId, r.RecipientName, r.StatusCode, r.RequestedByName, r.RequestedAtUtc,
         r.ApprovedByName, r.ApprovedAtUtc, isAdmin && r.StatusCode == "REQUESTED" && ReportCollaboration.MayApproveRecipient(viewer.Id, r.RequesterKey, r.RecipientKey));

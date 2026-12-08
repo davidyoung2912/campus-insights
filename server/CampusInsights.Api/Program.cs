@@ -42,6 +42,7 @@ services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreConditio
 
 services.AddHttpContextAccessor();
 services.AddSingleton<RequestMetrics>();
+services.AddSingleton<DemoDate>();
 services.AddSingleton<IClock, SystemClock>();
 services.AddSingleton<IDbConnectionFactory>(new SqlConnectionFactory(connectionString));
 services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
@@ -143,6 +144,16 @@ if (builder.Configuration.GetValue("Jobs:ExceptionRulesEnabled", true)) services
 services.AddScoped<IActionStore, DapperActionStore>();
 services.AddScoped<IActionService, ActionService>();
 services.AddScoped<IWorkReader>(sp => sp.GetRequiredService<IActionService>());
+services.AddScoped<ICollaborationStore, DapperCollaborationStore>();
+services.AddScoped<ICollaborationService, CollaborationService>();
+services.AddScoped<IPricingStore, DapperPricingStore>();
+services.AddScoped<IPricingService, PricingService>();
+services.AddScoped<IResidentCollectionsStore, DapperResidentCollectionsStore>();
+services.AddScoped<IResidentCollectionsService, ResidentCollectionsService>();
+services.AddScoped<ITurnStore, DapperTurnStore>();
+services.AddScoped<ITurnService, TurnService>();
+services.AddScoped<IFollowThroughStore, DapperFollowThroughStore>();
+services.AddScoped<IFollowThroughService, FollowThroughService>();
 services.AddSingleton<IIdempotencyGuard, IdempotencyGuard>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
@@ -262,6 +273,13 @@ v1.MapReportCollabEndpoints();
 v1.MapPartnerWorkEndpoints();
 v1.MapDevelopmentGateEndpoints();
 v1.MapActionEndpoints();
+v1.MapCollaborationEndpoints();
+v1.MapPricingEndpoints();
+v1.MapResidentCollectionsEndpoints();
+v1.MapTurnEndpoints();
+v1.MapWorklistDashboardEndpoints();
+v1.MapFollowThroughEndpoints();
+v1.MapDemoDateEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).
 app.Lifetime.ApplicationStarted.Register(() =>

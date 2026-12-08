@@ -329,6 +329,13 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
             }, tx, cancellationToken: ct));
         if (rows != 1) return WriteResult.Conflict;
 
+        if (ch.Status is not null && ch.Status != ch.ExpectedStatus)
+            await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.ActionActivity(ActionItemKey, AppUserKey, ActivityCode, Detail, CreatedAtUtc) VALUES(@key, @userKey, N'STATUS', @status, @now)",
+                new { key = current.ActionItemKey, userKey, status = ch.Status, now }, tx, cancellationToken: ct));
+        if (newAssignee is not null && newAssignee != current.AssigneeKey)
+            await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.ActionActivity(ActionItemKey, AppUserKey, ActivityCode, Detail, CreatedAtUtc) SELECT @key, @userKey, N'ASSIGNED', u.DisplayName, @now FROM app.AppUser u WHERE u.AppUserKey = @newAssignee",
+                new { key = current.ActionItemKey, userKey, newAssignee, now }, tx, cancellationToken: ct));
+
         if (newAssignee is not null && newAssignee != current.AssigneeKey && newAssignee != userKey)
             await NotifyAsync(c, tx, newAssignee.Value, "ACTION_ASSIGNED", "An action was assigned to you", ch.Title ?? current.Title, actionId, now, ct);
         await tx.CommitAsync(ct);

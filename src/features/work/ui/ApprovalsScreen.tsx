@@ -1,0 +1,34 @@
+import { useQuery } from '@tanstack/react-query'
+import { getApprovals } from '../../../shared/api/expansionEndpoints'
+import { queryKeys } from '../../../shared/api/queryKeys'
+import { LinkButton } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { ArrowRight, ThumbsUp } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { QueryGate } from './WorkParts'
+
+const KIND: Record<string, string> = { RATE_CHANGE: 'Rate change', WRITE_OFF: 'Write-off', REPORT: 'Report', STAGE_GATE: 'Stage gate', SNAPSHOT: 'Snapshot' }
+
+/** Everything waiting for this person's decision, in one list. The decision itself is made on the page it belongs to, with the context in front of you. */
+export default function ApprovalsScreen() {
+  const { owner } = useWorkspace()
+  const query = useQuery({ queryKey: queryKeys.work(owner, 'approvals'), queryFn: ({ signal }) => getApprovals(signal) })
+  return (
+    <>
+      <PageHeader title="Approvals" subtext="What is waiting for your decision" icon={ThumbsUp} back />
+      <div className="page">
+        {(query.isPending || query.isError) && <QueryGate query={query} label="your approvals" />}
+        {query.isSuccess && query.data.data.items.length === 0 && <Card><p>Nothing is waiting for you.</p></Card>}
+        {query.isSuccess && query.data.data.items.map((item, i) => (
+          <Card key={i}>
+            <h2>{item.title}</h2>
+            <p><span className="badge badge--info">{KIND[item.kindCode] ?? item.kindCode}</span> {item.detail}</p>
+            <p className="item__meta">Asked by {item.requestedByName} · {item.requestedAtUtc.slice(0, 10)}</p>
+            <div className="work-actions"><LinkButton icon={ArrowRight} to={item.route}>Open to decide</LinkButton></div>
+          </Card>
+        ))}
+      </div>
+    </>
+  )
+}

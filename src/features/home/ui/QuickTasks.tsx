@@ -5,7 +5,7 @@ import { OpenToolContext } from '../../../shared/tools/openToolContext'
 import { ToolIcon } from '../../../shared/tools/toolIcon'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
-import { AlarmClock, ArrowDown, ArrowUp, Building2, CircleCheck, ClipboardCheck, Compass, Database, FileText, HardHat, Handshake, Info, KeyRound, Landmark, Layers, ListChecks, MapPin, Megaphone, OctagonAlert, Pin, PiggyBank, Plus, Scale, ShieldCheck, ShoppingCart, SlidersHorizontal, TrendingUp, ChartColumn, Wrench, CalendarDays, type LucideIcon, PinOff, RotateCcw } from '../../../shared/ui/icons'
+import { Coins, AlarmClock, ArrowDown, ArrowUp, Building2, CircleCheck, ClipboardCheck, Compass, Database, FileText, HardHat, Handshake, Info, KeyRound, Landmark, Layers, ListChecks, MapPin, Megaphone, OctagonAlert, Pin, PiggyBank, Plus, Scale, ShieldCheck, ShoppingCart, SlidersHorizontal, TrendingUp, ChartColumn, Wrench, CalendarDays, type LucideIcon, PinOff, RotateCcw } from '../../../shared/ui/icons'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useQuickTasks } from '../hooks/useQuickTasks'
 import { MAX_TASKS, movePin, setPinned, type QuickTask } from '../logic/quickTasks'
@@ -13,6 +13,7 @@ import { MAX_TASKS, movePin, setPinned, type QuickTask } from '../logic/quickTas
 const ICONS: Readonly<Record<string, LucideIcon>> = {
   new: Plus, actions: ListChecks, overdue: AlarmClock, exceptions: OctagonAlert, performance: ChartColumn, forecasts: TrendingUp, finance: Landmark, asset: Building2,
   facilities: Wrench, marketing: Megaphone, procurement: ShoppingCart, development: HardHat, partnerships: Handshake, investor: PiggyBank, legal: Scale, reports: FileText,
+  pricing: Coins, collections: Coins, turns: ClipboardCheck,
   approvals: ClipboardCheck, meetings: CalendarDays, winston: Compass, data: Database, governance: ShieldCheck, access: KeyRound, glossary: Info, property: MapPin, view: Layers,
 }
 

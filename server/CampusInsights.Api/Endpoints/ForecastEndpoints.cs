@@ -63,7 +63,7 @@ public static class ForecastEndpoints
             if (model is null || !ForecastLifecycle.Models.Contains(model)) throw ApiException.Invalid("modelCode must be LEASING_PACE or OCCUPANCY.", new Dictionary<string, string[]> { ["modelCode"] = ["Use LEASING_PACE or OCCUPANCY."] });
             if (body.Note is { Length: > MaxNoteLength }) throw ApiException.Invalid($"The note must be {MaxNoteLength} characters or fewer.");
             var user = await current.LoadAsync(ct);
-            var asOf = body.AsOfDate ?? DateOnly.FromDateTime(clock.UtcNow);
+            var asOf = body.AsOfDate ?? clock.Today;
             var filter = new OccupancyFilter(body.RegionId, body.MarketId, body.CampusId, body.PropertyId);
             string subject, json;
             IReadOnlyList<ScopedProperty> properties;

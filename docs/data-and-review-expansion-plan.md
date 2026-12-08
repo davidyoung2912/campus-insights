@@ -2,18 +2,18 @@
 
 | Part | Scope | Status |
 |---|---|---|
-| R0a | Money on one scale, receivables and cash entity, application stages, forecast scenarios | built; database reloaded 2026-12-07 |
-| R0b | Weekly pace from leases and prospects, data to September 2027, seed split into files | not started |
-| R1 | Action framework 2 and sharing between users | not started |
-| R2 | Pricing and collections | not started |
-| R3 | Turn season and maintenance | not started |
+| R0a | Money on one scale, receivables and cash entity, application stages, forecast scenarios | done; database reloaded and every check passed, 2026-12-07 |
+| R0b | Weekly pace from leases and prospects, data to September 2027, seed split into files | built (batch 2), database reset and build passed; seed not split further |
+| R1 | Action framework 2 and sharing between users | built (batch 1), database reset and build passed |
+| R2 | Pricing and collections | built (batch 1), database reset and build passed |
+| R3 | Turn season and maintenance | built (batch 1), database reset and build passed |
 | R4 | Procurement and utilities | not started |
 | R5 | Market, demand, marketing and resident experience | not started |
 | R6 | Capital, debt, planning and close | not started |
 | R7 | People, risk and insurance | not started |
 | R8 | Export studio, packs and quality of life | not started |
 
-Date: 2026-12-07. Everything stays synthetic and standalone. Only R0a is built.
+Date: 2026-12-07. Everything stays synthetic and standalone. R0a is done; R1 to R3 are built and not yet run.
 
 **Decided 2026-12-07:** correct the money data (figures change across the app); property staff may see row-by-row lists with codes and unit numbers, never names; every domain is in scope, in the phase order of section 8.
 
@@ -28,6 +28,59 @@ Seed and verification only; no schema, API or screen change.
 - The measured project benefit (PRJ-E002) was reduced so its return stays believable.
 - `db/02-verify.sql` reports PASS or FAIL for the money checks. Changed from the plan: it reports rather than failing the load.
 - Not done here: the per-resident ledger (rent charge to receipt to balance) arrives with D2 in R2. Until then leases and ledger agree in scale, not line by line.
+
+## Batch 1: R1, R2 and R3 with one database step
+
+Decided 2026-12-07: a reset is slow, so several parts ship before the next database step.
+
+- **Additive only.** New tables in `db/01-schema.sql` (re-runnable) and new seed files `db/seed/02-collaboration.sql`, `03-pricing-collections.sql`, `04-turns-maintenance.sql`, each its own transaction that skips when already loaded. No existing table, column or seed row changes, so no drop is needed.
+- **Side tables, not new columns.** Typed actions, participants and checklists hang off `app.ActionItem`.
+- Order: schema and seed, then R1, R2, R3 API and screens.
+- Open decision 1 is taken as recommended (the app manages records, for the demo only).
+
+## Batch 2: everything left out of batch 1, plus R0b and the time machine
+
+Decided 2026-12-07: one full reset covers all of it, so batch 1's "no drop" run list is replaced. Resume here after a `/clear`. Order, ticked as built:
+
+- [x] B1 Home board widgets for pricing, collections and turns; persona introductions (no database change)
+- [x] B2 Sell-out date projection: a stated rule, no projection when the pace cannot support one
+- [x] B3 Action follow-through: measured results at 30 and 90 days, team queues, accepted hand-offs, requests for information, frozen snapshots
+- [x] B4 Time machine: a demonstration "today" the API reads in place of the clock for business dates (never for sign-in or audit times)
+- [x] B5 R0b: leases signed along the pace curve, weekly pace, occupancy and ledger to September 2027
+- [x] B6 Receivables from August 2026 totalled from the resident charges, with a PASS/FAIL check in `02-verify.sql`
+
+## What shipped (batch 2)
+
+Front end checked; the database reset and the C# build passed (confirmed by the user).
+
+- All of B1 to B6 above. Nothing is blocked on another phase.
+- Lease reads were checked: each one that could see a lease signed after the as-of date is limited to it.
+
+Changed from the plan:
+
+- The seed is not split further. Seed 01 is one transaction with shared temporary tables, and splitting it cannot be checked without running it. New data stays in ordered files 02 to 04.
+- Weekly pace takes leased counts from the leases (Fall 2025 on). Lead and application counts follow the signing curve, because the prospect records are a sample.
+- "Data to September 2027" covers leases, pace, occupancy and the ledger with its cash. Prospects, applications, marketing spend, work orders, turns, resident charges and receivables stop at 1 December 2026.
+- Receivables before August 2026 are still the earlier formula: the resident ledger starts there.
+
+## What shipped (batch 1)
+
+The items listed as not built here were built in batch 2.
+
+Built, front end checked; the database reset and the C# build passed with batch 2.
+
+- R1: action kinds, helpers and watchers, checklist, mentions, escalation, history, send to a colleague, approvals inbox, Excel and PDF on the page export bar.
+- R2: pricing (rates against surveyed rents and signing, rate changes with a second person, concessions) and resident collections (aging, roll rates, collection curve, worklist, promises, write-offs).
+- R3: turn board with risk and a ready curve, damage charges, triage, preventive visits, equipment watch and replacement plan.
+- Three new exception rule kinds: turns at risk, overdue preventive work, broken promises.
+
+Changed from the plan, and not built:
+
+- No sell-out date projection: pricing uses a visible relative-position rule instead.
+- Resident balances are not derived into the finance receivables snapshot (that belongs with R0b).
+- Not built: measured results at 30 and 90 days, requests for information, team queues, accepted hand-offs, frozen snapshots.
+- Capital requests from equipment wait for R6. Triage is an overlay and does not change the facilities dashboard counts.
+- New widgets are not in `WidgetCatalog`, and persona introductions are unchanged.
 
 ## 1. Summary
 

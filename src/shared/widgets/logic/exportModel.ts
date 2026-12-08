@@ -12,9 +12,9 @@ export function exportFilters(filters: Record<string, string>): Record<string, s
 }
 
 /** A safe download file name from the page and widget keys. */
-export function csvFileName(page: string, widget: string, asOf: string): string {
+export function exportFileName(page: string, widget: string, asOf: string, format = 'CSV'): string {
   const clean = (s: string) => s.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '')
-  return `campus-insights-${clean(page)}-${clean(widget)}-${clean(asOf)}.csv`
+  return `campus-insights-${clean(page)}-${clean(widget)}-${clean(asOf)}.${clean(format)}`
 }
 
 /** The module a report made from this dashboard belongs to. */

@@ -602,3 +602,17 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 .chart__drill-filter { display: inline-flex; align-items: center; }
 .demo-accounts button { display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: var(--space-3); }
 .demo-accounts button .btn__icon { grid-row: span 2; align-self: center; width: 1.5rem; height: 1.5rem; color: var(--primary); }
+
+/* Turn board: one column a stage, scrolling sideways when they do not fit. */
+.board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: var(--space-3); overflow-x: auto; padding-block-end: var(--space-2); }
+.board__column { min-width: 0; padding: var(--space-3); background: var(--surface-warm); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); }
+.board__column ul { display: grid; gap: var(--space-2); max-height: 28rem; overflow-y: auto; margin: 0; padding: 0; list-style: none; }
+.board__card { display: flex; gap: var(--space-2); align-items: flex-start; width: 100%; padding: var(--space-3); text-align: start; font: inherit; color: var(--text); background: var(--bg); border: var(--border-width) solid var(--border); border-inline-start-width: 6px; border-radius: var(--radius-card); cursor: pointer; }
+.board__card--bad { border-inline-start-color: var(--danger); }
+.board__card--watch { border-inline-start-color: var(--warning); }
+.board__card--good { border-inline-start-color: var(--success); }
+.board__card svg { flex: none; width: 1rem; height: 1rem; }
+/* Roll grid: shade by share of the row; the number is always written, so colour is never the only signal. */
+.table td.heat--worse { background: color-mix(in srgb, var(--danger-tint) calc(var(--heat) * 100%), transparent); }
+.table td.heat--better { background: color-mix(in srgb, var(--success-tint) calc(var(--heat) * 100%), transparent); }
+.table td.heat--same { background: color-mix(in srgb, var(--sky-tint) calc(var(--heat) * 100%), transparent); }

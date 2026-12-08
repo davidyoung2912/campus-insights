@@ -18,7 +18,7 @@ public static class LeasingParameters
     public const int DefaultCohortDays = 90;
 
     /// <summary>
-    /// Pace snapshots are taken at milestones (365, 270, 180, 120, 90, 60, 30, 14, 0 days before term start), so the monthly 35-day rule does not fit them.
+    /// Pace snapshots are weekly up to the term start and stop there, so a term already under way ages past the monthly 35-day rule while its last figure still stands.
     /// A latest pace snapshot older than this many days before the as-of date is stale.
     /// </summary>
     public const int MaxPaceSnapshotAgeDays = 100;

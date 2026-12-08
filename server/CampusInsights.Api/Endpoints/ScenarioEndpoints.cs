@@ -78,7 +78,7 @@ public static class ScenarioEndpoints
     private static async Task<ScenarioResult> Evaluate(StoredScenario s, ICurrentUser current, IScenarioService svc, IClock clock, CancellationToken ct)
     {
         var termType = (s.TermType ?? AnalyticsEndpoints.DefaultTermType).Trim().ToUpperInvariant();
-        var asOf = s.AsOfDate ?? DateOnly.FromDateTime(clock.UtcNow);
+        var asOf = s.AsOfDate ?? clock.Today;
         var user = await current.LoadAsync(ct);
         return await svc.EvaluateAsync(user.Id, asOf, termType, new OccupancyFilter(s.RegionId, s.MarketId, s.CampusId, s.PropertyId), new ScenarioInput(s.PaceShiftPoints, s.RentChangePercent, s.OfflineBeds), ct);
     }
@@ -86,7 +86,7 @@ public static class ScenarioEndpoints
     private static IResult Respond(HttpContext http, IClock clock, ScenarioData data, ScenarioResult result, StoredScenario s)
     {
         var filter = new OccupancyFilter(s.RegionId, s.MarketId, s.CampusId, s.PropertyId);
-        var asOf = s.AsOfDate ?? DateOnly.FromDateTime(clock.UtcNow);
+        var asOf = s.AsOfDate ?? clock.Today;
         return AnalyticsEndpoints.Respond(http, clock, data, result.Quality, true, asOf, filter);
     }
 }
