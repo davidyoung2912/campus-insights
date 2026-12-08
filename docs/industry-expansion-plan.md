@@ -1,39 +1,46 @@
-# Industry expansion plan: 24 more data domains, more ways to see them, more to do about them
+# Industry expansion plan: from a reporting app to the place the company is run
 
 | Phase | Scope | Database step | Status |
 |---|---|---|---|
-| V0 | Review workbench, workflow records, 16 new chart forms | one small, additive | proposed |
+| V0 | Review workbench, workflow records, 20 new chart forms | one small, additive | proposed |
 | V1 | New views over data already loaded (37 charts) | none | proposed |
-| V2 | E1 to E8: protect leases and revenue | one, additive | proposed |
-| V3 | E9 to E16: costs, capital, ownership and compliance | one, additive | proposed |
-| V4 | E17 to E24: residents and buildings | one, additive | proposed |
+| V2 | E25, E26, E28, then E1 to E8: work the revenue and protect it | one, additive | proposed |
+| V3 | E9 to E16 and E27: costs, capital, ownership, compliance and openings | one, additive | proposed |
+| V4 | E17 to E24 and E29 to E32: residents, buildings and how the company works | one, additive | proposed |
 | V5 | Opportunity board, playbooks, field mode, benchmarks, tools, Winston | one small, additive | proposed |
+| V6 | Entity pages, cause explorer, planners that optimise, process intelligence, value record | one, additive | proposed |
+| V7 | Living simulation, decision lab, predictions with a track record, automation builder | one, additive, in the current database | proposed |
 
-Date: 2026-12-08. Nothing here is built. Everything stays synthetic and standalone. Industry points come from public 2026 market and legal commentary found by web search; they are not verified and are not facts about any real company. Laws vary by place and are changing: the app tracks dates and evidence, it does not give legal advice.
+Date: 2026-12-08, third round. Nothing here is built. Everything stays synthetic and standalone. Industry points come from public 2026 market, vendor and legal commentary found by web search; they are not verified and are not facts about any real company. Laws vary by place and are changing: the app tracks dates and evidence, it does not give legal advice.
+
+**What the third round changed.** It reads this plan beside the second-round `docs/collaboration-requirements-plan.md`. It adds eight domains (E25 to E32), four chart forms and a new layer of capabilities (section 7).
+
+**Decided 2026-12-08 by you:** breadth comes before a single end-to-end story; the living simulation runs in the current demonstration database; the two weakest domains (E31, E32) are strengthened rather than cut.
 
 ## 1. Summary
 
-The last expansion (`docs/data-and-review-expansion-plan.md`) added twelve domains. This one proposes twice that.
+The last expansion (`docs/data-and-review-expansion-plan.md`) added twelve domains.
 
 | | Last expansion (estimate) | This plan |
 |---|---|---|
-| Data domains | 12 | 24 |
-| New tables | 40 to 50 | about 95 |
-| New charts | about 60 | 157 (120 on new data, 37 on current data) |
-| New chart forms | 8 | 16 |
-| Things a person can do | about 45 | 106 |
-| Exception rule kinds | 20 | 49 |
+| Data domains | 12 | 32 |
+| New tables (estimate) | 40 to 50 | about 155 |
+| New charts | about 60 | 217 (180 on new data, 37 on current data) |
+| New chart forms | 8 | 20 |
+| Things a person can do | about 45 | 158 |
+| Exception rule kinds | 20 | 72 |
 
-The last round filled in the operator's back office. This round covers what sits around it:
+It covers:
 
-1. **Leases that are signed but not safe.** Screening, cancellations, no-shows, room assignment, deposits and returned payments.
-2. **Revenue beyond rent.** Parking, pets, furniture, summer business, and the fee disclosure rules that now govern them.
-3. **Costs and capital nobody can yet see.** Property tax, reserves and rate hedges, weather exposure, deals, management agreements.
-4. **The resident's year.** Move-in, requests, community, reputation, accommodations, internet and access.
+1. **The work in the middle of the business.** Following up leads and offering renewals, which the app measures today but cannot do.
+2. **Leases that are signed but not safe**, and revenue that is earned but not billed.
+3. **Costs, capital and openings** nobody can yet see.
+4. **The resident's year**, and how head office and sites work together.
+5. **Things a reporting tool does not do:** a demonstration world that answers your decisions, planners that propose a schedule, and a view of where the company's own time goes.
 
-What the public commentary says is pressing: rent growth has slowed while insurance and property tax stay heavy; investors favour fewer, stronger campuses; new international enrolment has fallen; application fraud with fabricated documents is rising; and rules on fee disclosure, algorithmic pricing and animal accommodations changed in 2025 and 2026.
+What the public commentary says is pressing: rent growth has slowed while insurance and property tax stay heavy; operators are centralising leasing and service work; new student buildings must open on a fixed date or miss a year; application fraud is rising; and rules on fees, algorithmic pricing and animal accommodations changed in 2025 and 2026.
 
-**If only three things are built:** the review workbench (V0), the lease-protection batch (V2) and the opportunity board (V5).
+**Order:** breadth first. All 32 domains are built before the capabilities that join them (V6, V7).
 
 ## 2. What the code does today
 
@@ -44,7 +51,12 @@ What the public commentary says is pressing: rent growth has slowed while insura
 | H3 | No server builder or feature screen starts a chart as area, stacked columns, stacked area, bars, donut, heat map, treemap, bullet, slope, small charts or profile (the gallery's samples aside). People meet them only by switching views. | `server/CampusInsights.Api/Services`, `Metrics`; `src/features` | Half the chart library is effectively hidden |
 | H4 | 25 chart kinds, 8 of them special forms drawn from `low`, `high` and `y` on a point | `src/shared/widgets/logic/chart.ts:6`, `forms.ts:8` | New forms need a few more point fields (size, group, quartiles) |
 | H5 | Eight reviews, each a catalogue entry, builder and loader. The loader file is already 815 lines. | `Domain/ReviewCatalog.cs:44-54`, `Data/ReviewStore.cs` | The pattern scales if the loader is split by domain |
-| H6 | Nothing records: screening results, lease cancellations or transfers, room assignment, deposits, payment returns, parking or other add-ons, summer bookings, property tax, bank balances, deals, management fees, weather events, permits, furniture, resident requests, events, public reviews, conduct, accommodations, network or access | `db/01-schema.sql` table list | These are the 24 domains |
+| H6 | Nothing records: screening results, lease cancellations or transfers, room assignment, deposits, payment returns, parking or other add-ons, summer bookings, property tax, bank balances, deals, management fees, weather events, permits, furniture, resident requests, events, public reviews, conduct, accommodations, network or access | `db/01-schema.sql` table list | These are domains E1 to E24 |
+| H7 | Prospects, lead events and renewal events are read-only facts. No app table holds a follow-up or a renewal offer a person made. | `db/01-schema.sql:273`, `:282`, `:357` | The two largest revenue activities are measured and cannot be worked (E25, E26) |
+| H8 | Nothing checks one lease against its charges and receipts; checks are totals | `dw.FactLeaseChargeSchedule` (`db/01-schema.sql:346`), `db/02-verify.sql:156-170` | Money missed on a single lease cannot be found (E28) |
+| H9 | The demonstration date is one value for everyone, moving through data seeded in advance to 30 September 2027. Decisions change nothing. | `Domain/Clock.cs:16-24` | A good decision and a bad one look the same a month later (V7) |
+| H10 | The demonstration date is held in memory only | `Domain/Clock.cs:22-24` | Once decisions change data, a restart would leave the data and the date disagreeing |
+| H11 | The API's database role may not write facts; the few `dw` tables it does write are granted one by one and checked by a test | `db/03-roles.sql`, `src/gates/roles.test.ts` | The simulation needs its own narrow, listed grants (7.2) |
 
 ## 3. Proposals: the foundations (V0, V5)
 
@@ -74,7 +86,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 | **Planners** | Tool drawer entries: `hold-sell`, `appeal-worth`, `summer-plan`, `move-weekend`, `deposit-clock`, `cash-13week`, `addon-price`, `penalty-exposure` | Read-only, as `ToolService` is tested to be |
 | **Winston** | Page entries, briefing items and confirm-first proposals for the new reviews | Same eight read-only tools |
 
-## 4. Proposals: 24 data domains
+## 4. Proposals: 32 data domains
 
 "Do" lists what a person can do; items with money or a resident effect need a second person. "Warn" lists exception rule kinds. Stories are proposed seed profiles on existing property codes. Chart forms marked * are new (section 5).
 
@@ -254,9 +266,77 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 - **Warn:** fob not deactivated after move-out; entry door fault open
 - **For:** property, facilities, legal.
 
+### Batch D: the work in the middle (E25 to E32)
+
+Listed last, but E25, E26 and E28 are built first (section 9).
+
+#### E25. Lead desk
+- **Data:** follow-up tasks, contact attempts by channel, tour bookings and attendance, lost reasons. Built over the existing prospects. Codes only.
+- **Charts:** inquiry to signed by week of inquiry [FUNNEL]; hours to first reply [HISTOGRAM*]; when inquiries arrive [PUNCHCARD*]; attempts against conversion [SCATTER]; lost reasons [PARETO]
+- **Do:** claim a lead; log an attempt; book or move a tour; set the next step; close as lost with a reason; share load across a central team
+- **Warn:** lead unanswered past target; toured and not followed up
+- **For:** leasing, property, regional, marketing. **Story:** W-004 slow replies, worked lead by lead (SCN-001).
+- **Guard:** order by age and next step only. No scoring of a person's likelihood or worth.
+
+#### E26. Renewal desk
+- **Data:** every expiring lease with offer, price, deadline, response, counter-request.
+- **Charts:** offered, accepted and declined by week [STACKED_AREA]; share still undecided by days since offer [SURVIVAL*]; renewal price change against acceptance [SCATTER]; beds at risk by floor plan [STACK]; this year against last [DUMBBELL*]
+- **Do:** send an offer record; propose a different price; approve it; record a response; release the bed to new leasing; run a campaign over a group
+- **Warn:** offer window open with no offer; acceptance behind last year
+- **For:** leasing, property, asset. **Guard:** offer rules are visible and applied alike; exceptions need a second person.
+
+#### E27. Opening a new building
+- **Data:** readiness items with dependencies, permits, punch list by unit, furniture and utility delivery, hiring, pre-leases, fallback housing.
+- **Charts:** what the opening date depends on [CRITICALPATH*]; punch items burning down [AREA]; units ready by floor [ROOMBOARD*]; readiness by workstream [STATUS]; opening date range [FAN]
+- **Do:** close an item with evidence; accept a unit; declare a date at risk; approve fallback housing; notify affected leaseholders (record)
+- **Warn:** critical item late; units not ready against signed arrivals
+- **For:** development, COO, property, leasing. **Story:** C-004 slips toward an August opening.
+
+#### E28. Revenue assurance
+- **Data:** lease terms against charges, receipts, concessions, add-ons and required resident liability cover.
+- **Charts:** billed against contracted bridge [WATERFALL]; difference types [PARETO]; found and recovered by month [STACKED_BAR]; differences by property and type [HEATMAP]; leases checked and clean [WAFFLE*]
+- **Do:** open a difference; correct the charge (request); approve a back-bill or write it off; end an expired concession; record a missing cover certificate
+- **Warn:** concession running past its end; lease with no charge schedule match
+- **For:** finance, property. **Story:** E-001 bills no parking on a block of permits.
+
+#### E29. Head office and shared services
+- **Data:** work items by type, where done (site or central), volume, elapsed time, hand-backs. Teams, never people.
+- **Charts:** work volume by type and place [MARIMEKKO*]; where work travels [PROCESSMAP*]; time per step [BOXPLOT*]; cost to serve per bed [STRIP*]; queue by team over weeks [HORIZON*]
+- **Do:** move a task type to a central team; set a service target; rebalance a queue; trial a change on some properties and compare
+- **Warn:** central queue past target; high hand-back rate
+- **For:** COO, regional.
+
+#### E30. Controls and internal audit
+- **Data:** control list, tests, findings, approval limits, same-person exceptions, remediation.
+- **Charts:** control results by property [GRID]; findings by age [HISTOGRAM*]; risk and likelihood [HEATMAP]; findings opened and closed [LINE]; remediation dates [TIMELINE]
+- **Do:** run a test on a sample; raise a finding; agree a fix and date; retest; sign off
+- **Warn:** control not tested in period; finding overdue
+- **For:** finance, legal, data admin.
+
+#### E31. Supply chain: stores, turn materials, equipment and warranties
+- **Data:** stock by property and store room; reorder levels; usage on work orders; transfers; supplier catalogue, prices and lead times; turn kits by floor plan; deliveries and shortfalls; warranties, claims and recalls; tools, carts and vehicles with service dates; counts and shrinkage.
+- **Charts, stock:** stock against reorder level [BULLET]; spend by part group [TREEMAP]; usage by month [MULTIPLES]; stock cover in weeks across properties [STRIP*]; count differences either side of zero [DIVERGING*]
+- **Charts, supply:** supplier lead time spread [BOXPLOT*]; price of the same part over time [LINE]; promised against actual delivery [DUMBBELL*]; spend by supplier and group [MARIMEKKO*]; open orders by due date [TIMELINE]
+- **Charts, turns and assets:** turn materials needed against held by week [AREA]; shortfall by property and kit [HEATMAP]; warranty value claimed and missed [DIVERGING*]; tool and vehicle availability [UPTIME*]; work waiting on parts, by cause [PARETO]
+- **Do:** issue a part; reorder; transfer between properties; count and adjust (second person); build the turn order from signed move-outs; accept or short a delivery; switch to an approved substitute; claim a warranty; act on a recall; book a tool or vehicle; propose a bulk buy
+- **Warn:** urgent work waiting on a part; turn materials short before the window; repair paid on equipment under warranty; price jump on a common part; recall open on installed equipment; count difference large
+- **For:** facilities, procurement, property, finance. **Story:** C-003 slow turns partly trace to late paint and flooring (SCN-004).
+- **Planner:** turn kit and order planner: quantities from move-outs and floor plans, order dates from lead times.
+
+#### E32. Campus intelligence: calendar, policy, access and events
+- **Data:** term, exam, break, orientation and aid dates; university housing rules (who must live on campus, by year) and on-campus bed changes; admissions and deposit signals by campus; transit and shuttle routes, ridership and walk times; large events, parking and noise pressure; coded area safety counts; university contacts and visits.
+- **Charts, demand:** the year by campus [CALENDAR]; admitted to deposited to housed [FUNNEL]; students free to live off campus, by rule change [WATERFALL]; on-campus and private beds over years [STACKED_AREA]; deposit signal against pre-leasing [SCATTER]
+- **Charts, access:** walk and ride time on a campus plan [SITEPLAN*]; shuttle ridership by day and hour [PUNCHCARD*]; ride time against rent premium [BUBBLE*]; shuttle on time day by day [UPTIME*]; route use against capacity [BULLET]
+- **Charts, events and relationship:** demand around key dates [LINE]; incidents before and after events [SLOPE]; campus profile compared [RADAR]; event weekends by load and staffing [GRID]; campus rank on demand signals [BUMP*]
+- **Do:** add an event; plan staffing, patrols or parking for it; hold works or tours around it; brief a property; assess a university rule change; feed it into a forecast scenario; change a shuttle timetable; raise a transport issue with the university; log a campus visit; plan marketing around admissions dates
+- **Warn:** large event with no plan; works scheduled in exam week; rule change not assessed; admissions signal falling; shuttle below its on-time level
+- **For:** property, facilities, marketing, partnership, asset, development. **Story:** W-001 faces a longer live-on rule (SCN-012).
+- **Planner:** event weekend planner: staffing, parking and quiet-hours cover.
+- **Guard:** area-level counts only; nothing tracks a student's movement or identity.
+
 ## 5. New chart forms
 
-Counted across sections 4 and 6, every existing kind and every new form has at least two new instances.
+Counted across sections 4 and 6, every existing kind and every domain form has at least two new instances. METRICTREE and SCHEDULEBOARD belong to section 7.
 
 Each follows ADR-013, is offered only when its reading is true, has a table and a sentence saying the same thing, works by keyboard and passes contrast in all three themes.
 
@@ -278,8 +358,12 @@ Each follows ADR-013, is offered only when its reading is true, has a table and 
 | HORIZON | Many series in little height | At least eight series, one unit |
 | SITEPLAN | Places by position and state | Synthetic positions on a plain plane, no real map |
 | ROOMBOARD | Floors, units and beds by state | Inventory codes exist |
+| CRITICALPATH | Dependent tasks and the chain that sets the end date | Dependencies are recorded |
+| PROCESSMAP | Steps work actually took, with volume and time | An event history exists |
+| METRICTREE | A figure broken into what makes it up | The arithmetic is exact; related-only links look different |
+| SCHEDULEBOARD | Who or what is booked when, editable | Resources and time slots exist |
 
-New point fields: size, group, quartiles and position. All are computed on the server.
+New point fields: size, group, quartiles, position and links between points. All are computed on the server. Every form needs a stable mark key (series, category, period) so a comment can be pinned to it (collaboration CHT-01).
 
 ## 6. New views over data already loaded (V1, no database change)
 
@@ -299,7 +383,95 @@ These use the chart kinds the app rarely or never starts with (H3), plus the new
 | People and risk | Overtime by role and week [HEATMAP]; claim size spread [HISTOGRAM*] |
 | Capital and asset | Value two years apart [SLOPE]; properties on yield, growth and size [BUBBLE*]; asset plan progress [BULLET] |
 
-## 7. What each role gains
+## 7. Pushing the envelope (V6, V7)
+
+These are not more screens. Each joins the domains to the collaboration features.
+
+### 7.1 A showcase story (V3)
+
+**"The August the building was not ready."** Not a separate first phase: a demo script that walks E27 once it is built. A furniture delivery pushes the opening; leasing learns which signed beds are affected; the COO chooses between two options; a room planner proposes who moves where; and, once V7 exists, the outcome follows the choice.
+
+### 7.2 Living simulation (V7), in the current database
+
+| Feature | What it adds |
+|---|---|
+| A world that answers | Rates, offers, vendor choices, staffing and follow-up speed change the following weeks by pure, published rules with a fixed random seed |
+| Scenario seasons | Lease-up crunch, storm week, turn weekend, rate shock, enrolment fall |
+| Played together | Several sign-ins work the same season |
+| Debrief | What was decided, when, what followed, beside the seeded path with no action |
+| Reset | Puts the database back exactly as it was |
+
+Because it shares the demonstration database, these are requirements:
+
+| Requirement | How |
+|---|---|
+| Every change can be undone | A season writes each inserted, changed or removed fact to a journal (`app.SimRun`, `app.SimChange`, with the earlier values). Reset replays it backwards in one transaction |
+| Proof it was undone | Row counts and totals of every touched table are captured at the start and compared after reset; `db/02-verify.sql` reports PASS or FAIL |
+| A way out if the app cannot | A `db/sim-reset.sql` you can run by hand; the full database reset remains the last resort |
+| Date and data stay together | The season date is stored with the run, not in memory (H10) |
+| Narrow permission | Per-table grants only for the facts the rules change (leases and their events, pace, occupancy, renewals, prospects, work orders, turns, ledger, receivables, cash), kept in step by the existing roles test |
+| One writer | A single store writes facts, only inside a running season; a gate test fails on any other |
+| Seeded future | The seed already holds months ahead. A season replaces that future for what it touches, and the journal keeps the original |
+| Nobody is misled | A banner on every screen while a season runs; reports, snapshots, exports and forecast versions made then are marked |
+| Not by accident | Its own permission to start and reset; one season at a time |
+| Work done during a season | Reset removes actions, messages and records created in it, keeping the audit trail |
+
+Everything is labelled simulated. It shows how the rules behave, never what a real market would do. The journal's size and the reset time must be measured with one season type before the others are written.
+
+### 7.3 Everything has a page (V6)
+
+One page each for a property, building, unit, lead, lease, vendor, equipment, project, campus and deal: its facts across all domains, its timeline, open items, conversation and who answers for it. Search and every chart mark lead here. This is the connective tissue the 32 domains need.
+
+### 7.4 Why did it move (V6)
+
+A metric tree from NOI down through rent, occupancy, add-ons and each cost line to the records behind them. Exact arithmetic is drawn solid; "related, not proven" is drawn dashed. Each node shows its owner and opens a question or case.
+
+### 7.5 Planners that propose (V6)
+
+| Planner | Proposes | Constraints shown |
+|---|---|---|
+| Room assignment | Who goes in which bed | Lease terms, requests, holds |
+| Turn schedule | Order of units and crews | Move-in dates, crew hours |
+| Move weekend | Arrival slots and staffing | Desk capacity, ready units |
+| Technician day | Work order order by building | Priority, parts, skills |
+| Capital allocation | Which requests to fund | Budget, safety first, covenants |
+| Vendor award | A choice among quotes | Price, record, insurance |
+
+Server-side, pure and tested. A planner states its goal and what it could not satisfy. A person edits and accepts; nothing applies itself.
+
+### 7.6 Where the company's time goes (V6)
+
+Built from record events and the collaboration work log: the real path of a lead, turn, purchase, deposit or approval, where it waits, how often it comes back, and the effect of a changed process. By step and team, never by person. This is the most direct answer to "make the company more efficient".
+
+### 7.7 What the app was worth (V6)
+
+A value record for each finding: found, acted on, then **measured** (a later fact shows it), **estimated** (a stated rule) or **not known**. The three are never added together. Quarterly summary for the executive.
+
+### 7.8 Decision lab and predictions (V7)
+
+| Feature | What it adds | Guard |
+|---|---|---|
+| Options with consequences | A decision request carries each option's projected figures | Basis and assumptions shown |
+| Calibration | On the review date, projected against actual | By kind of decision, not by person |
+| Predictions | Melt, late turns, equipment failure, renewal by cohort, cash | Each shows its backtest and is withheld when poor; never about an individual applicant or resident |
+| Automation builder | "When this, then draft that and tell them" from allowed triggers and steps | A dry run shows how often it would have fired; a second person switches it on; it drafts and notifies only |
+
+### 7.9 Winston as a working partner (V7)
+
+"Plan my day" from the inbox and calendar; "run this review with me", row by row with a draft each time; "show me this differently", building a view from governed measures; "rehearse this decision" in a season. Confirm-first throughout, with the same limits on what it may read (collaboration decision 9).
+
+### 7.10 How it joins the collaboration plan
+
+| Capability | Uses | Gives back |
+|---|---|---|
+| Entity pages | Conversations, rooms, follows | One address for every discussion |
+| Metric tree | Ask, cases | Questions land on the right owner |
+| Planners | Decisions, hand-offs, announcements | Accepted plans become assigned work |
+| Process view | Work events, cycles | Evidence for changing a playbook |
+| Simulation | Inbox, knock-on, incidents | Something to collaborate about, on demand |
+| Value record | Cases, measured results | Whether any of it helped |
+
+## 8. What each role gains
 
 | Role | New to review | New to decide or do |
 |---|---|---|
@@ -317,49 +489,68 @@ These use the chart kinds the app rarely or never starts with (H3), plus the new
 | Procurement | Provider performance, furniture spend | Order, claim credits |
 | Development | Deals, reduction projects | Diligence tasks |
 | Investor reporting | Management results, tax, reserves | Answer owner requests |
-| Data admin | Health of 24 more feeds | Rules for 49 new kinds |
+| Data admin | Health of 32 more feeds | Rules for 72 new kinds |
 | Legal and risk | Licences, rule changes, conduct, accommodations | Assess, approve, sign off |
+
+From E25 to E32 and section 7: leasing gets a desk to work from, not only a funnel to look at; development gets an opening it can run; finance gets leakage and controls; the COO gets process views and the simulation; every role gets planners and entity pages where its records are.
 
 No new personas are proposed. Seeding more than one property manager and regional manager (collaboration plan C0) would make these workflows walkable.
 
-## 8. Phases
+## 9. Phases
 
 | Phase | Contents | Size |
 |---|---|---|
-| V0 | Review workbench; workflow record tables; the 16 forms with gallery samples; split `ReviewStore` by domain | L |
+| V0 | Review workbench; workflow record tables; the 20 forms with gallery samples; split `ReviewStore` by domain | L |
 | V1 | Section 6 | M |
-| V2 | E1 to E8, seed files 09 to 16 | XL |
-| V3 | E9 to E16, seed files 17 to 24 | XL |
-| V4 | E17 to E24, seed files 25 to 32 | XL |
+| V2 | E25, E26, E28, then E1 to E8 | XL |
+| V3 | E27 in full, E9 to E16 | XL |
+| V4 | E17 to E24, E29 to E32 | XL |
 | V5 | Section 3.3 | L |
+| V6 | Sections 7.3 to 7.7 | XL |
+| V7 | Sections 7.2, 7.8, 7.9 | XL |
 
-A domain is done when it has: schema, seed with a story, a review entry with builder and loader, hand-calculated fixtures, rule kinds, OpenAPI and API reference, Home board widgets, a tool or a place in one, Winston page entry, data classification, persona introduction and demo script lines.
+**How breadth is built.** Each batch has two passes, so every domain in it is usable before any is polished:
 
-One database step per batch, additive only, each seed file skipping when already loaded. Within a batch, domains ship in listed order, so stopping early still leaves whole domains.
+| Pass | Each domain gets |
+|---|---|
+| Wide | Schema, seed with a story, review page with charts and lists, its actions, rule kinds, hand-calculated fixtures, OpenAPI and API reference, data classification |
+| Deep | Home board widgets, a tool or planner, Winston page entry, persona introduction, demo script lines, collaboration hand-offs (collaboration plan section 5) |
 
-## 9. Risks
+One database step per batch, covering both passes, additive only, each seed file skipping when already loaded. A domain is not called done until both passes are.
+
+## 10. Risks
 
 | Risk | Response |
 |---|---|
-| **Size.** This is likely more than twice the last expansion once workflows and forms are counted. | Batches stand alone. Stop after any one. |
+| **Size.** With the collaboration plan this is many times the app as it stands, far more than can be checked by hand at the current pace. | Breadth is your choice, so check in batches: run and look at each batch's wide pass before its deep pass. |
+| **Simulation mistaken for prediction** | Banner on every screen, marked outputs, published rules |
+| **Simulation damages the demonstration data** | Journal, verified reset, hand-run reset script, gate test on the one writer |
+| **A season changes what everyone sees** | One season at a time, its own permission, banner; fixtures and money checks are run only when none is active |
+| **Planners trusted blindly** | Show goal, constraints and what was not met; a person accepts |
+| **Process views used to watch staff** | Teams and steps only; no person field in the source query |
 | **Unverified base.** The last plan's status table still shows parts awaiting your run, and several phases have not been seen in a browser. | Clear that before V0. |
 | **Breadth over depth.** 24 shallow screens would be worse than 8 good ones. | Each domain needs a story that ends in a decision, or it is cut. |
 | **Sensitive data**, even synthetic: screening, conduct, accommodations, access. | Codes only, own permissions, update `docs/data-classification.md` before the schema. |
 | **Legal sensitivity**: screening, matching, pricing, fees. | Visible rules, human decisions, no protected characteristics, no pooled non-public competitor data. |
 | **Seed volume and load time**: uptime days, request times, bed assignments. | Aggregate to day or week; estimate rows per file before writing it. |
-| **Navigation.** 32 reviews will not fit one list. | Group reviews into six areas with search; the role's own first. |
+| **Navigation.** 40 reviews will not fit one list. | Group reviews into six areas with search; the role's own first. |
 | **Chart overload.** | Four charts at most before the list; the rest behind "More views". |
-| **Rule noise.** 49 new kinds. | Seeded off except one or two a domain. |
+| **Rule noise.** 72 new kinds. | Seeded off except one or two a domain. |
 
-## 10. Open decisions
+## 11. Open decisions
 
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | All three batches, or choose domains? | All, in batch order, with a look after batch A |
-| 2 | This plan or the collaboration plan first? | Collaboration C0 and C1 first, or at least C0: more domains multiply the ownerless-item problem |
+| 2 | This plan or the collaboration plan first? | Interleave them: see "Combined order" in `docs/collaboration-requirements-plan.md` section 9. C0 and C1 come first |
 | 3 | Include conduct (E21) and accommodations (E22)? | Yes, process tracking only |
 | 4 | Site plan with invented positions? | Yes, clearly labelled as a schematic |
 | 5 | Photos or file uploads in field mode? | No; condition codes only |
 | 6 | Should bulk actions include anything with money? | Requests yes, approvals no |
+| 7 | Flagship slice before breadth? | **Decided: breadth** |
+| 8 | Where does the simulation run? | **Decided: the current database**, with the safeguards in 7.2 |
+| 9 | Automation builder, or a fixed catalogue only? | Fixed first (collaboration C5); the builder composes only from the same allowed parts |
+| 10 | Drop the weakest domains? | **Decided: strengthen E31 and E32 instead** |
+| 11 | On reset, remove the work people did during a season, or keep it? | Remove it, keeping the audit trail: it refers to events that no longer happened |
 
-**Suggested start:** V0 then V1. Both are useful alone, need at most one small database step, and make every later domain cheaper.
+**Suggested start:** run and look at what is already built, then collaboration C0 and C1, then V0 and V1.
