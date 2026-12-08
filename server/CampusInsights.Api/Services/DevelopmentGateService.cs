@@ -5,9 +5,14 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Services;
 
-public interface IDevelopmentGateService
+/// <summary>Reading a project's gates, for callers that must not be able to change them.</summary>
+public interface IProjectGateReader
 {
     Task<ProjectGatesData> GatesAsync(UserRecord user, Guid projectId, CancellationToken ct);
+}
+
+public interface IDevelopmentGateService : IProjectGateReader
+{
     Task<ProjectGatesData> RequestAsync(UserRecord user, Guid projectId, GateRequestRequest request, CancellationToken ct);
     Task<ProjectGatesData> AddEvidenceAsync(UserRecord user, Guid projectId, Guid gateId, GateEvidenceRequest request, CancellationToken ct);
     Task<ProjectGatesData> DecideAsync(UserRecord user, Guid projectId, Guid gateId, bool approve, GateDecisionRequest request, CancellationToken ct);

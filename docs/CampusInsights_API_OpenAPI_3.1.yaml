@@ -13278,6 +13278,11 @@ components:
           items:
             type: string
             format: uuid
+        choices:
+          type: object
+          description: "What the person picked, by chooser key: a public id or a business code from the options the tool returned."
+          additionalProperties:
+            type: string
       additionalProperties: false
     ToolInputValueData:
       type: object
@@ -13390,6 +13395,33 @@ components:
       - columns
       - rows
       additionalProperties: false
+    ToolChooserData:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        selected:
+          type: string
+        options:
+          type: array
+          items:
+            type: object
+            properties:
+              value:
+                type: string
+              label:
+                type: string
+            required:
+            - value
+            - label
+            additionalProperties: false
+      required:
+      - key
+      - label
+      - options
+      additionalProperties: false
     ToolResultData:
       type: object
       properties:
@@ -13421,6 +13453,10 @@ components:
           type: string
         draft:
           type: string
+        choosers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ToolChooserData'
       required:
       - code
       - hypothetical

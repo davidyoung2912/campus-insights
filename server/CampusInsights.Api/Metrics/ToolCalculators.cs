@@ -30,6 +30,15 @@ public static class ToolParameters
     /// <summary>The variance commentary's starting number of accounts.</summary>
     public const int DefaultNoteAccounts = 5;
 
+    /// <summary>The turn capacity tool's starting number of crews; the data records none.</summary>
+    public const int DefaultCrews = 2;
+
+    /// <summary>The share of the source channel's spend the channel tool moves until an amount is typed.</summary>
+    public const decimal DefaultShiftShare = 0.10m;
+
+    /// <summary>The most exceptions, and actions, a visit sheet lists.</summary>
+    public const int VisitListLimit = 8;
+
     public const string CompareBasis = "Each column is that property's own figures from the same services the dashboards use. No total or average is made across them.";
 }
 

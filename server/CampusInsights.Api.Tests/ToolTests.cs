@@ -37,6 +37,17 @@ public sealed class FixtureForecastStore : IForecastStore
 }
 
 /// <summary>The tool arithmetic against the hand-calculated fixtures in docs/kpi-fixtures.md section 27.</summary>
+/// <summary>Stage gates for the tool tests: any project asked about has none requested yet. Nothing can be written through it.</summary>
+public sealed class FixtureProjectGateStore : IDevelopmentGateStore
+{
+    public Task<IReadOnlyList<BenefitFact>> BenefitsAsync(long userKey, DateTime now, DateOnly asOf, CancellationToken ct) => Task.FromResult<IReadOnlyList<BenefitFact>>([]);
+    public Task<(IReadOnlyList<GateRowDb> Gates, IReadOnlyList<GateEvidenceRowDb> Evidence)?> GatesAsync(long userKey, DateTime now, Guid projectId, CancellationToken ct) =>
+        Task.FromResult<(IReadOnlyList<GateRowDb>, IReadOnlyList<GateEvidenceRowDb>)?>(([], []));
+    public Task<(GateResult Result, Guid? Id)> RequestAsync(long userKey, DateTime now, Guid projectId, string gateCode, CancellationToken ct) => throw new InvalidOperationException();
+    public Task<GateResult> AddEvidenceAsync(long userKey, DateTime now, Guid projectId, Guid gateId, string title, string reference, CancellationToken ct) => throw new InvalidOperationException();
+    public Task<GateResult> DecideAsync(long userKey, DateTime now, Guid projectId, Guid gateId, bool approve, string? note, CancellationToken ct) => throw new InvalidOperationException();
+}
+
 public class ToolCalculatorTests
 {
     private static readonly Dictionary<string, decimal> None = new();
@@ -220,6 +231,79 @@ public class ToolCalculatorTests
         Assert.Equal(5_000m, Line(r, "late").Scenario);
     }
 
+    private static readonly ToolChooserData NoChoice = new("x", "X", null, []);
+
+    [Fact]
+    public void Backlog_weeks_are_open_work_over_the_weekly_rate()
+    {
+        var r = ToolCalculators.Backlog(70, 20, 130, 91, None);   // 130 in 13 weeks is 10 a week
+        Assert.Equal(7m, Fact(r, "weeks-open"));
+        Assert.Equal(2m, Fact(r, "weeks-overdue"));
+        Assert.False(r.Hypothetical);
+        Assert.Null(Fact(ToolCalculators.Backlog(70, 20, 0, 91, None), "weeks-open"));
+        Assert.Equal(3.5m, Fact(ToolCalculators.Backlog(70, 20, 0, 91, new Dictionary<string, decimal> { ["perWeek"] = 20m }), "weeks-open"));
+    }
+
+    [Fact]
+    public void Turn_capacity_is_crews_over_days_a_turn_within_the_horizon()
+    {
+        var exposure = new TurnExposure(20, 40, 5, 10, 7, 14);       // 12 late or due
+        var cycle = MetricValue.Ratio("FAC-005", 70m, 10m);           // 7 days a turn
+        var r = ToolCalculators.TurnCapacity(exposure, cycle, None);
+        Assert.Equal(4m, Fact(r, "capacity"));                        // 2 crews x 14 days / 7
+        Assert.Equal(8m, Fact(r, "missed"));
+        Assert.Equal(70m, Fact(r, "days-all"));                       // 20 x 7 / 2
+        Assert.Equal(0m, Fact(ToolCalculators.TurnCapacity(exposure, cycle, new Dictionary<string, decimal> { ["crews"] = 6m }), "missed"));
+        Assert.Null(Fact(ToolCalculators.TurnCapacity(exposure, MetricValue.Unavailable("FAC-005", UnavailableReason.NoData), None), "capacity"));
+    }
+
+    [Fact]
+    public void Headroom_takes_spent_committed_pending_and_the_typed_change_from_the_budget()
+    {
+        var alpha = DevelopmentCalculator.Projects(DevelopmentFixtures.Facts, DevelopmentFixtures.AsOf).Single(p => p.Project.ProjectName == "Alpha");
+        var r = ToolCalculators.BudgetHeadroom(alpha, NoChoice, new Dictionary<string, decimal> { ["changeAmount"] = 200_000m });
+        Assert.Equal(150_000m, Line(r, "room").Base);       // 1,000,000 - 300,000 - 500,000 - 50,000
+        Assert.Equal(-50_000m, Line(r, "room").Scenario);
+        Assert.Contains("over budget", r.Summary);
+        Assert.Null(Line(ToolCalculators.BudgetHeadroom(null, NoChoice, None), "room").Base);
+    }
+
+    [Fact]
+    public void Gate_readiness_names_what_the_first_unpassed_gate_needs()
+    {
+        static StageGateData Gate(string name, string status, int evidence = 0) =>
+            new(name.ToUpperInvariant(), name, status, null, "Sam", null, null, null, null,
+                Enumerable.Range(0, evidence).Select(i => new GateEvidenceData($"E{i}", $"REF-{i}", "Sam", DateTime.UnixEpoch)).ToList(), false, false);
+        var r = ToolCalculators.GateReadiness("Alpha", [Gate("Feasibility", "APPROVED", 1), Gate("Design approval", "PENDING")], NoChoice);
+        Assert.Equal("Design approval needs at least one piece of evidence before it can be approved.", r.Summary);
+        Assert.Equal(1m, Fact(r, "approved"));
+        Assert.Contains("someone other than Sam", ToolCalculators.GateReadiness("Alpha", [Gate("Feasibility", "PENDING", 1)], NoChoice).Summary);
+        Assert.StartsWith("Every stage gate", ToolCalculators.GateReadiness("Alpha", [Gate("Feasibility", "APPROVED", 1)], NoChoice).Summary);
+    }
+
+    [Fact]
+    public void Moving_budget_trades_leases_at_each_channels_past_cost()
+    {
+        var channels = MarketingCalculator.Channels(FacilitiesFixtures.Channels.ToList());
+        var web = channels.Single(c => c.LeadSourceCode == "WEB");   // 1,500 for 15 leases: 100 a lease
+        var referral = channels.Single(c => c.LeadSourceCode == "REF");  // 200 for 5: 40 a lease
+        var r = ToolCalculators.ChannelShift("USD", web, referral, [], new Dictionary<string, decimal> { ["amount"] = 400m });
+        Assert.Equal(20m, Line(r, "leases").Base);
+        Assert.Equal(26m, Line(r, "leases").Scenario);                // -4 web, +10 referral
+        var capped = ToolCalculators.ChannelShift("USD", web, referral, [], new Dictionary<string, decimal> { ["amount"] = 5_000m });
+        Assert.Equal(1_500m, capped.Inputs[0].Value);
+        Assert.Null(Line(ToolCalculators.ChannelShift("USD", web, web, [], None), "leases").Scenario);
+    }
+
+    [Fact]
+    public void Only_a_declared_choice_gets_through()
+    {
+        var tool = ToolCatalog.Find("vendor-sheet")!;
+        Assert.Null(ToolCatalog.Problem(tool, None, [], new Dictionary<string, string> { ["vendor"] = "V1" }));
+        Assert.Equal("choices", ToolCatalog.Problem(tool, None, [], new Dictionary<string, string> { ["project"] = "V1" })!.Value.Field);
+        Assert.Equal("choices", ToolCatalog.Problem(tool, None, [], new Dictionary<string, string> { ["vendor"] = new string('x', 65) })!.Value.Field);
+    }
+
     [Fact]
     public void Only_declared_inputs_inside_their_limits_get_through()
     {
@@ -239,7 +323,8 @@ public class ToolCalculatorTests
     public void The_tool_service_depends_only_on_things_that_read()
     {
         var allowed = new[] { typeof(IForecastStore), typeof(IForecastService), typeof(ILeasingService), typeof(IOccupancyService), typeof(IRenewalService), typeof(IScenarioService),
-            typeof(IFinanceService), typeof(IAssetInvestmentService), typeof(IClock) };
+            typeof(IFinanceService), typeof(IAssetInvestmentService), typeof(IFacilitiesService), typeof(IExpenseService), typeof(IDevelopmentService),
+            typeof(IProjectGateReader), typeof(IMarketingService), typeof(IWorkReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }
@@ -266,9 +351,15 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         return new { filters, inputs, propertyIds };
     }
 
-    /// <summary>The codes of the leasing tools or the finance tools, in catalogue order.</summary>
-    private static string[] Offered(string kind) =>
-        ToolCatalog.All.Where(t => t.Permissions.Contains("FINANCE.READ") == (kind == "FINANCE")).Select(t => t.Code).ToArray();
+    /// <summary>The permissions the test accounts hold (FakeStores).</summary>
+    private static readonly Dictionary<string, string[]> Held = new()
+    {
+        ["demo.analyst"] = ["FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
+        ["demo.cfo"] = ["FINANCE.READ", "PORTFOLIO.READ"],
+        ["demo.development"] = ["FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
+    };
+
+    private static string[] Offered(string who) => ToolCatalog.All.Where(t => t.Permissions.All(Held[who].Contains)).Select(t => t.Code).ToArray();
 
     private static async Task<string[]> Codes(HttpClient c) =>
         (await Json(await c.GetAsync("/api/v1/tools"))).GetProperty("data").GetProperty("items").EnumerateArray().Select(i => i.GetProperty("code").GetString()!).ToArray();
@@ -284,14 +375,13 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task The_list_holds_only_what_the_permissions_allow_and_running_checks_them_again()
     {
-        Assert.Equal(Offered("LEASING"), await Codes(await As("demo.analyst")));
-        Assert.Equal(Offered("FINANCE"), await Codes(await As("demo.cfo")));
+        foreach (var who in Held.Keys) Assert.Equal(Offered(who), await Codes(await As(who)));
         var coo = await As("demo.coo"); // no FORECAST.MANAGE
         Assert.DoesNotContain("whatif", await Codes(coo));
         Assert.Equal(HttpStatusCode.Forbidden, (await coo.PostAsJsonAsync("/api/v1/tools/whatif/run", Body())).StatusCode);
 
         var cfo = await As("demo.cfo"); // FINANCE.READ, no LEASING.READ
-        foreach (var code in Offered("LEASING"))
+        foreach (var code in ToolCatalog.All.Select(t => t.Code).Except(Offered("demo.cfo")))
             Assert.Equal(HttpStatusCode.Forbidden, (await cfo.PostAsJsonAsync($"/api/v1/tools/{code}/run", Body())).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await coo.PostAsJsonAsync("/api/v1/tools/noi-sense/run", Body())).StatusCode);
     }
@@ -318,11 +408,11 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public async Task Every_tool_runs_and_no_answer_exposes_an_internal_key()
     {
-        var analyst = await As("demo.analyst");
-        var cfo = await As("demo.cfo");
+        var clients = new Dictionary<string, HttpClient>();
+        foreach (var who in Held.Keys) clients[who] = await As(who);
         foreach (var t in ToolCatalog.All)
         {
-            var c = Offered("FINANCE").Contains(t.Code) ? cfo : analyst;
+            var c = clients[Held.Keys.First(who => Offered(who).Contains(t.Code))];
             var r = await c.PostAsJsonAsync($"/api/v1/tools/{t.Code}/run", Body(propertyIds: t.MaxProperties > 0 ? [KpiFixtures.S, KpiFixtures.A] : null));
             Assert.True(r.StatusCode == HttpStatusCode.OK, $"{t.Code}: {r.StatusCode}");
             var text = await r.Content.ReadAsStringAsync();
@@ -335,8 +425,21 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_finance_tool_on_a_property_outside_the_scope_is_a_404()
     {
         var cfo = await As("demo.cfo");
-        foreach (var code in Offered("FINANCE"))
+        foreach (var code in new[] { "noi-sense", "dscr", "value", "variance-note", "close-check", "collect" })
             Assert.Equal(HttpStatusCode.NotFound, (await cfo.PostAsJsonAsync($"/api/v1/tools/{code}/run", Body(propertyId: Guid.NewGuid()))).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_choice_that_is_not_an_option_is_a_404()
+    {
+        var cfo = await As("demo.cfo");
+        var body = new { choices = new Dictionary<string, string> { ["vendor"] = "NOT-A-VENDOR" } };
+        Assert.Equal(HttpStatusCode.NotFound, (await cfo.PostAsJsonAsync("/api/v1/tools/vendor-sheet/run", body)).StatusCode);
+        // The asset manager holds the permissions but no project grant, so no project is an option.
+        var asset = await As("demo.asset");
+        var project = new { choices = new Dictionary<string, string> { ["project"] = DevelopmentFixtures.Alpha.ToString() } };
+        var r = await asset.PostAsJsonAsync("/api/v1/tools/headroom/run", project);
+        Assert.True(r.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden, r.StatusCode.ToString());
     }
 
     [Fact]

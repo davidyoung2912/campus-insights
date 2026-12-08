@@ -18,7 +18,7 @@ public sealed record ToolInput(string Key, string Label, string Kind, decimal Mi
 /// <param name="Pages">Page catalogue keys that list it under "On this page".</param>
 /// <param name="MinProperties">Properties the person must choose (0 for a tool that works on the page's scope).</param>
 public sealed record ToolSpec(string Code, string Title, string Summary, IReadOnlyList<string> Permissions, IReadOnlyList<string> Personas, IReadOnlyList<string> Pages,
-    IReadOnlyList<ToolInput> Inputs, int MinProperties = 0, int MaxProperties = 0);
+    IReadOnlyList<ToolInput> Inputs, int MinProperties = 0, int MaxProperties = 0, IReadOnlyList<string>? Choices = null);
 
 /// <summary>
 /// The calculating tools of the tool drawer (docs/tool-drawer-plan.md, T2). Framework-free and versioned like <see cref="WorkspaceCatalog"/>. The page instruments run in the browser and
@@ -26,14 +26,19 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 2;
+    public const int Version = 3;
+
+    /// <summary>The longest value a choice may send: a public id or a business code.</summary>
+    public const int MaxChoiceLength = 64;
+
+    private const decimal MaxAmount = 1_000_000_000m;
 
     private const decimal MaxCount = 100_000m;
 
     private static ToolInput Share(string key, string label) => new(key, label, ToolInputKinds.Number, 0m, 100m);
 
-    private static ToolSpec T(string code, string title, string summary, string[] permissions, string[] personas, string[] pages, ToolInput[] inputs, int minProperties = 0, int maxProperties = 0)
-        => new(code, title, summary, permissions, personas, pages, inputs, minProperties, maxProperties);
+    private static ToolSpec T(string code, string title, string summary, string[] permissions, string[] personas, string[] pages, ToolInput[] inputs, int minProperties = 0, int maxProperties = 0, string[]? choices = null)
+        => new(code, title, summary, permissions, personas, pages, inputs, minProperties, maxProperties, choices);
 
     public static readonly IReadOnlyList<ToolSpec> All =
     [
@@ -117,6 +122,44 @@ public static class ToolCatalog
                 Share("collect61To90", "61 to 90 days (%)"),
                 Share("collect90Plus", "Over 90 days (%)"),
             ]),
+        T("backlog", "Backlog burn-down", "How long the open and overdue work orders take to clear.",
+            [PermissionCodes.OperationsRead],
+            ["FACILITIES", "COO", "PROPERTY_MANAGER"],
+            ["facilities"],
+            [new("perWeek", "Work orders completed a week", ToolInputKinds.Number, 0m, MaxCount, "Starts at the recent rate.")]),
+        T("turns", "Turn capacity", "How many late and due unit turns your crews can finish.",
+            [PermissionCodes.OperationsRead],
+            ["FACILITIES", "PROPERTY_MANAGER", "COO"],
+            ["facilities", "property"],
+            [
+                new("crews", "Crews", ToolInputKinds.Integer, 1m, 500m),
+                new("daysPerTurn", "Days a turn takes", ToolInputKinds.Number, 0.5m, 90m, "Starts at the average of finished turns."),
+            ]),
+        T("vendor-sheet", "Vendor review sheet", "One vendor's spend and on-time work, for the meeting with them.",
+            [PermissionCodes.FinanceRead],
+            ["PROCUREMENT"],
+            ["procurement"],
+            [], choices: ["vendor"]),
+        T("headroom", "Budget headroom", "What a project has left, and what a change order would do.",
+            [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead],
+            ["DEVELOPMENT", "ASSET_MANAGER"],
+            ["development", "asset"],
+            [new("changeAmount", "Change order amount", ToolInputKinds.Number, -MaxAmount, MaxAmount, "A saving is a minus figure.")], choices: ["project"]),
+        T("gate-check", "Gate readiness", "What a project's next stage gate still needs.",
+            [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead],
+            ["DEVELOPMENT"],
+            ["development"],
+            [], choices: ["project"]),
+        T("visit", "Property visit sheet", "One property's figures, exceptions and actions on one sheet.",
+            [PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead, PermissionCodes.OperationsRead],
+            ["REGIONAL_MANAGER", "PROPERTY_MANAGER", "ASSET_MANAGER"],
+            ["property", "performance"],
+            [], choices: ["property"]),
+        T("channel-shift", "Move marketing budget", "Move spend between channels at their past cost per lease.",
+            [PermissionCodes.LeasingRead],
+            ["MARKETING"],
+            ["marketing"],
+            [new("amount", "Amount to move", ToolInputKinds.Number, 0m, MaxAmount)], choices: ["from", "to"]),
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));
@@ -124,8 +167,13 @@ public static class ToolCatalog
     public static IReadOnlyList<ToolSpec> For(IReadOnlySet<string> permissions) => All.Where(t => t.Permissions.All(permissions.Contains)).ToList();
 
     /// <summary>The first problem with what was sent, by field, or null. Only declared inputs inside their limits get through.</summary>
-    public static (string Field, string Problem)? Problem(ToolSpec spec, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds)
+    public static (string Field, string Problem)? Problem(ToolSpec spec, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds, IReadOnlyDictionary<string, string>? choices = null)
     {
+        foreach (var (key, value) in choices ?? new Dictionary<string, string>())
+        {
+            if (spec.Choices?.Contains(key) != true) return ("choices", $"The tool has no choice '{key}'.");
+            if (string.IsNullOrWhiteSpace(value) || value.Length > MaxChoiceLength) return ("choices", "A choice is not one of the options.");
+        }
         foreach (var (key, value) in inputs)
         {
             var input = spec.Inputs.FirstOrDefault(i => i.Key == key);

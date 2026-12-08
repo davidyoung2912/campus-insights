@@ -11,7 +11,12 @@ public sealed record ToolData(string Code, string Title, string Summary, IReadOn
 public sealed record ToolListData(int Version, IReadOnlyList<ToolData> Items);
 
 /// <summary>The page's filters (the allow-listed ones), the inputs the person changed, and for a tool that asks, the properties chosen. Public ids only.</summary>
-public sealed record ToolRunRequest(Dictionary<string, JsonElement>? Filters, Dictionary<string, decimal>? Inputs, IReadOnlyList<Guid>? PropertyIds);
+public sealed record ToolRunRequest(Dictionary<string, JsonElement>? Filters, Dictionary<string, decimal>? Inputs, IReadOnlyList<Guid>? PropertyIds, Dictionary<string, string>? Choices = null);
+
+public sealed record ToolOptionData(string Value, string Label);
+
+/// <summary>Something the tool lets the person pick, with what it used. The options hold only what their scope gives.</summary>
+public sealed record ToolChooserData(string Key, string Label, string? Selected, IReadOnlyList<ToolOptionData> Options);
 
 /// <summary>The value an input ran with. <see cref="FromPage"/> is false when the person typed it.</summary>
 public sealed record ToolInputValueData(string Key, decimal? Value, bool FromPage);
@@ -31,7 +36,8 @@ public sealed record ToolTableData(string Caption, IReadOnlyList<string> Columns
 /// <param name="Summary">The answer in one sentence, where a tool has one.</param>
 /// <param name="Draft">Text for the person to edit and copy. It is never saved or sent from here.</param>
 public sealed record ToolResultData(string Code, bool Hypothetical, string? CurrencyCode, IReadOnlyList<ToolInputValueData> Inputs, IReadOnlyList<ToolFactData> Facts,
-    ToolComparisonData? Comparison, ToolTableData? Table, IReadOnlyList<string> Working, string Basis, string? Summary = null, string? Draft = null);
+    ToolComparisonData? Comparison, ToolTableData? Table, IReadOnlyList<string> Working, string Basis, string? Summary = null, string? Draft = null,
+    IReadOnlyList<ToolChooserData>? Choosers = null);
 
 public static class ToolMapper
 {

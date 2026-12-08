@@ -15,7 +15,7 @@ export interface BuiltRequest {
 }
 
 /** A tool that asks for properties compares those, so the page's region and property do not apply to it. */
-export function buildRequest(context: ToolContext, inputs: readonly ToolInputSpec[], typed: TypedValues, propertyIds?: readonly string[]): BuiltRequest {
+export function buildRequest(context: ToolContext, inputs: readonly ToolInputSpec[], typed: TypedValues, propertyIds?: readonly string[], choices: Readonly<Record<string, string>> = {}): BuiltRequest {
   const filters: Record<string, string> = {}
   const set = (key: string, value: string | undefined) => { if (value) filters[key] = value }
   if (!propertyIds) {
@@ -36,7 +36,7 @@ export function buildRequest(context: ToolContext, inputs: readonly ToolInputSpe
     else if (input.kind === 'INTEGER' && !Number.isInteger(n)) problems[input.key] = 'Enter a whole number.'
     else values[input.key] = n
   }
-  return { request: { filters, inputs: values, ...(propertyIds ? { propertyIds: [...propertyIds] } : {}) }, problems }
+  return { request: { filters, inputs: values, ...(propertyIds ? { propertyIds: [...propertyIds] } : {}), ...(Object.keys(choices).length > 0 ? { choices: { ...choices } } : {}) }, problems }
 }
 
 const money = (value: number, currency: string) => new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: Number.isInteger(value) ? 0 : 2 }).format(value)
@@ -54,6 +54,9 @@ export function toolDelta(delta: number | null | undefined, unit: string, curren
   if (delta === 0) return 'no change'
   return `${delta > 0 ? '+' : '−'}${shown}`
 }
+
+/** What a choice was made in: a different property, region, year or term starts the choices afresh, since the old one may not be an option there. */
+export const scopeKey = (context: ToolContext): string => [context.propertyId, context.regionId, context.academicYearId, context.termType].join('|')
 
 /** What the box shows for an input the person has not typed into: the value the tool ran with. */
 export const pageValue = (value: number | null | undefined): string => (isNumber(value) ? String(value) : '')

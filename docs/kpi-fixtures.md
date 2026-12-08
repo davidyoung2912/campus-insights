@@ -724,3 +724,13 @@ Finance tools use the year to the last complete month, as the finance dashboard 
 - **Variance commentary:** accounts ordered by the size of actual less budget; more revenue helps NOI, more concession or expense reduces it. Unmapped accounts are not described. No budget gives no draft.
 - **Close check:** a month that is open, provisional or has no status is not closed; closed and restated are.
 - **Collections what-if** (section 13 receivables: open 95,000, of which 11,000 is 31 days or more): 50% of 1-30 (14,000) and 100% of 31-60 (6,000) collects **13,000**, leaving **82,000** open and **5,000** late.
+
+### Operations, procurement, development and marketing tools (Phase 24, T4)
+
+Facilities, vendor and marketing tools use their dashboards' default 90 days. Starting values, **untuned**: **2** turn crews; the channel tool moves **10%** of the source channel's spend; a visit sheet lists at most **8** exceptions and 8 actions.
+
+- **Backlog burn-down:** 70 open, 20 overdue, 130 completed in 91 days (10 a week): **7** weeks for all, **2** for the overdue. Nothing completed gives no figure until a rate is typed.
+- **Turn capacity:** 5 late and 7 due in 14 days, 7 days a turn, 2 crews: **4** can finish, **8** are left; all 20 open take **70** days.
+- **Budget headroom** (section 16's Alpha): 1,000,000 - 300,000 - 500,000 - 50,000 = **150,000**; a 200,000 change order leaves **-50,000**.
+- **Move marketing budget** (section 14): web 100 a lease, referral 40. Moving 400 gives up 4 and adds 10: 20 leases become **26**. No more than the source spent can move.
+- **Gate readiness:** the first gate that is not approved decides the sentence: not requested, waiting without evidence, waiting for another person, or rejected.

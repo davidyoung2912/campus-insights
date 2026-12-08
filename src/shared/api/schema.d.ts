@@ -6502,6 +6502,10 @@ export interface components {
                 [key: string]: number;
             };
             propertyIds?: string[];
+            /** @description What the person picked, by chooser key: a public id or a business code from the options the tool returned. */
+            choices?: {
+                [key: string]: string;
+            };
         };
         ToolInputValueData: {
             key: string;
@@ -6544,6 +6548,15 @@ export interface components {
             columns: string[];
             rows: components["schemas"]["ToolTableRowData"][];
         };
+        ToolChooserData: {
+            key: string;
+            label: string;
+            selected?: string;
+            options: {
+                value: string;
+                label: string;
+            }[];
+        };
         ToolResultData: {
             code: string;
             hypothetical: boolean;
@@ -6556,6 +6569,7 @@ export interface components {
             basis: string;
             summary?: string;
             draft?: string;
+            choosers?: components["schemas"]["ToolChooserData"][];
         };
         ToolListDataEnvelope: {
             data: components["schemas"]["ToolListData"];

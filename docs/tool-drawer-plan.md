@@ -6,11 +6,11 @@
 | T1 | Page instruments for everyone (client only) | built, not yet checked in a browser |
 | T2 | Server tool framework, then the leasing tools | built, `dotnet build` passes; not checked in a browser |
 | T3 | Finance and asset tools | built, `dotnet build` passes; not checked in a browser |
-| T4 | Operations, procurement and development tools | not started |
+| T4 | Operations, procurement and development tools | built, `dotnet build` passes; not checked in a browser |
 | T5 | Partnerships, legal, ownership and data tools | not started |
 | T6 | Pins, handoffs, introductions, accessibility pass, docs | not started |
 
-Phase 24. T0 to T3 are built; T4 is next. Resume from this file.
+Phase 24. T0 to T4 are built; T5 is next. Resume from this file.
 
 ## Shipped
 
@@ -48,6 +48,13 @@ Also fixed while T2 was in hand, from the user's screenshots: the dashboard stat
 - The result gained a one-line summary and an editable draft.
 
 Also from the user's screenshots: buttons and chips are smaller with a mouse, the page sub-navigation links look and roll over like buttons, the ranking tile map is named tiles instead of hexagons (and compact negative money reads `-$247K`), a chart's Ask Winston step opens the Winston drawer, and the tool drawer uses tinted cards.
+
+**T4.** `backlog`, `turns`, `vendor-sheet`, `headroom`, `gate-check`, `visit`, `channel-shift`. Changes from the plan:
+
+- A tool can offer pickers (`choices` in the request, `choosers` in the result), so the vendor, project, property and channels are chosen in the drawer. This replaces the subject id; `usePageSubject` still comes in T5.
+- The tool service reads actions and gates through read-only interfaces (`IWorkReader`, `IProjectGateReader`).
+- `turns` counts what fits in the 14-day exposure window, since the data holds counts, not each turn's date. Crews are typed.
+- `visit` is a text sheet to edit and copy rather than a print layout.
 
 ## Summary
 

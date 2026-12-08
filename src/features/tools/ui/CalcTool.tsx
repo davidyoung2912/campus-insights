@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useId, useState, type FormEvent } from 'react'
 import type { ToolMemory } from '../../../shared/tools/toolMemory'
 import { runTool } from '../../../shared/api/endpoints'
@@ -11,7 +11,7 @@ import { Field } from '../../../shared/ui/Field'
 import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
 import { unavailableText } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { buildRequest, pageValue, toolDelta, toolValue, type TypedValues } from '../logic/calcTool'
+import { buildRequest, pageValue, scopeKey, toolDelta, toolValue, type TypedValues } from '../logic/calcTool'
 import type { ToolViewProps } from './toolViews'
 import { useToolState } from './useToolState'
 
@@ -21,6 +21,7 @@ interface CalcState {
   applied: TypedValues
   picked: string[] | null
   compared: string[] | null
+  chosen?: { scope: string; values: Record<string, string> }
 }
 
 const failure = (e: unknown): string => {
@@ -41,14 +42,18 @@ export default function CalcTool({ context, memory, tool }: ToolViewProps) {
   const listId = useId()
   const picked = state.picked ?? (context.propertyId ? [context.propertyId] : [])
   const compared = state.compared ?? []
+  const scope = scopeKey(context)
+  const choices = state.chosen?.scope === scope ? state.chosen.values : {}
 
-  const built = buildRequest(context, inputs, state.applied, wantsProperties ? compared : undefined)
+  const built = buildRequest(context, inputs, state.applied, wantsProperties ? compared : undefined, choices)
   const ready = !wantsProperties || compared.length >= (tool.minProperties ?? 0)
   const run = useQuery({
     queryKey: queryKeys.tools(owner, tool.code, JSON.stringify(built.request)),
     queryFn: ({ signal }) => runTool(tool.code, built.request, signal),
     enabled: ready,
     retry: false,
+    // The pickers come from the last answer, so it stays on screen while the next one loads.
+    placeholderData: keepPreviousData,
   })
 
   const submit = (e: FormEvent) => {
@@ -68,6 +73,20 @@ export default function CalcTool({ context, memory, tool }: ToolViewProps) {
 
   return (
     <div className="stack">
+      {(run.data?.data.choosers?.length ?? 0) > 0 && (
+        <div className="tool-card">
+          {run.data?.data.choosers?.map((c) => (
+            <div key={c.key} className="field">
+              <div className="field__top"><label htmlFor={`${listId}-pick-${c.key}`}>{c.label}</label></div>
+              <select id={`${listId}-pick-${c.key}`} className="field__input" value={choices[c.key] ?? c.selected ?? ''} disabled={c.options.length === 0}
+                onChange={(e) => update({ chosen: { scope, values: { ...choices, [c.key]: e.target.value } } })}>
+                {c.options.length === 0 && <option value="">Nothing to choose</option>}
+                {c.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          ))}
+        </div>
+      )}
       {(inputs.length > 0 || wantsProperties) && (
         <form className="stack tool-card" onSubmit={submit} noValidate>
           {wantsProperties && (
@@ -132,10 +151,10 @@ function Draft({ code, text, memory }: { code: string; text: string; memory: Too
   }
   return (
     <div className="stack tool-card">
-      <label htmlFor={id}>Draft, yours to edit</label>
+      <label htmlFor={id}>Text, yours to edit</label>
       <textarea id={id} className="field__input tool-brief" rows={10} value={value} onChange={(e) => update({ from: text, value: e.target.value })} />
       <div className="row">
-        <Button variant="secondary" onClick={copy}>Copy the draft</Button>
+        <Button variant="secondary" onClick={copy}>Copy the text</Button>
         {value !== text && <Button variant="tertiary" onClick={() => update({ from: text, value: text })}>Start again</Button>}
       </div>
       <p role="status" className="muted">{said}</p>

@@ -33,13 +33,14 @@ public static class ToolEndpoints
 
             var inputs = body.Inputs ?? new Dictionary<string, decimal>();
             var propertyIds = body.PropertyIds ?? [];
-            if (ToolCatalog.Problem(tool, inputs, propertyIds) is { } p) throw ApiException.Invalid(p.Problem, new Dictionary<string, string[]> { [p.Field] = [p.Problem] });
+            var choices = body.Choices ?? new Dictionary<string, string>();
+            if (ToolCatalog.Problem(tool, inputs, propertyIds, choices) is { } p) throw ApiException.Invalid(p.Problem, new Dictionary<string, string[]> { [p.Field] = [p.Problem] });
             var (filters, problem) = FilterRules.Normalize(body.Filters ?? new Dictionary<string, JsonElement>());
             if (filters is null) throw ApiException.Invalid(problem!, new Dictionary<string, string[]> { ["filters"] = [problem!] });
 
             var scope = Scope(filters, clock);
             var user = await current.LoadAsync(ct);
-            var run = await tools.RunAsync(user.Id, tool, scope, inputs, propertyIds, ct);
+            var run = await tools.RunAsync(user, tool, scope, inputs, propertyIds, choices, ct);
             return AnalyticsEndpoints.Respond(http, clock, run.Data, run.Quality, run.HasValue, scope.AsOf, scope.Filter);
         }).RequirePermission().WithName("runTool").WithTags(Tag);
 

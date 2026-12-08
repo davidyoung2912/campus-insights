@@ -87,6 +87,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IOccupancyStore>();
             services.RemoveAll<ILeasingStore>();
             services.RemoveAll<IActionStore>();
+            services.RemoveAll<IDevelopmentGateStore>();
+            services.AddSingleton<IDevelopmentGateStore>(new FixtureProjectGateStore());
             services.RemoveAll<IFinanceStore>();
             services.AddSingleton<IFinanceStore>(Finance);
             services.RemoveAll<ICashApplicationStore>();
