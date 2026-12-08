@@ -1,0 +1,52 @@
+using System.Globalization;
+using CampusInsights.Api.Contracts;
+
+namespace CampusInsights.Api.Services;
+
+/// <summary>A review's headline figures and first chart, for the Home board. Pure arrangement of what the review page returns, so a widget never shows more than the page does.</summary>
+public static class ReviewDashboardBuilder
+{
+    private static (string Figures, string Chart) Keys(string reviewCode) => reviewCode switch
+    {
+        "contracts" => ("contracts-figures", "contracts-chart"),
+        "utilities" => ("utilities-figures", "utilities-chart"),
+        "market" => ("market-figures", "market-chart"),
+        "experience" => ("experience-figures", "experience-chart"),
+        "capital" => ("capital-figures", "capital-chart"),
+        "close" => ("close-figures", "close-chart"),
+        "people" => ("people-figures", "people-chart"),
+        "risk" => ("risk-figures", "risk-chart"),
+        _ => throw new ArgumentOutOfRangeException(nameof(reviewCode), reviewCode, null),
+    };
+
+    public static string Text(string unit, decimal? value) => value is not { } v
+        ? "Not available"
+        : unit switch
+        {
+            "PERCENT" => (v * 100m).ToString("0.#", CultureInfo.InvariantCulture) + "%",
+            "CURRENCY" => (v < 0 ? "-$" : "$") + Math.Abs(v).ToString("N0", CultureInfo.InvariantCulture),
+            "RATIO" => v.ToString("0.00", CultureInfo.InvariantCulture) + "x",
+            "SCORE" => v.ToString("0.#", CultureInfo.InvariantCulture),
+            _ => v.ToString("N0", CultureInfo.InvariantCulture),
+        };
+
+    public static DashboardData Build(ReviewData review, ScopeContext scope)
+    {
+        var keys = Keys(review.ReviewCode);
+        var route = $"/reviews/{review.ReviewCode}";
+        var title = $"{review.Title} figures";
+        var rows = review.Figures.Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?> { ["figure"] = f.Label, ["value"] = Text(f.Unit, f.Value) }).ToList();
+        var widgets = new List<Widget>
+        {
+            new(keys.Figures, "TABLE", title, 10, true, Route: route, Table: new DataTableWidget(title,
+                [new TableColumn("figure", "Figure", "TEXT", "LEFT", false), new TableColumn("value", "Value", "TEXT", "RIGHT", false)], rows, TotalRows: rows.Count, Route: route)),
+        };
+        if (review.Charts.Count > 0)
+        {
+            var chart = review.Charts[0] with { Route = route };
+            widgets.Add(new Widget(keys.Chart, chart.WidgetType, chart.Title, 20, true, Chart: chart, Route: route));
+        }
+        return new DashboardData(review.ReviewCode.ToUpperInvariant(), review.ReviewCode, review.Title, scope, [], widgets, "Across the properties in your scope", ["propertyId"],
+            LastUpdatedText: $"Data as of {review.AsOfDate.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}");
+    }
+}

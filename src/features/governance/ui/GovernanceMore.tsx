@@ -7,6 +7,7 @@ import { useAssumptions, useContracts, useCreateMapping, useEndMapping, useLinea
 import { ASSUMPTION_STATUSES, MAPPING_TYPES, coverageView, isIsoDate, rateText } from '../logic/governanceModel'
 import { changeProblem } from '../logic/problem'
 import { CircleStop, Plus } from '../../../shared/ui/icons'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 export function AssumptionsAdmin() {
   const q = useAssumptions()
@@ -20,7 +21,7 @@ export function AssumptionsAdmin() {
       {data && (
         <>
           <p>{data.assumed} assumed, {data.verified} verified, {data.retired} retired.</p>
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Assumptions</caption>
               <thead><tr><th scope="col">Assumption</th><th scope="col">Area</th><th scope="col">Source</th><th scope="col">Reviewed</th><th scope="col">Status</th></tr></thead>
@@ -35,7 +36,7 @@ export function AssumptionsAdmin() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           {set.isError && <Banner kind="danger" title="The status was not changed">{changeProblem(set.error)}</Banner>}
         </>
       )}
@@ -54,7 +55,7 @@ export function LineageSection() {
       {data && (
         <>
           {data.undocumented > 0 && <Banner kind="warning" title={`${data.undocumented} metrics have no lineage entry`} />}
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Lineage of each metric</caption>
               <thead><tr><th scope="col">Metric</th><th scope="col">Datasets</th><th scope="col">Sources</th><th scope="col">Warehouse</th><th scope="col">Semantic layer</th></tr></thead>
@@ -68,7 +69,7 @@ export function LineageSection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         </>
       )}
     </section>
@@ -127,7 +128,7 @@ export function MappingsSection() {
       <SelectField label="Show" value={type} emptyLabel="All types" options={MAPPING_TYPES.map((t) => ({ value: t, label: t.charAt(0) + t.slice(1).toLowerCase() }))} onChange={setType} />
       {q.isError && <p role="alert">Mappings could not be loaded.</p>}
       {data && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Mappings</caption>
             <thead><tr><th scope="col">Type</th><th scope="col">Source</th><th scope="col">Maps to</th><th scope="col">From</th><th scope="col">Until</th><th scope="col">Today</th><th scope="col">End it</th></tr></thead>
@@ -147,7 +148,7 @@ export function MappingsSection() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {end.isError && <Banner kind="danger" title="The mapping was not ended">{changeProblem(end.error)}</Banner>}
       <Card>
@@ -177,7 +178,7 @@ export function ScorecardSection() {
       {d && (
         <>
           {[{ title: 'By domain', rows: d.byDomain }, { title: 'By source', rows: d.bySource }, { title: 'By month', rows: d.byPeriod }].map((t) => (
-            <div className="table-wrap" key={t.title}>
+            <TableWrap key={t.title}>
               <table className="table">
                 <caption>{t.title}</caption>
                 <thead><tr><th scope="col">{t.title.replace('By ', '')}</th><th scope="col" className="num">Results</th><th scope="col" className="num">Passed</th><th scope="col" className="num">Warned</th><th scope="col" className="num">Failed</th><th scope="col" className="num">Pass rate</th></tr></thead>
@@ -185,9 +186,9 @@ export function ScorecardSection() {
                   {t.rows.map((r) => <tr key={r.key}><th scope="row">{r.label}</th><td className="num">{r.results}</td><td className="num">{r.passed}</td><td className="num">{r.warned}</td><td className="num">{r.failed}</td><td className="num">{rateText(r.passRatePct)}</td></tr>)}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           ))}
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption>Coverage by property as of {d.asOfDate}</caption>
               <thead><tr><th scope="col">Property</th><th scope="col">Occupancy</th><th scope="col">Pace</th><th scope="col">Finance</th><th scope="col">Receivables</th><th scope="col">Coverage</th></tr></thead>
@@ -198,7 +199,7 @@ export function ScorecardSection() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         </>
       )}
     </section>

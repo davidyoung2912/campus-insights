@@ -71,7 +71,7 @@ public static partial class ToolCalculators
     private static readonly IReadOnlyDictionary<string, string> Areas = new Dictionary<string, string>
     {
         ["OCCUPANCY"] = "Performance, occupancy", ["LEASING"] = "Performance, leasing", ["RENEWALS"] = "Performance, renewals", ["REVENUE"] = "Performance, rent",
-        ["FINANCE"] = "Finance", ["EXPENSES"] = "Procurement", ["FORECAST"] = "Analysis, forecasts", ["FACILITIES"] = "Facilities", ["MARKETING"] = "Marketing",
+        ["FINANCE"] = "Finance", ["EXPENSES"] = "Procurement and the contracts review", ["UTILITIES"] = "Utilities review", ["CAMPAIGNS"] = "Campaigns and experience review", ["WORKFORCE"] = "Staffing review", ["RISK"] = "Risk and insurance review", ["FORECAST"] = "Analysis, forecasts", ["FACILITIES"] = "Facilities", ["MARKETING"] = "Marketing",
         ["ASSET"] = "Asset", ["ENTERPRISE"] = "Work, exceptions and actions", ["DEVELOPMENT"] = "Development", ["PARTNERSHIP"] = "Partnerships",
         ["INVESTOR"] = "Ownership reporting", ["LEGAL"] = "Legal obligations",
     };

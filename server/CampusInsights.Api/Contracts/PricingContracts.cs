@@ -6,7 +6,7 @@ public sealed record RateChangeData(Guid RateChangeId, string FloorPlanCode, str
     string RequestedByName, DateTime RequestedAtUtc, string? DecidedByName, bool CanDecide, bool CanWithdraw);
 public sealed record ConcessionData(Guid ConcessionId, string? FloorPlanName, string ProgramName, decimal AmountPerBed, int BedCap, int BedsUsed, DateOnly StartDate, DateOnly? EndDate, string StatusCode, bool OverCap);
 public sealed record PricingData(Guid PropertyId, string PropertyName, string? CurrencyCode, string CurrentYearName, string NextYearName, decimal? PropertySignedPercent,
-    IReadOnlyList<FloorPlanPricing> FloorPlans, IReadOnlyList<RateChangeData> RateChanges, IReadOnlyList<ConcessionData> Concessions, bool CanPropose, string Basis);
+    IReadOnlyList<FloorPlanPricing> FloorPlans, IReadOnlyList<RateChangeData> RateChanges, IReadOnlyList<ConcessionData> Concessions, bool CanPropose, string Basis, IReadOnlyList<ChartWidget>? Charts = null);
 
 public sealed record RateChangeRequest(Guid? PropertyId, string? FloorPlanCode, decimal? ProposedRate, string? ReasonCode);
 public sealed record DecisionRequest(bool? Approve);

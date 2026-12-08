@@ -26,6 +26,17 @@ public static class PermissionCodes
     public const string CollectionsWork = "COLLECTIONS.WORK";
     public const string CollectionsApprove = "COLLECTIONS.APPROVE";
     public const string TurnsWork = "TURNS.WORK";
+    public const string SupplyWork = "SUPPLY.WORK";
+    public const string SupplyApprove = "SUPPLY.APPROVE";
+    public const string MarketWork = "MARKET.WORK";
+    public const string MarketApprove = "MARKET.APPROVE";
+    public const string PlanWork = "PLAN.WORK";
+    public const string PlanReview = "PLAN.REVIEW";
+    public const string PlanApprove = "PLAN.APPROVE";
+    public const string WorkforceWork = "WORKFORCE.WORK";
+    public const string WorkforceApprove = "WORKFORCE.APPROVE";
+    public const string RiskRead = "RISK.READ";
+    public const string RiskWork = "RISK.WORK";
 }
 
 /// <summary>Endpoint metadata: the permissions an endpoint needs (all of them). Empty means any signed-in user. A contract test requires every protected endpoint to carry this.</summary>

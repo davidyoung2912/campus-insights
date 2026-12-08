@@ -167,5 +167,30 @@ SELECT N'ReceivablesDifferFromResidentLedger' CheckName,COUNT_BIG(*) ActualValue
 FROM(SELECT (SELECT SUM(s.OpenBalance) FROM dw.FactReceivableSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey WHERE s.PropertyKey=p.PropertyKey AND d.DateValue='2026-12-01') Snapshot,
             (SELECT COALESCE(SUM(r.Amount-r.PaidAmount-r.WrittenOffAmount),0) FROM app.ResidentCharge r WHERE r.PropertyKey=p.PropertyKey AND r.DueDate<='2026-12-01') Ledger
      FROM dw.DimProperty p) x WHERE x.Snapshot IS NULL OR ABS(x.Snapshot-x.Ledger)>0.01;
+/* EXPANSION BATCH 3 (db/seed/05 to 08). Every Result must read PASS. */
+SELECT x.CheckName,x.ActualValue,CASE WHEN x.ActualValue>=x.AtLeast THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT N'ReviewPermissions' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,11) AtLeast FROM app.Permission WHERE PermissionCode IN(N'SUPPLY.WORK',N'SUPPLY.APPROVE',N'MARKET.WORK',N'MARKET.APPROVE',N'PLAN.WORK',N'PLAN.REVIEW',N'PLAN.APPROVE',N'WORKFORCE.WORK',N'WORKFORCE.APPROVE',N'RISK.READ',N'RISK.WORK')
+     UNION ALL SELECT N'Vendors',COUNT_BIG(*),40 FROM dw.DimVendor
+     UNION ALL SELECT N'VendorContracts',COUNT_BIG(*),96 FROM dw.FactVendorContract
+     UNION ALL SELECT N'VendorInvoices',COUNT_BIG(*),800 FROM dw.FactVendorInvoice
+     UNION ALL SELECT N'UtilityReadings',COUNT_BIG(*),1500 FROM dw.FactUtilityReading
+     UNION ALL SELECT N'EnrolmentRows',COUNT_BIG(*),45 FROM dw.FactCampusEnrolment
+     UNION ALL SELECT N'Campaigns',COUNT_BIG(*),64 FROM dw.FactCampaign
+     UNION ALL SELECT N'SurveyMonths',COUNT_BIG(*),192 FROM dw.FactResidentSurvey
+     UNION ALL SELECT N'Loans',COUNT_BIG(*),16 FROM dw.FactLoan
+     UNION ALL SELECT N'CloseTasks',COUNT_BIG(*),160 FROM dw.FactCloseTask
+     UNION ALL SELECT N'StaffPositions',COUNT_BIG(*),80 FROM dw.FactStaffPosition
+     UNION ALL SELECT N'SafetyIncidents',COUNT_BIG(*),90 FROM dw.FactSafetyIncident
+     UNION ALL SELECT N'RiskItems',COUNT_BIG(*),48 FROM dw.FactRiskItem
+     UNION ALL SELECT N'PendingReviewRecords',COUNT_BIG(*),10 FROM app.ReviewRecord WHERE StatusCode=N'PENDING'
+     UNION ALL SELECT N'CampaignMonths',COUNT_BIG(*),1 FROM dw.FactCampaignMonth
+     UNION ALL SELECT N'CampaignEvents',COUNT_BIG(*),1 FROM dw.FactCampaignEvent
+     UNION ALL SELECT N'UtilityTariffs',COUNT_BIG(*),1 FROM dw.FactUtilityTariff
+     UNION ALL SELECT N'UtilityOverages',COUNT_BIG(*),1 FROM dw.FactUtilityOverage
+     UNION ALL SELECT N'DrawRequests',COUNT_BIG(*),2 FROM app.ReviewRecord WHERE KindCode=N'DRAW_REQUEST'
+     UNION ALL SELECT N'ExceptionRules',COUNT_BIG(*),29 FROM ops.ExceptionRule) x;
+/* R8 (sharing and decisions): the tables people write to exist. They start empty. */
+SELECT N'TeamworkTables' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=7 THEN N'PASS' ELSE N'FAIL' END Result
+FROM sys.tables t WHERE SCHEMA_NAME(t.schema_id)=N'app' AND t.name IN(N'AnnotationReply',N'AnnotationResolution',N'SavedViewShare',N'ViewCollection',N'ViewCollectionItem',N'Decision',N'Follow');
 SET NOEXEC OFF;
 GO

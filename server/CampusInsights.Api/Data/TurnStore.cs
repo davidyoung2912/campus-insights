@@ -15,6 +15,8 @@ public sealed class TurnBoardRow
     public string? VendorCode { get; set; }
     public string? VendorName { get; set; }
     public int FailedInspections { get; set; }
+    public int FloorNumber { get; set; }
+    public DateOnly MoveOutDate { get; set; }
 }
 
 public sealed class VendorRow
@@ -62,7 +64,7 @@ public sealed class PreventiveRow
 }
 
 public sealed record MaintenanceSheet(string PropertyName, string? CurrencyCode, IReadOnlyList<TriageRow> Queue, IReadOnlyList<EquipmentRow> Equipment, IReadOnlyList<PreventiveRow> Preventive,
-    IReadOnlyList<VendorRow> Vendors);
+    IReadOnlyList<VendorRow> Vendors, IReadOnlyList<CampusInsights.Api.Metrics.RecentWork>? Recent = null, IReadOnlyList<CampusInsights.Api.Metrics.PreventiveDay>? Visits = null);
 
 public enum TurnResult { Ok, NotFound, Conflict, NoAccount, BadVendor }
 
@@ -83,6 +85,21 @@ public interface ITurnStore
 
 public sealed class DapperTurnStore(IDbConnectionFactory db) : ITurnStore
 {
+    private sealed class RecentRow
+    {
+        public string BuildingCode { get; set; } = "";
+        public string UnitCode { get; set; } = "";
+        public string CategoryCode { get; set; } = "";
+        public int Orders { get; set; }
+    }
+
+    private sealed class VisitRow
+    {
+        public DateOnly DueDate { get; set; }
+        public int Due { get; set; }
+        public int Missed { get; set; }
+    }
+
     private sealed class TurnRef
     {
         public long TurnBoardItemKey { get; set; }
@@ -112,7 +129,7 @@ public sealed class DapperTurnStore(IDbConnectionFactory db) : ITurnStore
         var p = await VisibleProperty.FindAsync(c, null, userKey, now, propertyId, ct);
         if (p is null) return null;
         var items = (await c.QueryAsync<TurnBoardRow>(new CommandDefinition("""
-            SELECT i.PublicId AS TurnId, u.UnitCode, b.BuildingCode, i.SeasonCode, i.StageCode, i.StageEnteredDate, i.MoveInDate, v.VendorCode, v.VendorName, i.FailedInspections
+            SELECT i.PublicId AS TurnId, u.UnitCode, b.BuildingCode, i.SeasonCode, i.StageCode, i.StageEnteredDate, i.MoveInDate, v.VendorCode, v.VendorName, i.FailedInspections, CAST(u.FloorNumber AS INT) AS FloorNumber, i.MoveOutDate
             FROM app.TurnBoardItem i JOIN dw.DimUnit u ON u.UnitKey = i.UnitKey JOIN dw.DimBuilding b ON b.BuildingKey = u.BuildingKey
             LEFT JOIN dw.DimVendor v ON v.VendorKey = i.VendorKey
             WHERE i.PropertyKey = @propertyKey ORDER BY i.MoveInDate, u.UnitCode
@@ -213,7 +230,21 @@ public sealed class DapperTurnStore(IDbConnectionFactory db) : ITurnStore
             FROM app.PreventiveTask t JOIN dw.DimEquipment e ON e.EquipmentKey = t.EquipmentKey
             WHERE e.PropertyKey = @propertyKey AND t.CompletedDate IS NULL AND t.DueDate <= @horizon ORDER BY t.DueDate, e.EquipmentCode
             """, args, cancellationToken: ct))).ToList();
-        return new MaintenanceSheet(p.PropertyName, p.CurrencyCode, queue, equipment, preventive, await VendorsAsync(c, ct));
+        var asOf = horizon.AddDays(-CampusInsights.Api.Metrics.TurnParameters.PreventiveHorizonDays);
+        var recent = (await c.QueryAsync<RecentRow>(new CommandDefinition("""
+            SELECT b.BuildingCode, u.UnitCode, w.CategoryCode, COUNT(*) AS Orders
+            FROM dw.FactWorkOrder w JOIN dw.DimDate d ON d.DateKey = w.OpenedDateKey JOIN dw.DimUnit u ON u.UnitKey = w.UnitKey JOIN dw.DimBuilding b ON b.BuildingKey = u.BuildingKey
+            WHERE w.PropertyKey = @propertyKey AND w.StatusCode <> N'CANCELLED' AND d.DateValue > DATEADD(DAY, -90, @asOf) AND d.DateValue <= @asOf
+            GROUP BY b.BuildingCode, u.UnitCode, w.CategoryCode
+            """, new { propertyKey = p.PropertyKey, asOf }, cancellationToken: ct))).ToList();
+        var visits = (await c.QueryAsync<VisitRow>(new CommandDefinition("""
+            SELECT t.DueDate, COUNT(*) AS Due, SUM(CASE WHEN t.CompletedDate IS NULL OR t.CompletedDate > t.DueDate THEN 1 ELSE 0 END) AS Missed
+            FROM app.PreventiveTask t JOIN dw.DimEquipment e ON e.EquipmentKey = t.EquipmentKey
+            WHERE e.PropertyKey = @propertyKey AND t.DueDate > DATEADD(DAY, -182, @asOf) AND t.DueDate < @asOf GROUP BY t.DueDate
+            """, new { propertyKey = p.PropertyKey, asOf }, cancellationToken: ct))).ToList();
+        return new MaintenanceSheet(p.PropertyName, p.CurrencyCode, queue, equipment, preventive, await VendorsAsync(c, ct),
+            recent.Select(r => new CampusInsights.Api.Metrics.RecentWork(r.BuildingCode, r.UnitCode, r.CategoryCode, r.Orders)).ToList(),
+            visits.Select(v => new CampusInsights.Api.Metrics.PreventiveDay(v.DueDate, v.Due, v.Missed)).ToList());
     }
 
     private sealed class WorkOrderRef

@@ -1,5 +1,5 @@
 import { contextSummary } from '../../../shared/context/contextModel'
-import { ClipboardCheck, Wrench } from '../../../shared/ui/icons'
+import { ClipboardCheck, Wrench, Gauge, Users } from '../../../shared/ui/icons'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
@@ -19,7 +19,7 @@ export default function FacilitiesScreen() {
     <>
       <PageHeader title="Facilities" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Wrench} />
       <div className="page">
-        <RelatedPages pages={[{ to: '/turns', label: 'Turn board', icon: ClipboardCheck, permission: 'OPERATIONS.READ' }, { to: '/maintenance', label: 'Maintenance', icon: Wrench, permission: 'OPERATIONS.READ' }]} />
+        <RelatedPages pages={[{ to: '/turns', label: 'Turn board', icon: ClipboardCheck, permission: 'OPERATIONS.READ' }, { to: '/maintenance', label: 'Maintenance', icon: Wrench, permission: 'OPERATIONS.READ' }, { to: '/reviews/utilities', label: 'Utilities', icon: Gauge, permission: 'OPERATIONS.READ' }, { to: '/reviews/people', label: 'Staffing', icon: Users, permission: 'OPERATIONS.READ' }]} />
         <DashboardBody exportPage="facilities" result={result} label="the facilities workspace" />
         <ScenarioSwitcher area="facilities" />
       </div>

@@ -15,6 +15,7 @@ import { NotesPanel } from '../../../shared/notes/ui/NotesPanel'
 import { useDecideTarget, useProposeTarget, useRecordLifecycle, useStructure } from '../hooks/useStructure'
 import { LIFECYCLE_STATES, configurationText, contactRoleText, documentTypeText, isIsoDate, lifecycleProblems, partyRoleText, stateText, targetProblems, targetStatusView, targetValueText } from '../logic/structureModel'
 import { changeProblem } from '../logic/problem'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
@@ -53,36 +54,36 @@ function Structure({ propertyId }: { propertyId: string }) {
 
             <section aria-labelledby="st-life" className="page__section">
               <h2 id="st-life">Lifecycle history</h2>
-              <div className="table-wrap">
+              <TableWrap>
                 <table className="table">
                   <caption className="visually-hidden">Lifecycle history</caption>
                   <thead><tr><th scope="col">State</th><th scope="col">From</th><th scope="col">Until</th><th scope="col">Note</th><th scope="col">In effect</th></tr></thead>
                   <tbody>{d.lifecycle.map((l) => <tr key={`${l.stateCode}-${l.effectiveStartDate}`}><th scope="row">{stateText(l.stateCode)}</th><td>{formatDate(l.effectiveStartDate)}</td><td>{l.effectiveEndDate ? formatDate(l.effectiveEndDate) : 'Open'}</td><td>{l.note ?? ''}</td><td>{l.inEffect ? 'Yes' : ''}</td></tr>)}</tbody>
                 </table>
-              </div>
+              </TableWrap>
               {canAdministerData(permissions) && <LifecycleForm propertyId={propertyId} current={d.currentLifecycleState} />}
             </section>
 
             <section aria-labelledby="st-parties" className="page__section">
               <h2 id="st-parties">Managers, legal entities and universities</h2>
-              <div className="table-wrap">
+              <TableWrap>
                 <table className="table">
                   <caption className="visually-hidden">Parties</caption>
                   <thead><tr><th scope="col">Role</th><th scope="col">Name</th><th scope="col">Relationship</th><th scope="col" className="num">Share</th><th scope="col">From</th><th scope="col">Until</th><th scope="col">In effect</th></tr></thead>
                   <tbody>{d.parties.map((p) => <tr key={`${p.roleCode}-${p.name}-${p.effectiveStartDate}`}><th scope="row">{partyRoleText(p.roleCode)}</th><td>{p.name}</td><td>{p.relationshipCode?.toLowerCase().replaceAll('_', ' ') ?? ''}</td><td className="num">{p.ownershipPercent != null ? `${Math.round(p.ownershipPercent * 100)}%` : ''}</td><td>{formatDate(p.effectiveStartDate)}</td><td>{p.effectiveEndDate ? formatDate(p.effectiveEndDate) : 'Open'}</td><td>{p.inEffect ? 'Yes' : ''}</td></tr>)}</tbody>
                 </table>
-              </div>
+              </TableWrap>
             </section>
 
             <section aria-labelledby="st-sites" className="page__section">
               <h2 id="st-sites">Sites</h2>
-              <div className="table-wrap">
+              <TableWrap>
                 <table className="table">
                   <caption className="visually-hidden">Sites</caption>
                   <thead><tr><th scope="col">Site</th><th scope="col">Type</th><th scope="col" className="num">Beds</th><th scope="col" className="num">Distance to campus (km)</th></tr></thead>
                   <tbody>{d.sites.map((s) => <tr key={s.siteName}><th scope="row">{s.siteName}</th><td>{configurationText(s.siteTypeCode)}</td><td className="num">{s.bedCount}</td><td className="num">{s.distanceToCampusKm ?? ''}</td></tr>)}</tbody>
                 </table>
-              </div>
+              </TableWrap>
             </section>
 
             <Targets propertyId={propertyId} targets={d.targets} canPropose={permissions.includes('FORECAST.MANAGE')} />
@@ -92,13 +93,13 @@ function Structure({ propertyId }: { propertyId: string }) {
               <Card>
                 <ul className="plain">{d.contacts.map((c) => <li key={c.roleCode}>{contactRoleText(c.roleCode)}: {c.name}, {c.emailAddress}</li>)}</ul>
               </Card>
-              <div className="table-wrap">
+              <TableWrap>
                 <table className="table">
                   <caption className="visually-hidden">Document records</caption>
                   <thead><tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Reference</th><th scope="col">Dated</th><th scope="col">Valid to</th></tr></thead>
                   <tbody>{d.documents.map((x) => <tr key={x.referenceCode}><th scope="row">{x.title}</th><td>{documentTypeText(x.documentTypeCode)}</td><td>{x.referenceCode}</td><td>{formatDate(x.documentDate)}</td><td>{x.validToDate ? formatDate(x.validToDate) : 'No end'}{x.expired && <> <Badge tone="bad" label="Expired" /></>}</td></tr>)}</tbody>
                 </table>
-              </div>
+              </TableWrap>
               <p className="muted">These are records of documents (title and reference). The documents themselves are not held here.</p>
             </section>
             <NotesPanel anchor={{ propertyId }} heading="Notes on this property" />
@@ -151,7 +152,7 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
       <h2 id="st-targets">Annual targets</h2>
       <p className="muted">A target is proposed by one person and approved by another. An approved target stays in force until a new one is approved.</p>
       {targets.length === 0 ? <p>No targets yet.</p> : (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Annual targets</caption>
             <thead><tr><th scope="col">Year</th><th scope="col">Measure</th><th scope="col" className="num">Target</th><th scope="col">State</th><th scope="col">Proposed by</th><th scope="col">Action</th></tr></thead>
@@ -174,7 +175,7 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
               })}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {decide.isError && <Banner kind="danger" title="The decision was not recorded">{changeProblem(decide.error)}</Banner>}
       {canPropose && (

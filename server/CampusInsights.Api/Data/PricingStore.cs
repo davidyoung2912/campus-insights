@@ -55,7 +55,7 @@ public sealed class ConcessionRow
 }
 
 public sealed record PricingSheet(string PropertyName, string? CurrencyCode, string CurrentYearName, string NextYearName, IReadOnlyList<FloorPlanPricingRow> FloorPlans,
-    IReadOnlyList<RateChangeRow> RateChanges, IReadOnlyList<ConcessionRow> Concessions, DateOnly? NextTermStart, IReadOnlyList<SigningDayRow> LastCycle);
+    IReadOnlyList<RateChangeRow> RateChanges, IReadOnlyList<ConcessionRow> Concessions, DateOnly? NextTermStart, IReadOnlyList<SigningDayRow> LastCycle, CampusInsights.Api.Metrics.RentBridgeFacts? Rent = null);
 
 public enum PricingResult { Ok, NotFound, Conflict, SelfDecision, OutOfLimit }
 
@@ -72,6 +72,13 @@ public interface IPricingStore
 
 public sealed class DapperPricingStore(IDbConnectionFactory db) : IPricingStore
 {
+    private sealed class RentRow
+    {
+        public decimal SignedMonthlyRent { get; set; }
+        public decimal Concessions { get; set; }
+        public decimal BadDebt { get; set; }
+    }
+
     private sealed class Years
     {
         public long CurrentKey { get; set; }
@@ -149,8 +156,18 @@ public sealed class DapperPricingStore(IDbConnectionFactory db) : IPricingStore
             WHERE l.PropertyKey = @propertyKey AND l.LeaseStatusCode <> N'CANCELLED'
             GROUP BY u.FloorPlanKey, DATEDIFF(DAY, e.DateValue, t.StartDate)
             """, args, cancellationToken: ct))).ToList();
+        var rent = await c.QuerySingleAsync<RentRow>(new CommandDefinition("""
+            SELECT
+              (SELECT COALESCE(SUM(l.ContractualMonthlyRent), 0) FROM dw.FactLeaseAgreement l
+               JOIN dw.DimAcademicTerm t ON t.AcademicTermKey = l.AcademicTermKey AND t.TermTypeCode = N'FALL' AND t.AcademicYearKey = @currentKey
+               JOIN dw.DimDate e ON e.DateKey = l.ExecutedDateKey AND e.DateValue <= @today
+               WHERE l.PropertyKey = @propertyKey AND l.LeaseStatusCode <> N'CANCELLED') AS SignedMonthlyRent,
+              (SELECT COALESCE(SUM(a.Amount), 0) FROM sem.fnFinanceActuals(@fromMonth, @toMonth) a WHERE a.PropertyKey = @propertyKey AND a.CategoryCode = N'CONCESSION') AS Concessions,
+              (SELECT COALESCE(SUM(a.Amount), 0) FROM sem.fnFinanceActuals(@fromMonth, @toMonth) a WHERE a.PropertyKey = @propertyKey AND a.CategoryCode = N'BAD_DEBT') AS BadDebt
+            """, new { propertyKey = p.PropertyKey, currentKey = y.CurrentKey, today, fromMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-12), toMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-1) }, cancellationToken: ct));
         foreach (var r in changes) r.RequestedAtUtc = DateTime.SpecifyKind(r.RequestedAtUtc, DateTimeKind.Utc);
-        return new PricingSheet(p.PropertyName, p.CurrencyCode, y.CurrentName, y.NextName, plans, changes, concessions, nextStart, lastCycle);
+        return new PricingSheet(p.PropertyName, p.CurrencyCode, y.CurrentName, y.NextName, plans, changes, concessions, nextStart, lastCycle,
+            new CampusInsights.Api.Metrics.RentBridgeFacts(rent.SignedMonthlyRent, rent.Concessions, rent.BadDebt));
     }
 
     public async Task<(PricingResult Result, Guid? Id)> ProposeAsync(long userKey, DateTime now, DateOnly today, Guid propertyId, string floorPlanCode, decimal proposed, string reason, Func<decimal, decimal, bool> allowed, CancellationToken ct)

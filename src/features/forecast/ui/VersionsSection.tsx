@@ -7,6 +7,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useForecastMutation, useForecastVersions } from '../hooks/useForecast'
 import { modelWord, statusWord, versionActions, waitingFor, type VersionAction } from '../logic/forecastModel'
 import { ClipboardCheck, Upload, Trash2, type LucideIcon } from '../../../shared/ui/icons'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const actionIcon: Record<VersionAction, LucideIcon> = { review: ClipboardCheck, publish: Upload, discard: Trash2 }
 
@@ -28,7 +29,7 @@ export function VersionsSection() {
       {list.isError && <p role="alert">Versions could not be loaded.</p>}
       {list.data && items.length === 0 && <p>No versions yet. Save a baseline as a draft to start one.</p>}
       {items.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Forecast versions</caption>
             <thead><tr><th scope="col">Forecast</th><th scope="col">Version</th><th scope="col">Status</th><th scope="col">As of</th><th scope="col">Next</th></tr></thead>
@@ -53,7 +54,7 @@ export function VersionsSection() {
               })}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
     </section>
   )

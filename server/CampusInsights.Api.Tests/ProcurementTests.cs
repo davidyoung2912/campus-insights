@@ -157,9 +157,11 @@ public class ProcurementApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var clock = new ProcurementClock();
         var r = await new ExpenseService(new FixtureExpenseStore(), new FakeReferenceStore(), clock).AnalyseAsync(102, new DateOnly(2026, 12, 6), new DateOnly(2026, 9, 7), new DateOnly(2026, 12, 6), new(), CancellationToken.None);
         var cards = ProcurementDashboardBuilder.Cards(r);
-        Assert.Equal(4, cards.Count);
+        Assert.Equal(5, cards.Count);
         Assert.Equal(0.95m, cards[0].Metric.Value);
         Assert.Equal("WARNING", cards[3].Severity);
+        // The fixture holds no orders or invoices, so the commitment card has no value.
+        Assert.Null(cards[4].Metric.Value);
     }
 }
 

@@ -62,9 +62,9 @@ public sealed record PacePoint(int DaysBeforeTermStart, int PropertiesWithData, 
 
 /// <summary>Per-property funnel counts over the cohort period and the windows in <see cref="LeasingParameters"/>.</summary>
 public sealed record FunnelRow(Guid PropertyId, string PropertyCode, string PropertyName, int UniqueProspects, int InquiryEvents, int EligibleProspects,
-    int ProspectsWithApplication, int EligibleApplications, int ApplicationsWithLease);
+    int ProspectsWithApplication, int EligibleApplications, int ApplicationsWithLease, int ToursCompleted = 0);
 
-public sealed record FunnelMetricSet(MetricValue UniqueProspects, MetricValue InquiryEvents, MetricValue LeadToApplication, MetricValue ApplicationToLease);
+public sealed record FunnelMetricSet(MetricValue UniqueProspects, MetricValue InquiryEvents, MetricValue LeadToApplication, MetricValue ApplicationToLease, MetricValue? ToursCompleted = null);
 
 /// <summary>Completed stage transitions out of one stage: how many, their summed elapsed days, and the distribution (SQL computes it over the same rows).</summary>
 public sealed record StageAgingRow(string StageCode, string StageName, int StageSequence, int Transitions, decimal TotalDays, decimal? MedianDays, decimal? P90Days);
@@ -156,12 +156,14 @@ public static class LeasingCalculator
         var list = rows.ToList();
         if (list.Count == 0)
             return new FunnelMetricSet(Unavailable(MetricRegistry.UniqueProspects, UnavailableReason.NoData), Unavailable(MetricRegistry.InquiryEvents, UnavailableReason.NoData),
-                Unavailable(MetricRegistry.LeadToApplication, UnavailableReason.NoData), Unavailable(MetricRegistry.ApplicationToLease, UnavailableReason.NoData));
+                Unavailable(MetricRegistry.LeadToApplication, UnavailableReason.NoData), Unavailable(MetricRegistry.ApplicationToLease, UnavailableReason.NoData),
+                Unavailable(MetricRegistry.ToursCompleted, UnavailableReason.NoData));
         return new FunnelMetricSet(
             MetricValue.Count(MetricRegistry.UniqueProspects, list.Sum(r => (long)r.UniqueProspects)),
             MetricValue.Count(MetricRegistry.InquiryEvents, list.Sum(r => (long)r.InquiryEvents)),
             MetricValue.Ratio(MetricRegistry.LeadToApplication, list.Sum(r => (long)r.ProspectsWithApplication), list.Sum(r => (long)r.EligibleProspects)),
-            MetricValue.Ratio(MetricRegistry.ApplicationToLease, list.Sum(r => (long)r.ApplicationsWithLease), list.Sum(r => (long)r.EligibleApplications)));
+            MetricValue.Ratio(MetricRegistry.ApplicationToLease, list.Sum(r => (long)r.ApplicationsWithLease), list.Sum(r => (long)r.EligibleApplications)),
+            MetricValue.Count(MetricRegistry.ToursCompleted, list.Sum(r => (long)r.ToursCompleted)));
     }
 
     /// <summary>LEA-013 for one stage: summed days over completed transitions. No completed transition is unknown, not 0 days.</summary>

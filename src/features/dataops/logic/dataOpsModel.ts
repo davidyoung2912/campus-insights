@@ -56,14 +56,17 @@ export function certificationSummary(c: { isCertified: boolean; implemented: boo
 export function thresholdText(value: number, unit: string): string {
   switch (unit) {
     case 'PERCENT': return `${value}%`
-    case 'COUNT': return `${value} work orders`
+    case 'COUNT': return String(value)
+    case 'RATIO': return `${value}x`
+    case 'CURRENCY': return value.toLocaleString('en-US')
+    case 'SCORE': return `${value} points`
     case 'STATUS_RANK': return ['current', 'uncertified', 'partial', 'stale', 'unavailable'][value] ? `${['current', 'uncertified', 'partial', 'stale', 'unavailable'][value]} or worse` : String(value)
     default: return String(value)
   }
 }
 
 /** A rule's trigger direction in words. */
-export const triggerText = (kind: string): string => (kind === 'OCCUPANCY_BELOW' ? 'below' : kind === 'DATASET_STATUS_AT_LEAST' ? 'at least' : 'above')
+export const triggerText = (kind: string): string => (['OCCUPANCY_BELOW', 'COVENANT_HEADROOM_BELOW', 'ENROLMENT_CHANGE_BELOW', 'COLLECTION_RATE_BELOW'].includes(kind) ? 'below' : kind === 'DATASET_STATUS_AT_LEAST' ? 'at least' : 'above')
 
 /** What a run did, in one sentence. */
 export const runSummary = (r: { rulesEvaluated: number; raised: number; alreadyRaised: number }): string =>

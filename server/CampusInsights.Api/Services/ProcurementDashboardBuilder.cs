@@ -31,6 +31,7 @@ public static class ProcurementDashboardBuilder
             Card("utility-cost", m.UtilityCost, r.Status, $"{Money(r.UtilityActual)} utilities over {r.ClosedMonths:N0} closed months"),
             Card("controllable-variance", m.ControllableVariance, r.Status, $"{Money(r.ControllableActual)} actual against {Money(r.ControllableBudget)} budget",
                 m.ControllableVariance.Value is > 0m ? "WARNING" : null),
+            .. m.CommitmentExposure is { } exposure ? new[] { Card("commitment-exposure", exposure, r.Status, "This year's invoices plus orders not yet invoiced") } : [],
         ];
     }
 

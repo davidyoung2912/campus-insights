@@ -28,7 +28,47 @@ public static class WorklistDashboardEndpoints
             => Run(q, http, current, reference, clock, ct, s.BoardAsync, WorklistDashboardBuilder.Turns))
             .RequirePermission(PermissionCodes.OperationsRead).WithName("getTurnsDashboard").WithTags(tag);
 
+        v1.MapGet("/dashboards/contracts", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("contracts", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.FinanceRead).WithName("getContractsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/utilities", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("utilities", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.OperationsRead).WithName("getUtilitiesDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/market", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("market", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.PortfolioRead).WithName("getMarketDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/experience", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("experience", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.LeasingRead).WithName("getExperienceDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/capital", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("capital", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.FinanceRead).WithName("getCapitalDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/close", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("close", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.PlanWork).WithName("getCloseDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/people", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("people", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.OperationsRead).WithName("getPeopleDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/risk", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("risk", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.RiskRead).WithName("getRiskDashboard").WithTags(tag);
+
         return v1;
+    }
+
+    /// <summary>The review page itself, arranged for the board. The review takes a property and the demonstration date; the other filters do not apply.</summary>
+    private static async Task<IResult> Review(string code, AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+    {
+        var (_, _, filter) = AnalyticsEndpoints.Common(q, clock);
+        var data = await s.GetAsync(await current.LoadAsync(ct), code, q.PropertyId, ct);
+        return Results.Ok(Envelope.Of(http, clock, ReviewDashboardBuilder.Build(data, AnalyticsEndpoints.ScopeOf(filter)), DataStatuses.Illustrative));
     }
 
     private static async Task<IResult> Run<T>(AnalyticsQuery q, HttpContext http, ICurrentUser current, IReferenceStore reference, IClock clock, CancellationToken ct,

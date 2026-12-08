@@ -12,6 +12,13 @@ public sealed record ExceptionRuleConfig(string RuleCode, string RuleName, strin
 /// <summary>An exception a rule wants raised, before the store checks it is not already there.</summary>
 public sealed record RaisedException(Guid PropertyId, string Title, string Description, decimal ObservedValue, decimal? Exposure, string? CurrencyCode);
 
+/// <summary>Starting values, untuned (docs/kpi-fixtures.md section 37).</summary>
+public static class ExceptionRuleParameters
+{
+    /// <summary>A floor plan that sells out this many days or more before move-in is called early.</summary>
+    public const int EarlySellOutDays = 120;
+}
+
 /// <summary>
 /// Pure rules for raising exceptions from thresholds (ACT-001, ACT-005). The kinds are a fixed list: a rule is a kind, a threshold and a severity, never free text or SQL.
 /// A property with no value (no denominator, or a zero one) raises nothing: unknown is not a breach. Deduplication is the store's unique index on rule, property and month.
@@ -26,23 +33,62 @@ public static class ExceptionRules
     public const string PreventiveOverdueAbove = "PREVENTIVE_OVERDUE_ABOVE";
     public const string BrokenPromisesAbove = "BROKEN_PROMISES_ABOVE";
 
-    public static readonly IReadOnlyList<string> Kinds = [OccupancyBelow, PastDueAbove, OverdueWorkOrdersAbove, DatasetStatusAtLeast, TurnsAtRiskAbove, PreventiveOverdueAbove, BrokenPromisesAbove];
+    public const string VendorUninsuredAbove = "VENDOR_UNINSURED_ABOVE";
+    public const string CovenantHeadroomBelow = "COVENANT_HEADROOM_BELOW";
+    public const string InspectionsOverdueAbove = "INSPECTIONS_OVERDUE_ABOVE";
+    public const string VacantPositionsAbove = "VACANT_POSITIONS_ABOVE";
+
+    public const string BudgetCommittedAbove = "BUDGET_COMMITTED_ABOVE";
+    public const string ContractsUnreviewedAbove = "CONTRACTS_UNREVIEWED_ABOVE";
+    public const string DuplicateInvoicesAbove = "DUPLICATE_INVOICES_ABOVE";
+    public const string NewSupplyAbove = "NEW_SUPPLY_ABOVE";
+    public const string EnrolmentChangeBelow = "ENROLMENT_CHANGE_BELOW";
+    public const string NoTourSpendAbove = "NO_TOUR_SPEND_ABOVE";
+    public const string ScoreDropAbove = "SCORE_DROP_ABOVE";
+    public const string DebtMaturingAbove = "DEBT_MATURING_ABOVE";
+    public const string PlansNotSellingAbove = "PLANS_NOT_SELLING_ABOVE";
+    public const string PlansSoldEarlyAbove = "PLANS_SOLD_EARLY_ABOVE";
+    public const string ConcessionOverCapAbove = "CONCESSION_OVER_CAP_ABOVE";
+    public const string CollectionRateBelow = "COLLECTION_RATE_BELOW";
+    public const string RollTo60Above = "ROLL_TO_60_ABOVE";
+    public const string TurnsStuckAbove = "TURNS_STUCK_ABOVE";
+    public const string TurnFailuresAbove = "TURN_FAILURES_ABOVE";
+    public const string RepeatFailuresAbove = "REPEAT_FAILURES_ABOVE";
+    public const string UrgentElectricalAbove = "URGENT_ELECTRICAL_ABOVE";
+
+    public static readonly IReadOnlyList<string> Kinds = [OccupancyBelow, PastDueAbove, OverdueWorkOrdersAbove, DatasetStatusAtLeast, TurnsAtRiskAbove, PreventiveOverdueAbove, BrokenPromisesAbove,
+        VendorUninsuredAbove, CovenantHeadroomBelow, InspectionsOverdueAbove, VacantPositionsAbove,
+        BudgetCommittedAbove, ContractsUnreviewedAbove, DuplicateInvoicesAbove, NewSupplyAbove, EnrolmentChangeBelow, NoTourSpendAbove, ScoreDropAbove, DebtMaturingAbove, PlansNotSellingAbove, PlansSoldEarlyAbove, ConcessionOverCapAbove, CollectionRateBelow, RollTo60Above, TurnsStuckAbove, TurnFailuresAbove, RepeatFailuresAbove, UrgentElectricalAbove];
 
     /// <summary>The first day of the month the as-of date falls in: the period an exception is about and the unit of deduplication.</summary>
     public static DateOnly PeriodOf(DateOnly asOf) => new(asOf.Year, asOf.Month, 1);
 
-    /// <summary>The observed value: a percentage for the ratio kinds, a count for work orders, a status rank for a dataset. Null when there is nothing to compare.</summary>
-    public static decimal? Value(string kind, RuleObservation o)
+    /// <summary>What a rule's threshold is measured in: PERCENT, RATIO, SCORE, CURRENCY, STATUS_RANK or COUNT.</summary>
+    public static string Unit(string kind) => kind switch
     {
-        if (kind is OccupancyBelow or PastDueAbove)
-            return o.Denominator is > 0 ? Math.Round(100m * o.Numerator / o.Denominator.Value, 2, MidpointRounding.AwayFromZero) : null;
-        return o.Numerator;
-    }
+        OccupancyBelow or PastDueAbove or BudgetCommittedAbove or EnrolmentChangeBelow or CollectionRateBelow or RollTo60Above or TurnFailuresAbove => "PERCENT",
+        CovenantHeadroomBelow => "RATIO",
+        ScoreDropAbove => "SCORE",
+        NoTourSpendAbove or DebtMaturingAbove => "CURRENCY",
+        DatasetStatusAtLeast => "STATUS_RANK",
+        _ => "COUNT",
+    };
 
-    /// <summary>True when the value breaches the threshold: below it for occupancy, at or above it for a dataset status, above it for the rest.</summary>
+    /// <summary>
+    /// The observed value, from the two sums the store reads: a percentage, a ratio (covenant headroom, a fall in score) or a plain amount. Null when there is nothing to compare.
+    /// </summary>
+    public static decimal? Value(string kind, RuleObservation o) => Unit(kind) switch
+    {
+        "PERCENT" => o.Denominator is > 0 ? Math.Round(100m * o.Numerator / o.Denominator.Value, 2, MidpointRounding.AwayFromZero) : null,
+        // Headroom is cover above the lender's minimum, and a score fall is the earlier score less the recent one; both stay ratios of sums.
+        "RATIO" or "SCORE" => o.Denominator is > 0 ? Math.Round(o.Numerator / o.Denominator.Value, 3, MidpointRounding.AwayFromZero) : null,
+        _ => (decimal?)o.Numerator,
+    };
+
+    /// <summary>True when the value breaches the threshold: below it for the shortfall kinds, at or above it for a dataset status, above it for the rest.</summary>
     public static bool Breaches(string kind, decimal value, decimal threshold) => kind switch
     {
-        OccupancyBelow => value < threshold,
+        OccupancyBelow or CovenantHeadroomBelow or EnrolmentChangeBelow or CollectionRateBelow => value < threshold,
         DatasetStatusAtLeast => value >= threshold,
         _ => value > threshold,
     };
@@ -71,6 +117,27 @@ public static class ExceptionRules
         TurnsAtRiskAbove => $"Turns may miss move-in at {propertyName}",
         PreventiveOverdueAbove => $"Preventive visits overdue at {propertyName}",
         BrokenPromisesAbove => $"Payment promises broken at {propertyName}",
+        VendorUninsuredAbove => $"Vendors without current insurance at {propertyName}",
+        CovenantHeadroomBelow => $"Covenant headroom thin at {propertyName}",
+        InspectionsOverdueAbove => $"Safety inspections overdue at {propertyName}",
+        VacantPositionsAbove => $"Positions vacant at {propertyName}",
+        BudgetCommittedAbove => $"Contract spend near or past budget at {propertyName}",
+        ContractsUnreviewedAbove => $"Contracts ending without a plan at {propertyName}",
+        DuplicateInvoicesAbove => $"Invoices sharing a vendor reference at {propertyName}",
+        NewSupplyAbove => $"New student beds coming near {propertyName}",
+        EnrolmentChangeBelow => $"Enrolment falling at the campus of {propertyName}",
+        NoTourSpendAbove => $"Campaign spend without tours at {propertyName}",
+        ScoreDropAbove => $"Resident score falling at {propertyName}",
+        DebtMaturingAbove => $"Debt maturing within 18 months at {propertyName}",
+        PlansNotSellingAbove => $"Floor plans not on course to sell out at {propertyName}",
+        PlansSoldEarlyAbove => $"Floor plans selling out very early at {propertyName}",
+        ConcessionOverCapAbove => $"Concessions over their bed cap at {propertyName}",
+        CollectionRateBelow => $"Instalment collection slow at {propertyName}",
+        RollTo60Above => $"More balances ageing past 30 days at {propertyName}",
+        TurnsStuckAbove => $"Unit turns stuck in one stage at {propertyName}",
+        TurnFailuresAbove => $"Turn inspections failing often at {propertyName}",
+        RepeatFailuresAbove => $"Repeat failures at {propertyName}",
+        UrgentElectricalAbove => $"Urgent electrical work past target at {propertyName}",
         _ => rule.RuleName,
     };
 
@@ -87,16 +154,48 @@ public static class ExceptionRules
             TurnsAtRiskAbove => $"{v} unit turns are late or at risk of missing move-in, above the rule threshold of {t} ({rule.RuleCode}).",
             PreventiveOverdueAbove => $"{v} preventive visits are past their due date, above the rule threshold of {t} ({rule.RuleCode}).",
             BrokenPromisesAbove => $"{v} resident payment promises have passed unpaid, above the rule threshold of {t} ({rule.RuleCode}).",
+            VendorUninsuredAbove => $"{v} vendor contracts have an insurance certificate past its date, above the rule threshold of {t} ({rule.RuleCode}).",
+            CovenantHeadroomBelow => $"Debt service cover is {v} above the lender's minimum at the latest test, under the rule threshold of {t} ({rule.RuleCode}).",
+            InspectionsOverdueAbove => $"{v} safety inspections are past their due date, above the rule threshold of {t} ({rule.RuleCode}).",
+            VacantPositionsAbove => $"{v} full-time positions are vacant, above the rule threshold of {t} ({rule.RuleCode}).",
+            BudgetCommittedAbove => $"Invoiced and ordered contract spend is {v} percent of this year's budget, above the rule threshold of {t} percent ({rule.RuleCode}).",
+            ContractsUnreviewedAbove => $"{v} contracts end within 120 days with no renewal or tender started, above the rule threshold of {t} ({rule.RuleCode}).",
+            DuplicateInvoicesAbove => $"{v} invoices share a vendor reference and have not been checked, above the rule threshold of {t} ({rule.RuleCode}).",
+            NewSupplyAbove => $"{v} new beds within 1.5 km are due this year or later, above the rule threshold of {t} ({rule.RuleCode}).",
+            EnrolmentChangeBelow => $"Campus enrolment changed by {v} percent on the year before, under the rule threshold of {t} percent ({rule.RuleCode}).",
+            NoTourSpendAbove => $"Running campaigns with no tour have spent {v}, above the rule threshold of {t} ({rule.RuleCode}).",
+            ScoreDropAbove => $"The resident score fell {v} points against the six months before, above the rule threshold of {t} ({rule.RuleCode}).",
+            DebtMaturingAbove => $"{v} of debt matures within 18 months, above the rule threshold of {t} ({rule.RuleCode}).",
+            PlansNotSellingAbove => $"{v} floor plans are projected to finish below 95 percent signed, above the rule threshold of {t} ({rule.RuleCode}).",
+            PlansSoldEarlyAbove => $"{v} floor plans sell out 120 days or more before move-in, which suggests the rate is low, above the rule threshold of {t} ({rule.RuleCode}).",
+            ConcessionOverCapAbove => $"{v} running concessions are over their bed cap, above the rule threshold of {t} ({rule.RuleCode}).",
+            CollectionRateBelow => $"{v} percent of the charges due two months ago has been paid, under the rule threshold of {t} percent ({rule.RuleCode}).",
+            RollTo60Above => $"The balance 31 to 60 days past due rose {v} percent on the snapshot before, above the rule threshold of {t} percent ({rule.RuleCode}).",
+            TurnsStuckAbove => $"{v} turns have sat in the same stage for more than 4 days, above the rule threshold of {t} ({rule.RuleCode}).",
+            TurnFailuresAbove => $"{v} percent of this season's turns have failed an inspection, above the rule threshold of {t} percent ({rule.RuleCode}).",
+            RepeatFailuresAbove => $"{v} units have had three or more work orders of one kind in 90 days, above the rule threshold of {t} ({rule.RuleCode}).",
+            UrgentElectricalAbove => $"{v} high priority electrical work orders are open past their target, above the rule threshold of {t} ({rule.RuleCode}).",
             _ => rule.RuleName,
         };
     }
 
-    /// <summary>Why a threshold change is refused, or null. Percent rules take 0 to 100, a count rule takes a whole number from 0, a dataset rule takes a status rank from 1 to 4.</summary>
+    /// <summary>Why a threshold change is refused, or null.</summary>
     public static string? ThresholdProblem(string kind, decimal threshold) => kind switch
     {
         OccupancyBelow or PastDueAbove => threshold is < 0 or > 100 ? "Use a percentage from 0 to 100." : null,
-        OverdueWorkOrdersAbove or TurnsAtRiskAbove or PreventiveOverdueAbove or BrokenPromisesAbove => threshold < 0 || threshold != decimal.Truncate(threshold) || threshold > 100_000 ? "Use a whole number from 0 to 100000." : null,
+        OverdueWorkOrdersAbove or TurnsAtRiskAbove or PreventiveOverdueAbove or BrokenPromisesAbove or VendorUninsuredAbove or InspectionsOverdueAbove or VacantPositionsAbove or ContractsUnreviewedAbove or DuplicateInvoicesAbove or NewSupplyAbove or PlansNotSellingAbove or PlansSoldEarlyAbove or ConcessionOverCapAbove or TurnsStuckAbove or RepeatFailuresAbove or UrgentElectricalAbove => threshold < 0 || threshold != decimal.Truncate(threshold) || threshold > 100_000 ? "Use a whole number from 0 to 100000." : null,
+        CovenantHeadroomBelow => threshold is < 0 or > 5 ? "Use a cover margin from 0 to 5." : null,
         DatasetStatusAtLeast => threshold is < 1 or > 4 || threshold != decimal.Truncate(threshold) ? "Use a status rank from 1 (uncertified) to 4 (unavailable)." : null,
+        BudgetCommittedAbove => Between(threshold, 0, 500),
+        EnrolmentChangeBelow => Between(threshold, -100, 100),
+        NoTourSpendAbove => Between(threshold, 0, 10000000),
+        ScoreDropAbove => Between(threshold, 0, 100),
+        DebtMaturingAbove => Between(threshold, 0, 1000000000),
+        CollectionRateBelow => Between(threshold, 0, 100),
+        RollTo60Above => Between(threshold, 0, 1000),
+        TurnFailuresAbove => Between(threshold, 0, 100),
         _ => "Unknown rule kind.",
     };
+
+    private static string? Between(decimal threshold, decimal min, decimal max) => threshold < min || threshold > max ? $"Use a number from {min} to {max}." : null;
 }

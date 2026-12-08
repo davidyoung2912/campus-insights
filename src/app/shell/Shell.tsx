@@ -25,6 +25,8 @@ import { UpdateBanner } from '../../shared/ui/UpdateBanner'
 import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavigation } from '../routes/tabs'
 import { canReach, rememberScroll, scrollTarget, staysOnPage } from '../routes/scrollMemory'
 import { TAB_ICONS } from './icons'
+import { CommandBar } from './CommandBar'
+import { isCommandShortcut } from '../routes/commandBar'
 
 const WinstonSheet = lazy(() => import('../../features/assistant/ui/WinstonSheet'))
 const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
@@ -42,6 +44,17 @@ export function Shell() {
   const shownPath = useRef<string | null>(null)
   const [announce, setAnnounce] = useState('')
   const [help, setHelp] = useState(false)
+  const [commands, setCommands] = useState(false)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      // Not over an open dialog: two modals would fight for the focus.
+      if (!isCommandShortcut(e) || document.querySelector('[aria-modal="true"]')) return
+      e.preventDefault()
+      setCommands(true)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   // One right-hand slot for Tools and Winston (see rightPanel.ts for what follows the person from page to page).
   const [panel, setPanel] = useState<RightPanel | null>(null)
   const shown = visiblePanel(panel, location.key, useWide())
@@ -168,6 +181,7 @@ export function Shell() {
       {/* The pull tab on the right edge, from 1024px (hidden below, and while the slot is in use). The top-bar button does the same. */}
       <button type="button" className="tool-tab" aria-expanded={toolsOpen} onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
+      {commands && <CommandBar onClose={() => setCommands(false)} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
       {toolsOpen && <Suspense fallback={null}><ToolDrawer key={`${activePersona ?? ''}:${toolAsked}`} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
       {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}

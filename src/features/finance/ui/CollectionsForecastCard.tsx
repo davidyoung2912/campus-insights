@@ -6,6 +6,7 @@ import { SelectField } from '../../../shared/ui/Field'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { accuracyText, HORIZONS, monthText, percentText } from '../logic/collections'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 /** Forecast cash collections for the selected scope. The method, the backtest and the receivables context all come from the server. */
 export function CollectionsForecastCard() {
@@ -24,13 +25,13 @@ export function CollectionsForecastCard() {
       {q.isPending && <p>Loading the collections forecast…</p>}
       {d && d.baselineMonthly == null && <p>There is not enough cash history in this scope to forecast. At least three of the last six closed months need cash applied.</p>}
       {d && d.baselineMonthly != null && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Forecast net cash received by month</caption>
             <thead><tr><th scope="col">Month</th><th scope="col">Forecast net received</th></tr></thead>
             <tbody>{d.forecast.map((f) => <tr key={f.month}><th scope="row">{monthText(f.month)}</th><td>{money(f.amount)}</td></tr>)}</tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {d && (
         <>

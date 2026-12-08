@@ -9,8 +9,9 @@
 | T4 | Operations, procurement and development tools | built, `dotnet build` passes; not checked in a browser |
 | T5 | Partnerships, legal, ownership and data tools | built, `dotnet build` passes; not checked in a browser |
 | T6 | Pins, handoffs, introductions, accessibility pass, docs | built, front end and the API spec; keyboard and screen reader check still yours |
+| T7 | Tools for the expansion data | built; web checks pass; awaiting your `dotnet build` and `dotnet test`, not checked in a browser |
 
-Phase 24. T0 to T6 are built. Resume from this file.
+Phase 24. T0 to T7 are built. Resume from this file.
 
 ## Shipped
 
@@ -72,6 +73,28 @@ Drawer styling, after the user asked for an opinion: cards inside a tool have a 
 - Copy and the next steps are on calculating tools; the everyday tools keep their own.
 - The accessibility pass was a read of the code, not a browser or screen reader check.
 - The API spec described `/me/preferences` as returning the workspace; it now describes the preferences.
+
+**T7 (the drawer catches up with the data expansion).** The drawer had no tool for anything added after T6 and listed none on the new pages. Catalogue version 5.
+
+| Tool | Reads | Permission | Page |
+| --- | --- | --- | --- |
+| Rate change check (`rate-check`) | pricing sheet | `LEASING.READ` | Pricing |
+| Payment plan (`payment-plan`) | collections worklist | `COLLECTIONS.WORK` | Collections |
+| Move-in readiness (`move-in`) | turn board | `OPERATIONS.READ` | Turn board |
+| Repair or replace (`repair-replace`) | equipment register | `OPERATIONS.READ` | Maintenance |
+| Contract renewal (`renewal-price`) | vendor contracts | `FINANCE.READ` | Contracts review, Procurement |
+| Utility saving (`utility-saving`) | meter readings | `OPERATIONS.READ` | Utilities review |
+| Beds per student (`demand-check`) | enrolment and supply | `PORTFOLIO.READ` | Market review |
+| Refinance check (`refinance`) | loans and covenant tests | `FINANCE.READ` | Capital review, Asset |
+| Overtime or hire (`overtime-hire`) | staffing weeks | `OPERATIONS.READ` | Staffing review |
+
+Existing tools now use real records where they used stand-ins: **Covenant headroom** starts at the strictest loan minimum in view; **Close check** counts open close tasks (with `PLAN.WORK`); **Vendor review sheet** adds contracts and lapsed certificates; **Budget headroom** adds contingency and approved change orders; **Deadline radar** adds contract ends, certificates, policies and inspections; **What does this dataset touch?** knows the four new datasets and the procurement one.
+
+- Each review is its own page to the drawer (`review-<code>`), so its tools show under "On this page".
+- The readers are narrow read-only interfaces (`IReviewFactsReader`, `IPricingReader`, `ICollectionsReader`, `ITurnReader`), so the test that keeps tools from writing still holds.
+- Review, pricing, collections, turn and maintenance pages now report their headline numbers and freshness, so **Can I quote this** and **Copy a briefing** work there. **Show the working** stays for registry metrics only.
+- Pay rates and the cost of a hire are not in the data, and neither is crew speed: those inputs are untuned stand-ins and say so (`docs/kpi-fixtures.md` section 39).
+- Choosing another property in a tool starts its other lists again.
 
 ## Summary
 

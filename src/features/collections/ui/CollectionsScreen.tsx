@@ -13,6 +13,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue } from '../../../shared/widgets/logic/format'
 import { agingChart, BUCKET_LABEL, BUCKETS, curveChart, rollGrid, stageLabel, STAGES, WRITE_OFF_REASONS } from '../logic/collectionsModel'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<ResidentCollectionsData>>['save']['mutate']>[0]
 
@@ -23,7 +24,7 @@ export default function CollectionsScreen() {
     <>
       <PageHeader title="Collections" subtext="Resident balances and the next step on each" icon={Coins} back />
       <div className="page">
-        <PropertySheet sheet={sheet}>{(d) => <Body key={d.propertyId} d={d} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
+        <PropertySheet sheet={sheet} figures={headlines}>{(d) => <Body key={d.propertyId} d={d} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
         <div className="work-actions"><ShareButton /></div>
       </div>
     </>
@@ -31,6 +32,13 @@ export default function CollectionsScreen() {
 }
 
 const money = (v: number | null | undefined) => formatValue(v, 'CURRENCY')
+
+const headlines = (d: ResidentCollectionsData) => [
+  { label: 'Past due', value: money(d.pastDue) },
+  { label: 'Accounts behind', value: `${d.accountsPastDue} of ${d.accountCount}` },
+  { label: 'Broken promises', value: String(d.brokenPromises) },
+  { label: 'All open', value: money(d.openBalance) },
+]
 
 function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) => void; busy: boolean }) {
   const [open, setOpen] = useState<CollectionAccountData | null>(null)
@@ -69,7 +77,7 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
         <h2>Accounts to chase</h2>
         {d.worklist.length === 0 && <p className="muted">Nothing is past due.</p>}
         {d.worklistTotal > d.worklist.length && <p className="muted">The largest {d.worklist.length} of {d.worklistTotal}.</p>}
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <thead><tr><th scope="col">Account</th><th scope="col">Unit</th><th scope="col" className="num">Past due</th><th scope="col" className="num">Oldest</th><th scope="col">Step</th><th scope="col">Promise</th><th scope="col"><span className="visually-hidden">Work</span></th></tr></thead>
             <tbody>
@@ -82,11 +90,12 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </Card>
       <ChartWidget chart={agingChart(d)} headingLevel={2} />
       <RollGrid d={d} />
       <ChartWidget chart={curveChart(d)} headingLevel={2} />
+      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
       {open && <AccountDialog account={open} save={(w) => { save(w); setOpen(null) }} busy={busy} onClose={() => setOpen(null)} />}
     </>
   )
@@ -98,7 +107,7 @@ function RollGrid({ d }: { d: ResidentCollectionsData }) {
     <Card>
       <h2>How balances moved in 30 days</h2>
       <p className="muted">Rows are where an account was; columns are where it is now. Darker means a larger share of the row.</p>
-      <div className="table-wrap">
+      <TableWrap>
         <table className="table">
           <thead><tr><th scope="col">Was</th>{BUCKETS.map((b) => <th key={b} scope="col" className="num">{BUCKET_LABEL[b]}</th>)}</tr></thead>
           <tbody>
@@ -110,7 +119,7 @@ function RollGrid({ d }: { d: ResidentCollectionsData }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
     </Card>
   )
 }

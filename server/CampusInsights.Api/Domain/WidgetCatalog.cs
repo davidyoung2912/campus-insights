@@ -45,6 +45,14 @@ public static class WidgetCatalog
         ["pricing"] = ("Pricing", [PermissionCodes.LeasingRead]),
         ["collections"] = ("Resident collections", [PermissionCodes.CollectionsWork]),
         ["turns"] = ("Unit turns", [PermissionCodes.OperationsRead]),
+        ["contracts"] = ("Contracts and purchasing", [PermissionCodes.FinanceRead]),
+        ["utilities"] = ("Utilities", [PermissionCodes.OperationsRead]),
+        ["market"] = ("Market and demand", [PermissionCodes.PortfolioRead]),
+        ["experience"] = ("Campaigns and residents", [PermissionCodes.LeasingRead]),
+        ["capital"] = ("Capital and debt", [PermissionCodes.FinanceRead]),
+        ["close"] = ("Budget and close", [PermissionCodes.PlanWork]),
+        ["people"] = ("Staffing", [PermissionCodes.OperationsRead]),
+        ["risk"] = ("Risk and insurance", [PermissionCodes.RiskRead]),
     };
 
     private static WidgetEntry W(string page, string key, string title, string description, bool wide = false) =>
@@ -57,6 +65,23 @@ public static class WidgetCatalog
         W("collections", "collections-follow-up", "Collections follow-up", "Accounts behind, broken promises and write-offs waiting."),
         W("turns", "turn-readiness", "Turn readiness by property", "Ready, at-risk and late turns.", wide: true),
         W("turns", "turns-in-trouble", "Turns late or at risk", "One bar for each property in trouble."),
+
+        W("contracts", "contracts-figures", "Contracts and purchasing: figures", "The headline figures of the review."),
+        W("contracts", "contracts-chart", "Contracts and purchasing: chart", "The first chart of the review.", wide: true),
+        W("utilities", "utilities-figures", "Utilities: figures", "The headline figures of the review."),
+        W("utilities", "utilities-chart", "Utilities: chart", "The first chart of the review.", wide: true),
+        W("market", "market-figures", "Market and demand: figures", "The headline figures of the review."),
+        W("market", "market-chart", "Market and demand: chart", "The first chart of the review.", wide: true),
+        W("experience", "experience-figures", "Campaigns and residents: figures", "The headline figures of the review."),
+        W("experience", "experience-chart", "Campaigns and residents: chart", "The first chart of the review.", wide: true),
+        W("capital", "capital-figures", "Capital and debt: figures", "The headline figures of the review."),
+        W("capital", "capital-chart", "Capital and debt: chart", "The first chart of the review.", wide: true),
+        W("close", "close-figures", "Budget and close: figures", "The headline figures of the review."),
+        W("close", "close-chart", "Budget and close: chart", "The first chart of the review.", wide: true),
+        W("people", "people-figures", "Staffing: figures", "The headline figures of the review."),
+        W("people", "people-chart", "Staffing: chart", "The first chart of the review.", wide: true),
+        W("risk", "risk-figures", "Risk and insurance: figures", "The headline figures of the review."),
+        W("risk", "risk-chart", "Risk and insurance: chart", "The first chart of the review.", wide: true),
 
         W("executive", "executive-kpis", "Portfolio scorecard", "Leasing and occupancy headline figures."),
         W("executive", "executive-briefing", "Portfolio briefing", "Pace, occupancy and exceptions in sentences."),

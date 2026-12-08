@@ -8,7 +8,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { QueryGate } from './WorkParts'
 
-const KIND: Record<string, string> = { RATE_CHANGE: 'Rate change', WRITE_OFF: 'Write-off', REPORT: 'Report', STAGE_GATE: 'Stage gate', SNAPSHOT: 'Snapshot' }
+const KIND: Record<string, string> = { RATE_CHANGE: 'Rate change', WRITE_OFF: 'Write-off', REPORT: 'Report', STAGE_GATE: 'Stage gate', SNAPSHOT: 'Snapshot', PURCHASE_REQUEST: 'Purchase', BUDGET_MOVE: 'Campaign budget', CAPITAL_REQUEST: 'Capital request', CHANGE_ORDER: 'Change order', BUDGET: 'Budget', REQUISITION: 'Requisition', OVERTIME: 'Overtime', OVERAGE_BILLING: 'Utility overage billing', DRAW_REQUEST: 'Project draw' }
 
 /** Everything waiting for this person's decision, in one list. The decision itself is made on the page it belongs to, with the context in front of you. */
 export default function ApprovalsScreen() {

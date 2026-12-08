@@ -16,6 +16,7 @@ import { useCertification, useDataHealth, useDatasetChange, usePipelineRuns, use
 import { ExceptionRulesPanel } from './ExceptionRulesPanel'
 import { WinstonUsePanel } from './WinstonUsePanel'
 import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, statusView } from '../logic/dataOpsModel'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const Badge = ({ code }: { code: string | null | undefined }) => {
   const v = statusView(code)
@@ -52,7 +53,7 @@ export default function DataHealthScreen() {
           <h2 id="runs-heading">Refresh history</h2>
           {runs.isError && <p role="alert">Run history could not be loaded.</p>}
           {runs.data && (
-            <div className="table-wrap">
+            <TableWrap>
               <table className="table">
                 <caption className="visually-hidden">Most recent pipeline runs</caption>
                 <thead><tr><th scope="col">Run</th><th scope="col">Started</th><th scope="col">Status</th><th scope="col" className="num">Read</th><th scope="col" className="num">Written</th><th scope="col" className="num">Rejected</th><th scope="col">Note</th></tr></thead>
@@ -70,14 +71,14 @@ export default function DataHealthScreen() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           )}
         </section>
         <section aria-labelledby="quality-heading" className="page__section">
           <h2 id="quality-heading">Data quality rules</h2>
           {quality.isError && <p role="alert">Quality results could not be loaded.</p>}
           {quality.data && (
-            <div className="table-wrap">
+            <TableWrap>
               <table className="table">
                 <caption className="visually-hidden">Latest result of each data quality rule</caption>
                 <thead><tr><th scope="col">Rule</th><th scope="col">Dataset</th><th scope="col">Severity</th><th scope="col">Latest result</th><th scope="col" className="num">Failed records</th><th scope="col">Summary</th></tr></thead>
@@ -94,7 +95,7 @@ export default function DataHealthScreen() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           )}
         </section>
       </div>
@@ -123,7 +124,7 @@ function Overview({ data }: { data: DataHealthData }) {
       {message && <Banner kind={message.kind} title={message.text} />}
       <section aria-labelledby="datasets-heading" className="page__section">
         <h2 id="datasets-heading">Datasets</h2>
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Refresh state of each dataset, with the demonstration controls</caption>
             <thead><tr><th scope="col">Dataset</th><th scope="col">Status</th><th scope="col">Last refresh</th><th scope="col">Next expected</th><th scope="col" className="num">Rows</th><th scope="col">What it means</th><th scope="col">Demonstration</th></tr></thead>
@@ -134,7 +135,7 @@ function Overview({ data }: { data: DataHealthData }) {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </section>
     </>
   )

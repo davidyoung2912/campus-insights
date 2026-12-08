@@ -10,7 +10,7 @@ public class MetricRegistryTests
 
     // LEA-003 (tours completed) is not modelled: the seed records tour bookings only. LEA-014 and 016..020 are not in Phase 3.
     private static readonly string[] Leasing =
-        ["LEA-001", "LEA-002", "LEA-004", "LEA-005", "LEA-006", "LEA-007", "LEA-008", "LEA-009", "LEA-010", "LEA-011", "LEA-012", "LEA-013", "LEA-015"];
+        ["LEA-001", "LEA-002", "LEA-003", "LEA-004", "LEA-005", "LEA-006", "LEA-007", "LEA-008", "LEA-009", "LEA-010", "LEA-011", "LEA-012", "LEA-013", "LEA-015"];
 
     // Phase 9. FIN-015 (operating cash flow) and REV-001..006, 009, 011, 012 are not built; REV-006 is the basis of FIN-001. FIN-014, 016, 017 and 018 (run rate, forecast accuracy, bias, actualized share) were added in the Phase 12 close-out, with AST-001 (NOI growth). AST-002..006 (underwriting variance, asset plan, return on capital, cap rate, DSCR) run on synthetic asset data added in the same close-out.
     private static readonly string[] Finance =
@@ -41,8 +41,8 @@ public class MetricRegistryTests
     // Phase 12.5 part C.
     private static readonly string[] Enterprise = ["ENT-001", "ENT-002", "ENT-003", "ENT-004"];
 
-    // Phase 12.5 part D. EXP-001, 002, 004, 005, 007 and 009 are not built: purchase orders, invoices, contracts and utility meters are not in the data.
-    private static readonly string[] Expenses = ["EXP-003", "EXP-006", "EXP-008", "EXP-010"];
+    // Phase 12.5 part D, and EXP-002 once purchase orders and invoices existed. EXP-001, 004, 005, 007 and 009 are not built as measures.
+    private static readonly string[] Expenses = ["EXP-002", "EXP-003", "EXP-006", "EXP-008", "EXP-010"];
 
     // Phase 13a. Baseline forecasts and their backtest error.
     private static readonly string[] Forecast = ["FCT-001", "FCT-002", "FCT-003"];

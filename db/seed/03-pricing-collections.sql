@@ -38,7 +38,7 @@ BEGIN TRY
   JOIN dw.DimAcademicYear y ON y.AcademicYearCode=N'2027-28'
   JOIN dw.FactRateCard rc ON rc.FloorPlanKey=fp.FloorPlanKey AND rc.AcademicYearKey=y.AcademicYearKey
   CROSS JOIN(VALUES(N'CMP-A',N'Northgate Flats',0.965,0.40),(N'CMP-B',N'Ivy Terrace',1.035,0.70),(N'CMP-C',N'College Walk',0.995,1.10))c(CompCode,CompName,Factor,Miles)
-  CROSS JOIN(VALUES(CONVERT(date,'20260515'),0.975),(CONVERT(date,'20261115'),1.0))s(SurveyedDate,Factor);
+  CROSS JOIN(VALUES(CONVERT(date,'20251115'),0.952),(CONVERT(date,'20260515'),0.975),(CONVERT(date,'20261115'),1.0))s(SurveyedDate,Factor);
 
   /* One rate change waiting for a decision, and two concession programmes (one over its cap). */
   INSERT INTO app.RateChange(PropertyKey,FloorPlanKey,AcademicYearKey,CurrentRate,ProposedRate,ReasonCode,StatusCode,RequestedByUserKey,RequestedAtUtc)

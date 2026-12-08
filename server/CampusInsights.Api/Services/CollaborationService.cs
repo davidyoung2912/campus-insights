@@ -1,3 +1,4 @@
+using System.Globalization;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
@@ -21,7 +22,7 @@ public interface ICollaborationService
 }
 
 /// <summary>Working an action together, sending a colleague a link and the approvals inbox. A share carries a route, never data, so the receiver sees only their own scope.</summary>
-public sealed class CollaborationService(ICollaborationStore store, IAccessService access, IAuditLog audit, IClock clock) : ICollaborationService
+public sealed class CollaborationService(ICollaborationStore store, IReviewStore reviews, IAccessService access, IAuditLog audit, IClock clock) : ICollaborationService
 {
     private DateTime Now => clock.UtcNow;
 
@@ -93,7 +94,10 @@ public sealed class CollaborationService(ICollaborationStore store, IAccessServi
         var p = await access.PermissionsAsync(ct);
         var gates = p.Contains(PermissionCodes.FinanceRead) && p.Contains(PermissionCodes.OperationsRead) && p.Contains(PermissionCodes.ReportsApprove);
         var rows = await store.ApprovalsAsync(user.Id, Now, p.Contains(PermissionCodes.PricingApprove), p.Contains(PermissionCodes.CollectionsApprove), p.Contains(PermissionCodes.ReportsApprove), gates, ct);
-        return new ApprovalInboxData(rows.Select(r => new ApprovalItemData(r.KindCode, r.Title, r.Detail, r.RequestedByName, r.RequestedAtUtc, r.Route)).ToList());
+        var waiting = (await reviews.WaitingAsync(user.Id, Now, ct)).Where(r => ReviewCatalog.AwaitsDecision(r.ReviewCode, r.KindCode, r.StatusCode, r.IsMine, p))
+            .Select(r => new ApprovalItemData(r.KindCode, r.Title, string.Join(" · ", new[] { r.Place, r.Amount?.ToString("N0", CultureInfo.InvariantCulture) }.Where(x => !string.IsNullOrEmpty(x))),
+                r.RequestedByName, r.RequestedDate.ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc), $"/reviews/{r.ReviewCode}"));
+        return new ApprovalInboxData([.. rows.Select(r => new ApprovalItemData(r.KindCode, r.Title, r.Detail, r.RequestedByName, r.RequestedAtUtc, r.Route)), .. waiting]);
     }
 
     private async Task<ActionCollaborationData> Done(UserRecord user, Guid actionId, ActionCollabResult result, string eventType, CancellationToken ct)

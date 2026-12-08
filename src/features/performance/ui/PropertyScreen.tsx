@@ -6,6 +6,8 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { isPropertyId } from '../logic/pages'
 import { InventoryMixCard } from './InventoryMixCard'
+import { PinButton } from '../../../shared/compare/PinButton'
+import { FollowButton } from '../../../shared/follow/FollowButton'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 
 /** Property detail: inventory, leasing pace, cancellation and availability for one property. Lease execution and physical occupancy are separate cards. */
@@ -23,6 +25,10 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
     <>
       <PageHeader title={name ?? 'Property'} subtext="Leasing and occupancy detail for one property" back icon={Building2} />
       <div className="page">
+        <div className="work-actions">
+          <PinButton propertyId={propertyId} />
+          <FollowButton target={{ kindCode: 'PROPERTY', propertyId }} label="this property" />
+        </div>
         <DashboardBody result={result} label="the property detail" />
         <InventoryMixCard propertyId={propertyId} />
         <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, targets and records</Link></nav>

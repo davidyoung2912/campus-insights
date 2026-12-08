@@ -13,7 +13,10 @@ public static partial class FilterRules
 
     [GeneratedRegex("^[A-Z_]{2,20}$")] private static partial Regex Code();
 
-    public static readonly IReadOnlySet<string> Allowed = new HashSet<string>([.. GuidKeys, .. DateKeys, "termType", "comparison"], StringComparer.Ordinal);
+    /// <summary>The report builder's choices: a comma-separated list of measure codes, a grouping and a comparison.</summary>
+    [GeneratedRegex("^[A-Z_]{2,40}(,[A-Z_]{2,40}){0,11}$")] private static partial Regex CodeList();
+
+    public static readonly IReadOnlySet<string> Allowed = new HashSet<string>([.. GuidKeys, .. DateKeys, "termType", "comparison", "measures", "groupBy", "compare"], StringComparer.Ordinal);
 
     /// <summary>The normalised filters (sorted by key), or the first problem. A value must be a string, a plain value of the right shape; anything else is refused.</summary>
     public static (IReadOnlyDictionary<string, string>? Filters, string? Problem) Normalize(IEnumerable<KeyValuePair<string, JsonElement>> raw)
@@ -30,6 +33,8 @@ public static partial class FilterRules
             if (DateKeys.Contains(key) && !DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out _)) return (null, $"The filter '{key}' must be a date (yyyy-MM-dd).");
             if (key == "termType" && !Code().IsMatch(value)) return (null, "The filter 'termType' must be 2 to 20 capital letters or underscores.");
             if (key == "comparison" && !Code().IsMatch(value)) return (null, "The filter 'comparison' must be 2 to 20 capital letters or underscores.");
+            if (key == "measures" && !CodeList().IsMatch(value)) return (null, "The filter 'measures' must be a list of measure codes.");
+            if (key is "groupBy" or "compare" && !Code().IsMatch(value)) return (null, $"The filter '{key}' must be 2 to 20 capital letters or underscores.");
             result[key] = value;
         }
         return (result, null);
@@ -56,6 +61,8 @@ public static partial class FilterRules
 /// <summary>Which dashboards can be exported as a table, and the permissions each needs on top of <c>REPORTS.EXPORT</c> (the same ones the dashboard's own endpoint needs).</summary>
 public static partial class ExportCatalog
 {
+    public const string Builder = "builder";
+
     public static readonly IReadOnlyDictionary<string, string[]> Dashboards = new Dictionary<string, string[]>(StringComparer.Ordinal)
     {
         ["leasing"] = [PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead],
@@ -68,6 +75,8 @@ public static partial class ExportCatalog
         ["partnerships"] = [PermissionCodes.PartnerRead],
         ["investor"] = [PermissionCodes.InvestorRead],
         ["legal"] = [PermissionCodes.LegalRead],
+        // The report builder (R8). Each measure also needs its own permission, checked when the table is built.
+        [Builder] = [PermissionCodes.PortfolioRead],
     };
 
     [GeneratedRegex("^[a-z0-9-]{1,60}$")] private static partial Regex WidgetKey();

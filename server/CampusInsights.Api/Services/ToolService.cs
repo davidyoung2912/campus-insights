@@ -1,4 +1,5 @@
 using System.Globalization;
+using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
@@ -23,7 +24,8 @@ public interface IToolService
 /// </summary>
 public sealed class ToolService(IForecastStore paceHistory, IForecastService forecasts, ILeasingService leasing, IOccupancyService occupancy, IRenewalService renewals, IScenarioService scenarios,
     IFinanceService finance, IAssetInvestmentService assets, IFacilitiesService facilities, IExpenseService expenses, IDevelopmentService development, IProjectGateReader gates,
-    IMarketingService marketing, IWorkReader queues, IPartnershipService partnerships, ILegalService legal, IInvestorService investors, IDatasetReader datasets, IClock clock) : IToolService
+    IMarketingService marketing, IWorkReader queues, IPartnershipService partnerships, ILegalService legal, IInvestorService investors, IDatasetReader datasets,
+    IReviewFactsReader reviews, IPricingReader pricing, ICollectionsReader collections, ITurnReader turnBoard, IClock clock) : IToolService
 {
     public Task<ToolRun> RunAsync(UserRecord user, IReadOnlySet<string> permissions, ToolSpec tool, ToolScope scope, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyList<Guid> propertyIds,
         IReadOnlyDictionary<string, string> choices, CancellationToken ct)
@@ -38,13 +40,22 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
             "compare" => CompareAsync(userKey, scope, propertyIds, ct),
             "noi-sense" => FinanceAsync(userKey, scope, r => ToolCalculators.NoiSensitivity(r.Period, r.CurrencyCode, r.Actual, r.Budget, inputs), ct),
             "variance-note" => FinanceAsync(userKey, scope, r => ToolCalculators.VarianceNote(r.Period, r.CurrencyCode, r.NoiVsBudget, r.Accounts, inputs), ct),
-            "close-check" => FinanceAsync(userKey, scope, r => ToolCalculators.CloseCheck(r.Period, r.CurrencyCode, r.Months, r.Accounts), ct),
+            "close-check" => CloseCheckAsync(userKey, permissions, scope, ct),
             "collect" => CollectAsync(userKey, scope, inputs, ct),
-            "dscr" => AssetAsync(userKey, scope, a => ToolCalculators.CovenantHeadroom(a.CurrencyCode, a.Result.Properties, inputs), ct),
+            "dscr" => CovenantAsync(userKey, scope, inputs, ct),
             "value" => AssetAsync(userKey, scope, a => ToolCalculators.ValueAtCapRate(a.CurrencyCode, a.Result.CapRate, inputs), ct),
             "backlog" => FacilitiesAsync(userKey, scope, (r, days) => ToolCalculators.Backlog((int)(r.Metrics.OpenWorkOrders.Value ?? 0m), r.OverdueOpen, r.Priorities.Sum(p => p.Completed), days, inputs), ct),
             "turns" => FacilitiesAsync(userKey, scope, (r, _) => ToolCalculators.TurnCapacity(r.Exposure, r.Metrics.TurnCycleTime, inputs), ct),
             "vendor-sheet" => VendorSheetAsync(userKey, scope, choices, ct),
+            "rate-check" => RateCheckAsync(user, scope, inputs, choices, ct),
+            "payment-plan" => PaymentPlanAsync(user, scope, inputs, choices, ct),
+            "move-in" => MoveInAsync(user, scope, inputs, choices, ct),
+            "repair-replace" => RepairReplaceAsync(user, scope, inputs, choices, ct),
+            "renewal-price" => RenewalPriceAsync(userKey, scope, inputs, choices, ct),
+            "utility-saving" => UtilitySavingAsync(userKey, scope, inputs, choices, ct),
+            "demand-check" => DemandCheckAsync(userKey, scope, inputs, choices, ct),
+            "refinance" => RefinanceAsync(userKey, scope, inputs, choices, ct),
+            "overtime-hire" => OvertimeHireAsync(userKey, scope, inputs, choices, ct),
             "headroom" => HeadroomAsync(userKey, scope, inputs, choices, ct),
             "gate-check" => GateCheckAsync(user, scope, choices, ct),
             "visit" => VisitAsync(user, scope, choices, ct),
@@ -83,7 +94,8 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
         RequireProperty(s, r.PropertiesInScope);
         var vendors = r.Vendors.OrderByDescending(v => v.Spend).ThenBy(v => v.VendorCode, StringComparer.Ordinal).ToList();
         var vendor = Pick(vendors, choices, "vendor", v => v.VendorCode);
-        var data = ToolCalculators.VendorSheet(from, to, r.CurrencyCode, vendor, r.Metrics.VendorSla, Chooser("vendor", "Vendor", vendors, vendor, v => v.VendorCode, v => v.VendorName));
+        var contracts = await reviews.ContractsAsync(Records(userKey, s), ct);
+        var data = ToolCalculators.VendorSheet(from, to, r.CurrencyCode, vendor, r.Metrics.VendorSla, Chooser("vendor", "Vendor", vendors, vendor, v => v.VendorCode, v => v.VendorName), contracts.Contracts, s.AsOf);
         return new ToolRun(data, r.Quality, vendor is not null);
     }
 
@@ -98,7 +110,15 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
     private async Task<ToolRun> HeadroomAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
     {
         var (r, project, chooser) = await ProjectAsync(userKey, s, choices, ct);
-        return new ToolRun(ToolCalculators.BudgetHeadroom(project, chooser, inputs), r.Quality, project is not null);
+        decimal? contingency = null;
+        var approved = 0m;
+        if (project is not null)
+        {
+            var scope = Records(userKey, s);
+            contingency = (await reviews.CapitalAsync(scope, ct)).Projects.FirstOrDefault(p => p.ProjectId == project.Project.ProjectId)?.ContingencyBudget;
+            approved = (await reviews.RecordsAsync(scope, "capital", ct)).Where(x => x.KindCode == "CHANGE_ORDER" && x.StatusCode == ReviewStatus.Approved && x.ProjectId == project.Project.ProjectId).Sum(x => x.Amount ?? 0m);
+        }
+        return new ToolRun(ToolCalculators.BudgetHeadroom(project, chooser, inputs, contingency, approved), r.Quality, project is not null);
     }
 
     private async Task<ToolRun> GateCheckAsync(UserRecord user, ToolScope s, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
@@ -196,9 +216,31 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
                 .Select(m => new Deadline(m.Forecast, "Project", p.Project.ProjectCode, m.Name, m.IsOverdue, null))));
         }
 
+        // The review records are narrowed by property access only, as their own pages are.
+        var everyRecord = new ReviewScope(userKey, clock.UtcNow, s.AsOf, null);
+        if (ToolCatalog.ContractSource.All(permissions.Contains))
+        {
+            var r = await reviews.ContractsAsync(everyRecord, ct);
+            sources.Add("vendor contracts and certificates");
+            records += r.Contracts.Count;
+            var live = r.Contracts.Where(c => c.EndDate >= s.AsOf).ToList();
+            items.AddRange(live.Select(c => new Deadline(c.EndDate, "Contract", c.PropertyCode, $"{c.VendorName} contract ends", false, null)));
+            items.AddRange(live.Select(c => new Deadline(c.InsuranceExpiryDate, "Certificate", c.PropertyCode, $"{c.VendorName} insurance certificate", c.InsuranceExpiryDate < s.AsOf, null)));
+        }
+        if (ToolCatalog.RiskSource.All(permissions.Contains))
+        {
+            var r = await reviews.RiskAsync(everyRecord, ct);
+            sources.Add("insurance policies and inspections");
+            records += r.Policies.Count + r.Inspections.Count;
+            items.AddRange(r.Policies.Select(x => new Deadline(x.ExpiryDate, "Insurance", x.PropertyCode, $"{x.CoverCode.ToLowerInvariant().Replace('_', ' ')} policy expires", x.ExpiryDate < s.AsOf, null)));
+            items.AddRange(r.Inspections.Where(x => x.CompletedDate is null)
+                .Select(x => new Deadline(x.DueDate, "Inspection", x.PropertyCode, $"{x.InspectionTypeCode.ToLowerInvariant().Replace('_', ' ')} inspection", x.DueDate < s.AsOf, null)));
+        }
+
         var chooser = Chooser("window", "Look ahead", windows, chosen, w => w.Value, w => w.Label);
         var data = ToolCalculators.Deadlines(s.AsOf, int.Parse(chosen.Value, CultureInfo.InvariantCulture), sources, items, chooser);
-        return new ToolRun(data, DashboardService.Merge(parts), records > 0);
+        var quality = parts.Count > 0 ? DashboardService.Merge(parts) : RecordQuality();
+        return new ToolRun(data, quality, records > 0);
     }
 
     /// <summary>Vehicles come only through the person's ownership-vehicle grants; the page's property does not apply.</summary>
@@ -328,5 +370,153 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
             parts.Add(new AnalyticsQuality(rent.Status, rent.Freshness, []));
         }
         return new ToolRun(ToolCalculators.Compare(s.AsOf, year?.AcademicYearCode, currency ?? "USD", columns), DashboardService.Merge(parts), true);
+    }
+
+    private ReviewScope Records(long userKey, ToolScope s) => new(userKey, clock.UtcNow, s.AsOf, s.Filter.PropertyId);
+
+    /// <summary>Records the app manages carry no dataset status of their own.</summary>
+    private AnalyticsQuality RecordQuality() => new(MetricStatus.Current, new DataFreshness(DataOps.Current, clock.UtcNow), []);
+
+    private ToolRun Recorded(ToolResultData data, bool hasValue) => new(data, RecordQuality(), hasValue);
+
+    private async Task<ToolRun> CloseCheckAsync(long userKey, IReadOnlySet<string> permissions, ToolScope s, CancellationToken ct)
+    {
+        var r = await finance.FinanceAsync(userKey, s.AsOf, finance.ResolvePeriod(s.AsOf, null, null), s.Filter, ct);
+        RequireProperty(s, r.PropertiesInScope);
+        // The checklist belongs to the close review, so it is read only with that page's permission.
+        var tasks = permissions.Contains(PermissionCodes.PlanWork) ? (await reviews.CloseAsync(Records(userKey, s), ct)).Tasks : null;
+        return new ToolRun(ToolCalculators.CloseCheck(r.Period, r.CurrencyCode, r.Months, r.Accounts, tasks, s.AsOf), r.Quality, r.Actual.HasRows);
+    }
+
+    private async Task<ToolRun> CovenantAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, CancellationToken ct)
+    {
+        var loans = (await reviews.CapitalAsync(Records(userKey, s), ct)).Loans;
+        var strictest = loans.Count == 0 ? (decimal?)null : loans.Max(l => l.MinimumDscr);
+        return await AssetAsync(userKey, s, a => ToolCalculators.CovenantHeadroom(a.CurrencyCode, a.Result.Properties, inputs, strictest), ct);
+    }
+
+    /// <summary>The property the person chose, else the page's, else their first. One outside their access is a 404.</summary>
+    private async Task<(ReviewPropertyRow? Property, ToolChooserData Chooser)> PropertyAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var list = await reviews.PropertiesAsync(new ReviewScope(userKey, clock.UtcNow, s.AsOf, null), ct);
+        ReviewPropertyRow? property;
+        if (choices.ContainsKey("property")) property = Pick(list, choices, "property", p => p.PropertyId.ToString());
+        else if (s.Filter.PropertyId is { } id) property = list.FirstOrDefault(p => p.PropertyId == id) ?? throw ApiException.NotFound();
+        else property = list.FirstOrDefault();
+        return (property, Chooser("property", "Property", list, property, p => p.PropertyId.ToString(), p => p.PropertyName));
+    }
+
+    private async Task<ToolRun> RateCheckAsync(UserRecord user, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var (property, chooser) = await PropertyAsync(user.Id, s, choices, ct);
+        var sheet = property is null ? null : await pricing.SheetAsync(user, property.PropertyId, ct);
+        IReadOnlyList<FloorPlanPricing> plans = sheet?.FloorPlans ?? [];
+        var plan = Pick(plans, choices, "plan", p => p.FloorPlanCode);
+        var data = ToolCalculators.RateCheck(plan, sheet?.CurrencyCode ?? ExpansionToolParameters.Currency, inputs,
+            [chooser, Chooser("plan", "Floor plan", plans, plan, p => p.FloorPlanCode, p => p.FloorPlanName)]);
+        return Recorded(data, plan is not null);
+    }
+
+    private async Task<ToolRun> PaymentPlanAsync(UserRecord user, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var (property, chooser) = await PropertyAsync(user.Id, s, choices, ct);
+        var sheet = property is null ? null : await collections.GetAsync(user, property.PropertyId, ct);
+        IReadOnlyList<CollectionAccountData> accounts = sheet?.Worklist ?? [];
+        var account = Pick(accounts, choices, "account", a => a.AccountId.ToString());
+        var data = ToolCalculators.PaymentPlan(account, sheet?.AsOfDate ?? s.AsOf, sheet?.CurrencyCode ?? ExpansionToolParameters.Currency, inputs,
+            [chooser, Chooser("account", "Account", accounts, account, a => a.AccountId.ToString(), a => $"{a.AccountCode}, unit {a.UnitCode}")]);
+        return Recorded(data, account is not null);
+    }
+
+    private async Task<ToolRun> MoveInAsync(UserRecord user, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var (property, chooser) = await PropertyAsync(user.Id, s, choices, ct);
+        var board = property is null ? null : await turnBoard.BoardAsync(user, property.PropertyId, ct);
+        return Recorded(ToolCalculators.MoveInPlan(board, inputs, [chooser]), board is { Total: > 0 });
+    }
+
+    private async Task<ToolRun> RepairReplaceAsync(UserRecord user, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var (property, chooser) = await PropertyAsync(user.Id, s, choices, ct);
+        var sheet = property is null ? null : await turnBoard.MaintenanceAsync(user, property.PropertyId, ct);
+        // Dearest to keep first.
+        var list = (sheet?.Equipment ?? []).OrderByDescending(e => e.RepairCost).ThenBy(e => e.EquipmentCode, StringComparer.Ordinal).ToList();
+        var item = Pick(list, choices, "equipment", e => e.EquipmentId.ToString());
+        var data = ToolCalculators.RepairOrReplace(item, sheet?.CurrencyCode ?? ExpansionToolParameters.Currency, inputs,
+            [chooser, Chooser("equipment", "Equipment", list, item, e => e.EquipmentId.ToString(), e => $"{e.EquipmentCode}, {e.SystemCode.ToLowerInvariant()}")]);
+        return Recorded(data, item is not null);
+    }
+
+    private async Task<ToolRun> RenewalPriceAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var scope = Records(userKey, s);
+        var names = (await reviews.PropertiesAsync(scope, ct)).ToDictionary(p => p.PropertyCode, p => p.PropertyName);
+        RequireProperty(s, names.Count);
+        var list = (await reviews.ContractsAsync(scope, ct)).Contracts.Where(c => c.EndDate >= s.AsOf).OrderBy(c => c.EndDate).ThenBy(c => c.ContractCode, StringComparer.Ordinal).ToList();
+        var contract = Pick(list, choices, "contract", c => c.ContractCode);
+        var data = ToolCalculators.RenewalPrice(contract, contract is null ? null : names.GetValueOrDefault(contract.PropertyCode), s.AsOf, inputs,
+            [Chooser("contract", "Contract", list, contract, c => c.ContractCode, c => $"{c.VendorName}, {c.PropertyCode}")]);
+        return Recorded(data, contract is not null);
+    }
+
+    private async Task<ToolRun> UtilitySavingAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var scope = Records(userKey, s);
+        RequireProperty(s, (await reviews.PropertiesAsync(scope, ct)).Count);
+        var readings = (await reviews.UtilitiesAsync(scope, ct)).Readings;
+        string Meter(UtilityRow r) => $"{r.BuildingCode}|{r.UtilityCode}";
+        // Dearest meter first.
+        var meters = readings.GroupBy(Meter).OrderByDescending(g => g.Where(r => r.MonthStartDate > s.AsOf.AddMonths(-12)).Sum(r => r.Cost))
+            .Select(g => new Option(g.Key, $"{g.First().BuildingCode}, {g.First().UtilityCode.ToLowerInvariant()}")).ToList();
+        var meter = Pick(meters, choices, "meter", m => m.Value);
+        var data = ToolCalculators.UtilitySaving(meter is null ? [] : readings.Where(r => Meter(r) == meter.Value).ToList(), s.AsOf, inputs,
+            [Chooser("meter", "Meter", meters, meter, m => m.Value, m => m.Label)]);
+        return Recorded(data, meter is not null);
+    }
+
+    private async Task<ToolRun> DemandCheckAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var scope = Records(userKey, s);
+        RequireProperty(s, (await reviews.PropertiesAsync(scope, ct)).Count);
+        var facts = await reviews.MarketAsync(scope, ct);
+        var campuses = facts.Enrolment.Select(e => e.CampusName).Distinct().Order(StringComparer.Ordinal).Select(c => new Option(c, c)).ToList();
+        var campus = Pick(campuses, choices, "campus", c => c.Value);
+        var latest = facts.Enrolment.Where(e => e.CampusName == campus?.Value && e.FallYear <= s.AsOf.Year).OrderByDescending(e => e.FallYear).FirstOrDefault();
+        var pipeline = facts.Supply.Where(x => x.CampusName == campus?.Value && latest is not null && x.DeliveryYear > latest.FallYear).Sum(x => x.Beds);
+        var data = ToolCalculators.DemandCheck(latest, pipeline, inputs, [Chooser("campus", "Campus", campuses, campus, c => c.Value, c => c.Label)]);
+        return Recorded(data, latest is not null);
+    }
+
+    private async Task<ToolRun> RefinanceAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var scope = Records(userKey, s);
+        var names = (await reviews.PropertiesAsync(scope, ct)).ToDictionary(p => p.PropertyCode, p => p.PropertyName);
+        RequireProperty(s, names.Count);
+        var facts = await reviews.CapitalAsync(scope, ct);
+        // Soonest to mature first: those are the ones being refinanced.
+        var loans = facts.Loans.OrderBy(l => l.MaturityDate).ThenBy(l => l.LoanCode, StringComparer.Ordinal).ToList();
+        var loan = Pick(loans, choices, "loan", l => l.LoanCode);
+        var test = facts.Tests.Where(t => t.LoanCode == loan?.LoanCode && t.TestDate <= s.AsOf).OrderByDescending(t => t.TestDate).FirstOrDefault();
+        var data = ToolCalculators.Refinance(loan, test, loan is null ? null : names.GetValueOrDefault(loan.PropertyCode), inputs,
+            [Chooser("loan", "Loan", loans, loan, l => l.LoanCode, l => $"{names.GetValueOrDefault(l.PropertyCode, l.PropertyCode)}, {l.LenderName}")]);
+        return Recorded(data, test is not null);
+    }
+
+    private async Task<ToolRun> OvertimeHireAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var scope = Records(userKey, s);
+        var names = (await reviews.PropertiesAsync(scope, ct)).ToDictionary(p => p.PropertyCode, p => p.PropertyName);
+        RequireProperty(s, names.Count);
+        var facts = await reviews.PeopleAsync(scope, ct);
+        string Post(string property, string role) => $"{property}|{role}";
+        // Most recent overtime first.
+        var posts = facts.Weeks.Where(w => w.WeekStartDate <= s.AsOf).GroupBy(w => Post(w.PropertyCode, w.RoleCode))
+            .OrderByDescending(g => g.OrderByDescending(w => w.WeekStartDate).Take(WorkforceRiskParameters.OvertimeWeeks).Sum(w => w.OvertimeHours))
+            .Select(g => new Option(g.Key, $"{names.GetValueOrDefault(g.First().PropertyCode, g.First().PropertyCode)}, {g.First().RoleCode.ToLowerInvariant().Replace('_', ' ')}")).ToList();
+        var post = Pick(posts, choices, "position", p => p.Value);
+        var data = ToolCalculators.OvertimeOrHire(facts.Weeks.Where(w => w.WeekStartDate <= s.AsOf && Post(w.PropertyCode, w.RoleCode) == post?.Value).ToList(),
+            facts.Positions.FirstOrDefault(p => Post(p.PropertyCode, p.RoleCode) == post?.Value), inputs,
+            [Chooser("position", "Role", posts, post, p => p.Value, p => p.Label)]);
+        return Recorded(data, post is not null);
     }
 }

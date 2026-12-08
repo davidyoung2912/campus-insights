@@ -8,7 +8,7 @@ public sealed record CollectionAccountData(Guid AccountId, string AccountCode, s
 public sealed record WriteOffData(Guid WriteOffId, string AccountCode, decimal Amount, string ReasonCode, string RequestedByName, DateTime RequestedAtUtc, bool CanDecide);
 public sealed record ResidentCollectionsData(Guid PropertyId, string PropertyName, string? CurrencyCode, DateOnly AsOfDate, decimal OpenBalance, decimal PastDue, int AccountsPastDue, int AccountCount, int BrokenPromises,
     IReadOnlyList<ResidentAgingBucket> Aging, IReadOnlyList<RollRateData> RollRates, IReadOnlyList<CollectionCurvePoint> Curve, IReadOnlyList<CollectionAccountData> Worklist, int WorklistTotal,
-    IReadOnlyList<WriteOffData> WriteOffs, string Basis);
+    IReadOnlyList<WriteOffData> WriteOffs, string Basis, IReadOnlyList<ChartWidget>? Charts = null);
 
 public sealed record CollectionCaseRequest(string? StageCode, DateOnly? PromiseDate, decimal? PromiseAmount);
 public sealed record WriteOffRequestBody(decimal? Amount, string? ReasonCode);

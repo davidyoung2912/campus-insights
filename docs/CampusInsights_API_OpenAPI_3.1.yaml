@@ -46,6 +46,8 @@ tags:
   description: Permission-aware natural-language question endpoint backed by approved analytics tools.
 - name: Administration & Data Operations
   description: Data refresh, quality, pipeline and metrics administration endpoints.
+- name: Reviews
+  description: Review pages with managed records (expansion R4 to R7).
 security:
 - bearerAuth: []
 paths:
@@ -1443,6 +1445,884 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/dashboards/contracts:
+    get:
+      summary: "Get the Contracts and purchasing review as Home widgets"
+      operationId: getContractsDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/utilities:
+    get:
+      summary: "Get the Utilities review as Home widgets"
+      operationId: getUtilitiesDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/market:
+    get:
+      summary: "Get the Market and demand review as Home widgets"
+      operationId: getMarketDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/experience:
+    get:
+      summary: "Get the Campaigns and residents review as Home widgets"
+      operationId: getExperienceDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/capital:
+    get:
+      summary: "Get the Capital and debt review as Home widgets"
+      operationId: getCapitalDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/close:
+    get:
+      summary: "Get the Budget and close review as Home widgets"
+      operationId: getCloseDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PLAN.WORK
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/people:
+    get:
+      summary: "Get the Staffing review as Home widgets"
+      operationId: getPeopleDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/risk:
+    get:
+      summary: "Get the Risk and insurance review as Home widgets"
+      operationId: getRiskDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RISK.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/annotations/{annotationId}/thread:
+    get:
+      summary: "Replies and resolution of a note"
+      operationId: getNoteThread
+      tags:
+      - Teamwork
+      parameters:
+      - name: annotationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteThreadEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/annotations/{annotationId}/replies:
+    post:
+      summary: "Reply to a note, with mentions"
+      operationId: replyToNote
+      tags:
+      - Teamwork
+      parameters:
+      - name: annotationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoteReplyRequest' }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteThreadEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/annotations/{annotationId}/resolved:
+    put:
+      summary: "Resolve or reopen a note"
+      operationId: resolveNote
+      tags:
+      - Teamwork
+      parameters:
+      - name: annotationId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NoteResolveRequest' }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/NoteThreadEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/saved-views/{viewId}/shares:
+    get:
+      summary: "Who a saved view of yours is shared with"
+      operationId: getSavedViewShares
+      tags:
+      - Teamwork
+      parameters:
+      - name: viewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ViewShareEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+    put:
+      summary: "Share a saved view with named people or roles"
+      operationId: setSavedViewShares
+      tags:
+      - Teamwork
+      parameters:
+      - name: viewId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ViewShareData' }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ViewShareEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/page-collections:
+    get:
+      summary: "Collections of page links you own or your role shares"
+      operationId: listCollections
+      tags:
+      - Teamwork
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Create a collection"
+      operationId: createCollection
+      tags:
+      - Teamwork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionRequest' }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/page-collections/{collectionId}/items:
+    post:
+      summary: "Add a page link"
+      operationId: addCollectionItem
+      tags:
+      - Teamwork
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CollectionItemRequest' }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/page-collections/{collectionId}/items/{itemId}:
+    delete:
+      summary: "Remove a page link"
+      operationId: removeCollectionItem
+      tags:
+      - Teamwork
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: itemId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/page-collections/{collectionId}:
+    delete:
+      summary: "Delete a collection you own"
+      operationId: removeCollection
+      tags:
+      - Teamwork
+      parameters:
+      - name: collectionId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CollectionListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/decisions:
+    get:
+      summary: "Decision register"
+      operationId: listDecisions
+      tags:
+      - Teamwork
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecisionListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+    post:
+      summary: "Record a decision"
+      operationId: recordDecision
+      tags:
+      - Teamwork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RecordDecisionRequest' }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/DecisionListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/meeting-packs/{packId}/minutes:
+    get:
+      summary: "Minutes of a meeting you own"
+      operationId: downloadMinutes
+      tags:
+      - Teamwork
+      parameters:
+      - name: packId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      - name: date
+        in: query
+        schema: { type: string, format: date }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            text/plain:
+              schema: { type: string, format: binary }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/follows:
+    get:
+      summary: "What you follow"
+      operationId: listFollows
+      tags:
+      - Teamwork
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+    post:
+      summary: "Follow a property, a measure or an action"
+      operationId: follow
+      tags:
+      - Teamwork
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FollowRequest' }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/follows/{followId}:
+    delete:
+      summary: "Stop following"
+      operationId: unfollow
+      tags:
+      - Teamwork
+      parameters:
+      - name: followId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FollowListEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/since:
+    get:
+      summary: "What changed since a time"
+      operationId: getSinceLastVisit
+      tags:
+      - Teamwork
+      parameters:
+      - name: sinceUtc
+        in: query
+        schema: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SinceEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/exports/actions:
+    get:
+      summary: "Action register as CSV or Excel"
+      operationId: downloadActionRegister
+      tags:
+      - Teamwork
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      - name: initiativeCode
+        in: query
+        schema: { type: string }
+      - name: assignedToMe
+        in: query
+        schema: { type: boolean }
+      - name: format
+        in: query
+        schema: { type: string }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      - PORTFOLIO.READ
+  /api/v1/calendar/dates:
+    get:
+      summary: "Obligations, contract ends and move-ins you may see, as a calendar file"
+      operationId: downloadDatesCalendar
+      tags:
+      - Teamwork
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            text/calendar:
+              schema: { type: string, format: binary }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/reports/builder/catalogue:
+    get:
+      summary: "Measures, groupings and comparisons you may use"
+      operationId: getReportBuilderCatalogue
+      tags:
+      - Teamwork
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BuilderCatalogueEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/reports/builder:
+    get:
+      summary: "Build a table from approved measures"
+      operationId: buildReport
+      tags:
+      - Teamwork
+      parameters:
+      - name: measures
+        in: query
+        schema: { type: string }
+      - name: groupBy
+        in: query
+        schema: { type: string }
+      - name: compare
+        in: query
+        schema: { type: string }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/BuilderResultEnvelope' }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/exports/builder:
+    get:
+      summary: "The built table as CSV or Excel"
+      operationId: downloadBuiltReport
+      tags:
+      - Teamwork
+      parameters:
+      - name: measures
+        in: query
+        schema: { type: string }
+      - name: groupBy
+        in: query
+        schema: { type: string }
+      - name: compare
+        in: query
+        schema: { type: string }
+      - name: format
+        in: query
+        schema: { type: string }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - REPORTS.EXPORT
+      - PORTFOLIO.READ
   /api/v1/analytics/investor/vehicles:
     get:
       summary: List authorized ownership vehicles with capital measures
@@ -3764,6 +4644,61 @@ paths:
       - REPORTS.EXPORT
       parameters:
       - $ref: '#/components/parameters/jobId'
+  /api/v1/reviews/{reviewCode}/workbook:
+    get:
+      summary: Download a review as one workbook
+      operationId: downloadReviewWorkbook
+      tags:
+      - Exports
+      description: The caller's own review page as an Excel file, one sheet for the figures and one for each list. Needs REPORTS.EXPORT and the review's own read permission.
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: The workbook.
+          content:
+            application/vnd.openxmlformats-officedocument.spreadsheetml.sheet:
+              schema:
+                type: string
+                format: binary
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '500': *id001
+      x-required-permissions:
+      - REPORTS.EXPORT
+      security:
+      - bearerAuth: []
+  /api/v1/actions/calendar:
+    get:
+      summary: Download my action due dates as a calendar file
+      operationId: downloadActionCalendar
+      tags:
+      - Exports
+      description: The caller's open actions that have a due date, as an iCalendar file holding a code, title and date only.
+      responses:
+        '200':
+          description: The calendar file.
+          content:
+            text/calendar:
+              schema:
+                type: string
+        '401': *id004
+        '403': *id005
+        '500': *id001
+      x-required-permissions:
+      - PORTFOLIO.READ
+      security:
+      - bearerAuth: []
   /api/v1/exports/table:
     get:
       summary: Download one dashboard table as CSV
@@ -6527,6 +7462,33 @@ paths:
       - PARTNER.READ
       parameters:
       - $ref: '#/components/parameters/agreementId'
+  /api/v1/partnerships/{agreementId}/outcomes:
+    get:
+      summary: "Projects and operating income of an agreement's property (P3-005, P3-007)"
+      operationId: getPartnerOutcomes
+      tags:
+      - Partnerships
+      description: "Projects need a project grant and income needs FINANCE.READ; without them those parts are empty. Side by side, never a claim of cause."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PartnerOutcomesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      parameters:
+      - $ref: '#/components/parameters/agreementId'
   /api/v1/development/comparison:
     get:
       summary: "Compare projects with their underwriting (DEV-005, DEV-007)"
@@ -8243,6 +9205,101 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DemoDateRequest'
+  /api/v1/reviews:
+    get:
+      summary: "List reviews you can open"
+      operationId: listReviews
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewSummaryListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/reviews/{reviewCode}:
+    get:
+      summary: "Get a review"
+      operationId: getReview
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: propertyId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+  /api/v1/reviews/{reviewCode}/actions/{actionCode}:
+    post:
+      summary: "Take an action the review offers"
+      operationId: actOnReview
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: actionCode
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewActionRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -8707,6 +9764,236 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    ReviewSummary:
+      type: object
+      properties:
+        reviewCode:
+          type: string
+        title:
+          type: string
+        subtitle:
+          type: string
+      required:
+      - reviewCode
+      - title
+      - subtitle
+      additionalProperties: false
+    ReviewOption:
+      type: object
+      properties:
+        value:
+          type: string
+        label:
+          type: string
+      required:
+      - value
+      - label
+      additionalProperties: false
+    ReviewField:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        type:
+          type: string
+          enum:
+          - TEXT
+          - NUMBER
+          - DATE
+          - CHOICE
+        required:
+          type: boolean
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewOption'
+        min:
+          type: number
+        max:
+          type: number
+      required:
+      - key
+      - label
+      - type
+      - required
+      additionalProperties: false
+    ReviewAction:
+      type: object
+      properties:
+        actionCode:
+          type: string
+        label:
+          type: string
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewField'
+      required:
+      - actionCode
+      - label
+      - fields
+      additionalProperties: false
+    ReviewListRow:
+      type: object
+      properties:
+        rowRef:
+          type: string
+          description: A record's public id or a business code.
+        cells:
+          type: object
+          additionalProperties: true
+        actions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewAction'
+        link:
+          type:
+          - object
+          - 'null'
+          description: An in-app page the row leads to.
+          properties:
+            label:
+              type: string
+            route:
+              type: string
+            paceShiftPoints:
+              type:
+              - number
+              - 'null'
+          required:
+          - label
+          - route
+      required:
+      - rowRef
+      - cells
+      - actions
+      additionalProperties: false
+    ReviewList:
+      type: object
+      properties:
+        key:
+          type: string
+        title:
+          type: string
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/TableColumn'
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewListRow'
+        emptyMessage:
+          type: string
+        totalRows:
+          type: integer
+      required:
+      - key
+      - title
+      - columns
+      - rows
+      - emptyMessage
+      - totalRows
+      additionalProperties: false
+    ReviewFigure:
+      type: object
+      properties:
+        key:
+          type: string
+        label:
+          type: string
+        unit:
+          type: string
+        value:
+          type: number
+        note:
+          type: string
+      required:
+      - key
+      - label
+      - unit
+      additionalProperties: false
+    ReviewData:
+      type: object
+      properties:
+        reviewCode:
+          type: string
+        title:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        figures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewFigure'
+        charts:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChartWidget'
+        lists:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewList'
+        commands:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewAction'
+        basis:
+          type: string
+        propertyId:
+          type: string
+          format: uuid
+      required:
+      - reviewCode
+      - title
+      - asOfDate
+      - figures
+      - charts
+      - lists
+      - commands
+      - basis
+      additionalProperties: false
+    ReviewActionRequest:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          description: The page's property filter.
+        rowRef:
+          type: string
+        values:
+          type: object
+          additionalProperties:
+            type: string
+      additionalProperties: false
+    ReviewSummaryListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewSummary'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ReviewDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ReviewData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
     DemoDateData:
       type: object
       properties:
@@ -9386,6 +10673,12 @@ components:
     PricingData:
       type: object
       properties:
+        charts:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ChartWidget'
         propertyId:
           type: string
           format: uuid
@@ -9587,6 +10880,12 @@ components:
     ResidentCollectionsData:
       type: object
       properties:
+        charts:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ChartWidget'
         propertyId:
           type: string
           format: uuid
@@ -9746,6 +11045,12 @@ components:
     TurnBoardData:
       type: object
       properties:
+        charts:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ChartWidget'
         propertyId:
           type: string
           format: uuid
@@ -9942,6 +11247,12 @@ components:
     MaintenanceData:
       type: object
       properties:
+        charts:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ChartWidget'
         propertyId:
           type: string
           format: uuid
@@ -10503,6 +11814,14 @@ components:
         route:
           type: string
           description: In-app link that drills into this point (a property page by public id); absent when there is no deeper view.
+        low:
+          type:
+          - number
+          - 'null'
+        high:
+          type:
+          - number
+          - 'null'
         metadata:
           type: object
           additionalProperties: true
@@ -10541,6 +11860,17 @@ components:
           - FUNNEL
           - SCATTER
           - SANKEY
+          - HEATMAP
+          - CALENDAR
+          - PARETO
+          - CONTROL
+          - RANGE
+          - TIMELINE
+          - GRID
+          - STATUS
+          - STACK
+          - WATERFALL
+          - MULTIPLES
         title:
           type: string
         description:
@@ -10649,6 +11979,17 @@ components:
           - ACTION_QUEUE
           - NARRATIVE
           - RANKING
+          - PARETO
+          - CONTROL
+          - RANGE
+          - TIMELINE
+          - GRID
+          - STATUS
+          - STACK
+          - WATERFALL
+          - HEATMAP
+          - CALENDAR
+          - MULTIPLES
         title:
           type: string
         description:
@@ -17987,7 +19328,7 @@ components:
           format: double
         thresholdUnit:
           type: string
-          description: "PERCENT, COUNT or STATUS_RANK."
+          description: "PERCENT, COUNT, RATIO or STATUS_RANK."
         isEnabled:
           type: boolean
         openExceptions:
@@ -19975,6 +21316,266 @@ components:
       - totals
       - basis
       additionalProperties: false
+    PartnerOutcomesData:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        projects:
+          type: array
+          items:
+            type: object
+            properties:
+              projectCode: { type: string }
+              projectName: { type: string }
+              statusCode: { type: string }
+              approvedBudget: { type: number }
+              spentCost: { type: number }
+              committedCost: { type: number }
+              currencyCode: { type: string }
+            required: [projectCode, projectName, statusCode, approvedBudget, spentCost, committedCost, currencyCode]
+        noi:
+          type: object
+          properties:
+            fromMonth: { type: string, format: date }
+            toMonth: { type: string, format: date }
+            currencyCode: { type: string }
+            actualNoi: { type: number }
+            budgetNoi: { type: number }
+            varianceAmount: { type: number }
+          required: [fromMonth, toMonth, currencyCode]
+        basis: { type: string }
+      required: [propertyId, propertyName, projects, basis]
+    PartnerOutcomesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PartnerOutcomesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+    NoteReply:
+      type: object
+      properties:
+        authorName: { type: string }
+        body: { type: string }
+        createdAtUtc: { type: string, format: date-time }
+      required: [authorName, body, createdAtUtc]
+    NoteThread:
+      type: object
+      properties:
+        replies: { type: array, items: { $ref: '#/components/schemas/NoteReply' } }
+        isResolved: { type: boolean }
+        resolvedByName: { type: string }
+      required: [replies, isResolved]
+    NoteReplyRequest:
+      type: object
+      properties:
+        body: { type: string }
+        mentionUserIds: { type: array, items: { type: string, format: uuid } }
+      required: [body]
+    NoteResolveRequest:
+      type: object
+      properties:
+        resolved: { type: boolean }
+      required: [resolved]
+    ViewShare:
+      type: object
+      properties:
+        userIds: { type: array, items: { type: string, format: uuid } }
+        roleCodes: { type: array, items: { type: string } }
+      required: [userIds, roleCodes]
+    ViewShareData:
+      type: object
+      properties:
+        userIds: { type: array, items: { type: string, format: uuid } }
+        roleCodes: { type: array, items: { type: string } }
+      required: [userIds, roleCodes]
+    CollectionItem:
+      type: object
+      properties:
+        itemId: { type: string, format: uuid }
+        title: { type: string }
+        route: { type: string }
+      required: [itemId, title, route]
+    Collection:
+      type: object
+      properties:
+        collectionId: { type: string, format: uuid }
+        title: { type: string }
+        teamRoleCode: { type: string }
+        ownerName: { type: string }
+        isOwner: { type: boolean }
+        items: { type: array, items: { $ref: '#/components/schemas/CollectionItem' } }
+      required: [collectionId, title, ownerName, isOwner, items]
+    CollectionList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Collection' } }
+      required: [items]
+    CollectionRequest:
+      type: object
+      properties:
+        title: { type: string }
+        teamRoleCode: { type: string }
+      required: [title]
+    CollectionItemRequest:
+      type: object
+      properties:
+        title: { type: string }
+        route: { type: string }
+      required: [title, route]
+    Decision:
+      type: object
+      properties:
+        source: { type: string }
+        title: { type: string }
+        detail: { type: string }
+        propertyName: { type: string }
+        decidedByName: { type: string }
+        decidedDate: { type: string, format: date }
+        outcomeCode: { type: string }
+        actionId: { type: string, format: uuid }
+      required: [source, title, decidedByName, decidedDate, outcomeCode]
+    DecisionList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Decision' } }
+      required: [items]
+    RecordDecisionRequest:
+      type: object
+      properties:
+        title: { type: string }
+        detail: { type: string }
+        propertyId: { type: string, format: uuid }
+        meetingPackId: { type: string, format: uuid }
+        actionId: { type: string, format: uuid }
+      required: [title]
+    Follow:
+      type: object
+      properties:
+        followId: { type: string, format: uuid }
+        kindCode: { type: string }
+        title: { type: string }
+        measureCode: { type: string }
+        propertyId: { type: string, format: uuid }
+        actionId: { type: string, format: uuid }
+      required: [followId, kindCode, title]
+    FollowList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Follow' } }
+      required: [items]
+    FollowRequest:
+      type: object
+      properties:
+        kindCode: { type: string }
+        propertyId: { type: string, format: uuid }
+        actionId: { type: string, format: uuid }
+        measureCode: { type: string }
+      required: [kindCode]
+    SinceItem:
+      type: object
+      properties:
+        title: { type: string }
+        detail: { type: string }
+        route: { type: string }
+      required: [title]
+    Since:
+      type: object
+      properties:
+        sinceUtc: { type: string, format: date-time }
+        nowYours: { type: array, items: { $ref: '#/components/schemas/SinceItem' } }
+        decided: { type: array, items: { $ref: '#/components/schemas/SinceItem' } }
+        moved: { type: array, items: { $ref: '#/components/schemas/SinceItem' } }
+        wins: { type: array, items: { $ref: '#/components/schemas/SinceItem' } }
+      required: [sinceUtc, nowYours, decided, moved, wins]
+    BuilderMeasureOption:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+        unit: { type: string }
+      required: [code, label, unit]
+    BuilderCatalogue:
+      type: object
+      properties:
+        measures: { type: array, items: { $ref: '#/components/schemas/BuilderMeasureOption' } }
+        groupings: { type: array, items: { type: string } }
+        comparisons: { type: array, items: { type: string } }
+      required: [measures, groupings, comparisons]
+    BuilderColumn:
+      type: object
+      properties:
+        key: { type: string }
+        label: { type: string }
+        unit: { type: string }
+      required: [key, label, unit]
+    BuilderRow:
+      type: object
+      properties:
+        name: { type: string }
+        values: { type: object, additionalProperties: { type: [number, "null"] } }
+      required: [name, values]
+    BuilderResult:
+      type: object
+      properties:
+        asOfDate: { type: string, format: date }
+        groupBy: { type: string }
+        columns: { type: array, items: { $ref: '#/components/schemas/BuilderColumn' } }
+        rows: { type: array, items: { $ref: '#/components/schemas/BuilderRow' } }
+        basis: { type: string }
+      required: [asOfDate, groupBy, columns, rows, basis]
+    NoteThreadEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/NoteThread' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    ViewShareEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/ViewShare' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    CollectionListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/CollectionList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    DecisionListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/DecisionList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    FollowListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/FollowList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    SinceEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Since' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    BuilderCatalogueEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/BuilderCatalogue' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    BuilderResultEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/BuilderResult' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
     CommitmentsDataEnvelope:
       type: object
       properties:

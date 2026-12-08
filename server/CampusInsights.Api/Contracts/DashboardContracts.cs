@@ -18,7 +18,8 @@ public sealed record KpiSpark(string From, string To, IReadOnlyList<double?> Val
 public sealed record KpiCard(string Key, string Title, KpiMetric Metric, string? Subtitle = null, string? Severity = null, string? Route = null, KpiSpark? Spark = null);
 
 /// <summary><c>Route</c> is an in-app link to drill into this point (a property page, by public id); absent when the point has no deeper view.</summary>
-public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null, string? Route = null);
+/// <summary><c>Low</c> and <c>High</c> are the ends of an expected band, a spread or a timeline bar (whole days since 1970-01-01).</summary>
+public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null, string? Route = null, double? Low = null, double? High = null);
 
 public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IReadOnlyList<ChartPoint> Points);
 

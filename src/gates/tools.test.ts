@@ -7,10 +7,16 @@ import { describe, expect, it } from 'vitest'
  */
 const read = (path: string) => readFileSync(path, 'utf8')
 const catalogue = read('server/CampusInsights.Api/Domain/ToolCatalog.cs')
-const pages = new Set([...read('server/CampusInsights.Api/Domain/WinstonPageCatalogue.cs').matchAll(/P\("([\w-]+)"/g)].map((m) => m[1]!))
+const pages = new Set([
+  ...[...read('server/CampusInsights.Api/Domain/WinstonPageCatalogue.cs').matchAll(/P\("([\w-]+)"/g)].map((m) => m[1]!),
+  // Each review is its own page to the drawer (shared/tools/toolContext.ts).
+  ...[...read('server/CampusInsights.Api/Domain/ReviewCatalog.cs').matchAll(/new\("([a-z]+)", "[^"]+", "[^"]+", PermissionCodes\./g)].map((m) => `review-${m[1]}`),
+])
 const codeOf = new Map([...read('server/CampusInsights.Api/Auth/Permissions.cs').matchAll(/const string (\w+) = "([A-Z.]+)"/g)].map((m) => [m[1]!, m[2]!]))
 const seed = read('db/seed/01-synthetic-seed.sql')
-const grantBlock = seed.slice(seed.indexOf('INSERT INTO app.RolePermission'), seed.indexOf('INSERT INTO app.AppUser'))
+// The first seed grants in one block; the expansion seeds add their own permissions with the same shape of WHERE.
+const grantBlock = [seed.slice(seed.indexOf('INSERT INTO app.RolePermission'), seed.indexOf('INSERT INTO app.AppUser')),
+  read('db/seed/02-collaboration.sql'), read('db/seed/05-supply-utilities.sql')].join('\n')
 
 const grants = new Map<string, Set<string>>()
 const quoted = (text: string) => [...text.matchAll(/N'([^']+)'/g)].map((m) => m[1]!)

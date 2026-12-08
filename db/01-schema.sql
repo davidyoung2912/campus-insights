@@ -179,7 +179,7 @@ GO
 IF OBJECT_ID(N'dw.DimUnit',N'U') IS NULL CREATE TABLE dw.DimUnit(
  UnitKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL,
  BuildingKey BIGINT NOT NULL, FloorPlanKey BIGINT NOT NULL, UnitCode NVARCHAR(40) NOT NULL, BedCapacity TINYINT NOT NULL,
- UnitStatusCode NVARCHAR(30) NOT NULL DEFAULT N'ACTIVE', IsRentable BIT NOT NULL DEFAULT(1),
+ UnitStatusCode NVARCHAR(30) NOT NULL DEFAULT N'ACTIVE', IsRentable BIT NOT NULL DEFAULT(1), FloorNumber TINYINT NOT NULL DEFAULT(1),
  CONSTRAINT UQ_DimUnit_Code UNIQUE(PropertyKey,UnitCode),
  CONSTRAINT FK_DimUnit_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_DimUnit_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey),
@@ -734,7 +734,7 @@ IF OBJECT_ID(N'ops.ExceptionRule',N'U') IS NULL CREATE TABLE ops.ExceptionRule(
  ExceptionTypeCode NVARCHAR(40) NOT NULL, MetricCode NVARCHAR(40) NULL, DatasetCode NVARCHAR(80) NULL, SeverityCode NVARCHAR(20) NOT NULL,
  ThresholdValue DECIMAL(19,4) NOT NULL, IsEnabled BIT NOT NULL DEFAULT(1), UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
  CONSTRAINT UQ_ExceptionRule_Code UNIQUE(RuleCode),
- CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE')),
+ CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE',N'VENDOR_UNINSURED_ABOVE',N'COVENANT_HEADROOM_BELOW',N'INSPECTIONS_OVERDUE_ABOVE',N'VACANT_POSITIONS_ABOVE',N'BUDGET_COMMITTED_ABOVE',N'CONTRACTS_UNREVIEWED_ABOVE',N'DUPLICATE_INVOICES_ABOVE',N'NEW_SUPPLY_ABOVE',N'ENROLMENT_CHANGE_BELOW',N'NO_TOUR_SPEND_ABOVE',N'SCORE_DROP_ABOVE',N'DEBT_MATURING_ABOVE',N'PLANS_NOT_SELLING_ABOVE',N'PLANS_SOLD_EARLY_ABOVE',N'CONCESSION_OVER_CAP_ABOVE',N'COLLECTION_RATE_BELOW',N'ROLL_TO_60_ABOVE',N'TURNS_STUCK_ABOVE',N'TURN_FAILURES_ABOVE',N'REPEAT_FAILURES_ABOVE',N'URGENT_ELECTRICAL_ABOVE')),
  CONSTRAINT CK_ExceptionRule_Severity CHECK(SeverityCode IN(N'LOW',N'MEDIUM',N'HIGH',N'CRITICAL')));
 GO
 IF OBJECT_ID(N'app.Exception',N'U') IS NULL CREATE TABLE app.Exception(
@@ -1266,7 +1266,7 @@ GO
    converted counts only look inside the window. Applications, not beds; the EXECUTED outcome is the stage event with outcome EXECUTED. */
 CREATE OR ALTER FUNCTION sem.fnLeasingFunnel(@FromDate DATE,@ToDate DATE,@AsOfDate DATE,@LeadWindowDays INT,@AppWindowDays INT)
 RETURNS TABLE AS RETURN
-SELECT p.PropertyKey,x.UniqueProspects,x.InquiryEvents,x.EligibleProspects,x.ProspectsWithApplication,x.EligibleApplications,x.ApplicationsWithLease
+SELECT p.PropertyKey,x.UniqueProspects,x.InquiryEvents,x.EligibleProspects,x.ProspectsWithApplication,x.EligibleApplications,x.ApplicationsWithLease,x.ToursCompleted
 FROM dw.DimProperty p
 CROSS APPLY(SELECT
   (SELECT COUNT(*) FROM dw.FactProspect pr JOIN dw.DimDate d ON d.DateKey=pr.FirstInquiryDateKey
@@ -1285,7 +1285,9 @@ CROSS APPLY(SELECT
     WHERE ap.PropertyKey=p.PropertyKey AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=DATEADD(DAY,-@AppWindowDays,@AsOfDate)
       AND EXISTS(SELECT 1 FROM dw.FactApplicationStageEvent se JOIN dw.DimLeaseStage ls ON ls.LeaseStageKey=se.LeaseStageKey JOIN dw.DimDate sd ON sd.DateKey=se.EventDateKey
                  WHERE se.ApplicationKey=ap.ApplicationKey AND ls.StageCode=N'EXECUTED' AND se.OutcomeCode=N'EXECUTED'
-                   AND sd.DateValue<=DATEADD(DAY,@AppWindowDays,d.DateValue))) ApplicationsWithLease)x
+                   AND sd.DateValue<=DATEADD(DAY,@AppWindowDays,d.DateValue))) ApplicationsWithLease,
+  (SELECT COUNT(*) FROM dw.FactLeadEvent e JOIN dw.DimDate d ON d.DateKey=e.EventDateKey
+    WHERE e.PropertyKey=p.PropertyKey AND e.EventTypeCode=N'TOUR_COMPLETED' AND d.DateValue BETWEEN @FromDate AND @ToDate AND d.DateValue<=@AsOfDate) ToursCompleted)x
 WHERE p.IsActive=1;
 GO
 /* One row per COMPLETED stage transition (LEA-013), for applications created between the two dates and completed on or before the as-of date. LEAD runs over every
@@ -2028,11 +2030,11 @@ IF OBJECT_ID(N'app.PreventiveTask',N'U') IS NULL CREATE TABLE app.PreventiveTask
  CONSTRAINT FK_Preventive_User FOREIGN KEY(CompletedByUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
 /* The exception rule kinds grew with this batch. An existing database has the older CHECK: replace it once. */
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind' AND definition NOT LIKE N'%TURNS_AT_RISK_ABOVE%')
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind' AND definition NOT LIKE N'%URGENT_ELECTRICAL_ABOVE%')
  ALTER TABLE ops.ExceptionRule DROP CONSTRAINT CK_ExceptionRule_Kind;
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind')
- ALTER TABLE ops.ExceptionRule ADD CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE'));
+ ALTER TABLE ops.ExceptionRule ADD CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE',N'VENDOR_UNINSURED_ABOVE',N'COVENANT_HEADROOM_BELOW',N'INSPECTIONS_OVERDUE_ABOVE',N'VACANT_POSITIONS_ABOVE',N'BUDGET_COMMITTED_ABOVE',N'CONTRACTS_UNREVIEWED_ABOVE',N'DUPLICATE_INVOICES_ABOVE',N'NEW_SUPPLY_ABOVE',N'ENROLMENT_CHANGE_BELOW',N'NO_TOUR_SPEND_ABOVE',N'SCORE_DROP_ABOVE',N'DEBT_MATURING_ABOVE',N'PLANS_NOT_SELLING_ABOVE',N'PLANS_SOLD_EARLY_ABOVE',N'CONCESSION_OVER_CAP_ABOVE',N'COLLECTION_RATE_BELOW',N'ROLL_TO_60_ABOVE',N'TURNS_STUCK_ABOVE',N'TURN_FAILURES_ABOVE',N'REPEAT_FAILURES_ABOVE',N'URGENT_ELECTRICAL_ABOVE'));
 GO
 /* ACTION FOLLOW-THROUGH (expansion batch 2, B3). A measure on an action, team queues, hand-offs the receiver accepts, requests for information and frozen table snapshots. */
 IF OBJECT_ID(N'app.ActionMeasure',N'U') IS NULL CREATE TABLE app.ActionMeasure(
@@ -2087,6 +2089,181 @@ BEGIN
   THROW 51000,N'A snapshot''s figures never change.',1;
  END
 END;
+GO
+/* REVIEWS (expansion batch 3: R4 to R7). Facts are read-only; what people manage is app.ReviewRecord. Everything is synthetic. */
+IF OBJECT_ID(N'dw.FactVendorContract',N'U') IS NULL CREATE TABLE dw.FactVendorContract(
+ VendorContractKey BIGINT IDENTITY PRIMARY KEY, ContractCode NVARCHAR(40) NOT NULL, VendorKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, CategoryCode NVARCHAR(40) NOT NULL,
+ AnnualValue DECIMAL(19,4) NOT NULL, StartDate DATE NOT NULL, EndDate DATE NOT NULL, NoticeDays INT NOT NULL, InsuranceExpiryDate DATE NOT NULL,
+ CONSTRAINT UQ_VendorContract_Code UNIQUE(ContractCode),
+ CONSTRAINT FK_VendorContract_Vendor FOREIGN KEY(VendorKey) REFERENCES dw.DimVendor(VendorKey),
+ CONSTRAINT FK_VendorContract_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactCategoryBudget',N'U') IS NULL CREATE TABLE dw.FactCategoryBudget(
+ CategoryBudgetKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, CategoryCode NVARCHAR(40) NOT NULL, FiscalYear INT NOT NULL, BudgetAmount DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_CategoryBudget UNIQUE(PropertyKey,CategoryCode,FiscalYear),
+ CONSTRAINT FK_CategoryBudget_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactPurchaseOrder',N'U') IS NULL CREATE TABLE dw.FactPurchaseOrder(
+ PurchaseOrderKey BIGINT IDENTITY PRIMARY KEY, PurchaseOrderCode NVARCHAR(40) NOT NULL, VendorKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, CategoryCode NVARCHAR(40) NOT NULL,
+ OrderDate DATE NOT NULL, Amount DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_PurchaseOrder_Code UNIQUE(PurchaseOrderCode),
+ CONSTRAINT FK_PurchaseOrder_Vendor FOREIGN KEY(VendorKey) REFERENCES dw.DimVendor(VendorKey),
+ CONSTRAINT FK_PurchaseOrder_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactVendorInvoice',N'U') IS NULL CREATE TABLE dw.FactVendorInvoice(
+ VendorInvoiceKey BIGINT IDENTITY PRIMARY KEY, InvoiceCode NVARCHAR(40) NOT NULL, PurchaseOrderKey BIGINT NULL, VendorKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ VendorReference NVARCHAR(40) NOT NULL, InvoiceDate DATE NOT NULL, ReceivedDate DATE NOT NULL, PaidDate DATE NULL, Amount DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_VendorInvoice_Code UNIQUE(InvoiceCode),
+ CONSTRAINT FK_VendorInvoice_PurchaseOrder FOREIGN KEY(PurchaseOrderKey) REFERENCES dw.FactPurchaseOrder(PurchaseOrderKey),
+ CONSTRAINT FK_VendorInvoice_Vendor FOREIGN KEY(VendorKey) REFERENCES dw.DimVendor(VendorKey),
+ CONSTRAINT FK_VendorInvoice_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactUtilityReading',N'U') IS NULL CREATE TABLE dw.FactUtilityReading(
+ UtilityReadingKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, BuildingKey BIGINT NOT NULL, UtilityCode NVARCHAR(20) NOT NULL, MonthStartDate DATE NOT NULL,
+ Consumption DECIMAL(19,4) NOT NULL, Cost DECIMAL(19,4) NOT NULL, DegreeDays INT NOT NULL, IsEstimated BIT NOT NULL DEFAULT(0),
+ CONSTRAINT UQ_UtilityReading UNIQUE(BuildingKey,UtilityCode,MonthStartDate),
+ CONSTRAINT FK_UtilityReading_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_UtilityReading_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey));
+IF OBJECT_ID(N'dw.FactCampusEnrolment',N'U') IS NULL CREATE TABLE dw.FactCampusEnrolment(
+ CampusEnrolmentKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, FallYear INT NOT NULL, Enrolment INT NOT NULL, Applications INT NOT NULL, Admits INT NOT NULL,
+ MarketBeds INT NOT NULL, SourceDate DATE NOT NULL, ConfidenceCode NVARCHAR(10) NOT NULL,
+ CONSTRAINT UQ_CampusEnrolment UNIQUE(CampusKey,FallYear),
+ CONSTRAINT FK_CampusEnrolment_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactSupplyPipeline',N'U') IS NULL CREATE TABLE dw.FactSupplyPipeline(
+ SupplyPipelineKey BIGINT IDENTITY PRIMARY KEY, PipelineCode NVARCHAR(40) NOT NULL, CampusKey BIGINT NOT NULL, SupplyName NVARCHAR(160) NOT NULL, Beds INT NOT NULL, DeliveryYear INT NOT NULL,
+ StageCode NVARCHAR(30) NOT NULL, DistanceKm DECIMAL(6,2) NOT NULL, SourceDate DATE NOT NULL, ConfidenceCode NVARCHAR(10) NOT NULL,
+ CONSTRAINT UQ_SupplyPipeline_Code UNIQUE(PipelineCode),
+ CONSTRAINT FK_SupplyPipeline_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+IF OBJECT_ID(N'dw.FactCampaign',N'U') IS NULL CREATE TABLE dw.FactCampaign(
+ CampaignKey BIGINT IDENTITY PRIMARY KEY, CampaignCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, ChannelCode NVARCHAR(40) NOT NULL, StartDate DATE NOT NULL, EndDate DATE NOT NULL,
+ Budget DECIMAL(19,4) NOT NULL, Spend DECIMAL(19,4) NOT NULL, Impressions INT NOT NULL, Clicks INT NOT NULL, Leads INT NOT NULL, Tours INT NOT NULL, Applications INT NOT NULL, Leases INT NOT NULL,
+ CONSTRAINT UQ_Campaign_Code UNIQUE(CampaignCode),
+ CONSTRAINT FK_Campaign_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactResidentSurvey',N'U') IS NULL CREATE TABLE dw.FactResidentSurvey(
+ ResidentSurveyKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, ResponseCount INT NOT NULL, ScoreSum INT NOT NULL, ServiceRatingCount INT NOT NULL, ServiceRatingSum INT NOT NULL,
+ CONSTRAINT UQ_ResidentSurvey UNIQUE(PropertyKey,MonthStartDate),
+ CONSTRAINT FK_ResidentSurvey_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactMoveOutReason',N'U') IS NULL CREATE TABLE dw.FactMoveOutReason(
+ MoveOutReasonKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, ReasonCode NVARCHAR(30) NOT NULL, MoveOuts INT NOT NULL,
+ CONSTRAINT UQ_MoveOutReason UNIQUE(PropertyKey,MonthStartDate,ReasonCode),
+ CONSTRAINT FK_MoveOutReason_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactLoan',N'U') IS NULL CREATE TABLE dw.FactLoan(
+ LoanKey BIGINT IDENTITY PRIMARY KEY, LoanCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, LenderName NVARCHAR(120) NOT NULL, Balance DECIMAL(19,4) NOT NULL, RatePercent DECIMAL(7,4) NOT NULL,
+ IsFixedRate BIT NOT NULL, MaturityDate DATE NOT NULL, MinimumDscr DECIMAL(6,3) NOT NULL,
+ CONSTRAINT UQ_Loan_Code UNIQUE(LoanCode),
+ CONSTRAINT FK_Loan_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactCovenantTest',N'U') IS NULL CREATE TABLE dw.FactCovenantTest(
+ CovenantTestKey BIGINT IDENTITY PRIMARY KEY, LoanKey BIGINT NOT NULL, TestDate DATE NOT NULL, TrailingNoi DECIMAL(19,4) NOT NULL, TrailingDebtService DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_CovenantTest UNIQUE(LoanKey,TestDate),
+ CONSTRAINT FK_CovenantTest_Loan FOREIGN KEY(LoanKey) REFERENCES dw.FactLoan(LoanKey));
+IF OBJECT_ID(N'dw.FactProjectContingency',N'U') IS NULL CREATE TABLE dw.FactProjectContingency(
+ ProjectContingencyKey BIGINT IDENTITY PRIMARY KEY, ProjectKey BIGINT NOT NULL, ContingencyBudget DECIMAL(19,4) NOT NULL, PercentComplete DECIMAL(5,2) NOT NULL,
+ CONSTRAINT UQ_ProjectContingency UNIQUE(ProjectKey),
+ CONSTRAINT FK_ProjectContingency_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey));
+IF OBJECT_ID(N'dw.FactCloseTask',N'U') IS NULL CREATE TABLE dw.FactCloseTask(
+ CloseTaskKey BIGINT IDENTITY PRIMARY KEY, TaskCode NVARCHAR(60) NOT NULL, PropertyKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, TaskName NVARCHAR(120) NOT NULL, DueDate DATE NOT NULL, CompletedDate DATE NULL,
+ CONSTRAINT UQ_CloseTask_Code UNIQUE(TaskCode),
+ CONSTRAINT FK_CloseTask_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactStaffPosition',N'U') IS NULL CREATE TABLE dw.FactStaffPosition(
+ StaffPositionKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, RoleCode NVARCHAR(40) NOT NULL, BudgetedFte DECIMAL(6,2) NOT NULL, FilledFte DECIMAL(6,2) NOT NULL,
+ CONSTRAINT UQ_StaffPosition UNIQUE(PropertyKey,RoleCode),
+ CONSTRAINT FK_StaffPosition_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactStaffWeek',N'U') IS NULL CREATE TABLE dw.FactStaffWeek(
+ StaffWeekKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, RoleCode NVARCHAR(40) NOT NULL, WeekStartDate DATE NOT NULL, ScheduledHours DECIMAL(9,2) NOT NULL, OvertimeHours DECIMAL(9,2) NOT NULL, WorkItems INT NOT NULL,
+ CONSTRAINT UQ_StaffWeek UNIQUE(PropertyKey,RoleCode,WeekStartDate),
+ CONSTRAINT FK_StaffWeek_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactSafetyIncident',N'U') IS NULL CREATE TABLE dw.FactSafetyIncident(
+ SafetyIncidentKey BIGINT IDENTITY PRIMARY KEY, IncidentCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, IncidentDate DATE NOT NULL, CategoryCode NVARCHAR(30) NOT NULL, SeverityCode NVARCHAR(10) NOT NULL,
+ CONSTRAINT UQ_SafetyIncident_Code UNIQUE(IncidentCode),
+ CONSTRAINT FK_SafetyIncident_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactSafetyInspection',N'U') IS NULL CREATE TABLE dw.FactSafetyInspection(
+ SafetyInspectionKey BIGINT IDENTITY PRIMARY KEY, InspectionCode NVARCHAR(60) NOT NULL, PropertyKey BIGINT NOT NULL, InspectionTypeCode NVARCHAR(30) NOT NULL, DueDate DATE NOT NULL, CompletedDate DATE NULL, ResultCode NVARCHAR(10) NULL,
+ CONSTRAINT UQ_SafetyInspection_Code UNIQUE(InspectionCode),
+ CONSTRAINT FK_SafetyInspection_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactInsurancePolicy',N'U') IS NULL CREATE TABLE dw.FactInsurancePolicy(
+ InsurancePolicyKey BIGINT IDENTITY PRIMARY KEY, PolicyCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, CoverCode NVARCHAR(30) NOT NULL, AnnualPremium DECIMAL(19,4) NOT NULL, LimitAmount DECIMAL(19,4) NOT NULL, ExpiryDate DATE NOT NULL,
+ CONSTRAINT UQ_InsurancePolicy_Code UNIQUE(PolicyCode),
+ CONSTRAINT FK_InsurancePolicy_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactInsuranceClaim',N'U') IS NULL CREATE TABLE dw.FactInsuranceClaim(
+ InsuranceClaimKey BIGINT IDENTITY PRIMARY KEY, ClaimCode NVARCHAR(40) NOT NULL, InsurancePolicyKey BIGINT NOT NULL, ClaimDate DATE NOT NULL, Amount DECIMAL(19,4) NOT NULL, ClaimStatusCode NVARCHAR(10) NOT NULL,
+ CONSTRAINT UQ_InsuranceClaim_Code UNIQUE(ClaimCode),
+ CONSTRAINT FK_InsuranceClaim_InsurancePolicy FOREIGN KEY(InsurancePolicyKey) REFERENCES dw.FactInsurancePolicy(InsurancePolicyKey));
+IF OBJECT_ID(N'dw.FactRiskItem',N'U') IS NULL CREATE TABLE dw.FactRiskItem(
+ RiskItemKey BIGINT IDENTITY PRIMARY KEY, RiskCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, Likelihood TINYINT NOT NULL, Impact TINYINT NOT NULL, OwnerRoleCode NVARCHAR(50) NOT NULL, NextReviewDate DATE NOT NULL,
+ CONSTRAINT UQ_RiskItem_Code UNIQUE(RiskCode),
+ CONSTRAINT FK_RiskItem_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_RiskItem_Scores CHECK(Likelihood BETWEEN 1 AND 5 AND Impact BETWEEN 1 AND 5));
+IF OBJECT_ID(N'app.ReviewRecord',N'U') IS NULL CREATE TABLE app.ReviewRecord(
+ ReviewRecordKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ReviewCode NVARCHAR(30) NOT NULL, KindCode NVARCHAR(40) NOT NULL,
+ PropertyKey BIGINT NULL, ProjectKey BIGINT NULL, SubjectCode NVARCHAR(60) NULL, Title NVARCHAR(160) NOT NULL, Amount DECIMAL(19,4) NULL, SecondAmount DECIMAL(19,4) NULL, ThirdAmount DECIMAL(19,4) NULL, FourthAmount DECIMAL(19,4) NULL, FifthAmount DECIMAL(19,4) NULL,
+ TargetDate DATE NULL, ChoiceCode NVARCHAR(40) NULL, Note NVARCHAR(500) NULL, StatusCode NVARCHAR(20) NOT NULL, RequestedByUserKey BIGINT NOT NULL, RequestedDate DATE NOT NULL,
+ ReviewedByUserKey BIGINT NULL, DecidedByUserKey BIGINT NULL, DecidedDate DATE NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ReviewRecord_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ReviewRecord_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_ReviewRecord_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey),
+ CONSTRAINT FK_ReviewRecord_Requester FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ReviewRecord_Reviewer FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ReviewRecord_Decider FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ReviewRecord_Anchor CHECK(PropertyKey IS NOT NULL OR ProjectKey IS NOT NULL),
+ CONSTRAINT CK_ReviewRecord_Status CHECK(StatusCode IN(N'PENDING',N'REVIEWED',N'APPROVED',N'REJECTED',N'OPEN',N'DONE')),
+ CONSTRAINT CK_ReviewRecord_SecondPerson CHECK(StatusCode NOT IN(N'APPROVED',N'REJECTED') OR DecidedByUserKey IS NULL OR DecidedByUserKey<>RequestedByUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ReviewRecord_OpenSubject' AND object_id=OBJECT_ID(N'app.ReviewRecord'))
+ CREATE UNIQUE INDEX UX_ReviewRecord_OpenSubject ON app.ReviewRecord(ReviewCode,KindCode,SubjectCode) WHERE SubjectCode IS NOT NULL AND StatusCode IN(N'PENDING',N'REVIEWED',N'OPEN');
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReviewRecord_Review' AND object_id=OBJECT_ID(N'app.ReviewRecord'))
+ CREATE INDEX IX_ReviewRecord_Review ON app.ReviewRecord(ReviewCode,PropertyKey);
+GO
+/* Batch 3 completion: tariffs and resident utility overage, monthly campaign results and events, and the floor a unit is on. */
+IF COL_LENGTH(N'dw.DimUnit',N'FloorNumber') IS NULL ALTER TABLE dw.DimUnit ADD FloorNumber TINYINT NOT NULL CONSTRAINT DF_DimUnit_Floor DEFAULT(1);
+GO
+IF OBJECT_ID(N'dw.FactUtilityTariff',N'U') IS NULL CREATE TABLE dw.FactUtilityTariff(
+ UtilityTariffKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, UtilityCode NVARCHAR(20) NOT NULL, EffectiveFromDate DATE NOT NULL, UnitRate DECIMAL(9,4) NOT NULL,
+ CONSTRAINT UQ_UtilityTariff UNIQUE(PropertyKey,UtilityCode,EffectiveFromDate),
+ CONSTRAINT FK_UtilityTariff_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactUtilityOverage',N'U') IS NULL CREATE TABLE dw.FactUtilityOverage(
+ UtilityOverageKey BIGINT IDENTITY PRIMARY KEY, OverageCode NVARCHAR(60) NOT NULL, PropertyKey BIGINT NOT NULL, BuildingKey BIGINT NOT NULL, UtilityCode NVARCHAR(20) NOT NULL,
+ MonthStartDate DATE NOT NULL, CapQuantity DECIMAL(19,4) NOT NULL, ActualQuantity DECIMAL(19,4) NOT NULL, OverageAmount DECIMAL(19,4) NOT NULL, AccountCount INT NOT NULL,
+ CONSTRAINT UQ_UtilityOverage_Code UNIQUE(OverageCode),
+ CONSTRAINT FK_UtilityOverage_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_UtilityOverage_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey));
+IF OBJECT_ID(N'dw.FactCampaignMonth',N'U') IS NULL CREATE TABLE dw.FactCampaignMonth(
+ CampaignMonthKey BIGINT IDENTITY PRIMARY KEY, CampaignKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, Spend DECIMAL(19,4) NOT NULL, Leads INT NOT NULL, Tours INT NOT NULL, Leases INT NOT NULL,
+ CONSTRAINT UQ_CampaignMonth UNIQUE(CampaignKey,MonthStartDate),
+ CONSTRAINT FK_CampaignMonth_Campaign FOREIGN KEY(CampaignKey) REFERENCES dw.FactCampaign(CampaignKey));
+IF OBJECT_ID(N'dw.FactCampaignEvent',N'U') IS NULL CREATE TABLE dw.FactCampaignEvent(
+ CampaignEventKey BIGINT IDENTITY PRIMARY KEY, EventCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, EventDate DATE NOT NULL, EventTypeCode NVARCHAR(30) NOT NULL, Attendees INT NOT NULL, Leads INT NOT NULL,
+ CONSTRAINT UQ_CampaignEvent_Code UNIQUE(EventCode),
+ CONSTRAINT FK_CampaignEvent_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+/* R8: working together. Replies and resolution sit beside a note and are visible exactly where the note is. Collections hold links to pages, never data. */
+IF OBJECT_ID(N'app.AnnotationReply',N'U') IS NULL CREATE TABLE app.AnnotationReply(
+ AnnotationReplyKey BIGINT IDENTITY PRIMARY KEY, AnnotationKey BIGINT NOT NULL, AuthorUserKey BIGINT NOT NULL, BodyText NVARCHAR(1000) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_AnnotationReply_Note FOREIGN KEY(AnnotationKey) REFERENCES app.Annotation(AnnotationKey),
+ CONSTRAINT FK_AnnotationReply_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.AnnotationResolution',N'U') IS NULL CREATE TABLE app.AnnotationResolution(
+ AnnotationResolutionKey BIGINT IDENTITY PRIMARY KEY, AnnotationKey BIGINT NOT NULL, ResolvedByUserKey BIGINT NOT NULL, ResolvedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_AnnotationResolution UNIQUE(AnnotationKey),
+ CONSTRAINT FK_AnnotationResolution_Note FOREIGN KEY(AnnotationKey) REFERENCES app.Annotation(AnnotationKey),
+ CONSTRAINT FK_AnnotationResolution_User FOREIGN KEY(ResolvedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.SavedViewShare',N'U') IS NULL CREATE TABLE app.SavedViewShare(
+ SavedViewShareKey BIGINT IDENTITY PRIMARY KEY, SavedViewKey BIGINT NOT NULL, AppUserKey BIGINT NULL, RoleCode NVARCHAR(50) NULL,
+ CONSTRAINT FK_SavedViewShare_View FOREIGN KEY(SavedViewKey) REFERENCES app.SavedView(SavedViewKey) ON DELETE CASCADE,
+ CONSTRAINT FK_SavedViewShare_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_SavedViewShare_Who CHECK(AppUserKey IS NOT NULL OR RoleCode IS NOT NULL));
+IF OBJECT_ID(N'app.ViewCollection',N'U') IS NULL CREATE TABLE app.ViewCollection(
+ CollectionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, Title NVARCHAR(120) NOT NULL, TeamRoleCode NVARCHAR(50) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ViewCollection_PublicId UNIQUE(PublicId), CONSTRAINT FK_ViewCollection_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.ViewCollectionItem',N'U') IS NULL CREATE TABLE app.ViewCollectionItem(
+ CollectionItemKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), CollectionKey BIGINT NOT NULL, Title NVARCHAR(120) NOT NULL, Route NVARCHAR(300) NOT NULL,
+ CONSTRAINT UQ_ViewCollectionItem_PublicId UNIQUE(PublicId), CONSTRAINT FK_ViewCollectionItem_Collection FOREIGN KEY(CollectionKey) REFERENCES app.ViewCollection(CollectionKey) ON DELETE CASCADE);
+IF OBJECT_ID(N'app.Decision',N'U') IS NULL CREATE TABLE app.Decision(
+ DecisionKey BIGINT IDENTITY PRIMARY KEY, DecidedByUserKey BIGINT NOT NULL, PropertyKey BIGINT NULL, MeetingPackKey BIGINT NULL, ActionItemKey BIGINT NULL, Title NVARCHAR(160) NOT NULL, Detail NVARCHAR(1000) NULL, DecidedDate DATE NOT NULL,
+ CONSTRAINT FK_Decision_User FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Decision_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Decision_Pack FOREIGN KEY(MeetingPackKey) REFERENCES app.MeetingPack(MeetingPackKey),
+ CONSTRAINT FK_Decision_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey));
+IF OBJECT_ID(N'app.Follow',N'U') IS NULL CREATE TABLE app.Follow(
+ FollowKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL, KindCode NVARCHAR(20) NOT NULL, PropertyKey BIGINT NOT NULL, ActionItemKey BIGINT NULL, MeasureCode NVARCHAR(40) NULL,
+ LastValue DECIMAL(19,4) NULL, LastCount INT NULL, LastText NVARCHAR(40) NULL, LastCheckedAtUtc DATETIME2(3) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_Follow_PublicId UNIQUE(PublicId), CONSTRAINT CK_Follow_Kind CHECK(KindCode IN(N'PROPERTY',N'MEASURE',N'ACTION')),
+ CONSTRAINT FK_Follow_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Follow_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Follow_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey));
 GO
 SET NOEXEC OFF;
 GO

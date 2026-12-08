@@ -12,6 +12,12 @@ export interface ScenarioForm {
 
 export const EMPTY_FORM: ScenarioForm = { name: '', paceShift: '0', rentChange: '0', offlineBeds: '0' }
 
+/** The form as it opens: a pace change handed over from the market review (router state) is filled in; anything else is ignored. */
+export function handedForm(state: unknown): ScenarioForm {
+  const shift = (state as { paceShiftPoints?: unknown } | null)?.paceShiftPoints
+  return typeof shift === 'number' && Math.abs(shift) <= LIMITS.shiftPoints ? { ...EMPTY_FORM, paceShift: String(shift) } : EMPTY_FORM
+}
+
 export interface FormProblems {
   paceShift?: string
   rentChange?: string

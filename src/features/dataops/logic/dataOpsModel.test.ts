@@ -56,7 +56,8 @@ describe('data operations model', () => {
 describe('exception rule wording', () => {
   it('words a threshold by its unit', () => {
     expect(thresholdText(90, 'PERCENT')).toBe('90%')
-    expect(thresholdText(5, 'COUNT')).toBe('5 work orders')
+    expect(thresholdText(5, 'COUNT')).toBe('5')
+    expect(thresholdText(0.15, 'RATIO')).toBe('0.15x')
     expect(thresholdText(2, 'STATUS_RANK')).toBe('partial or worse')
   })
   it('words the trigger and a run', () => {

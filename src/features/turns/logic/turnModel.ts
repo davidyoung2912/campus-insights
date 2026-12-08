@@ -56,3 +56,9 @@ export const replacementChart = (d: MaintenanceData): ChartWidgetData => ({
 })
 
 export const titleWord = (code: string): string => code.charAt(0) + code.slice(1).toLowerCase().replace(/_/g, ' ')
+
+/** The capital request raised from one item of equipment: its recorded cost, and a need-by date a year on. */
+export function replacementRequest(e: { equipmentCode: string; replacementCost: number }, propertyId: string, asOf: string) {
+  const needBy = `${Number(asOf.slice(0, 4)) + 1}${asOf.slice(4, 8)}01`
+  return { propertyId, values: { propertyId, title: `Replace ${e.equipmentCode}`, amount: String(e.replacementCost), secondAmount: '0', choice: 'SYSTEM_RENEWAL', targetDate: needBy } }
+}

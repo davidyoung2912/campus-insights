@@ -122,6 +122,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILegalStore>(Legal);
             services.RemoveAll<IAiUsageStore>();
             services.AddSingleton<IAiUsageStore, InMemoryAiUsageStore>();
+            services.RemoveAll<IReviewFactsReader>();
+            services.AddSingleton<IReviewFactsReader, EmptyReviewFacts>();
             services.RemoveAll<ITargetStore>();
             services.AddSingleton<ITargetStore, NoTargets>();
             services.RemoveAll<IReportCollabStore>();

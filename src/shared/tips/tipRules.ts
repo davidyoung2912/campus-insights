@@ -24,6 +24,8 @@ export const TIP_ROUTES: readonly string[] = [
   '/work/approvals',
   '/work/actions/:actionId',
   '/work/exceptions/:exceptionId',
+  '/reviews',
+  '/reviews/:reviewCode',
   '/analysis',
   '/kpi/:metricCode',
   '/search',
@@ -38,6 +40,15 @@ export const TIP_ROUTES: readonly string[] = [
   '/me/access',
   '/me/governance',
   '/me/glossary',
+  '/me/team',
+  '/me/decisions',
+  '/me/collections',
+  '/me/following',
+  '/me/weekly',
+  '/me/exports',
+  '/me/report-builder',
+  '/me/packs',
+  '/me/compare',
 ]
 
 /** The tip id for a path (the route pattern it matches), or null when the page has no tips. */

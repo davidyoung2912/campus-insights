@@ -10,6 +10,7 @@ import { Ban, Check, Eye, Images } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 /** Frozen tables: figures exactly as they were on the day, approved by a second person and never changed. */
 export default function SnapshotsScreen() {
@@ -51,12 +52,12 @@ function Figures({ id }: { id: string }) {
   const d = query.data.data
   return (
     <>
-      <div className="table-wrap">
+      <TableWrap>
         <table className="table">
           <thead><tr>{d.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
           <tbody>{d.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
         </table>
-      </div>
+      </TableWrap>
       <ul className="muted">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul>
     </>
   )

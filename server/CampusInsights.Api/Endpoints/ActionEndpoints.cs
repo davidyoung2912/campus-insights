@@ -49,6 +49,14 @@ public static class ActionEndpoints
             => Results.Ok(Envelope.Of(http, clock, await svc.ListActionsAsync(await current.LoadAsync(ct), new ActionFilter(propertyId, status, severity, assignedToMe == true), cursor, pageSize, ct), DataStatuses.Illustrative)))
             .RequirePermission(read).WithName("listActions").WithTags(tag);
 
+        v1.MapGet("/actions/calendar", async (HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct) =>
+        {
+            var mine = await svc.ListActionsAsync(await current.LoadAsync(ct), new ActionFilter(null, null, null, true), null, ActionService.MaxPageSize, ct);
+            var entries = mine.Items.Where(a => a.DueDate is not null && !Lifecycle.ActionClosed(a.StatusCode)).Select(a => new CalendarEntry(a.ActionId, a.DueDate!.Value, $"{a.ActionCode} {a.Title}"));
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.File(CalendarFile.Write(entries, clock.UtcNow), CalendarFile.ContentType, "my-actions.ics");
+        }).RequirePermission(read).WithName("downloadActionCalendar").WithTags(tag);
+
         v1.MapGet("/actions/{actionId:guid}", async (Guid actionId, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
             => Results.Ok(Envelope.Of(http, clock, await svc.GetActionAsync(await current.LoadAsync(ct), actionId, ct), DataStatuses.Illustrative)))
             .RequirePermission(read).WithName("getAction").WithTags(tag);

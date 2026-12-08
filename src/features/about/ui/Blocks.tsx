@@ -82,19 +82,24 @@ export function Checklist({ items }: { items: readonly string[] }) {
   return <ul className="mk-checks mk-checks--wide">{items.map((i) => <li key={i}>{i}</li>)}</ul>
 }
 
-/** A simple two or three column table with a caption for screen readers. */
+/**
+ * A simple two or three column table with a caption for screen readers. On a phone each row stacks, with the column heading above each value (styles/marketing.css); the roles are
+ * stated because a restyled table can otherwise stop being read as one.
+ */
+/* oxlint-disable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */
 export function SiteTable({ caption, head, rows }: { caption: string; head: readonly string[]; rows: readonly (readonly string[])[] }) {
   return (
     <div className="mk-tablewrap">
-      <table className="mk-table">
+      <table className="mk-table" role="table">
         <caption className="visually-hidden">{caption}</caption>
-        <thead><tr>{head.map((h) => <th key={h} scope="col">{h}</th>)}</tr></thead>
-        <tbody>
+        <thead role="rowgroup"><tr role="row">{head.map((h) => <th key={h} role="columnheader" scope="col">{h}</th>)}</tr></thead>
+        <tbody role="rowgroup">
           {rows.map((r) => (
-            <tr key={r[0]}>{r.map((c, i) => (i === 0 ? <th key={i} scope="row">{c}</th> : <td key={i}>{c}</td>))}</tr>
+            <tr key={r[0]} role="row">{r.map((c, i) => (i === 0 ? <th key={i} role="rowheader" scope="row">{c}</th> : <td key={i} role="cell" data-label={head[i]}>{c}</td>))}</tr>
           ))}
         </tbody>
       </table>
     </div>
   )
 }
+/* oxlint-enable jsx-a11y/no-redundant-roles, jsx-a11y/no-interactive-element-to-noninteractive-role */

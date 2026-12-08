@@ -17,3 +17,5 @@ export function seriesToTsv(series: readonly ChartSeriesInput[]): string {
   const rows = cats.map((c) => [cell(series.flatMap((s) => s.points).find((p) => p.x === c)?.label ?? String(c)), ...series.map((s) => { const v = valueAt(s, c); return v === null ? 'No value' : cell(formatValue(v, s.unit ?? 'COUNT')) })])
   return [head, ...rows].map((r) => r.join('\t')).join('\n')
 }
+
+export const tableToTsv = (head: readonly string[], rows: readonly (readonly string[])[]): string => [head, ...rows].map((r) => r.map(cell).join('\t')).join('\n')

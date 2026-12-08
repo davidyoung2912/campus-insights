@@ -13,12 +13,16 @@ public static class CollaborationRules
     public static readonly IReadOnlySet<string> ParticipantRoles = new HashSet<string>(StringComparer.Ordinal) { "HELPER", "WATCHER" };
     public static readonly IReadOnlySet<string> EscalationReasons = new HashSet<string>(StringComparer.Ordinal) { "OVERDUE", "BLOCKED", "NEEDS_DECISION", "AT_RISK" };
 
+    /// <summary>An unfinished action this many days past its due date is escalated without anyone asking. Untuned starting value.</summary>
+    public const int AutoEscalateDays = 14;
+    public const string AutoEscalateReason = "more than 14 days overdue";
+
     /// <summary>Who an escalation goes to, when the property is in their scope.</summary>
     public static readonly IReadOnlyList<string> EscalationRoles = ["REGIONAL_MANAGER", "COO"];
 
     private static readonly string[] SharePrefixes =
         ["/", "/performance", "/finance", "/facilities", "/procurement", "/marketing", "/asset", "/development", "/partnerships", "/investor", "/legal", "/analysis",
-         "/work", "/pricing", "/collections", "/turns", "/maintenance", "/kpi"];
+         "/work", "/pricing", "/collections", "/turns", "/maintenance", "/kpi", "/reviews"];
 
     /// <summary>A share is an in-app path from a fixed list of areas: never a host, a query string that could carry data, or a traversal.</summary>
     public static bool IsShareRoute(string? route)

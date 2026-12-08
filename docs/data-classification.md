@@ -21,6 +21,14 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 - These rows are business data: in memory only, never exported by these pages, never given to Winston.
 - A page sent to a colleague carries its address and an optional note, never figures. It goes only to someone in the same access domain, who sees it with their own access.
 
+## Review records and restricted risk data (expansion batch 3)
+
+- Staffing is held by role and property: no employee is named and no individual pay exists.
+- Safety incidents, inspections and claims are codes, dates and amounts: no names, narratives or documents. Evidence is a reference code. Reading them needs `RISK.READ`.
+- Resident survey results are counts and sums; move-out reasons are codes. No free text from residents.
+- Vendors, lenders, competitors and campaigns are fictional.
+- `app.ReviewRecord` holds short text typed by signed-in people (a title or a note). It is shown only to people whose own scope reaches the property or project.
+
 ## Offline behaviour
 
 - The app shell opens offline (navigations fall back to `index.html`), shows a persistent "You are offline" note, and loads no figures. Figures load again when the connection returns.
@@ -41,3 +49,10 @@ The worker uses `registerType: 'prompt'`: a new version downloads in the backgro
 ## Frozen snapshots
 
 A snapshot stores the rows of one dashboard table as they were (property names and figures, never resident records or internal keys) in `app.PageSnapshot`. It is readable only by someone who may see every property it covers and holds the page's permission, and is immutable once kept.
+
+## Sharing, decisions and following (R8)
+
+- `app.AnnotationReply`, `app.Decision` and `app.Follow` hold what people write or choose. A reply is read by whoever can read its note; a decision with a property by everyone with that property, otherwise by its author; a follow only by its owner.
+- A page collection and a shared saved view hold links and filters, never figures. Opening one applies the reader's own access.
+- Exports (action register, built reports, minutes, calendar) are built by the server for the caller and sent with `no-store`.
+- On the device only, per user: the time of the last visit, the pinned compare properties (public ids) and kept report-builder choices. Pack commentary is typed into the page for printing and is not stored.

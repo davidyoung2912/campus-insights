@@ -11,6 +11,7 @@ import { formatDate } from '../../../shared/widgets/logic/format'
 import { useCreatePack, useMeetingPacks, useRecordHeld, useUpdatePack } from '../hooks/useMeetings'
 import { CADENCES, VIEWS, addItem, cadenceText, emptyPack, isIsoDate, packProblems, removeItem, setItem, viewText, type PackForm } from '../logic/meetingsModel'
 import { changeProblem } from '../logic/problem'
+import { MeetingMode } from './MeetingMode'
 
 const today = () => new Date().toISOString().slice(0, 10)
 
@@ -44,6 +45,7 @@ function PackCard({ pack }: { pack: MeetingPackData }) {
         <h2>{pack.title}</h2>
         <p className="muted">{cadenceText(pack.cadenceCode)}. {pack.isActive ? `Next meeting ${formatDate(pack.nextMeetingDate)}.` : 'Retired.'}</p>
         <ol>{pack.items.map((i) => <li key={i.position}>{i.viewRoute ? <Link to={i.viewRoute}>{i.title}</Link> : i.title}{i.viewRoute ? <span className="muted"> {viewText(i.viewRoute)}</span> : null}</li>)}</ol>
+        {pack.isActive && <MeetingMode pack={pack} />}
         {pack.isActive && (
           <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!isIsoDate(date) || date > today()) { setProblem('Use the date the meeting was held (YYYY-MM-DD), today or earlier.'); return } setProblem(null); held.mutate({ id: pack.packId, heldOn: date, notes: notes.trim() || undefined }, { onSuccess: () => { setDate(''); setNotes('') } }) }} noValidate>
             <Field label={`Date held for ${pack.title}`} placeholder="YYYY-MM-DD" value={date} onChange={(e) => setDate(e.target.value)} {...(problem ? { error: problem } : {})} />

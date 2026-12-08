@@ -9,7 +9,9 @@ const read = (path: string) => readFileSync(path, 'utf8')
 const routes = new Set([...read('src/app/App.tsx').matchAll(/path="([^"*]+)"/g)].map((m) => `/${m[1]}`))
 const seed = read('db/seed/01-synthetic-seed.sql')
 const added = read('db/seed/02-collaboration.sql')
+const reviews = read('db/seed/05-supply-utilities.sql')
 const grantBlock = seed.slice(seed.indexOf('INSERT INTO app.RolePermission'), seed.indexOf('INSERT INTO app.AppUser')) + added.slice(added.indexOf('INSERT INTO app.RolePermission'), added.indexOf('INSERT INTO app.ActionDetail'))
+  + reviews.slice(reviews.indexOf('INSERT INTO app.RolePermission'), reviews.indexOf('The risk persona'))
 const quoted = (text: string) => [...text.matchAll(/N'([^']+)'/g)].map((m) => m[1]!)
 const grants = new Map<string, Set<string>>()
 for (const [, one, many, permissions, single] of grantBlock.matchAll(/r\.RoleCode(?:=N'(\w+)'| IN\(([^)]*)\)) AND p\.PermissionCode(?: IN\(([^)]*)\)|=(N'[A-Z.]+'))/g)) {
@@ -28,7 +30,7 @@ describe('quick task defaults', () => {
     expect(Object.values(ROLE_TASKS).filter((l) => l.length > MAX_TASKS)).toEqual([])
   })
   it('goes only to real routes', () => {
-    expect(PAGE_TASKS.filter((t) => !routes.has(t.to.split('?')[0]!)).map((t) => t.code)).toEqual([])
+    expect(PAGE_TASKS.filter((t) => !routes.has(t.to.split('?')[0]!.replace(/^\/reviews\/[a-z]+$/, '/reviews/:reviewCode'))).map((t) => t.code)).toEqual([])
   })
   it('names only pages and tools the role may use', () => {
     const wrong = defaults.filter(({ role, code }) => {

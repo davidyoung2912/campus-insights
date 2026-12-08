@@ -1,9 +1,10 @@
 import { contextSummary } from '../../../shared/context/contextModel'
-import { ShoppingCart } from '../../../shared/ui/icons'
+import { ShoppingCart, ClipboardCheck, Gauge } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
@@ -20,6 +21,7 @@ export default function ProcurementScreen() {
       <div className="page">
         <DashboardBody exportPage="procurement" result={result} label="the procurement workspace" />
         <ScenarioSwitcher area="procurement" />
+        <RelatedPages pages={[{ to: '/reviews/contracts', label: 'Contracts and purchasing', icon: ClipboardCheck, permission: 'FINANCE.READ' }, { to: '/reviews/utilities', label: 'Utilities', icon: Gauge, permission: 'OPERATIONS.READ' }]} />
       </div>
     </>
   )

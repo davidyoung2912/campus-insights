@@ -8,6 +8,7 @@ import type { ChartSeriesInput } from '../logic/chart'
 import type { Insight } from '../logic/chartInsight'
 import { contributors, nextSteps } from '../logic/chartNextSteps'
 import { buildHandoff, chartContext, questionFor } from '../logic/winstonHandoff'
+import { TableWrap } from '../../ui/TableWrap'
 
 /**
  * The drill-down under the active observation: the drawn points it is about (with each one's change or share) and up to three suggested next steps.
@@ -34,7 +35,7 @@ export function InsightDetail({ insight, series, title, metricCode, inDialog }: 
   return (
     <div className="insight-detail">
       {rows.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table insight-detail__table">
             <caption className="insight-detail__cap">Behind this observation</caption>
             <thead><tr><th scope="col">Point</th>{multi && <th scope="col">Series</th>}<th scope="col" className="num">Value</th>{showChange && <th scope="col" className="num">Change</th>}{showShare && <th scope="col" className="num">Share</th>}</tr></thead>
@@ -50,7 +51,7 @@ export function InsightDetail({ insight, series, title, metricCode, inDialog }: 
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {steps.length > 0 && (
         <div className="insight-detail__steps">

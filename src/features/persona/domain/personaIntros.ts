@@ -42,6 +42,8 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Forecasts you can publish', text: 'Baseline leasing and occupancy forecasts with backtests, reviewed and published by someone other than the author, then locked. Published versions are scored against what actually happened.', where: 'Analysis' },
       { title: 'Honest labels on every figure', text: 'Current, Stale, Partial, Not certified or Illustrative, on every number. A figure that cannot be worked out says so; it is never shown as zero.', where: 'Everywhere' },
       { title: 'Meeting packs and Winston', text: 'Build a recurring agenda of live views for the leadership meeting, and ask Winston a question in plain language: it answers from certified measures and shows its evidence.', where: 'Me' },
+      { title: 'Market and demand', text: 'See enrolment, new supply near campus and beds per student before they reach the leasing figures.', where: 'Performance, then Market and demand' },
+      { title: 'Decision register', text: 'What was approved, rejected and agreed in meetings, with who decided and when.', where: 'Me, then Decisions' },
     ],
   },
   {
@@ -59,6 +61,8 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Property comparison', text: 'Compare properties on the same definitions, with the prior year at the same point, and open any one for the detail.', where: 'Home and Performance' },
       { title: 'The action queue', text: 'Exceptions become actions with owners, comments and notifications. Everything that changes state is audited.', where: 'Work' },
       { title: 'Forecasts for planning', text: 'Draft baseline leasing and occupancy forecasts with backtests, and test what-ifs that are always labelled hypothetical.', where: 'Analysis' },
+      { title: 'Staffing and risk', text: 'Vacancies and overtime by role, and the incidents, inspections and risks behind them.', where: 'Me, then Reviews' },
+      { title: 'Meeting mode', text: 'Walk an agenda of live views, record decisions and actions as you go, and download the minutes.', where: 'Me, then Meeting packs' },
     ],
   },
   {
@@ -78,6 +82,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Receivables ageing and cash application', text: 'Ageing buckets, and net cash received as receipts less reversals, with a cash collections forecast backtested against history.', where: 'Finance' },
       { title: 'Forecast quality', text: 'Accuracy and bias against the latest forecast version, with the basis sentence saying so. Publish baseline forecasts with review by someone other than the author.', where: 'Finance and Analysis' },
       { title: 'Exports that never show more than the screen', text: 'Formula-safe CSV and report approval before anything leaves, with the check repeated at run and at download.', where: 'Me' },
+      { title: 'Budget and close', text: 'Follow the month close, ask for variance explanations and approve budgets someone else submitted.', where: 'Finance, then Budget and close' },
     ],
   },
   {
@@ -96,6 +101,8 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'The leasing picture', text: 'Pace, funnel, occupancy and renewals for your region sit in Performance, with the same definitions finance uses.', where: 'Performance' },
       { title: 'Per-asset performance', text: 'Open one asset for its performance in a single page, from NOI to occupancy, with freshness on every figure.', where: 'Assets' },
       { title: 'Forecasts and actions', text: 'Draft and publish baseline forecasts, and turn a watchlist concern into an owned action.', where: 'Analysis and Work' },
+      { title: 'Capital and debt', text: 'Rank capital requests, decide change orders and watch covenant headroom and maturities.', where: 'Finance, then Capital and debt' },
+      { title: 'Value and cash bridges', text: 'How portfolio value moved between valuations, and what is left of this year\'s income after debt service and capital spend.', where: 'Me, then Reviews, then Capital and debt' },
     ],
   },
   {
@@ -115,6 +122,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Cancellations in context', text: 'Executed leases can look strong while cancellations explain lower net beds. Both are shown, apart, on purpose.', where: 'Performance' },
       { title: 'Forecasts and publishing', text: 'Baselines with backtests, versions reviewed and published by someone other than the author, and scenarios labelled hypothetical.', where: 'Analysis' },
       { title: 'Actions that stick', text: 'Assign actions with owners and due dates, follow comments, and see them close.', where: 'Work' },
+      { title: 'Weekly review', text: 'Your region\'s week on one page: overdue and completed actions and the decisions taken.', where: 'Me, then Weekly review' },
     ],
   },
   {
@@ -133,6 +141,8 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Your action queue', text: 'Exceptions raised on your property turn into actions you can own, comment on and close, with notifications when things change.', where: 'Work' },
       { title: 'Structure and records', text: 'Sites, annual targets (approved by a second person), contacts and document records for your property in one place.', where: 'Performance, property detail' },
       { title: 'Ask Winston', text: 'Ask a plain-language question and get an answer built from your certified numbers, with the evidence shown.', where: 'Me' },
+      { title: 'Budget and close', text: 'Tick off close tasks, explain variances and submit next year\'s budget for review.', where: 'Me, then Reviews' },
+      { title: 'Team page and following', text: 'A property\'s open work and notes in one place, and a notice when something you follow changes materially.', where: 'Me, then Team' },
     ],
   },
   {
@@ -170,6 +180,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Scenarios', text: 'Hypothetical what-ifs on the pace baseline, saved as inputs only and recomputed under your current scope each time they are opened.', where: 'Analysis' },
       { title: 'Saved views and safe exports', text: 'Save a filtered view and export it as formula-safe CSV that never shows more than the dashboard.', where: 'Performance and Me' },
       { title: 'Ask Winston', text: 'A fast second opinion built on the same scoped tools you use, answering with evidence, freshness and certification.', where: 'Me' },
+      { title: 'Report builder and packs', text: 'Build a table from approved measures, save and schedule it, and print board or property review packs.', where: 'Me, then Report builder' },
     ],
   },
   {
@@ -187,6 +198,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Attribution stated plainly', text: 'Marketing is first-source attribution and not lagged, and the briefing says so on the page, so nobody over-reads it.', where: 'Marketing' },
       { title: 'Leasing context', text: 'The leasing Performance tab sits beside marketing, so demand and conversion are read together.', where: 'Performance' },
       { title: 'Exports and Winston', text: 'Export the channel view safely and ask Winston about channel performance with evidence shown.', where: 'Me' },
+      { title: 'Campaigns and residents', text: 'Compare campaigns, ask for a budget change and read why residents leave.', where: 'Marketing, then Campaigns and residents' },
     ],
   },
   {
@@ -205,6 +217,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Issues and commitments', text: 'Log issues, record how each was resolved, and track commitments. Delivery is shown over committed per currency, never added across currencies.', where: 'Partners' },
       { title: 'Restricted by design', text: 'You reach an agreement only through a grant of its own type, never through region or portfolio access.', where: 'Everywhere' },
       { title: 'Actions and exports', text: 'Own follow-ups as actions and export partner views with approval where the rules require it.', where: 'Work and Me' },
+      { title: 'Collections', text: 'Gather the pages for one university or topic and share the set with a team. Each reader sees only their own access.', where: 'Me, then Collections' },
     ],
   },
   {
@@ -224,6 +237,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Turns and availability exposure', text: 'Unit turns and the availability they put at risk, read against leasing.', where: 'Facilities' },
       { title: 'Actions with owners', text: 'Turn a stuck item into an action with an owner, comments and notifications.', where: 'Work' },
       { title: 'Counted, never listed', text: 'Work orders are counted, not listed, so nothing about a resident or a request is exposed. You see the properties you are granted and nothing else.', where: 'Everywhere' },
+      { title: 'Utilities and staffing', text: 'Investigate unusual consumption and ask for people or overtime when work outruns the team.', where: 'Facilities, then Utilities or Staffing' },
     ],
   },
   {
@@ -241,6 +255,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Expense by property', text: 'Expense measures use closed months only, so a result is never built on a month still moving.', where: 'Procurement' },
       { title: 'Same definitions as finance', text: 'The measures use the finance semantic layer, so what you report reconciles to what the CFO reports.', where: 'Procurement' },
       { title: 'Exports and Winston', text: 'Export views safely, and ask Winston about vendors and spend, with the evidence shown.', where: 'Me' },
+      { title: 'Contracts and purchasing', text: 'Decide purchase requests, start renewals and check invoices that do not match.', where: 'Procurement, then Contracts and purchasing' },
     ],
   },
   {
@@ -259,6 +274,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Stage gates with evidence', text: 'Feasibility, design approval, construction start and completion run in order. Evidence is a title and a document reference, and approval needs evidence and someone other than the requester.', where: 'Projects' },
       { title: 'Restricted by grant', text: 'A project is reached only through a project grant, never through region or portfolio access.', where: 'Everywhere' },
       { title: 'Actions and exports', text: 'Turn a slipping milestone into an owned action and export project views with the right approvals.', where: 'Work and Me' },
+      { title: 'Change orders and contingency', text: 'Raise change orders and see contingency used against work complete.', where: 'Me, then Reviews, then Capital and debt' },
     ],
   },
   {
@@ -311,6 +327,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Report approval', text: 'Approve or reject reports before any export, with separation of duties: the author never approves their own.', where: 'Me' },
       { title: 'Confidential names', text: 'Legal entity names that are confidential show as Restricted to anyone without the right read grant.', where: 'Everywhere' },
       { title: 'Data health', text: 'See whether the datasets behind the register are current and certified.', where: 'Me, Data health' },
+      { title: 'Risk and insurance', text: 'Coded incidents, overdue inspections, expiring policies and the risk register, with corrective actions.', where: 'Legal, then Risk and insurance' },
     ],
   },
 ]
@@ -327,19 +344,19 @@ export const winstonFor = (code: string): readonly string[] => [
 
 /** The calculating tools listed "For your role" in the Tools drawer, by name; a test keeps this in step with the server's catalogue. */
 export const ROLE_TOOLS: Readonly<Record<string, readonly string[]>> = {
-  EXECUTIVE: ['Beds to target', 'Quick what-if', 'Compare properties'],
-  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity'],
-  FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if'],
-  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet'],
-  REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet'],
-  PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet'],
-  LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if'],
+  EXECUTIVE: ['Beds to target', 'Quick what-if', 'Compare properties', 'Beds per student'],
+  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Overtime or hire'],
+  FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if', 'Payment plan', 'Refinance check'],
+  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet', 'Rate change check', 'Repair or replace', 'Utility saving', 'Beds per student', 'Refinance check'],
+  REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Overtime or hire'],
+  PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire'],
+  LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if', 'Rate change check'],
   ANALYST: ['Funnel back-solver', 'Quick what-if', 'Compare properties'],
-  MARKETING: ['Funnel back-solver', 'Move marketing budget'],
-  UNIVERSITY_PARTNERSHIP: ['Deadline radar'],
-  FACILITIES: ['Backlog burn-down', 'Turn capacity'],
-  PROCUREMENT: ['Variance commentary', 'Vendor review sheet'],
-  DEVELOPMENT: ['Budget headroom', 'Gate readiness', 'Deadline radar'],
+  MARKETING: ['Funnel back-solver', 'Move marketing budget', 'Beds per student'],
+  UNIVERSITY_PARTNERSHIP: ['Deadline radar', 'Beds per student'],
+  FACILITIES: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire'],
+  PROCUREMENT: ['Variance commentary', 'Vendor review sheet', 'Deadline radar', 'Contract renewal'],
+  DEVELOPMENT: ['Budget headroom', 'Gate readiness', 'Deadline radar', 'Beds per student'],
   INVESTOR_REPORTING: ['Capital position'],
   DATA_ADMIN: ['What does this dataset touch?'],
   LEGAL_RISK: ['Deadline radar', 'Capital position'],

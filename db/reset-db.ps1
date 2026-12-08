@@ -64,7 +64,7 @@ if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
 $steps = [System.Collections.Generic.List[string]]::new()
 if (-not $SkipDrop) { $steps.Add((Join-Path $PSScriptRoot '00-drop-all.sql')) }
 $steps.Add((Join-Path $PSScriptRoot '01-schema.sql'))
-foreach ($seed in 'seed/01-synthetic-seed.sql', 'seed/02-collaboration.sql', 'seed/03-pricing-collections.sql', 'seed/04-turns-maintenance.sql') { $steps.Add((Join-Path $PSScriptRoot $seed)) }
+foreach ($seed in 'seed/01-synthetic-seed.sql', 'seed/02-collaboration.sql', 'seed/03-pricing-collections.sql', 'seed/04-turns-maintenance.sql', 'seed/05-supply-utilities.sql', 'seed/06-market-experience.sql', 'seed/07-capital-close.sql', 'seed/08-people-risk.sql') { $steps.Add((Join-Path $PSScriptRoot $seed)) }
 $steps.Add((Join-Path $PSScriptRoot '02-verify.sql'))
 if (-not $SkipRoles) { $steps.Add((Join-Path $PSScriptRoot '03-roles.sql')) }
 

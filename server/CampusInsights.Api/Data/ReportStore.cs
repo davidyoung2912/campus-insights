@@ -81,7 +81,8 @@ public sealed class DapperSavedViewStore(IDbConnectionFactory db) : ISavedViewSt
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<SavedViewRow>(new CommandDefinition($"""
             SELECT TOP (@take) {Columns} FROM app.SavedView v
-            WHERE (v.AppUserKey = @userKey OR v.IsShared = 1) AND (@moduleCode IS NULL OR v.ModuleCode = @moduleCode)
+            WHERE (v.AppUserKey = @userKey OR v.IsShared = 1 OR EXISTS(SELECT 1 FROM app.SavedViewShare s WHERE s.SavedViewKey = v.SavedViewKey AND (s.AppUserKey = @userKey
+                    OR s.RoleCode IN(SELECT r.RoleCode FROM app.UserRole ur JOIN app.Role r ON r.RoleKey = ur.RoleKey WHERE ur.AppUserKey = @userKey)))) AND (@moduleCode IS NULL OR v.ModuleCode = @moduleCode)
             ORDER BY v.UpdatedAtUtc DESC, v.SavedViewKey DESC
             """, new { userKey, moduleCode, take }, cancellationToken: ct))).ToList();
     }
@@ -90,7 +91,8 @@ public sealed class DapperSavedViewStore(IDbConnectionFactory db) : ISavedViewSt
     {
         await using var c = await db.OpenAsync(ct);
         return await c.QuerySingleOrDefaultAsync<SavedViewRow>(new CommandDefinition($"""
-            SELECT {Columns} FROM app.SavedView v WHERE v.PublicId = @viewId AND (v.AppUserKey = @userKey OR v.IsShared = 1)
+            SELECT {Columns} FROM app.SavedView v WHERE v.PublicId = @viewId AND (v.AppUserKey = @userKey OR v.IsShared = 1 OR EXISTS(SELECT 1 FROM app.SavedViewShare s WHERE s.SavedViewKey = v.SavedViewKey AND (s.AppUserKey = @userKey
+                    OR s.RoleCode IN(SELECT r.RoleCode FROM app.UserRole ur JOIN app.Role r ON r.RoleKey = ur.RoleKey WHERE ur.AppUserKey = @userKey))))
             """, new { userKey, viewId }, cancellationToken: ct));
     }
 

@@ -834,3 +834,82 @@ Starting values, untuned (`TurnParameters`): 2 days a stage, watch condition 2, 
 Not a KPI: four plain readings kept beside an action, so its result can be looked at afterwards. The measure is chosen once, its value that day is the start, and the 30 and 90 day values are read on those days (nothing before the day arrives). Measures: leased occupancy, physical occupancy, resident balances past due, open work orders. The screen says this is the change seen after the action, not proof the action caused it.
 
 - Start 1 December, as of 30 December: the 30 day check is not due. As of 31 December it is read for 31 December.
+
+## 33. Procurement and utilities (expansion batch 3, R4)
+
+Starting values, untuned (`SupplyParameters`): renewal window 120 days, purchase approval limit 50,000, utility band 15% over 3 months.
+
+| Case | Input | Expected |
+|---|---|---|
+| Change on a year earlier | 120 against 100 | 0.2 (20%) |
+| Nothing to compare | 1 against 0 | unavailable |
+| Edge of the band | change 0.15 | inside (the band is strictly more than 15%) |
+| Outside, either way | change -0.1501 | outside |
+
+Committed spend is orders in the year with no invoice received by the as-of date. A building is compared only when both three-month windows are complete.
+
+## 34. Market, campaigns and residents (expansion batch 3, R5)
+
+Starting values, untuned (`GrowthParameters`): near campus 1.5 km, no-tour spend 2,000, score drop 5 points, last 3 months against the 6 before.
+
+| Case | Input | Expected |
+|---|---|---|
+| Ratio of sums | 100 over 3 | 33.33 |
+| Score fell | 70 now, 75 before | yes |
+| Not enough | 71 now, 75 before | no |
+| No current score | none, 75 | no |
+
+## 35. Capital, debt, budget and close (expansion batch 3, R6)
+
+Starting values, untuned (`PlanParameters`): maturity window 18 months, thin headroom 0.15, contingency ahead of progress 20 points, material variance 5% and 5,000.
+
+| Case | Input | Expected |
+|---|---|---|
+| Debt service cover | 1,300,000 over 1,000,000 | 1.30 |
+| Payback | 410,000 over 38,000 a year | 10.8 years |
+| Material variance | 105,000 against 100,000 | yes |
+| Under the amount | 104,999 against 100,000 | no |
+| Under the percent | 1,005,000 against 1,000,000 | no |
+| Proposed NOI, occupancy unchanged | revenue 1,000,000, expense 600,000, 900 of 1,000 occupied, rent +3%, target 90%, expense 0% | 430,000 |
+| Proposed NOI, occupancy up | same, rent +3%, target 94.5%, expense +10% | 421,500 |
+| Covenant rule | income 1,300,000, service 1,000,000, minimum 1.25 | headroom 0.05, breaches 0.15 |
+
+## 36. Staffing and risk (expansion batch 3, R7)
+
+Starting values, untuned (`WorkforceRiskParameters`): overtime over the last 4 weeks, high above 8% of scheduled hours, policy window 90 days, serious incidents 90 days, high risk score 12.
+
+| Case | Input | Expected |
+|---|---|---|
+| Overtime share | 8 over 100 hours | 0.08 |
+| No scheduled hours | 8 over 0 | unavailable |
+| Risk score | likelihood 5, impact 4 | 20 |
+
+## 37. Tours completed, spend plus commitments, new exception rules and automatic escalation
+
+**LEA-003.** A property with, in the period, 12 `TOUR_BOOKED` and 7 `TOUR_COMPLETED` events: tours completed = **7**.
+
+**EXP-002.** This year to the as-of date: invoices 90,000; purchase orders 25,000 (invoiced, so inside the 90,000) and 10,000 (no invoice yet). Exposure = 90,000 + 10,000 = **100,000**. With no property in scope the measure is unavailable, not 0.
+
+**Untuned starting values.** `ExceptionRuleParameters.EarlySellOutDays` = 120 (a floor plan projected to sell out this many days before the term starts is "sold early"). `CollaborationRules.AutoEscalateDays` = 14 (an unfinished action this far past due is escalated once, to the property's regional manager and the COO). The thresholds of the 17 rule kinds added in the completion run are seeded in `db/seed/08-workforce-risk.sql` and are all untuned.
+
+## 38. Follows, wins and the report builder
+
+**Untuned starting values** (`TeamworkRules`): an occupancy ratio moves materially at **1 point**; a count at **10%** of its last value and at least 1; "since your last visit" reaches back at most **90 days**; wins look at actions completed in **60 days**. `StudioService`: at most **2000** register rows; the dates calendar looks **365 days** ahead.
+
+**Material change.** Occupancy 0.900 then 0.909 is not material; 0.900 then 0.910 is. Open work orders 40 then 43 is not (under 4); 40 then 44 is.
+
+**Report builder roll-up.** Two properties with occupied/rentable 90/100 and 150/200 group to 240/300 = **0.80**, not the average 0.825. No figure at all is blank, not 0.
+
+## 39. Tools over the expansion data
+
+Untuned starting values (`ExpansionToolParameters`): 3 instalments, the first 14 days after the as-of date; 4 units turned a day; a 10% utility reduction; an hourly rate of 28 and a hire at 55,000 a year (neither is in the data); overtime at 1.5 times; a 40-hour week. Amounts from review records are in USD, the demonstration's one currency.
+
+- **Payment plan.** 1,000.00 in 3: 333.33, 333.33, 333.34. From 1 December 2026 the dates are 15 December, 15 January and 15 February 2027.
+- **Move-in readiness.** 3 units due in 1 day and 2 more in 5 days, at 2 a day: by day 1, 3 due and 2 possible, so 1 misses; by day 5, 5 due and 10 possible. Missed = 1.
+- **Refinance.** Balance 10,000,000 at 5%, income 1,000,000, debt service 700,000, minimum 1.25. At 6%: extra 100,000, cover 1,000,000 / 800,000 = 1.25. The rate at the minimum is 5 + (800,000 - 700,000) / 10,000,000 x 100 = 6%.
+- **Overtime or hire.** 20 hours a week at 30: 20 x 52 x 30 x 1.5 = 46,800 a year; 20 / 40 = 0.5 of a person.
+- **Rate change.** Yearly effect = (proposed - listed next year) x beds x 12, assuming every bed lets.
+- **Repair or replace.** Years = replacement cost / (24 months of repairs / 2).
+- **Beds per student.** (market beds + new beds) x 100 / (enrolment x (1 + change)).
+
+The first four are in `ExpansionToolTests`.

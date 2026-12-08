@@ -6,9 +6,14 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface IResidentCollectionsService
+/// <summary>The read half, for the tool drawer.</summary>
+public interface ICollectionsReader
 {
     Task<ResidentCollectionsData> GetAsync(UserRecord user, Guid propertyId, CancellationToken ct);
+}
+
+public interface IResidentCollectionsService : ICollectionsReader
+{
     Task<ResidentCollectionsData> SetCaseAsync(UserRecord user, Guid accountId, CollectionCaseRequest request, CancellationToken ct);
     Task<ResidentCollectionsData> RequestWriteOffAsync(UserRecord user, Guid accountId, WriteOffRequestBody request, CancellationToken ct);
     Task<ResidentCollectionsData> DecideWriteOffAsync(UserRecord user, Guid writeOffId, DecisionRequest request, CancellationToken ct);
@@ -44,7 +49,8 @@ public sealed class ResidentCollectionsService(IResidentCollectionsStore store, 
             ResidentCollectionsCalculator.RollRates(ledger.Charges, today).Select(r => new RollRateData(r.From, r.To, r.Accounts)).ToList(),
             ResidentCollectionsCalculator.Curve(ledger.Charges, today).Select(c => new CollectionCurvePoint(c.DueDate, c.Billed, c.Day5, c.Day30, c.ToDate)).ToList(),
             rows.Take(WorklistSize).ToList(), rows.Count,
-            ledger.WriteOffs.Select(w => new WriteOffData(w.WriteOffId, w.AccountCode, w.Amount, w.ReasonCode, w.RequestedByName, w.RequestedAtUtc, approve && w.RequesterKey != user.Id)).ToList(), Basis);
+            ledger.WriteOffs.Select(w => new WriteOffData(w.WriteOffId, w.AccountCode, w.Amount, w.ReasonCode, w.RequestedByName, w.RequestedAtUtc, approve && w.RequesterKey != user.Id)).ToList(), Basis,
+            WorklistCharts.Collections(ledger.Charges, ledger.Accounts.Select(a => (a.StageCode, a.PromiseDate, rows.Any(r => r.AccountId == a.AccountId && r.PromiseBroken))).ToList(), today));
     }
 
     public async Task<ResidentCollectionsData> SetCaseAsync(UserRecord user, Guid accountId, CollectionCaseRequest request, CancellationToken ct)

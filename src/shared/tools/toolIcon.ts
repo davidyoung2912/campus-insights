@@ -1,11 +1,13 @@
 import { createElement } from 'react'
-import { AlarmClock, ArrowLeftRight, BadgeCheck, Building2, Coins, Radar, DoorOpen, HardHat, ListChecks, MapPin, Truck, Wrench, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, type LucideIcon } from '../ui/icons'
+import { AlarmClock, ArrowLeftRight, BadgeCheck, Building2, Coins, Radar, DoorOpen, HardHat, ListChecks, MapPin, Truck, Wrench, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, Scale, CalendarClock, CalendarCheck, ArchiveRestore, Handshake, Lightbulb, ChartColumn, RefreshCw, UserPlus, type LucideIcon } from '../ui/icons'
 
 const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dates: CalendarDays, working: Sigma, quote: BadgeCheck, brief: Copy, notes: StickyNote,
   'pace-target': Gauge, 'net-rent': PiggyBank, 'funnel-back': Users, whatif: FlaskConical, compare: Layers,
   'noi-sense': TrendingUp, dscr: ShieldCheck, value: Building2, 'variance-note': FileText, 'close-check': ClipboardCheck, collect: Landmark,
   backlog: Wrench, turns: DoorOpen, 'vendor-sheet': Truck, headroom: HardHat, 'gate-check': ListChecks, visit: MapPin, 'channel-shift': ArrowLeftRight,
-  deadlines: AlarmClock, capital: Coins, blast: Radar }
+  deadlines: AlarmClock, capital: Coins, blast: Radar,
+  'rate-check': Scale, 'payment-plan': CalendarClock, 'move-in': CalendarCheck, 'repair-replace': ArchiveRestore, 'renewal-price': Handshake,
+  'utility-saving': Lightbulb, 'demand-check': ChartColumn, refinance: RefreshCw, 'overtime-hire': UserPlus }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

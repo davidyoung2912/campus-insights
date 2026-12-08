@@ -1,5 +1,6 @@
 using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 
 namespace CampusInsights.Api.Metrics;
 
@@ -50,13 +51,14 @@ public static partial class ToolCalculators
             "Straight-line: revenue and controllable expense move by the percent typed over the whole period, and nothing else changes. Net revenue is operating revenue less concessions.");
     }
 
-    public static ToolResultData CovenantHeadroom(string currency, IReadOnlyList<AssetPropertyInvestment> properties, IReadOnlyDictionary<string, decimal> inputs)
+    public static ToolResultData CovenantHeadroom(string currency, IReadOnlyList<AssetPropertyInvestment> properties, IReadOnlyDictionary<string, decimal> inputs, decimal? loanMinimum = null)
     {
-        var covenant = Typed(inputs, "covenant") ?? AssetInvestmentParameters.DscrCovenant;
+        var covenant = Typed(inputs, "covenant") ?? loanMinimum ?? AssetInvestmentParameters.DscrCovenant;
         var covered = properties.Where(p => p.Dscr is { HasValue: true, Numerator: not null, Denominator: not null } && p.DscrNoi is not null).ToList();
         decimal? dscr = null, room = null, share = null, noi = null;
         string? summary = null;
         var working = new List<string>();
+        if (loanMinimum is not null && !inputs.ContainsKey("covenant")) working.Add($"Starts at {loanMinimum:0.00} times, the strictest loan minimum in view.");
         if (covered.Count == 0) working.Add("No property in view has both closed NOI and debt service in the last twelve months.");
         else
         {
@@ -155,7 +157,7 @@ public static partial class ToolCalculators
             draft.Count == 0 ? null : string.Join("\n", draft));
     }
 
-    public static ToolResultData CloseCheck(FinancePeriod period, string currency, IReadOnlyList<FinanceMonth> months, IReadOnlyList<AccountRow> accounts)
+    public static ToolResultData CloseCheck(FinancePeriod period, string currency, IReadOnlyList<FinanceMonth> months, IReadOnlyList<AccountRow> accounts, IReadOnlyList<CloseTaskRow>? tasks = null, DateOnly? asOf = null)
     {
         var open = months.Where(m => m.StatusCode is not (PeriodStatuses.Closed or PeriodStatuses.Restated)).ToList();
         var restated = months.Count(m => m.StatusCode == PeriodStatuses.Restated);
@@ -170,12 +172,18 @@ public static partial class ToolCalculators
 
         var working = open.Select(m => $"{Month(m.MonthStart)}: {(m.StatusCode ?? "no status").ToLowerInvariant()}.").ToList();
         working.Insert(0, $"Checked {Span(period)}.");
+        // The close checklist of the latest month it holds.
+        var latest = tasks is { Count: > 0 } ? tasks.Max(t => t.MonthStartDate) : (DateOnly?)null;
+        var waiting = (tasks ?? []).Where(t => t.MonthStartDate == latest && t.CompletedDate is null).ToList();
+        var late = waiting.Count(t => t.DueDate < asOf);
+        if (latest is { } m) working.Add(waiting.Count == 0 ? $"Every close task for {Month(m)} is done." : $"{Month(m)} close: {waiting.Count} tasks open, {late} past due.");
         return new ToolResultData("close-check", false, currency, [],
             [
                 Fact("months", "Months in the period", "COUNT", months.Count),
                 Fact("not-closed", "Months not closed", "COUNT", open.Count),
                 Fact("restated", "Months restated after close", "COUNT", restated),
                 Fact("unmapped", "Accounts not mapped", "COUNT", unmapped.Count),
+                Fact("tasks", "Close tasks open", "COUNT", latest is null ? null : waiting.Count),
             ],
             null,
             unmapped.Count == 0 ? null : new ToolTableData("Accounts left out of the totals", ["Amount left out"],

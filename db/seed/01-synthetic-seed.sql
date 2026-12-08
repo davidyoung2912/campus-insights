@@ -187,7 +187,7 @@ BEGIN TRY
 
   /* Money scale (docs/data-and-review-expansion-plan.md, R0). The per-bed rates below are relative weights; these two constants put the ledger, budget, forecast, receivables
      and cash on the same scale as the lease rents, near the control totals in the scenario catalogue (section 4.1). db/02-verify.sql checks the result. Untuned starting values. */
-  DECLARE @RevScale FLOAT=9.2,@ExpScale FLOAT=7.3;
+  DECLARE @RevScale FLOAT=10.17,@ExpScale FLOAT=7.3;
 
   /* Academic calendars vary by campus profile; 5 years x 2 terms x 9 campuses. */
   INSERT INTO dw.DimAcademicYear(AcademicYearCode,AcademicYearName,StartDate,EndDate)
@@ -286,8 +286,8 @@ BEGIN TRY
     IF @UnitCap>@Remaining SET @UnitCap=@Remaining;
     SELECT @BKey=BuildingKey FROM dw.DimBuilding WHERE PropertyKey=@PKey AND BuildingCode=@PCode+N'-B'+CONVERT(nvarchar(3),((@UnitNo-1)%@BCount)+1);
     SELECT @FPKey=FloorPlanKey FROM dw.DimFloorPlan WHERE PropertyKey=@PKey AND BedCapacity=@UnitCap;
-    INSERT INTO dw.DimUnit(PropertyKey,BuildingKey,FloorPlanKey,UnitCode,BedCapacity,UnitStatusCode,IsRentable)
-    VALUES(@PKey,@BKey,@FPKey,@PCode+N'-U'+RIGHT(N'0000'+CONVERT(nvarchar(4),@UnitNo),4),@UnitCap,N'ACTIVE',1);
+    INSERT INTO dw.DimUnit(PropertyKey,BuildingKey,FloorPlanKey,UnitCode,BedCapacity,UnitStatusCode,IsRentable,FloorNumber)
+    VALUES(@PKey,@BKey,@FPKey,@PCode+N'-U'+RIGHT(N'0000'+CONVERT(nvarchar(4),@UnitNo),4),@UnitCap,N'ACTIVE',1,1+((@UnitNo-1)/@BCount)/12);
     SET @UnitKey=CONVERT(bigint,SCOPE_IDENTITY()); SET @RoomNo=1;
     WHILE @RoomNo<=@UnitCap
     BEGIN
@@ -1028,6 +1028,7 @@ BEGIN TRY
         (N'OCC-007',N'Available Beds',N'OCCUPANCY',N'Rentable beds not committed under a qualifying lease at the as-of date.',N'RentableBeds - LeasedBeds - HeldBeds (HeldBeds = 0, not modelled)',N'BEDS',N'SEMI_ADDITIVE_SUM',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEA-001',N'Unique Prospects',N'LEASING',N'Count of distinct prospect identities whose first qualifying inquiry falls in the selected period and scope.',N'COUNT(DISTINCT ProspectKey) where first inquiry date is in the period',N'COUNT',N'DISTINCT_COUNT_PER_PROPERTY',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEA-002',N'Inquiry / Lead Events',N'LEASING',N'Number of qualifying inquiry events (web and phone inquiries) received during the selected period.',N'COUNT(LeadEventKey) where EventTypeCode IN (WEB_INQUIRY, PHONE_INQUIRY) and event date is in the period',N'COUNT',N'SUM',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'LEA-003',N'Tours Completed',N'LEASING',N'Count of tours completed in the selected period and scope. A booked tour that has not happened is not counted.',N'COUNT(LeadEventKey) where EventTypeCode = TOUR_COMPLETED and event date is in the period',N'COUNT',N'SUM',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEA-004',N'Lead-to-Application Conversion',N'LEASING',N'Share of eligible prospect cohort members who submit an application within the conversion window.',N'Prospects with an application within LeadToApplicationWindowDays / Prospects whose window has fully elapsed at the as-of date',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEA-005',N'Application-to-Executed-Lease Conversion',N'LEASING',N'Share of eligible submitted applications that result in an executed lease within the conversion window.',N'Applications with an EXECUTED stage outcome within ApplicationToLeaseWindowDays / Applications whose window has fully elapsed at the as-of date',N'PERCENT',N'RATIO_OF_SUMS',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEA-006',N'Executed Lease Agreements',N'LEASING',N'Count of distinct lease agreements executed for the term, cumulative at the pace snapshot.',N'ExecutedLeaseCount at the latest pace snapshot on or before the as-of date',N'COUNT',N'SEMI_ADDITIVE_SUM',N'LEASING_MANAGER',N'SYNTHETIC_CERTIFIED',N'1.0'),
@@ -1083,6 +1084,7 @@ BEGIN TRY
         (N'INV-002',N'Capital Contributed Share',N'INVESTOR',N'Share of the committed capital that has been contributed, from the latest commitment snapshot on or before the as-of date. A vehicle with no snapshot has no value.',N'Contributed capital / Committed capital',N'PERCENT',N'RATIO_OF_SUMS',N'INVESTOR',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'INV-003',N'Distributions to Paid-In Capital',N'INVESTOR',N'Distributions (income and return of capital) dated on or before the as-of date, as a share of the contributed capital. A realised measure only: it says nothing of the value still held.',N'Distributions to date / Contributed capital',N'PERCENT',N'RATIO_OF_SUMS',N'INVESTOR',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'LEG-001',N'Legal Obligation Completion',N'LEGAL',N'Share of the register obligations due on or before the as-of date that are complete: both the work and its evidence are complete or accepted. The register holds dates, owners and statuses only, never document content or legal interpretation.',N'Complete obligations due to date / All obligations due to date',N'PERCENT',N'RATIO_OF_SUMS',N'LEGAL',N'SYNTHETIC_CERTIFIED',N'1.0'),
+        (N'EXP-002',N'Actual Plus Remaining Commitment',N'EXPENSES',N'Invoices received this calendar year up to the as-of date, plus purchase orders raised this year with no invoice yet. An order is counted once: as its invoice when there is one, otherwise as the commitment. One currency per answer.',N'Invoiced amount + Amount of open purchase orders',N'CURRENCY',N'SUM',N'PROCUREMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'EXP-003',N'Vendor Spend Concentration',N'EXPENSES',N'Share of the actual work-order cost completed in the period that sits with the top three vendors (starting value, untuned). Spend is the actual cost of completed work orders with a vendor, the only place a vendor is recorded against cost; purchase orders and invoices are not in the data. One currency per answer.',N'Spend with the top 3 vendors / Spend with all vendors',N'PERCENT',N'RATIO_OF_SUMS',N'PROCUREMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'EXP-006',N'Utility Cost per Rentable Bed',N'EXPENSES',N'Utilities expense (approved operating-expense accounts in the utilities category) per rentable bed per month, for the closed or restated months in the period. Rentable bed-months come from the monthly operating snapshots. Meter consumption is not in the data.',N'Utilities actual expense / Rentable bed-months',N'CURRENCY',N'RATIO_OF_SUMS',N'PROCUREMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),
         (N'EXP-008',N'Controllable Expense Variance',N'EXPENSES',N'Actual controllable operating expense less the approved budget for it, over that budget, for the closed or restated months in the period. Positive means over budget, which is unfavourable for an expense.',N'(Controllable actual - Controllable budget) / Controllable budget',N'PERCENT',N'RATIO_OF_SUMS',N'PROCUREMENT',N'SYNTHETIC_CERTIFIED',N'1.0'),

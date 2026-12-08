@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { EMPTY_FORM, formatDelta, formatLineValue, formProblems, hasProblems, toRequest } from './scenarioModel'
+import { EMPTY_FORM, formatDelta, formatLineValue, formProblems, hasProblems, handedForm, toRequest } from './scenarioModel'
 
 describe('scenario form', () => {
   it('accepts the starting form without a name for working out, and needs one to save', () => {
@@ -27,5 +27,13 @@ describe('scenario form', () => {
     expect(formatDelta(line('CURRENCY', -400000), 'USD')).toBe('-400,000 USD')
     expect(formatDelta(line('BEDS', 0))).toBe('no change')
     expect(formatDelta(line('BEDS'))).toBe('n/a')
+  })
+})
+
+describe('handedForm', () => {
+  it('takes a pace change within the limits and nothing else', () => {
+    expect(handedForm({ paceShiftPoints: -5 }).paceShift).toBe('-5')
+    expect(handedForm({ paceShiftPoints: 99 }).paceShift).toBe('0')
+    expect(handedForm(null).paceShift).toBe('0')
   })
 })

@@ -82,10 +82,5 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
     }
 
     private static ExceptionRuleData Map(ExceptionRuleRow r) => new(r.RuleCode, r.RuleName, r.RuleKindCode, r.ExceptionTypeCode, r.MetricCode, r.DatasetCode, r.SeverityCode, r.ThresholdValue,
-        r.RuleKindCode switch
-        {
-            ExceptionRules.OccupancyBelow or ExceptionRules.PastDueAbove => "PERCENT",
-            ExceptionRules.OverdueWorkOrdersAbove => "COUNT",
-            _ => "STATUS_RANK",
-        }, r.IsEnabled, r.OpenExceptions, r.RaisedExceptions, r.LastRaisedAtUtc);
+        ExceptionRules.Unit(r.RuleKindCode), r.IsEnabled, r.OpenExceptions, r.RaisedExceptions, r.LastRaisedAtUtc);
 }

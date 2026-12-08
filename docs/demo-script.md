@@ -58,6 +58,8 @@ The **Tools** button is in the top bar (Alt+T); from 1024 px there is also a tab
 | Next step | `demo.cfo` | Press **Create an action** under a result. | It opens the usual form with a title filled in. Nothing is saved until you save it. |
 | Pin | any | Open a tool and press the pin. | Pins are kept with your account, so they follow you to another device. |
 | No model needed | `demo.legal` | Open **Deadline radar**. | Roles that cannot ask Winston still get tools, over only what they may read. |
+| Beside the work | `demo.pm.e001` | On Collections, open **Payment plan**, pick an account, copy the schedule. | The instalments come from what is past due now. Recording the promise is still done on the page. |
+| Against the lender | `demo.cfo` | On the Capital review, open **Refinance check** and raise the rate. | Cover is set against that loan's own minimum, with the rate at which it would be reached. |
 
 ## Stories in the data (richer seed)
 
@@ -94,10 +96,30 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 2. On a leasing or finance dashboard, open "Download or save a table", name it and keep today's figures. Sign in as an approver and approve it under Me, Snapshots.
 3. As the data administrator, open Me, Data health and move the demonstration date forward four weeks. Preleasing for Fall 2027 rises, occupancy and the ledger gain months, and a banner says the date is moved. Return to today afterwards: it applies to everyone.
 
+## Reviews (Me, then Reviews)
+
+- Procurement (`demo.procurement`): Contracts and purchasing. Riverbend's HVAC spend has run past budget; approve the emergency compressor request; check an invoice billed twice.
+- Utilities (`demo.facilities`): Lakeside Exchange building 1 is far above last year since June. Open an investigation.
+- Market (`demo.ceo`): new supply beside Foundry Lofts this year and beside the West campus next year, where enrolment is falling.
+- Campaigns (`demo.marketing`): Foundry Lofts' social campaign spends and brings no tours; Riverbend's resident score has slid.
+- Capital (`demo.cfo` or `demo.ceo`): Summit Commons' change orders and thinning covenant cover. Decide the pending change order (project access is needed to see it: use `demo.development` to raise, `demo.asset.east` for East projects).
+- Close (`demo.pm.e001`, then `demo.regional.east`, then `demo.cfo`): a budget submitted, reviewed and approved by three people.
+- Staffing (`demo.coo`): Riverbend's vacant technicians and overtime; approve the requisition.
+- Risk (`demo.legal`): overdue inspections, the top of the risk register and a corrective action closed with a reference.
+
+## Working together and taking it away
+
+- Meeting (`demo.coo`): Me, Meeting packs, Run the pack. Tick the agenda, record one decision and one action, download the minutes, then open the Decision register.
+- Region (`demo.regional.east`): Weekly review, then Team page. Reply to a note and mark it resolved.
+- Property (`demo.pm.e001`): on the property page choose Follow; on Work, swipe one of your actions to complete it and use Undo.
+- Compare (`demo.coo`): pin two properties from their pages and open Compare. Ctrl+K finds a property or an action by name.
+- Analyst (`demo.analyst`): Report builder, choose occupancy by region against a year earlier, save it as a report and schedule it under My reports. Printable packs and the Export centre are next to it.
+- Capital (`demo.cfo`): the value bridge and the cash waterfall at the top of the capital charts.
+
 ## Limitations to state
 
 - Fictional data; the demo sign-in and its shared password are for demonstration only.
-- Leasing and occupancy only. No finance, operations, forecasting, exports, saved views or AI yet.
+- The app manages records for the demonstration only; nothing leaves it (no email, no public links).
 - No offline data by design (`docs/data-classification.md`).
 - Window and display constants (for example the leasing windows and request-time thresholds) are starting values, marked untuned in the docs.
 - The request metrics view (`GET /api/v1/ops/request-metrics`, `demo.dataadmin`) is in memory and resets when the API restarts.

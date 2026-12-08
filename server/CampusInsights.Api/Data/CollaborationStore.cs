@@ -28,6 +28,8 @@ public interface ICollaborationStore
     Task<ActionCollabResult> SetChecklistAsync(long userKey, DateTime now, Guid actionId, Guid itemId, bool isDone, CancellationToken ct);
     /// <summary>Notifies the people holding the roles whose scope includes the action's property. Returns how many, or null when the action is out of scope.</summary>
     Task<int?> EscalateAsync(long userKey, DateTime now, Guid actionId, IReadOnlyList<string> roleCodes, string reasonText, CancellationToken ct);
+    /// <summary>Escalates, once, every unfinished action due before <paramref name="dueBefore"/>. Returns how many actions were escalated.</summary>
+    Task<int> EscalateOverdueAsync(DateTime now, DateOnly dueBefore, IReadOnlyList<string> roleCodes, string reasonText, CancellationToken ct);
     Task<ActionCollabResult> MentionAsync(long userKey, DateTime now, Guid actionId, IReadOnlyList<Guid> personIds, CancellationToken ct);
     Task<IReadOnlyList<ShareRecipientData>> ShareRecipientsAsync(long userKey, CancellationToken ct);
     /// <summary>The recipient's name, or null when they are not an active person in the sender's access domain.</summary>
@@ -188,6 +190,34 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
         await ActivityAsync(c, tx, a.ActionItemKey, userKey, "ESCALATED", reasonText, now, ct);
         await tx.CommitAsync(ct);
         return people.Count;
+    }
+
+    public async Task<int> EscalateOverdueAsync(DateTime now, DateOnly dueBefore, IReadOnlyList<string> roleCodes, string reasonText, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(ct);
+        // The history row is what stops a second escalation, so it is written first and the notices follow only the rows just written.
+        var count = await c.ExecuteScalarAsync<int>(new CommandDefinition("""
+            DECLARE @done TABLE(ActionItemKey BIGINT NOT NULL);
+            INSERT INTO app.ActionActivity(ActionItemKey, AppUserKey, ActivityCode, Detail, CreatedAtUtc)
+            OUTPUT inserted.ActionItemKey INTO @done
+            SELECT a.ActionItemKey, a.CreatedByUserKey, N'ESCALATED', @reasonText, @now FROM app.ActionItem a
+            WHERE a.StatusCode NOT IN(N'COMPLETED', N'CANCELLED') AND a.DueDate < @dueBefore AND a.PropertyKey IS NOT NULL
+              AND NOT EXISTS(SELECT 1 FROM app.ActionActivity x WHERE x.ActionItemKey = a.ActionItemKey AND x.ActivityCode = N'ESCALATED' AND x.Detail = @reasonText);
+
+            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
+            SELECT DISTINCT u.AppUserKey, N'ACTION_ESCALATED', LEFT(N'An action was escalated: ' + @reasonText, 160), LEFT(a.Title, 500), N'/work/actions/' + CONVERT(NVARCHAR(36), a.PublicId), a.PublicId, @now
+            FROM @done d JOIN app.ActionItem a ON a.ActionItemKey = d.ActionItemKey
+            CROSS JOIN app.AppUser u
+            JOIN app.UserRole ur ON ur.AppUserKey = u.AppUserKey AND ur.EffectiveStartUtc <= @now AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc > @now)
+            JOIN app.Role r ON r.RoleKey = ur.RoleKey
+            WHERE u.UserStatusCode = N'ACTIVE' AND r.RoleCode IN @roleCodes
+              AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = a.PropertyKey);
+
+            SELECT COUNT(*) FROM @done;
+            """, new { now, dueBefore, roleCodes, reasonText }, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+        return count;
     }
 
     public async Task<ActionCollabResult> MentionAsync(long userKey, DateTime now, Guid actionId, IReadOnlyList<Guid> personIds, CancellationToken ct)

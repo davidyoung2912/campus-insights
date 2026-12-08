@@ -5,6 +5,10 @@ import { hasBulletData } from './bullet'
 import { isDailyAxis } from './calendar'
 import { RADAR_MAX_AXES, RADAR_MAX_SERIES, RADAR_MIN_AXES } from './radar'
 import { MULTIPLES_MAX } from './multiples'
+import { isForm } from './forms'
+
+/** Starting value, untuned: with fewer items than this a running share says nothing a bar chart does not. */
+export const PARETO_MIN = 5
 
 /** Units whose parts add up to a meaningful whole. A percentage or ratio is never stacked or sliced. */
 const ADDITIVE = new Set(['COUNT', 'BEDS', 'CURRENCY', 'DAYS', 'HOURS'])
@@ -17,7 +21,7 @@ export const isTimeAxis = (series: readonly ChartSeriesInput[]): boolean => {
 }
 const nonNegative = (series: readonly ChartSeriesInput[]): boolean => series.every((s) => s.points.every((p) => !isNumber(p.y) || p.y >= 0))
 
-export const KIND_LABEL: Record<ChartKind, string> = { LINE: 'Line', AREA: 'Area', BAR: 'Columns', STACKED_BAR: 'Stacked columns', STACKED_AREA: 'Stacked area', FUNNEL: 'Funnel', HBAR: 'Bars', DONUT: 'Donut', HEATMAP: 'Heat map', TREEMAP: 'Treemap', SANKEY: 'Flow', SCATTER: 'Scatter', BULLET: 'Against target', SLOPE: 'Slope', MULTIPLES: 'Small charts', RADAR: 'Profile', CALENDAR: 'Calendar' }
+export const KIND_LABEL: Record<ChartKind, string> = { LINE: 'Line', AREA: 'Area', BAR: 'Columns', STACKED_BAR: 'Stacked columns', STACKED_AREA: 'Stacked area', FUNNEL: 'Funnel', HBAR: 'Bars', DONUT: 'Donut', HEATMAP: 'Heat map', TREEMAP: 'Treemap', SANKEY: 'Flow', SCATTER: 'Scatter', BULLET: 'Against target', SLOPE: 'Slope', MULTIPLES: 'Small charts', RADAR: 'Profile', CALENDAR: 'Calendar', PARETO: 'Pareto', CONTROL: 'Expected band', RANGE: 'Spread', TIMELINE: 'Timeline', GRID: 'Grid', STATUS: 'Status', STACK: 'Stack plan', WATERFALL: 'Bridge' }
 
 /** The kinds that can honestly draw this data, the source kind first. A donut takes at most five parts (the palette has five distinct series colours). A kind is offered only when its reading is true (no stacking of percentages, no donut of a time series). */
 export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesInput[]): ChartKind[] {
@@ -28,6 +32,8 @@ export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesI
   const additive = live.every((s) => isAdditive(s.unit))
   const many = live.length > 1
   if (source === 'SCATTER') return ['SCATTER']
+  // These read their points in their own way (bands, ends, states), so no other view is true of them. A Pareto is plain values, so it can also be bars.
+  if (isForm(source) && source !== 'PARETO') return [source]
   const out: ChartKind[] = [source]
   const add = (k: ChartKind) => { if (!out.includes(k)) out.push(k) }
   if (isTimeAxis(live) || source === 'LINE' || source === 'AREA') {
@@ -43,6 +49,7 @@ export function compatibleKinds(source: ChartKind, series: readonly ChartSeriesI
     add('HBAR'); add('BAR')
   } else {
     add('BAR'); add('HBAR')
+    if (!many && isAdditive(unit) && nonNegative(live) && cats.length >= PARETO_MIN) add('PARETO')
     if (many && additive && nonNegative(live)) add('STACKED_BAR')
     if (!many && isAdditive(unit) && nonNegative(live) && cats.length >= 2 && cats.length <= 5) add('DONUT')
     if (!many && isAdditive(unit) && nonNegative(live) && cats.length >= 3 && cats.length <= 40) add('TREEMAP')

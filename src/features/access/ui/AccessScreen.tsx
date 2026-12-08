@@ -14,6 +14,7 @@ import {
 } from '../hooks/useAccess'
 import { delegationProblems, domainText, expiryInstant, flagText, statusView } from '../logic/accessModel'
 import { changeProblem } from '../logic/problem'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
 
@@ -91,7 +92,7 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
       {q.isError && <p role="alert">Requests could not be loaded.</p>}
       {q.isSuccess && items.length === 0 && <p>No requests yet.</p>}
       {items.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Temporary access requests</caption>
             <thead><tr><th scope="col">Access</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Last day</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
@@ -120,7 +121,7 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
               })}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {error && <Banner kind="danger" title="That change was not made">{changeProblem(error)}</Banner>}
     </section>
@@ -139,7 +140,7 @@ function ReviewSection() {
       {data && (
         <>
           <Banner kind={data.flagged > 0 ? 'warning' : 'success'} title={data.flagged > 0 ? `${data.flagged} grant${data.flagged === 1 ? ' needs' : 's need'} a look` : 'No grant is flagged'} />
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Grants in force</caption>
               <thead><tr><th scope="col">Person</th><th scope="col">Scope</th><th scope="col">Granted</th><th scope="col">Last sign-in</th><th scope="col">Last review</th><th scope="col">Flags</th><th scope="col">Action</th></tr></thead>
@@ -166,7 +167,7 @@ function ReviewSection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           {review.isError && <Banner kind="danger" title="The review was not recorded">{changeProblem(review.error)}</Banner>}
         </>
       )}
@@ -182,7 +183,7 @@ function DomainSection() {
       <p className="muted">Employee, investor, university partner and platform administrator access are kept apart. A person belongs to one domain, holds only its roles and has only the permissions it allows.</p>
       {q.isError && <p role="alert">Domains could not be loaded.</p>}
       {q.data && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Access domains</caption>
             <thead><tr><th scope="col">Domain</th><th scope="col" className="num">People</th><th scope="col">Roles</th><th scope="col">Permissions allowed</th></tr></thead>
@@ -195,7 +196,7 @@ function DomainSection() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
     </section>
   )
@@ -213,7 +214,7 @@ function RecipientApprovals() {
       {q.isError && <p role="alert">The queue could not be loaded.</p>}
       {q.isSuccess && items.length === 0 && <p>Nothing is waiting.</p>}
       {items.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Recipients waiting for approval</caption>
             <thead><tr><th scope="col">Report</th><th scope="col">Recipient</th><th scope="col">Asked by</th><th scope="col">Asked</th><th scope="col">Action</th></tr></thead>
@@ -226,7 +227,7 @@ function RecipientApprovals() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {approve.isError && <Banner kind="danger" title="The approval was not recorded">{changeProblem(approve.error)}</Banner>}
     </section>

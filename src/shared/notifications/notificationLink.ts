@@ -29,6 +29,10 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   ACCESS_DELEGATION: page('/me/access', 'Open access'),
   REPORT_SHARED: page('/me/reports', 'Open reports'),
   EXPORT_READY: page('/me/reports', 'Open reports'),
+  NOTE_REPLY: page('/me/team', 'Open the team page'),
+  NOTE_MENTION: page('/me/team', 'Open the team page'),
+  FOLLOW_PROPERTY: page('/me/following', 'Open what you follow'),
+  FOLLOW_ACTION: record('/work/actions', 'Open the action'),
 }
 
 export const notificationLink = (n: { typeCode: string; relatedEntityId?: string; targetRoute?: string }): NotificationLink | null => {

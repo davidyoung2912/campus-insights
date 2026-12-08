@@ -29,6 +29,9 @@ public static class PartnerWorkEndpoints
 
         v1.MapGet("/partnerships/{agreementId:guid}/commitments", async (Guid agreementId, HttpContext http, ICurrentUser cu, IPartnerWorkService s, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await s.CommitmentsAsync(await cu.LoadAsync(ct), agreementId, ct)))).RequirePermission(read).WithName("listPartnerCommitments").WithTags(tag);
+        v1.MapGet("/partnerships/{agreementId:guid}/outcomes", async (Guid agreementId, HttpContext http, ICurrentUser cu, IAccessService access, IPartnerOutcomeService s, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await s.OutcomesAsync(await cu.LoadAsync(ct), agreementId, (await access.PermissionsAsync(ct)).Contains(PermissionCodes.FinanceRead), ct))))
+            .RequirePermission(read).WithName("getPartnerOutcomes").WithTags(tag);
         return v1;
     }
 }

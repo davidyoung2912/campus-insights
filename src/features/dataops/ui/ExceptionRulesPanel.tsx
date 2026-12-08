@@ -5,6 +5,7 @@ import { Button } from '../../../shared/ui/Button'
 import { useExceptionRules, useRuleChange, useRuleRun } from '../hooks/useDataOps'
 import { runSummary, thresholdText, triggerText } from '../logic/dataOpsModel'
 import { Play, PowerOff, Power } from '../../../shared/ui/icons'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 /** The rules that raise exceptions: switch one off or on, run them, and see how many each has raised. A run raises each breach once per rule, property and month. */
 export function ExceptionRulesPanel() {
@@ -21,7 +22,7 @@ export function ExceptionRulesPanel() {
       {message && <Banner kind="info" title={message} />}
       {rules.isError && <p role="alert">Rules could not be loaded.</p>}
       {rules.data && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Exception rules</caption>
             <thead><tr><th scope="col">Rule</th><th scope="col">Raises when</th><th scope="col">Severity</th><th scope="col" className="num">Open</th><th scope="col" className="num">Raised</th><th scope="col">State</th></tr></thead>
@@ -43,7 +44,7 @@ export function ExceptionRulesPanel() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
     </section>
   )

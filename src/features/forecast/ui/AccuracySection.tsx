@@ -1,6 +1,7 @@
 import { Card } from '../../../shared/ui/Card'
 import { useForecastAccuracy } from '../hooks/useForecast'
 import { modelWord, percent } from '../logic/forecastModel'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 /** Published versions scored against what happened, once their target dates have passed. Beds and rates are never added together. */
 export function AccuracySection() {
@@ -14,7 +15,7 @@ export function AccuracySection() {
       {q.data && q.data.meta.warnings?.map((w) => <p key={w} className="muted">{w}</p>)}
       {d && d.versions.length > 0 && (
         <Card>
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Published forecast versions against actuals</caption>
               <thead><tr><th scope="col">Forecast</th><th scope="col">Version</th><th scope="col" className="num">Compared</th><th scope="col" className="num">Error</th><th scope="col" className="num">Bias</th></tr></thead>
@@ -30,7 +31,7 @@ export function AccuracySection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           <p className="muted">{d.notYetDue} forecast point{d.notYetDue === 1 ? '' : 's'} not yet due. Positive bias means the forecast was too high.</p>
         </Card>
       )}

@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { Card } from '../../../shared/ui/Card'
 import { Button } from '../../../shared/ui/Button'
 import { Field } from '../../../shared/ui/Field'
@@ -10,8 +10,16 @@ import { MAX_SEARCH, MIN_SEARCH, groupHits, normaliseQuery, safeRoute } from '..
 
 /** Search across the properties, actions, metrics, projects and reports you can reach. Results are the server's: what you cannot see is not searched. */
 export default function SearchScreen() {
-  const [text, setText] = useState('')
-  const [query, setQuery] = useState<string | null>(null)
+  // Keyed on the visit, so a second hand-over from the command bar while already here is taken up.
+  const location = useLocation()
+  return <SearchPage key={location.key} handed={(location.state as { q?: unknown } | null)?.q} />
+}
+
+function SearchPage({ handed }: { handed: unknown }) {
+  // The command bar hands over what was typed there.
+  const first = typeof handed === 'string' ? handed : ''
+  const [text, setText] = useState(first)
+  const [query, setQuery] = useState<string | null>(() => normaliseQuery(first))
   const [problem, setProblem] = useState<string | null>(null)
   const result = useSearch(query)
   const data = result.data?.data

@@ -23,13 +23,19 @@ export default function TurnBoardScreen() {
     <>
       <PageHeader title="Turn board" subtext="Units being turned and which may miss move-in" icon={ClipboardCheck} back />
       <div className="page">
-        <PropertySheet sheet={sheet}>{(d) => <Body key={d.propertyId} d={d} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
+        <PropertySheet sheet={sheet} figures={headlines}>{(d) => <Body key={d.propertyId} d={d} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
         <div className="work-actions"><ShareButton /></div>
         <ScenarioSwitcher area="turns" />
       </div>
     </>
   )
 }
+
+const headlines = (d: TurnBoardData) => [
+  { label: 'Units ready', value: `${d.ready} of ${d.total}` },
+  { label: 'At risk', value: String(d.atRisk) },
+  { label: 'Late', value: String(d.late) },
+]
 
 function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; busy: boolean }) {
   const [onlyRisk, setOnlyRisk] = useState(false)
@@ -68,6 +74,7 @@ function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; b
         ))}
       </div>
       <ChartWidget chart={readyChart(d)} headingLevel={2} />
+      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
       {open && <TurnDialog item={open} d={d} save={save} busy={busy} onClose={() => setOpenId(null)} />}
     </>
   )

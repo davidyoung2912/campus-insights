@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { useLocation } from 'react-router'
 import { createScenario, deleteScenario, evaluateScenario, getScenario } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import type { ScenarioData } from '../../../shared/api/types'
@@ -9,8 +10,9 @@ import { Field } from '../../../shared/ui/Field'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useForecastMutation, useScenarios } from '../hooks/useForecast'
-import { EMPTY_FORM, formatDelta, formatLineValue, formProblems, hasProblems, toRequest, type ScenarioForm } from '../logic/scenarioModel'
+import { formatDelta, formatLineValue, formProblems, handedForm, hasProblems, toRequest, type ScenarioForm } from '../logic/scenarioModel'
 import { Calculator, Save, FolderOpen, Trash2 } from '../../../shared/ui/icons'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const message = (e: unknown): string =>
   isApiError(e) ? (e.code === 'conflict' ? 'There is no leasing pace baseline for this scope, or you already hold the maximum number of scenarios.' : e.code === 'invalid' ? 'Those values are not allowed.' : e.code === 'forbidden' ? 'Your role cannot do that.' : 'That did not work. Try again.') : 'That did not work. Try again.'
@@ -20,7 +22,8 @@ export function ScenarioSection() {
   const { user, selection } = useWorkspace()
   const allowed = (user?.permissions ?? []).includes('FORECAST.MANAGE') && (user?.permissions ?? []).includes('LEASING.READ')
   const scope = selection ? dashboardQuery(selection) : {}
-  const [form, setForm] = useState<ScenarioForm>(EMPTY_FORM)
+  const location = useLocation()
+  const [form, setForm] = useState<ScenarioForm>(() => handedForm(location.state))
   const [shown, setShown] = useState<ScenarioData | null>(null)
   const [failed, setFailed] = useState<string | null>(null)
   const [tried, setTried] = useState<'evaluate' | 'save' | null>(null)
@@ -59,7 +62,7 @@ export function ScenarioSection() {
         <Card labelledBy="scenario-result-heading">
           <h3 id="scenario-result-heading">{shown?.name ?? 'Result'} <span className="badge badge--watch">{result.label}</span></h3>
           <p className="muted">{result.academicYearCode ? `Term ${result.academicYearCode}. ` : ''}{result.basis}</p>
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Scenario against the baseline</caption>
               <thead><tr><th scope="col">Measure</th><th scope="col" className="num">Baseline</th><th scope="col" className="num">Scenario</th><th scope="col" className="num">Change</th></tr></thead>
@@ -74,7 +77,7 @@ export function ScenarioSection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         </Card>
       )}
       <h3>Your saved scenarios</h3>

@@ -17,7 +17,7 @@ public static class ExpenseParameters
     /// <summary>The vendor table lists at most this many vendors.</summary>
     public const int VendorLimit = 10;
 
-    public const string VendorBasis = "Vendor spend is the actual cost of work orders completed in the period, the only place a vendor is recorded against cost. Purchase orders, invoices, contracts and meters are not in the data, so EXP-001, 002, 004, 005, 007 and 009 are not built.";
+    public const string VendorBasis = "Vendor spend is the actual cost of work orders completed in the period, the only place a vendor is recorded against cost. Spend plus commitments (EXP-002) is read from invoices and purchase orders; the contracts and utility reviews cover contracts and meters, so EXP-001, 004, 005, 007 and 009 are not separate measures.";
 
     public const string ExpenseBasis = "Closed or restated months only. Controllable accounts and the utilities category come from the approved account mapping; amounts are in the property's currency.";
 }
@@ -27,11 +27,14 @@ public sealed record VendorSpendRow(Guid PropertyId, string VendorCode, string V
 
 public sealed record ExpenseRow(Guid PropertyId, string CurrencyCode, decimal ControllableActual, decimal ControllableBudget, decimal UtilityActual, long RentableBedMonths, int ClosedMonths);
 
-public sealed record ExpenseFacts(IReadOnlyList<ScopedProperty> Properties, IReadOnlyList<VendorSpendRow> Vendors, IReadOnlyList<ExpenseRow> Expenses);
+/// <summary>This year's invoices and the purchase orders with no invoice yet, for one property.</summary>
+public sealed record CommitmentRow(Guid PropertyId, string CurrencyCode, decimal Invoiced, decimal OpenOrders);
+
+public sealed record ExpenseFacts(IReadOnlyList<ScopedProperty> Properties, IReadOnlyList<VendorSpendRow> Vendors, IReadOnlyList<ExpenseRow> Expenses, IReadOnlyList<CommitmentRow>? Commitments = null);
 
 public sealed record VendorResult(string VendorCode, string VendorName, string VendorCategoryCode, decimal Spend, MetricValue Share, int Completed, MetricValue SlaCompliance);
 
-public sealed record ProcurementMetricSet(MetricValue Concentration, MetricValue VendorSla, MetricValue UtilityCost, MetricValue ControllableVariance);
+public sealed record ProcurementMetricSet(MetricValue Concentration, MetricValue VendorSla, MetricValue UtilityCost, MetricValue ControllableVariance, MetricValue? CommitmentExposure = null);
 
 public sealed record ExpensePropertyResult(ScopedProperty Property, bool HasData, MetricValue UtilityCost, MetricValue ControllableVariance, decimal ControllableActual, decimal ControllableBudget);
 
@@ -65,6 +68,12 @@ public static class ExpenseCalculator
     public static MetricValue ControllableVariance(IReadOnlyCollection<ExpenseRow> rows) =>
         MetricValue.Ratio(MetricRegistry.ControllableExpenseVariance, rows.Sum(r => r.ControllableActual) - rows.Sum(r => r.ControllableBudget), rows.Sum(r => r.ControllableBudget));
 
+    /// <summary>EXP-002: what has been invoiced plus what is ordered and not yet invoiced. Nothing to read is unavailable, never 0.</summary>
+    public static MetricValue CommitmentExposure(IReadOnlyCollection<CommitmentRow> rows) =>
+        rows.Count == 0
+            ? MetricValue.Unavailable(MetricRegistry.CommitmentExposure, UnavailableReason.NoData)
+            : new MetricValue(MetricRegistry.CommitmentExposure, rows.Sum(r => r.Invoiced + r.OpenOrders));
+
     public static ProcurementMetricSet Metrics(IReadOnlyCollection<VendorSpendRow> vendors, IReadOnlyCollection<ExpenseRow> expenses) =>
         new(Concentration(vendors), VendorSla(vendors), UtilityCost(expenses), ControllableVariance(expenses));
 
@@ -93,7 +102,7 @@ public sealed class DapperExpenseStore(IDbConnectionFactory db) : IExpenseStore
         var toMonth = new DateOnly(to.Year, to.Month, 1);
         var args = new
         {
-            userKey, now, asOf, from, to, fromMonth, toMonth, regionId = f.RegionId, marketId = f.MarketId, campusId = f.CampusId, propertyId = f.PropertyId,
+            userKey, now, asOf, from, to, fromMonth, toMonth, yearStart = new DateOnly(asOf.Year, 1, 1), regionId = f.RegionId, marketId = f.MarketId, campusId = f.CampusId, propertyId = f.PropertyId,
             critical = FacilitiesParameters.CriticalSlaDays, high = FacilitiesParameters.HighSlaDays, medium = FacilitiesParameters.MediumSlaDays, low = FacilitiesParameters.LowSlaDays,
         };
         var properties = (await c.QueryAsync<ScopedProperty>(new CommandDefinition($"""
@@ -119,7 +128,17 @@ public sealed class DapperExpenseStore(IDbConnectionFactory db) : IExpenseStore
             WHERE {ScopeSql.Filters}
             ORDER BY p.PropertyCode
             """, args, cancellationToken: ct))).ToList();
-        return new ExpenseFacts(properties, vendors, expenses);
+        var commitments = (await c.QueryAsync<CommitmentRow>(new CommandDefinition($"""
+            SELECT p.PublicId AS PropertyId, CAST(cur.CurrencyCode AS NVARCHAR(3)) AS CurrencyCode, CAST(x.Invoiced AS DECIMAL(19,4)) AS Invoiced, CAST(x.OpenOrders AS DECIMAL(19,4)) AS OpenOrders
+            {ScopeSql.ScopedProperties}
+            JOIN ref.Currency cur ON cur.CurrencyId = p.CurrencyId
+            CROSS APPLY(SELECT
+                (SELECT COALESCE(SUM(i.Amount), 0) FROM dw.FactVendorInvoice i WHERE i.PropertyKey = p.PropertyKey AND i.ReceivedDate BETWEEN @yearStart AND @asOf) AS Invoiced,
+                (SELECT COALESCE(SUM(o.Amount), 0) FROM dw.FactPurchaseOrder o WHERE o.PropertyKey = p.PropertyKey AND o.OrderDate BETWEEN @yearStart AND @asOf
+                    AND NOT EXISTS(SELECT 1 FROM dw.FactVendorInvoice i WHERE i.PurchaseOrderKey = o.PurchaseOrderKey AND i.ReceivedDate <= @asOf)) AS OpenOrders) x
+            WHERE {ScopeSql.Filters}
+            """, args, cancellationToken: ct))).ToList();
+        return new ExpenseFacts(properties, vendors, expenses, commitments);
     }
 }
 
@@ -167,7 +186,7 @@ public sealed class ExpenseService(IExpenseStore store, IReferenceStore referenc
         if (closed == 0) warnings.Add("No accounting month in this period is closed yet, so the expense measures have no value.");
         if (withData < inScope) warnings.Add($"{inScope - withData} of {inScope} properties have no closed-month expenses or vendor work in this view and are not in the figures.");
         var status = MetricStatusResolver.Resolve(new MetricStatusInput(MetricRegistry.SyntheticCertified, freshness.Status, inScope, withData, 0));
-        var m = ExpenseCalculator.Metrics(vendors, expenses);
+        var m = ExpenseCalculator.Metrics(vendors, expenses) with { CommitmentExposure = ExpenseCalculator.CommitmentExposure((facts.Commitments ?? []).Where(r => r.CurrencyCode == currency).ToList()) };
         return new ProcurementResult(asOf, from, to, currency, m, ExpenseCalculator.Vendors(vendors), vendors.Sum(v => v.SpendAmount), expenses.Sum(r => r.ControllableActual), expenses.Sum(r => r.ControllableBudget),
             expenses.Sum(r => r.UtilityActual), closed, properties, inScope, withData, status, freshness, warnings, MetricRegistry.Version);
     }

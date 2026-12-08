@@ -1,3 +1,5 @@
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
 namespace CampusInsights.Api.Services;
 
 /// <summary>
@@ -22,6 +24,14 @@ public sealed class ExceptionRuleRunner(IServiceScopeFactory scopes, ILogger<Exc
             {
                 await using var scope = scopes.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<IExceptionRuleService>().RunScheduledAsync(stoppingToken);
+                // The same timer escalates actions that are badly overdue.
+                var clock = scope.ServiceProvider.GetRequiredService<IClock>();
+                var escalated = await scope.ServiceProvider.GetRequiredService<ICollaborationStore>().EscalateOverdueAsync(clock.UtcNow,
+                    clock.Today.AddDays(-CollaborationRules.AutoEscalateDays), CollaborationRules.EscalationRoles, CollaborationRules.AutoEscalateReason, stoppingToken);
+                if (escalated > 0) log.LogInformation("Escalated {Count} overdue actions", escalated);
+                // And tells people what changed in the things they follow.
+                var told = await scope.ServiceProvider.GetRequiredService<ITeamworkService>().RunFollowsAsync(stoppingToken);
+                if (told > 0) log.LogInformation("Sent {Count} follow notices", told);
             }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Scheduled exception rule run failed"); }
         }

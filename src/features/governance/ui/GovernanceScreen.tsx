@@ -14,6 +14,7 @@ import { useCalendar, useCreateNotice, useDataGovernance, useNotices, useResolve
 import { NOTICE_SEVERITIES, hoursText, isRunbookCode, parseHours, reviewView } from '../logic/governanceModel'
 import { changeProblem } from '../logic/problem'
 import { AssumptionsAdmin, ContractsSection, LineageSection, MappingsSection, ScorecardSection } from './GovernanceMore'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
 
@@ -81,7 +82,7 @@ function NoticesSection() {
       </Card>
       {notices.isError && <p role="alert">Notices could not be loaded.</p>}
       {items.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Service notices</caption>
             <thead><tr><th scope="col">Notice</th><th scope="col">Kind</th><th scope="col">Started</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
@@ -97,7 +98,7 @@ function NoticesSection() {
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {resolve.isError && <Banner kind="danger" title="The notice was not resolved">{changeProblem(resolve.error)}</Banner>}
     </section>
@@ -125,7 +126,7 @@ function FreshnessSection() {
       {data && (
         <>
           <Banner kind={data.overdueCount > 0 ? 'warning' : 'success'} title={data.overdueCount > 0 ? `${data.overdueCount} dataset${data.overdueCount === 1 ? ' is' : 's are'} past the freshness limit` : 'Every dataset is within its freshness limit'} />
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Freshness classes</caption>
               <thead><tr><th scope="col">Class</th><th scope="col">Longest age</th><th scope="col">Change to (hours)</th></tr></thead>
@@ -142,10 +143,10 @@ function FreshnessSection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           {problem && <p role="alert">{problem}</p>}
           {updateClass.isError && <Banner kind="danger" title="The class was not changed">{changeProblem(updateClass.error)}</Banner>}
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Dataset ownership and freshness</caption>
               <thead><tr><th scope="col">Dataset</th><th scope="col">Owner</th><th scope="col">Steward</th><th scope="col">Custodian</th><th scope="col">Class</th><th scope="col">Age</th><th scope="col">Limit</th><th scope="col">State</th></tr></thead>
@@ -165,7 +166,7 @@ function FreshnessSection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           {updateDataset.isError && <Banner kind="danger" title="The dataset was not changed">{changeProblem(updateDataset.error)}</Banner>}
         </>
       )}
@@ -185,7 +186,7 @@ function CalendarSection() {
       {data && (
         <>
           <Banner kind={data.overdue + data.neverReviewed > 0 ? 'warning' : 'success'} title={`${data.overdue} overdue, ${data.neverReviewed} never reviewed, ${data.dueSoon} due within 30 days`} />
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Metric review calendar</caption>
               <thead><tr><th scope="col">Metric</th><th scope="col">Owner</th><th scope="col">Steward</th><th scope="col">Custodian</th><th scope="col">Last review</th><th scope="col">Next review</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
@@ -204,7 +205,7 @@ function CalendarSection() {
                 })}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
           {review.isError && <Banner kind="danger" title="The review was not recorded">{changeProblem(review.error)}</Banner>}
         </>
       )}

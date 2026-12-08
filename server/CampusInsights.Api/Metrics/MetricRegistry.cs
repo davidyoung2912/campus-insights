@@ -37,6 +37,7 @@ public static class MetricRegistry
 
     public const string UniqueProspects = "LEA-001";
     public const string InquiryEvents = "LEA-002";
+    public const string ToursCompleted = "LEA-003";
     public const string LeadToApplication = "LEA-004";
     public const string ApplicationToLease = "LEA-005";
     public const string ExecutedLeaseAgreements = "LEA-006";
@@ -127,6 +128,7 @@ public static class MetricRegistry
     public const string TimeToResolve = "ENT-004";
 
     public const string ExpensesDomain = "EXPENSES";
+    public const string CommitmentExposure = "EXP-002";
     public const string VendorSpendConcentration = "EXP-003";
     public const string UtilityCostPerBed = "EXP-006";
     public const string ControllableExpenseVariance = "EXP-008";
@@ -180,6 +182,10 @@ public static class MetricRegistry
             "Number of qualifying inquiry events (web and phone inquiries) received during the selected period.",
             "COUNT(LeadEventKey) where EventTypeCode IN (WEB_INQUIRY, PHONE_INQUIRY) and event date is in the period", "COUNT", "SUM",
             "LEASING_MANAGER", SyntheticCertified, Version, "Event date.", "A true 0 is a value."),
+        new(ToursCompleted, "Tours Completed", LeasingDomain,
+            "Count of tours completed in the selected period and scope. A booked tour that has not happened is not counted.",
+            "COUNT(LeadEventKey) where EventTypeCode = TOUR_COMPLETED and event date is in the period", "COUNT", "SUM",
+            "LEASING_MANAGER", SyntheticCertified, Version, "Tour completion date.", "A true 0 is a value."),
         new(LeadToApplication, "Lead-to-Application Conversion", LeasingDomain,
             "Share of eligible prospect cohort members who submit an application within the conversion window.",
             "Prospects with an application within LeadToApplicationWindowDays / Prospects whose window has fully elapsed at the as-of date", "PERCENT", "RATIO_OF_SUMS",
@@ -500,6 +506,10 @@ public static class MetricRegistry
             "Average calendar hours from an exception being detected to its resolution, for exceptions resolved in the period. A reopened exception counts only for its latest resolution. A median needs row-level data and is not built.",
             "SUM(resolved - detected) / 60 / Resolved exceptions", "HOURS", "RATIO_OF_SUMS",
             "COO", SyntheticCertified, Version, "Resolved date between the period dates and on or before the as-of date; status resolved.", "UNAVAILABLE (no value, never 0) when no exception was resolved in the period."),
+        new(CommitmentExposure, "Actual Plus Remaining Commitment", ExpensesDomain,
+            "Invoices received this calendar year up to the as-of date, plus purchase orders raised this year with no invoice yet. An order is counted once: as its invoice when there is one, otherwise as the commitment. One currency per answer.",
+            "Invoiced amount + Amount of open purchase orders", "CURRENCY", "SUM",
+            "PROCUREMENT", SyntheticCertified, Version, "Invoice received date and purchase order date, from 1 January of the as-of year.", "A true 0 is a value."),
         new(VendorSpendConcentration, "Vendor Spend Concentration", ExpensesDomain,
             "Share of the actual work-order cost completed in the period that sits with the top three vendors (starting value, untuned). Spend is the actual cost of completed work orders with a vendor, the only place a vendor is recorded against cost; purchase orders and invoices are not in the data. One currency per answer.",
             "Spend with the top 3 vendors / Spend with all vendors", "PERCENT", "RATIO_OF_SUMS",

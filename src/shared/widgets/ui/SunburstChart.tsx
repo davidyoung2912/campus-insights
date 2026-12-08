@@ -35,7 +35,7 @@ export default function SunburstChart({ rows, unit, groupNoun, partNoun }: { row
           <li key={g.label}>
             <svg width="14" height="14" aria-hidden="true"><rect width="14" height="14" rx="3" fill={COLOURS[g.groupIndex % 5]} /></svg>
             <strong>{g.label}</strong> {formatValue(g.value, unit)} <span className="muted">({formatValue(g.share, 'PERCENT')})</span>
-            <span className="muted">: {arcs.filter((a) => a.depth === 2 && a.group === g.label).map((a) => `${a.label} ${formatValue(a.value, unit)}`).join(', ')}</span>
+            <span className="muted donut__parts">{arcs.filter((a) => a.depth === 2 && a.group === g.label).map((a) => `${a.label} ${formatValue(a.value, unit)}`).join(', ')}</span>
           </li>
         ))}
       </ul>

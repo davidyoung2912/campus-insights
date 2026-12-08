@@ -34,7 +34,7 @@ public interface IExportService
 
 public sealed class ExportService(ILeasingService leasing, IDashboardService dashboards, IFinanceService finance, IFinanceDashboardService financeDashboards, IFacilitiesService facilities,
     IMarketingService marketing, IFacilitiesDashboardService facilitiesDashboards, IDevelopmentDashboardService developmentDashboards, IPartnershipDashboardService partnershipDashboards, IPartnershipService partnerships, IInvestorDashboardService investorDashboards,
-    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IClock clock) : IExportService
+    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IStudioService studio, IClock clock) : IExportService
 {
     public const string FictionalNotice = "Campus Insights export. Every property, figure and user is fictional synthetic demonstration data.";
 
@@ -62,6 +62,8 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         if (!ExportCatalog.Dashboards.ContainsKey(spec.Dashboard)) throw ApiException.Invalid("That dashboard cannot be exported.");
         if (!ExportCatalog.Required(spec.Dashboard).All(permissions.Contains)) throw ApiException.Forbidden();
 
+        if (spec.Dashboard == ExportCatalog.Builder) return await BuilderAsync(user, permissions, spec, ct);
+
         var q = ToQuery(spec.Filters);
         var (asOf, termType, filter) = AnalyticsEndpoints.Common(q, clock);
         var scope = AnalyticsEndpoints.ScopeOf(filter);
@@ -86,6 +88,24 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         var rows = table.Rows.Select(r => (IReadOnlyList<object?>)table.Columns.Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList()).ToList();
         var headers = table.Columns.Select(c => c.Label).ToList();
         return new BuiltTable(table.Title, asOf, comments, headers, rows);
+    }
+
+    /// <summary>A report-builder table, rebuilt under the exporter's own access.</summary>
+    private async Task<BuiltTable> BuilderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct)
+    {
+        var f = spec.Filters;
+        var report = await studio.BuildAsync(user, permissions, f.GetValueOrDefault("measures"), f.GetValueOrDefault("groupBy"), f.GetValueOrDefault("compare"), ct);
+        var comments = new List<string>
+        {
+            FictionalNotice,
+            $"As of: {report.AsOfDate:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
+            "Scope: every property the exporting user may see.",
+            report.Basis,
+            "Percentages are ratios (0.925 is 92.5%). An empty cell has no value.",
+        };
+        var headers = report.Columns.Select(c => c.Label).Prepend("Name").ToList();
+        var rows = report.Rows.Select(r => (IReadOnlyList<object?>)report.Columns.Select(c => (object?)r.Values.GetValueOrDefault(c.Key)).Prepend(r.Name).ToList()).ToList();
+        return new BuiltTable("Built report", report.AsOfDate, comments, headers, rows);
     }
 
     /// <summary>A cell as a snapshot stores it: the same text the CSV and PDF print.</summary>

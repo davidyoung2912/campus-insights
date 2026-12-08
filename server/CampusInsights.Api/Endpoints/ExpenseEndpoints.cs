@@ -18,7 +18,7 @@ public static class ExpenseEndpoints
         {
             var (asOf, from, to, filter, r) = await LoadAsync(q, current, svc, clock, ct);
             var m = r.Metrics;
-            var data = new ExpenseSummaryData(asOf, from, to, r.CurrencyCode, ExpenseParameters.ExpenseBasis, MetricMapper.Map(m.UtilityCost, m.ControllableVariance), r.ControllableActual, r.ControllableBudget,
+            var data = new ExpenseSummaryData(asOf, from, to, r.CurrencyCode, ExpenseParameters.ExpenseBasis, MetricMapper.Map(m.UtilityCost, m.ControllableVariance, m.CommitmentExposure!), r.ControllableActual, r.ControllableBudget,
                 r.UtilityActual, r.ClosedMonths, r.PropertiesInScope, r.PropertiesWithData, r.Properties.Select(x => ExpenseMapper.Map(x)).ToList());
             return AnalyticsEndpoints.Respond(http, clock, data, r.Quality, m.UtilityCost.HasValue || m.ControllableVariance.HasValue, asOf, filter);
         }).RequirePermission(PermissionCodes.FinanceRead).WithName("getExpenseSummary").WithTags("Operations Analytics");

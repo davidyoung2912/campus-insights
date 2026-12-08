@@ -616,3 +616,58 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 .table td.heat--worse { background: color-mix(in srgb, var(--danger-tint) calc(var(--heat) * 100%), transparent); }
 .table td.heat--better { background: color-mix(in srgb, var(--success-tint) calc(var(--heat) * 100%), transparent); }
 .table td.heat--same { background: color-mix(in srgb, var(--sky-tint) calc(var(--heat) * 100%), transparent); }
+
+/* Review pages: headline figures in a grid that wraps, and row actions that keep to their words. */
+.review-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); gap: var(--space-3); margin: 0; }
+.review-figure { margin: 0; }
+.review-figure dt { color: var(--text-muted); }
+.review-figure dd { margin: 0; }
+.review-figure dd:not(.muted) { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.review-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.review-table { padding: 0; border: 0; box-shadow: none; }
+.command-list { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+
+/* Chart forms (logic/forms.ts): spread and timeline rows, the expected band, and status cells. State is always a mark and words as well as a tint. */
+.spans { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.spans__row { display: grid; grid-template-columns: minmax(7rem, 1fr) 2fr; gap: 0 var(--space-3); align-items: center; }
+.spans__value { grid-column: 2; font-size: var(--fs-caption); }
+.spans__svg { width: 100%; height: 14px; }
+.spans__bar { fill: var(--primary); }
+.spans__bar--soft { opacity: 0.55; }
+.spans__bar--down { fill: var(--bg); stroke: var(--primary); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.spans__mid { fill: var(--text); }
+.control__band { fill: var(--primary); opacity: 0.14; }
+.control__line { stroke: var(--primary); stroke-width: 2.5; }
+.control__dot { fill: var(--bg); stroke: var(--primary); stroke-width: 2; }
+.control__out { fill: var(--danger); }
+.heat__cell.state, .stackplan__units .state { background: var(--bg); }
+.heat__cell.state--bad, .stackplan__units .state--bad { background: var(--danger-tint); border-color: var(--danger); }
+.heat__cell.state--watch, .stackplan__units .state--watch { background: var(--surface-warm); border-style: dashed; }
+.stackplan, .stackplan__units { margin: 0; padding: 0; list-style: none; }
+.stackplan { display: grid; gap: var(--space-3); }
+.stackplan__units { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.stackplan__units li { padding: var(--space-1) var(--space-2); border: 1px solid var(--border); border-radius: 6px; font-size: var(--fs-caption); }
+
+/* A plain table on a narrow screen (shared/ui/TableWrap.tsx): each row becomes a small block, two values across with their column heading above, so nothing runs off the right. */
+.table-wrap--stack { container: tablewrap / inline-size; }
+@container tablewrap (max-width: 32rem) {
+  .table-wrap--stack .table, .table-wrap--stack .table :is(tbody, tfoot) { display: block; }
+  .table-wrap--stack .table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .table-wrap--stack .table tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-1) var(--space-3); padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--border); }
+  .table-wrap--stack .table :is(tbody, tfoot) :is(th, td) { display: block; min-width: 0; padding: 0; border: 0; text-align: start; overflow-wrap: anywhere; }
+  .table-wrap--stack .table :is(tbody, tfoot) :is(th, td)[data-label]:not([data-label=''], :first-child)::before { content: attr(data-label); display: block; color: var(--text-muted); font-size: var(--fs-caption); font-weight: 400; }
+  .table-wrap--stack .table :is(tbody, tfoot) :is(th:first-child, td:first-child, td[colspan]) { grid-column: 1 / -1; font-weight: 700; }
+}
+.donut__parts { flex-basis: 100%; }
+.check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-1) var(--space-3); border: 0; margin: 0 0 var(--space-3); padding: 0; }
+.check-list label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); }
+.win { display: flex; align-items: center; gap: var(--space-3); }
+.pre-wrap { white-space: pre-wrap; }
+.print-only { display: none; }
+@media print {
+  .no-print, .widgets__bar, nav, .tabbar, .topbar, .rail { display: none !important; }
+  .print-only { display: block; }
+  .card { break-inside: avoid; }
+}
+.item--swipe { touch-action: pan-y; }
+.compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); }

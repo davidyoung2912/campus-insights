@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MaintenanceData, TurnItemData } from '../../../shared/api/types'
-import { boardColumns, repairPareto, titleWord } from './turnModel'
+import { boardColumns, repairPareto, titleWord , replacementRequest } from './turnModel'
 
 const item = (unitCode: string, riskCode: string, moveInDate: string) => ({ unitCode, riskCode, moveInDate, stageCode: 'PAINT' }) as TurnItemData
 
@@ -17,5 +17,11 @@ describe('turn model', () => {
   })
   it('words a code', () => {
     expect(titleWord('SIGN_OFF')).toBe('Sign off')
+  })
+})
+
+describe('replacementRequest', () => {
+  it('asks for the recorded cost, needed a year on', () => {
+    expect(replacementRequest({ equipmentCode: 'B1-HVAC-1', replacementCost: 42000 }, 'p', '2026-12-07').values).toMatchObject({ amount: '42000', targetDate: '2027-12-01' })
   })
 })

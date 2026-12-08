@@ -2,7 +2,7 @@
   Campus Insights - run everything from SSMS or Azure Data Studio (db/run-all.sql).
   Needs SQLCMD mode (SSMS: Query > SQLCMD Mode) and a query window connected to the CampusInsights database. The :r lines are paths relative to
   this file's folder; if your tool resolves them elsewhere, set the folder with :setvar below, or just run the files one at a time in this order:
-      00-drop-all.sql (test databases only: destroys all data), 01-schema.sql, seed/01 to 04 in order, 02-verify.sql, then 03-roles.sql (optional).
+      00-drop-all.sql (test databases only: destroys all data), 01-schema.sql, seed/01 to 08 in order, 02-verify.sql, then 03-roles.sql (optional).
   From a command line, prefer reset-db.ps1.
 */
 :setvar DbFolder "."
@@ -12,4 +12,8 @@
 :r $(DbFolder)/seed/02-collaboration.sql
 :r $(DbFolder)/seed/03-pricing-collections.sql
 :r $(DbFolder)/seed/04-turns-maintenance.sql
+:r $(DbFolder)/seed/05-supply-utilities.sql
+:r $(DbFolder)/seed/06-market-experience.sql
+:r $(DbFolder)/seed/07-capital-close.sql
+:r $(DbFolder)/seed/08-people-risk.sql
 :r $(DbFolder)/02-verify.sql

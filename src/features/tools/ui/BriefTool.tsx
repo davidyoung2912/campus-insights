@@ -9,7 +9,7 @@ export default function BriefTool({ context }: ToolViewProps) {
   const figures = usePageFigures()
   const [said, setSaid] = useState('')
   const id = useId()
-  if (figures.cards.length === 0) return <p>{NO_FIGURES}</p>
+  if (figures.cards.length === 0 && !figures.plain?.length) return <p>{NO_FIGURES}</p>
   const text = briefingText(context.pageTitle ?? 'Campus Insights', context.line, figures)
   const copy = () => {
     // Over plain http (not localhost) there is no clipboard; the box below can still be selected and copied by hand.

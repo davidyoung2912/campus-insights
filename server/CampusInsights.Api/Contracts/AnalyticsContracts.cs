@@ -73,5 +73,7 @@ public static class MetricMapper
     public static IReadOnlyList<MetricResult> Map(OccupancyMetricSet m) =>
         Map(m.TotalPhysicalInventory, m.RentableBeds, m.OfflineBeds, m.LeasedOccupancy, m.PhysicalOccupancy, m.AvailableBeds);
 
-    public static IReadOnlyList<MetricResult> Map(FunnelMetricSet m) => Map(m.UniqueProspects, m.InquiryEvents, m.LeadToApplication, m.ApplicationToLease);
+    public static IReadOnlyList<MetricResult> Map(FunnelMetricSet m) => m.ToursCompleted is { } tours
+        ? Map(m.UniqueProspects, m.InquiryEvents, tours, m.LeadToApplication, m.ApplicationToLease)
+        : Map(m.UniqueProspects, m.InquiryEvents, m.LeadToApplication, m.ApplicationToLease);
 }

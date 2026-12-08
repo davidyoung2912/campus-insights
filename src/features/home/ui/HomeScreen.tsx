@@ -8,6 +8,7 @@ import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { homeDashboardOf } from '../logic/home'
 import { CockpitHome } from './CockpitHome'
 import { QuickTasks } from './QuickTasks'
+import { SinceCard } from '../../../shared/since/SinceCard'
 
 /**
  * Home: the briefing. A persona whose workspace configuration names a cockpit gets it (every seeded role does); anyone else, or someone without the permission its page needs,
@@ -30,6 +31,7 @@ export default function HomeScreen() {
       <PageHeader title={title} subtext={user ? `Signed in as ${user.displayName}` : 'Your briefing'} icon={House} />
       <div className="page">
         <WinstonBriefing />
+        <SinceCard />
         <QuickTasks />
         <Card info>
           <h2>Your workspace</h2>

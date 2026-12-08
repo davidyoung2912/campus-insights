@@ -1620,6 +1620,16 @@ Permissions and scope are in the OpenAPI file (`x-required-permissions`). Writes
 
 Earlier close-out parts (exception rules, governance, access delegation and review, property structure, annotations and search) are in the OpenAPI file under their own tags.
 
+### Expansion batch 3: reviews
+
+| Method and route | Permission | Notes |
+|---|---|---|
+| `GET /reviews` | signed in | The reviews the caller may open. |
+| `GET /reviews/{reviewCode}?propertyId=` | the review's own | `contracts`, `capital`: `FINANCE.READ`; `utilities`, `people`: `OPERATIONS.READ`; `market`: `PORTFOLIO.READ`; `experience`: `LEASING.READ`; `close`: `PLAN.WORK`; `risk`: `RISK.READ`. |
+| `POST /reviews/{reviewCode}/actions/{actionCode}` | the action's own | Accepted only if the caller's page offers it for that row; returns the refreshed page. 409 when it is no longer offered. Decisions need a second person. |
+| `GET /reviews/{reviewCode}/workbook?propertyId=` | `REPORTS.EXPORT` and the review's own | The page as one Excel file. |
+| `GET /actions/calendar` | `PORTFOLIO.READ` | Your open action due dates as an `.ics` file. |
+
 ### Expansion batch 1: shared actions, pricing, collections, turns
 
 Request and response shapes are in the OpenAPI file. Every write returns the refreshed record or page. Records are scoped to the reader's properties; a second person decides rate changes and write-offs.
@@ -1645,3 +1655,25 @@ Request and response shapes are in the OpenAPI file. Every write returns the ref
 | `PUT /demo/date` | `ADMIN.DATA`; 1 December 2026 to 30 September 2027, or empty for the real date |
 
 The demonstration date replaces "today" for business dates only. Sign-in, access expiry, audit and notification times always use the real clock.
+
+### Expansion R8: working together and the export studio
+
+Shapes are in the OpenAPI file. Everything is built under the caller's own access.
+
+| Routes | Permission | Notes |
+| --- | --- | --- |
+| `GET /annotations/{id}/thread`; `POST .../replies`; `PUT .../resolved` | any signed-in person who can see the note | A mention notifies only someone who can see it. |
+| `GET`, `PUT /saved-views/{id}/shares` | `PORTFOLIO.READ`, owner only | Named people or roles. |
+| `GET`, `POST /page-collections`; `POST`, `DELETE .../items`; `DELETE /page-collections/{id}` | any signed-in person; writes by the owner | In-app links only, never data. |
+| `GET`, `POST /decisions` | `PORTFOLIO.READ` | A decision with a property is seen by everyone with that property. |
+| `GET /meeting-packs/{id}/minutes?date=` | `PORTFOLIO.READ` | Plain text. |
+| `GET`, `POST /follows`; `DELETE /follows/{id}` | `PORTFOLIO.READ` | Checked by the hourly job; in-app notices only. |
+| `GET /me/since?sinceUtc=` | `PORTFOLIO.READ` | The client keeps the last visit time on the device. |
+| `GET /exports/actions` | `REPORTS.EXPORT`, `PORTFOLIO.READ` | CSV or XLSX, filtered by property, initiative code or yourself. |
+| `GET /calendar/dates` | any signed-in person | `.ics` of the dates you may see. |
+| `GET /reports/builder/catalogue`, `/reports/builder` | `PORTFOLIO.READ` | Each measure also needs its own permission. |
+| `GET /exports/builder` | `REPORTS.EXPORT`, `PORTFOLIO.READ` | CSV or XLSX. |
+
+A built report can be saved with `POST /reports` (definition `{"dashboard":"builder","widget":"table","filters":{"measures","groupBy","compare"}}`), and is then run, scheduled and delivered like any other report.
+
+Also added in this run: `GET /partnerships/{id}/outcomes` (`PARTNER.READ`; money only with `FINANCE.READ`), and `GET /dashboards/contracts|utilities|market|experience|capital|close|people|risk` (the review's own permission) for the Home board.

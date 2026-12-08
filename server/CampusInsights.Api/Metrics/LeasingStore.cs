@@ -114,7 +114,7 @@ public sealed class DapperLeasingStore(IDbConnectionFactory db) : ILeasingStore
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<FunnelRow>(new CommandDefinition($"""
             SELECT p.PublicId AS PropertyId, p.PropertyCode, p.PropertyName,
-                   x.UniqueProspects, x.InquiryEvents, x.EligibleProspects, x.ProspectsWithApplication, x.EligibleApplications, x.ApplicationsWithLease
+                   x.UniqueProspects, x.InquiryEvents, x.EligibleProspects, x.ProspectsWithApplication, x.EligibleApplications, x.ApplicationsWithLease, x.ToursCompleted
             {ScopedProperties}
             JOIN sem.fnLeasingFunnel(@from, @to, @asOf, @leadWindow, @appWindow) x ON x.PropertyKey = p.PropertyKey
             WHERE {Filters}

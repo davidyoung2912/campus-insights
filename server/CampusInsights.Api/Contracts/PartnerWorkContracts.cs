@@ -16,3 +16,8 @@ public sealed record PartnerIssueResolveRequest(string? ResolutionNote);
 public sealed record CommitmentData(string CommitmentCode, string Description, decimal CommittedAmount, decimal DeliveredAmount, string CurrencyCode, DateOnly DueDate);
 public sealed record CommitmentTotalData(string CurrencyCode, decimal CommittedAmount, decimal DeliveredAmount, decimal? DeliveredRatio);
 public sealed record CommitmentsData(IReadOnlyList<CommitmentData> Items, IReadOnlyList<CommitmentTotalData> Totals, string Basis);
+
+public sealed record PartnerProjectData(string ProjectCode, string ProjectName, string StatusCode, decimal ApprovedBudget, decimal SpentCost, decimal CommittedCost, string CurrencyCode);
+public sealed record PartnerNoiData(DateOnly FromMonth, DateOnly ToMonth, string CurrencyCode, decimal? ActualNoi, decimal? BudgetNoi, decimal? VarianceAmount);
+/// <summary><c>Noi</c> is null without finance access or closed figures; <c>Projects</c> is empty without a project grant.</summary>
+public sealed record PartnerOutcomesData(Guid PropertyId, string PropertyName, IReadOnlyList<PartnerProjectData> Projects, PartnerNoiData? Noi, string Basis);

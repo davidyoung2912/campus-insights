@@ -14,6 +14,8 @@ import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue } from '../../../shared/widgets/logic/format'
 import { repairPareto, replacementChart, titleWord } from '../logic/turnModel'
+import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ProposeReplacement } from './ProposeReplacement'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<MaintenanceData>>['save']['mutate']>[0]
 
@@ -27,13 +29,18 @@ export default function MaintenanceScreen() {
     <>
       <PageHeader title="Maintenance" subtext="Triage, preventive work and equipment" icon={Wrench} back />
       <div className="page">
-        <PropertySheet sheet={sheet}>{(d) => <Body key={d.propertyId} d={d} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
+        <PropertySheet sheet={sheet} figures={headlines}>{(d) => <Body key={d.propertyId} d={d} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
         <div className="work-actions"><ShareButton /></div>
         <ScenarioSwitcher area="turns" />
       </div>
     </>
   )
 }
+
+const headlines = (d: MaintenanceData) => [
+  { label: 'Work orders waiting', value: String(d.queueTotal) },
+  { label: 'Preventive tasks overdue', value: String(d.preventiveOverdue) },
+]
 
 function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void; busy: boolean }) {
   const [open, setOpen] = useState<TriageItemData | null>(null)
@@ -49,7 +56,7 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
       <Card>
         <h2>Triage queue</h2>
         {d.queueTotal > d.queue.length && <p className="muted">The most urgent {d.queue.length} of {d.queueTotal}.</p>}
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <thead><tr><th scope="col">Work order</th><th scope="col">Unit</th><th scope="col">Category</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col" className="num">Age</th>{d.canWork && <th scope="col"><span className="visually-hidden">Triage</span></th>}</tr></thead>
             <tbody>
@@ -61,7 +68,7 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </Card>
       <Card>
         <h2>Preventive visits due</h2>
@@ -77,22 +84,24 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
       </Card>
       <ChartWidget chart={repairPareto(d)} headingLevel={2} />
       <ChartWidget chart={replacementChart(d)} headingLevel={2} />
+      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
       <Card>
         <h2>Equipment to watch</h2>
         <p className="muted">Poor condition, or past its expected life.</p>
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
-            <thead><tr><th scope="col">Equipment</th><th scope="col">System</th><th scope="col" className="num">Age</th><th scope="col" className="num">Condition</th><th scope="col" className="num">Repairs</th><th scope="col" className="num">Repair cost</th><th scope="col" className="num">Replace</th></tr></thead>
+            <thead><tr><th scope="col">Equipment</th><th scope="col">System</th><th scope="col" className="num">Age</th><th scope="col" className="num">Condition</th><th scope="col" className="num">Repairs</th><th scope="col" className="num">Repair cost</th><th scope="col" className="num">Replace</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
             <tbody>
               {watch.slice(0, 40).map((e) => (
                 <tr key={e.equipmentId}>
                   <th scope="row">{e.equipmentCode}{e.underWarranty ? ' (in warranty)' : ''}</th><td>{titleWord(e.systemCode)}</td><td className="num">{e.ageYears} years</td><td className="num">{e.conditionScore} of 5</td>
                   <td className="num">{e.repairs}</td><td className="num">{formatValue(e.repairCost, 'CURRENCY')}</td><td className="num">{formatValue(e.replacementCost, 'CURRENCY')}</td>
+                  <td><ProposeReplacement equipment={e} propertyId={d.propertyId} asOf={d.asOfDate} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
       </Card>
       {open && <TriageDialog item={open} d={d} save={(w) => { save(w); setOpen(null) }} busy={busy} onClose={() => setOpen(null)} />}
     </>

@@ -5,6 +5,7 @@ import { queryKeys } from '../../../shared/api/queryKeys'
 import { Card } from '../../../shared/ui/Card'
 import { formatValue } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 /** The sunburst is its own chunk (d3-hierarchy and d3-shape, ADR-013). */
 const SunburstChart = lazy(() => import('../../../shared/widgets/ui/SunburstChart'))
@@ -27,14 +28,14 @@ export function InventoryMixCard({ propertyId }: { propertyId: string }) {
           </Suspense>
           <details className="chart__data">
             <summary>View as a table</summary>
-            <div className="table-wrap">
+            <TableWrap>
               <table className="table">
                 <thead><tr><th scope="col">Building</th><th scope="col">Floor plan</th><th scope="col" className="num">Beds</th><th scope="col" className="num">Rentable</th><th scope="col" className="num">Leased</th></tr></thead>
                 <tbody>
                   {rows.map((r) => <tr key={`${r.buildingCode}-${r.floorPlanCode}`}><td>{r.buildingName}</td><td>{r.floorPlanName}</td><td className="num">{formatValue(r.beds, 'COUNT')}</td><td className="num">{formatValue(r.rentableBeds, 'COUNT')}</td><td className="num">{formatValue(r.leasedBeds, 'COUNT')}</td></tr>)}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           </details>
           <p className="muted">{q.data?.data.basis}</p>
         </Card>

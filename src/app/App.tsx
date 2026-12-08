@@ -11,7 +11,7 @@ import { NotFound } from '../shared/ui/NotFound'
 import { SignInScreen } from '../shared/ui/SignInScreen'
 import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
-import { About, PersonaIntro, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, Kpi, Alerts } from './screens'
+import { About, PersonaIntro, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, Kpi, Alerts, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare } from './screens'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -62,6 +62,8 @@ export default function App() {
                 <Route path="turns" element={<Turns />} />
                 <Route path="maintenance" element={<Maintenance />} />
                 <Route path="work/approvals" element={<Approvals />} />
+                <Route path="reviews" element={<Reviews />} />
+                <Route path="reviews/:reviewCode" element={<Review />} />
                 <Route path="work" element={<Work />} />
                 <Route path="work/actions/:actionId" element={<WorkAction />} />
                 <Route path="work/exceptions/:exceptionId" element={<WorkException />} />
@@ -80,6 +82,15 @@ export default function App() {
                 <Route path="me/settings" element={<MeSettings />} />
                 <Route path="me/reports" element={<Reports />} />
                 <Route path="me/snapshots" element={<Snapshots />} />
+                <Route path="me/team" element={<Team />} />
+                <Route path="me/decisions" element={<Decisions />} />
+                <Route path="me/collections" element={<PageCollections />} />
+                <Route path="me/following" element={<Following />} />
+                <Route path="me/weekly" element={<Weekly />} />
+                <Route path="me/exports" element={<ExportCentre />} />
+                <Route path="me/report-builder" element={<ReportBuilder />} />
+                <Route path="me/packs" element={<Packs />} />
+                <Route path="me/compare" element={<Compare />} />
                 <Route path="*" element={<NotFound />} />
               </Route>
             </Routes>

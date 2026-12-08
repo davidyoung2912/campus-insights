@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
-  CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
+  CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   UserPreferences, KpiDetailData, InventoryMixData, AiAnswerData, AiCatalogueData, WinstonPagesData, WinstonBriefingData, WinstonProposalRequest, ProposalPreviewData, ProposalOutcomeRequest, WinstonUseData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, WidgetLibraryData, ServerToolList, ToolRunRequest, ToolResultData, RenewalSummaryData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
 
@@ -18,7 +18,7 @@ export const savePreferences = (body: UserPreferences) => http.put<Envelope<User
 export const getFilterContext = (signal?: AbortSignal) => http.get<Envelope<FilterContextData>>('/filters/context', { signal })
 
 /** A composite dashboard page (`leasing`, `regional`, `property`, `executive`, `operations` or `finance`): one call per page. The server ignores filters it does not use. */
-export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'procurement' | 'asset' | 'development' | 'partnerships' | 'investor' | 'legal' | 'platform' | 'pricing' | 'collections' | 'turns'
+export type DashboardPage = 'leasing' | 'regional' | 'property' | 'executive' | 'operations' | 'finance' | 'facilities' | 'marketing' | 'procurement' | 'asset' | 'development' | 'partnerships' | 'investor' | 'legal' | 'platform' | 'pricing' | 'collections' | 'turns' | 'contracts' | 'utilities' | 'market' | 'experience' | 'capital' | 'close' | 'people' | 'risk'
 export const getDashboard = (page: DashboardPage, filters: Record<string, string>, signal?: AbortSignal) =>
   http.get<Envelope<DashboardData>>(`/dashboards/${page}`, { query: filters, signal })
 
@@ -206,6 +206,8 @@ export const listPartnerIssues = (agreementId: string, signal?: AbortSignal) => 
 export const createPartnerIssue = (agreementId: string, body: { title: string; severityCode: string; dueDate?: string }) => http.post<Envelope<{ items: PartnerIssueData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/issues`, body)
 export const resolvePartnerIssue = (agreementId: string, issueId: string, resolutionNote: string) => http.post<Envelope<{ items: PartnerIssueData[] }>>(`/partnerships/${encodeURIComponent(agreementId)}/issues/${encodeURIComponent(issueId)}/resolve`, { resolutionNote })
 export const listPartnerCommitments = (agreementId: string, signal?: AbortSignal) => http.get<Envelope<CommitmentsData>>(`/partnerships/${encodeURIComponent(agreementId)}/commitments`, { signal })
+
+export const getPartnerOutcomes = (agreementId: string, signal?: AbortSignal) => http.get<Envelope<PartnerOutcomesData>>(`/partnerships/${encodeURIComponent(agreementId)}/outcomes`, { signal })
 
 /** Project comparison and stage gates (Phase 16 part E6). */
 export const getDevelopmentComparison = (filters: Record<string, string>, signal?: AbortSignal) => http.get<Envelope<DevelopmentComparisonData>>('/development/comparison', { query: filters, signal })

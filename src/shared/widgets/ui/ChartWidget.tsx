@@ -18,11 +18,14 @@ import { InsightDetail } from './InsightDetail'
 import { useHighlight } from './useHighlight'
 import type { ChartWidgetData } from '../../api/types'
 import { toSeries } from '../logic/adapt'
+import { formSummary, formTable, isForm, type FormTable } from '../logic/forms'
 import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, soloSeries, stepIndex, toggleSeries, toViewX } from '../logic/chartInteraction'
+import { TableWrap } from '../../ui/TableWrap'
 
 const KIND_ICONS: Record<ChartKind, LucideIcon> = {
   LINE: ChartLine, AREA: ChartArea, BAR: ChartColumn, STACKED_BAR: ChartColumnStacked, STACKED_AREA: Layers, FUNNEL: FunnelIcon, HBAR: ChartBar, DONUT: ChartPie,
   HEATMAP: Grid3x3, TREEMAP: LayoutDashboard, SANKEY: Workflow, SCATTER: ChartScatter, BULLET: Target, SLOPE: TrendingUp, MULTIPLES: LayoutGrid, RADAR: Radar, CALENDAR: CalendarDays,
+  PARETO: ChartBar, CONTROL: ChartLine, RANGE: ChartBar, TIMELINE: CalendarRange, GRID: Grid3x3, STATUS: LayoutGrid, STACK: Layers, WATERFALL: ChartColumn,
 }
 
 const W = 640
@@ -48,8 +51,9 @@ const SlopeChart = lazy(() => import('./SlopeChart'))
 const MultiplesChart = lazy(() => import('./MultiplesChart'))
 const RadarChart = lazy(() => import('./RadarChart'))
 const CalendarChart = lazy(() => import('./CalendarChart'))
+const FormChart = lazy(() => import('./FormChart'))
 
-const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY', 'SCATTER', 'BULLET', 'SLOPE', 'MULTIPLES', 'RADAR', 'CALENDAR'].includes(t)
+const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY', 'SCATTER', 'BULLET', 'SLOPE', 'MULTIPLES', 'RADAR', 'CALENDAR', 'PARETO', 'CONTROL', 'RANGE', 'TIMELINE', 'GRID', 'STATUS', 'STACK', 'WATERFALL'].includes(t)
 const PLOT_KINDS: readonly ChartKind[] = ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA']
 
 /**
@@ -75,7 +79,8 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   const kind = view && options.includes(view) ? view : source
   const unit = series[0]?.unit ?? 'COUNT'
   const visible = series.filter((s) => !hidden.has(s.id))
-  const insights = chartInsights(kind, visible)
+  // The special forms have no Show Me: its rules read plain values.
+  const insights = isForm(kind) ? [] : chartInsights(kind, visible)
   // A Show Me step belongs to the chart as drawn: changing the view, range or visible series clears it.
   const ctx = `${kind}|${range?.from ?? ''}-${range?.to ?? ''}|${[...hidden].sort().join(',')}`
   const [step, setStep] = useState<{ ctx: string; i: number } | null>(null)
@@ -87,7 +92,8 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   )
   const empty = !series.some((s) => s.points.some((p) => typeof p.y === 'number'))
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
-  const summary = textAlternative(kind, chart.title, series)
+  const summary = isForm(kind) ? formSummary(kind, chart.title, series) : textAlternative(kind, chart.title, series)
+  const table = isForm(kind) ? formTable(kind, series) : undefined
   const drill = drillTargets(series)
   const { filters, selection, setSelection } = useWorkspace()
   const focus = (route: string) => {
@@ -99,7 +105,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
     <figure ref={figureRef} className={`chart${expanded ? ' chart--expanded' : ''}`} data-spot={marks.length > 0 ? 'true' : 'false'} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
       <div className="chart__head">
         <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
-        {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} onExpand={expanded ? undefined : () => setFull(true)} />}
+        {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} onExpand={expanded ? undefined : () => setFull(true)} />}
       </div>
       {full && <Dialog title={chart.title} subtext="The same chart, larger. Press Escape to close." icon={ChartColumn} onClose={() => setFull(false)}><ChartWidget chart={chart} headingLevel={3} asOfUtc={asOfUtc} expanded /></Dialog>}
       {chart.description && <p className="muted">{chart.description}</p>}
@@ -133,7 +139,8 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
             </ul>
           )}
           {series.length > 1 && PLOT_KINDS.includes(kind) && <p className="muted chart__tip">Shift-click a name to show only that series; click it again to bring the rest back.</p>}
-          {kind === 'FUNNEL' ? <Funnel series={series[0]} unit={unit} marks={marks} />
+          {isForm(kind) ? <Suspense fallback={<ChartFallback />}><FormChart kind={kind} series={series} /></Suspense>
+            : kind === 'FUNNEL' ? <Funnel series={series[0]} unit={unit} marks={marks} />
             : kind === 'HBAR' ? <HBars series={series[0]} unit={unit} marks={marks} />
             : kind === 'DONUT' ? <Donut series={series[0]} unit={unit} marks={marks} />
             : kind === 'TREEMAP' ? <Suspense fallback={<ChartFallback />}><TreemapChart series={series[0]} unit={unit} marks={marks} /></Suspense>
@@ -158,7 +165,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
           )}
           <details className="chart__data">
             <summary>View as a table</summary>
-            <DataGrid series={series} />
+            {table ? <FormGrid {...table} /> : <DataGrid series={series} />}
           </details>
         </>
       )}
@@ -343,10 +350,21 @@ function spotClass(base: string, marks: readonly Mark[], label: string, seriesId
   return `${base} spot-able${marks.length > 0 && isMarked(marks, label, seriesId) ? ' is-spot' : ''}`
 }
 
+function FormGrid({ head, rows }: FormTable) {
+  return (
+    <TableWrap>
+      <table className="table">
+        <thead><tr>{head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+        <tbody>{rows.map((r, i) => <tr key={i}>{r.map((c, j) => (j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>))}</tr>)}</tbody>
+      </table>
+    </TableWrap>
+  )
+}
+
 function DataGrid({ series }: { series: ChartSeriesInput[] }) {
   const cats = categories(series)
   return (
-    <div className="table-wrap">
+    <TableWrap>
       <table className="table">
         <thead>
           <tr><th scope="col">Period</th>{series.map((s) => <th key={s.id} scope="col" className="num">{s.name}</th>)}</tr>
@@ -360,7 +378,7 @@ function DataGrid({ series }: { series: ChartSeriesInput[] }) {
           ))}
         </tbody>
       </table>
-    </div>
+    </TableWrap>
   )
 }
 

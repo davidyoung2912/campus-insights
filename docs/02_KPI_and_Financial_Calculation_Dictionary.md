@@ -1363,7 +1363,7 @@ Evidence: the hand-calculated fixtures in `docs/kpi-fixtures.md`.
 
 | Metric | Clarification |
 |---|---|
-| LEA-003 | **Not built.** The source records tour *bookings* (`TOUR_BOOKED`), not completions, and the dictionary forbids treating a booking as a completed tour. It returns when a completed-tour event exists. |
+| LEA-003 | Built from `TOUR_COMPLETED` events dated in the period. A booking (`TOUR_BOOKED`) is never counted as a completed tour. |
 | LEA-001, 002 | LEA-001 counts prospects whose first inquiry falls in the period (each prospect belongs to one property, so counts add). LEA-002 counts web and phone inquiry events by event date; follow-ups and tour bookings are not inquiries. |
 | LEA-004, 005 | Conversion windows are fixed starting values (30 and 60 days, untuned). A cohort member is **eligible** only once its whole window has elapsed at the as-of date. Applications count, not beds. A lease means a stage event with outcome EXECUTED inside the window. |
 | LEA-006..009 | Read from the leasing pace snapshot (latest on or before the as-of date). LEA-009 is gross less cancelled by definition; the stored net column is checked against it and a disagreement is reported as a warning. Executed lease agreements and leased beds are separate quantities. |

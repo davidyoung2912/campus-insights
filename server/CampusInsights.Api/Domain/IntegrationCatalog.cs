@@ -25,7 +25,7 @@ public static class IntegrationCatalog
         L("REVENUE", ["LEASING", "FINANCIAL_ACTUALS"], ["dw.FactLeaseChargeSchedule", "dw.FactReceivableSnapshot", "dw.FactLeaseAgreement"], ["sem.fnLeaseRent", "sem.fnReceivablesAsOf"]),
         L("FINANCE", ["FINANCIAL_ACTUALS", "BUDGET_FORECAST"], ["dw.FactFinancialTransaction", "dw.FactBudgetLine", "dw.FactForecastLine", "dw.AccountMapping", "dw.FinancialPeriodStatus", "dw.FactReceivableSnapshot", "dw.FactCashApplication"],
             ["sem.fnFinanceActuals", "sem.fnFinanceBudget", "sem.fnFinanceForecast", "sem.fnReceivablesAsOf"]),
-        L("EXPENSES", ["FINANCIAL_ACTUALS", "FACILITIES"], ["dw.FactFinancialTransaction", "dw.FactWorkOrder"], ["sem.fnExpenseControl", "sem.fnVendorSpend"]),
+        L("EXPENSES", ["FINANCIAL_ACTUALS", "FACILITIES", "PROCUREMENT"], ["dw.FactFinancialTransaction", "dw.FactWorkOrder", "dw.FactVendorContract", "dw.FactVendorInvoice", "dw.FactPurchaseOrder"], ["sem.fnExpenseControl", "sem.fnVendorSpend"]),
         L("FORECAST", ["LEASING", "INVENTORY"], ["dw.FactLeasingPaceSnapshot", "dw.FactPropertyOperatingSnapshot", "app.ForecastVersion"], ["sem.fnLeasingPaceCurve", "sem.fnOccupancyTrend"]),
         L("FACILITIES", ["FACILITIES"], ["dw.FactWorkOrder", "dw.FactUnitTurn"], ["sem.fnWorkOrderBacklog", "sem.fnWorkOrderCompletions", "sem.fnUnitTurns", "sem.fnTurnCycleDays"]),
         L("MARKETING", ["MARKETING"], ["dw.FactMarketingSpend", "dw.FactProspect"], ["sem.fnMarketingChannels"]),
@@ -36,6 +36,11 @@ public static class IntegrationCatalog
         L("PARTNERSHIP", ["PARTNERSHIPS"], ["dw.FactPartnershipAgreement", "dw.FactPartnershipObligation"], ["sem.fnPartnershipObligations"]),
         L("INVESTOR", ["OWNERSHIP"], ["dw.FactOwnershipCommitment", "dw.FactOwnershipDistribution"], ["sem.fnOwnershipPosition"]),
         L("LEGAL", ["LEGAL"], ["dw.FactLegalObligation"], ["sem.fnLegalObligations"]),
+        // The review pages read these tables with scoped SQL, so they have no semantic objects.
+        L("UTILITIES", ["UTILITY_READINGS"], ["dw.FactUtilityReading", "dw.FactUtilityTariff", "dw.FactUtilityOverage"], []),
+        L("CAMPAIGNS", ["CAMPAIGN_RESULTS"], ["dw.FactCampaign", "dw.FactCampaignMonth", "dw.FactCampaignEvent"], []),
+        L("WORKFORCE", ["STAFFING"], ["dw.FactStaffPosition", "dw.FactStaffWeek"], []),
+        L("RISK", ["SAFETY_RECORDS"], ["dw.FactSafetyIncident", "dw.FactSafetyInspection"], []),
     ];
 
     public static LineageEntry? LineageFor(string domainCode) => Lineage.FirstOrDefault(l => string.Equals(l.DomainCode, domainCode, StringComparison.OrdinalIgnoreCase));

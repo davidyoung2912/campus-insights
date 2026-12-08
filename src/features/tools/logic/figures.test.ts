@@ -64,3 +64,12 @@ describe('page figures', () => {
     expect(pageFigures.get().cards).toEqual([])
   })
 })
+
+describe('pages whose numbers are not registry metrics', () => {
+  it('are briefed as the page writes them', () => {
+    const off = pageFigures.report({ plain: [{ label: 'Past due', value: '$12,400' }] })
+    expect(briefingText('Collections', 'One property', pageFigures.get())).toContain('- Past due: $12,400')
+    off()
+    expect(pageFigures.get().plain).toEqual([])
+  })
+})

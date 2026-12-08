@@ -84,7 +84,8 @@ export default function CalcTool({ context, memory, tool, onOpenTool }: ToolView
             <div key={c.key} className="field">
               <div className="field__top"><label htmlFor={`${listId}-pick-${c.key}`}>{c.label}</label></div>
               <select id={`${listId}-pick-${c.key}`} className="field__input" value={choices[c.key] ?? c.selected ?? ''} disabled={c.options.length === 0}
-                onChange={(e) => update({ chosen: { scope, values: { ...choices, [c.key]: e.target.value } } })}>
+                // The other lists belong to a property, so choosing another one starts them again.
+                onChange={(e) => update({ chosen: { scope, values: c.key === 'property' ? { property: e.target.value } : { ...choices, [c.key]: e.target.value } } })}>
                 {c.options.length === 0 && <option value="">Nothing to choose</option>}
                 {c.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </select>

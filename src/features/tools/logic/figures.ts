@@ -80,6 +80,7 @@ export function briefingText(title: string, scope: string, figures: PageFigures)
     if (m.certificationStatus !== 'CERTIFIED') extra.push(trustForCertification(m.certificationStatus).label.toLowerCase())
     lines.push(`- ${name}: ${valueText(m)}${extra.length ? ` (${extra.join('; ')})` : ''}`)
   }
+  for (const f of figures.plain ?? []) lines.push(`- ${f.label}: ${f.value}`)
   lines.push('', 'Source: Campus Insights, synthetic demonstration data.')
   return lines.join('\n')
 }

@@ -1,9 +1,10 @@
 import { contextSummary } from '../../../shared/context/contextModel'
-import { Megaphone } from '../../../shared/ui/icons'
+import { Megaphone, Users, MapPin } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
@@ -20,6 +21,7 @@ export default function MarketingScreen() {
       <div className="page">
         <DashboardBody exportPage="marketing" result={result} label="the marketing workspace" />
         <ScenarioSwitcher area="marketing" />
+        <RelatedPages pages={[{ to: '/reviews/experience', label: 'Campaigns and residents', icon: Users, permission: 'LEASING.READ' }, { to: '/reviews/market', label: 'Market and demand', icon: MapPin, permission: 'PORTFOLIO.READ' }]} />
       </div>
     </>
   )

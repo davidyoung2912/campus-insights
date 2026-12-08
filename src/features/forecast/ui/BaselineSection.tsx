@@ -10,6 +10,7 @@ import { FanChart } from '../../../shared/widgets/ui/FanChart'
 import { useForecastMutation, useOccupancyForecast, usePaceForecast } from '../hooks/useForecast'
 import { beds, canCreate, percent, rangeText } from '../logic/forecastModel'
 import { Save } from '../../../shared/ui/icons'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 function Backtest({ b }: { b: BacktestData }) {
   if (b.count === 0) return <p className="muted">Not enough history to backtest this baseline.</p>
@@ -67,7 +68,7 @@ export function BaselineSection() {
         {occ.isError && <p role="alert">The occupancy baseline could not be loaded.</p>}
         {o && o.months.length > 1 && <FanChart title="Forecast physical occupancy by month with its range" unit="PERCENT" points={o.months.map((m) => ({ label: m.month.slice(0, 7), value: m.rate ?? null, low: m.rangeLow ?? null, high: m.rangeHigh ?? null }))} anchor={o.latestMonth && o.latestRate != null ? { label: o.latestMonth.slice(0, 7), value: o.latestRate } : undefined} />}
         {o && o.months.length > 0 && (
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Forecast physical occupancy by month</caption>
               <thead><tr><th scope="col">Month</th><th scope="col" className="num">Forecast</th><th scope="col" className="num">Range</th></tr></thead>
@@ -77,7 +78,7 @@ export function BaselineSection() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         )}
         {o && <p className="muted">Latest month {o.latestMonth?.slice(0, 7) ?? 'n/a'}: {percent(o.latestRate)}.</p>}
         {o && <Backtest b={o.backtest} />}

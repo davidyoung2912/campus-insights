@@ -11,6 +11,7 @@ import { useAddEvidence, useComparison, useDecideGate, useGates, useRequestGate 
 import { evidenceProblems, gateStatusText, signedPercent, slipText } from '../logic/comparisonModel'
 import { changeProblem } from '../logic/problem'
 import { Send, Paperclip, Check, X } from '../../../shared/ui/icons'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const money = (n: number, c: string) => new Intl.NumberFormat('en', { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n)
 
@@ -28,7 +29,7 @@ export function ProjectWork() {
         <h2 id="cmp-h">Underwriting against actual</h2>
         {q.isError && <p role="alert">The comparison could not be loaded.</p>}
         {rows.length > 0 && (
-          <div className="table-wrap">
+          <TableWrap>
             <table className="table">
               <caption className="visually-hidden">Each project against its approved budget, baseline finish and baseline net operating income</caption>
               <thead><tr><th scope="col">Project</th><th scope="col">Budget</th><th scope="col">Forecast at completion</th><th scope="col">Cost variance</th><th scope="col">Finish</th><th scope="col">NOI change</th></tr></thead>
@@ -45,7 +46,7 @@ export function ProjectWork() {
                 ))}
               </tbody>
             </table>
-          </div>
+          </TableWrap>
         )}
         {q.data && <p className="muted">{q.data.data.basis}</p>}
       </section>

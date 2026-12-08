@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
+import { getPartnerOutcomes } from '../../../shared/api/endpoints'
 import type { PartnerIssueData } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
@@ -10,6 +12,7 @@ import { useAgreements, useApprovePack, useCommitments, useCreateIssue, useGener
 import { deliveredText, issueProblems, packCompletion, packStatusText, SEVERITIES } from '../logic/partnerModel'
 import { changeProblem } from '../logic/problem'
 import { FileText, Check, Plus, CircleCheck, Save, X } from '../../../shared/ui/icons'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const money = (n: number, c: string) => new Intl.NumberFormat('en', { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n)
@@ -30,6 +33,7 @@ export function PartnerWork() {
           <Packs id={id} />
           <Issues id={id} />
           <Commitments id={id} />
+          <Outcomes id={id} />
         </>
       )}
     </section>
@@ -124,16 +128,36 @@ function Commitments({ id }: { id: string }) {
       <h3 id="commit-h">Financial commitments</h3>
       {q.isSuccess && (d?.items.length ?? 0) === 0 && <p>No commitments recorded.</p>}
       {d && d.items.length > 0 && (
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Approved commitments and delivery</caption>
             <thead><tr><th scope="col">Commitment</th><th scope="col">Due</th><th scope="col">Committed</th><th scope="col">Delivered</th></tr></thead>
             <tbody>{d.items.map((c) => <tr key={c.commitmentCode}><th scope="row">{c.description}</th><td>{formatDate(c.dueDate)}</td><td>{money(c.committedAmount, c.currencyCode)}</td><td>{money(c.deliveredAmount, c.currencyCode)}</td></tr>)}</tbody>
           </table>
-        </div>
+        </TableWrap>
       )}
       {d?.totals.map((t) => <p key={t.currencyCode}>{t.currencyCode}: {deliveredText(t.deliveredRatio)} delivered ({money(t.deliveredAmount, t.currencyCode)} of {money(t.committedAmount, t.currencyCode)}).</p>)}
       {d && <p className="muted">{d.basis}</p>}
     </Card>
   )
 }
+
+/** What happened at the agreement's property. The server leaves out whatever this person may not read. */
+function Outcomes({ id }: { id: string }) {
+  const q = useQuery({ queryKey: ['partner-outcomes', id], queryFn: ({ signal }) => getPartnerOutcomes(id, signal) })
+  const d = q.data?.data
+  if (!d) return null
+  return (
+    <Card labelledBy="outcomes-h">
+      <h3 id="outcomes-h">Results at {d.propertyName}</h3>
+      {d.noi?.actualNoi != null
+        ? <p>Net operating income {formatDate(d.noi.fromMonth)} to {formatDate(d.noi.toMonth)}: {money(d.noi.actualNoi, d.noi.currencyCode)}{d.noi.budgetNoi != null ? ` against a budget of ${money(d.noi.budgetNoi, d.noi.currencyCode)}` : ''}.</p>
+        : <p className="muted">No operating income is available to you for this property.</p>}
+      {d.projects.length > 0
+        ? <ul className="plain">{d.projects.map((p) => <li key={p.projectCode}><strong>{p.projectName}</strong>: {money(p.spentCost, p.currencyCode)} spent and {money(p.committedCost, p.currencyCode)} committed of {money(p.approvedBudget, p.currencyCode)} approved.</li>)}</ul>
+        : <p className="muted">No capital projects are open to you for this property.</p>}
+      <p className="muted">{d.basis}</p>
+    </Card>
+  )
+}
+

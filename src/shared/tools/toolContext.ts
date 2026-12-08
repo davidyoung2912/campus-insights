@@ -34,8 +34,10 @@ export function toolContext({ pathname, pages, selection, filters, subject }: To
   const routeProperty = fromRoute && GUID.test(fromRoute) ? fromRoute : undefined
   const scoped = selection && routeProperty ? { ...selection, regionId: undefined, propertyId: routeProperty } : selection
   const scope = scoped && filters ? `${scopeLabel(scoped, filters)} · ${termLabel(scoped, filters)}` : page?.title ?? 'This page'
+  // The reviews share one page entry; a tool names the one it belongs to.
+  const review = page?.key === 'review' ? routeParam(page.route, pathname, 'reviewCode') : undefined
   return {
-    pageKey: page?.key,
+    pageKey: review ? `review-${review}` : page?.key,
     pageTitle: page?.title,
     propertyId: routeProperty ?? selection?.propertyId,
     regionId: routeProperty ? undefined : selection?.regionId,

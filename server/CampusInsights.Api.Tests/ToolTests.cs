@@ -368,7 +368,9 @@ public class ToolCalculatorTests
         var tool = ToolCatalog.Find("deadlines")!;
         Assert.True(ToolCatalog.Allows(tool, new HashSet<string> { "LEGAL.READ" }));
         Assert.True(ToolCatalog.Allows(tool, new HashSet<string> { "FINANCE.READ", "OPERATIONS.READ" }));
-        Assert.False(ToolCatalog.Allows(tool, new HashSet<string> { "FINANCE.READ" }));
+        Assert.True(ToolCatalog.Allows(tool, new HashSet<string> { "FINANCE.READ" })); // contract ends and certificates
+        Assert.True(ToolCatalog.Allows(tool, new HashSet<string> { "RISK.READ" }));
+        Assert.False(ToolCatalog.Allows(tool, new HashSet<string> { "OPERATIONS.READ" }));
     }
 
     [Fact]
@@ -392,7 +394,7 @@ public class ToolCalculatorTests
         var allowed = new[] { typeof(IForecastStore), typeof(IForecastService), typeof(ILeasingService), typeof(IOccupancyService), typeof(IRenewalService), typeof(IScenarioService),
             typeof(IFinanceService), typeof(IAssetInvestmentService), typeof(IFacilitiesService), typeof(IExpenseService), typeof(IDevelopmentService),
             typeof(IProjectGateReader), typeof(IMarketingService), typeof(IWorkReader), typeof(IPartnershipService), typeof(ILegalService), typeof(IInvestorService),
-            typeof(IDatasetReader), typeof(IClock) };
+            typeof(IDatasetReader), typeof(IReviewFactsReader), typeof(IPricingReader), typeof(ICollectionsReader), typeof(ITurnReader), typeof(IClock) };
         var used = typeof(ToolService).GetConstructors().Single().GetParameters().Select(p => p.ParameterType);
         Assert.Empty(used.Except(allowed));
     }
@@ -423,7 +425,7 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     private static readonly Dictionary<string, string[]> Held = new()
     {
         ["demo.analyst"] = ["FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
-        ["demo.cfo"] = ["FINANCE.READ", "PORTFOLIO.READ"],
+        ["demo.cfo"] = ["COLLECTIONS.WORK", "FINANCE.READ", "PORTFOLIO.READ"],
         ["demo.development"] = ["FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
         ["demo.investor"] = ["INVESTOR.READ"],
         ["demo.dataadmin"] = ["ADMIN.DATA"],
@@ -529,5 +531,59 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var lines = data.GetProperty("comparison").GetProperty("lines").EnumerateArray().ToDictionary(l => l.GetProperty("key").GetString()!);
         Assert.Equal(63m, lines["applications"].GetProperty("base").GetDecimal()); // 25 / (40 of 100)
         Assert.Equal(290m, lines["prospects"].GetProperty("base").GetDecimal());   // 63 x 230 / 50, rounded up
+    }
+}
+
+/// <summary>The tools over the expansion data. Hand calculations: docs/kpi-fixtures.md section 39.</summary>
+public class ExpansionToolTests
+{
+    private static readonly Dictionary<string, decimal> None = new();
+
+    [Fact]
+    public void A_payment_plan_gives_the_odd_cents_to_the_last_instalment()
+    {
+        var account = new CollectionAccountData(Guid.NewGuid(), "RA-1", "101", true, 1000m, 40, null, null, null, false, null);
+        var r = ToolCalculators.PaymentPlan(account, new DateOnly(2026, 12, 1), "USD", None, []);
+        Assert.Equal(333.33m, r.Facts.Single(f => f.Key == "each").Value);
+        Assert.Contains("15 Feb 2027: 333.34 USD", r.Draft);
+    }
+
+    [Fact]
+    public void Move_in_readiness_counts_what_cannot_be_finished_by_each_date()
+    {
+        TurnItemData Unit(int days) => new(Guid.NewGuid(), "U", "B", "CLEAN", 1, new DateOnly(2026, 12, 1).AddDays(days), days, "AT_RISK", null, null, 0);
+        var board = new TurnBoardData(Guid.NewGuid(), "P", new DateOnly(2026, 12, 1), "S", 5, 0, 5, 0, [Unit(1), Unit(1), Unit(1), Unit(5), Unit(5)], [], [], false, "");
+        // Two a day: three due after one day, so one misses; five due after five days all fit.
+        var r = ToolCalculators.MoveInPlan(board, new Dictionary<string, decimal> { ["perDay"] = 2m }, []);
+        Assert.Equal(1m, r.Facts.Single(f => f.Key == "missed").Value);
+    }
+
+    [Fact]
+    public void Refinancing_moves_interest_on_the_balance_and_finds_the_rate_at_the_minimum()
+    {
+        var loan = new LoanRow { LoanCode = "L", Balance = 10_000_000m, RatePercent = 5m, MinimumDscr = 1.25m, MaturityDate = new DateOnly(2028, 1, 1) };
+        var test = new CovenantRow { LoanCode = "L", TrailingNoi = 1_000_000m, TrailingDebtService = 700_000m };
+        var r = ToolCalculators.Refinance(loan, test, "P", new Dictionary<string, decimal> { ["ratePercent"] = 6m }, []);
+        Assert.Equal(100_000m, r.Facts.Single(f => f.Key == "extra").Value);
+        Assert.Equal(1.25m, r.Facts.Single(f => f.Key == "cover").Value);
+        Assert.Equal(6m, r.Facts.Single(f => f.Key == "limit").Value);
+    }
+
+    [Fact]
+    public void Overtime_is_annualised_at_time_and_a_half()
+    {
+        var weeks = Enumerable.Range(0, 4).Select(i => new StaffWeekRow { WeekStartDate = new DateOnly(2026, 11, 2).AddDays(7 * i), OvertimeHours = 20m }).ToList();
+        var r = ToolCalculators.OvertimeOrHire(weeks, null, new Dictionary<string, decimal> { ["hourlyRate"] = 30m, ["hireCost"] = 50_000m }, []);
+        Assert.Equal(46_800m, r.Facts.Single(f => f.Key == "overtime").Value);
+        Assert.Equal(0.5m, r.Facts.Single(f => f.Key == "fte").Value);
+    }
+
+    [Fact]
+    public void A_tool_with_nothing_to_read_says_so_and_invents_no_figure()
+    {
+        Assert.All(ToolCalculators.RateCheck(null, "USD", None, []).Facts, f => Assert.Null(f.Value));
+        Assert.All(ToolCalculators.RepairOrReplace(null, "USD", None, []).Facts, f => Assert.Null(f.Value));
+        Assert.All(ToolCalculators.RenewalPrice(null, null, new DateOnly(2026, 12, 1), None, []).Facts, f => Assert.Null(f.Value));
+        Assert.All(ToolCalculators.DemandCheck(null, 0, None, []).Facts, f => Assert.Null(f.Value));
     }
 }

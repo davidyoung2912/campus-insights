@@ -6,9 +6,14 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface IPricingService
+/// <summary>The read half, for the tool drawer.</summary>
+public interface IPricingReader
 {
     Task<PricingData> SheetAsync(UserRecord user, Guid propertyId, CancellationToken ct);
+}
+
+public interface IPricingService : IPricingReader
+{
     Task<PricingData> ProposeAsync(UserRecord user, RateChangeRequest request, CancellationToken ct);
     Task<PricingData> DecideAsync(UserRecord user, Guid rateChangeId, DecisionRequest request, CancellationToken ct);
     Task<PricingData> WithdrawAsync(UserRecord user, Guid rateChangeId, CancellationToken ct);
@@ -43,7 +48,8 @@ public sealed class PricingService(IPricingStore store, IAccessService access, I
         var changes = s.RateChanges.Select(r => new RateChangeData(r.RateChangeId, r.FloorPlanCode, r.FloorPlanName, r.CurrentRate, r.ProposedRate, r.ReasonCode, r.StatusCode,
             r.RequestedByName, r.RequestedAtUtc, r.DecidedByName, approve && r.StatusCode == "PENDING" && r.RequesterKey != user.Id, r.StatusCode == "PENDING" && r.RequesterKey == user.Id)).ToList();
         var concessions = s.Concessions.Select(x => new ConcessionData(x.ConcessionId, x.FloorPlanName, x.ProgramName, x.AmountPerBed, x.BedCap, x.BedsUsed, x.StartDate, x.EndDate, x.StatusCode, x.BedsUsed > x.BedCap)).ToList();
-        return new PricingData(propertyId, s.PropertyName, s.CurrencyCode, s.CurrentYearName, s.NextYearName, signed, plans, changes, concessions, permissions.Contains(PermissionCodes.PricingPropose), Basis);
+        return new PricingData(propertyId, s.PropertyName, s.CurrencyCode, s.CurrentYearName, s.NextYearName, signed, plans, changes, concessions, permissions.Contains(PermissionCodes.PricingPropose), Basis,
+            WorklistCharts.Pricing(plans, Today, s.NextTermStart, s.Rent));
     }
 
     public async Task<PricingData> ProposeAsync(UserRecord user, RateChangeRequest request, CancellationToken ct)

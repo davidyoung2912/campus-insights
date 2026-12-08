@@ -17,6 +17,7 @@ import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
 import { YardstickLine } from '../../../shared/widgets/ui/YardstickLine'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { relatedWork, trendChart } from '../logic/kpiPage'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 /** One measure: where it stands, how it has moved, which properties are behind it, what it means and what is being done about it. */
 export default function KpiScreen() {
@@ -79,7 +80,7 @@ function Properties({ data }: { data: KpiDetailData }) {
   return (
     <Card labelledBy="kpi-properties">
       <h2 id="kpi-properties">By property, worst first</h2>
-      <div className="table-wrap">
+      <TableWrap>
         <table className="table">
           <thead><tr><th scope="col">Property</th><th scope="col" className="num">Value</th><th scope="col">Standing</th></tr></thead>
           <tbody>
@@ -92,7 +93,7 @@ function Properties({ data }: { data: KpiDetailData }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </TableWrap>
     </Card>
   )
 }

@@ -8,7 +8,7 @@ import { Banner } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Dialog } from '../ui/Dialog'
 import { Field, SelectField } from '../ui/Field'
-import { Send } from '../ui/icons'
+import { Send, Share2 } from '../ui/icons'
 import { useWorkspace } from '../workspace/useWorkspace'
 import { isShareRoute } from './shareRoutes'
 
@@ -39,6 +39,10 @@ function ShareDialog({ route, onClose }: { route: string; onClose: () => void })
           <Field label="Note (optional)" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
           <Button icon={Send} type="submit" disabled={!userId || send.isPending}>Send</Button>
         </form>
+      )}
+      {typeof navigator.share === 'function' && (
+        // The device's own share sheet gets the page address only. Whoever opens it has to sign in and sees their own access.
+        <div className="work-actions"><Button icon={Share2} variant="secondary" onClick={() => void navigator.share({ url: new URL(route, window.location.origin).href }).catch(() => undefined)}>Share the link from this device</Button></div>
       )}
       {(people.isError || send.isError) && <Banner kind="danger" title="Not sent"><p>{saveProblem(people.error ?? send.error)}</p></Banner>}
     </Dialog>

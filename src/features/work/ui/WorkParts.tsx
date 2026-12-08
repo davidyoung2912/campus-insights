@@ -1,12 +1,13 @@
 import { useMinimumDuration } from '../../../shared/hooks/useMinimumDuration'
 import { Link } from 'react-router'
-import { CircleAlert, Info, TriangleAlert, RotateCcw } from '../../../shared/ui/icons'
+import { CircleAlert, Info, TriangleAlert, RotateCcw, Check } from '../../../shared/ui/icons'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { problemText, referenceOfError } from '../logic/problemText'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import type { ActionSummary } from '../../../shared/api/types'
 import { words } from '../logic/workRules'
+import { SwipeItem } from '../../../shared/ui/SwipeItem'
 
 const LEVEL: Readonly<Record<string, { tone: 'bad' | 'watch' | 'info'; icon: typeof Info }>> = {
   CRITICAL: { tone: 'bad', icon: CircleAlert },
@@ -36,9 +37,10 @@ export function QueryGate({ query, label }: { query: { isPending: boolean; isErr
   )
 }
 
-export function ActionRow({ a }: { a: ActionSummary }) {
+export function ActionRow({ a, onComplete }: { a: ActionSummary; onComplete?: () => void }) {
+  const open = a.statusCode === 'OPEN' || a.statusCode === 'IN_PROGRESS'
   return (
-    <li className="item">
+    <SwipeItem action={onComplete && open ? { label: 'Complete', icon: Check, run: onComplete } : undefined}>
       <p className="item__title"><Link to={`/work/actions/${a.actionId}`}>{a.title}</Link></p>
       <p className="item__meta">
         <LevelBadge code={a.priorityCode} />
@@ -47,6 +49,6 @@ export function ActionRow({ a }: { a: ActionSummary }) {
         {a.dueDate && <span>Due {a.dueDate}</span>}
         {a.assignedToName && <span className="muted">{a.assignedToName}</span>}
       </p>
-    </li>
+    </SwipeItem>
   )
 }

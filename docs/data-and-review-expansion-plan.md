@@ -4,16 +4,16 @@
 |---|---|---|
 | R0a | Money on one scale, receivables and cash entity, application stages, forecast scenarios | done; database reloaded and every check passed, 2026-12-07 |
 | R0b | Weekly pace from leases and prospects, data to September 2027, seed split into files | built (batch 2), database reset and build passed; seed not split further |
-| R1 | Action framework 2 and sharing between users | built (batch 1), database reset and build passed |
-| R2 | Pricing and collections | built (batch 1), database reset and build passed |
-| R3 | Turn season and maintenance | built (batch 1), database reset and build passed |
-| R4 | Procurement and utilities | not started |
-| R5 | Market, demand, marketing and resident experience | not started |
-| R6 | Capital, debt, planning and close | not started |
-| R7 | People, risk and insurance | not started |
-| R8 | Export studio, packs and quality of life | not started |
+| R1 | Action framework 2 and sharing between users | built (batch 1), database reset and build passed; gaps closed in the completion run, not yet run |
+| R2 | Pricing and collections | built (batch 1), database reset and build passed; gaps closed in the completion run, not yet run |
+| R3 | Turn season and maintenance | built (batch 1), database reset and build passed; gaps closed in the completion run, not yet run |
+| R4 | Procurement and utilities | built, awaiting your database step and `dotnet` run |
+| R5 | Market, demand, marketing and resident experience | built, awaiting your database step and `dotnet` run |
+| R6 | Capital, debt, planning and close | built, awaiting your database step and `dotnet` run |
+| R7 | People, risk and insurance | built, awaiting your database step and `dotnet` run |
+| R8 | Export studio, packs and quality of life | built, awaiting your database step and `dotnet` run |
 
-Date: 2026-12-07. Everything stays synthetic and standalone. R0a is done; R1 to R3 are built and not yet run.
+Date: 2026-12-07. Everything stays synthetic and standalone. R0a to R8 are built; the completion run is not yet run or compiled.
 
 **Decided 2026-12-07:** correct the money data (figures change across the app); property staff may see row-by-row lists with codes and unit numbers, never names; every domain is in scope, in the phase order of section 8.
 
@@ -21,7 +21,7 @@ Date: 2026-12-07. Everything stays synthetic and standalone. R0a is done; R1 to 
 
 Seed and verification only; no schema, API or screen change.
 
-- Two constants, `@RevScale` and `@ExpScale`, scale the ledger, budget, forecast and receivables; the lease rent base is 965. Estimated from the formulas, not yet measured: about $113M net revenue, a NOI margin near 38% and a $1,015 average rent.
+- Two constants, `@RevScale` and `@ExpScale`, scale the ledger, budget, forecast and receivables; the lease rent base is 965. Estimated from the formulas, not yet measured: about $113M net revenue, a NOI margin near 38% and a $1,015 average rent. Correction 2026-12-08: the estimate was wrong. At `@RevScale` 9.2 the check `NetRevenueMillions` measured 103.6 and failed; it is now 10.17, which works out to about $114.6M and a 40% margin (not yet measured).
 - Cash is derived from the ledger. Receivables and cash use the owner in the ownership bridge (F2).
 - Applications have events only up to the stage reached, with varying days; slow-response properties are slower to approve (F3).
 - Found while building: the Downside forecast raised revenue as well as cost, so it showed more NOI than Base. Fixed.
@@ -48,6 +48,90 @@ Decided 2026-12-07: one full reset covers all of it, so batch 1's "no drop" run 
 - [x] B4 Time machine: a demonstration "today" the API reads in place of the clock for business dates (never for sign-in or audit times)
 - [x] B5 R0b: leases signed along the pace curve, weekly pace, occupancy and ledger to September 2027
 - [x] B6 Receivables from August 2026 totalled from the resident charges, with a PASS/FAIL check in `02-verify.sql`
+
+## Batch 3: R4 to R7 with one database step, then R8
+
+Decided 2026-12-07 by the user: group phases to limit database steps. Resume here after a `/clear`.
+
+- **Additive only, no drop.** New tables at the end of `db/01-schema.sql`, new seeds `db/seed/05-supply-utilities.sql` to `08-people-risk.sql`, each skipping when already loaded.
+- **One review framework instead of eight stacks.** A review is a page of figures, charts and lists whose rows offer actions. `Domain/ReviewCatalog.cs` (pure: permissions, actions, fields, second person), `Metrics/*Review.cs` (pure builders with named untuned constants), `Data/ReviewStore.cs`, `Services/ReviewService.cs`, `GET /reviews`, `GET /reviews/{code}`, `POST /reviews/{code}/actions/{actionCode}`. An action is accepted only when the caller's own scoped page offers it.
+- **One managed record table**, `app.ReviewRecord`; facts stay read-only in `dw.*`.
+- **One client screen**, `features/reviews/` at `/reviews` and `/reviews/:code`.
+- Codes: `contracts` (D5), `utilities` (D6), `market` (D7), `experience` (D8), `capital` (D9), `close` (D10), `people` (D11), `risk` (D12).
+
+Order, ticked as built:
+
+- [x] C1 Schema, permissions and the four seeds
+- [x] C2 Server framework and the eight builders, with hand-calculated tests
+- [x] C3 Client screen, routes and registrations (Winston, sharing, quick tasks, introductions, tips)
+- [x] C4 Exception rule kinds
+- [x] C5 OpenAPI, API reference, fixtures, data classification, demo script, CLAUDE.md
+- [x] C6 R8 without a database change (the items listed under "What shipped (batch 3)")
+
+## Completion run: every requirement of R1 to R8
+
+Decided 2026-12-07 by the user: finish everything in R1 to R8 overnight, without their involvement. No commits, `dotnet` or SQL runs. They will run the full reset, so `db/01-schema.sql` and the seeds are edited in place. **Resume here after a context reset; tick as built.** Rows that need a decision are recorded, not skipped silently.
+
+R4 to R7 (D5 to D12):
+
+- [x] E1 Chart forms: control, range, Pareto, timeline, status grid, cohort grid, stack plan, waterfall (`shared/widgets/logic/forms.ts`, `ui/FormChart.tsx`; point `low`/`high`)
+- [x] E2 Data: tariffs, utility caps and overage, monthly campaign results and events, completed tours, project draws, payroll and utility budget drivers, new dataset entries, 2025 rent survey
+- [x] E3 Contracts and utilities: spread, Pareto, expiry timeline, invoice cycle time, vendor scorecard review; expected band, weather, price/occupancy/use bridge, per occupied bed, change since a fix, overage billing approval
+- [x] E4 Market and campaigns: rent growth against market, pipeline timeline, assumption into a forecast scenario (client prefill done); full funnel, cost per lease trend, score against renewal, campaign plan, events
+- [x] E5 Capital and close: project timeline, value against cost, draws, ranking; driver bridge to NOI, version bridge, close status grid, forecast drift, payroll and utility drivers
+- [x] E6 People and risk: workload heat grid, payroll variance, beds per role scatter, seasonal plan; likelihood by impact grid, incident calendar, claims trend, inspection compliance
+- [x] E7 Rules: commitment over budget, contract unreviewed, duplicate invoice, new supply near, enrolment falling, spend without tours, score drop, maturity within 18 months. Contingency ahead of work stays on the capital review, not the exception queue: exceptions are read by property access and capital projects need their own grant
+- [x] E8 Measures and requirements: EXP-002, LEA-003, P3-005 and P3-007
+- [x] E9 Home board widgets for the eight reviews
+
+R1 to R3 gaps found by auditing the code against sections 3 and 4:
+
+- [x] F1 Pricing (D1): price against signing scatter, rent against comparables range, sell-out timeline, potential-to-collected bridge; rules for will not sell out, sold out early, concession over cap
+- [x] F2 Collections (D2): cohort grid, past due by charge type, payment plan health; rules for collection below the curve, roll to 60 days rising
+- [x] F3 Turns (D3): stack plan, building by day grid, stage duration range, unit timeline; rules for stage stuck, inspection failures high
+- [x] F4 Maintenance (D4): issue Pareto, repeat failure grid, equipment age against cost, preventive calendar, replacement timeline, equipment to capital request; rules for repeat failure, safety work past target
+- [x] F5 Actions (4.1): check automatic escalation; one playbook across several properties tracked as one initiative
+
+R8 (sections 4.2, 4.3, 6 and the persona table in 7):
+
+- [x] G1 Export: export centre, action register, calendar of obligations, contract expiries and move-ins, report builder, subscriptions, print-layout packs (open decision 4: no server chart drawing yet)
+- [x] G2 Sharing: saved views for named people or roles, note replies, mentions and resolve, collections, meeting mode with minutes, team page
+- [x] G3 Quality of life: since your last visit, follow, compare tray, wins, swipe with undo, command bar over properties and actions
+- [x] G4 Persona table: decision register, portfolio value bridge, cash waterfall, weekly review
+- [x] G5 Docs, verify script, every check, final audit and run list
+
+## What shipped (completion run)
+
+Front end, static database and API checks pass. **Not run or compiled: the schema step, the seeds and the C# build and tests.** Nothing has been seen in a browser.
+
+- R1 to R7: every item ticked above (E1 to E9, F1 to F5), including the chart forms, review widgets on the Home board, overage billing and the vendor scorecard that batch 3 listed as not built.
+- R8: export centre, action register, calendar of dates, report builder (kept on the device, or saved as a report that can be scheduled), printable packs, saved views for people or roles, note replies and mentions, page collections, meeting mode with minutes, team page, weekly review, decision register, follow, since your last visit, wins, compare tray, swipe with undo, command bar over properties and actions, value bridge and cash waterfall.
+
+Different from the plan:
+
+- Reviews read their tables with scoped SQL rather than new `sem` functions.
+- Contingency running ahead of work is shown on the capital review, not raised as an exception: projects need their own grant.
+- "Safety work" past target is high-priority electrical work orders. Payroll variance is by property.
+- Packs are print layouts, not server-drawn PDF charts (open decision 4). Their commentary is not stored.
+- A collection holds page links only. Subscriptions are follows, checked hourly.
+- Swipe completes your own actions and marks notices read; nothing is sent until Undo has passed.
+- The cash waterfall covers closed months of this year; its capital line is all spend to date on the projects you can see.
+
+## What shipped (batch 3)
+
+Front end and static database and API checks pass. **Not yet run or compiled: the schema step, seeds 05 to 08 and the C# build and tests.**
+
+- R4 to R7: the eight reviews with their actions and second-person approvals, pending requests in the approvals inbox, four exception rule kinds (uninsured vendor, thin covenant headroom, overdue inspection, vacant positions).
+- From R8: Ctrl+K command bar, share a page link from the device, a whole review as one Excel workbook, and a calendar file of your own action due dates.
+
+Changed from the plan, and not built:
+
+- One review framework serves the eight domains. Reviews read their tables directly with scoped SQL rather than through new `sem` functions.
+- No new chart forms (section 5). Reviews are not in `WidgetCatalog`, so they cannot be added to the Home board.
+- No utility overage billing and no vendor scorecard action.
+- Not built from R8: export centre, report builder, PDF packs with charts, action register export, subscriptions, meeting mode, team page, shared collections, chart discussion replies, since your last visit, follow, compare tray, wins, swipe.
+
+Access changes to know about: seed 05 gives `demo.legal` organisation-wide property scope, so the risk review has properties to show; a property manager sees their own property's NOI on the close review through `PLAN.WORK`.
 
 ## What shipped (batch 2)
 

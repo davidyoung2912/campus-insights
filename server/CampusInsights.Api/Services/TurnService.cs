@@ -6,14 +6,19 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
 
-public interface ITurnService
+/// <summary>The read half, for the tool drawer.</summary>
+public interface ITurnReader
 {
     Task<TurnBoardData> BoardAsync(UserRecord user, Guid propertyId, CancellationToken ct);
+    Task<MaintenanceData> MaintenanceAsync(UserRecord user, Guid propertyId, CancellationToken ct);
+}
+
+public interface ITurnService : ITurnReader
+{
     Task<TurnBoardData> AdvanceAsync(UserRecord user, Guid turnId, CancellationToken ct);
     Task<TurnBoardData> FailInspectionAsync(UserRecord user, Guid turnId, CancellationToken ct);
     Task<TurnBoardData> SetVendorAsync(UserRecord user, Guid turnId, TurnVendorRequest request, CancellationToken ct);
     Task<TurnBoardData> DamageChargeAsync(UserRecord user, Guid turnId, DamageChargeRequest request, CancellationToken ct);
-    Task<MaintenanceData> MaintenanceAsync(UserRecord user, Guid propertyId, CancellationToken ct);
     Task<MaintenanceData> TriageAsync(UserRecord user, Guid workOrderId, TriageRequest request, CancellationToken ct);
     Task<MaintenanceData> CompletePreventiveAsync(UserRecord user, Guid taskId, CancellationToken ct);
 }
@@ -36,7 +41,8 @@ public sealed class TurnService(ITurnStore store, IAccessService access, IAuditL
             i.MoveInDate.DayNumber - today.DayNumber, TurnRisk.Risk(i.StageCode, i.MoveInDate, today), i.VendorCode, i.VendorName, i.FailedInspections)).ToList();
         var curve = TurnRisk.Curve(s.Items.Select(i => (i.MoveInDate, i.StageCode == TurnRisk.Ready ? i.StageEnteredDate : (DateOnly?)null)).ToList(), today);
         return new TurnBoardData(propertyId, s.PropertyName, today, s.Items.FirstOrDefault()?.SeasonCode, items.Count, items.Count(i => i.RiskCode == TurnRisk.Ready), items.Count(i => i.RiskCode == TurnRisk.AtRisk),
-            items.Count(i => i.RiskCode == TurnRisk.Late), items, curve, s.Vendors.Select(v => new VendorOption(v.VendorCode, v.VendorName)).ToList(), await CanWork(ct), TurnBasis);
+            items.Count(i => i.RiskCode == TurnRisk.Late), items, curve, s.Vendors.Select(v => new VendorOption(v.VendorCode, v.VendorName)).ToList(), await CanWork(ct), TurnBasis,
+            WorklistCharts.Turns(s.Items.Zip(items, (row, item) => new TurnShape(row.UnitCode, row.BuildingCode, row.FloorNumber, row.StageCode, item.RiskCode, row.MoveOutDate, row.MoveInDate, item.DaysInStage)).ToList(), today));
     }
 
     public async Task<TurnBoardData> AdvanceAsync(UserRecord user, Guid turnId, CancellationToken ct)
@@ -70,7 +76,8 @@ public sealed class TurnService(ITurnStore store, IAccessService access, IAuditL
         var plan = Enumerable.Range(today.Year, TurnParameters.PlanYears).Select(y => new ReplacementYearData(y, equipment.Count(e => e.ReplacementYear == y),
             equipment.Where(e => e.ReplacementYear == y).Sum(e => e.ReplacementCost))).ToList();
         return new MaintenanceData(propertyId, s.PropertyName, s.CurrencyCode, today, queue, s.Queue.Count, equipment, preventive, preventive.Count(p => p.OverdueDays > 0), plan,
-            s.Vendors.Select(v => new VendorOption(v.VendorCode, v.VendorName)).ToList(), await CanWork(ct), MaintenanceBasis);
+            s.Vendors.Select(v => new VendorOption(v.VendorCode, v.VendorName)).ToList(), await CanWork(ct), MaintenanceBasis,
+            WorklistCharts.Maintenance(equipment, s.Recent ?? [], s.Visits ?? [], today));
     }
 
     public async Task<MaintenanceData> TriageAsync(UserRecord user, Guid workOrderId, TriageRequest request, CancellationToken ct)

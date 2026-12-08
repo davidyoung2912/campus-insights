@@ -1,4 +1,5 @@
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Metrics;
@@ -61,7 +62,7 @@ public static partial class ToolCalculators
             : missed == 0 ? $"The late and due turns fit within {horizon} days." : $"{Plural(missed.Value, "turn", "turns")} would still be unfinished after {horizon} days.");
     }
 
-    public static ToolResultData VendorSheet(DateOnly from, DateOnly to, string currency, VendorResult? vendor, MetricValue allSla, ToolChooserData chooser)
+    public static ToolResultData VendorSheet(DateOnly from, DateOnly to, string currency, VendorResult? vendor, MetricValue allSla, ToolChooserData chooser, IReadOnlyList<ContractRow>? contracts = null, DateOnly? asOf = null)
     {
         string? draft = null;
         if (vendor is not null)
@@ -70,10 +71,15 @@ public static partial class ToolCalculators
                 $"Spend: {Money(vendor.Spend, currency)}, {Percent(vendor.Share.Value)} of vendor spend in view.",
                 $"Completed work orders: {N0(vendor.Completed)}.",
                 $"Completed within target days: {Percent(vendor.SlaCompliance.Value)}, against {Percent(allSla.Value)} for all vendors.");
+        var held = vendor is null ? [] : (contracts ?? []).Where(c => c.VendorName == vendor.VendorName && c.EndDate >= asOf).OrderBy(c => c.EndDate).ToList();
+        var lapsed = held.Count(c => c.InsuranceExpiryDate < asOf);
+        if (draft is not null && held.Count > 0)
+            draft += $"\nContracts: {held.Count}, {Money(held.Sum(c => c.AnnualValue), currency)} a year; the next ends {Day(held[0].EndDate)}." + (lapsed > 0 ? $"\nInsurance certificate lapsed on {lapsed} of them." : "");
         return new ToolResultData("vendor-sheet", false, currency, [],
             [
                 Fact("spend", "Spend", "CURRENCY", vendor?.Spend),
                 Fact("share", "Share of vendor spend", "PERCENT", vendor?.Share.Value),
+                Fact("contracted", "Under contract, a year", "CURRENCY", held.Count == 0 ? null : held.Sum(c => c.AnnualValue)),
                 Fact("completed", "Completed work orders", "COUNT", vendor?.Completed),
                 Fact("sla", "Within target days", "PERCENT", vendor?.SlaCompliance.Value),
                 Fact("sla-all", "All vendors, within target days", "PERCENT", allSla.Value),
@@ -82,17 +88,19 @@ public static partial class ToolCalculators
             vendor is null ? "No vendor completed work in this view." : null, draft, [chooser]);
     }
 
-    public static ToolResultData BudgetHeadroom(ProjectResult? project, ToolChooserData chooser, IReadOnlyDictionary<string, decimal> inputs)
+    public static ToolResultData BudgetHeadroom(ProjectResult? project, ToolChooserData chooser, IReadOnlyDictionary<string, decimal> inputs, decimal? contingency = null, decimal approvedChanges = 0m)
     {
         var change = Typed(inputs, "changeAmount") ?? 0m;
         var p = project?.Project;
         decimal? room = p is null ? null : p.ApprovedBudget - p.SpentCost - p.CommittedCost - p.PendingChange;
         var working = new List<string>();
         if (p is not null) working.Add($"Budget {Money(p.ApprovedBudget, p.CurrencyCode)} less spent, committed and pending changes leaves {Money(room!.Value, p.CurrencyCode)}.");
+        if (contingency is { } k && p is not null) working.Add($"Contingency {Money(k, p.CurrencyCode)}, with {Money(approvedChanges, p.CurrencyCode)} of change orders approved here.");
         return new ToolResultData("headroom", inputs.Count > 0, p?.CurrencyCode,
             [new ToolInputValueData("changeAmount", change, !inputs.ContainsKey("changeAmount"))],
             [
                 Fact("budget", "Approved budget", "CURRENCY", p?.ApprovedBudget),
+                Fact("contingency-left", "Contingency left after approved changes", "CURRENCY", contingency - approvedChanges),
                 Fact("spent", "Spent", "CURRENCY", p?.SpentCost),
                 Fact("committed", "Committed", "CURRENCY", p?.CommittedCost),
                 Fact("pending", "Pending changes", "CURRENCY", p?.PendingChange),

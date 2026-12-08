@@ -1,0 +1,234 @@
+using System.Globalization;
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+
+namespace CampusInsights.Api.Domain;
+
+public sealed record ReviewDefinition(string Code, string Title, string Subtitle, string ReadPermission);
+
+/// <summary>Create: a new record from the page. Subject: a new record about a listed row. Transition: a listed record moves on.</summary>
+public enum ReviewMode { Create, Subject, Transition }
+
+/// <summary>
+/// One thing a person can do on a review. <c>SecondPerson</c> means the person who asked cannot be the one who answers. <c>KeepSubject</c> stores the row's code on the record, which
+/// also means only one live record of the kind can exist for that row.
+/// </summary>
+public sealed record ReviewActionRule(string Review, string ActionCode, string Label, string Permission, string Kind, ReviewMode Mode, string[] From, string To,
+    ReviewField[] Fields, bool SecondPerson = false, bool KeepSubject = true);
+
+/// <summary>What an action's inputs become on the record.</summary>
+public sealed record ReviewValues(Guid? PropertyId = null, string? Title = null, decimal? Amount = null, decimal? SecondAmount = null, decimal? ThirdAmount = null,
+    DateOnly? TargetDate = null, string? Choice = null, string? Note = null, decimal? FourthAmount = null, decimal? FifthAmount = null);
+
+public static class ReviewStatus
+{
+    public const string Pending = "PENDING";
+    public const string Reviewed = "REVIEWED";
+    public const string Approved = "APPROVED";
+    public const string Rejected = "REJECTED";
+    public const string Open = "OPEN";
+    public const string Done = "DONE";
+
+    public static bool IsLive(string status) => status is Pending or Reviewed or Open;
+}
+
+/// <summary>The reviews and everything that can be done on them (pure). An action not listed here does not exist, and a page offers one only to someone holding its permission.</summary>
+public static class ReviewCatalog
+{
+    /// <summary>The most characters a short title and a note may hold (the database columns).</summary>
+    public const int TitleLength = 160;
+    public const int NoteLength = 500;
+    /// <summary>A target date may be at most this many years ahead.</summary>
+    public const int MaxYearsAhead = 5;
+
+    public static readonly IReadOnlyList<ReviewDefinition> All =
+    [
+        new("contracts", "Contracts and purchasing", "Spend against budget, contracts ending and invoices to check", PermissionCodes.FinanceRead),
+        new("utilities", "Utilities", "Consumption against the same months last year", PermissionCodes.OperationsRead),
+        new("market", "Market and demand", "Enrolment, new supply and beds per student", PermissionCodes.PortfolioRead),
+        new("experience", "Campaigns and residents", "Campaign results, survey scores and why residents leave", PermissionCodes.LeasingRead),
+        new("capital", "Capital and debt", "Requests, change orders, contingency and loan covenants", PermissionCodes.FinanceRead),
+        new("close", "Budget and close", "Month close, variances to explain and next year's budget", PermissionCodes.PlanWork),
+        new("people", "Staffing", "Vacancies, overtime and workload by role", PermissionCodes.OperationsRead),
+        new("risk", "Risk and insurance", "Incidents, inspections, policies and the risk register", PermissionCodes.RiskRead),
+    ];
+
+    private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
+    private static ReviewField Number(string key, string label, decimal min, decimal max, bool required = true) => new(key, label, "NUMBER", required, Min: min, Max: max);
+    private static ReviewField Date(string key, string label) => new(key, label, "DATE", true);
+    private static ReviewField Choice(string key, string label, params string[] codes) => new(key, label, "CHOICE", true, codes.Select(c => new ReviewOption(c, Words(c))).ToList());
+
+    public static string Words(string code) => code.Length == 0 ? code : char.ToUpperInvariant(code[0]) + code[1..].Replace('_', ' ').ToLowerInvariant();
+
+    private static readonly string[] Pending = [ReviewStatus.Pending];
+    private static readonly string[] Open = [ReviewStatus.Open];
+    private static readonly string[] None = [];
+
+    private static readonly string[] Categories = ["MAINTENANCE", "HVAC", "LANDSCAPING", "HOUSEKEEPING", "SECURITY", "WASTE"];
+    private static readonly string[] StaffRoles = ["MANAGEMENT", "LEASING_AGENT", "MAINTENANCE_TECH", "HOUSEKEEPING", "RESIDENT_LIFE"];
+
+    private static ReviewActionRule Create(string review, string code, string label, string permission, string kind, string to, params ReviewField[] fields) =>
+        new(review, code, label, permission, kind, ReviewMode.Create, None, to, fields);
+    private static ReviewActionRule About(string review, string code, string label, string permission, string kind, string to, params ReviewField[] fields) =>
+        new(review, code, label, permission, kind, ReviewMode.Subject, None, to, fields);
+    private static ReviewActionRule Move(string review, string code, string label, string permission, string kind, string[] from, string to, params ReviewField[] fields) =>
+        new(review, code, label, permission, kind, ReviewMode.Transition, from, to, fields);
+
+    private static IEnumerable<ReviewActionRule> Decision(string review, string suffix, string permission, string kind) =>
+    [
+        Move(review, $"approve-{suffix}", "Approve", permission, kind, Pending, ReviewStatus.Approved) with { SecondPerson = true },
+        Move(review, $"reject-{suffix}", "Reject", permission, kind, Pending, ReviewStatus.Rejected) with { SecondPerson = true },
+    ];
+
+    public static readonly IReadOnlyList<ReviewActionRule> Actions =
+    [
+        Create("contracts", "request-purchase", "Request a purchase", PermissionCodes.SupplyWork, "PURCHASE_REQUEST", ReviewStatus.Pending,
+            Text("title", "What is needed"), Number("amount", "Amount", 1, 250000), Choice("choice", "Category", Categories)),
+        .. Decision("contracts", "purchase", PermissionCodes.SupplyApprove, "PURCHASE_REQUEST"),
+        About("contracts", "start-renewal", "Start renewal or tender", PermissionCodes.SupplyWork, "CONTRACT_RENEWAL", ReviewStatus.Open,
+            Choice("choice", "Route", "RENEW", "TENDER"), Date("targetDate", "Decide by")),
+        Move("contracts", "close-renewal", "Mark decided", PermissionCodes.SupplyWork, "CONTRACT_RENEWAL", Open, ReviewStatus.Done),
+        About("contracts", "check-invoice", "Record check", PermissionCodes.SupplyWork, "INVOICE_CHECK", ReviewStatus.Done,
+            Choice("choice", "Result", "MATCHED", "DUPLICATE_REJECTED", "QUERIED_WITH_VENDOR")),
+
+        About("contracts", "review-vendor", "Record scorecard review", PermissionCodes.SupplyWork, "VENDOR_REVIEW", ReviewStatus.Done,
+            Choice("choice", "Outcome", "KEEP", "IMPROVE", "REPLACE"), Text("note", "What was agreed")),
+
+        About("utilities", "propose-billing", "Propose billing", PermissionCodes.SupplyWork, "OVERAGE_BILLING", ReviewStatus.Pending),
+        .. Decision("utilities", "billing", PermissionCodes.SupplyApprove, "OVERAGE_BILLING"),
+        About("utilities", "open-investigation", "Investigate", PermissionCodes.SupplyWork, "INVESTIGATION", ReviewStatus.Open, Text("title", "What to check")),
+        Move("utilities", "record-fix", "Record the fix", PermissionCodes.SupplyWork, "INVESTIGATION", Open, ReviewStatus.Done,
+            Text("note", "What was fixed"), Number("secondAmount", "Expected saving a month", 0, 100000)),
+
+        Create("market", "log-survey", "Log a rent survey", PermissionCodes.MarketWork, "RENT_SURVEY", ReviewStatus.Done,
+            Text("title", "Comparable property"), Number("amount", "Monthly rent a bed", 100, 5000)),
+        About("market", "watch-supply", "Watch", PermissionCodes.MarketWork, "SUPPLY_WATCH", ReviewStatus.Open),
+        Move("market", "stop-watching", "Stop watching", PermissionCodes.MarketWork, "SUPPLY_WATCH", Open, ReviewStatus.Done),
+
+        About("market", "assume-pace", "Use as a forecast assumption", PermissionCodes.MarketWork, "SCENARIO_ASSUMPTION", ReviewStatus.Done,
+            Number("amount", "Change in leasing pace, points", -25, 25)),
+
+        Create("experience", "plan-campaign", "Plan a campaign", PermissionCodes.MarketWork, "CAMPAIGN_PLAN", ReviewStatus.Open,
+            Text("title", "Campaign"), Choice("choice", "Channel", "SEARCH", "SOCIAL", "CAMPUS_EVENT", "LISTING"), Number("amount", "Budget", 100, 500000), Date("targetDate", "Start")),
+        Move("experience", "launch-campaign", "Mark launched", PermissionCodes.MarketWork, "CAMPAIGN_PLAN", Open, ReviewStatus.Done),
+        About("experience", "pause-campaign", "Pause", PermissionCodes.MarketWork, "CAMPAIGN_PAUSE", ReviewStatus.Open),
+        Move("experience", "resume-campaign", "Resume", PermissionCodes.MarketWork, "CAMPAIGN_PAUSE", Open, ReviewStatus.Done),
+        About("experience", "request-budget-move", "Change budget", PermissionCodes.MarketWork, "BUDGET_MOVE", ReviewStatus.Pending,
+            Number("amount", "New budget", 0, 500000)),
+        .. Decision("experience", "budget-move", PermissionCodes.MarketApprove, "BUDGET_MOVE"),
+        About("experience", "start-recovery", "Start a recovery plan", PermissionCodes.MarketWork, "RECOVERY_PLAN", ReviewStatus.Open,
+            Text("title", "What will change"), Date("targetDate", "Check again on")),
+        Move("experience", "finish-recovery", "Mark done", PermissionCodes.MarketWork, "RECOVERY_PLAN", Open, ReviewStatus.Done),
+
+        Create("capital", "submit-request", "Submit a capital request", PermissionCodes.PlanWork, "CAPITAL_REQUEST", ReviewStatus.Pending,
+            Text("title", "What is proposed"), Number("amount", "Cost", 1000, 20000000), Number("secondAmount", "Annual benefit", 0, 5000000),
+            Choice("choice", "Reason", "LIFE_SAFETY", "SYSTEM_RENEWAL", "REVENUE", "EFFICIENCY"), Date("targetDate", "Needed by")),
+        .. Decision("capital", "request", PermissionCodes.PlanApprove, "CAPITAL_REQUEST"),
+        About("capital", "raise-change-order", "Raise a change order", PermissionCodes.PlanWork, "CHANGE_ORDER", ReviewStatus.Pending,
+            Text("title", "What changed"), Number("amount", "Added cost", 0, 5000000), Number("secondAmount", "Added days", 0, 365),
+            Choice("choice", "Reason", "SITE_CONDITION", "DESIGN", "MARKET_PRICE", "OWNER_REQUEST")) with { KeepSubject = false },
+        .. Decision("capital", "change-order", PermissionCodes.PlanApprove, "CHANGE_ORDER"),
+        Move("capital", "rank-request", "Set priority", PermissionCodes.PlanReview, "CAPITAL_REQUEST", Pending, ReviewStatus.Pending, Number("thirdAmount", "Priority, 1 first", 1, 99)),
+        About("capital", "request-draw", "Request a draw", PermissionCodes.PlanWork, "DRAW_REQUEST", ReviewStatus.Pending, Number("amount", "Amount", 1000, 10000000)) with { KeepSubject = false },
+        .. Decision("capital", "draw", PermissionCodes.PlanApprove, "DRAW_REQUEST"),
+        About("capital", "sign-certificate", "Sign certificate", PermissionCodes.PlanApprove, "COVENANT_CERTIFICATE", ReviewStatus.Done),
+
+        About("close", "complete-task", "Mark complete", PermissionCodes.PlanWork, "CLOSE_TASK", ReviewStatus.Done),
+        About("close", "explain-variance", "Explain", PermissionCodes.PlanWork, "VARIANCE_NOTE", ReviewStatus.Done, Text("note", "Why it differs")),
+        About("close", "submit-budget", "Submit budget", PermissionCodes.PlanWork, "BUDGET", ReviewStatus.Pending,
+            Number("amount", "Rent growth, percent", -10, 15), Number("secondAmount", "Occupancy target, percent", 50, 100), Number("thirdAmount", "Other expense growth, percent", -10, 20),
+            Number("fourthAmount", "Payroll growth, percent", -10, 20), Number("fifthAmount", "Utility rate growth, percent", -10, 30)),
+        Move("close", "review-budget", "Mark reviewed", PermissionCodes.PlanReview, "BUDGET", Pending, ReviewStatus.Reviewed) with { SecondPerson = true },
+        Move("close", "approve-budget", "Approve", PermissionCodes.PlanApprove, "BUDGET", [ReviewStatus.Reviewed], ReviewStatus.Approved) with { SecondPerson = true },
+        Move("close", "return-budget", "Return", PermissionCodes.PlanReview, "BUDGET", [ReviewStatus.Pending, ReviewStatus.Reviewed], ReviewStatus.Rejected) with { SecondPerson = true },
+
+        Create("people", "open-requisition", "Open a requisition", PermissionCodes.WorkforceWork, "REQUISITION", ReviewStatus.Pending,
+            Choice("choice", "Role", StaffRoles), Number("amount", "Positions", 1, 10), Date("targetDate", "Needed by")),
+        Create("people", "request-overtime", "Ask for overtime", PermissionCodes.WorkforceWork, "OVERTIME", ReviewStatus.Pending,
+            Choice("choice", "Role", StaffRoles), Number("amount", "Hours", 1, 500), Date("targetDate", "Week of")),
+        .. Decision("people", "staffing", PermissionCodes.WorkforceApprove, "REQUISITION"),
+        .. Decision("people", "overtime", PermissionCodes.WorkforceApprove, "OVERTIME"),
+
+        Create("people", "plan-season", "Plan seasonal staffing", PermissionCodes.WorkforceWork, "SEASON_PLAN", ReviewStatus.Open,
+            Choice("choice", "Role", StaffRoles), Number("amount", "Extra positions", 1, 20), Date("targetDate", "Starting"), Text("title", "Season")),
+        Move("people", "close-season", "Mark finished", PermissionCodes.WorkforceWork, "SEASON_PLAN", Open, ReviewStatus.Done),
+
+        About("risk", "corrective-action", "Add corrective action", PermissionCodes.RiskWork, "CORRECTIVE", ReviewStatus.Open,
+            Text("title", "What will be done"), Date("targetDate", "Due")),
+        Move("risk", "close-corrective", "Close with evidence", PermissionCodes.RiskWork, "CORRECTIVE", Open, ReviewStatus.Done, Text("note", "Evidence reference")),
+        About("risk", "renew-policy", "Start renewal", PermissionCodes.RiskWork, "POLICY_RENEWAL", ReviewStatus.Open),
+        Move("risk", "mark-renewed", "Mark renewed", PermissionCodes.RiskWork, "POLICY_RENEWAL", Open, ReviewStatus.Done),
+        About("risk", "review-risk", "Record review", PermissionCodes.RiskWork, "RISK_REVIEW", ReviewStatus.Done, Text("note", "What was decided"), Date("targetDate", "Next review")),
+    ];
+
+    public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);
+
+    public static ReviewActionRule? Rule(string review, string actionCode) => Actions.FirstOrDefault(a => a.Review == review && a.ActionCode == actionCode);
+
+    /// <summary>
+    /// Whether a waiting record is for this person to decide: someone else asked, and they may both read the review and take a step on it. Used by the approvals inbox.
+    /// </summary>
+    public static bool AwaitsDecision(string review, string kind, string status, bool mine, IReadOnlySet<string> permissions) =>
+        !mine && Find(review) is { } definition && permissions.Contains(definition.ReadPermission)
+        && Actions.Any(a => a.Review == review && a.Kind == kind && a.SecondPerson && a.To != ReviewStatus.Rejected && a.From.Contains(status) && permissions.Contains(a.Permission));
+
+    /// <summary>
+    /// Reads an action's inputs against its fields. Unknown keys are ignored; a missing required value, a number out of range, a choice not offered or a date in the past is an error.
+    /// A page command also needs <c>propertyId</c>, which must be one of <paramref name="properties"/>.
+    /// </summary>
+    public static (ReviewValues Values, Dictionary<string, string[]> Errors) Read(ReviewActionRule rule, IReadOnlyDictionary<string, string?>? input, DateOnly today, IReadOnlyCollection<Guid> properties)
+    {
+        var errors = new Dictionary<string, string[]>(StringComparer.Ordinal);
+        var values = new ReviewValues();
+        string? Raw(string key) => input is not null && input.TryGetValue(key, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
+
+        if (rule.Mode == ReviewMode.Create)
+        {
+            if (Guid.TryParse(Raw("propertyId"), out var id) && properties.Contains(id)) values = values with { PropertyId = id };
+            else errors["propertyId"] = ["Choose a property."];
+        }
+
+        foreach (var f in rule.Fields)
+        {
+            var raw = Raw(f.Key);
+            if (raw is null)
+            {
+                if (f.Required) errors[f.Key] = [$"{f.Label} is needed."];
+                continue;
+            }
+            switch (f.Type)
+            {
+                case "NUMBER":
+                    if (!decimal.TryParse(raw, NumberStyles.Number, CultureInfo.InvariantCulture, out var n) || n < f.Min || n > f.Max)
+                    {
+                        errors[f.Key] = [string.Create(CultureInfo.InvariantCulture, $"Enter a number from {f.Min} to {f.Max}.")];
+                        break;
+                    }
+                    values = f.Key switch
+                    {
+                        "amount" => values with { Amount = n },
+                        "secondAmount" => values with { SecondAmount = n },
+                        "fourthAmount" => values with { FourthAmount = n },
+                        "fifthAmount" => values with { FifthAmount = n },
+                        _ => values with { ThirdAmount = n },
+                    };
+                    break;
+                case "DATE":
+                    if (!DateOnly.TryParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var d) || d < today || d > today.AddYears(MaxYearsAhead))
+                        errors[f.Key] = ["Choose a date from today onwards."];
+                    else values = values with { TargetDate = d };
+                    break;
+                case "CHOICE":
+                    if (f.Options?.Any(o => o.Value == raw) != true) errors[f.Key] = ["Choose from the list."];
+                    else values = values with { Choice = raw };
+                    break;
+                default:
+                    var limit = f.Key == "note" ? NoteLength : TitleLength;
+                    if (raw.Length > limit) errors[f.Key] = [$"Use {limit} characters or fewer."];
+                    else values = f.Key == "note" ? values with { Note = raw } : values with { Title = raw };
+                    break;
+            }
+        }
+        return (values, errors);
+    }
+}

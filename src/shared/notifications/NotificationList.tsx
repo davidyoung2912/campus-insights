@@ -5,6 +5,7 @@ import { Banner } from '../ui/Banner'
 import { Button } from '../ui/Button'
 import { Card } from '../ui/Card'
 import { PageLoading } from '../ui/Skeleton'
+import { SwipeItem } from '../ui/SwipeItem'
 import { formatAge } from '../widgets/logic/format'
 import { notificationLink } from './notificationLink'
 import { useMarkRead, useNotifications } from './useNotifications'
@@ -34,15 +35,14 @@ export function NotificationList() {
           {rows.map((n) => {
             const link = notificationLink(n)
             return (
-              <li key={n.notificationId} className="item">
+              <SwipeItem key={n.notificationId} action={n.isRead ? undefined : { label: 'Mark read', icon: CheckCheck, run: () => read.mutate(n.notificationId) }}>
                 <p className="item__title">{n.title}{!n.isRead && <span className="badge badge--info"> New</span>}</p>
                 <p>{n.summary}</p>
                 <p className="item__meta">
                   <span className="muted">{formatAge(n.createdAtUtc, query.dataUpdatedAt)}</span>
                   {link && <Link className="btn btn--secondary btn--small" to={link.to} aria-label={`${link.label}: ${n.summary}`}><ArrowRight aria-hidden="true" focusable="false" className="btn__icon" />{link.label}</Link>}
-                  {!n.isRead && <Button icon={CheckCheck} variant="tertiary" onClick={() => read.mutate(n.notificationId)}>Mark read</Button>}
                 </p>
-              </li>
+              </SwipeItem>
             )
           })}
         </ul>

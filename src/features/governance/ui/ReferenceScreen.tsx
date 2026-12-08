@@ -5,6 +5,7 @@ import { Field } from '../../../shared/ui/Field'
 import { Info, Search } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useAssumptions, useGlossary } from '../hooks/useGovernance'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 /** The business glossary with its approved synonyms, and the assumption register, for everyone who can read the portfolio. Read-only: administrators change the register on the Governance screen. */
 export default function ReferenceScreen() {
@@ -38,7 +39,7 @@ export default function ReferenceScreen() {
           <p className="muted">Every property, university, figure and user is synthetic. These are the rules and defaults that are assumed rather than verified.</p>
           {assumptions.isError && <p role="alert">The register could not be loaded.</p>}
           {assumptions.data && (
-            <div className="table-wrap">
+            <TableWrap>
               <table className="table">
                 <caption className="visually-hidden">Assumptions</caption>
                 <thead><tr><th scope="col">Assumption</th><th scope="col">Area</th><th scope="col">Status</th><th scope="col">Reviewed</th></tr></thead>
@@ -48,7 +49,7 @@ export default function ReferenceScreen() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </TableWrap>
           )}
         </section>
       </div>

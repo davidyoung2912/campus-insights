@@ -32,6 +32,8 @@ export const queryKeys = {
   work: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'work', ...rest] as const,
   /** Saved views, reports, schedules and export jobs. `reports(o)` alone is the prefix to invalidate after a change. */
   reports: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'reports', ...rest] as const,
+  /** Team pages, decisions, collections, follows and the report builder. `team(o)` alone is the prefix to invalidate after a change. */
+  team: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'team', ...rest] as const,
   /** The tool drawer: `tools(o)` is the list, with a code and the request it is one tool's result. */
   tools: (o: KeyOwner, ...rest: readonly string[]) => [...root(o), 'tools', ...rest] as const,
   preferences: (o: KeyOwner) => [...root(o), 'preferences'] as const,

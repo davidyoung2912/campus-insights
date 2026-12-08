@@ -1,10 +1,13 @@
+import { updateAction } from '../../../shared/api/endpoints'
 import { createElement, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { useActions, useExceptions } from '../hooks/useWork'
+import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon } from '../../../shared/ui/icons'
+import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus } from '../../../shared/ui/icons'
+import { FileDownload } from '../../../shared/ui/FileDownload'
+import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { readDraftException } from '../../../shared/winston/draftState'
@@ -13,6 +16,7 @@ import { NotificationList } from '../../../shared/notifications/NotificationList
 import { ExceptionRow } from './ExceptionRow'
 import { TeamQueue } from './TeamQueue'
 import { NewActionDialog } from './NewActionDialog'
+import { PlaybookDialog } from './PlaybookDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
 
@@ -45,6 +49,7 @@ export default function WorkScreen() {
   const [draft, setDraft] = useState(() => readDraft(location))
   const { title: draftTitle, exception: draftException } = draft
   const [creating, setCreating] = useState(draftTitle !== undefined || draftException !== undefined || draft.blank)
+  const [playbook, setPlaybook] = useState(false)
   if (draft.key !== location.key) {
     const next = readDraft(location)
     if (next.title !== undefined || next.exception !== undefined || next.blank) {
@@ -70,8 +75,10 @@ export default function WorkScreen() {
                 {ACTION_VIEWS.map((v) => <Link key={v.key} to={`/work?tab=actions&view=${v.key}`} replace aria-current={v.key === view.key ? 'page' : undefined} className="subnav__link">{createElement(ACTION_VIEW_ICONS[v.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{v.label}</Link>)}
               </nav>
               <Button icon={Plus} onClick={() => setCreating(true)}>New action</Button>
+              <Button icon={ListPlus} variant="secondary" onClick={() => setPlaybook(true)}>Several properties</Button>
             </div>
             <ActionList assignedToMe={view.assignedToMe} view={view.key} />
+            <div className="work-actions"><FileDownload icon={CalendarDays} label="Add my due dates to a calendar" fileName="my-actions.ics" fetchFile={getActionCalendar} /></div>
             {/* After the list: the views above filter the actions, so the actions come straight under them. */}
             <WinstonBriefing inbox />
           </>
@@ -84,6 +91,7 @@ export default function WorkScreen() {
         )}
         {tab === 'notifications' && <NotificationList />}
         {raising && <NewExceptionDialog onClose={() => setRaising(false)} onCreated={(x) => { setRaising(false); void navigate(`/work/exceptions/${x.exceptionId}`) }} />}
+        {playbook && <PlaybookDialog onClose={() => setPlaybook(false)} />}
         {creating && <NewActionDialog draftTitle={draftTitle} fromException={draftException} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>
@@ -92,13 +100,15 @@ export default function WorkScreen() {
 
 function ActionList({ assignedToMe, view }: { assignedToMe: boolean; view: (typeof ACTION_VIEWS)[number]['key'] }) {
   const query = useActions(assignedToMe)
+  const complete = useWorkMutation((id: string) => updateAction(id, { statusCode: 'COMPLETED' }))
   const gate = <QueryGate query={query} label="actions" />
   if (query.isPending || query.isError) return gate
   const rows = applyActionView(view, query.data.data.items)
   if (rows.length === 0) return <Card info><p>Nothing here. Actions that match this view will appear when they exist.</p></Card>
   return (
     <>
-      <section className="item-list"><ul>{rows.map((a) => <ActionRow key={a.actionId} a={a} />)}</ul></section>
+      {complete.isError && <p role="alert" className="field__error">That action was not completed. Open it to see why.</p>}
+      <section className="item-list"><ul>{rows.map((a) => <ActionRow key={a.actionId} a={a} onComplete={assignedToMe ? () => complete.mutate(a.actionId) : undefined} />)}</ul></section>
       {query.data.data.page.hasMore && <p className="muted">Showing the first {query.data.data.items.length}. Narrow the property above to see others.</p>}
     </>
   )

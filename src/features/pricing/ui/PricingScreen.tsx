@@ -13,6 +13,7 @@ import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue, fromPercent } from '../../../shared/widgets/logic/format'
 import { positionChart, positionLabel, rateChart, reasonLabel, sellOutText, REASONS } from '../logic/pricingModel'
+import { TableWrap } from '../../../shared/ui/TableWrap'
 
 type Save = (write: Parameters<ReturnType<typeof usePropertySheet<PricingData>>['save']['mutate']>[0]) => void
 
@@ -24,7 +25,7 @@ export default function PricingScreen() {
     <>
       <PageHeader title="Pricing" subtext="Floor plan rates, signing and the market" icon={Coins} back />
       <div className="page">
-        <PropertySheet sheet={sheet}>{(d) => <Body key={d.propertyId} d={d} save={save} busy={sheet.save.isPending} />}</PropertySheet>
+        <PropertySheet sheet={sheet} figures={headlines}>{(d) => <Body key={d.propertyId} d={d} save={save} busy={sheet.save.isPending} />}</PropertySheet>
         <div className="work-actions"><ShareButton /></div>
         <ScenarioSwitcher area="pricing" />
       </div>
@@ -35,13 +36,18 @@ export default function PricingScreen() {
 const money = (v: number | null | undefined) => formatValue(v, 'CURRENCY')
 const percent = (v: number | null | undefined) => formatValue(fromPercent(v), 'PERCENT')
 
+const headlines = (d: PricingData) => [
+  { label: `Signed for ${d.nextYearName}`, value: percent(d.propertySignedPercent) },
+  ...d.floorPlans.map((f) => ({ label: `${f.floorPlanName}, next year’s rent`, value: money(f.nextRate) })),
+]
+
 function Body({ d, save, busy }: { d: PricingData; save: Save; busy: boolean }) {
   return (
     <>
       <Card>
         <h2>{d.propertyName}: {d.nextYearName}</h2>
         <p>Signed so far: <strong>{percent(d.propertySignedPercent)}</strong></p>
-        <div className="table-wrap">
+        <TableWrap>
           <table className="table">
             <thead><tr><th scope="col">Floor plan</th><th scope="col" className="num">Beds</th><th scope="col" className="num">{d.currentYearName}</th><th scope="col" className="num">{d.nextYearName}</th><th scope="col" className="num">Market</th><th scope="col" className="num">Filled last</th><th scope="col" className="num">Signed next</th><th scope="col">At last cycle’s timing</th><th scope="col">Position</th></tr></thead>
             <tbody>
@@ -58,11 +64,12 @@ function Body({ d, save, busy }: { d: PricingData; save: Save; busy: boolean }) 
               })}
             </tbody>
           </table>
-        </div>
+        </TableWrap>
         <p className="muted">{d.basis}</p>
       </Card>
       <ChartWidget chart={positionChart(d)} headingLevel={2} />
       <ChartWidget chart={rateChart(d)} headingLevel={2} />
+      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
       <RateChanges d={d} save={save} busy={busy} />
       <Concessions d={d} save={save} busy={busy} />
     </>
