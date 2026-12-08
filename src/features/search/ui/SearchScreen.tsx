@@ -22,7 +22,7 @@ export default function SearchScreen() {
       <div className="page">
         <form role="search" onSubmit={(e) => { e.preventDefault(); const q = normaliseQuery(text); setProblem(q ? null : `Search for ${MIN_SEARCH} to ${MAX_SEARCH} characters.`); setQuery(q) }} noValidate>
           <Field label="Search" maxLength={MAX_SEARCH} value={text} onChange={(e) => setText(e.target.value)} {...(problem ? { error: problem } : {})} />
-          <Button type="submit">Search</Button>
+          <Button icon={Search} type="submit">Search</Button>
         </form>
         {result.isFetching && <p role="status">Searching</p>}
         {result.isError && <p role="alert">The search did not work. Try again.</p>}

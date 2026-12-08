@@ -6,7 +6,7 @@ import { Button } from '../../../shared/ui/Button'
 import { useWide } from '../../../shared/hooks/useWide'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
-import { Compass } from '../../../shared/ui/icons'
+import { Compass, MessageCircleQuestion, Send, Eye, ClipboardCheck, StickyNote, ListPlus, MessageSquare, TriangleAlert, CalendarPlus, Save, Download, FilePlus, FlaskConical, RotateCcw, Handshake, Paperclip, ListChecks, UserPlus, CalendarClock, SquarePen, CheckCheck, TrendingUp, CalendarCheck, type LucideIcon } from '../../../shared/ui/icons'
 import type { AskRequest } from '../../../shared/winston/askContext'
 import { isKind, KIND_LABEL, seedFor, type ProposalKind } from '../../../shared/winston/proposals'
 import { typedDetails, typedStep } from '../../../shared/winston/typedStep'
@@ -19,6 +19,13 @@ import { starterQuestion } from '../logic/winstonPages'
 import { PageTour } from './PageTour'
 import { ProposalReview } from './ProposalReview'
 import { TurnCard } from './TurnCard'
+
+const PROPOSAL_ICONS: Record<ProposalKind, LucideIcon> = {
+  OPEN_VIEW: Eye, OPEN_APPROVAL: ClipboardCheck, ANNOTATE: StickyNote, CREATE_ACTION: ListPlus, COMMENT_ACTION: MessageSquare, UPDATE_EXCEPTION: TriangleAlert,
+  ADD_MEETING_ITEM: CalendarPlus, SAVE_VIEW: Save, EXPORT_TABLE: Download, CREATE_REPORT_DRAFT: FilePlus, SAVE_SCENARIO: FlaskConical, RESET_HOME: RotateCcw,
+  PARTNER_ISSUE: Handshake, GATE_EVIDENCE: Paperclip, BULK_ACTIONS: ListChecks, SUBMIT_REPORT: Send, REQUEST_RECIPIENT: UserPlus, SET_SCHEDULE: CalendarClock,
+  UPDATE_ACTION: SquarePen, MARK_NOTIFICATIONS_READ: CheckCheck, FORECAST_VERSION: TrendingUp, RECORD_MEETING: CalendarCheck,
+}
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -100,7 +107,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
   const turnCard = (t: Turn) => <TurnCard key={t.id} turn={t} compact busy={ask.isPending} onAsk={(q) => submit(q)} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
   const starters = (
     <ul className="winston-chips">
-      {page.starters.map((s) => <li key={s}><Button variant="secondary" className="btn--small" disabled={ask.isPending} onClick={() => submit(starterQuestion(s))}>{s}</Button></li>)}
+      {page.starters.map((s) => <li key={s}><Button icon={MessageCircleQuestion} variant="secondary" className="btn--small" disabled={ask.isPending} onClick={() => submit(starterQuestion(s))}>{s}</Button></li>)}
     </ul>
   )
 
@@ -112,7 +119,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
           <div className="winston-ask__row">
             <input id={inputId} className="field__input" autoComplete="off" maxLength={MAX_QUESTION_CHARS} value={text} onChange={(e) => setText(e.target.value)}
               aria-invalid={problem ? true : undefined} aria-describedby={problem ? errorId : undefined} />
-            <Button type="submit" className="btn--small" disabled={ask.isPending}>{ask.isPending ? 'Asking…' : 'Ask'}</Button>
+            <Button icon={Send} type="submit" className="btn--small" disabled={ask.isPending}>{ask.isPending ? 'Asking…' : 'Ask'}</Button>
           </div>
           {problem && <p id={errorId} className="field__error"><span>{problem}</span></p>}
         </form>}
@@ -131,7 +138,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
             <Fold title="What I can prepare here">
               <p className="muted">You review each step; nothing happens until you confirm.</p>
               <ul className="winston-chips">
-                {offered.map((o) => <li key={o.kind}><Button variant="secondary" className="btn--small" onClick={() => review(o.kind)}>{KIND_LABEL[o.kind]}</Button></li>)}
+                {offered.map((o) => <li key={o.kind}><Button icon={PROPOSAL_ICONS[o.kind]} variant="secondary" className="btn--small" onClick={() => review(o.kind)}>{KIND_LABEL[o.kind]}</Button></li>)}
               </ul>
             </Fold>
           )}

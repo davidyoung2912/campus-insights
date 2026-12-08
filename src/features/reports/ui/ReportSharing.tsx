@@ -12,6 +12,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { deliveryText, followUpProblems, recipientStatusText, PRIORITIES } from '../logic/sharingModel'
 import { isApiError } from '../../../shared/api/errors'
 import { newId } from '../../../shared/data/newId'
+import { Trash2, UserPlus, ListPlus } from '../../../shared/ui/icons'
 
 const failure = (e: unknown): string =>
   isApiError(e) ? (e.code === 'conflict' || e.code === 'invalid') && e.message ? e.message : e.code === 'forbidden' ? 'Your role cannot do that.' : 'That did not work. Try again.' : 'That did not work. Try again.'
@@ -45,11 +46,11 @@ function Recipients({ reportId }: { reportId: string }) {
       {list.isError && <p role="alert">Recipients could not be loaded.</p>}
       {list.isSuccess && items.length === 0 && <p>No recipients.</p>}
       <ul className="plain">
-        {items.map((r) => <li key={r.recipientId}>{r.recipientName}: {recipientStatusText(r.statusCode)} <Button variant="tertiary" className="btn--small" disabled={remove.isPending} onClick={() => remove.mutate(r.recipientId)} aria-label={`Remove ${r.recipientName}`}>Remove</Button></li>)}
+        {items.map((r) => <li key={r.recipientId}>{r.recipientName}: {recipientStatusText(r.statusCode)} <Button icon={Trash2} variant="tertiary" className="btn--small" disabled={remove.isPending} onClick={() => remove.mutate(r.recipientId)} aria-label={`Remove ${r.recipientName}`}>Remove</Button></li>)}
       </ul>
       <div className="button-row">
         <SelectField label="Add a recipient" value={pick} emptyLabel="Choose a colleague" options={(candidates.data?.data.items ?? []).map((p) => ({ value: p.userId, label: p.displayName }))} onChange={setPick} />
-        <Button variant="secondary" disabled={!pick || add.isPending} onClick={() => add.mutate(pick, { onSuccess: () => setPick('') })}>Ask for this recipient</Button>
+        <Button icon={UserPlus} variant="secondary" disabled={!pick || add.isPending} onClick={() => add.mutate(pick, { onSuccess: () => setPick('') })}>Ask for this recipient</Button>
       </div>
       {(add.isError || remove.isError) && <Banner kind="danger" title="That was not saved">{failure(add.error ?? remove.error)}</Banner>}
     </section>
@@ -93,7 +94,7 @@ function FollowUp({ reportId }: { reportId: string }) {
         <Field label="Action title" maxLength={180} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} {...(errors.title ? { error: errors.title } : {})} />
         <SelectField label="Property" value={f.property} emptyLabel="Choose a property" options={properties.map((p) => ({ value: p.propertyId, label: p.propertyName }))} onChange={(v) => setF({ ...f, property: v })} {...(errors.property ? { error: errors.property } : {})} />
         <SelectField label="Priority" value={f.priority} options={PRIORITIES} onChange={(v) => setF({ ...f, priority: v })} />
-        <Button type="submit" disabled={make.isPending}>{make.isPending ? 'Creating' : 'Create action'}</Button>
+        <Button icon={ListPlus} type="submit" disabled={make.isPending}>{make.isPending ? 'Creating' : 'Create action'}</Button>
       </form>
       {make.isError && <Banner kind="danger" title="The action was not created">{failure(make.error)}</Banner>}
       {make.isSuccess && <p role="status">Action created. Find it under Exceptions and actions.</p>}

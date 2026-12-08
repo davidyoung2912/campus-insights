@@ -14,7 +14,7 @@ import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { Bell, CircleHelp, CircleUser, Compass, PencilRuler, Search } from '../../shared/ui/icons'
+import { Bell, CircleHelp, CircleUser, Compass, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
 import { useUnreadCount } from '../../shared/notifications/useNotifications'
 import { unreadBadge } from '../../shared/notifications/notificationLink'
 import { Logo } from '../../shared/ui/Logo'
@@ -156,7 +156,7 @@ export function Shell() {
           <UpdateBanner />
           <ServiceNotices />
           {status.workspace === 'error' && (
-            <Banner kind="warning" title="Your workspace could not load" action={<Button variant="secondary" onClick={refetch}>Try again</Button>}>
+            <Banner kind="warning" title="Your workspace could not load" action={<Button icon={RotateCcw} variant="secondary" onClick={refetch}>Try again</Button>}>
               Only Home and Me are shown until it loads. Nothing was changed.
             </Banner>
           )}

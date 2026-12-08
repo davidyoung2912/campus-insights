@@ -3,6 +3,7 @@ import { Button } from '../../../shared/ui/Button'
 import { briefingText } from '../logic/figures'
 import { NO_FIGURES, usePageFigures } from './usePageFigures'
 import type { ToolViewProps } from './toolViews'
+import { Copy } from '../../../shared/ui/icons'
 
 export default function BriefTool({ context }: ToolViewProps) {
   const figures = usePageFigures()
@@ -17,7 +18,7 @@ export default function BriefTool({ context }: ToolViewProps) {
   }
   return (
     <div className="stack tool-card">
-      <div><Button onClick={copy}>Copy the briefing</Button></div>
+      <div><Button icon={Copy} onClick={copy}>Copy the briefing</Button></div>
       <p role="status">{said}</p>
       <label htmlFor={id}>The briefing</label>
       <textarea id={id} className="field__input tool-brief" readOnly rows={12} value={text} />

@@ -5,7 +5,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { CircleUser } from '../../../shared/ui/icons'
+import { CircleUser, TriangleAlert, RotateCcw, ClipboardCheck } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -151,10 +151,10 @@ function DatasetRow({ d, busy, scenario, onScenario, onRun }: { d: DatasetRefres
         {canSimulate(d.statusCode) && (
           <>
             <SelectField label={`Problem to start on ${d.datasetCode}`} value={scenario} options={SCENARIOS} onChange={(v) => onScenario(v as DataOpsScenario)} />
-            <Button variant="secondary" disabled={busy} onClick={() => onRun(d.datasetCode, scenario)}>Start problem</Button>
+            <Button icon={TriangleAlert} variant="secondary" disabled={busy} onClick={() => onRun(d.datasetCode, scenario)}>Start problem</Button>
           </>
         )}
-        {canRecover(d.statusCode) && <Button disabled={busy} onClick={() => onRun(d.datasetCode, 'RECOVER')}>Recover {d.datasetCode}</Button>}
+        {canRecover(d.statusCode) && <Button icon={RotateCcw} disabled={busy} onClick={() => onRun(d.datasetCode, 'RECOVER')}>Recover {d.datasetCode}</Button>}
       </td>
     </tr>
   )
@@ -172,7 +172,7 @@ function Certification() {
       <Card>
         <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!isMetricCode(text)) { setProblem('Enter a metric code such as OCC-004.'); return } setProblem(null); setCode(text.trim().toUpperCase()) }} noValidate>
           <Field label="Metric code" hint="For example OCC-004 (leased occupancy)." value={text} onChange={(e) => setText(e.target.value)} maxLength={8} {...(problem ? { error: problem } : {})} />
-          <Button type="submit" disabled={result.isFetching}>Check</Button>
+          <Button icon={ClipboardCheck} type="submit" disabled={result.isFetching}>Check</Button>
         </form>
         {result.isError && <p role="alert">{isApiError(result.error) && result.error.code === 'notFound' ? 'No metric has that code.' : 'The check could not run. Try again.'}</p>}
         {c && (

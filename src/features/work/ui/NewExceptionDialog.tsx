@@ -5,7 +5,7 @@ import type { ExceptionCreateRequest, ExceptionDetail, Level } from '../../../sh
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
-import { OctagonAlert } from '../../../shared/ui/icons'
+import { OctagonAlert, X, TriangleAlert } from '../../../shared/ui/icons'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useWorkMutation } from '../hooks/useWork'
@@ -63,8 +63,8 @@ export function NewExceptionDialog({ onClose, onCreated }: { onClose: () => void
           </Banner>
         )}
         <div className="dialog__actions">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Raise exception'}</Button>
+          <Button icon={X} variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button icon={TriangleAlert} type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Raise exception'}</Button>
         </div>
       </form>
     </Dialog>

@@ -8,6 +8,7 @@ import { PageLoading } from '../ui/Skeleton'
 import { formatAge } from '../widgets/logic/format'
 import { notificationLink } from './notificationLink'
 import { useMarkRead, useNotifications } from './useNotifications'
+import { RotateCcw, ArrowRight, CheckCheck } from '../ui/icons'
 
 /** In-app notifications, on the Alerts page and the Work tab. */
 export function NotificationList() {
@@ -18,7 +19,7 @@ export function NotificationList() {
   if (query.isError) {
     const reference = isApiError(query.error) ? query.error.reference : undefined
     return (
-      <Banner kind="danger" title="Could not load notifications" action={<Button variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>
+      <Banner kind="danger" title="Could not load notifications" action={<Button icon={RotateCcw} variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>
         {reference && <p>Reference {reference}.</p>}
       </Banner>
     )
@@ -38,8 +39,8 @@ export function NotificationList() {
                 <p>{n.summary}</p>
                 <p className="item__meta">
                   <span className="muted">{formatAge(n.createdAtUtc, query.dataUpdatedAt)}</span>
-                  {link && <Link className="btn btn--secondary btn--small" to={link.to} aria-label={`${link.label}: ${n.summary}`}>{link.label}</Link>}
-                  {!n.isRead && <Button variant="tertiary" onClick={() => read.mutate(n.notificationId)}>Mark read</Button>}
+                  {link && <Link className="btn btn--secondary btn--small" to={link.to} aria-label={`${link.label}: ${n.summary}`}><ArrowRight aria-hidden="true" focusable="false" className="btn__icon" />{link.label}</Link>}
+                  {!n.isRead && <Button icon={CheckCheck} variant="tertiary" onClick={() => read.mutate(n.notificationId)}>Mark read</Button>}
                 </p>
               </li>
             )

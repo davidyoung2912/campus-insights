@@ -9,7 +9,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { saveBlob } from '../../../shared/ui/download'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { FileText } from '../../../shared/ui/icons'
+import { FileText, Check, Trash2, Save, X, Pencil, Play, Send, CalendarClock, CircleStop, Download } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { ReportSharing } from './ReportSharing'
@@ -62,8 +62,8 @@ function SavedViews() {
           <li key={v.savedViewId} className="item-row">
             <span>{v.viewName} <span className="muted">· {moduleLabel(v.moduleCode)}{v.isShared ? ' · Shared' : ''}{v.isOwner ? '' : ' · From a colleague'}</span></span>
             <span className="button-row">
-              <Button variant="secondary" className="btn--small" onClick={() => apply(v)} aria-label={`Apply ${v.viewName}`}>Apply</Button>
-              {v.isOwner && <Button variant="tertiary" className="btn--small" disabled={remove.isPending} onClick={() => remove.mutate(v.savedViewId)} aria-label={`Delete ${v.viewName}`}>Delete</Button>}
+              <Button icon={Check} variant="secondary" className="btn--small" onClick={() => apply(v)} aria-label={`Apply ${v.viewName}`}>Apply</Button>
+              {v.isOwner && <Button icon={Trash2} variant="tertiary" className="btn--small" disabled={remove.isPending} onClick={() => remove.mutate(v.savedViewId)} aria-label={`Delete ${v.viewName}`}>Delete</Button>}
             </span>
           </li>
         ))}
@@ -72,7 +72,7 @@ function SavedViews() {
         <Field label="Save the current context as" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
         <SelectField label="For" value={moduleCode} options={MODULES} onChange={setModuleCode} />
         <label className="check"><input type="checkbox" checked={shared} onChange={(e) => setShared(e.target.checked)} /> Let colleagues use this view</label>
-        <Button type="submit" disabled={!selection || !name.trim() || create.isPending}>Save view</Button>
+        <Button icon={Save} type="submit" disabled={!selection || !name.trim() || create.isPending}>Save view</Button>
       </form>
       {(create.isError || remove.isError) && <Banner kind="danger" title={problem(create.error ?? remove.error)} />}
     </Card>
@@ -110,24 +110,24 @@ function ReportRow({ report }: { report: ReportDefinition }) {
       {renaming ? (
         <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (name.trim()) rename.mutate(name.trim(), { onSuccess: () => setRenaming(false) }) }}>
           <Field label="Report name" value={name} maxLength={160} onChange={(e) => setName(e.target.value)} />
-          <Button type="submit" disabled={rename.isPending || !name.trim()}>{rename.isPending ? 'Saving' : 'Save name'}</Button>
-          <Button variant="secondary" onClick={() => { setRenaming(false); setName(report.reportName) }}>Cancel</Button>
+          <Button icon={Save} type="submit" disabled={rename.isPending || !name.trim()}>{rename.isPending ? 'Saving' : 'Save name'}</Button>
+          <Button icon={X} variant="secondary" onClick={() => { setRenaming(false); setName(report.reportName) }}>Cancel</Button>
         </form>
       ) : (
         <div className="item-row">
           <p><strong>{report.reportName}</strong> <span className="muted">· {moduleLabel(report.moduleCode)} · {audienceWord(report.audienceCode ?? 'INTERNAL')} · {statusWord(report.approvalStatusCode ?? 'DRAFT')}</span></p>
-          {canEdit(report) && <Button variant="tertiary" className="btn--small" onClick={() => setRenaming(true)} aria-label={`Rename ${report.reportName}`}>Rename</Button>}
+          {canEdit(report) && <Button icon={Pencil} variant="tertiary" className="btn--small" onClick={() => setRenaming(true)} aria-label={`Rename ${report.reportName}`}>Rename</Button>}
         </div>
       )}
       <div className="button-row">
         <SelectField bare label="Format" value={format} options={FORMATS} onChange={(v) => setFormat(v as ExportFormat)} />
-        <Button variant="secondary" disabled={blocker !== null || run.isPending} onClick={() => run.mutate(format)}>Run export</Button>
-        {canSubmit(report) && <Button variant="secondary" disabled={submit.isPending} onClick={() => submit.mutate(undefined)}>Submit for approval</Button>}
+        <Button icon={Play} variant="secondary" disabled={blocker !== null || run.isPending} onClick={() => run.mutate(format)}>Run export</Button>
+        {canSubmit(report) && <Button icon={Send} variant="secondary" disabled={submit.isPending} onClick={() => submit.mutate(undefined)}>Submit for approval</Button>}
         {!blocker && (
           <>
             <SelectField bare label="Repeat" value={frequency} options={FREQUENCIES} onChange={setFrequency} />
-            <Button variant="secondary" disabled={schedule.isPending} onClick={() => schedule.mutate(true)}>{sched?.isEnabled ? 'Change schedule' : 'Schedule'}</Button>
-            {sched?.isEnabled && <Button variant="tertiary" disabled={schedule.isPending} onClick={() => schedule.mutate(false)}>Stop schedule</Button>}
+            <Button icon={CalendarClock} variant="secondary" disabled={schedule.isPending} onClick={() => schedule.mutate(true)}>{sched?.isEnabled ? 'Change schedule' : 'Schedule'}</Button>
+            {sched?.isEnabled && <Button icon={CircleStop} variant="tertiary" disabled={schedule.isPending} onClick={() => schedule.mutate(false)}>Stop schedule</Button>}
           </>
         )}
       </div>
@@ -156,7 +156,7 @@ function RecentExports() {
         {items.map((j) => (
           <li key={j.jobId} className="item-row">
             <span>{j.exportType} · {new Date(j.createdAtUtc).toLocaleString()} · <strong>{statusWord(j.status)}</strong>{j.status === 'FAILED' && ` · ${failureWord(j.failureCode)}`}</span>
-            {j.status === 'SUCCEEDED' && <Button variant="secondary" className="btn--small" onClick={() => void download(j)}>Download</Button>}
+            {j.status === 'SUCCEEDED' && <Button icon={Download} variant="secondary" className="btn--small" onClick={() => void download(j)}>Download</Button>}
           </li>
         ))}
       </ul>
@@ -187,8 +187,8 @@ function ApprovalRow({ report }: { report: ReportDefinition }) {
       <p><strong>{report.reportName}</strong> <span className="muted">· {moduleLabel(report.moduleCode)} · {audienceWord(report.audienceCode ?? 'INTERNAL')}</span></p>
       <Field label="Reason (needed to reject)" value={reason} maxLength={500} onChange={(e) => setReason(e.target.value)} />
       <div className="button-row">
-        <Button disabled={approve.isPending} onClick={() => approve.mutate(undefined)}>Approve</Button>
-        <Button variant="danger" disabled={!reason.trim() || reject.isPending} onClick={() => reject.mutate(undefined)}>Reject</Button>
+        <Button icon={Check} disabled={approve.isPending} onClick={() => approve.mutate(undefined)}>Approve</Button>
+        <Button icon={X} variant="danger" disabled={!reason.trim() || reject.isPending} onClick={() => reject.mutate(undefined)}>Reject</Button>
       </div>
       {(approve.isError || reject.isError) && <Banner kind="danger" title={isApiError(approve.error) && approve.error.code === 'forbidden' ? 'You cannot decide your own report.' : problem(approve.error ?? reject.error)} />}
     </div>

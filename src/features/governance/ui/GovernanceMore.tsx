@@ -6,6 +6,7 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { useAssumptions, useContracts, useCreateMapping, useEndMapping, useLineage, useMappings, useScorecard, useSetAssumption } from '../hooks/useGovernance'
 import { ASSUMPTION_STATUSES, MAPPING_TYPES, coverageView, isIsoDate, rateText } from '../logic/governanceModel'
 import { changeProblem } from '../logic/problem'
+import { CircleStop, Plus } from '../../../shared/ui/icons'
 
 export function AssumptionsAdmin() {
   const q = useAssumptions()
@@ -139,7 +140,7 @@ export function MappingsSection() {
                   <td>{!m.effectiveEndDate && (
                     <>
                       <Field label={`End date for ${m.sourceValue}`} placeholder="YYYY-MM-DD" value={endDates[m.mappingId] ?? ''} onChange={(e) => setEndDates({ ...endDates, [m.mappingId]: e.target.value })} />
-                      <Button variant="secondary" disabled={end.isPending || !isIsoDate(endDates[m.mappingId] ?? '')} onClick={() => end.mutate({ id: m.mappingId, end: endDates[m.mappingId] ?? '' })}>End {m.sourceValue}</Button>
+                      <Button icon={CircleStop} variant="secondary" disabled={end.isPending || !isIsoDate(endDates[m.mappingId] ?? '')} onClick={() => end.mutate({ id: m.mappingId, end: endDates[m.mappingId] ?? '' })}>End {m.sourceValue}</Button>
                     </>
                   )}</td>
                 </tr>
@@ -157,7 +158,7 @@ export function MappingsSection() {
           <Field label="Source value" value={form.value} maxLength={120} onChange={(e) => setForm({ ...form, value: e.target.value })} {...(errors.value ? { error: errors.value } : {})} />
           <Field label="Maps to" value={form.target} maxLength={120} onChange={(e) => setForm({ ...form, target: e.target.value })} {...(errors.target ? { error: errors.target } : {})} />
           <Field label="Effective from" placeholder="YYYY-MM-DD" value={form.start} onChange={(e) => setForm({ ...form, start: e.target.value })} {...(errors.start ? { error: errors.start } : {})} />
-          <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Add mapping'}</Button>
+          <Button icon={Plus} type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Add mapping'}</Button>
         </form>
         {create.isError && <Banner kind="danger" title="The mapping was not added">{changeProblem(create.error)}</Banner>}
       </Card>

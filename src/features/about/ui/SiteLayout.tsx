@@ -1,9 +1,12 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { createElement, useEffect, useRef, type ReactNode } from 'react'
 import { Link, NavLink, useLocation } from 'react-router'
 import { useSession } from '../../../shared/auth/useSession'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
 import { SITE_PAGES, SYNTHETIC_NOTE, type SitePage } from '../domain/content'
+import { LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, type LucideIcon } from '../../../shared/ui/icons'
+
+const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
 const APP = 'Campus Insights'
 
@@ -31,13 +34,13 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
       <header className="mk-head">
         <div className="mk-wrap mk-head__row">
           <Link to="/about" className="mk-brand" aria-label="Campus Insights overview"><Logo className="mk-brand__logo" size={112} decorative small /><span className="mk-brand__text"><span className="mk-brand__name"><span className="mk-brand__campus">Campus</span> Insights</span><span className="mk-brand__tag">Student-housing analytics</span></span></Link>
-          <LinkButton to={cta.to} className="mk-head__cta">{cta.label}</LinkButton>
+          <LinkButton icon={LogIn} to={cta.to} className="mk-head__cta">{cta.label}</LinkButton>
         </div>
       </header>
       <nav className="mk-nav" aria-label="About">
         <ul className="mk-wrap mk-nav__list">
           {SITE_PAGES.map((p) => (
-            <li key={p.path}><NavLink to={p.path === '' ? '/about' : `/about/${p.path}`} end className="mk-nav__link">{p.label}</NavLink></li>
+            <li key={p.path}><NavLink to={p.path === '' ? '/about' : `/about/${p.path}`} end className="mk-nav__link">{createElement(SITE_ICONS[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}</NavLink></li>
           ))}
         </ul>
       </nav>
@@ -47,8 +50,8 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
           <h2 className="mk-h2">See it for yourself</h2>
           <p className="mk-lead">Sixteen roles, one portfolio, every number explained. Pick a role and look around.</p>
           <div className="row">
-            <LinkButton to={cta.to}>{cta.label}</LinkButton>
-            <LinkButton to="/about/demo" variant="secondary">Take the five-minute tour</LinkButton>
+            <LinkButton icon={LogIn} to={cta.to}>{cta.label}</LinkButton>
+            <LinkButton icon={Compass} to="/about/demo" variant="secondary">Take the five-minute tour</LinkButton>
           </div>
           <p className="mk-foot__note">{SYNTHETIC_NOTE}</p>
         </div>

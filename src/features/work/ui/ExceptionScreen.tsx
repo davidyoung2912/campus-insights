@@ -16,6 +16,7 @@ import { isGuid, moveLabel, nextExceptionStatuses } from '../logic/workRules'
 import { NewActionDialog } from './NewActionDialog'
 import { ActionRow, LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
+import { moveIcon } from './moveIcon'
 
 /** One exception: what was found, the moves allowed, and the actions raised for it. A new action from here is linked to the exception. */
 export default function ExceptionScreen() {
@@ -60,7 +61,7 @@ function ExceptionBody({ id }: { id: string }) {
           </div>
           <div className="work-actions">
             {nextExceptionStatuses(e.statusCode).map((to) => (
-              <Button key={to} variant={to === 'RESOLVED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => move.mutate(to, { onSuccess: () => setNote('') })}>{moveLabel(e.statusCode, to)}</Button>
+              <Button icon={moveIcon(to)} key={to} variant={to === 'RESOLVED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => move.mutate(to, { onSuccess: () => setNote('') })}>{moveLabel(e.statusCode, to)}</Button>
             ))}
             <Button variant="tertiary" icon={Plus} onClick={() => setCreating(true)}>New action</Button>
             <AskWinstonButton question={EXCEPTIONS_QUESTION} about="open exceptions at this property" propertyId={e.propertyId} label="Ask Winston about exceptions here" />

@@ -5,6 +5,7 @@ import { valueText } from '../logic/figures'
 import { usePageFigures } from './usePageFigures'
 import { useToolState } from './useToolState'
 import type { ToolViewProps } from './toolViews'
+import { Trash2 } from '../../../shared/ui/icons'
 
 interface CalculatorState {
   expression: string
@@ -103,7 +104,7 @@ export default function CalculatorTool({ memory }: ToolViewProps) {
               </li>
             ))}
           </ol>
-          <Button variant="tertiary" onClick={() => update({ tape: [] })}>Clear the tape</Button>
+          <Button icon={Trash2} variant="tertiary" onClick={() => update({ tape: [] })}>Clear the tape</Button>
         </section>
       )}
     </div>

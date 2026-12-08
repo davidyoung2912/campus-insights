@@ -4,7 +4,7 @@ import { COMPARISONS, contextItems, contextSummary, freshnessLabel, propertyOpti
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { SelectField } from './Field'
-import { SlidersHorizontal } from './icons'
+import { SlidersHorizontal, RotateCcw, Check, X } from './icons'
 import { Skeleton } from './Skeleton'
 
 /**
@@ -20,7 +20,7 @@ export function ContextBar() {
     return (
       <div className="context-bar" role="status">
         <span>The filters could not load.</span>
-        <Button variant="tertiary" onClick={refetch}>Try again</Button>
+        <Button icon={RotateCcw} variant="tertiary" onClick={refetch}>Try again</Button>
       </div>
     )
   }
@@ -59,8 +59,8 @@ function ContextSheet({ onClose }: { onClose: () => void }) {
         <SelectField label="Term" value={draft.termType} options={termTypeOptions(filters, draft.academicYearId)} onChange={(v) => set({ termType: v })} />
         <SelectField label="Comparison" value={draft.comparison} options={COMPARISONS} onChange={(v) => set({ comparison: v === 'NONE' ? 'NONE' : 'PRIOR_YEAR' })} />
         <div className="button-row">
-          <Button type="submit">Apply</Button>
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button icon={Check} type="submit">Apply</Button>
+          <Button icon={X} variant="secondary" onClick={onClose}>Cancel</Button>
         </div>
       </form>
     </Dialog>

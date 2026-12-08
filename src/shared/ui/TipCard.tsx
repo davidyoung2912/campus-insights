@@ -5,6 +5,7 @@ import { nextTip, tipIdForPath } from '../tips/tipRules'
 import { dismissTip, loadTipProgress, subscribeTips } from '../tips/tips'
 import { Button } from './Button'
 import { Mascot } from './Mascot'
+import { ThumbsUp } from './icons'
 
 /**
  * A one or two line tip under the page header, with a Got It! button. A page has several tips: Got It! remembers the dismissal on this device and shows the next one,
@@ -24,7 +25,7 @@ export function TipCard() {
           {tip.text}
           {tip.total > 1 && <small className="tip__count"> Tip {tip.n} of {tip.total}</small>}
         </p>
-        <Button variant="secondary" className="tip__got" onClick={() => dismissTip(id)}>Got It!</Button>
+        <Button icon={ThumbsUp} variant="secondary" className="tip__got" onClick={() => dismissTip(id)}>Got It!</Button>
       </aside>
     </div>
   )

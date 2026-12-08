@@ -1,6 +1,7 @@
+import { createElement } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { contextSummary } from '../../../shared/context/contextModel'
-import { ChartColumn } from '../../../shared/ui/icons'
+import { ChartColumn, TrendingUp, MapPin, type LucideIcon } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
@@ -8,6 +9,8 @@ import { viewFrom, type PerformanceView } from '../logic/pages'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { RentalCards } from './RentalCards'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
+
+const VIEW_ICONS: Record<PerformanceView, LucideIcon> = { leasing: TrendingUp, regional: MapPin }
 
 const VIEWS: readonly { key: PerformanceView; label: string; subtext: string }[] = [
   { key: 'leasing', label: 'Leasing', subtext: 'Leasing pace, occupancy and funnel' },
@@ -31,7 +34,7 @@ export default function PerformanceScreen() {
       <PageHeader title="Performance" subtext={subtext} icon={ChartColumn} />
       <div className="page">
         <nav aria-label="Performance views" className="subnav">
-          {VIEWS.map((v) => <Link key={v.key} to={`/performance?view=${v.key}`} replace aria-current={v.key === view ? 'page' : undefined} className="subnav__link">{v.label}</Link>)}
+          {VIEWS.map((v) => <Link key={v.key} to={`/performance?view=${v.key}`} replace aria-current={v.key === view ? 'page' : undefined} className="subnav__link">{createElement(VIEW_ICONS[v.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{v.label}</Link>)}
         </nav>
         <DashboardBody result={result} label={`the ${current.label.toLowerCase()} dashboard`} />
         <RentalCards />

@@ -5,7 +5,7 @@ import type { ContrastChoice, ThemeChoice } from '../../../shared/settings/setti
 import { resetTips } from '../../../shared/tips/tips'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Settings } from '../../../shared/ui/icons'
+import { Settings, RotateCcw } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 
 const SIZE_LABELS: Record<TextSize, string> = { standard: 'Standard', large: 'Large', xlarge: 'Extra large' }
@@ -53,7 +53,7 @@ export default function SettingsScreen() {
           <p className="muted">Your device's own motion setting always applies as well.</p>
           <h2>Tips</h2>
           <p className="muted">Each page shows a few short tips until you press Got It!. Reset brings them all back.</p>
-          <Button variant="secondary" onClick={() => { resetTips(); setTipsReset(true) }}>Reset tips</Button>
+          <Button icon={RotateCcw} variant="secondary" onClick={() => { resetTips(); setTipsReset(true) }}>Reset tips</Button>
           {tipsReset && <p role="status">Tips are back on every page.</p>}
         </Card>
       </div>

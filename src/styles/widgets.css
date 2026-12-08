@@ -92,6 +92,15 @@
 .heat__cell { position: relative; min-width: 3.5rem; padding: var(--space-2) var(--space-2) var(--space-3); text-align: center; color: var(--text); background: color-mix(in srgb, var(--primary) calc(var(--level, 0) * 28%), var(--bg)); border: 1px solid var(--border); border-radius: 6px; }
 .heat__cell--na { background: var(--surface-warm); color: var(--text-muted); }
 .heat__meter { position: absolute; left: 4px; bottom: 3px; height: 3px; width: calc((100% - 8px) * var(--level, 0)); min-width: 2px; background: var(--primary); border-radius: 2px; }
+/* A narrow card cannot hold the dates side by side: each series becomes a block of dated cells that wrap. */
+@container (max-width: 32rem) {
+  .heat, .heat tbody { display: block; }
+  .heat thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .heat tbody tr { display: grid; grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); gap: 2px; margin-bottom: var(--space-3); }
+  .heat tbody th { grid-column: 1 / -1; padding-inline: 0; white-space: normal; }
+  .heat__cell { min-width: 0; }
+  .heat__cell::before { content: attr(data-col); display: block; font-size: 0.75rem; color: var(--text-muted); }
+}
 @media (prefers-reduced-motion: reduce) { .hbars__bar { transition: none; } }
 .funnel { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: var(--space-3); }
 .funnel__step { display: grid; grid-template-columns: 1fr; gap: var(--space-1); }
@@ -148,6 +157,9 @@
 .ranking__track { display: block; height: 0.5rem; margin-top: var(--space-2); background: var(--surface-warm); border-radius: var(--radius-pill); overflow: hidden; }
 .ranking__bar { display: block; height: 100%; background: var(--primary); }
 .ranking__value { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ranking { container-type: inline-size; }
+.ranking__side { display: flex; flex-direction: row-reverse; align-items: center; gap: var(--space-4); }
+@container (max-width: 30rem) { .ranking__side { flex-direction: column; align-items: flex-end; gap: var(--space-2); } }
 .item { padding-bottom: var(--space-3); border-bottom: var(--border-width) solid var(--border); }
 .item:last-child { border-bottom: 0; padding-bottom: 0; }
 .item__title { margin: 0 0 var(--space-1); font-weight: 600; }
@@ -197,6 +209,8 @@
 :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { box-shadow: 0 0 0 2px var(--accent, var(--sec, var(--primary))), 0 14px 28px -8px color-mix(in srgb, var(--accent, var(--sec, var(--primary))) 55%, transparent); transform: translateY(-6px); }
 @media (prefers-reduced-motion: reduce) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { transform: none; } }
 :root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { transform: none; }
+/* Touch has no real hover: a tap would lift the card and leave it lifted, or flicker at its edge. */
+@media (hover: none) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { transform: none; } }
 
 /* Print and CSV export bar above a dashboard's widgets. */
 .export-bar { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
@@ -348,8 +362,9 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 .sankey__link { cursor: pointer; transition: stroke-opacity 0.2s, filter 0.2s; }
 .sankey__link:hover, .sankey__link.is-hot, .sankey__link.is-spot { stroke-opacity: 0.8; filter: drop-shadow(0 4px 6px rgb(0 0 0 / 0.35)); }
 .sunburst__enter { transform-origin: 0 0; animation: chart-pop-in 0.6s var(--ease, ease) backwards; }
-.sunburst__arc { cursor: pointer; transition: transform 0.2s var(--ease, ease), filter 0.2s, opacity 0.25s; }
-.sunburst__arc:hover, .sunburst__arc.is-hot { transform: scale(1.04); filter: drop-shadow(0 6px 8px rgb(0 0 0 / 0.45)) brightness(1.1); }
+/* A slice never moves or casts a shadow when picked: growing it slid its edge out from under the pointer, which flickered. */
+.sunburst__arc { cursor: pointer; transition: opacity 0.25s; -webkit-tap-highlight-color: transparent; }
+.sunburst__arc:hover, .sunburst__arc.is-hot { filter: brightness(1.15); }
 .sunburst__arc.is-dim { opacity: 0.4; }
 .sunburst__svg { overflow: visible; }
 .sunburst__name { fill: var(--text); font-size: 13px; font-weight: 700; }
@@ -581,3 +596,9 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 .briefing__digest { margin: var(--space-2) 0; }
 .ask-winston { font-size: var(--fs-small, 0.85rem); }
 .tour-highlight { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-card); }
+
+/* Icons beside the words on controls that are not .btn. */
+.subnav__link, .chart__drill-filter { gap: var(--space-2); }
+.chart__drill-filter { display: inline-flex; align-items: center; }
+.demo-accounts button { display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: var(--space-3); }
+.demo-accounts button .btn__icon { grid-row: span 2; align-self: center; width: 1.5rem; height: 1.5rem; color: var(--primary); }

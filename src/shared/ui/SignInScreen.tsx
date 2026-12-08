@@ -13,7 +13,7 @@ import { Banner } from './Banner'
 import { Button, LinkButton } from './Button'
 import { Card } from './Card'
 import { ErrorSummary, Field } from './Field'
-import { ChevronDown, ChevronUp } from './icons'
+import { ChevronDown, ChevronUp, LogIn, BookOpen, CircleUser, RotateCcw } from './icons'
 import { Logo } from './Logo'
 
 /** Read once: a session the server ended says so on this page, then the note is gone. */
@@ -81,10 +81,10 @@ export function SignInScreen() {
               <input type="checkbox" {...register('remember')} />
               <span>Keep me signed in on this device</span>
             </label>
-            <Button type="submit" block disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
+            <Button icon={LogIn} type="submit" block disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
           </form>
         </Card>
-        <p className="signin__learn"><LinkButton to="/about" variant="secondary">Learn More</LinkButton></p>
+        <p className="signin__learn"><LinkButton icon={BookOpen} to="/about" variant="secondary">Learn More</LinkButton></p>
         <section className="signin__divided" aria-labelledby="demo-accounts-h">
           <div className="demo-accounts__head">
             <h2 id="demo-accounts-h">Demonstration Accounts</h2>
@@ -96,7 +96,7 @@ export function SignInScreen() {
           <ul className="demo-accounts" id="demo-accounts-list" hidden={!accountsOpen}>
             {DEMO_ACCOUNTS.map((a) => (
               <li key={a.username}>
-                <button type="button" disabled={busy} onClick={() => void run(a.username, DEMO_PASSWORD, true)}>
+                <button type="button" disabled={busy} onClick={() => void run(a.username, DEMO_PASSWORD, true)}><CircleUser aria-hidden="true" focusable="false" className="btn__icon" />
                   <span className="demo-accounts__name">{a.name}</span>
                   <span className="demo-accounts__role">{a.role} · {a.username}</span>
                 </button>
@@ -107,7 +107,7 @@ export function SignInScreen() {
         <section className="signin__divided" aria-labelledby="reset-demo-h">
           <h2 id="reset-demo-h">Reset Demonstration</h2>
           <p>Clears the settings and saved choices Campus Insights keeps on this device and returns it to the defaults. It does not change any data on the server.</p>
-          <Button variant="secondary" disabled={busy} onClick={resetDemo}>Reset Demonstration</Button>
+          <Button icon={RotateCcw} variant="secondary" disabled={busy} onClick={resetDemo}>Reset Demonstration</Button>
           <div role="status" aria-live="polite">{wasReset && <p>The demonstration is reset to its defaults.</p>}</div>
         </section>
       </main>

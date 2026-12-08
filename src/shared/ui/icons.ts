@@ -4,5 +4,6 @@ export {
   OctagonAlert, RefreshCw, Search, Settings, SlidersHorizontal, TriangleAlert, WifiOff, X,
   EllipsisVertical, PencilRuler, Calculator, Sigma, StickyNote, Lightbulb, Maximize2, ImageDown, Copy, Play, Pause, ChevronLeft, ChevronRight, Presentation,
   Pin, Save, AlarmClock, Coins, Radar, ArrowLeftRight, DoorOpen, MapPin, Truck, ChevronDown, ChevronUp, ShieldCheck, Sparkles, TrendingUp, Users, Database, Lock, Layers, BadgeCheck, Smartphone, Gauge, ClipboardCheck, FlaskConical, Workflow, Bot, KeyRound,
+  Archive, ArchiveRestore, Ban, BellOff, BookOpen, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, ChartArea, ChartBar, ChartColumnStacked, ChartLine, ChartPie, ChartScatter, Check, CheckCheck, CircleSlash, CircleStop, Columns2, FileInput, FilePlus, FolderOpen, Funnel, Grid3x3, History, Images, LayoutDashboard, LayoutGrid, List, ListPlus, LogIn, MessageCircleQuestion, MessageSquare, Palette, Paperclip, Pencil, PinOff, Power, PowerOff, RotateCcw, Send, SquarePen, Target, ThumbsUp, Trash2, Upload, UserPlus,
 } from 'lucide-react'
 export type { LucideIcon } from 'lucide-react'

@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { createElement, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { useActions, useExceptions } from '../hooks/useWork'
-import { ACTION_VIEWS, actionViewFrom, applyActionView } from '../logic/workRules'
+import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ListChecks, Plus } from '../../../shared/ui/icons'
+import { ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, type LucideIcon } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { readDraftException } from '../../../shared/winston/draftState'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
@@ -13,6 +13,9 @@ import { ExceptionRow } from './ExceptionRow'
 import { NewActionDialog } from './NewActionDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
+
+const TAB_ICONS: Record<Tab, LucideIcon> = { actions: ListChecks, exceptions: TriangleAlert, notifications: Bell }
+const ACTION_VIEW_ICONS: Record<ActionViewKey, LucideIcon> = { mine: CircleUser, property: Layers, overdue: AlarmClock, blocked: Ban, done: CircleCheck }
 
 type Tab = 'actions' | 'exceptions' | 'notifications'
 const TABS: readonly { key: Tab; label: string }[] = [
@@ -54,13 +57,13 @@ export default function WorkScreen() {
       <PageHeader title="Work" subtext="Actions, exceptions and follow-ups" icon={ListChecks} />
       <div className="page">
         <nav aria-label="Work sections" className="subnav">
-          {TABS.map((t) => <Link key={t.key} to={`/work?tab=${t.key}`} replace aria-current={t.key === tab ? 'page' : undefined} className="subnav__link">{t.label}</Link>)}
+          {TABS.map((t) => <Link key={t.key} to={`/work?tab=${t.key}`} replace aria-current={t.key === tab ? 'page' : undefined} className="subnav__link">{createElement(TAB_ICONS[t.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{t.label}</Link>)}
         </nav>
         {tab === 'actions' && (
           <>
             <div className="work-toolbar">
               <nav aria-label="Action views" className="subnav">
-                {ACTION_VIEWS.map((v) => <Link key={v.key} to={`/work?tab=actions&view=${v.key}`} replace aria-current={v.key === view.key ? 'page' : undefined} className="subnav__link">{v.label}</Link>)}
+                {ACTION_VIEWS.map((v) => <Link key={v.key} to={`/work?tab=actions&view=${v.key}`} replace aria-current={v.key === view.key ? 'page' : undefined} className="subnav__link">{createElement(ACTION_VIEW_ICONS[v.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{v.label}</Link>)}
               </nav>
               <Button icon={Plus} onClick={() => setCreating(true)}>New action</Button>
             </div>

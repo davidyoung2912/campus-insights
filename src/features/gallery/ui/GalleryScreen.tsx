@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Banner } from '../../../shared/ui/Banner'
-import { Compass } from '../../../shared/ui/icons'
+import { Compass, Images, Palette } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { DataTable } from '../../../shared/widgets/ui/DataTable'
@@ -26,11 +26,11 @@ export default function GalleryScreen() {
       <div className="page">
         <Banner kind="info" title="Fixtures only">These widgets read fixed sample data in the source, not the API. Pick a state to wrap each widget in it.</Banner>
         <div className="gallery-controls" role="group" aria-label="Widget state">
-          {STATES.map((s) => <button key={s} type="button" className="chip" aria-pressed={state === s} onClick={() => setState(s)}>{s}</button>)}
+          {STATES.map((s) => <button key={s} type="button" className="chip" aria-pressed={state === s} onClick={() => setState(s)}><Images aria-hidden="true" focusable="false" className="btn__icon" />{s}</button>)}
         </div>
         {state === 'error' && (
           <div className="gallery-controls" role="group" aria-label="Error kind">
-            {['server', 'offline', 'rateLimited', 'invalid'].map((c) => <button key={c} type="button" className="chip" aria-pressed={code === c} onClick={() => setCode(c)}>{c}</button>)}
+            {['server', 'offline', 'rateLimited', 'invalid'].map((c) => <button key={c} type="button" className="chip" aria-pressed={code === c} onClick={() => setCode(c)}><Palette aria-hidden="true" focusable="false" className="btn__icon" />{c}</button>)}
           </div>
         )}
         <div className="widgets">

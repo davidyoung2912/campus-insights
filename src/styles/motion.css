@@ -1,4 +1,4 @@
-/* Motion policy: three motions only (lift, drift, land). Every one stops under `data-motion='reduced'` and the OS preference. */
+/* Motion policy: surfaces have three motions only (lift, drift, land); button icons have their own, at the end of this file. Every one stops under `data-motion='reduced'` and the OS preference. */
 @keyframes land { 0% { opacity: 0; transform: scale(1.5) rotate(-6deg); } 70% { opacity: 1; transform: scale(0.94) rotate(1deg); } 100% { opacity: 1; transform: scale(1) rotate(0); } }
 .motion-lift { transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease); }
 .motion-lift:hover, .motion-lift:focus-within { transform: translateY(-2px); box-shadow: var(--elev-3); }
@@ -33,3 +33,46 @@
 }
 :root[data-motion='reduced'] :is(.topbar__logo, .tabs__logo, .signin__logo) { transition: none; }
 :root[data-motion='reduced'] :is(.topbar__logo, .tabs__logo, .signin__logo):hover { transform: none; }
+
+/* Button icons move to suit what they do, rest, then repeat, and quicken on hover (as in the peer arcade project). Transforms only, so nothing
+   reflows. None of it runs with Reduce motion on or when the device asks for less motion, and a disabled button keeps still. */
+@keyframes ico-idle { 0%, 65%, 100% { transform: translateY(0) rotate(0); } 78% { transform: translateY(-2px) rotate(-6deg); } 90% { transform: translateY(0) rotate(4deg); } }
+@keyframes ico-nudge { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(2.5px) scale(1.06); } }
+@keyframes ico-nudge-back { 0%, 60%, 100% { transform: translateX(0); } 30% { transform: translateX(-2.5px) scale(1.06); } }
+@keyframes ico-bob { 0%, 100% { transform: translateY(1px); } 50% { transform: translateY(-2px); } }
+@keyframes ico-spin { 0%, 45% { transform: rotate(0); } 100% { transform: rotate(360deg); } }
+@keyframes ico-spin-back { 0%, 45% { transform: rotate(0); } 100% { transform: rotate(-360deg); } }
+@keyframes ico-turn { 0%, 55%, 100% { transform: rotate(0) scale(1); } 75% { transform: rotate(90deg) scale(1.2); } }
+@keyframes ico-pop { 0%, 70%, 100% { transform: scale(1); } 82% { transform: scale(1.3); } }
+@keyframes ico-wiggle { 0%, 50%, 100% { transform: rotate(0); } 60% { transform: rotate(-14deg); } 70% { transform: rotate(14deg); } 80% { transform: rotate(-8deg); } 90% { transform: rotate(5deg); } }
+@keyframes ico-lid { 0%, 55%, 100% { transform: rotate(0); } 70% { transform: rotate(-18deg) translateY(-1px); } }
+@keyframes ico-bar { 0%, 100% { transform: scaleY(1); } 50% { transform: scaleY(0.45); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .context-bar__chip, .page-header__back, .task, .chart__drill-filter, .demo-accounts button, .sheet-list a, .sheet-list button, .chart-menu__list button):not(:disabled, [aria-disabled='true']) {
+    & svg { overflow: visible; transform-origin: center; animation: ico-idle 3.4s ease-in-out infinite; animation-delay: var(--ico-delay, 0s) !important; }
+    & :is(.lucide-arrow-right, .lucide-chevron-right, .lucide-send, .lucide-play, .lucide-door-open, .lucide-truck) { animation: ico-nudge 1.8s ease-in-out infinite; }
+    & :is(.lucide-arrow-left, .lucide-chevron-left, .lucide-log-out) { animation: ico-nudge-back 1.9s ease-in-out infinite; }
+    & :is(.lucide-arrow-up, .lucide-chevron-up, .lucide-arrow-down, .lucide-chevron-down, .lucide-copy, .lucide-pin, .lucide-map-pin, .lucide-message-circle-question-mark, .lucide-message-square, .lucide-archive-arrow-up, .lucide-circle-question-mark) { animation: ico-bob 1.8s ease-in-out infinite; }
+    & :is(.lucide-refresh-cw) { animation: ico-spin 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+    & :is(.lucide-rotate-ccw, .lucide-rotate-ccw-clock) { animation: ico-spin-back 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
+    & :is(.lucide-plus, .lucide-x, .lucide-settings, .lucide-compass) { animation: ico-turn 2.6s ease-in-out infinite; }
+    & :is(.lucide-check, .lucide-check-check, .lucide-circle-check, .lucide-badge-check, .lucide-clipboard-check, .lucide-shield-check, .lucide-calendar-check, .lucide-thumbs-up, .lucide-target, .lucide-save, .lucide-user-plus, .lucide-circle-user) { animation: ico-pop 2.4s ease-in-out infinite; }
+    & :is(.lucide-bell, .lucide-bell-off, .lucide-alarm-clock, .lucide-megaphone, .lucide-triangle-exclamation-point, .lucide-ban, .lucide-key-round, .lucide-pin-off, .lucide-pencil, .lucide-square-pen, .lucide-wrench, .lucide-paperclip, .lucide-search, .lucide-funnel, .lucide-flask-conical) { animation: ico-wiggle 2.8s ease-in-out infinite; }
+    /* Part of the icon moves: the bin lid, the arrow into a tray or door, the columns of a chart. */
+    & :is(.lucide-trash, .lucide-download, .lucide-upload, .lucide-log-in, .lucide-chart-column) { animation: none; }
+    & .lucide-trash > path:nth-child(n + 4) { transform-origin: 3px 6px; animation: ico-lid 2.4s ease-in-out infinite; }
+    & .lucide-download > :is(path:nth-child(1), path:nth-child(3)) { animation: ico-bob 1.6s ease-in-out infinite; }
+    & .lucide-upload > path:nth-child(-n + 2) { animation: ico-bob 1.6s ease-in-out infinite; }
+    & .lucide-log-in > path:nth-child(-n + 2) { animation: ico-nudge 1.7s ease-in-out infinite; }
+    & .lucide-chart-column > path:nth-child(n + 2) { transform-origin: 12px 17px; animation: ico-bar 1.8s ease-in-out infinite; }
+    & .lucide-chart-column > path:nth-child(3) { animation-delay: 0.15s; }
+    & .lucide-chart-column > path:nth-child(4) { animation-delay: 0.3s; }
+  }
+  /* Neighbours start at different moments, so a row of buttons does not move as one. */
+  :is(li, .chip, .subnav__link, .btn):nth-child(3n + 2) { --ico-delay: 0.45s; }
+  :is(li, .chip, .subnav__link, .btn):nth-child(3n) { --ico-delay: 0.9s; }
+  @media (hover: hover) {
+    :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .task):not(:disabled, [aria-disabled='true']):hover svg { animation-duration: 0.7s !important; }
+  }
+}

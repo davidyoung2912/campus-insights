@@ -15,6 +15,7 @@ import { buildRequest, pageValue, scopeKey, toolDelta, toolValue, type TypedValu
 import { Handoffs } from './Handoffs'
 import type { ToolViewProps } from './toolViews'
 import { useToolState } from './useToolState'
+import { ArrowLeftRight, RefreshCw, FileInput, RotateCcw, Copy } from '../../../shared/ui/icons'
 
 interface CalcState {
   /** What is in the boxes, and what the figures on show were worked out from. */
@@ -125,8 +126,8 @@ export default function CalcTool({ context, memory, tool, onOpenTool }: ToolView
             )
           })}
           <div className="row">
-            <Button type="submit" disabled={wantsProperties && picked.length < (tool.minProperties ?? 0)}>{wantsProperties ? 'Compare' : 'Update figures'}</Button>
-            {changed && <Button variant="tertiary" onClick={reset}>Use page values</Button>}
+            <Button icon={wantsProperties ? ArrowLeftRight : RefreshCw} type="submit" disabled={wantsProperties && picked.length < (tool.minProperties ?? 0)}>{wantsProperties ? 'Compare' : 'Update figures'}</Button>
+            {changed && <Button icon={FileInput} variant="tertiary" onClick={reset}>Use page values</Button>}
           </div>
         </form>
       )}
@@ -134,7 +135,7 @@ export default function CalcTool({ context, memory, tool, onOpenTool }: ToolView
       {run.isError && (
         <div role="alert" className="stack">
           <p>{failure(run.error)}</p>
-          <div><Button variant="secondary" onClick={() => void run.refetch()}>Try again</Button></div>
+          <div><Button icon={RotateCcw} variant="secondary" onClick={() => void run.refetch()}>Try again</Button></div>
         </div>
       )}
       {run.data && !run.isError && <Result envelope={run.data} memory={memory} />}
@@ -162,8 +163,8 @@ function Draft({ code, text, memory }: { code: string; text: string; memory: Too
       <label htmlFor={id}>Text, yours to edit</label>
       <textarea id={id} className="field__input tool-brief" rows={10} value={value} onChange={(e) => update({ from: text, value: e.target.value })} />
       <div className="row">
-        <Button variant="secondary" onClick={copy}>Copy the text</Button>
-        {value !== text && <Button variant="tertiary" onClick={() => update({ from: text, value: text })}>Start again</Button>}
+        <Button icon={Copy} variant="secondary" onClick={copy}>Copy the text</Button>
+        {value !== text && <Button icon={RotateCcw} variant="tertiary" onClick={() => update({ from: text, value: text })}>Start again</Button>}
       </div>
       <p role="status" className="muted">{said}</p>
     </div>

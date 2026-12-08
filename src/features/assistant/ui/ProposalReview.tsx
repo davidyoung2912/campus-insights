@@ -12,6 +12,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { cleanParams, KIND_LABEL, missingField, priorityFor, TABLED, TITLED, type ProposalKind } from '../../../shared/winston/proposals'
 import { ProposalFields, type BulkChoice } from './ProposalFields'
 import { newId } from '../../../shared/data/newId'
+import { ArrowLeft, SquarePen, Check, Eye, X } from '../../../shared/ui/icons'
 
 /** Counting is best effort: a failed count never gets in the way of the person's step. */
 const count = (kind: ProposalKind, outcome: ProposalOutcomeRequest['outcome'], pageCode: string) => void countWinstonProposal({ kind, outcome, pageCode }).catch(() => undefined)
@@ -188,7 +189,7 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
       {done ? (
         <>
           <p role="status">{kind === 'EXPORT_TABLE' ? 'Download started.' : 'Done.'}</p>
-          <Button variant="secondary" onClick={onDone}>Back</Button>
+          <Button icon={ArrowLeft} variant="secondary" onClick={onDone}>Back</Button>
         </>
       ) : (
         <>
@@ -235,9 +236,9 @@ export function ProposalReview({ kind, seed, pageCode, onDone, onLeave }: { kind
           {problem && <p role="alert" className="field__error"><span>{problem}</span></p>}
           <div className="briefing__actions">
             {preview
-              ? <Button disabled={busy} onClick={() => void apply()}>{preview.effect === 'FORM' ? 'Open the form' : 'Confirm'}</Button>
-              : <Button disabled={busy} onClick={() => void review()}>Review</Button>}
-            <Button variant="secondary" disabled={busy} onClick={cancel}>Cancel</Button>
+              ? <Button icon={preview.effect === 'FORM' ? SquarePen : Check} disabled={busy} onClick={() => void apply()}>{preview.effect === 'FORM' ? 'Open the form' : 'Confirm'}</Button>
+              : <Button icon={Eye} disabled={busy} onClick={() => void review()}>Review</Button>}
+            <Button icon={X} variant="secondary" disabled={busy} onClick={cancel}>Cancel</Button>
           </div>
         </>
       )}

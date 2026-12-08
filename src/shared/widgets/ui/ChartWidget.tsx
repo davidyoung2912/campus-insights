@@ -1,6 +1,6 @@
 /* The plot is a keyboard-operable explorer (role=application: arrow keys, Enter, Escape, with a live readout), which the two rules below do not model. */
 /* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
-import { lazy, Suspense, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { createElement, lazy, Suspense, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
 import { areaPath, categories, drillTargets, propertyIdFromRoute, funnelSteps, groupedBars, linePath, segments, stackedBars, targetAt, stackedSeriesForScale, textAlternative, tickLayout, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput, type PlotKind } from '../logic/chart'
 import { chartInsights, isMarked, type Mark } from '../logic/chartInsight'
 import { endLabels, extremes } from '../logic/chartAnnotate'
@@ -8,7 +8,7 @@ import { linkedIndex, sameLabel } from '../logic/chartLink'
 import { useChartLink } from './ChartLinkContext'
 import { ChartMenu } from './ChartMenu'
 import { Dialog } from '../../ui/Dialog'
-import { ChartColumn } from '../../ui/icons'
+import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon } from '../../ui/icons'
 import { compatibleKinds, cumulativeSeries, donutSlices, hbarRows, heatGrid, KIND_LABEL, brushRange, zoomChoices, zoomRange, type ZoomRange } from '../logic/chartViews'
 import { formatDate, formatValue, NOT_AVAILABLE } from '../logic/format'
 import { Link } from 'react-router'
@@ -19,6 +19,11 @@ import { useHighlight } from './useHighlight'
 import type { ChartWidgetData } from '../../api/types'
 import { toSeries } from '../logic/adapt'
 import { bandIndex, nearestIndex, pinNext, readoutAt, reconcileHidden, soloSeries, stepIndex, toggleSeries, toViewX } from '../logic/chartInteraction'
+
+const KIND_ICONS: Record<ChartKind, LucideIcon> = {
+  LINE: ChartLine, AREA: ChartArea, BAR: ChartColumn, STACKED_BAR: ChartColumnStacked, STACKED_AREA: Layers, FUNNEL: FunnelIcon, HBAR: ChartBar, DONUT: ChartPie,
+  HEATMAP: Grid3x3, TREEMAP: LayoutDashboard, SANKEY: Workflow, SCATTER: ChartScatter, BULLET: Target, SLOPE: TrendingUp, MULTIPLES: LayoutGrid, RADAR: Radar, CALENDAR: CalendarDays,
+}
 
 const W = 640
 const H = 280
@@ -105,13 +110,13 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
         <>
           {options.length > 1 && (
             <div className="chart__views" role="group" aria-label={`Show ${chart.title} as`}>
-              {options.map((k, n) => <button key={k} type="button" style={{ ['--i' as string]: n }} className="chip" aria-pressed={k === kind} onClick={() => setView(k === source ? null : k)}>{KIND_LABEL[k]}</button>)}
+              {options.map((k, n) => <button key={k} type="button" style={{ ['--i' as string]: n }} className="chip" aria-pressed={k === kind} onClick={() => setView(k === source ? null : k)}>{createElement(KIND_ICONS[k], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{KIND_LABEL[k]}</button>)}
             </div>
           )}
           {zooms.length > 0 && PLOT_KINDS.includes(kind) && (
             <div className="chart__views" role="group" aria-label={`Time range for ${chart.title}`}>
-              <button type="button" style={{ ['--i' as string]: 0 }} className="chip" aria-pressed={range === null} onClick={() => setRange(null)}>All</button>
-              {zooms.map((z, n) => <button key={z} type="button" style={{ ['--i' as string]: n + 1 }} className="chip" aria-pressed={sameRange(range, lastN(z))} onClick={() => setRange(lastN(z))}>Last {z}</button>)}
+              <button type="button" style={{ ['--i' as string]: 0 }} className="chip" aria-pressed={range === null} onClick={() => setRange(null)}><CalendarRange aria-hidden="true" focusable="false" className="btn__icon" />All</button>
+              {zooms.map((z, n) => <button key={z} type="button" style={{ ['--i' as string]: n + 1 }} className="chip" aria-pressed={sameRange(range, lastN(z))} onClick={() => setRange(lastN(z))}><History aria-hidden="true" focusable="false" className="btn__icon" />Last {z}</button>)}
               <span className="muted">or drag across the chart to zoom</span>
             </div>
           )}
@@ -147,7 +152,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
               <span className="muted">Open a property, or filter this page to it:</span>
               <ul>{drill.map((d) => {
                 const f = focus(d.route)
-                return <li key={d.route} className="chart__drill-item"><Link to={d.route} className="chart__drill-link">{d.label}</Link>{f && <button type="button" className="chart__drill-filter" onClick={f}>Filter<span className="visually-hidden"> page to {d.label}</span></button>}</li>
+                return <li key={d.route} className="chart__drill-item"><Link to={d.route} className="chart__drill-link">{d.label}</Link>{f && <button type="button" className="chart__drill-filter" onClick={f}><FunnelIcon aria-hidden="true" focusable="false" className="btn__icon" />Filter<span className="visually-hidden"> page to {d.label}</span></button>}</li>
               })}</ul>
             </nav>
           )}
@@ -461,7 +466,7 @@ function Heat({ series, marks }: { series: ChartSeriesInput[]; marks: readonly M
             <tr key={r.id}>
               <th scope="row">{r.name}</th>
               {r.cells.map((c, i) => (
-                <td key={i} className={h.cls(c.value === null ? 'heat__cell heat__cell--na' : 'heat__cell', label(grid.cols[i]), r.id)} style={{ ['--level' as string]: c.level }} {...h.on(label(grid.cols[i]))}>
+                <td key={i} className={h.cls(c.value === null ? 'heat__cell heat__cell--na' : 'heat__cell', label(grid.cols[i]), r.id)} data-col={label(grid.cols[i])} style={{ ['--level' as string]: c.level }} {...h.on(label(grid.cols[i]))}>
                   {formatValue(c.value, r.unit, { compact: true })}
                   {c.value !== null && <span className="heat__meter" aria-hidden="true" />}
                 </td>

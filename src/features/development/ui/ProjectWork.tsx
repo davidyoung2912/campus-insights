@@ -10,6 +10,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAddEvidence, useComparison, useDecideGate, useGates, useRequestGate } from '../hooks/useProjectWork'
 import { evidenceProblems, gateStatusText, signedPercent, slipText } from '../logic/comparisonModel'
 import { changeProblem } from '../logic/problem'
+import { Send, Paperclip, Check, X } from '../../../shared/ui/icons'
 
 const money = (n: number, c: string) => new Intl.NumberFormat('en', { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n)
 
@@ -85,20 +86,20 @@ function Gate({ projectId, gate }: { projectId: string; gate: StageGateData }) {
       <h3 id={`gate-${gate.gateCode}`}>{gate.gateName}: {gateStatusText(gate.statusCode)}</h3>
       {gate.requestedByName && <p className="muted">Requested by {gate.requestedByName}{gate.decidedByName ? `, decided by ${gate.decidedByName}` : ''}{gate.decisionNote ? `: ${gate.decisionNote}` : ''}.</p>}
       {gate.evidence.length > 0 && <ul className="plain">{gate.evidence.map((e) => <li key={e.referenceCode + e.title}>{e.title} <span className="muted">({e.referenceCode}, added by {e.addedByName})</span></li>)}</ul>}
-      {gate.canRequest && <Button variant="secondary" disabled={request.isPending} onClick={() => request.mutate(gate.gateCode)}>Request {gate.gateName}</Button>}
+      {gate.canRequest && <Button icon={Send} variant="secondary" disabled={request.isPending} onClick={() => request.mutate(gate.gateCode)}>Request {gate.gateName}</Button>}
       {gate.statusCode === 'PENDING' && (
         <form className="form-flow" noValidate onSubmit={(e) => { e.preventDefault(); const found = evidenceProblems(f); setErrors(found); if (Object.keys(found).length) return; add.mutate({ gateId: gate.gateId ?? '', title: f.title.trim(), referenceCode: f.reference.trim() }, { onSuccess: () => setF({ title: '', reference: '' }) }) }}>
           <Field label={`Evidence title for ${gate.gateName}`} maxLength={160} value={f.title} onChange={(e) => setF({ ...f, title: e.target.value })} {...(errors.title ? { error: errors.title } : {})} />
           <Field label={`Document reference for ${gate.gateName}`} maxLength={80} value={f.reference} onChange={(e) => setF({ ...f, reference: e.target.value })} {...(errors.reference ? { error: errors.reference } : {})} />
-          <Button type="submit" variant="secondary" disabled={add.isPending}>Attach evidence</Button>
+          <Button icon={Paperclip} type="submit" variant="secondary" disabled={add.isPending}>Attach evidence</Button>
         </form>
       )}
       {gate.statusCode === 'PENDING' && canApprove && gate.canDecide && (
         <div>
           <Field label={`Decision note for ${gate.gateName}`} maxLength={500} value={note} onChange={(e) => setNote(e.target.value)} />
           <div className="row">
-            <Button disabled={decide.isPending} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: true, note: note.trim() || undefined })}>Approve {gate.gateName}</Button>
-            <Button variant="secondary" disabled={decide.isPending || !note.trim()} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: false, note: note.trim() })}>Reject {gate.gateName}</Button>
+            <Button icon={Check} disabled={decide.isPending} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: true, note: note.trim() || undefined })}>Approve {gate.gateName}</Button>
+            <Button icon={X} variant="secondary" disabled={decide.isPending || !note.trim()} onClick={() => decide.mutate({ gateId: gate.gateId ?? '', approve: false, note: note.trim() })}>Reject {gate.gateName}</Button>
           </div>
         </div>
       )}

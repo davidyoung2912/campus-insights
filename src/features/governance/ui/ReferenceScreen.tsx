@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field } from '../../../shared/ui/Field'
-import { Info } from '../../../shared/ui/icons'
+import { Info, Search } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useAssumptions, useGlossary } from '../hooks/useGovernance'
 
@@ -20,7 +20,7 @@ export default function ReferenceScreen() {
           <h2 id="gl-heading">Business glossary</h2>
           <form onSubmit={(e) => { e.preventDefault(); setSearch(text.trim()) }} role="search">
             <Field label="Search terms" hint="A term, a synonym or a word in a definition." value={text} maxLength={80} onChange={(e) => setText(e.target.value)} />
-            <Button type="submit">Search</Button>
+            <Button icon={Search} type="submit">Search</Button>
           </form>
           {glossary.isError && <p role="alert">The glossary could not be loaded.</p>}
           {glossary.data && glossary.data.data.items.length === 0 && <p>No term matches “{search}”.</p>}

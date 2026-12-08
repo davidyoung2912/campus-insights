@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { WidgetLibraryItem } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
-import { ArrowDown, ArrowUp, Plus, X } from '../../../shared/ui/icons'
+import { ArrowDown, ArrowUp, Plus, X, Columns2, RotateCcw } from '../../../shared/ui/icons'
 import { EMPTY_LAYOUT, addWidget, moveWidget, pageOf, removeWidget, setHalf, setWidgetVisible, visibleCodes, whyNot, type BoardLayout, type BoardLimits } from '../logic/board'
 
 interface Props {
@@ -48,7 +48,7 @@ export function ArrangePanel({ homePage, role, all, layout, library, limits, tit
               </label>
               <div className="arrange-list__moves">
                 {entry?.sizes.includes('HALF') && (
-                  <Button variant="secondary" className="btn--small arrange-list__size" aria-pressed={layout.half.includes(code)} disabled={saving} onClick={() => onChange(setHalf(layout, code, !layout.half.includes(code)))}>
+                  <Button icon={Columns2} variant="secondary" className="btn--small arrange-list__size" aria-pressed={layout.half.includes(code)} disabled={saving} onClick={() => onChange(setHalf(layout, code, !layout.half.includes(code)))}>
                     Half width<span className="visually-hidden">: {name}</span>
                   </Button>
                 )}
@@ -70,7 +70,7 @@ export function ArrangePanel({ homePage, role, all, layout, library, limits, tit
       </ul>
       <div className="page__tools">
         {others.length > 0 && <Button variant="secondary" icon={Plus} aria-expanded={adding} onClick={() => setAdding(!adding)}>Add widget</Button>}
-        <Button variant="secondary" disabled={saving} onClick={() => onChange(EMPTY_LAYOUT)}>Reset to my role's arrangement</Button>
+        <Button icon={RotateCcw} variant="secondary" disabled={saving} onClick={() => onChange(EMPTY_LAYOUT)}>Reset to my role's arrangement</Button>
       </div>
       {failed && <p role="alert">That was not saved. Try again.</p>}
       {adding && pages.map((page) => {
@@ -85,7 +85,7 @@ export function ArrangePanel({ homePage, role, all, layout, library, limits, tit
               {items.map((w) => (
                 <li key={w.widgetCode} className="arrange-list__row">
                   <span className="arrange-list__label"><span>{w.title} <span className="muted">{w.description}</span></span></span>
-                  <Button variant="secondary" className="btn--small" disabled={saving || reason !== null} onClick={() => onChange(addWidget(all, layout, w.widgetCode))}>
+                  <Button icon={Plus} variant="secondary" className="btn--small" disabled={saving || reason !== null} onClick={() => onChange(addWidget(all, layout, w.widgetCode))}>
                     Add<span className="visually-hidden"> {w.title}</span>
                   </Button>
                 </li>

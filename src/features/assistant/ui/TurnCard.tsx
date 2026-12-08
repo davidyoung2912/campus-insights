@@ -4,6 +4,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { groundingLine, safeRoute, segmentLabel, sourceKey, statusWarning, type Turn } from '../logic/assistantModel'
+import { ListPlus, MessageCircleQuestion } from '../../../shared/ui/icons'
 
 /** One question and its answer: labelled statements, grounding line, sources, next steps and follow-up questions. Shared by the Ask Winston screen and the page sheet, where `compact` folds the sources. */
 export function TurnCard({ turn, onAsk, onDraft, busy, compact = false }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; busy: boolean; compact?: boolean }) {
@@ -48,7 +49,7 @@ export function TurnCard({ turn, onAsk, onDraft, busy, compact = false }: { turn
                   const route = n.route ? safeRoute(n.route) : null
                   return (
                     <li key={`${n.kind}|${n.title}`}>
-                      {n.kind === 'CREATE_ACTION' ? <Button variant="secondary" onClick={() => onDraft(n.title)}>Draft an action: {n.title}</Button>
+                      {n.kind === 'CREATE_ACTION' ? <Button icon={ListPlus} variant="secondary" onClick={() => onDraft(n.title)}>Draft an action: {n.title}</Button>
                         : route ? <Link to={route}>{n.title}</Link> : n.title}
                       <span className="muted"> {n.reason}</span>
                     </li>
@@ -59,7 +60,7 @@ export function TurnCard({ turn, onAsk, onDraft, busy, compact = false }: { turn
           )}
           {(a.suggestedQuestions ?? []).length > 0 && (
             <ul className="plain-list">
-              {(a.suggestedQuestions ?? []).map((q) => <li key={q}><Button variant="tertiary" disabled={busy} onClick={() => onAsk(q)}>{q}</Button></li>)}
+              {(a.suggestedQuestions ?? []).map((q) => <li key={q}><Button icon={MessageCircleQuestion} variant="tertiary" disabled={busy} onClick={() => onAsk(q)}>{q}</Button></li>)}
             </ul>
           )}
           <p className="muted">{a.mode === 'MODEL' ? "Written by Winston from the approved tools." : "Listed by Winston's plain mode from the approved tools."}</p>

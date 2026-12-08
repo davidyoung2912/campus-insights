@@ -5,7 +5,7 @@ import { Card } from '../ui/Card'
 import { Mascot } from '../ui/Mascot'
 import { useWorkspace } from '../workspace/useWorkspace'
 import { deviceStore } from '../data/deviceStorage'
-import { X } from '../ui/icons'
+import { X, ThumbsUp, ArrowRight, ListPlus, AlarmClock, BellOff, ChevronUp, ChevronDown, Eye, Bell } from '../ui/icons'
 import { DIGEST_KEY, HOME_BRIEFING_ITEMS, SNOOZE_DAYS, canMute, digestLine, dismiss, itemText, kindLabel, kindOf, mute, parseDigestDay, restore, safeBriefingRoute, severityLabel, severityTone, shouldShowDigest, snooze, split, summaryLine, unmute } from './briefing'
 import { useAlertPrefs, useBriefing } from './useBriefing'
 
@@ -43,7 +43,7 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
       {!inbox && shouldShowDigest(digestDay, today, shown.length) && (
         <p className="briefing__digest">
           {digestLine(shown)}{' '}
-          <Button variant="secondary" className="tip__got" onClick={() => { setDigestDay(today); try { deviceStore()?.setItem(DIGEST_KEY, today) } catch { /* a blocked store only means the digest shows again */ } }}>Got It!</Button>
+          <Button icon={ThumbsUp} variant="secondary" className="tip__got" onClick={() => { setDigestDay(today); try { deviceStore()?.setItem(DIGEST_KEY, today) } catch { /* a blocked store only means the digest shows again */ } }}>Got It!</Button>
         </p>
       )}
       {shown.length === 0 && <div className="empty"><Mascot pose="idea" size={72} /></div>}
@@ -58,20 +58,20 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
                 <p className="briefing__text">{text}</p>
                 <p className="briefing__rule">{i.rule}</p>
                 <div className="briefing__actions">
-                  {route && <Link className="btn btn--secondary btn--small" to={route} aria-label={`Open: ${text}`}>Open</Link>}
+                  {route && <Link className="btn btn--secondary btn--small" to={route} aria-label={`Open: ${text}`}><ArrowRight aria-hidden="true" focusable="false" className="btn__icon" />Open</Link>}
                   {i.proposal === 'CREATE_ACTION' && i.exceptionId && canAct && (
-                    <Button variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: { draftException: { exceptionId: i.exceptionId, propertyId: i.propertyId, title: i.subject ?? i.text } } })}>Draft an action</Button>
+                    <Button icon={ListPlus} variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: { draftException: { exceptionId: i.exceptionId, propertyId: i.propertyId, title: i.subject ?? i.text } } })}>Draft an action</Button>
                   )}
                   {canEdit && (
-                    <Button variant="secondary" className="btn--small" aria-expanded={later === i.code} aria-label={`Snooze or mute: ${text}`} onClick={() => setLater(later === i.code ? null : i.code)}>Later</Button>
+                    <Button icon={AlarmClock} variant="secondary" className="btn--small" aria-expanded={later === i.code} aria-label={`Snooze or mute: ${text}`} onClick={() => setLater(later === i.code ? null : i.code)}>Later</Button>
                   )}
                 </div>
                 {canEdit && later === i.code && (
                   <div className="briefing__actions" role="group" aria-label={`Snooze or mute: ${text}`}>
                     {SNOOZE_DAYS.map((days) => (
-                      <Button key={days} variant="secondary" className="btn--small" onClick={() => { setLater(null); save(snooze(prefs, i.code, days, today)) }}>{days === 1 ? 'Snooze 1 day' : `Snooze ${days} days`}</Button>
+                      <Button icon={AlarmClock} key={days} variant="secondary" className="btn--small" onClick={() => { setLater(null); save(snooze(prefs, i.code, days, today)) }}>{days === 1 ? 'Snooze 1 day' : `Snooze ${days} days`}</Button>
                     ))}
-                    {canMute(i) && <Button variant="secondary" className="btn--small" onClick={() => { setLater(null); save(mute(prefs, kindOf(i.code))) }}>Mute {kindLabel(kindOf(i.code)).toLowerCase()}</Button>}
+                    {canMute(i) && <Button icon={BellOff} variant="secondary" className="btn--small" onClick={() => { setLater(null); save(mute(prefs, kindOf(i.code))) }}>Mute {kindLabel(kindOf(i.code)).toLowerCase()}</Button>}
                   </div>
                 )}
               </div>
@@ -81,7 +81,7 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
         })}
       </ul>
       {!inbox && shown.length > HOME_BRIEFING_ITEMS && (
-        <Button variant="tertiary" aria-expanded={all} aria-controls={listId} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${shown.length}`}</Button>
+        <Button icon={all ? ChevronUp : ChevronDown} variant="tertiary" aria-expanded={all} aria-controls={listId} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${shown.length}`}</Button>
       )}
       {failed && <p role="alert">That choice could not be saved.</p>}
       {inbox && hidden.length > 0 && (
@@ -93,7 +93,7 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
                 {itemText(i)}{' '}
                 {canMute(i) && prefs.muted.includes(kindOf(i.code))
                   ? <span className="muted">Muted.</span>
-                  : <Button variant="secondary" className="btn--small" onClick={() => save(restore(prefs, i.code))}>Show again</Button>}
+                  : <Button icon={Eye} variant="secondary" className="btn--small" onClick={() => save(restore(prefs, i.code))}>Show again</Button>}
               </li>
             ))}
           </ul>
@@ -103,7 +103,7 @@ export function WinstonBriefing({ inbox = false }: { inbox?: boolean }) {
         <>
           <h3>Muted</h3>
           <div className="briefing__actions">
-            {prefs.muted.map((kind) => <Button key={kind} variant="secondary" className="btn--small" onClick={() => save(unmute(prefs, kind))}>Unmute {kindLabel(kind).toLowerCase()}</Button>)}
+            {prefs.muted.map((kind) => <Button icon={Bell} key={kind} variant="secondary" className="btn--small" onClick={() => save(unmute(prefs, kind))}>Unmute {kindLabel(kind).toLowerCase()}</Button>)}
           </div>
         </>
       )}

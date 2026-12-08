@@ -9,7 +9,7 @@ interface Common {
   /** Fill the width of the container; the main action on a phone. */
   block?: boolean
   /** An icon to the left of the words. Decorative: the words are the name. */
-  icon?: LucideIcon
+  icon: LucideIcon
   children: ReactNode
 }
 
@@ -22,7 +22,7 @@ const classes = (variant: ButtonVariant, block: boolean | undefined, extra?: str
 export function Button({ variant = 'primary', block, className, type = 'button', icon: Icon, children, ...rest }: ButtonProps) {
   return (
     <button type={type} className={classes(variant, block, className)} {...rest}>
-      {Icon && <Icon aria-hidden="true" focusable="false" className="btn__icon" />}
+      <Icon aria-hidden="true" focusable="false" className="btn__icon" />
       {children}
     </button>
   )
@@ -32,7 +32,7 @@ export function Button({ variant = 'primary', block, className, type = 'button',
 export function LinkButton({ variant = 'primary', block, className, icon: Icon, children, ...rest }: LinkButtonProps) {
   return (
     <Link className={classes(variant, block, className)} {...rest}>
-      {Icon && <Icon aria-hidden="true" focusable="false" className="btn__icon" />}
+      <Icon aria-hidden="true" focusable="false" className="btn__icon" />
       {children}
     </Link>
   )

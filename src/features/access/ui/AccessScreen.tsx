@@ -4,7 +4,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { CircleUser } from '../../../shared/ui/icons'
+import { CircleUser, Send, Check, X, CircleStop, BadgeCheck, Ban } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { canAdministerAccess } from '../../../shared/workspace/access'
@@ -67,7 +67,7 @@ function RequestForm() {
           <SelectField label="Region or property" value={form.scope} emptyLabel="Choose what to share" options={options} onChange={(v) => setForm({ ...form, scope: v })} {...(errors.scope ? { error: errors.scope } : {})} />
           <Field label="Reason" value={form.reason} maxLength={500} onChange={(e) => setForm({ ...form, reason: e.target.value })} {...(errors.reason ? { error: errors.reason } : {})} />
           <Field label="Last day" hint="YYYY-MM-DD" placeholder="YYYY-MM-DD" value={form.expires} onChange={(e) => setForm({ ...form, expires: e.target.value })} {...(errors.expires ? { error: errors.expires } : {})} />
-          <Button type="submit" disabled={request.isPending}>{request.isPending ? 'Sending' : 'Send request'}</Button>
+          <Button icon={Send} type="submit" disabled={request.isPending}>{request.isPending ? 'Sending' : 'Send request'}</Button>
         </form>
         {request.isError && <Banner kind="danger" title="The request was not sent">{changeProblem(request.error)}</Banner>}
         {request.isSuccess && <Banner kind="success" title="Request sent. An access administrator will decide on it." />}
@@ -107,13 +107,13 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
                       {d.canDecide && (
                         <>
                           <div className="row">
-                            <Button disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: true })} aria-label={`Approve ${d.scopeName} for ${d.delegateName}`}>Approve</Button>
-                            <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: false })} aria-label={`Decline ${d.scopeName} for ${d.delegateName}`}>Decline</Button>
+                            <Button icon={Check} disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: true })} aria-label={`Approve ${d.scopeName} for ${d.delegateName}`}>Approve</Button>
+                            <Button icon={X} variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ id: d.delegationId, approve: false })} aria-label={`Decline ${d.scopeName} for ${d.delegateName}`}>Decline</Button>
                           </div>
                         </>
                       )}
-                      {d.statusCode === 'REQUESTED' && mine(d) && <Button variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(d.delegationId)} aria-label={`Cancel request for ${d.scopeName}`}>Cancel</Button>}
-                      {d.canRevoke && <Button variant="secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(d.delegationId)} aria-label={`End access to ${d.scopeName} for ${d.delegateName}`}>End access</Button>}
+                      {d.statusCode === 'REQUESTED' && mine(d) && <Button icon={X} variant="secondary" disabled={cancel.isPending} onClick={() => cancel.mutate(d.delegationId)} aria-label={`Cancel request for ${d.scopeName}`}>Cancel</Button>}
+                      {d.canRevoke && <Button icon={CircleStop} variant="secondary" disabled={revoke.isPending} onClick={() => revoke.mutate(d.delegationId)} aria-label={`End access to ${d.scopeName} for ${d.delegateName}`}>End access</Button>}
                     </td>
                   </tr>
                 )
@@ -156,8 +156,8 @@ function ReviewSection() {
                       {g.canReview ? (
                         <>
                           <div className="row">
-                            <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'CERTIFIED' })}>Certify {g.userName}: {g.scopeName}</Button>
-                            <Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'REVOKED' })}>Revoke {g.userName}: {g.scopeName}</Button>
+                            <Button icon={BadgeCheck} variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'CERTIFIED' })}>Certify {g.userName}: {g.scopeName}</Button>
+                            <Button icon={Ban} variant="secondary" disabled={review.isPending} onClick={() => review.mutate({ grantId: g.grantId, decision: 'REVOKED' })}>Revoke {g.userName}: {g.scopeName}</Button>
                           </div>
                         </>
                       ) : <span className="muted">Your own access</span>}
@@ -221,7 +221,7 @@ function RecipientApprovals() {
               {items.map((r) => (
                 <tr key={r.recipientId}>
                   <th scope="row">{r.reportName}</th><td>{r.recipientName}</td><td>{r.requestedByName}</td><td>{formatDate(r.requestedAtUtc)}</td>
-                  <td>{r.canApprove ? <Button disabled={approve.isPending} onClick={() => approve.mutate(r.recipientId)}>Approve {r.recipientName} for {r.reportName}</Button> : <span className="muted">{r.recipientUserId === user?.userId ? 'This is you' : 'Someone else decides'}</span>}</td>
+                  <td>{r.canApprove ? <Button icon={Check} disabled={approve.isPending} onClick={() => approve.mutate(r.recipientId)}>Approve {r.recipientName} for {r.reportName}</Button> : <span className="muted">{r.recipientUserId === user?.userId ? 'This is you' : 'Someone else decides'}</span>}</td>
                 </tr>
               ))}
             </tbody>

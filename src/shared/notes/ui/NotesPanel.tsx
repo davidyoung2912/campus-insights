@@ -7,6 +7,7 @@ import { formatDate } from '../../widgets/logic/format'
 import { useAddNote, useNotes, useRemoveNote, type NoteAnchor } from '../hooks/useNotes'
 import { changeProblem } from '../logic/problem'
 import { MAX_NOTE, monthStart, noteProblems } from '../logic/notesModel'
+import { Trash2, StickyNote } from '../../ui/icons'
 
 /** Notes on a property or a report: who wrote what and when, with a form to add one. A note on a property shows to everyone who can see the property. */
 export function NotesPanel({ anchor, heading = 'Notes', level = 2 }: { anchor: NoteAnchor; heading?: string; level?: 2 | 4 }) {
@@ -36,7 +37,7 @@ export function NotesPanel({ anchor, heading = 'Notes', level = 2 }: { anchor: N
         <Card key={n.annotationId}>
           <p>{n.body}</p>
           <p className="muted">{n.authorName}, {formatDate(n.createdAtUtc)}{n.metricCode ? `, ${n.metricCode}` : ''}{n.periodMonthStartDate ? `, ${n.periodMonthStartDate.slice(0, 7)}` : ''}</p>
-          {n.canRemove && <Button variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate(n.annotationId)}>Remove note from {n.authorName}, {formatDate(n.createdAtUtc)}</Button>}
+          {n.canRemove && <Button icon={Trash2} variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate(n.annotationId)}>Remove note from {n.authorName}, {formatDate(n.createdAtUtc)}</Button>}
         </Card>
       ))}
       {remove.isError && <Banner kind="danger" title="The note was not removed">{changeProblem(remove.error)}</Banner>}
@@ -49,7 +50,7 @@ export function NotesPanel({ anchor, heading = 'Notes', level = 2 }: { anchor: N
               <Field label="About month (optional)" hint="YYYY-MM" value={f.month} onChange={(e) => setF({ ...f, month: e.target.value })} {...(errors.month ? { error: errors.month } : {})} />
             </>
           )}
-          <Button type="submit" disabled={add.isPending}>{add.isPending ? 'Saving' : 'Add note'}</Button>
+          <Button icon={StickyNote} type="submit" disabled={add.isPending}>{add.isPending ? 'Saving' : 'Add note'}</Button>
         </form>
         {add.isError && <Banner kind="danger" title="The note was not added">{changeProblem(add.error)}</Banner>}
       </Card>

@@ -11,10 +11,16 @@
 .mk-brand__campus { color: var(--primary-dark); }
 .mk-brand__tag { color: var(--text-muted); font-size: max(0.75rem, 0.36em); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
 .mk-nav { position: sticky; top: 0; z-index: 10; background: var(--bg); border-block: var(--border-width) solid var(--border); }
-.mk-nav__list { display: flex; gap: var(--space-1); list-style: none; margin: 0 auto; padding-block: var(--space-1); overflow-x: auto; }
-.mk-nav__link { display: inline-flex; align-items: center; min-height: var(--target-min); padding: 0 var(--space-4); border-radius: var(--radius-button); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.mk-nav__list { display: flex; gap: var(--space-1); list-style: none; margin: 0 auto; padding-block: var(--space-1); flex-wrap: wrap; }
+.mk-nav__link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); border-radius: var(--radius-button); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .mk-nav__link:hover { background: var(--sky-tint); }
 .mk-nav__link[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
+/* Phones: every page link on screen, four across with the icon above the words, rather than a row that runs off the side. */
+@media (max-width: 40rem) {
+  .mk-nav__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .mk-nav__list > li { display: flex; }
+  .mk-nav__link { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: var(--space-1); font-size: var(--fs-caption); line-height: 1.2; text-align: center; white-space: normal; }
+}
 
 
 .mk-hero { background: linear-gradient(135deg, var(--header-start), var(--header-end)); color: var(--on-header); padding-block: var(--space-7); }

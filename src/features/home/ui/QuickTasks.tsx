@@ -5,7 +5,7 @@ import { OpenToolContext } from '../../../shared/tools/openToolContext'
 import { ToolIcon } from '../../../shared/tools/toolIcon'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
-import { AlarmClock, ArrowDown, ArrowUp, Building2, CircleCheck, ClipboardCheck, Compass, Database, FileText, HardHat, Handshake, Info, KeyRound, Landmark, Layers, ListChecks, MapPin, Megaphone, OctagonAlert, Pin, PiggyBank, Plus, Scale, ShieldCheck, ShoppingCart, SlidersHorizontal, TrendingUp, ChartColumn, Wrench, CalendarDays, type LucideIcon } from '../../../shared/ui/icons'
+import { AlarmClock, ArrowDown, ArrowUp, Building2, CircleCheck, ClipboardCheck, Compass, Database, FileText, HardHat, Handshake, Info, KeyRound, Landmark, Layers, ListChecks, MapPin, Megaphone, OctagonAlert, Pin, PiggyBank, Plus, Scale, ShieldCheck, ShoppingCart, SlidersHorizontal, TrendingUp, ChartColumn, Wrench, CalendarDays, type LucideIcon, PinOff, RotateCcw } from '../../../shared/ui/icons'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useQuickTasks } from '../hooks/useQuickTasks'
 import { MAX_TASKS, movePin, setPinned, type QuickTask } from '../logic/quickTasks'
@@ -77,7 +77,7 @@ function EditTasks({ quick, onClose }: { quick: ReturnType<typeof useQuickTasks>
               <div className="arrange-list__moves">
                 <Button variant="secondary" className="btn--icon" icon={ArrowUp} aria-disabled={i === 0} onClick={() => move(t.code, -1)}><span className="visually-hidden">Move {t.label} earlier</span></Button>
                 <Button variant="secondary" className="btn--icon" icon={ArrowDown} aria-disabled={i === tasks.length - 1} onClick={() => move(t.code, 1)}><span className="visually-hidden">Move {t.label} later</span></Button>
-                <Button variant="secondary" className="btn--small" onClick={() => change(t.code, false)}>Unpin<span className="visually-hidden"> {t.label}</span></Button>
+                <Button icon={PinOff} variant="secondary" className="btn--small" onClick={() => change(t.code, false)}>Unpin<span className="visually-hidden"> {t.label}</span></Button>
               </div>
             </li>
           ))}
@@ -89,12 +89,12 @@ function EditTasks({ quick, onClose }: { quick: ReturnType<typeof useQuickTasks>
             {others.map((t) => (
               <li key={t.code} className="arrange-list__row">
                 <span className="arrange-list__label tool-name"><TaskIcon task={t} /> {t.label}</span>
-                <Button variant="secondary" className="btn--small" onClick={() => change(t.code, true)}>Pin<span className="visually-hidden"> {t.label}</span></Button>
+                <Button icon={Pin} variant="secondary" className="btn--small" onClick={() => change(t.code, true)}>Pin<span className="visually-hidden"> {t.label}</span></Button>
               </li>
             ))}
           </ul>
         )}
-        <Button variant="secondary" onClick={() => { save.mutate(null); pinnedHeading.current?.focus() }}>Reset to my role's tasks</Button>
+        <Button icon={RotateCcw} variant="secondary" onClick={() => { save.mutate(null); pinnedHeading.current?.focus() }}>Reset to my role's tasks</Button>
         {save.isError && <p role="alert" className="field__error">That was not saved. Try again.</p>}
       </div>
     </Dialog>

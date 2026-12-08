@@ -8,6 +8,7 @@ import {
   HOW_IT_WORKS, MORE_TOUR, NOT_CLAIMED, ONE_QUESTION, OVERVIEW_FAQ, PIPELINE, PROBLEMS, RULES, SESSION_STEPS, TRY_THESE, VIGNETTES, WORKSPACE_POINTS,
 } from '../domain/sections'
 import { Band, CapabilityCard, Checklist, FaqList, PointGrid, SiteTable, StepList } from './Blocks'
+import { Compass, Layers, BookOpen, LogIn } from '../../../shared/ui/icons'
 
 function Hero({ page, pose, kicker, children }: { page: SitePage; pose: MascotPose; kicker: string; children?: React.ReactNode }) {
   return (
@@ -33,8 +34,8 @@ export function Overview({ page }: { page: SitePage }) {
           See how a student-housing portfolio is leasing, filling and performing, know what needs attention today, and trace every figure back to where it came from.
         </p>
         <div className="row">
-          <LinkButton to="/about/demo" className="mk-hero__btn">Take the tour</LinkButton>
-          <LinkButton to="/about/product" variant="secondary" className="mk-hero__btn">Explore the product</LinkButton>
+          <LinkButton icon={Compass} to="/about/demo" className="mk-hero__btn">Take the tour</LinkButton>
+          <LinkButton icon={Layers} to="/about/product" variant="secondary" className="mk-hero__btn">Explore the product</LinkButton>
         </div>
       </Hero>
       <section className="mk-stats" aria-label="The demonstration portfolio">
@@ -93,7 +94,7 @@ export function Overview({ page }: { page: SitePage }) {
             <li key={l.to} className="mk-tile mk-tile--link">
               <h3>{l.t}</h3>
               <p>{l.d}</p>
-              <LinkButton to={l.to} variant="secondary">Read more</LinkButton>
+              <LinkButton icon={BookOpen} to={l.to} variant="secondary">Read more</LinkButton>
             </li>
           ))}
         </ul>
@@ -255,7 +256,7 @@ export function Demo({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="thumbs-up" kicker="Try it">
-        <div className="row"><LinkButton to="/" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
+        <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
       </Hero>
       <Band id="tour" title="Twelve stops" lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. The first six take about five minutes; the rest go deeper.">
         <ol className="mk-steps">

@@ -42,7 +42,7 @@ export default function PersonaIntroScreen() {
               <h2 id="pi-intro">Welcome to Campus Insights</h2>
               {intro.intro.map((p) => <p key={p}>{p}</p>)}
               <p className="muted">Everything you will see is fictional and synthetic: the properties, universities, people and figures. Nothing describes a real company.</p>
-              <Button onClick={proceed}>Go to my Home</Button>
+              <Button icon={House} onClick={proceed}>Go to my Home</Button>
             </div>
             <Mascot pose={intro.pose} size={200} className="persona__art" />
           </div>
@@ -88,7 +88,7 @@ export default function PersonaIntroScreen() {
         </Card>
 
         <div className="persona__go">
-          <Button onClick={proceed}>Go to my Home</Button>
+          <Button icon={House} onClick={proceed}>Go to my Home</Button>
         </div>
       </div>
     </>

@@ -14,6 +14,7 @@ Status: the repo currently holds the specification and SQL/API package under `do
 - Framework-free logic belongs in plain TypeScript modules separate from React components, so it can be unit tested in a node environment. React does presentation only: KPI and financial calculations live in the SQL semantic layer and C# services, never in the client.
 - English only: do not add non-English strings or worry about translation coverage.
 - Aim for WCAG 2.2 AA accessibility (keyboard use, focus-trapping dialogs that close on Escape, reduced-motion support, contrast checks).
+- Every button with words has an icon to the left of them. `Button` and `LinkButton` require `icon`; other button-like controls (chips, sub-navigation) draw one with `className="btn__icon"`. Icons come from `shared/ui/icons.ts`; keypad keys are the exception. Those icons animate (`styles/motion.css`, keyed on the lucide class) unless Reduce motion or the device setting is on; give a new icon a movement there or it takes the default one.
 
 ## Docs (`docs/`)
 

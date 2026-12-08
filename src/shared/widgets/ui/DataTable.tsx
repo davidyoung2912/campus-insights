@@ -1,6 +1,6 @@
 import { useContext, useId, useState, type DragEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, Search, SlidersHorizontal } from '../../ui/icons'
+import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, Search, SlidersHorizontal, RotateCcw } from '../../ui/icons'
 import { saveBlob } from '../../ui/download'
 import { downloadTable } from '../../api/endpoints'
 import { isApiError } from '../../api/errors'
@@ -93,7 +93,7 @@ export function DataTable({ table, headingLevel = 3, exportKey }: { table: DataT
               </li>
             ))}
           </ul>
-          <button type="button" className="chip" disabled={isDefaultLayout(layout)} onClick={() => { setLayout(DEFAULT_LAYOUT); setMessage('Columns reset.') }}>Reset columns</button>
+          <button type="button" className="chip" disabled={isDefaultLayout(layout)} onClick={() => { setLayout(DEFAULT_LAYOUT); setMessage('Columns reset.') }}><RotateCcw aria-hidden="true" focusable="false" className="btn__icon" />Reset columns</button>
         </div>
       )}
       <p className="visually-hidden" role="status">{message}</p>

@@ -9,6 +9,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { FanChart } from '../../../shared/widgets/ui/FanChart'
 import { useForecastMutation, useOccupancyForecast, usePaceForecast } from '../hooks/useForecast'
 import { beds, canCreate, percent, rangeText } from '../logic/forecastModel'
+import { Save } from '../../../shared/ui/icons'
 
 function Backtest({ b }: { b: BacktestData }) {
   if (b.count === 0) return <p className="muted">Not enough history to backtest this baseline.</p>
@@ -58,7 +59,7 @@ export function BaselineSection() {
             </>
           ))}
         {p && <p className="muted">{p.method}</p>}
-        {canCreate(permissions) && <Button variant="secondary" onClick={() => store('LEASING_PACE')} disabled={create.isPending || p?.forecastNetLeasedBeds == null}>Save as draft version</Button>}
+        {canCreate(permissions) && <Button icon={Save} variant="secondary" onClick={() => store('LEASING_PACE')} disabled={create.isPending || p?.forecastNetLeasedBeds == null}>Save as draft version</Button>}
       </Card>
       <Card labelledBy="occ-heading">
         <h3 id="occ-heading">Physical occupancy by month <span className="badge">BASELINE</span></h3>
@@ -81,7 +82,7 @@ export function BaselineSection() {
         {o && <p className="muted">Latest month {o.latestMonth?.slice(0, 7) ?? 'n/a'}: {percent(o.latestRate)}.</p>}
         {o && <Backtest b={o.backtest} />}
         {o && <p className="muted">{o.method}</p>}
-        {canCreate(permissions) && <Button variant="secondary" onClick={() => store('OCCUPANCY')} disabled={create.isPending || !o || o.months.every((m) => m.rate == null)}>Save as draft version</Button>}
+        {canCreate(permissions) && <Button icon={Save} variant="secondary" onClick={() => store('OCCUPANCY')} disabled={create.isPending || !o || o.months.every((m) => m.rate == null)}>Save as draft version</Button>}
       </Card>
     </section>
   )

@@ -5,7 +5,7 @@ import type { ActionCreateRequest, ActionItem, Level } from '../../../shared/api
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
-import { ListChecks } from '../../../shared/ui/icons'
+import { ListChecks, X, ListPlus } from '../../../shared/ui/icons'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAssignees, useWorkMutation } from '../hooks/useWork'
@@ -99,8 +99,8 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle 
           </Banner>
         )}
         <div className="dialog__actions">
-          <Button variant="secondary" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Create action'}</Button>
+          <Button icon={X} variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button icon={ListPlus} type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Create action'}</Button>
         </div>
       </form>
     </Dialog>

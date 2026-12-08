@@ -3,7 +3,7 @@ import { createReport, downloadTable, type DashboardPage } from '../../api/endpo
 import { isApiError } from '../../api/errors'
 import type { Widget } from '../../api/types'
 import { Button } from '../../ui/Button'
-import { ChevronDown, Download, Printer } from '../../ui/icons'
+import { ChevronDown, Download, Printer, FilePlus } from '../../ui/icons'
 import { csvFileName, exportFilters, exportableTables, reportModule } from '../logic/exportModel'
 
 /** Print the page, or download one of its tables as a CSV the server builds for this user (permissions and scope are checked there, so a refusal is shown, not hidden). */
@@ -75,7 +75,7 @@ export function ExportBar({ page, widgets, filters, asOf }: { page: DashboardPag
             <p id={`${nameId}-hint`} className="field__hint">Name it to run it again later. A report keeps this table and your filters, not today’s figures.</p>
             <input id={nameId} aria-describedby={`${nameId}-hint`} className="field__input" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
           </div>
-          <div><Button variant="secondary" onClick={() => void saveReport()} disabled={busy || !key || !name.trim()}>Save as report</Button></div>
+          <div><Button icon={FilePlus} variant="secondary" onClick={() => void saveReport()} disabled={busy || !key || !name.trim()}>Save as report</Button></div>
         </div>
       )}
       <p role="status" className="muted export-bar__said">{message}</p>

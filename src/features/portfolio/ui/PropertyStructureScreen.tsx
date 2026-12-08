@@ -5,7 +5,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { Building2 } from '../../../shared/ui/icons'
+import { Building2, Eye, Save, Check, X, Target } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -47,7 +47,7 @@ function Structure({ propertyId }: { propertyId: string }) {
               {!d.siteBedsReconcile && <Banner kind="warning" title="The beds across sites do not add up to the property's capacity." />}
               <form className="form-flow" role="search" onSubmit={(e) => { e.preventDefault(); if (asOfText === '' || isIsoDate(asOfText)) setAsOf(asOfText) }}>
                 <Field label="Show as of" hint="Leave blank for today. YYYY-MM-DD." placeholder="YYYY-MM-DD" value={asOfText} onChange={(e) => setAsOfText(e.target.value)} {...(asOfText !== '' && !isIsoDate(asOfText) ? { error: 'Use a date as YYYY-MM-DD.' } : {})} />
-                <Button type="submit">Show</Button>
+                <Button icon={Eye} type="submit">Show</Button>
               </form>
             </section>
 
@@ -127,7 +127,7 @@ function LifecycleForm({ propertyId, current }: { propertyId: string; current: s
         <SelectField label="New state" value={f.state} emptyLabel="Choose a state" options={LIFECYCLE_STATES.map((s) => ({ value: s, label: stateText(s) }))} onChange={(v) => setF({ ...f, state: v })} {...(errors.state ? { error: errors.state } : {})} />
         <Field label="Starts on" placeholder="YYYY-MM-DD" value={f.date} onChange={(e) => setF({ ...f, date: e.target.value })} {...(errors.date ? { error: errors.date } : {})} />
         <Field label="Note" value={f.note} maxLength={300} onChange={(e) => setF({ ...f, note: e.target.value })} {...(errors.note ? { error: errors.note } : {})} />
-        <Button type="submit" disabled={change.isPending}>{change.isPending ? 'Saving' : 'Record change'}</Button>
+        <Button icon={Save} type="submit" disabled={change.isPending}>{change.isPending ? 'Saving' : 'Record change'}</Button>
       </form>
       {change.isError && <Banner kind="danger" title="The change was not recorded">{changeProblem(change.error)}</Banner>}
     </Card>
@@ -165,8 +165,8 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
                     <td>{t.proposedByName}</td>
                     <td>{t.canDecide && (<>
                       <div className="row">
-                        <Button disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: true })}>Approve {t.metricCode} {t.academicYearCode}</Button>
-                        <Button variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: false })}>Reject {t.metricCode} {t.academicYearCode}</Button>
+                        <Button icon={Check} disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: true })}>Approve {t.metricCode} {t.academicYearCode}</Button>
+                        <Button icon={X} variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: false })}>Reject {t.metricCode} {t.academicYearCode}</Button>
                       </div>
                     </>)}</td>
                   </tr>
@@ -184,7 +184,7 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
             <Field label="Academic year" value={f.year} onChange={(e) => setF({ ...f, year: e.target.value })} {...(errors.year ? { error: errors.year } : {})} />
             <SelectField label="Measure" value={f.metric} emptyLabel="Choose a measure" options={METRICS} onChange={(v) => setF({ ...f, metric: v })} {...(errors.metric ? { error: errors.metric } : {})} />
             <Field label="Target" inputMode="decimal" value={f.value} onChange={(e) => setF({ ...f, value: e.target.value })} {...(errors.value ? { error: errors.value } : {})} />
-            <Button type="submit" disabled={propose.isPending}>{propose.isPending ? 'Sending' : 'Propose target'}</Button>
+            <Button icon={Target} type="submit" disabled={propose.isPending}>{propose.isPending ? 'Sending' : 'Propose target'}</Button>
           </form>
           {propose.isError && <Banner kind="danger" title="The target was not proposed">{changeProblem(propose.error)}</Banner>}
         </Card>

@@ -39,15 +39,15 @@ export function Handoffs({ tool, context, request, data, asOf, onOpenTool }: Pro
   return (
     <section className="stack" aria-label="Next steps">
       <ul className="winston-chips">
-        <li><Button variant="secondary" className="btn--small" onClick={copy}><Copy aria-hidden="true" /> Copy result</Button></li>
+        <li><Button icon={Copy} variant="secondary" className="btn--small" onClick={copy}>Copy result</Button></li>
         {permissions.includes('ACTIONS.WRITE') && (
-          <li><Button variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: { draftAction: actionTitle(tool.title, context.line) } })}><ListChecks aria-hidden="true" /> Create an action</Button></li>
+          <li><Button icon={ListChecks} variant="secondary" className="btn--small" onClick={() => void navigate('/work', { state: { draftAction: actionTitle(tool.title, context.line) } })}>Create an action</Button></li>
         )}
         {context.propertyId && permissions.includes('PORTFOLIO.READ') && (
-          <li><Button variant="secondary" className="btn--small" onClick={() => onOpenTool('notes')}><StickyNote aria-hidden="true" /> Add a note</Button></li>
+          <li><Button icon={StickyNote} variant="secondary" className="btn--small" onClick={() => onOpenTool('notes')}>Add a note</Button></li>
         )}
         {ask && question && (
-          <li><Button variant="secondary" className="btn--small" onClick={() => ask({ question })}><Compass aria-hidden="true" /> Ask Winston</Button></li>
+          <li><Button icon={Compass} variant="secondary" className="btn--small" onClick={() => ask({ question })}>Ask Winston</Button></li>
         )}
       </ul>
       <p role="status" className="muted">{said}</p>
@@ -76,7 +76,7 @@ function SaveScenario({ build }: { build: (name: string) => ScenarioRequest | nu
   return (
     <form className="stack tool-card" onSubmit={submit} noValidate>
       <Field label="Scenario name" error={problem} autoComplete="off" maxLength={100} value={name} onChange={(e) => { setName(e.target.value); save.reset() }} />
-      <div><Button type="submit" variant="secondary" className="btn--small" disabled={save.isPending}><Save aria-hidden="true" /> Save as scenario</Button></div>
+      <div><Button icon={Save} type="submit" variant="secondary" className="btn--small" disabled={save.isPending}>Save as scenario</Button></div>
       <p role="status" className="muted">{save.isSuccess ? 'Saved. It is listed under Scenarios on Analysis.' : failed || ''}</p>
     </form>
   )

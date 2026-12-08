@@ -4,7 +4,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { CircleUser } from '../../../shared/ui/icons'
+import { CircleUser, Megaphone, CircleCheck, Save, ClipboardCheck } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
@@ -75,7 +75,7 @@ function NoticesSection() {
           <Field label="Title" value={title} maxLength={160} onChange={(e) => setTitle(e.target.value)} {...(errors.title ? { error: errors.title } : {})} />
           <Field label="Message" value={body} maxLength={1000} onChange={(e) => setBody(e.target.value)} {...(errors.body ? { error: errors.body } : {})} />
           <Field label="Runbook" hint="Optional, for example data-feed-failure." value={runbook} onChange={(e) => setRunbook(e.target.value)} {...(errors.runbook ? { error: errors.runbook } : {})} />
-          <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Raising' : 'Raise notice'}</Button>
+          <Button icon={Megaphone} type="submit" disabled={create.isPending}>{create.isPending ? 'Raising' : 'Raise notice'}</Button>
         </form>
         {create.isError && <Banner kind="danger" title="The notice was not raised">{changeProblem(create.error)}</Banner>}
       </Card>
@@ -92,7 +92,7 @@ function NoticesSection() {
                   <td>{n.severityCode}</td>
                   <td>{formatDate(n.startsAtUtc)}</td>
                   <td>{n.resolvedAtUtc ? 'Resolved' : n.isActive ? 'Showing' : 'Not showing'}</td>
-                  <td>{!n.resolvedAtUtc && <Button variant="secondary" disabled={resolve.isPending} onClick={() => resolve.mutate(n.noticeId)}>Resolve “{n.title}”</Button>}</td>
+                  <td>{!n.resolvedAtUtc && <Button icon={CircleCheck} variant="secondary" disabled={resolve.isPending} onClick={() => resolve.mutate(n.noticeId)}>Resolve “{n.title}”</Button>}</td>
                 </tr>
               ))}
             </tbody>
@@ -136,7 +136,7 @@ function FreshnessSection() {
                     <td>{hoursText(c.maxAgeHours)}</td>
                     <td>
                       <Field label={`Hours for ${c.classCode}`} inputMode="numeric" value={hours[c.classCode] ?? ''} onChange={(e) => setHours({ ...hours, [c.classCode]: e.target.value })} />
-                      <Button variant="secondary" disabled={updateClass.isPending} onClick={() => saveClass(c.classCode)}>Save {c.classCode}</Button>
+                      <Button icon={Save} variant="secondary" disabled={updateClass.isPending} onClick={() => saveClass(c.classCode)}>Save {c.classCode}</Button>
                     </td>
                   </tr>
                 ))}
@@ -198,7 +198,7 @@ function CalendarSection() {
                       <td>{m.ownerRoleCode}</td><td>{m.stewardRoleCode}</td><td>{m.custodianRoleCode}</td>
                       <td>{m.lastReviewedOn ?? 'Never'}</td><td>{m.nextReviewOn ?? 'Not set'}</td>
                       <td><Badge tone={v.tone} label={v.label} /></td>
-                      <td><Button variant="secondary" disabled={review.isPending} onClick={() => review.mutate(m.metricCode)}>Record review of {m.metricCode}</Button></td>
+                      <td><Button icon={ClipboardCheck} variant="secondary" disabled={review.isPending} onClick={() => review.mutate(m.metricCode)}>Record review of {m.metricCode}</Button></td>
                     </tr>
                   )
                 })}

@@ -10,6 +10,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useForecastMutation, useScenarios } from '../hooks/useForecast'
 import { EMPTY_FORM, formatDelta, formatLineValue, formProblems, hasProblems, toRequest, type ScenarioForm } from '../logic/scenarioModel'
+import { Calculator, Save, FolderOpen, Trash2 } from '../../../shared/ui/icons'
 
 const message = (e: unknown): string =>
   isApiError(e) ? (e.code === 'conflict' ? 'There is no leasing pace baseline for this scope, or you already hold the maximum number of scenarios.' : e.code === 'invalid' ? 'Those values are not allowed.' : e.code === 'forbidden' ? 'Your role cannot do that.' : 'That did not work. Try again.') : 'That did not work. Try again.'
@@ -49,8 +50,8 @@ export function ScenarioSection() {
           <Field label="Rent change (%)" hint="Use a negative number for a reduction." type="number" inputMode="decimal" value={form.rentChange} onChange={set('rentChange')} error={tried ? problems.rentChange : undefined} />
           <Field label="Beds taken offline" hint="Beds that cannot be leased, for example during works." type="number" inputMode="numeric" value={form.offlineBeds} onChange={set('offlineBeds')} error={tried ? problems.offlineBeds : undefined} />
           <Field label="Name (to save it)" hint="Only the inputs are saved; the result is worked out again when you open it." value={form.name} onChange={set('name')} maxLength={120} error={tried === 'save' ? problems.name : undefined} />
-          <Button type="submit" disabled={evaluate.isPending}>Work it out</Button>
-          <Button variant="secondary" disabled={save.isPending} onClick={() => run('save')}>Save scenario</Button>
+          <Button icon={Calculator} type="submit" disabled={evaluate.isPending}>Work it out</Button>
+          <Button icon={Save} variant="secondary" disabled={save.isPending} onClick={() => run('save')}>Save scenario</Button>
         </form>
         {failed && <Banner kind="danger" title={failed} />}
       </Card>
@@ -83,8 +84,8 @@ export function ScenarioSection() {
         {(list.data?.data.items ?? []).map((s) => (
           <li key={s.scenarioId}>
             <strong>{s.name}</strong>{' '}
-            <Button variant="tertiary" onClick={() => open.mutate(s.scenarioId, { onSuccess: (r) => setShown(r.data), onError: (e) => setFailed(message(e)) })}>Open</Button>
-            <Button variant="tertiary" onClick={() => remove.mutate(s.scenarioId)}>Delete</Button>
+            <Button icon={FolderOpen} variant="tertiary" onClick={() => open.mutate(s.scenarioId, { onSuccess: (r) => setShown(r.data), onError: (e) => setFailed(message(e)) })}>Open</Button>
+            <Button icon={Trash2} variant="tertiary" onClick={() => remove.mutate(s.scenarioId)}>Delete</Button>
           </li>
         ))}
       </ul>

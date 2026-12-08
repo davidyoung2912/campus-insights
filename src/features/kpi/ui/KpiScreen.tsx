@@ -6,7 +6,7 @@ import { queryKeys } from '../../../shared/api/queryKeys'
 import type { KpiDetailData } from '../../../shared/api/types'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Gauge, ListChecks } from '../../../shared/ui/icons'
+import { Gauge, ListChecks, RotateCcw } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
@@ -37,7 +37,7 @@ export default function KpiScreen() {
       <>
         {header}
         <div className="page">
-          <Card info><p role="alert">{gone ? 'That is not available to you.' : 'This measure could not be loaded.'}</p>{!gone && <Button variant="secondary" onClick={() => void detail.refetch()}>Try again</Button>}</Card>
+          <Card info><p role="alert">{gone ? 'That is not available to you.' : 'This measure could not be loaded.'}</p>{!gone && <Button icon={RotateCcw} variant="secondary" onClick={() => void detail.refetch()}>Try again</Button>}</Card>
         </div>
       </>
     )

@@ -79,7 +79,7 @@ export default function ToolDrawer({ pages, memory, onClose }: { pages: readonly
                   onClick={() => pins.change.mutate({ code: open.code, pinned: !pins.pinned.includes(open.code) })}>
                   <Pin aria-hidden="true" />
                 </button>
-                <Button variant="secondary" className="btn--small" onClick={() => show(null)}><ArrowLeft aria-hidden="true" /> All tools</Button>
+                <Button icon={ArrowLeft} variant="secondary" className="btn--small" onClick={() => show(null)}>All tools</Button>
               </div>
             </div>
             {pins.change.isError && <p role="alert" className="field__error">The pin was not saved. Try again.</p>}

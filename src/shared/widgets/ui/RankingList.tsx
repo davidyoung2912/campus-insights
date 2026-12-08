@@ -10,6 +10,7 @@ import type { RankingItem } from '../logic/adapt'
 import { safeRoute } from '../logic/widgetModel'
 import { AskWinstonButton } from '../../winston/AskWinstonButton'
 import { rowQuestion } from '../../winston/askQuestions'
+import { List, LayoutGrid } from '../../ui/icons'
 
 /** An ordered list with a bar per item, scaled to the largest value. The rank is written as a number, not implied by position alone. */
 export function RankingList({ title, items, headingLevel = 3 }: { title: string; items: readonly RankingItem[]; headingLevel?: 2 | 3 }) {
@@ -31,8 +32,8 @@ export function RankingList({ title, items, headingLevel = 3 }: { title: string;
         <Heading className="chart__title">{title}</Heading>
         {canMap && (
           <div className="chart__views" role="group" aria-label={`Show ${title} as`}>
-            <button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}>List</button>
-            <button type="button" className="chip" aria-pressed={view === 'map'} onClick={() => setView('map')}>Tile map</button>
+            <button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}><List aria-hidden="true" focusable="false" className="btn__icon" />List</button>
+            <button type="button" className="chip" aria-pressed={view === 'map'} onClick={() => setView('map')}><LayoutGrid aria-hidden="true" focusable="false" className="btn__icon" />Tile map</button>
           </div>
         )}
       </div>
@@ -48,11 +49,13 @@ export function RankingList({ title, items, headingLevel = 3 }: { title: string;
                     <span className="ranking__label">{route ? <Link to={route}>{it.label}</Link> : it.label}</span>
                     {it.note && <span className="muted"> {it.note}</span>}
                   </span>
-                  {route && <AskWinstonButton question={rowQuestion(route)} about={it.label} propertyId={propertyIdFromRoute(route) ?? undefined} label="Why?" />}
                 </span>
                 <span className="ranking__track" aria-hidden="true"><span className="ranking__bar" style={{ width: `${isNumber(it.value) && top > 0 ? Math.max(2, (Math.abs(it.value) / top) * 100) : 0}%` }} /></span>
               </span>
-              <span className="ranking__value">{isNumber(it.value) ? formatValue(it.value, it.unit) : NOT_AVAILABLE}</span>
+              <span className="ranking__side">
+                <span className="ranking__value">{isNumber(it.value) ? formatValue(it.value, it.unit) : NOT_AVAILABLE}</span>
+                {route && <AskWinstonButton question={rowQuestion(route)} about={it.label} propertyId={propertyIdFromRoute(route) ?? undefined} label="Why?" />}
+              </span>
             </li>
           )
         })}

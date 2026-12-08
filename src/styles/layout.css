@@ -69,6 +69,11 @@
 .tabs__item[data-area='gold'] { --tab: var(--gold-text); --tab-tint: var(--gold-tint); }
 .tabs__item[data-area='plum'] { --tab: var(--plum); --tab-tint: var(--plum-tint); }
 .tabs__item span { overflow-wrap: anywhere; text-align: center; }
+/* Phone and tablet bar: a label never breaks mid-word. The size follows the screen when a tab is too narrow for "Performance". */
+@media (max-width: 63.99rem) {
+  .tabs__item { padding-inline: 2px; font-size: min(var(--fs-caption), 3.1vw); }
+  .tabs__item span { overflow-wrap: normal; white-space: nowrap; }
+}
 .tabs__item .lucide, .tabs__item svg { width: 1.5rem; height: 1.5rem; color: var(--tab); }
 .tabs__dot { position: absolute; top: var(--space-2); inset-inline-start: calc(50% + 0.5rem); width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--danger); border: 2px solid var(--bg); box-sizing: content-box; }
 /* The active tab is filled with its own colour; text and icon use the on-colour, which every theme's tab colour is checked against. */

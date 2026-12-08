@@ -7,7 +7,7 @@ import { ACTIONS_QUESTION } from '../../../shared/winston/askQuestions'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ListChecks } from '../../../shared/ui/icons'
+import { ListChecks, StickyNote } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useAction, useActionNotes, useWorkMutation } from '../hooks/useWork'
@@ -16,6 +16,7 @@ import { Field } from '../../../shared/ui/Field'
 import { COMMENT_MAX, isGuid, moveLabel, nextActionStatuses, parseAmount } from '../logic/workRules'
 import { LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
+import { moveIcon } from './moveIcon'
 
 /** One action: its facts, the moves the lifecycle allows, and a note box. Notes are listed oldest first. */
 export default function ActionScreen() {
@@ -73,7 +74,7 @@ function ActionBody({ id }: { id: string }) {
           )}
           <div className="work-actions">
             {nextActionStatuses(a.statusCode).map((to) => (
-              <Button key={to} variant={to === 'COMPLETED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => {
+              <Button icon={moveIcon(to)} key={to} variant={to === 'COMPLETED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => {
                 if (to !== 'COMPLETED') { move.mutate({ statusCode: to }); return }
                 const amount = parseAmount(outcomeAmount)
                 if (!amount.ok) { setOutcomeProblem('Enter a number such as 12500, or leave it blank.'); return }
@@ -92,7 +93,7 @@ function ActionBody({ id }: { id: string }) {
               <p className="field__hint">Progress, blockers or the outcome. {COMMENT_MAX - text.length} characters left.</p>
               <textarea id="action-note" className="field__input" rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-invalid={tooLong || undefined} />
             </div>
-            <Button type="submit" disabled={comment.isPending || !text.trim() || tooLong}>{comment.isPending ? 'Saving' : 'Add note'}</Button>
+            <Button icon={StickyNote} type="submit" disabled={comment.isPending || !text.trim() || tooLong}>{comment.isPending ? 'Saving' : 'Add note'}</Button>
           </form>
           {comment.isError && <Banner kind="danger" title="The note was not saved"><p>{problemText(comment.error, 'saving the note')}</p></Banner>}
           <h3>Notes</h3>

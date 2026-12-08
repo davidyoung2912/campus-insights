@@ -3,6 +3,7 @@ import { activeScenario, scenarioChoices, type ScenarioArea } from '../scenarios
 import { useWorkspace } from '../workspace/useWorkspace'
 import { Button } from './Button'
 import { Card } from './Card'
+import { FlaskConical, X } from './icons'
 
 /**
  * Demo helper on a persona's screen: jumps the context bar to a property that shows a catalogue scenario for this screen, and says what it should show. It sets the same property
@@ -22,7 +23,7 @@ export function ScenarioSwitcher({ area }: { area: ScenarioArea }) {
       <ul className="scenario-list">
         {choices.map((c) => (
           <li key={c.code}>
-            <Button variant={active?.code === c.code ? 'primary' : 'secondary'} disabled={!c.propertyId} onClick={() => c.propertyId && pick(c.propertyId)}>
+            <Button icon={FlaskConical} variant={active?.code === c.code ? 'primary' : 'secondary'} disabled={!c.propertyId} onClick={() => c.propertyId && pick(c.propertyId)}>
               {c.code} · {c.title}
             </Button>
             {!c.propertyId && <span className="muted"> Not in your scope.</span>}
@@ -33,7 +34,7 @@ export function ScenarioSwitcher({ area }: { area: ScenarioArea }) {
         <div role="status">
           <p><strong>{active.code} at {active.propertyName}</strong> <span className="badge badge--info">Synthetic</span></p>
           <p>Expected: {active.expected}</p>
-          <Button variant="secondary" onClick={() => setSelection({ ...selection, propertyId: undefined })}>Clear scenario</Button>
+          <Button icon={X} variant="secondary" onClick={() => setSelection({ ...selection, propertyId: undefined })}>Clear scenario</Button>
         </div>
       )}
     </Card>

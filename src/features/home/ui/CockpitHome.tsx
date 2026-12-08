@@ -3,7 +3,7 @@ import type { DashboardData } from '../../../shared/api/types'
 import { asOfText, contextSummary, propertyOptions } from '../../../shared/context/contextModel'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { House } from '../../../shared/ui/icons'
+import { House, Check, SlidersHorizontal } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
@@ -84,7 +84,7 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
         <QuickTasks />
         {canSave && all.length > 0 && (
           <div className="page__tools">
-            <Button variant="secondary" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done arranging' : 'Arrange my widgets'}</Button>
+            <Button icon={editing ? Check : SlidersHorizontal} variant="secondary" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done arranging' : 'Arrange my widgets'}</Button>
           </div>
         )}
         {editing && <ArrangePanel homePage={page} role={role} all={all} layout={layout} library={library} limits={limits} titles={titles} saving={save.isPending} failed={save.isError} onChange={(l) => save.mutate(l)} />}

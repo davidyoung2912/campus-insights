@@ -1,6 +1,6 @@
 import { useMinimumDuration } from '../../../shared/hooks/useMinimumDuration'
 import { Link } from 'react-router'
-import { CircleAlert, Info, TriangleAlert } from '../../../shared/ui/icons'
+import { CircleAlert, Info, TriangleAlert, RotateCcw } from '../../../shared/ui/icons'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { problemText, referenceOfError } from '../logic/problemText'
@@ -30,7 +30,7 @@ export function QueryGate({ query, label }: { query: { isPending: boolean; isErr
   if (!query.isError) return null
   const ref = referenceOfError(query.error)
   return (
-    <Banner kind="danger" title={`Could not load ${label}`} action={<Button variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>
+    <Banner kind="danger" title={`Could not load ${label}`} action={<Button icon={RotateCcw} variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>
       <p>{problemText(query.error, `loading ${label}`)}{ref ? ` Reference ${ref}.` : ''}</p>
     </Banner>
   )

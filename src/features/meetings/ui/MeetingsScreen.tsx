@@ -5,7 +5,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { CalendarDays } from '../../../shared/ui/icons'
+import { CalendarDays, CalendarCheck, Archive, ArchiveRestore, Trash2, Plus, CalendarPlus } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatDate } from '../../../shared/widgets/logic/format'
 import { useCreatePack, useMeetingPacks, useRecordHeld, useUpdatePack } from '../hooks/useMeetings'
@@ -49,12 +49,12 @@ function PackCard({ pack }: { pack: MeetingPackData }) {
             <Field label={`Date held for ${pack.title}`} placeholder="YYYY-MM-DD" value={date} onChange={(e) => setDate(e.target.value)} {...(problem ? { error: problem } : {})} />
             <Field label={`Notes for ${pack.title}`} maxLength={1000} value={notes} onChange={(e) => setNotes(e.target.value)} />
             <div className="row">
-              <Button type="submit" disabled={held.isPending}>Record meeting held</Button>
-              <Button variant="secondary" disabled={update.isPending} onClick={retire}>Retire pack</Button>
+              <Button icon={CalendarCheck} type="submit" disabled={held.isPending}>Record meeting held</Button>
+              <Button icon={Archive} variant="secondary" disabled={update.isPending} onClick={retire}>Retire pack</Button>
             </div>
           </form>
         )}
-        {!pack.isActive && <Button variant="secondary" disabled={update.isPending} onClick={retire}>Restore pack</Button>}
+        {!pack.isActive && <Button icon={ArchiveRestore} variant="secondary" disabled={update.isPending} onClick={retire}>Restore pack</Button>}
         {(held.isError || update.isError) && <Banner kind="danger" title="That was not saved">{changeProblem(held.error ?? update.error)}</Banner>}
         {pack.held.length > 0 && (
           <>
@@ -92,13 +92,13 @@ function NewPack() {
               <div key={i} className="button-row">
                 <Field label={`Item ${i + 1} title`} maxLength={160} value={it.title} onChange={(e) => setF({ ...f, items: setItem(f.items, i, { title: e.target.value }) })} />
                 <SelectField label={`Item ${i + 1} view`} value={it.route} emptyLabel="Choose a view" options={VIEWS.map((v) => ({ value: v.value, label: v.label }))} onChange={(v) => setF({ ...f, items: setItem(f.items, i, { route: v }) })} />
-                <Button variant="tertiary" disabled={f.items.length <= 1} onClick={() => setF({ ...f, items: removeItem(f.items, i) })}>Remove item {i + 1}</Button>
+                <Button icon={Trash2} variant="tertiary" disabled={f.items.length <= 1} onClick={() => setF({ ...f, items: removeItem(f.items, i) })}>Remove item {i + 1}</Button>
               </div>
             ))}
             {errors.items && <p role="alert">{errors.items}</p>}
-            <Button variant="secondary" onClick={() => setF({ ...f, items: addItem(f.items) })}>Add an item</Button>
+            <Button icon={Plus} variant="secondary" onClick={() => setF({ ...f, items: addItem(f.items) })}>Add an item</Button>
           </fieldset>
-          <Button type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Create pack'}</Button>
+          <Button icon={CalendarPlus} type="submit" disabled={create.isPending}>{create.isPending ? 'Saving' : 'Create pack'}</Button>
         </form>
         {create.isError && <Banner kind="danger" title="The pack was not created">{changeProblem(create.error)}</Banner>}
       </Card>

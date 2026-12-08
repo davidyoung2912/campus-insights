@@ -4,7 +4,7 @@ import { isApiError } from '../../../shared/api/errors'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Compass } from '../../../shared/ui/icons'
+import { Compass, MessageCircleQuestion, Send } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
@@ -97,7 +97,7 @@ export default function AssistantScreen() {
             {handoff.returnTo && handoff.labels.length > 0 && <p><Link to={handoff.returnTo} state={{ highlight: handoff.labels[0] }}>Show {handoff.labels[0]} on the chart</Link></p>}
             <p className="muted">Other questions about this chart:</p>
             <ul className="plain-list">
-              {alternatives(handoff).slice(1).map((q) => <li key={q}><Button variant="tertiary" disabled={ask.isPending} onClick={() => submit(q, true)}>{q}</Button></li>)}
+              {alternatives(handoff).slice(1).map((q) => <li key={q}><Button icon={MessageCircleQuestion} variant="tertiary" disabled={ask.isPending} onClick={() => submit(q, true)}>{q}</Button></li>)}
             </ul>
           </Card>
         )}
@@ -111,13 +111,13 @@ export default function AssistantScreen() {
               <p className="field__hint">{text.length} of {MAX_QUESTION_CHARS} characters. Scope: {scope.propertyId ? 'the property you selected' : scope.regionId ? 'the region you selected' : 'everything you can see'}.</p>
               {problem && <p id={errorId} className="field__error"><span>{problem}</span></p>}
             </div>
-            <Button type="submit" disabled={ask.isPending}>{ask.isPending ? 'Asking…' : 'Ask'}</Button>
+            <Button icon={Send} type="submit" disabled={ask.isPending}>{ask.isPending ? 'Asking…' : 'Ask'}</Button>
           </form>
           {examples.length > 0 && (
             <>
               <p className="muted">Try one of these:</p>
               <ul className="plain-list">
-                {examples.map((q) => <li key={q}><Button variant="tertiary" disabled={ask.isPending} onClick={() => submit(q)}>{q}</Button></li>)}
+                {examples.map((q) => <li key={q}><Button icon={MessageCircleQuestion} variant="tertiary" disabled={ask.isPending} onClick={() => submit(q)}>{q}</Button></li>)}
               </ul>
             </>
           )}

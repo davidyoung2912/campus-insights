@@ -16,6 +16,7 @@ import type { DashboardPage } from '../../api/endpoints'
 import { applyComparison } from '../logic/dashboardQuery'
 import type { DashboardData } from '../../api/types'
 import type { useDashboard } from '../hooks/useDashboard'
+import { List } from '../../ui/icons'
 
 /** The states and content of one composite dashboard page: loading, failure (an out-of-scope property reads as "not available to you"), then the widgets. */
 /** `render` lets a screen draw the widgets itself (the Home board) after the comparison choice is applied; the states, notice and trust line stay here. */
@@ -44,7 +45,7 @@ export function DashboardBody({ result, label, render, exportPage }: { result: R
       {focused && selection && (
         <div className="focus-notice" role="status">
           <span>Showing <strong>{focused.propertyName}</strong> only.</span>
-          <Button variant="secondary" onClick={() => setSelection({ ...selection, propertyId: undefined })}>{region ? `Show all properties in ${region}` : 'Show all properties'}</Button>
+          <Button icon={List} variant="secondary" onClick={() => setSelection({ ...selection, propertyId: undefined })}>{region ? `Show all properties in ${region}` : 'Show all properties'}</Button>
         </div>
       )}
       <p className="meta-line">
