@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatMoney, startingInputs, VALUE_LEVERS, valueLines } from './value'
+import { figuresFromHash, figuresToHash, formatMoney, startingInputs, VALUE_LEVERS, valueLines } from './value'
 
 const by = (inputs = startingInputs()) => Object.fromEntries(valueLines(inputs).map((l) => [l.key, l.value]))
 
@@ -16,6 +16,12 @@ describe('About value calculator', () => {
     for (const bad of ['', 'abc', '-1', '101']) expect(by({ ...startingInputs(), points: bad }).occupancy, bad).toBeNull()
     expect(by({ ...startingInputs(), points: '0' }).occupancy).toBe(0)
     expect(formatMoney(null)).toBe('Not available')
+  })
+
+  it('carries the figures in a link and reads back only sound ones', () => {
+    const mine = { ...startingInputs(), beds: '2400', rent: '910.5', hours: '' }
+    expect(figuresFromHash(figuresToHash(mine))).toEqual(mine)
+    expect(figuresFromHash('#beds=<script>&rent=1e9&other=5')).toEqual(startingInputs())
   })
 
   it('names what in the product works on every line', () => {

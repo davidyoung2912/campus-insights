@@ -14,6 +14,9 @@ import { SITE_PAGES } from '../domain/content'
 import { TRACK_OF, TRACKS, type Track } from '../domain/path'
 import { Tabs } from './Tabs'
 import { TryAs } from './TryAs'
+import { InterestPicker } from './Interactive'
+import { deviceStore } from '../../../shared/data/deviceStorage'
+import { readInterest } from '../domain/interactive'
 
 export function Overview({ page }: { page: SitePage }) {
   return (
@@ -32,6 +35,9 @@ export function Overview({ page }: { page: SitePage }) {
           {STATS.map((s) => <li key={s.label}><strong>{s.value}</strong><span>{s.label}</span></li>)}
         </ul>
       </section>
+      <Band id="you" title="What brings you here?" lead="Pick one and we will put it first. Everything else stays where it is.">
+        <InterestPicker />
+      </Band>
       <Band id="more" title="Where to start" lead="Six ways in, depending on what you care about.">
         <ul className="mk-grid">
           {NEW_DOORS.map((d) => (
@@ -350,13 +356,15 @@ function TourStops({ stops }: { stops: typeof TOUR }) {
 }
 
 export function Demo({ page }: { page: SitePage }) {
+  // The tour opens on the track the visitor said they care about.
+  const track = readInterest(deviceStore())?.track
   return (
     <>
       <Hero page={page} pose="thumbs-up" kicker="Try it">
         <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
       </Hero>
       <Band id="tour" title={`${TOUR.length + MORE_TOUR.length} stops`} lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. Start with the first set, about five minutes, then follow what interests you.">
-        <Tabs label="Tour tracks" tabs={[
+        <Tabs label="Tour tracks" initial={track ? TRACKS.indexOf(track) + 1 : 0} tabs={[
           { label: `Start here (${TOUR.length})`, icon: Play, content: <TourStops stops={TOUR} /> },
           ...TRACKS.map((track) => {
             const stops = MORE_TOUR.filter((s) => TRACK_OF[s.username] === track)

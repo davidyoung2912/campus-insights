@@ -8,9 +8,9 @@ export interface Tab { label: string; icon: LucideIcon; content: ReactNode }
  * Several parts of a page in one place, one at a time. Every panel stays in the document (hidden), and printing shows them all, so nothing is lost by folding it.
  * Arrow keys, Home and End move between tabs.
  */
-export function Tabs({ label, tabs }: { label: string; tabs: readonly Tab[] }) {
+export function Tabs({ label, tabs, initial = 0 }: { label: string; tabs: readonly Tab[]; initial?: number }) {
   const id = useId()
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useState(initial)
   const list = useRef<HTMLDivElement>(null)
   const onKey = (e: KeyboardEvent<HTMLButtonElement>) => {
     const next = tabAfter(at, e.key, tabs.length)

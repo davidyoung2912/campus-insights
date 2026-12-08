@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { OCCUPANCY_RULE, RULE_GROUPS, SCORECARD_SAMPLE } from '../features/about/domain/preview'
 import { PROOF, REVIEW_CARDS, EVERYDAY_TOOLS, TOOL_SHELVES } from '../features/about/domain/latest'
+import { DAYS_PER_STAGE, INTERESTS, STAGES } from '../features/about/domain/interactive'
 import { PAGE_TOOLS } from '../shared/tools/toolModel'
 import { KIND_LABEL } from '../shared/widgets/logic/chartViews'
 
@@ -46,6 +47,18 @@ describe('About site claims match the code', () => {
   it('starts the draggable rule where the demonstration database does', () => {
     const seeded = /N'OCCUPANCY_BELOW'[^\n]*N'HIGH',(\d+)\)/.exec(read('db/seed/01-synthetic-seed.sql'))?.[1]
     expect(Number(seeded)).toBe(OCCUPANCY_RULE.start)
+  })
+
+  it('plays the turn board by the server’s rule', () => {
+    const rule = read('server/CampusInsights.Api/Metrics/TurnRisk.cs')
+    const stages = [.../Stages = \[([^\]]+)\]/.exec(rule)![1]!.matchAll(/"([A-Z_]+)"/g)].map((m) => m[1]!.replace('_', ' ').toLowerCase())
+    expect(STAGES.map((s) => s.toLowerCase())).toEqual(stages)
+    expect(rule).toContain(`const int DaysPerStage = ${DAYS_PER_STAGE};`)
+  })
+
+  it('offers only tools that exist to each interest', () => {
+    const known = new Set([...PAGE_TOOLS.map((t) => t.title), ...shelved])
+    for (const i of INTERESTS) for (const t of i.tools) expect(known.has(t), t).toBe(true)
   })
 
   it('counts the rule kinds, prepared steps and chart views', () => {

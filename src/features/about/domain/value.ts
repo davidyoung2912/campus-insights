@@ -59,6 +59,22 @@ export function valueLines(inputs: Inputs): Line[] {
   ]
 }
 
+/**
+ * The visitor's figures as the part of a link after the "#", which a browser never sends to a server. Only the known fields are read back, and only as plain numbers
+ * or blank (a blank stays blank, so a recipient never sees a figure the sender did not have).
+ */
+export const figuresToHash = (inputs: Inputs): string => `#${new URLSearchParams(FIELDS.map((f) => [f.key, inputs[f.key].trim()])).toString()}`
+
+export function figuresFromHash(hash: string): Inputs {
+  const given = new URLSearchParams(hash.replace(/^#/, ''))
+  const inputs = startingInputs()
+  for (const f of FIELDS) {
+    const v = given.get(f.key)
+    if (v !== null && /^(\d{1,10}(\.\d{1,4})?)?$/.test(v)) inputs[f.key] = v
+  }
+  return inputs
+}
+
 export const formatMoney = (value: number | null): string => (value === null ? 'Not available' : money(value))
 
 /** Which parts of the product work on each line. */

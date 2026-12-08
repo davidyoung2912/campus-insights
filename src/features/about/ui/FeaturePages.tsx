@@ -1,6 +1,7 @@
 import { LinkButton } from '../../../shared/ui/Button'
 import { Bell, CalendarDays, ChartColumn, ClipboardCheck, Download, LayoutGrid, ListChecks, LogIn, Presentation, TrendingUp, TriangleAlert, Wrench } from '../../../shared/ui/icons'
 import { Tabs } from './Tabs'
+import { BedsToTargetPreview, TurnBoardPreview } from './Interactive'
 import { CAPABILITIES, type SitePage } from '../domain/content'
 import { FORECAST_POINTS, RULE_GROUPS, YARDSTICK_ORDER } from '../domain/preview'
 import { EVERYDAY } from '../domain/sections'
@@ -30,6 +31,7 @@ export function Product({ page }: { page: SitePage }) {
           { label: 'Daily pages', icon: CalendarDays, content: (
             <>
               <p className="mk-lead">Where property, leasing and facilities teams spend their week.</p>
+              <TurnBoardPreview />
               {SPOTLIGHTS.map((s) => <SpotlightRow key={s.id} spotlight={s} pose={POSES[s.id] ?? 'winston'} />)}
             </>
           ) },
@@ -98,6 +100,9 @@ export function Tools({ page }: { page: SitePage }) {
       <Hero page={page} pose="calculating" kicker="Tools"><SignIn /></Hero>
       <Band id="drawer" title="An instrument for the question in front of you" lead="Open the Tools drawer on any page. What it offers first depends on the page you are on and the role you hold.">
         <PointGrid points={TOOL_POINTS} />
+      </Band>
+      <Band id="try-one" title="Try one" lead="Drag the sliders and watch the working change.">
+        <BedsToTargetPreview />
       </Band>
       <Band id="shelves" tone="warm" title="On the shelves" lead="Six everyday tools for everyone, and thirty that calculate on the server for the roles that need them.">
         <section className="mk-group" aria-labelledby="shelf-everyday">
