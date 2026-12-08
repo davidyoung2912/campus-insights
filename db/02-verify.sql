@@ -116,5 +116,36 @@ SELECT N'ReportRecipientsApprovedBySelf' CheckName,COUNT_BIG(*) ActualValue,CONV
 FROM app.ReportRecipient WHERE ApprovedByUserKey IN(RequestedByUserKey,RecipientUserKey);
 SELECT N'PartnerIssuesInconsistent' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.PartnerIssue WHERE (StatusCode=N'RESOLVED' AND (ResolvedAtUtc IS NULL OR ResolutionNote IS NULL)) OR (StatusCode=N'OPEN' AND ResolvedAtUtc IS NOT NULL);
+/* ONE SET OF MONEY (expansion plan R0). Twelve months of ledger, 2025-12 to 2026-11, against the leases, the cash and the scenario catalogue's control totals
+   (section 4.1: about $114.6M revenue and $46.2M NOI at $1,020 a bed a month). Every Result must read PASS. */
+WITH L AS(SELECT SUM(CASE WHEN a.AccountCode=N'4000' THEN t.Amount ELSE 0 END) Rent,
+                 SUM(CASE WHEN a.IsOperatingRevenue=1 THEN t.Amount WHEN a.IsContraRevenue=1 THEN -t.Amount ELSE 0 END) NetRevenue,
+                 SUM(CASE WHEN a.IsOperatingExpense=1 THEN t.Amount ELSE 0 END) Expense
+          FROM dw.FactFinancialTransaction t JOIN dw.DimAccount a ON a.AccountKey=t.AccountKey JOIN dw.DimDate d ON d.DateKey=t.AccountingDateKey
+          WHERE d.DateValue BETWEEN '2025-12-01' AND '2026-11-30'),
+R AS(SELECT SUM(l.ContractualMonthlyRent)/NULLIF(SUM(l.AllocatedBedCount),0) PerBed FROM dw.FactLeaseAgreement l JOIN dw.DimAcademicTerm t ON t.AcademicTermKey=l.AcademicTermKey
+     WHERE t.AcademicTermCode=N'2026-27-FALL' AND l.LeaseStatusCode<>N'CANCELLED'),
+C AS(SELECT SUM(CASE WHEN c.ApplicationTypeCode=N'REVERSAL' THEN -c.AppliedAmount ELSE c.AppliedAmount END) Received FROM dw.FactCashApplication c JOIN dw.DimDate d ON d.DateKey=c.ApplicationDateKey
+     WHERE d.DateValue BETWEEN '2025-12-01' AND '2026-11-30')
+SELECT x.CheckName,CONVERT(decimal(19,3),x.ActualValue) ActualValue,x.Low,x.High,CASE WHEN x.ActualValue BETWEEN x.Low AND x.High THEN N'PASS' ELSE N'FAIL' END Result
+FROM L CROSS JOIN R CROSS JOIN C CROSS APPLY(VALUES
+  (N'NetRevenueMillions',L.NetRevenue/1000000.0,105.0,125.0),
+  (N'NoiMargin',(L.NetRevenue-L.Expense)/NULLIF(L.NetRevenue,0),0.33,0.47),
+  (N'LeaseRentPerBed',R.PerBed,970.0,1070.0),
+  (N'LedgerRentToTenLeaseMonths',L.Rent/NULLIF(11000*R.PerBed*10,0),0.85,1.15),
+  (N'CashToNetRevenue',C.Received/NULLIF(L.NetRevenue,0),0.95,1.00))x(CheckName,ActualValue,Low,High);
+/* Receivables and cash sit with the property's owner in the ownership bridge. */
+SELECT N'MoneyOnWrongLegalEntity' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT PropertyKey,LegalEntityKey FROM dw.FactReceivableSnapshot UNION ALL SELECT PropertyKey,LegalEntityKey FROM dw.FactCashApplication) m
+WHERE NOT EXISTS(SELECT 1 FROM dw.BridgePropertyOwnership b WHERE b.PropertyKey=m.PropertyKey AND b.LegalEntityKey=m.LegalEntityKey AND b.EffectiveEndDate IS NULL);
+/* A downside forecast earns less than the base case, and an upside more. */
+WITH N AS(SELECT s.ScenarioCode,SUM(CASE WHEN a.IsOperatingRevenue=1 THEN f.ForecastAmount ELSE -f.ForecastAmount END) Noi
+          FROM dw.FactForecastLine f JOIN dw.DimScenario s ON s.ScenarioKey=f.ScenarioKey JOIN dw.DimAccount a ON a.AccountKey=f.AccountKey GROUP BY s.ScenarioCode)
+SELECT N'ForecastScenarioOrder' CheckName,CASE WHEN d.Noi<b.Noi AND b.Noi<u.Noi THEN N'PASS' ELSE N'FAIL' END Result
+FROM N d JOIN N b ON b.ScenarioCode=N'BASE' JOIN N u ON u.ScenarioCode=N'UPSIDE' WHERE d.ScenarioCode=N'DOWNSIDE';
+/* No application has a stage beyond the one it reached. */
+SELECT N'StagesBeyondReached' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM dw.FactApplicationStageEvent e JOIN dw.DimLeaseStage s ON s.LeaseStageKey=e.LeaseStageKey JOIN dw.FactApplication a ON a.ApplicationKey=e.ApplicationKey
+JOIN dw.DimLeaseStage r ON r.StageCode=a.CurrentStageCode WHERE s.StageSequence>r.StageSequence;
 SET NOEXEC OFF;
 GO
