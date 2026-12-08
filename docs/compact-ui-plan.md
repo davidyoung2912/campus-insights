@@ -4,7 +4,7 @@
 | --- | --- |
 | C1 spacing tokens and shared rules | done (not seen in a browser) |
 | C2 page forms in wrapping rows | done (not seen in a browser) |
-| C3 Reports screen, page header, tip, KPI cards on phones | done (not seen in a browser) |
+| C3 Reports screen, tip, KPI cards on phones | done (not seen in a browser) |
 
 Asked for by the user: cards and forms waste vertical space, which will hurt on a phone. 
 
@@ -15,6 +15,8 @@ Asked for by the user: cards and forms waste vertical space, which will hurt on 
 - `.form-flow` for page forms (fields and button wrap in rows) and `.item-row` (name and actions on one line). Use these for new screens; do not add margins to children of a gap container.
 - KPI cards sit two to a row on a phone.
 - Reports screen: one line per saved view, one control row per report, shorter row buttons (full names kept as accessible labels), also on the Access table.
+
+The page header was compacted and then put back at the user's request: it keeps its generous size (1.75rem padding, 1.25rem on a phone). Do not shrink it again.
 
 ## Not done
 
