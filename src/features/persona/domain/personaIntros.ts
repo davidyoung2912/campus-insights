@@ -332,6 +332,240 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
   },
 ]
 
+/**
+ * How Campus Insights meets a role's own priorities, drawn from the stakeholder strategy dossier (docs/CampusApartments_Stakeholder_...) and
+ * reworded to be positive, plain and free of names. Only roles that dossier covers have an entry; `personaFitFor` returns undefined for the rest and
+ * the page shows nothing extra. Every line describes something built (or a principle the build follows), never a claim about a real company.
+ */
+export interface PersonaFit {
+  /** Short statements of the benefit, in the product's voice (the dossier's "strong phrases" and core message). */
+  messages: readonly string[]
+  /** What Campus Insights offers this role (the dossier's "what to pitch"). */
+  offers: readonly string[]
+  /** What it deliberately does not do, stated as a commitment (the dossier's "what to avoid"). */
+  commitments: readonly string[]
+  /** A question worth exploring together (the dossier's "best question to ask"). */
+  questions: readonly string[]
+  /** An encouraging, neutral way to begin and to take part. */
+  start: readonly string[]
+}
+
+export const PERSONA_FIT: Readonly<Record<string, PersonaFit>> = {
+  EXECUTIVE: {
+    messages: [
+      'Campus Insights turns existing operating data into a management advantage: faster, more consistent and better decisions across operations, asset management, finance and investment.',
+      'It is a way to turn operating experience into a repeatable capability that grows more valuable as the portfolio grows.',
+    ],
+    offers: [
+      'One shared set of definitions, so operations, asset management, finance and investment look at the same numbers',
+      'Earlier visibility of what is drifting, with the property and the owner of the follow-up',
+      'A line from underwriting to actual results, from leasing pace to property and portfolio performance, and from partner obligations to day-to-day work',
+      'A small, measurable starting point with a clear decision to stop, revise or scale at the end',
+      'Company-specific knowledge held in rules and definitions you control, not in one person\'s head',
+    ],
+    commitments: [
+      'It leads with the decision, not the plumbing: the technical detail is there when you want it',
+      'It makes no promise of a portfolio-wide return before a first use has proved itself',
+      'It complements the systems of record you already run rather than asking you to replace them',
+      'It describes what it measures, and says plainly when a figure is illustrative or not yet certified',
+    ],
+    questions: [
+      'Where could better information and earlier action most improve your ability to grow the portfolio while protecting asset performance?',
+      'Would a small, measurable first use, one that complements your systems of record and earns the right to expand through results, be strategically interesting?',
+    ],
+    start: [
+      'Choose one decision that is slowed today by scattered or late information, and agree what a good result would look like.',
+      'Invite one operating leader and one finance leader to shape it, so the first use belongs to the business.',
+      'Set a review date at the start. Expand where the evidence supports it.',
+    ],
+  },
+  COO: {
+    messages: [
+      'The system should make your people more effective, not replace the experience and relationships that make student housing different.',
+      'The point is to connect what a property team is experiencing today with what asset management may otherwise see too late.',
+    ],
+    offers: [
+      'Exceptions, not another wall of dashboards: the few properties and issues that need attention, ranked',
+      'Early signs of slipping leasing pace, renewal gaps, ageing work orders, turn delays and unresolved issues',
+      'A direct line from an operating condition to its likely resident or financial effect, with an owner and a due date for each exception',
+      'Seasonality kept in view, so a normal swing is not treated as a problem',
+      'Property teams keep working the way they do; the cockpit is for regional and portfolio leaders',
+    ],
+    commitments: [
+      'Nobody on site has to log in to something new many times a day',
+      'Not every movement in a measure is treated as an emergency: exceptions come from rules you can read and tune',
+      'Winston explains and drafts; people decide. It is not a replacement for leasing or resident-facing staff',
+      'It does not impose one property\'s way of working on all the others',
+    ],
+    questions: [
+      'Which operating exceptions would you most like to see across the portfolio before a regional or property team has to escalate them by hand?',
+      'Where is the biggest gap between what is happening at a property and the moment it shows up in the asset\'s financial results?',
+    ],
+    start: [
+      'Pick one workflow to prove first, such as move-in readiness or leasing pace, and name who owns each kind of exception.',
+      'Ask a regional leader, a property manager and a maintenance lead to try the first findings and say which are useful and which are noise.',
+      'Measure the result in plain operating terms: readiness on time, time to act and work saved.',
+    ],
+  },
+  FINANCE: {
+    messages: [
+      'Reconciled reporting, never a competing set of numbers: every figure names its period, currency, budget version and certification.',
+    ],
+    offers: [
+      'Parts that add up to the total, a bridge that reconciles by category and a plain "provisional" when a month is not closed',
+      'Earlier sight of revenue leakage, receivables ageing, expense variance and forecast drift',
+      'Benefits kept apart: cash saved, loss avoided, revenue gained and staff time freed are never blended into one number',
+      'Forecast accuracy and bias scored against what actually happened',
+      'A scorecard agreed before a first use begins, so success is measured, not asserted',
+    ],
+    commitments: [
+      'It does not treat spare capacity as payroll savings, or an occupancy gain as NOI without rent, expense and timing behind it',
+      'It does not stand in for a market benchmark: your own property economics are the yardstick',
+      'A summary written by Winston is not an accounting control. The figures and their calculation are the evidence',
+    ],
+    questions: [
+      'Which reconciliations or recurring management-reporting tasks would need to improve for this to be worth the investment?',
+    ],
+    start: [
+      'Agree the baseline and how value will be counted (cash, avoided loss, revenue or capacity) before anything is switched on.',
+      'Pick the control totals the first figures should tie to, and check them together.',
+      'Review the cost to run as well as the benefit, so the case is whole.',
+    ],
+  },
+  ASSET_MANAGER: {
+    messages: [
+      'Every important finding is traceable to the underlying records and to a clearly defined calculation.',
+    ],
+    offers: [
+      'The question answered first: what changed, why it matters and its likely financial consequence',
+      'Properties compared on the same definitions, with market, asset, bed type and seasonal timing kept in view',
+      'Early warnings tied to rent, occupancy, collections, expense and turn assumptions',
+      'A route from any metric back to its source, and one business model shared by operations, asset management and finance',
+      'Underwriting set beside what actually happened after acquisition and through operation',
+    ],
+    commitments: [
+      'It uses the conventions you agree, and does not assume one definition of a measure fits every case',
+      'It does not present a change in occupancy as extra NOI without the rent, expense, ownership and timing assumptions',
+      'It does not offer an outside average as if it were your own internal benchmark',
+      'Where data is a best guess, it says so on the page',
+    ],
+    questions: [
+      'Which two or three operating indicators, seen earlier and trusted across the whole portfolio, would change the decisions you make?',
+    ],
+    start: [
+      'Choose two or three indicators and agree their definitions with finance and operations, so everyone starts from one meaning.',
+      'Open the lineage of the first ones and check it against records you know well.',
+      'Bring the first findings to a portfolio review and note what they changed.',
+    ],
+  },
+  DATA_ADMIN: {
+    messages: [
+      'Campus Insights is a controlled layer that respects the data and workflow foundation you already operate, while taking out some of the manual work of interpreting information across the portfolio.',
+      'It is there to make your source-system investment more useful, not to create a parallel copy you have to keep clean.',
+    ],
+    offers: [
+      'Reads from your systems of record and never writes to them; no site team re-enters anything',
+      'Freshness, completeness and certification visible per dataset, so a stale figure announces itself',
+      'Rules as data, with a source, a time and a version behind every exception',
+      'Access you can defend: separate domains, time-limited delegation decided by a second person, and review of inactive users',
+      'Winston with fixed, read-only tools, no free-form queries, and every action confirmed by a person',
+      'Reconciliation to the reports you already trust, and mappings your team can check and correct',
+    ],
+    commitments: [
+      'It does not change the configuration or structure of a source system',
+      'It does not assume a field or endpoint is reliable until it has been checked against your reports',
+      'It does not ask your team to create or keep manual exports',
+      'Nothing is changed autonomously: no lease, balance, resident record or work order',
+    ],
+    questions: [
+      'What would make a company-owned intelligence layer acceptable to you architecturally, one that adds value to your systems of record, adds no friction for property teams and keeps recommendations under human control?',
+      'Which recurring reports and cross-property questions are hardest to answer today, and which data is safe and practical to bring in continuously within your limits?',
+    ],
+    start: [
+      'Begin with a working session on which data domains are reliable and sensible to bring in first. The people who run the source systems know best, so their choices set the scope.',
+      'Agree who supports it, how it is monitored, and where its boundaries sit, before it goes anywhere near production.',
+      'Use Data health from the first day to see freshness and completeness, and to flag any assumption that does not hold.',
+    ],
+  },
+  LEGAL_RISK: {
+    messages: [
+      'Data rights and risk controls come first: a clear data flow, a minimum of personal data and a person approving every consequential step.',
+    ],
+    offers: [
+      'A register of dates, owners and statuses only, never the content of a document',
+      'Resident accounts shown as codes and units, never names',
+      'Access controls, an audit record of every state change and separation of duties on approvals',
+      'Explicit limits on what Winston can read and do, with each answer naming its sources',
+      'Confidential names shown as Restricted to anyone without the right grant',
+    ],
+    commitments: [
+      'It does not assume internal use is covered by every vendor or partner term: those questions are written down first',
+      'It does not give Winston broad access to personal or resident data',
+      'It does not connect third-party integrations that have not been reviewed',
+    ],
+    questions: [],
+    start: [
+      'Review the data-flow description and the list of contract questions early, so nothing is built twice.',
+      'Confirm which data the first use needs, and leave out the rest.',
+      'Agree retention, audit and incident expectations in writing before production.',
+    ],
+  },
+  DEVELOPMENT: {
+    messages: [
+      'Campus Insights can connect a project from underwriting to opening: cost and schedule while it is built, then performance against the plan once it is open.',
+    ],
+    offers: [
+      'Cost and schedule for each project you are granted, with forecast at completion shown as a floor so it is never over-promised',
+      'What was underwritten set beside what is happening, project by project',
+      'Stage gates that run in order and pass on evidence, with a second person approving',
+      'A slipping milestone turned into an owned action with a due date',
+      'A clear view of when a project becomes operating beds, so leasing and readiness can plan for it',
+    ],
+    commitments: [
+      'It does not claim a project is on track without the cost and schedule behind the statement',
+      'It does not show you projects outside your own grants, whatever your regional or portfolio access',
+      'It does not ask for a gate to be passed on a promise: evidence comes first',
+      'It does not present a best-guess underwriting figure as a recorded one, and says where data is illustrative',
+    ],
+    questions: [
+      'Where do cost, schedule or readiness surprises on a project reach you later than you would like, and what would you want to see earlier?',
+    ],
+    start: [
+      'Choose one or two live projects and compare their underwriting with the current forecast, agreeing the definitions with finance.',
+      'Agree which gate evidence you already keep, so recording it is light.',
+      'Look at the hand-over from project to operations on one completed project, and note what the operating team needed to know sooner.',
+    ],
+  },
+  INVESTOR_REPORTING: {
+    messages: [
+      'Campus Insights gives ownership reporting one consistent information layer: what was underwritten, what happened, and how it ties to the operating figures.',
+    ],
+    offers: [
+      'Ownership position by vehicle, with currencies kept apart and never silently added',
+      'Operating results on the same definitions finance uses, so a figure ties out the first time',
+      'Underwritten assumptions compared with actual performance after acquisition and during operation',
+      'Reports approved by someone other than the author before anything leaves, with the check repeated at run and at download',
+      'Partner and university reporting on the same footing as owner reporting, so each can be traced to its source',
+    ],
+    commitments: [
+      'It does not give a vehicle a value without a snapshot, and it does not guess one',
+      'It does not mix currencies into a single total',
+      'It does not use an external average as if it were your own result',
+      'It does not show more in an export than the dashboard does, and it keeps you inside your own access domain',
+    ],
+    questions: [
+      'Where would a consistent view of underwritten and actual results most improve what you can tell owners and partners, and how early?',
+    ],
+    start: [
+      'Pick one or two vehicles and tie the position and operating figures to the last report that went out, noting any difference.',
+      'Agree with finance which figures are the control totals for owner reporting.',
+      'Treat acquisition and post-acquisition comparison as a next step once the first reports tie out.',
+    ],
+  },
+}
+
+export const personaFitFor = (code: string | null | undefined): PersonaFit | undefined => (code ? PERSONA_FIT[code] : undefined)
+
 /** The roles the seed gives `AI.USE` (db/seed/01-synthetic-seed.sql); a test keeps this in step. The others get page help without questions. */
 export const WINSTON_ASKING_ROLES: readonly string[] = ['EXECUTIVE', 'COO', 'FINANCE', 'ASSET_MANAGER', 'REGIONAL_MANAGER', 'PROPERTY_MANAGER', 'LEASING_MANAGER', 'ANALYST', 'FACILITIES', 'PROCUREMENT', 'DEVELOPMENT', 'MARKETING']
 

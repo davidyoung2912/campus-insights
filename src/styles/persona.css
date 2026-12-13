@@ -16,6 +16,7 @@
 .persona__feature h3 { margin: 0; color: var(--primary); }
 .persona__feature p { margin: 0; }
 .persona__where { margin-top: auto !important; padding-top: var(--space-2); color: var(--text-muted); font-size: var(--fs-caption); }
+.persona__quote { margin: 0 0 var(--space-3); padding-inline-start: var(--space-4); border-inline-start: 4px solid var(--teal); font-weight: 600; }
 .persona__go { display: flex; justify-content: center; padding-block: var(--space-4); }
 @media (min-width: 800px) { .persona__hero { grid-template-columns: 1fr auto; } .persona__art { width: 12rem; } }
 @media (prefers-reduced-motion: reduce) { .persona__feature:hover { transform: none; } }

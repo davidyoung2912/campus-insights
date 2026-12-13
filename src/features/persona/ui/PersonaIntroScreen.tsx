@@ -9,7 +9,7 @@ import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { personaIntroFor, toolsFor, winstonFor } from '../domain/personaIntros'
+import { personaFitFor, personaIntroFor, toolsFor, winstonFor } from '../domain/personaIntros'
 
 /**
  * The first-sign-in introduction for the active persona: who they are, what they are responsible for and aim for, what they need, and the features
@@ -28,6 +28,7 @@ export default function PersonaIntroScreen() {
   )
   const intro = personaIntroFor(activePersona)
   if (!intro) return <NotFound />
+  const fit = personaFitFor(intro.code)
   const proceed = () => {
     markPersonaIntroSeen(intro.code)
     void navigate('/', { replace: true })
@@ -76,6 +77,32 @@ export default function PersonaIntroScreen() {
             ))}
           </ul>
         </section>
+
+        {fit && (
+          <>
+            <Card info labelledBy="pi-fit">
+              <h2 id="pi-fit">Why it fits the way you work</h2>
+              {fit.messages.map((m) => <blockquote key={m} className="persona__quote">{m}</blockquote>)}
+              <ul>{fit.offers.map((o) => <li key={o}>{o}</li>)}</ul>
+            </Card>
+            <div className="persona__pair">
+              <Card labelledBy="pi-commit">
+                <h2 id="pi-commit">What it will not do</h2>
+                <ul>{fit.commitments.map((c) => <li key={c}>{c}</li>)}</ul>
+              </Card>
+              <Card labelledBy="pi-start">
+                <h2 id="pi-start">A good way to begin</h2>
+                <ul>{fit.start.map((c) => <li key={c}>{c}</li>)}</ul>
+                {fit.questions.length > 0 && (
+                  <>
+                    <h3>{fit.questions.length > 1 ? 'Questions worth exploring together' : 'A question worth exploring together'}</h3>
+                    <ul>{fit.questions.map((q) => <li key={q}>{q}</li>)}</ul>
+                  </>
+                )}
+              </Card>
+            </div>
+          </>
+        )}
 
         <Card labelledBy="pi-winston">
           <h2 id="pi-winston">Winston, your guide</h2>
