@@ -9,7 +9,7 @@ export function AccuracySection() {
   const d = q.data?.data
   return (
     <section aria-labelledby="accuracy-heading" className="page__section">
-      <h2 id="accuracy-heading">Forecast accuracy</h2>
+      <h3 id="accuracy-heading">Forecast accuracy</h3>
       {q.isPending && <p>Loading…</p>}
       {q.isError && <p role="alert">The accuracy report could not be loaded.</p>}
       {q.data && q.data.meta.warnings?.map((w) => <p key={w} className="muted">{w}</p>)}

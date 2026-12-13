@@ -15,6 +15,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { ReportSharing } from './ReportSharing'
 import { useApprovals, useJobs, useReportMutation, useReports, useSavedViews, useSchedule } from '../hooks/useReports'
 import { audienceWord, exportBlocker, failureWord, FORMATS, FREQUENCIES, jobFileName, canEdit, canSubmit, statusWord } from '../logic/reportsModel'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const problem = (e: unknown): string =>
   isApiError(e) ? (e.code === 'forbidden' ? 'Your role cannot do that.' : e.code === 'conflict' ? 'That is not possible in the report\'s current state.' : e.code === 'offline' ? 'You are offline.' : 'That did not work. Try again.') : 'That did not work. Try again.'
@@ -28,10 +29,11 @@ export default function ReportsScreen() {
     <>
       <PageHeader title="Reports and views" subtext="Saved views, exports and approvals" icon={FileText} />
       <div className="page">
-        <SavedViews />
-        {canExport && <MyReports />}
-        {canExport && <RecentExports />}
-        {canApprove && <Approvals />}
+        <SectionedPage page="reports" items={[
+          { id: 'views', title: 'Saved views', icon: 'views', bare: true, node: <SavedViews /> },
+          ...(canExport ? [{ id: 'reports', title: 'My reports and exports', icon: 'reports' as const, node: <><MyReports /><RecentExports /></> }] : []),
+          ...(canApprove ? [{ id: 'approvals', title: 'Waiting for your approval', icon: 'approvals' as const, bare: true, node: <Approvals /> }] : []),
+        ]} />
       </div>
     </>
   )
@@ -53,7 +55,7 @@ function SavedViews() {
   }
   return (
     <Card labelledBy="views-h">
-      <h2 id="views-h">Saved views</h2>
+      <h3 id="views-h">Saved views</h3>
       <p className="muted">A view remembers the context bar's choices. It holds no data.</p>
       {views.isError && <Banner kind="danger" title="Saved views could not be loaded" />}
       {views.isSuccess && items.length === 0 && <p>No saved views yet.</p>}
@@ -84,7 +86,7 @@ function MyReports() {
   const items = reports.data?.data.items ?? []
   return (
     <Card labelledBy="reports-h">
-      <h2 id="reports-h">My reports</h2>
+      <h3 id="reports-h">My reports</h3>
       <p className="muted">Save a report from the Download bar on Finance, Facilities or Marketing.</p>
       {reports.isError && <Banner kind="danger" title="Reports could not be loaded" />}
       {reports.isSuccess && items.length === 0 && <p>No reports yet.</p>}
@@ -150,7 +152,7 @@ function RecentExports() {
   }
   return (
     <Card labelledBy="jobs-h">
-      <h2 id="jobs-h">Recent exports</h2>
+      <h3 id="jobs-h">Recent exports</h3>
       <p className="muted">{jobs.isSuccess && items.length === 0 ? 'No exports yet. ' : ''}A finished export stays for 24 hours. Downloading checks your access again.</p>
       <ul className="plain-list">
         {items.map((j) => (
@@ -170,7 +172,7 @@ function Approvals() {
   const items = queue.data?.data.items ?? []
   return (
     <Card labelledBy="approvals-h">
-      <h2 id="approvals-h">Waiting for your approval</h2>
+      <h3 id="approvals-h">Waiting for your approval</h3>
       <p className="muted">Partner and investor reports cannot be sent until someone other than the author approves them.</p>
       {queue.isSuccess && items.length === 0 && <p>Nothing is waiting.</p>}
       <ul className="plain-list">{items.map((r) => <li key={r.reportId}><ApprovalRow report={r} /></li>)}</ul>

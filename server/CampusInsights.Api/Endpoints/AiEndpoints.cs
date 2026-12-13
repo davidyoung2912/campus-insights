@@ -22,7 +22,8 @@ public static class AiEndpoints
         {
             if (!winston.Value.Enabled) throw new ApiException("unavailable", "Winston is switched off.", StatusCodes.Status503ServiceUnavailable);
             var user = await current.LoadAsync(ct);
-            var (page, pageProblem) = WinstonPageRules.Check(body.Context?.Page?.PageCode, await access.PermissionsAsync(ct));
+            var permissions = await access.PermissionsAsync(ct);
+            var (page, pageProblem) = WinstonPageRules.Check(body.Context?.Page?.PageCode, permissions);
             if (pageProblem is not null) throw ApiException.Invalid(pageProblem, new Dictionary<string, string[]> { ["context.page.pageCode"] = [pageProblem] });
             var c = body.Context?.Chart;
             var (chart, problem) = AiChartRules.Check(c?.WidgetKey, c?.MetricCode, c?.PeriodFrom, c?.PeriodTo, c?.Labels);
@@ -30,7 +31,8 @@ public static class AiEndpoints
             var voice = WinstonPersonaPacks.For((await workspace.UserContextAsync(null, ct)).ActiveRoleCode)?.Voice;
             var previous = body.Context?.Previous;
             if (previous?.Question is not null && AiQuestionRules.Problem(previous.Question) is { } badPrevious) throw ApiException.Invalid(badPrevious, new Dictionary<string, string[]> { ["context.previous.question"] = [badPrevious] });
-            var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice, previous?.Question?.Trim(), previous?.PropertyId), ct);
+            var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice, previous?.Question?.Trim(), previous?.PropertyId,
+                permissions, page is not null && WinstonDestinations.HasSection(page.Key, body.Context?.Page?.SectionId) ? body.Context!.Page!.SectionId : null), ct);
             return Results.Ok(Envelope.Of(http, clock, AiMapper.Map(result), result.DataStatus));
         }).RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.AiUse).WithName("askBusinessIntelligence").WithTags(Tag);
 

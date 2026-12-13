@@ -675,3 +675,29 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 }
 .item--swipe { touch-action: pan-y; }
 .compare-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); gap: var(--space-3); }
+/* Page sections: a tools row, a jump bar that stays under the app's top bar, then headed, collapsible blocks. The collapse button sits at the far right of the heading line. */
+.sections { display: flex; flex-direction: column; gap: var(--space-4); }
+.sections__tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
+.sections__nav { position: sticky; top: var(--sections-top, 0); z-index: 5; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding-block: var(--space-2); background: var(--bg); border-bottom: var(--border-width) solid var(--border); scrollbar-width: thin; }
+.sections__nav .subnav__link { flex: none; white-space: nowrap; }
+.sections__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; padding: 0 0.35rem; margin-inline-start: var(--space-1); border-radius: 0.7rem; background: var(--brand-tint); color: var(--text); font-size: var(--fs-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
+.sections__badge--attention { background: var(--danger); color: var(--on-danger); }
+.sect { scroll-margin-top: calc(var(--sticky-top, 0px) + var(--space-3)); }
+.sect__head { display: flex; align-items: center; gap: var(--space-2); padding-bottom: var(--space-2); border-bottom: 2px solid var(--border); margin-bottom: var(--space-3); }
+.sect__head h2 { flex: 1; min-width: 0; margin: 0; font-size: var(--fs-title); color: var(--primary); }
+.sect__head h2:focus-visible { outline-offset: 4px; }
+.sect__title { display: flex; align-items: center; gap: var(--space-2); width: 100%; min-height: var(--target-min); padding: 0; background: none; border: 0; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.sect__icon { width: 1.4rem; height: 1.4rem; flex: none; }
+.sect__moves { display: flex; gap: var(--space-1); }
+.sect__body { display: flex; flex-direction: column; gap: var(--space-4); }
+.sect__body[hidden] { display: none; }
+.sect__body h3 { color: var(--sec); }
+.sect--bare .sect__body > * > :is(h2, h3):first-child, .sect--bare .sect__body > :is(h2, h3):first-child { display: none; }
+.sect--collapsed .sect__head { margin-bottom: 0; }
+@media print { .sections__tools, .sect__toggle, .sect__moves { display: none !important; } .sections__nav { position: static; } .sect__body[hidden] { display: flex !important; } }
+
+/* Arriving from a Winston link: the heading row is outlined for a moment; it never moves, so Reduce motion needs nothing extra. */
+.sect--arrived .sect__head { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-sm, 6px); transition: outline-color 0.6s ease; }
+.sections__arrival { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--primary); border-radius: var(--radius-md, 8px); background: color-mix(in srgb, var(--primary) 8%, var(--surface, transparent)); }
+.sections__arrival > span { flex: 1 1 12rem; min-width: 0; }
+@media print { .sections__arrival { display: none; } }

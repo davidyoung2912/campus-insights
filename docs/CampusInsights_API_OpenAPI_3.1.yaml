@@ -15454,6 +15454,55 @@ components:
       - kind
       - title
       - reason
+    AiLink:
+      type: object
+      properties:
+        label:
+          type: string
+        route:
+          type: string
+          description: An in-app path, with a section fragment (#sect-page-section) when it points into a page.
+        kind:
+          type: string
+          enum:
+          - SECTION
+          - PAGE
+          - KPI
+      required:
+      - label
+      - route
+      - kind
+      additionalProperties: false
+    WinstonDestinationData:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The page key, then the section id (page/section). The same code is used in answers and in typed requests.
+        page:
+          type: string
+          description: The Winston page key.
+        sectionId:
+          type: string
+          nullable: true
+        title:
+          type: string
+        label:
+          type: string
+        route:
+          type: string
+        keywords:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - page
+      - title
+      - label
+      - route
+      - keywords
+      additionalProperties: false
     AiAnswer:
       type: object
       properties:
@@ -15525,6 +15574,11 @@ components:
         isFollowUp:
           type: boolean
           description: True when the previous question was used to understand this one.
+        links:
+          type: array
+          description: Places the answer points to, built by the server from the destination registry and filtered by the person's permissions. Never taken from model text.
+          items:
+            $ref: '#/components/schemas/AiLink'
       required:
       - answerId
       - answerText
@@ -15816,6 +15870,10 @@ components:
                 pageCode:
                   type: string
                   maxLength: 40
+                sectionId:
+                  type: string
+                  maxLength: 40
+                  description: The section of the page in view, an id from the destination registry for that page. An id the page does not have is ignored.
               additionalProperties: false
             chart:
               type: object
@@ -18585,12 +18643,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/WinstonPageData'
+        destinations:
+          type: array
+          description: Pages and sections this person may be sent to, with the route the server built. Product text only.
+          items:
+            $ref: '#/components/schemas/WinstonDestinationData'
       required:
       - version
       - enabled
       - canAsk
       - jobs
       - pages
+      - destinations
       additionalProperties: false
     WinstonPagesDataEnvelope:
       type: object

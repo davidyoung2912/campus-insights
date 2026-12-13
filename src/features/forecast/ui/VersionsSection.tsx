@@ -23,7 +23,7 @@ export function VersionsSection() {
   const items: ForecastVersionData[] = list.data?.data.items ?? []
   return (
     <section aria-labelledby="versions-heading" className="page__section">
-      <h2 id="versions-heading">Forecast versions</h2>
+      <h3 id="versions-heading">Forecast versions</h3>
       {act.isError && <Banner kind="danger" title={isApiError(act.error) && act.error.code === 'forbidden' ? 'You cannot do that to this version. An author cannot review or publish their own.' : 'That did not work. Try again.'} />}
       {list.isPending && <p>Loading…</p>}
       {list.isError && <p role="alert">Versions could not be loaded.</p>}

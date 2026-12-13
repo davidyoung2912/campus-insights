@@ -29,8 +29,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
           <PinButton propertyId={propertyId} />
           <FollowButton target={{ kindCode: 'PROPERTY', propertyId }} label="this property" />
         </div>
-        <DashboardBody result={result} label="the property detail" />
-        <InventoryMixCard propertyId={propertyId} />
+        <DashboardBody result={result} label="the property detail" sectionScope={propertyId} extras={{ occupancy: <InventoryMixCard propertyId={propertyId} /> }} />
         <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, targets and records</Link></nav>
       </div>
     </>

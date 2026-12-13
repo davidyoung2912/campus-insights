@@ -6,12 +6,12 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services.Ai;
 
-public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, Guid? PreviousPropertyId = null);
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, Guid? PreviousPropertyId = null, IReadOnlySet<string>? Permissions = null, string? SectionId = null);
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
     string Mode, DateOnly? AsOf, string ScopeLabel, string? Notice, IReadOnlyList<AiNextStep>? NextSteps = null,
-    Guid? PropertyId = null, bool IsFollowUp = false);
+    Guid? PropertyId = null, bool IsFollowUp = false, IReadOnlyList<WinstonLink>? Links = null);
 
 public interface IAiOrchestrator
 {
@@ -45,7 +45,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
 
         // A follow-up keeps the property it was about, unless the person named another (sent as the previous property).
         var followUp = input.PreviousQuestion is not null && AiFollowUp.IsFollowUp(question);
-        var context = new AiContext(followUp ? input.PreviousPropertyId ?? input.PropertyId : input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice, followUp ? input.PreviousQuestion : null);
+        var context = new AiContext(followUp ? input.PreviousPropertyId ?? input.PropertyId : input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice, followUp ? input.PreviousQuestion : null, input.Permissions, input.SectionId);
         var tools = toolboxFactory();
         string? lead = null;
         var noNext = false;
@@ -77,7 +77,11 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
             output = await offline.AnswerAsync(question, context, tools, ct);
         }
 
-        var segments = AiAnswerParser.Parse(output.Text);
+        // Markers the model wrote become links the server built from the registry; any it could not resolve are dropped. A typed "take me to" adds its own, and a cited metric links to its page.
+        var perms = input.Permissions ?? new HashSet<string>();
+        var (answerText, markerLinks) = WinstonDestinations.Resolve(output.Text, perms, context.PropertyId);
+        var links = Links(markerLinks, WinstonDestinations.Match(question, perms, context.PropertyId), tools, perms);
+        var segments = AiAnswerParser.Parse(answerText);
         if (lead is not null) segments = [new AiSegment(AiAnswerKinds.Fact, lead), .. segments];
         if (segments.Count == 0) segments = [new AiSegment(AiAnswerKinds.Fact, "No answer could be produced for that question from the approved metrics.")];
         var classification = AiAnswerParser.Overall(segments);
@@ -97,7 +101,17 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
 
         var scope = context.PropertyId is not null ? "The property you selected" : input.RegionId is not null ? "The region you selected" : "Everything you can see";
         return new AiAnswerResult(Guid.NewGuid(), input.ConversationId ?? Guid.NewGuid(), string.Join("\n", segments.Select(s => s.Text)), classification, segments, tools.Sources.DistinctBy(s => (s.Label, s.PeriodLabel)).ToList(),
-            Suggestions(tools.ToolsUsed, input.Page), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice, AiNextSteps.Build(segments, tools.Sources), context.PropertyId, followUp);
+            Suggestions(tools.ToolsUsed, input.Page), tools.ToolsUsed.Distinct().ToList(), output.InputTokens, output.OutputTokens, cost, classification != AiAnswerKinds.Fact, status, chosen.Mode, tools.AsOf, scope, notice, AiNextSteps.Build(segments, tools.Sources), context.PropertyId, followUp, links);
+    }
+
+    /// <summary>Links beside an answer: places the model named, places a typed request named, then a page for each metric the tools cited and the glossary when a term was looked up. Deduplicated by route, at most <see cref="WinstonDestinations.MaxLinks"/>.</summary>
+    private static IReadOnlyList<WinstonLink> Links(IReadOnlyList<WinstonLink> named, IReadOnlyList<WinstonLink> typed, IAiToolbox tools, IReadOnlySet<string> perms)
+    {
+        List<WinstonLink> all = [.. named, .. typed];
+        foreach (var s in tools.Sources.Where(s => s.MetricCode is not null).DistinctBy(s => s.MetricCode))
+            if (WinstonDestinations.Route("kpi", null, perms, null, s.MetricCode) is { } r) all.Add(new WinstonLink(s.Label, r, "KPI"));
+        if (tools.ToolsUsed.Contains(AiToolNames.GlossaryLookup) && WinstonDestinations.Route("glossary", null, perms) is { } g) all.Add(new WinstonLink("Glossary", g, "PAGE"));
+        return all.DistinctBy(l => l.Route).Take(WinstonDestinations.MaxLinks).ToList();
     }
 
     /// <summary>The property after the current one, furthest behind first (the first when none is current), read through the ordinary comparison tool as the signed-in person. Null at the end of the list.</summary>

@@ -18,8 +18,7 @@ export default function AssetScreen() {
     <>
       <PageHeader title="Assets" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
-        <DashboardBody result={result} label="the asset management workspace" />
-        <ScenarioSwitcher area="asset" />
+        <DashboardBody result={result} label="the asset management workspace" extras={{ scenarios: <ScenarioSwitcher area="asset" /> }} />
       </div>
     </>
   )

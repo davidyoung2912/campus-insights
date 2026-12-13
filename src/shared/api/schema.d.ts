@@ -7598,6 +7598,24 @@ export interface components {
             reason: string;
             route?: string;
         };
+        AiLink: {
+            label: string;
+            /** @description An in-app path, with a section fragment (#sect-page-section) when it points into a page. */
+            route: string;
+            /** @enum {string} */
+            kind: "SECTION" | "PAGE" | "KPI";
+        };
+        WinstonDestinationData: {
+            /** @description The page key, then the section id (page/section). The same code is used in answers and in typed requests. */
+            code: string;
+            /** @description The Winston page key. */
+            page: string;
+            sectionId?: string | null;
+            title: string;
+            label: string;
+            route: string;
+            keywords: string[];
+        };
         AiAnswer: {
             /** Format: uuid */
             answerId: string;
@@ -7633,6 +7651,8 @@ export interface components {
             propertyId?: string;
             /** @description True when the previous question was used to understand this one. */
             isFollowUp?: boolean;
+            /** @description Places the answer points to, built by the server from the destination registry and filtered by the person's permissions. Never taken from model text. */
+            links?: components["schemas"]["AiLink"][];
         };
         ActionCreateRequest: {
             title: string;
@@ -7767,6 +7787,8 @@ export interface components {
                 /** @description The page the question was asked from. A key from the Winston page catalogue; validated (422 when unknown or not permitted), never used as a query. */
                 page?: {
                     pageCode?: string;
+                    /** @description The section of the page in view, an id from the destination registry for that page. An id the page does not have is ignored. */
+                    sectionId?: string;
                 };
                 /** @description The chart the question was asked from. Display text and a registry metric code only; validated (422 when the metric is unknown or text is too long), never used as a query. */
                 chart?: {
@@ -8962,6 +8984,8 @@ export interface components {
             /** @description What Winston emphasises for the person's role. Emphasis only, never access. */
             jobs: string[];
             pages: components["schemas"]["WinstonPageData"][];
+            /** @description Pages and sections this person may be sent to, with the route the server built. Product text only. */
+            destinations: components["schemas"]["WinstonDestinationData"][];
         };
         WinstonPagesDataEnvelope: {
             data: components["schemas"]["WinstonPagesData"];

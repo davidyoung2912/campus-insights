@@ -42,7 +42,7 @@ export function BaselineSection() {
   const o = occ.data?.data
   return (
     <section aria-labelledby="baseline-heading" className="page__section">
-      <h2 id="baseline-heading">Baselines</h2>
+      <h3 id="baseline-heading">Baselines</h3>
       <p className="muted">Baselines are simple, explainable projections from earlier terms and months. They are not published forecasts until a version is reviewed and published.</p>
       {saved && <Banner kind="success" title={saved} />}
       {error && <Banner kind="danger" title={error} />}

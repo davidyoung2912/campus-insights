@@ -19,6 +19,7 @@ import { keyOf, orderedCodes, pageOf, sourcesOf, visibleCodes, widgetCode, widge
 import { isStandalone, type HomeDashboard } from '../logic/home'
 import { ArrangePanel } from './ArrangePanel'
 import { QuickTasks } from './QuickTasks'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const LABEL: Readonly<Record<HomeDashboard, string>> = { executive: 'the executive cockpit', operations: 'the operations cockpit', finance: 'the finance briefing', asset: 'the asset briefing', facilities: 'the facilities briefing', marketing: 'the marketing briefing', procurement: 'the procurement briefing', development: 'the capital projects briefing', partnerships: 'the partnerships briefing', investor: 'the ownership briefing', legal: 'the legal obligations briefing', regional: 'the regional cockpit', leasing: 'the leasing cockpit', property: 'the property cockpit', platform: 'the platform briefing' }
 
@@ -80,8 +81,10 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
     <>
       <PageHeader title={workspace?.workspaceTitle ?? 'Home'} subtext={subtext} icon={House} />
       <div className="page">
-        <WinstonBriefing />
-        <QuickTasks />
+        <SectionedPage page="home" scope={page} items={[
+          { id: 'today', title: 'Needs you today', icon: 'queue', node: <><WinstonBriefing /><QuickTasks /></> },
+          { id: 'board', title: 'My widgets', icon: 'overview', node: (
+            <>
         {canSave && all.length > 0 && (
           <div className="page__tools">
             <Button icon={editing ? Check : SlidersHorizontal} variant="secondary" aria-expanded={editing} onClick={() => setEditing(!editing)}>{editing ? 'Done arranging' : 'Arrange my widgets'}</Button>
@@ -99,7 +102,10 @@ export function CockpitHome({ page }: { page: HomeDashboard }) {
         {noProperty
           ? <Card info><p>No property is in your scope for this view.</p></Card>
           : <DashboardBody result={result} label={LABEL[page]} render={(d) => <WidgetBoard cells={cellsFor(d)} />} />}
-        {!isStandalone(page) && <ScenarioSwitcher area="home" />}
+            </>
+          ) },
+          ...(!isStandalone(page) ? [{ id: 'scenarios', title: 'Scenarios to try', icon: 'scenarios' as const, node: <ScenarioSwitcher area="home" /> }] : []),
+        ]} />
       </div>
     </>
   )

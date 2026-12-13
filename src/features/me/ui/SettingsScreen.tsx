@@ -7,6 +7,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Settings, RotateCcw } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { useResetSections } from '../../../shared/sections/useSectionPrefs'
 
 const SIZE_LABELS: Record<TextSize, string> = { standard: 'Standard', large: 'Large', xlarge: 'Extra large' }
 const THEMES: readonly { value: ThemeChoice; label: string }[] = [
@@ -23,6 +24,7 @@ const CONTRASTS: readonly { value: ContrastChoice; label: string }[] = [
 export default function SettingsScreen() {
   const [settings, update] = useSettings()
   const [tipsReset, setTipsReset] = useState(false)
+  const resetSections = useResetSections()
   return (
     <>
       <PageHeader title="Display settings" subtext="Text size, colours and motion on this device" icon={Settings} back />
@@ -55,6 +57,11 @@ export default function SettingsScreen() {
           <p className="muted">Each page shows a few short tips until you press Got It!. Reset brings them all back.</p>
           <Button icon={RotateCcw} variant="secondary" onClick={() => { resetTips(); setTipsReset(true) }}>Reset tips</Button>
           {tipsReset && <p role="status">Tips are back on every page.</p>}
+          <h2>Page sections</h2>
+          <p className="muted">Long pages are grouped under headings you can collapse and reorder. Your choices follow you to other devices. Reset puts every page back to its usual order, all open.</p>
+          <Button icon={RotateCcw} variant="secondary" disabled={resetSections.isPending} onClick={() => resetSections.mutate()}>Reset page sections</Button>
+          {resetSections.isSuccess && <p role="status">Every page is back to its usual sections.</p>}
+          {resetSections.isError && <p role="alert">That was not saved. Try again.</p>}
         </Card>
       </div>
     </>

@@ -95,7 +95,7 @@ export const HOME_BRIEFING_ITEMS = 3
 export const summaryLine = (shownCount: number): string => (shownCount === 0 ? 'Nothing needs you right now.' : shownCount === 1 ? 'One thing needs you.' : `${shownCount} things need you.`)
 
 /** An in-app route only: one slash, then path characters and an optional query. Anything else is shown as text and never linked. */
-export const safeBriefingRoute = (route: string | undefined): string | null => (route && /^\/(?!\/)[\w\-/]*(\?[\w=&-]*)?$/.test(route) ? route : null)
+export const safeBriefingRoute = (route: string | undefined): string | null => (route && /^\/(?!\/)[\w\-/]*(\?[\w=&-]*)?(#sect-[a-z0-9-]+)?$/.test(route) ? route : null)
 
 /** The daily digest (X4): the first time the briefing loads on a device each day it is summarised once, in the page. The date shown last is kept on the device only. */
 export const DIGEST_KEY = 'winston.briefing.digest'

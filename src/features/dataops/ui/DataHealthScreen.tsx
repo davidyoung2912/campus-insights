@@ -17,6 +17,7 @@ import { ExceptionRulesPanel } from './ExceptionRulesPanel'
 import { WinstonUsePanel } from './WinstonUsePanel'
 import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, statusView } from '../logic/dataOpsModel'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const Badge = ({ code }: { code: string | null | undefined }) => {
   const v = statusView(code)
@@ -38,19 +39,9 @@ export default function DataHealthScreen() {
       </>
     )
   }
-  return (
-    <>
-      <PageHeader title="Data health" subtext="Freshness, quality and certification of the data behind every figure" icon={CircleUser} back />
-      <div className="page">
-        <DemoDateCard />
-        {health.isPending && <p role="status">Loading data health&hellip;</p>}
-        {health.isError && <Banner kind="danger" title="Data health could not be loaded">Try again shortly.</Banner>}
-        {health.data && <Overview data={health.data.data} />}
-        <Certification />
-        <ExceptionRulesPanel />
-        <WinstonUsePanel />
-        <section aria-labelledby="runs-heading" className="page__section">
-          <h2 id="runs-heading">Refresh history</h2>
+  const runsNode = (
+    <section aria-labelledby="runs-heading" className="page__section">
+          <h3 id="runs-heading">Refresh history</h3>
           {runs.isError && <p role="alert">Run history could not be loaded.</p>}
           {runs.data && (
             <TableWrap>
@@ -74,8 +65,10 @@ export default function DataHealthScreen() {
             </TableWrap>
           )}
         </section>
-        <section aria-labelledby="quality-heading" className="page__section">
-          <h2 id="quality-heading">Data quality rules</h2>
+  )
+  const qualityNode = (
+    <section aria-labelledby="quality-heading" className="page__section">
+          <h3 id="quality-heading">Data quality rules</h3>
           {quality.isError && <p role="alert">Quality results could not be loaded.</p>}
           {quality.data && (
             <TableWrap>
@@ -98,6 +91,27 @@ export default function DataHealthScreen() {
             </TableWrap>
           )}
         </section>
+  )
+  return (
+    <>
+      <PageHeader title="Data health" subtext="Freshness, quality and certification of the data behind every figure" icon={CircleUser} back />
+      <div className="page">
+        <SectionedPage page="data-health" items={[
+          {
+            id: 'datasets', title: 'Datasets and refreshes', icon: 'datasets',
+            node: (
+              <>
+                {health.isPending && <p role="status">Loading data health&hellip;</p>}
+                {health.isError && <Banner kind="danger" title="Data health could not be loaded">Try again shortly.</Banner>}
+                {health.data && <Overview data={health.data.data} />}
+                {runsNode}
+              </>
+            ),
+          },
+          { id: 'quality', title: 'Quality and certification', icon: 'quality', badge: health.data && health.data.data.qualityFailures > 0 ? { count: health.data.data.qualityFailures, noun: 'quality rules failing', attention: true } : undefined, node: <>{qualityNode}<Certification /></> },
+          { id: 'rules', title: 'Exception rules', icon: 'rules', bare: true, node: <ExceptionRulesPanel /> },
+          { id: 'demo', title: 'Demonstration and usage', icon: 'demo', node: <><DemoDateCard /><WinstonUsePanel /></> },
+        ]} />
       </div>
     </>
   )
@@ -123,7 +137,7 @@ function Overview({ data }: { data: DataHealthData }) {
       <p className="muted">{data.notice}</p>
       {message && <Banner kind={message.kind} title={message.text} />}
       <section aria-labelledby="datasets-heading" className="page__section">
-        <h2 id="datasets-heading">Datasets</h2>
+        <h3 id="datasets-heading">Datasets</h3>
         <TableWrap>
           <table className="table">
             <caption className="visually-hidden">Refresh state of each dataset, with the demonstration controls</caption>
@@ -171,7 +185,7 @@ function Certification() {
   const c = result.data?.data
   return (
     <section aria-labelledby="cert-heading" className="page__section">
-      <h2 id="cert-heading">Metric certification</h2>
+      <h3 id="cert-heading">Metric certification</h3>
       <Card>
         <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!isMetricCode(text)) { setProblem('Enter a metric code such as OCC-004.'); return } setProblem(null); setCode(text.trim().toUpperCase()) }} noValidate>
           <Field label="Metric code" hint="For example OCC-004 (leased occupancy)." value={text} onChange={(e) => setText(e.target.value)} maxLength={8} {...(problem ? { error: problem } : {})} />

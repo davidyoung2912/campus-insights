@@ -19,7 +19,7 @@ export function DemoDateCard() {
   const to = (days: number) => move.mutate(stepDate(date.today, days, date.earliest, date.latest))
   return (
     <Card>
-      <h2>Demonstration date</h2>
+      <h3>Demonstration date</h3>
       <p><strong>{formatDate(date.today)}</strong>{date.isMoved ? ' (moved)' : ' (the real date)'}</p>
       <p className="muted">Moves the date for everyone using this demonstration, from {formatDate(date.earliest)} to {formatDate(date.latest)}. It returns to the real date when the service restarts.</p>
       <div className="work-actions">

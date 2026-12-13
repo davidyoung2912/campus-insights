@@ -20,7 +20,7 @@ import { List } from '../../ui/icons'
 
 /** The states and content of one composite dashboard page: loading, failure (an out-of-scope property reads as "not available to you"), then the widgets. */
 /** `render` lets a screen draw the widgets itself (the Home board) after the comparison choice is applied; the states, notice and trust line stay here. */
-export function DashboardBody({ result, label, render, exportPage }: { result: ReturnType<typeof useDashboard>; label: string; render?: (d: DashboardData) => ReactNode; exportPage?: DashboardPage }) {
+export function DashboardBody({ result, label, render, exportPage, extras, sectionScope }: { result: ReturnType<typeof useDashboard>; label: string; render?: (d: DashboardData) => ReactNode; exportPage?: DashboardPage; extras?: Readonly<Record<string, ReactNode>>; sectionScope?: string }) {
   const { query, selection, standalone, errorCode, reference, filters } = result
   const envelope = query.data
   const { filters: contextData, setSelection } = useWorkspace()
@@ -55,7 +55,7 @@ export function DashboardBody({ result, label, render, exportPage }: { result: R
       {exportPage && filters && <ExportBar page={exportPage} widgets={dashboard.widgets} filters={filters} asOf={(envelope.meta.asOfUtc ?? '').slice(0, 10)} />}
       <ChartLinkProvider>
       <TableExportContext.Provider value={exportPage && filters ? { page: exportPage, filters, asOf: (envelope.meta.asOfUtc ?? '').slice(0, 10) } : null}>
-        {render ? render(dashboard) : <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} />}
+        {render ? render(dashboard) : <WidgetRenderer dashboard={dashboard} dataStatus={envelope.meta.dataStatus} warnings={envelope.meta.warnings} asOfUtc={envelope.meta.asOfUtc} now={query.dataUpdatedAt} onReload={() => void query.refetch()} reloading={query.isFetching} extras={extras} sectionScope={sectionScope} />}
       </TableExportContext.Provider>
       </ChartLinkProvider>
     </>

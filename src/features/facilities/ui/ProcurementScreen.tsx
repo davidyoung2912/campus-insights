@@ -19,8 +19,7 @@ export default function ProcurementScreen() {
     <>
       <PageHeader title="Procurement" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={ShoppingCart} />
       <div className="page">
-        <DashboardBody exportPage="procurement" result={result} label="the procurement workspace" />
-        <ScenarioSwitcher area="procurement" />
+        <DashboardBody exportPage="procurement" result={result} label="the procurement workspace" extras={{ scenarios: <ScenarioSwitcher area="procurement" /> }} />
         <RelatedPages pages={[{ to: '/reviews/contracts', label: 'Contracts and purchasing', icon: ClipboardCheck, permission: 'FINANCE.READ' }, { to: '/reviews/utilities', label: 'Utilities', icon: Gauge, permission: 'OPERATIONS.READ' }]} />
       </div>
     </>

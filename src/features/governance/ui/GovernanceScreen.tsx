@@ -15,6 +15,7 @@ import { NOTICE_SEVERITIES, hoursText, isRunbookCode, parseHours, reviewView } f
 import { changeProblem } from '../logic/problem'
 import { AssumptionsAdmin, ContractsSection, LineageSection, MappingsSection, ScorecardSection } from './GovernanceMore'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
 
@@ -33,14 +34,13 @@ export default function GovernanceScreen() {
     <>
       <PageHeader title="Governance" subtext="Who owns, reviews and defines the data" icon={CircleUser} back />
       <div className="page">
-        <NoticesSection />
-        <FreshnessSection />
-        <CalendarSection />
-        <AssumptionsAdmin />
-        <LineageSection />
-        <ContractsSection />
-        <MappingsSection />
-        <ScorecardSection />
+        <SectionedPage page="governance" items={[
+          { id: 'notices', title: 'Service notices', icon: 'notices', bare: true, node: <NoticesSection /> },
+          { id: 'ownership', title: 'Ownership, freshness and review', icon: 'ownership', node: <><FreshnessSection /><CalendarSection /></> },
+          { id: 'definitions', title: 'Assumptions and lineage', icon: 'definitions', node: <><AssumptionsAdmin /><LineageSection /></> },
+          { id: 'integrations', title: 'Integrations and mappings', icon: 'integrations', node: <><ContractsSection /><MappingsSection /></> },
+          { id: 'scorecard', title: 'Quality scorecard', icon: 'scorecard', bare: true, node: <ScorecardSection /> },
+        ]} />
       </div>
     </>
   )
@@ -68,7 +68,7 @@ function NoticesSection() {
   const items: ServiceNoticeData[] = notices.data?.data.items ?? []
   return (
     <section aria-labelledby="notices-heading" className="page__section">
-      <h2 id="notices-heading">Service notices</h2>
+      <h3 id="notices-heading">Service notices</h3>
       <p className="muted">A notice appears as a banner for everyone signed in until it ends or you resolve it.</p>
       <Card>
         <form className="form-flow" onSubmit={submit} noValidate>
@@ -120,7 +120,7 @@ function FreshnessSection() {
   }
   return (
     <section aria-labelledby="fresh-heading" className="page__section">
-      <h2 id="fresh-heading">Ownership and freshness</h2>
+      <h3 id="fresh-heading">Ownership and freshness</h3>
       <p className="muted">Each dataset has an owner, a steward and a custodian, and a freshness class: the longest it may go without a refresh before it is overdue. A dataset can carry its own limit for critical metrics.</p>
       {q.isError && <p role="alert">Dataset governance could not be loaded.</p>}
       {data && (
@@ -180,7 +180,7 @@ function CalendarSection() {
   const data = q.data?.data
   return (
     <section aria-labelledby="cal-heading" className="page__section">
-      <h2 id="cal-heading">Certification review calendar</h2>
+      <h3 id="cal-heading">Certification review calendar</h3>
       <p className="muted">Each metric definition is reviewed on a cycle (180 days to start). Recording a review sets its next date. Certified here means certified for the synthetic demonstration.</p>
       {q.isError && <p role="alert">The calendar could not be loaded.</p>}
       {data && (

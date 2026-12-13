@@ -19,8 +19,7 @@ export default function MarketingScreen() {
     <>
       <PageHeader title="Marketing" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Megaphone} />
       <div className="page">
-        <DashboardBody exportPage="marketing" result={result} label="the marketing workspace" />
-        <ScenarioSwitcher area="marketing" />
+        <DashboardBody exportPage="marketing" result={result} label="the marketing workspace" extras={{ scenarios: <ScenarioSwitcher area="marketing" /> }} />
         <RelatedPages pages={[{ to: '/reviews/experience', label: 'Campaigns and residents', icon: Users, permission: 'LEASING.READ' }, { to: '/reviews/market', label: 'Market and demand', icon: MapPin, permission: 'PORTFOLIO.READ' }]} />
       </div>
     </>

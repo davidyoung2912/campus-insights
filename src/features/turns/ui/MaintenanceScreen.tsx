@@ -16,6 +16,7 @@ import { formatValue } from '../../../shared/widgets/logic/format'
 import { repairPareto, replacementChart, titleWord } from '../logic/turnModel'
 import { TableWrap } from '../../../shared/ui/TableWrap'
 import { ProposeReplacement } from './ProposeReplacement'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<MaintenanceData>>['save']['mutate']>[0]
 
@@ -47,14 +48,18 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
   const watch = d.equipment.filter((e) => e.watch).sort((a, b) => a.conditionScore - b.conditionScore || b.repairCost - a.repairCost)
   return (
     <>
+      <SectionedPage page="maintenance" items={[
+        { id: 'overview', title: 'Summary', icon: 'overview', node: (
       <Card>
-        <h2>{d.propertyName}</h2>
+        <h3>{d.propertyName}</h3>
         <p><strong>{d.queueTotal}</strong> open work orders · <strong>{d.preventiveOverdue}</strong> preventive visits overdue · <strong>{watch.length}</strong> items of equipment to watch</p>
         <div className="work-actions"><LinkButton icon={ClipboardCheck} variant="secondary" to="/turns">Turn board</LinkButton></div>
         <p className="muted">{d.basis}</p>
       </Card>
+        ) },
+        { id: 'queue', title: 'Triage queue', icon: 'queue', bare: true, badge: d.queueTotal > 0 ? { count: d.queueTotal, noun: 'open work orders' } : undefined, node: (
       <Card>
-        <h2>Triage queue</h2>
+        <h3>Triage queue</h3>
         {d.queueTotal > d.queue.length && <p className="muted">The most urgent {d.queue.length} of {d.queueTotal}.</p>}
         <TableWrap>
           <table className="table">
@@ -70,8 +75,10 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
           </table>
         </TableWrap>
       </Card>
+        ) },
+        { id: 'preventive', title: 'Preventive visits due', icon: 'lifecycle', bare: true, badge: d.preventiveOverdue > 0 ? { count: d.preventiveOverdue, noun: 'visits overdue', attention: true } : undefined, node: (
       <Card>
-        <h2>Preventive visits due</h2>
+        <h3>Preventive visits due</h3>
         {d.preventive.length === 0 && <p className="muted">Nothing is due soon.</p>}
         <ul className="notes">
           {d.preventive.slice(0, 40).map((t) => (
@@ -82,11 +89,14 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
           ))}
         </ul>
       </Card>
-      <ChartWidget chart={repairPareto(d)} headingLevel={2} />
-      <ChartWidget chart={replacementChart(d)} headingLevel={2} />
-      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
+        ) },
+        { id: 'equipment', title: 'Equipment and repairs', icon: 'equipment', node: (
+          <>
+      <ChartWidget chart={repairPareto(d)} headingLevel={3} />
+      <ChartWidget chart={replacementChart(d)} headingLevel={3} />
+      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={3} />)}
       <Card>
-        <h2>Equipment to watch</h2>
+        <h3>Equipment to watch</h3>
         <p className="muted">Poor condition, or past its expected life.</p>
         <TableWrap>
           <table className="table">
@@ -103,6 +113,9 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
           </table>
         </TableWrap>
       </Card>
+          </>
+        ) },
+      ]} />
       {open && <TriageDialog item={open} d={d} save={(w) => { save(w); setOpen(null) }} busy={busy} onClose={() => setOpen(null)} />}
     </>
   )

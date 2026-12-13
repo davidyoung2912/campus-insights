@@ -11,12 +11,12 @@ export function WinstonUsePanel() {
   const headingId = useId()
   const query = useQuery({ queryKey: queryKeys.analytics(owner, 'winston-use'), queryFn: ({ signal }) => getWinstonUse(signal), staleTime: 60_000 })
   if (query.isPending) return null
-  if (query.isError) return <Card labelledBy={headingId}><h2 id={headingId}>Winston use</h2><p role="alert">The use report could not load.</p></Card>
+  if (query.isError) return <Card labelledBy={headingId}><h3 id={headingId}>Winston use</h3><p role="alert">The use report could not load.</p></Card>
   const d = query.data.data
   const used = d.kinds.filter((k) => k.offered + k.confirmed + k.dismissed > 0)
   return (
     <Card labelledBy={headingId}>
-      <h2 id={headingId}>Winston use, last {d.days} days</h2>
+      <h3 id={headingId}>Winston use, last {d.days} days</h3>
       {!d.enabled && <p>Winston is switched off.</p>}
       {d.enabled && d.disabledKinds.length > 0 && <p>Switched off: {d.disabledKinds.join(', ')}.</p>}
       {used.length === 0 ? <p>No prepared steps have been opened in this period.</p> : (

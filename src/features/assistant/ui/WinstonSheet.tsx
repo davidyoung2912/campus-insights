@@ -1,7 +1,9 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
-import type { WinstonPageData, WinstonProposalParams } from '../../../shared/api/types'
+import type { WinstonDestinationData, WinstonPageData, WinstonProposalParams } from '../../../shared/api/types'
+import { useSectionSnapshot } from '../../../shared/sections/sectionContext'
+import { ARRIVAL_STATE, directDestination, isSafeLink, placeInView } from '../../../shared/winston/destinations'
 import { Button } from '../../../shared/ui/Button'
 import { useWide } from '../../../shared/hooks/useWide'
 import { Dialog } from '../../../shared/ui/Dialog'
@@ -34,7 +36,7 @@ const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
  * questions, never an empty box, and never opens by itself.
  * The page key is sent with each question; the server checks it against its catalogue. A property page also sends its public property id. Answers stay in memory until the sheet closes.
  */
-export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: { page: WinstonPageData; canAsk: boolean; jobs: readonly string[]; request: (AskRequest & { n: number }) | null; onClose: () => void }) {
+export default function WinstonSheet({ page, canAsk, jobs, destinations, request, onClose }: { page: WinstonPageData; canAsk: boolean; jobs: readonly string[]; destinations: readonly WinstonDestinationData[]; request: (AskRequest & { n: number }) | null; onClose: () => void }) {
   const { selection } = useWorkspace()
   const location = useLocation()
   const navigate = useNavigate()
@@ -47,6 +49,10 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
   const counter = useRef(0)
   const subject = useRef<Subject | null>(null)
   const { filters } = useWorkspace()
+  // Where on the page the person is: the section in view, as an id the server checks against its own list (an id it does not know is ignored).
+  const sections = useSectionSnapshot()
+  const inView = placeInView(destinations, page.key, sections?.page, sections?.inView)
+  const here = destinations.filter((d) => d.page === page.key && d.sectionId)
   // `n` makes asking for the same step again start it afresh.
   const [reviewing, setReviewing] = useState<{ kind: ProposalKind; n: number; typed: WinstonProposalParams } | null>(null)
   const review = (kind: ProposalKind, typed: WinstonProposalParams = {}) => setReviewing((last) => ({ kind, typed, n: (last?.n ?? 0) + 1 }))
@@ -63,6 +69,14 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
     const p = questionProblem(question)
     setProblem(p)
     if (p) return
+    // "Take me to receivables" goes straight there; nothing is asked or sent.
+    const place = directDestination(question, destinations)[0]
+    if (place && isSafeLink(place.route)) {
+      setText('')
+      onClose()
+      void navigate(place.route, { state: ARRIVAL_STATE })
+      return
+    }
     // A command such as "save this view" opens its review; it is not sent anywhere.
     const step = typedStep(question, offered.map((o) => o.kind))
     if (step) {
@@ -76,7 +90,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
     const named = propertyNamed(question, filters?.properties ?? [])
     const property = about ?? named ?? propertyId
     const previous = previousFor(subject.current, named)
-    const context = { page: { pageCode: page.key }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}) }
+    const context = { page: { pageCode: page.key, ...(inView?.sectionId ? { sectionId: inView.sectionId } : {}) }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}) }
     // The promise, not per-call callbacks: a question sent as the sheet mounts must still get its answer.
     ask.mutateAsync({ question: question.trim(), context }).then(
       (r) => {
@@ -104,7 +118,7 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
   useEffect(() => { top.current?.closest('.dialog__body')?.scrollTo({ top: 0 }) }, [turns.length, reviewing?.n])
   // The button that asked for a review is folded away below, so focus follows to the review itself.
   useEffect(() => { if (reviewing) reviewBox.current?.focus({ preventScroll: true }) }, [reviewing])
-  const turnCard = (t: Turn) => <TurnCard key={t.id} turn={t} compact busy={ask.isPending} onAsk={(q) => submit(q)} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
+  const turnCard = (t: Turn) => <TurnCard key={t.id} turn={t} compact busy={ask.isPending} onAsk={(q) => submit(q)} onGo={onClose} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
   const starters = (
     <ul className="winston-chips">
       {page.starters.map((s) => <li key={s}><Button icon={MessageCircleQuestion} variant="secondary" className="btn--small" disabled={ask.isPending} onClick={() => submit(starterQuestion(s))}>{s}</Button></li>)}
@@ -139,6 +153,13 @@ export default function WinstonSheet({ page, canAsk, jobs, request, onClose }: {
               <p className="muted">You review each step; nothing happens until you confirm.</p>
               <ul className="winston-chips">
                 {offered.map((o) => <li key={o.kind}><Button icon={PROPOSAL_ICONS[o.kind]} variant="secondary" className="btn--small" onClick={() => review(o.kind)}>{KIND_LABEL[o.kind]}</Button></li>)}
+              </ul>
+            </Fold>
+          )}
+          {here.length > 0 && (
+            <Fold title={`Sections on ${page.title}`}>
+              <ul className="plain-list">
+                {here.filter((d) => isSafeLink(d.route)).map((d) => <li key={d.code}><Link to={d.route} state={ARRIVAL_STATE} onClick={onClose}>{d.title}</Link>{inView?.code === d.code && <span className="muted"> (in view)</span>}</li>)}
               </ul>
             </Fold>
           )}

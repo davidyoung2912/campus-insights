@@ -3,6 +3,7 @@ export {
   ArrowDown, Share2, CalendarDays, Download, HardHat, ShoppingCart, Handshake, PiggyBank, Scale, FileText, Printer, Building2, ArrowLeft, ArrowRight, ArrowUp, Bell, ChartColumn, Circle, CircleAlert, CircleCheck, CircleHelp, Minus, CircleUser, Compass, Eye, EyeOff, House, Info, Landmark, ListChecks, Megaphone, Plus, LogOut, Wrench,
   OctagonAlert, RefreshCw, Search, Settings, SlidersHorizontal, TriangleAlert, WifiOff, X,
   EllipsisVertical, PencilRuler, Calculator, Sigma, StickyNote, Lightbulb, Maximize2, ImageDown, Copy, Play, Pause, ChevronLeft, ChevronRight, Presentation,
+  ChevronsDownUp, ChevronsUpDown, Link2, ListOrdered, Receipt, Banknote, Wallet,
   Pin, Save, AlarmClock, Coins, Radar, ArrowLeftRight, DoorOpen, MapPin, Truck, ChevronDown, ChevronUp, ShieldCheck, Sparkles, TrendingUp, Users, Database, Lock, Layers, BadgeCheck, Smartphone, Gauge, ClipboardCheck, FlaskConical, Workflow, Bot, KeyRound,
   Archive, ArchiveRestore, Ban, BellOff, BookOpen, CalendarCheck, CalendarClock, CalendarPlus, CalendarRange, ChartArea, ChartBar, ChartColumnStacked, ChartLine, ChartPie, ChartScatter, Check, CheckCheck, CircleSlash, CircleStop, Columns2, FileInput, FilePlus, FolderOpen, Funnel, Grid3x3, History, Images, LayoutDashboard, LayoutGrid, List, ListPlus, LogIn, MessageCircleQuestion, MessageSquare, Palette, Paperclip, Pencil, PinOff, Power, PowerOff, RotateCcw, Send, SquarePen, Target, ThumbsUp, Trash2, Upload, UserPlus,
 } from 'lucide-react'

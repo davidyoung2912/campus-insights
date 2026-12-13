@@ -15,6 +15,7 @@ import {
 import { delegationProblems, domainText, expiryInstant, flagText, statusView } from '../logic/accessModel'
 import { changeProblem } from '../logic/problem'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
 
@@ -28,11 +29,13 @@ export default function AccessScreen() {
     <>
       <PageHeader title="Access" subtext="Temporary access, review and domains" icon={CircleUser} back />
       <div className="page">
-        {canRequest && <RequestForm />}
-        <DelegationList isAdmin={isAdmin} />
-        {isAdmin && <RecipientApprovals />}
-        {isAdmin && <ReviewSection />}
-        {isAdmin && <DomainSection />}
+        <SectionedPage page="access" items={[
+          { id: 'requests', title: 'Requests and delegations', icon: 'requests', node: <>{canRequest && <RequestForm />}<DelegationList isAdmin={isAdmin} /></> },
+          ...(isAdmin ? [
+            { id: 'review', title: 'Access review and approvals', icon: 'access' as const, node: <><RecipientApprovals /><ReviewSection /></> },
+            { id: 'domains', title: 'Access domains', icon: 'ownership' as const, bare: true, node: <DomainSection /> },
+          ] : []),
+        ]} />
       </div>
     </>
   )
@@ -60,7 +63,7 @@ function RequestForm() {
   }
   return (
     <section aria-labelledby="req-heading" className="page__section">
-      <h2 id="req-heading">Ask for temporary access for a colleague</h2>
+      <h3 id="req-heading">Ask for temporary access for a colleague</h3>
       <p className="muted">You can pass on only what you can see yourself. An access administrator approves it, and it ends on the last day you give (at most 30 days).</p>
       <Card>
         <form className="form-flow" onSubmit={submit} noValidate>
@@ -88,7 +91,7 @@ function DelegationList({ isAdmin }: { isAdmin: boolean }) {
   const error = decide.error ?? cancel.error ?? revoke.error
   return (
     <section aria-labelledby="del-heading" className="page__section">
-      <h2 id="del-heading">{isAdmin ? 'Temporary access requests' : 'Your temporary access requests'}</h2>
+      <h3 id="del-heading">{isAdmin ? 'Temporary access requests' : 'Your temporary access requests'}</h3>
       {q.isError && <p role="alert">Requests could not be loaded.</p>}
       {q.isSuccess && items.length === 0 && <p>No requests yet.</p>}
       {items.length > 0 && (
@@ -134,7 +137,7 @@ function ReviewSection() {
   const data = q.data?.data
   return (
     <section aria-labelledby="rev-heading" className="page__section">
-      <h2 id="rev-heading">Access review</h2>
+      <h3 id="rev-heading">Access review</h3>
       <p className="muted">Every grant in force. Certify the ones that are still needed and revoke the rest. You cannot review your own access. Flagged grants come first.</p>
       {q.isError && <p role="alert">The review could not be loaded.</p>}
       {data && (
@@ -179,7 +182,7 @@ function DomainSection() {
   const q = useAccessDomains(true)
   return (
     <section aria-labelledby="dom-heading" className="page__section">
-      <h2 id="dom-heading">Access domains</h2>
+      <h3 id="dom-heading">Access domains</h3>
       <p className="muted">Employee, investor, university partner and platform administrator access are kept apart. A person belongs to one domain, holds only its roles and has only the permissions it allows.</p>
       {q.isError && <p role="alert">Domains could not be loaded.</p>}
       {q.data && (
@@ -209,7 +212,7 @@ function RecipientApprovals() {
   const items = q.data?.data.items ?? []
   return (
     <section aria-labelledby="rcp-heading" className="page__section">
-      <h2 id="rcp-heading">Report recipients waiting for approval</h2>
+      <h3 id="rcp-heading">Report recipients waiting for approval</h3>
       <p className="muted">A report owner asked for these people to receive a scheduled report in the app. You cannot approve one you asked for, or one for yourself.</p>
       {q.isError && <p role="alert">The queue could not be loaded.</p>}
       {q.isSuccess && items.length === 0 && <p>Nothing is waiting.</p>}

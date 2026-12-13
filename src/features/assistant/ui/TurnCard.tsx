@@ -3,11 +3,12 @@ import { Link } from 'react-router'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
+import { ARRIVAL_STATE, isSafeLink } from '../../../shared/winston/destinations'
 import { groundingLine, safeRoute, segmentLabel, sourceKey, statusWarning, type Turn } from '../logic/assistantModel'
 import { ListPlus, MessageCircleQuestion } from '../../../shared/ui/icons'
 
 /** One question and its answer: labelled statements, grounding line, sources, next steps and follow-up questions. Shared by the Ask Winston screen and the page sheet, where `compact` folds the sources. */
-export function TurnCard({ turn, onAsk, onDraft, busy, compact = false }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; busy: boolean; compact?: boolean }) {
+export function TurnCard({ turn, onAsk, onDraft, onGo, busy, compact = false }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; onGo?: () => void; busy: boolean; compact?: boolean }) {
   const headingId = useId()
   const a = turn.answer
   const warning = a ? statusWarning(a.dataStatus) : null
@@ -41,6 +42,14 @@ export function TurnCard({ turn, onAsk, onDraft, busy, compact = false }: { turn
               ? <details className="fold"><summary><h4>Where this comes from ({a.sources.length})</h4></summary>{list}</details>
               : <><h4>Where this comes from</h4>{list}</>
           })()}
+          {(a.links ?? []).filter((l) => isSafeLink(l.route)).length > 0 && (
+            <>
+              <h4>Go to</h4>
+              <ul className="plain-list">
+                {(a.links ?? []).filter((l) => isSafeLink(l.route)).map((l) => <li key={l.route}><Link to={l.route} state={ARRIVAL_STATE} onClick={onGo}>{l.label}</Link></li>)}
+              </ul>
+            </>
+          )}
           {(a.nextSteps ?? []).length > 0 && (
             <>
               <h4>Next steps</h4>

@@ -18,6 +18,7 @@ import { YardstickLine } from '../../../shared/widgets/ui/YardstickLine'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { relatedWork, trendChart } from '../logic/kpiPage'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 /** One measure: where it stands, how it has moved, which properties are behind it, what it means and what is being done about it. */
 export default function KpiScreen() {
@@ -50,6 +51,9 @@ export default function KpiScreen() {
     <>
       {header}
       <div className="page">
+        <SectionedPage page="kpi" items={[
+          { id: 'overview', title: 'Where it stands', icon: 'overview', node: (
+            <>
         {m && (
           <Card>
             <p className="kpi__value">{isNumber(m.value) ? money(m.value, m.unit, data.currencyCode) : NOT_AVAILABLE}</p>
@@ -59,14 +63,19 @@ export default function KpiScreen() {
         )}
         {data.note && <Card info><p>{data.note}</p></Card>}
         {chart && <Card><ChartWidget chart={chart} asOfUtc={detail.data?.meta.asOfUtc} /></Card>}
-        {data.properties.length > 0 && <Properties data={data} />}
+            </>
+          ) },
+          ...(data.properties.length > 0 ? [{ id: 'properties', title: 'By property, worst first', icon: 'properties' as const, bare: true, badge: { count: data.properties.length, noun: 'properties' }, node: <Properties data={data} /> }] : []),
+          { id: 'meaning', title: 'What it means', icon: 'meaning', bare: true, node: (
         <Card labelledBy="kpi-about">
-          <h2 id="kpi-about">What it means</h2>
+          <h3 id="kpi-about">What it means</h3>
           <p>{data.definition.definition}</p>
           <p className="muted">Formula: {data.definition.formula}</p>
           <p className="muted">{data.definition.code}, definition {data.definition.version}. Owner: {ownerName(data.definition.ownerRoleCode)}.</p>
         </Card>
-        {user?.permissions.includes('ACTIONS.WRITE') && <Work code={data.definition.code} name={data.definition.name} />}
+          ) },
+          ...(user?.permissions.includes('ACTIONS.WRITE') ? [{ id: 'work', title: 'Exceptions and actions', icon: 'work' as const, bare: true, node: <Work code={data.definition.code} name={data.definition.name} /> }] : []),
+        ]} />
       </div>
     </>
   )
@@ -79,7 +88,7 @@ function Properties({ data }: { data: KpiDetailData }) {
   const { unit } = data.definition
   return (
     <Card labelledBy="kpi-properties">
-      <h2 id="kpi-properties">By property, worst first</h2>
+      <h3 id="kpi-properties">By property, worst first</h3>
       <TableWrap>
         <table className="table">
           <thead><tr><th scope="col">Property</th><th scope="col" className="num">Value</th><th scope="col">Standing</th></tr></thead>
@@ -107,7 +116,7 @@ function Work({ code, name }: { code: string; name: string }) {
   const failed = exceptions.isError || actions.isError
   return (
     <Card labelledBy="kpi-work">
-      <h2 id="kpi-work">Exceptions and actions</h2>
+      <h3 id="kpi-work">Exceptions and actions</h3>
       {failed && <p role="alert">The exceptions and actions could not be loaded.</p>}
       {!failed && related.exceptions.length === 0 && <p className="muted">No exception has been raised on this measure in this scope.</p>}
       {related.exceptions.length > 0 && (

@@ -14,6 +14,7 @@ import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue, fromPercent } from '../../../shared/widgets/logic/format'
 import { positionChart, positionLabel, rateChart, reasonLabel, sellOutText, REASONS } from '../logic/pricingModel'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 type Save = (write: Parameters<ReturnType<typeof usePropertySheet<PricingData>>['save']['mutate']>[0]) => void
 
@@ -44,8 +45,11 @@ const headlines = (d: PricingData) => [
 function Body({ d, save, busy }: { d: PricingData; save: Save; busy: boolean }) {
   return (
     <>
+      <SectionedPage page="pricing" items={[
+        { id: 'position', title: 'Rates and market position', icon: 'rates', node: (
+          <>
       <Card>
-        <h2>{d.propertyName}: {d.nextYearName}</h2>
+        <h3>{d.propertyName}: {d.nextYearName}</h3>
         <p>Signed so far: <strong>{percent(d.propertySignedPercent)}</strong></p>
         <TableWrap>
           <table className="table">
@@ -67,11 +71,14 @@ function Body({ d, save, busy }: { d: PricingData; save: Save; busy: boolean }) 
         </TableWrap>
         <p className="muted">{d.basis}</p>
       </Card>
-      <ChartWidget chart={positionChart(d)} headingLevel={2} />
-      <ChartWidget chart={rateChart(d)} headingLevel={2} />
-      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
-      <RateChanges d={d} save={save} busy={busy} />
-      <Concessions d={d} save={save} busy={busy} />
+      <ChartWidget chart={positionChart(d)} headingLevel={3} />
+      <ChartWidget chart={rateChart(d)} headingLevel={3} />
+      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={3} />)}
+          </>
+        ) },
+        { id: 'changes', title: 'Rate changes', icon: 'rates', bare: true, node: <RateChanges d={d} save={save} busy={busy} /> },
+        { id: 'concessions', title: 'Concessions', icon: 'balances', bare: true, node: <Concessions d={d} save={save} busy={busy} /> },
+      ]} />
     </>
   )
 }
@@ -89,7 +96,7 @@ function RateChanges({ d, save, busy }: { d: PricingData; save: Save; busy: bool
   }
   return (
     <Card>
-      <h2>Rate changes</h2>
+      <h3>Rate changes</h3>
       {d.rateChanges.length === 0 && <p className="muted">None yet.</p>}
       <ul className="notes">
         {d.rateChanges.map((r) => (
@@ -131,7 +138,7 @@ function Concessions({ d, save, busy }: { d: PricingData; save: Save; busy: bool
   }
   return (
     <Card>
-      <h2>Concessions</h2>
+      <h3>Concessions</h3>
       {d.concessions.length === 0 && <p className="muted">None running.</p>}
       <ul className="notes">
         {d.concessions.map((c) => (

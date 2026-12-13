@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react'
 import type { ActionSummary, ChartWidgetData, DataTableData, ExceptionSummary, Widget } from '../../api/types'
 import { Button } from '../../ui/Button'
 import { Presentation } from '../../ui/icons'
+import type { SectionBadge, SectionIconName } from '../../sections/sectionModel'
+import { SectionedPage } from '../../sections/SectionedPage'
 import { toRankingItems } from '../logic/adapt'
 import type { BridgeRowInput } from '../logic/waterfall'
 import { kindOf, hasContent, type WidgetKind } from '../logic/widgetModel'
@@ -56,36 +58,66 @@ function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string, scorec
 
 const PRESENTABLE: readonly WidgetKind[] = ['chart', 'kpis', 'ranking', 'table']
 
-/** Draws tiles in order, each inside the shared state frame, with Present this page. From 1024px a half-width tile shares its row. */
-export function WidgetBoard({ cells }: { cells: readonly BoardCell[] }) {
+/** A page section on the board: the tiles (by cell id) that belong in it, and an optional extra block the screen supplies for it. */
+export interface BoardSection { id: string; title: string; icon: SectionIconName; cellIds: readonly string[]; extra?: ReactNode; badge?: SectionBadge }
+
+/**
+ * Draws tiles in order, each inside the shared state frame, with Present this page. From 1024px a half-width tile shares its row. With `sections` (and the page code that keys the
+ * person's saved choices) the tiles are grouped under collapsible, re-orderable headings; Present this page still walks every tile, in the order shown.
+ */
+export function WidgetBoard({ cells, sections, page, scope }: { cells: readonly BoardCell[]; sections?: readonly BoardSection[]; page?: string; scope?: string }) {
   const [presenting, setPresenting] = useState(false)
-  const slides = cells.flatMap((c) => {
+  const cellNode = (c: BoardCell) => {
+    const kind = c.widget ? kindOf(c.widget.widgetType) : null
+    const empty = !c.widget || !kind || !hasContent(kind, c.widget)
+    const state = stateFor({ fetch: c.fetch ?? 'success', errorCode: c.errorCode, dataStatus: c.dataStatus, isEmpty: empty })
+    return (
+      <div key={c.id} className={c.half ? 'widgets__cell widgets__cell--half' : 'widgets__cell'}>
+        {c.caption}
+        <WidgetBoundary>
+          <WidgetFrame state={state} errorCode={c.errorCode} reference={c.reference} warnings={c.warnings} asOfUtc={c.asOfUtc} now={c.now} onRetry={c.onReload} onReload={c.onReload} reloading={c.reloading}>
+            {c.widget && kind && body(kind, c.widget, c.now, c.asOfUtc, c.scorecard)}
+          </WidgetFrame>
+        </WidgetBoundary>
+      </div>
+    )
+  }
+  const byId = new Map(cells.map((c) => [c.id, c]))
+  const shown = sections && page ? sections.flatMap((s) => s.cellIds.flatMap((id) => byId.get(id) ?? [])) : cells
+  const slides = shown.flatMap((c) => {
     const kind = c.widget && kindOf(c.widget.widgetType)
     return c.widget && kind && PRESENTABLE.includes(kind) && hasContent(kind, c.widget) ? [{ key: c.id, title: c.widget.title, node: body(kind, c.widget, c.now, c.asOfUtc, c.scorecard) }] : []
   })
-  return (
-    <div className="widgets widgets--board">
+  const bar = (
+    <>
       {slides.length > 0 && (
         <div className="widgets__bar">
           <Button variant="secondary" icon={Presentation} onClick={() => setPresenting(true)}>Present this page</Button>
         </div>
       )}
       {presenting && <PresentationMode slides={slides} onClose={() => setPresenting(false)} />}
-      {cells.map((c) => {
-        const kind = c.widget ? kindOf(c.widget.widgetType) : null
-        const empty = !c.widget || !kind || !hasContent(kind, c.widget)
-        const state = stateFor({ fetch: c.fetch ?? 'success', errorCode: c.errorCode, dataStatus: c.dataStatus, isEmpty: empty })
-        return (
-          <div key={c.id} className={c.half ? 'widgets__cell widgets__cell--half' : 'widgets__cell'}>
-            {c.caption}
-            <WidgetBoundary>
-              <WidgetFrame state={state} errorCode={c.errorCode} reference={c.reference} warnings={c.warnings} asOfUtc={c.asOfUtc} now={c.now} onRetry={c.onReload} onReload={c.onReload} reloading={c.reloading}>
-                {c.widget && kind && body(kind, c.widget, c.now, c.asOfUtc, c.scorecard)}
-              </WidgetFrame>
-            </WidgetBoundary>
-          </div>
-        )
-      })}
+    </>
+  )
+  if (sections && page) {
+    return (
+      <div className="widgets">
+        {bar}
+        <SectionedPage page={page} scope={scope} items={sections.map((s) => ({
+          id: s.id, title: s.title, icon: s.icon, badge: s.badge,
+          node: (
+            <>
+              {s.cellIds.length > 0 && <div className="widgets widgets--board">{s.cellIds.flatMap((id) => byId.get(id) ?? []).map(cellNode)}</div>}
+              {s.extra}
+            </>
+          ),
+        }))} />
+      </div>
+    )
+  }
+  return (
+    <div className="widgets widgets--board">
+      {bar}
+      {cells.map(cellNode)}
     </div>
   )
 }

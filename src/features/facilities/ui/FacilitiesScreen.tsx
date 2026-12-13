@@ -20,8 +20,7 @@ export default function FacilitiesScreen() {
       <PageHeader title="Facilities" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Wrench} />
       <div className="page">
         <RelatedPages pages={[{ to: '/turns', label: 'Turn board', icon: ClipboardCheck, permission: 'OPERATIONS.READ' }, { to: '/maintenance', label: 'Maintenance', icon: Wrench, permission: 'OPERATIONS.READ' }, { to: '/reviews/utilities', label: 'Utilities', icon: Gauge, permission: 'OPERATIONS.READ' }, { to: '/reviews/people', label: 'Staffing', icon: Users, permission: 'OPERATIONS.READ' }]} />
-        <DashboardBody exportPage="facilities" result={result} label="the facilities workspace" />
-        <ScenarioSwitcher area="facilities" />
+        <DashboardBody exportPage="facilities" result={result} label="the facilities workspace" extras={{ scenarios: <ScenarioSwitcher area="facilities" /> }} />
       </div>
     </>
   )

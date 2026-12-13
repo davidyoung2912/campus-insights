@@ -14,6 +14,7 @@ import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue } from '../../../shared/widgets/logic/format'
 import { agingChart, BUCKET_LABEL, BUCKETS, curveChart, rollGrid, stageLabel, STAGES, WRITE_OFF_REASONS } from '../logic/collectionsModel'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<ResidentCollectionsData>>['save']['mutate']>[0]
 
@@ -44,8 +45,11 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
   const [open, setOpen] = useState<CollectionAccountData | null>(null)
   return (
     <>
+      <SectionedPage page="collections" items={[
+        { id: 'balances', title: 'Balances', icon: 'balances', node: (
+          <>
       <Card>
-        <h2>{d.propertyName} at {d.asOfDate}</h2>
+        <h3>{d.propertyName} at {d.asOfDate}</h3>
         <dl className="facts">
           <dt>Past due</dt><dd>{money(d.pastDue)}</dd>
           <dt>Accounts behind</dt><dd>{d.accountsPastDue} of {d.accountCount}</dd>
@@ -54,9 +58,12 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
         </dl>
         <p className="muted">{d.basis}</p>
       </Card>
-      {d.writeOffs.length > 0 && (
+      <ChartWidget chart={agingChart(d)} headingLevel={3} />
+          </>
+        ) },
+        ...(d.writeOffs.length > 0 ? [{ id: 'writeoffs', title: 'Write-offs waiting', icon: 'approvals' as const, bare: true, badge: { count: d.writeOffs.length, noun: 'write-offs waiting' }, node: (
         <Card>
-          <h2>Write-offs waiting</h2>
+          <h3>Write-offs waiting</h3>
           <ul className="notes">
             {d.writeOffs.map((w) => (
               <li key={w.writeOffId} className="item">
@@ -72,9 +79,11 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
             ))}
           </ul>
         </Card>
-      )}
+
+        ) }] : []),
+        { id: 'chase', title: 'Accounts to chase', icon: 'queue', bare: true, badge: d.worklistTotal > 0 ? { count: d.worklistTotal, noun: 'accounts behind', attention: d.brokenPromises > 0 } : undefined, node: (
       <Card>
-        <h2>Accounts to chase</h2>
+        <h3>Accounts to chase</h3>
         {d.worklist.length === 0 && <p className="muted">Nothing is past due.</p>}
         {d.worklistTotal > d.worklist.length && <p className="muted">The largest {d.worklist.length} of {d.worklistTotal}.</p>}
         <TableWrap>
@@ -92,10 +101,15 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
           </table>
         </TableWrap>
       </Card>
-      <ChartWidget chart={agingChart(d)} headingLevel={2} />
+        ) },
+        { id: 'movement', title: 'Balance movement', icon: 'movement', node: (
+          <>
       <RollGrid d={d} />
-      <ChartWidget chart={curveChart(d)} headingLevel={2} />
-      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
+      <ChartWidget chart={curveChart(d)} headingLevel={3} />
+      {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={3} />)}
+          </>
+        ) },
+      ]} />
       {open && <AccountDialog account={open} save={(w) => { save(w); setOpen(null) }} busy={busy} onClose={() => setOpen(null)} />}
     </>
   )
@@ -105,7 +119,7 @@ function RollGrid({ d }: { d: ResidentCollectionsData }) {
   const rows = rollGrid(d.rollRates)
   return (
     <Card>
-      <h2>How balances moved in 30 days</h2>
+      <h3>How balances moved in 30 days</h3>
       <p className="muted">Rows are where an account was; columns are where it is now. Darker means a larger share of the row.</p>
       <TableWrap>
         <table className="table">

@@ -23,10 +23,7 @@ export default function FinanceScreen() {
       <PageHeader title="Finance" subtext={selection && filters ? `${base} · ${contextSummary(selection, filters)}` : base} icon={Landmark} />
       <div className="page">
         <RelatedPages pages={[{ to: '/collections', label: 'Resident collections', icon: Coins, permission: 'COLLECTIONS.WORK' }, { to: '/reviews/capital', label: 'Capital and debt', icon: Landmark, permission: 'FINANCE.READ' }, { to: '/reviews/close', label: 'Budget and close', icon: CalendarCheck, permission: 'PLAN.WORK' }]} />
-        <DashboardBody exportPage="finance" result={result} label="the finance workspace" />
-        <ScenarioSwitcher area="finance" />
-        <ForecastQualityCards />
-        <CollectionsForecastCard />
+        <DashboardBody exportPage="finance" result={result} label="the finance workspace" extras={{ receivables: <CollectionsForecastCard />, forecast: <ForecastQualityCards />, scenarios: <ScenarioSwitcher area="finance" /> }} />
       </div>
     </>
   )

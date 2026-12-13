@@ -27,6 +27,7 @@ import { canReach, rememberScroll, scrollTarget, staysOnPage } from '../routes/s
 import { TAB_ICONS } from './icons'
 import { CommandBar } from './CommandBar'
 import { isCommandShortcut } from '../routes/commandBar'
+import { OPEN_WINSTON_EVENT } from '../../shared/winston/openWinston'
 
 const WinstonSheet = lazy(() => import('../../features/assistant/ui/WinstonSheet'))
 const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
@@ -70,6 +71,13 @@ export function Shell() {
   const [asked, setAsked] = useState<(AskRequest & { n: number; at: string }) | null>(null)
   const pageKey = location.key
   const askWinston = useMemo(() => (canAsk && showWinston ? (r: AskRequest) => { setAsked((last) => ({ ...r, n: (last?.n ?? 0) + 1, at: pageKey })); setPanel({ kind: 'winston', at: pageKey }) } : null), [canAsk, showWinston, pageKey])
+  // A page's "Back to Winston" (shared/winston/openWinston) reopens the sheet on the page the person is now on.
+  useEffect(() => {
+    if (!showWinston) return
+    const open = () => setPanel({ kind: 'winston', at: location.key })
+    window.addEventListener(OPEN_WINSTON_EVENT, open)
+    return () => window.removeEventListener(OPEN_WINSTON_EVENT, open)
+  }, [showWinston, location.key])
   const toolsOpen = shown === 'tools'
   // Leaving Winston forgets the question a page button handed it, so coming back does not ask it again.
   const toggleTools = () => { setAsked(null); setPanel(toolsOpen ? null : { kind: 'tools', at: location.key }) }
@@ -184,7 +192,7 @@ export function Shell() {
       {commands && <CommandBar onClose={() => setCommands(false)} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}
       {toolsOpen && <Suspense fallback={null}><ToolDrawer key={`${activePersona ?? ''}:${toolAsked}`} pages={winstonPages.data?.data.pages ?? []} memory={toolMemory} onClose={() => setPanel(null)} /></Suspense>}
-      {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}
+      {shown === 'winston' && winstonPage && <Suspense fallback={null}><WinstonSheet key={winstonPage.key} page={winstonPage} canAsk={canAsk} jobs={winstonPages.data?.data.jobs ?? []} destinations={winstonPages.data?.data.destinations ?? []} request={asked?.at === location.key ? asked : null} onClose={() => { setAsked(null); setPanel(null) }} /></Suspense>}
     </div>
     </OpenToolContext>
     </AskWinstonContext>

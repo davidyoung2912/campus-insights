@@ -45,7 +45,7 @@ export function ScenarioSection() {
   const result = shown?.result
   return (
     <section aria-labelledby="scenario-heading" className="page__section">
-      <h2 id="scenario-heading">Scenario workbench</h2>
+      <h3 id="scenario-heading">Scenario workbench</h3>
       <Banner kind="warning" title="Hypothetical">What-ifs on the leasing pace baseline. They are not forecasts and are never published.</Banner>
       <Card>
         <form className="form-flow" onSubmit={(e) => { e.preventDefault(); run('evaluate') }} noValidate>

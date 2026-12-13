@@ -15,7 +15,7 @@ export function AssumptionsAdmin() {
   const data = q.data?.data
   return (
     <section aria-labelledby="asm-heading" className="page__section">
-      <h2 id="asm-heading">Assumption register</h2>
+      <h3 id="asm-heading">Assumption register</h3>
       <p className="muted">Business rules and synthetic defaults that are assumed, not verified. Mark one verified or retired when someone has checked it.</p>
       {q.isError && <p role="alert">The register could not be loaded.</p>}
       {data && (
@@ -49,7 +49,7 @@ export function LineageSection() {
   const data = q.data?.data
   return (
     <section aria-labelledby="lin-heading" className="page__section">
-      <h2 id="lin-heading">Metric lineage</h2>
+      <h3 id="lin-heading">Metric lineage</h3>
       <p className="muted">Where each metric comes from: the dataset and source system, the warehouse tables and the semantic functions that read them.</p>
       {q.isError && <p role="alert">Lineage could not be loaded.</p>}
       {data && (
@@ -80,7 +80,7 @@ export function ContractsSection() {
   const q = useContracts()
   return (
     <section aria-labelledby="con-heading" className="page__section">
-      <h2 id="con-heading">Source contracts</h2>
+      <h3 id="con-heading">Source contracts</h3>
       <p className="muted">The agreed shape of each feed. These are specifications: the demonstration is loaded by script, so nothing enforces them at run time.</p>
       {q.isError && <p role="alert">Contracts could not be loaded.</p>}
       {q.data?.data.items.map((c) => (
@@ -123,7 +123,7 @@ export function MappingsSection() {
   const data = q.data?.data
   return (
     <section aria-labelledby="map-heading" className="page__section">
-      <h2 id="map-heading">Effective-dated mappings</h2>
+      <h3 id="map-heading">Effective-dated mappings</h3>
       <p className="muted">How a source value maps to ours, and when. A new mapping for a value that is still mapped is refused: end the old one first.</p>
       <SelectField label="Show" value={type} emptyLabel="All types" options={MAPPING_TYPES.map((t) => ({ value: t, label: t.charAt(0) + t.slice(1).toLowerCase() }))} onChange={setType} />
       {q.isError && <p role="alert">Mappings could not be loaded.</p>}
@@ -172,7 +172,7 @@ export function ScorecardSection() {
   const d = q.data?.data
   return (
     <section aria-labelledby="sc-heading" className="page__section">
-      <h2 id="sc-heading">Data quality scorecard</h2>
+      <h3 id="sc-heading">Data quality scorecard</h3>
       <p className="muted">Pass rates are passed results over all results. A property is covered in a domain when its latest data is within {d?.coverageWindowDays ?? 45} days of the as-of date.</p>
       {q.isError && <p role="alert">The scorecard could not be loaded.</p>}
       {d && (

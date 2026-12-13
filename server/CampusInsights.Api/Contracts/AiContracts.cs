@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Contracts;
 public sealed record AiChartContextRequest(string? WidgetKey = null, string? MetricCode = null, string? PeriodFrom = null, string? PeriodTo = null, IReadOnlyList<string>? Labels = null);
 
 /// <summary>The page the question was asked from: a key from the Winston page catalogue, validated (422 when unknown or not permitted), never used as a query.</summary>
-public sealed record AiPageContextRequest(string? PageCode = null);
+public sealed record AiPageContextRequest(string? PageCode = null, string? SectionId = null);
 
 /// <summary>The question before this one and the property it was about, for a follow-up. The question is the person's own text under the same rules as a new one.</summary>
 public sealed record AiPreviousContextRequest(string? Question = null, Guid? PropertyId = null);
@@ -17,7 +17,10 @@ public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId
 
 public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters, IReadOnlyList<string> Proposals, IReadOnlyList<string> Guide);
 
-public sealed record WinstonPagesData(int Version, bool Enabled, bool CanAsk, IReadOnlyList<string> Jobs, IReadOnlyList<WinstonPageData> Pages);
+/// <summary>A place Winston can send this person: a page or a section of one, with the in-app route built by the server (permission-checked; only fixed routes are listed).</summary>
+public sealed record WinstonDestinationData(string Code, string Page, string? SectionId, string Title, string Label, string Route, IReadOnlyList<string> Keywords);
+
+public sealed record WinstonPagesData(int Version, bool Enabled, bool CanAsk, IReadOnlyList<string> Jobs, IReadOnlyList<WinstonPageData> Pages, IReadOnlyList<WinstonDestinationData> Destinations);
 
 public sealed record AiAskRequest(string? Question, Guid? ConversationId = null, AiAskContextRequest? Context = null);
 
@@ -31,7 +34,10 @@ public sealed record AiSourceData(string SourceType, string Label, string? Metri
 public sealed record AiAnswerData(Guid AnswerId, Guid ConversationId, string AnswerText, string AnswerClassification, IReadOnlyList<AiSegmentData> Segments, IReadOnlyList<AiSourceData> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, double EstimatedCost, bool RequiresHumanReview, string DataStatus,
     string Mode, DateOnly? AsOfDate, string ScopeLabel, string? Notice = null, IReadOnlyList<AiNextStepData>? NextSteps = null,
-    Guid? PropertyId = null, bool IsFollowUp = false);
+    Guid? PropertyId = null, bool IsFollowUp = false, IReadOnlyList<AiLinkData>? Links = null);
+
+/// <summary>A link beside an answer, built by the server from the destination registry: label, in-app route (a page, or a section by its anchor) and kind (SECTION, PAGE or KPI).</summary>
+public sealed record AiLinkData(string Label, string Route, string Kind);
 
 public sealed record AiUseCaseData(string Code, string Title, string Risk, string Requirements, IReadOnlyList<string> Tools, string Control);
 
@@ -45,7 +51,8 @@ public static class AiMapper
 {
     public static AiAnswerData Map(AiAnswerResult r) => new(r.AnswerId, r.ConversationId, r.AnswerText, r.Classification, r.Segments.Select(s => new AiSegmentData(s.Kind, s.Text)).ToList(),
         r.Sources.Select(s => new AiSourceData(s.SourceType, s.Label, s.MetricCode, s.ResourceId, s.Route, s.PeriodLabel)).ToList(), r.SuggestedQuestions, r.ToolsUsed, r.InputTokens, r.OutputTokens,
-        (double)r.EstimatedCost, r.RequiresHumanReview, r.DataStatus, r.Mode, r.AsOf, r.ScopeLabel, r.Notice, (r.NextSteps ?? []).Select(n => new AiNextStepData(n.Kind, n.Title, n.Reason, n.Route)).ToList(), r.PropertyId, r.IsFollowUp);
+        (double)r.EstimatedCost, r.RequiresHumanReview, r.DataStatus, r.Mode, r.AsOf, r.ScopeLabel, r.Notice, (r.NextSteps ?? []).Select(n => new AiNextStepData(n.Kind, n.Title, n.Reason, n.Route)).ToList(), r.PropertyId, r.IsFollowUp,
+        (r.Links ?? []).Select(l => new AiLinkData(l.Label, l.Route, l.Kind)).ToList());
 
     public static AiCatalogueData Catalogue(string mode) => new(
         AiUseCases.All.Select(u => new AiUseCaseData(u.Code, u.Title, u.Risk.ToString().ToUpperInvariant(), u.Requirements, u.Tools, u.Control)).ToList(), AiUseCases.Prohibitions,
@@ -79,7 +86,8 @@ public static class WinstonMapper
             options.Enabled
                 ? WinstonPageCatalogue.For(permissions).Select(p => new WinstonPageData(p.Key, p.Title, p.Route, p.Snapshot,
                     p.Key == "home" && pack is not null ? pack.HomeStarters : p.Starters, WinstonProposalCatalogue.Offered(p.Key, permissions, disabled), p.Guide)).ToList()
-                : []);
+                : [],
+            options.Enabled ? WinstonDestinations.Openable(permissions).Select(x => new WinstonDestinationData(x.Destination.Code, x.Destination.PageKey, x.Destination.SectionId, x.Destination.Title, WinstonDestinations.LabelOf(x.Destination), x.Route, x.Destination.Keywords)).ToList() : []);
     }
 }
 

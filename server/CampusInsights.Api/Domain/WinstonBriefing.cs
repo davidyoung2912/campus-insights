@@ -118,7 +118,7 @@ public static class WinstonBriefingRules
         Count(items, s.LegalDueSoon, "LEGAL_DUE", "MEDIUM", "One legal obligation is due soon.", "legal obligations are due soon.", "An open obligation in your register inside the due-soon window.", "/legal");
         Count(items, s.MilestonesOverdue, "MILESTONES_OVERDUE", "HIGH", "One project milestone is overdue.", "project milestones are overdue.", "An open milestone on your projects past its forecast date.", "/development");
         Count(items, s.GatesAwaitingDecision, "GATES_WAITING", "MEDIUM", "One stage gate is waiting for your approval.", "stage gates are waiting for your approval.", "A pending gate on your projects that someone else requested.", "/development");
-        Count(items, s.WorkOrdersOverdue, "WORK_ORDERS_OVERDUE", "MEDIUM", "One work order is past its target days.", "work orders are past their target days.", "An open work order older than the target days for its priority.", "/facilities");
+        Count(items, s.WorkOrdersOverdue, "WORK_ORDERS_OVERDUE", "MEDIUM", "One work order is past its target days.", "work orders are past their target days.", "An open work order older than the target days for its priority.", "/facilities#sect-facilities-backlog");
         Count(items, s.VehiclesWithoutSnapshot, "VEHICLES_NO_SNAPSHOT", "MEDIUM", "One ownership vehicle has no reported position.", "ownership vehicles have no reported position.", "A vehicle in your scope with no snapshot on or before today.", "/investor");
         return items;
     }
@@ -133,34 +133,34 @@ public static class WinstonBriefingRules
             var behind = (-delta).ToString("0.0", invariant);
             items.Add(new BriefingItem($"PACE_BEHIND:{behind}", -delta >= WinstonBriefingParameters.PaceBehindHighPoints ? "HIGH" : "MEDIUM",
                 $"Leasing pace is {behind} points behind the same point last year, across {matched} matched {(matched == 1 ? "property" : "properties")}.",
-                $"Pace at least {WinstonBriefingParameters.PaceBehindPoints.ToString("0.0", invariant)} points behind last year for the properties that have both years.", "/performance"));
+                $"Pace at least {WinstonBriefingParameters.PaceBehindPoints.ToString("0.0", invariant)} points behind last year for the properties that have both years.", "/performance#sect-leasing-pace"));
         }
         if (s.NoiVariance is { } variance && variance < 0 && s.NoiBudget is { } budget && budget != 0 && -variance / Math.Abs(budget) >= WinstonBriefingParameters.NoiShortfallRatio)
         {
             var ratio = -variance / Math.Abs(budget);
             items.Add(new BriefingItem($"NOI_UNDER_BUDGET:{s.NoiThroughMonth}", ratio >= WinstonBriefingParameters.NoiShortfallHighRatio ? "HIGH" : "MEDIUM",
                 $"Net operating income is {(-variance).ToString("#,##0", invariant)} {s.Currency} ({(ratio * 100m).ToString("0.0", invariant)}%) below budget for the year to {s.NoiThroughMonth}.",
-                $"NOI at least {(WinstonBriefingParameters.NoiShortfallRatio * 100m).ToString("0", invariant)}% under budget for the year to the last complete month.", "/finance"));
+                $"NOI at least {(WinstonBriefingParameters.NoiShortfallRatio * 100m).ToString("0", invariant)}% under budget for the year to the last complete month.", "/finance#sect-finance-variance"));
         }
         if (s.DatasetsNeedingAttention is > 0 and var datasets)
         {
             var status = (s.WorstDatasetStatus ?? "STALE").ToUpperInvariant();
             items.Add(new BriefingItem($"DATA_ATTENTION:{datasets}:{status}", "HIGH",
                 datasets == 1 ? $"One dataset is {status.ToLowerInvariant()}, so the dashboards that read it carry a warning." : $"{datasets} datasets need attention; the worst is {status.ToLowerInvariant()}, and the dashboards that read them carry a warning.",
-                "A dataset whose refresh status is not current.", "/me/data-health"));
+                "A dataset whose refresh status is not current.", "/me/data-health#sect-data-health-datasets"));
         }
         if (s.ReportsAwaitingApproval is > 0 and var reports)
             items.Add(new BriefingItem($"APPROVALS_REPORTS:{reports}", "MEDIUM",
-                reports == 1 ? "One report is waiting for approval." : $"{reports} reports are waiting for approval.", "A report waiting for approval that someone else wrote.", "/me/reports"));
+                reports == 1 ? "One report is waiting for approval." : $"{reports} reports are waiting for approval.", "A report waiting for approval that someone else wrote.", "/me/reports#sect-reports-approvals"));
         if (s.DelegationsAwaitingDecision is > 0 and var delegations)
             items.Add(new BriefingItem($"APPROVALS_ACCESS:{delegations}", "MEDIUM",
-                delegations == 1 ? "One access delegation is waiting for your decision." : $"{delegations} access delegations are waiting for your decision.", "A temporary access request you can decide (not your own, and not for you).", "/me/access"));
+                delegations == 1 ? "One access delegation is waiting for your decision." : $"{delegations} access delegations are waiting for your decision.", "A temporary access request you can decide (not your own, and not for you).", "/me/access#sect-access-review"));
         if (s.GrantsExpiringSoon is > 0 and var expiring)
             items.Add(new BriefingItem($"GRANTS_EXPIRING:{expiring}", "MEDIUM",
-                expiring == 1 ? "One access grant ends soon." : $"{expiring} access grants end soon.", "A grant whose end date falls within the access review's expiry window.", "/me/access"));
+                expiring == 1 ? "One access grant ends soon." : $"{expiring} access grants end soon.", "A grant whose end date falls within the access review's expiry window.", "/me/access#sect-access-review"));
         if (s.GrantsReviewOverdue is > 0 and var overdue)
             items.Add(new BriefingItem($"GRANTS_REVIEW:{overdue}", "MEDIUM",
-                overdue == 1 ? "One access grant is past its review date." : $"{overdue} access grants are past their review date.", "A grant not reviewed within the review cycle.", "/me/access"));
+                overdue == 1 ? "One access grant is past its review date." : $"{overdue} access grants are past their review date.", "A grant not reviewed within the review cycle.", "/me/access#sect-access-review"));
         items.AddRange(FromPersona(s));
         return items;
     }

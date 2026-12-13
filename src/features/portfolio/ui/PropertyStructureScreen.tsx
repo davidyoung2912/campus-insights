@@ -16,6 +16,7 @@ import { useDecideTarget, useProposeTarget, useRecordLifecycle, useStructure } f
 import { LIFECYCLE_STATES, configurationText, contactRoleText, documentTypeText, isIsoDate, lifecycleProblems, partyRoleText, stateText, targetProblems, targetStatusView, targetValueText } from '../logic/structureModel'
 import { changeProblem } from '../logic/problem'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
@@ -42,8 +43,10 @@ function Structure({ propertyId }: { propertyId: string }) {
         {q.isError && <p role="alert">The structure could not be loaded. It may be outside your access.</p>}
         {d && (
           <>
-            <section aria-labelledby="st-head" className="page__section">
-              <h2 id="st-head">{configurationText(d.configurationCode)}, {d.bedCapacity} beds</h2>
+            <SectionedPage page="structure" scope={propertyId} items={[
+              { id: 'overview', title: 'Overview and lifecycle', icon: 'lifecycle', node: <>
+<section aria-labelledby="st-head" className="page__section">
+              <h3 id="st-head">{configurationText(d.configurationCode)}, {d.bedCapacity} beds</h3>
               <p>Lifecycle state on {formatDate(d.asOfDate)}: <strong>{d.currentLifecycleState ? stateText(d.currentLifecycleState) : 'not recorded'}</strong>.</p>
               {!d.siteBedsReconcile && <Banner kind="warning" title="The beds across sites do not add up to the property's capacity." />}
               <form className="form-flow" role="search" onSubmit={(e) => { e.preventDefault(); if (asOfText === '' || isIsoDate(asOfText)) setAsOf(asOfText) }}>
@@ -51,9 +54,8 @@ function Structure({ propertyId }: { propertyId: string }) {
                 <Button icon={Eye} type="submit">Show</Button>
               </form>
             </section>
-
-            <section aria-labelledby="st-life" className="page__section">
-              <h2 id="st-life">Lifecycle history</h2>
+<section aria-labelledby="st-life" className="page__section">
+              <h3 id="st-life">Lifecycle history</h3>
               <TableWrap>
                 <table className="table">
                   <caption className="visually-hidden">Lifecycle history</caption>
@@ -63,9 +65,10 @@ function Structure({ propertyId }: { propertyId: string }) {
               </TableWrap>
               {canAdministerData(permissions) && <LifecycleForm propertyId={propertyId} current={d.currentLifecycleState} />}
             </section>
-
-            <section aria-labelledby="st-parties" className="page__section">
-              <h2 id="st-parties">Managers, legal entities and universities</h2>
+</> },
+              { id: 'parties', title: 'Parties and sites', icon: 'parties', node: <>
+<section aria-labelledby="st-parties" className="page__section">
+              <h3 id="st-parties">Managers, legal entities and universities</h3>
               <TableWrap>
                 <table className="table">
                   <caption className="visually-hidden">Parties</caption>
@@ -74,9 +77,8 @@ function Structure({ propertyId }: { propertyId: string }) {
                 </table>
               </TableWrap>
             </section>
-
-            <section aria-labelledby="st-sites" className="page__section">
-              <h2 id="st-sites">Sites</h2>
+<section aria-labelledby="st-sites" className="page__section">
+              <h3 id="st-sites">Sites</h3>
               <TableWrap>
                 <table className="table">
                   <caption className="visually-hidden">Sites</caption>
@@ -85,11 +87,10 @@ function Structure({ propertyId }: { propertyId: string }) {
                 </table>
               </TableWrap>
             </section>
-
-            <Targets propertyId={propertyId} targets={d.targets} canPropose={permissions.includes('FORECAST.MANAGE')} />
-
-            <section aria-labelledby="st-people" className="page__section">
-              <h2 id="st-people">Contacts and document records</h2>
+</> },
+              { id: 'targets', title: 'Annual targets', icon: 'targets', bare: true, node: <Targets propertyId={propertyId} targets={d.targets} canPropose={permissions.includes('FORECAST.MANAGE')} /> },
+              { id: 'records', title: 'Contacts and document records', icon: 'records', bare: true, node: <section aria-labelledby="st-people" className="page__section">
+              <h3 id="st-people">Contacts and document records</h3>
               <Card>
                 <ul className="plain">{d.contacts.map((c) => <li key={c.roleCode}>{contactRoleText(c.roleCode)}: {c.name}, {c.emailAddress}</li>)}</ul>
               </Card>
@@ -101,8 +102,9 @@ function Structure({ propertyId }: { propertyId: string }) {
                 </table>
               </TableWrap>
               <p className="muted">These are records of documents (title and reference). The documents themselves are not held here.</p>
-            </section>
-            <NotesPanel anchor={{ propertyId }} heading="Notes on this property" />
+            </section> },
+              { id: 'notes', title: 'Notes', icon: 'notes', bare: true, node: <NotesPanel anchor={{ propertyId }} heading="Notes on this property" /> },
+            ]} />
           </>
         )}
       </div>
@@ -149,7 +151,7 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
   }
   return (
     <section aria-labelledby="st-targets" className="page__section">
-      <h2 id="st-targets">Annual targets</h2>
+      <h3 id="st-targets">Annual targets</h3>
       <p className="muted">A target is proposed by one person and approved by another. An approved target stays in force until a new one is approved.</p>
       {targets.length === 0 ? <p>No targets yet.</p> : (
         <TableWrap>
