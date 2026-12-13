@@ -9,6 +9,11 @@ import { useChartLink } from './ChartLinkContext'
 import { ChartMenu } from './ChartMenu'
 import { Dialog } from '../../ui/Dialog'
 import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon } from '../../ui/icons'
+import { ChartFilterBar } from './ChartFilterBar'
+import { useLocation } from 'react-router'
+import { useViewPrefs } from './useViewPrefs'
+import { hasViewPrefs, readViewPrefs, viewKey } from '../logic/viewPrefs'
+import { applyFilters, filterCapabilities, isDefaultFilters, type ViewFilters } from '../logic/viewFilters'
 import { compatibleKinds, cumulativeSeries, donutSlices, hbarRows, heatGrid, KIND_LABEL, brushRange, zoomChoices, zoomRange, type ZoomRange } from '../logic/chartViews'
 import { formatDate, formatValue, NOT_AVAILABLE } from '../logic/format'
 import { Link } from 'react-router'
@@ -60,11 +65,24 @@ const PLOT_KINDS: readonly ChartKind[] = ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 
  * A chart drawn as plain SVG (no chart library: see ADR-012). A missing value is a gap in a line and no bar, never zero. The SVG is hidden from
  * assistive technology and replaced by a written summary plus a data table, so the same numbers are available without seeing the picture.
  */
-export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false }: { chart: ChartWidgetData; headingLevel?: 2 | 3; asOfUtc?: string; expanded?: boolean }) {
+export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false, chartId }: { chartId?: string; chart: ChartWidgetData; headingLevel?: 2 | 3; asOfUtc?: string; expanded?: boolean }) {
   const id = useId()
   const figureRef = useRef<HTMLElement>(null)
   const [full, setFull] = useState(false)
-  const fullSeries = toSeries(chart)
+  const rawSeries = toSeries(chart)
+  const source = known(chart.widgetType) ? chart.widgetType : 'LINE'
+  const caps = filterCapabilities(source, rawSeries)
+  // Choices last for the visit; with Remember on they are kept per person (ui.views), under this page and the chart's id (its own, else its title).
+  const { pathname } = useLocation()
+  const prefs = useViewPrefs()
+  const saveKey = viewKey(pathname, chartId ?? chart.title)
+  const saved = readViewPrefs(prefs.preferences, saveKey, caps, { seriesIds: rawSeries.map((s) => s.id), views: [] })
+  const remembered = hasViewPrefs(prefs.preferences, saveKey)
+  const [local, setLocal] = useState<ViewFilters | null>(null)
+  const viewFilters = local ?? saved ?? {}
+  const setViewFilters = (next: ViewFilters) => { setLocal(next); if (remembered) prefs.save(saveKey, next) }
+  const filtered = applyFilters(rawSeries, viewFilters, caps)
+  const fullSeries = filtered.series
   const [range, setRange] = useState<ZoomRange | null>(null)
   const zooms = zoomChoices(fullSeries)
   const fullLength = categories(fullSeries).length
@@ -74,7 +92,6 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   const [hiddenRaw, setHidden] = useState<ReadonlySet<string>>(new Set())
   const hidden = reconcileHidden(hiddenRaw, series.map((s) => s.id))
   const [view, setView] = useState<ChartKind | null>(null)
-  const source = known(chart.widgetType) ? chart.widgetType : 'LINE'
   const options = compatibleKinds(source, series)
   const kind = view && options.includes(view) ? view : source
   const unit = series[0]?.unit ?? 'COUNT'
@@ -82,7 +99,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   // The special forms have no Show Me: its rules read plain values.
   const insights = isForm(kind) ? [] : chartInsights(kind, visible)
   // A Show Me step belongs to the chart as drawn: changing the view, range or visible series clears it.
-  const ctx = `${kind}|${range?.from ?? ''}-${range?.to ?? ''}|${[...hidden].sort().join(',')}`
+  const ctx = `${JSON.stringify(viewFilters)}|${kind}|${range?.from ?? ''}-${range?.to ?? ''}|${[...hidden].sort().join(',')}`
   const [step, setStep] = useState<{ ctx: string; i: number } | null>(null)
   const spot = step && step.ctx === ctx && step.i < insights.length ? step.i : null
   const marks: readonly Mark[] = spot === null ? [] : insights[spot].marks
@@ -92,7 +109,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
   )
   const empty = !series.some((s) => s.points.some((p) => typeof p.y === 'number'))
   const Heading = `h${headingLevel}` as 'h2' | 'h3'
-  const summary = isForm(kind) ? formSummary(kind, chart.title, series) : textAlternative(kind, chart.title, series)
+  const summary = `${isForm(kind) ? formSummary(kind, chart.title, series) : textAlternative(kind, chart.title, series)} ${filtered.notes.join(' ')}`
   const table = isForm(kind) ? formTable(kind, series) : undefined
   const drill = drillTargets(series)
   const { filters, selection, setSelection } = useWorkspace()
@@ -114,6 +131,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
         <p className="chart__empty">{chart.emptyMessage ?? 'No values to chart for this selection.'}</p>
       ) : (
         <>
+          {(caps.orders.length > 0 || caps.top.length > 0 || caps.hideEmpty || !isDefaultFilters(viewFilters)) && <ChartFilterBar title={chart.title} caps={caps} filters={viewFilters} onChange={setViewFilters} notes={filtered.notes} remember={prefs.canRemember ? { on: remembered, set: (on) => prefs.save(saveKey, on ? viewFilters : null) } : undefined} />}
           {options.length > 1 && (
             <div className="chart__views" role="group" aria-label={`Show ${chart.title} as`}>
               {options.map((k, n) => <button key={k} type="button" style={{ ['--i' as string]: n }} className="chip" aria-pressed={k === kind} onClick={() => setView(k === source ? null : k)}>{createElement(KIND_ICONS[k], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{KIND_LABEL[k]}</button>)}

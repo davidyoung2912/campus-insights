@@ -13,6 +13,9 @@ public static class TurnParameters
     public const int PreventiveHorizonDays = 60;
     /// <summary>How many years the replacement plan covers.</summary>
     public const int PlanYears = 5;
+    /// <summary>Starting value, untuned: the window of equipment repairs a maintenance page sums, in months, and the windows a person may choose (12, 24 or 36).</summary>
+    public const int RepairMonths = 24;
+    public static readonly IReadOnlyList<int> RepairMonthChoices = [12, 24, 36];
 }
 
 /// <summary>Pure rules for the turn board and equipment. A turn moves one stage at a time, in this order.</summary>

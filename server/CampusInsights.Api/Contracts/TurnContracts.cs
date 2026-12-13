@@ -17,6 +17,6 @@ public sealed record EquipmentData(Guid EquipmentId, string EquipmentCode, strin
 public sealed record PreventiveData(Guid TaskId, string EquipmentCode, string SystemCode, DateOnly DueDate, int OverdueDays);
 public sealed record ReplacementYearData(int Year, int Items, decimal Cost);
 public sealed record MaintenanceData(Guid PropertyId, string PropertyName, string? CurrencyCode, DateOnly AsOfDate, IReadOnlyList<TriageItemData> Queue, int QueueTotal, IReadOnlyList<EquipmentData> Equipment,
-    IReadOnlyList<PreventiveData> Preventive, int PreventiveOverdue, IReadOnlyList<ReplacementYearData> ReplacementPlan, IReadOnlyList<VendorOption> Vendors, bool CanWork, string Basis, IReadOnlyList<ChartWidget>? Charts = null);
+    IReadOnlyList<PreventiveData> Preventive, int PreventiveOverdue, IReadOnlyList<ReplacementYearData> ReplacementPlan, IReadOnlyList<VendorOption> Vendors, bool CanWork, string Basis, IReadOnlyList<ChartWidget>? Charts = null, int RepairMonths = 24);
 
 public sealed record TriageRequest(string? PriorityCode, string? StatusCode, string? VendorCode);

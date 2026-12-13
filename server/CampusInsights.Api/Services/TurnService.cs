@@ -10,7 +10,8 @@ namespace CampusInsights.Api.Services;
 public interface ITurnReader
 {
     Task<TurnBoardData> BoardAsync(UserRecord user, Guid propertyId, CancellationToken ct);
-    Task<MaintenanceData> MaintenanceAsync(UserRecord user, Guid propertyId, CancellationToken ct);
+    /// <param name="repairMonths">The window of equipment repairs summed: 12, 24 (the default) or 36 months. Anything else is a 400.</param>
+    Task<MaintenanceData> MaintenanceAsync(UserRecord user, Guid propertyId, CancellationToken ct, int repairMonths = TurnParameters.RepairMonths);
 }
 
 public interface ITurnService : ITurnReader
@@ -19,14 +20,14 @@ public interface ITurnService : ITurnReader
     Task<TurnBoardData> FailInspectionAsync(UserRecord user, Guid turnId, CancellationToken ct);
     Task<TurnBoardData> SetVendorAsync(UserRecord user, Guid turnId, TurnVendorRequest request, CancellationToken ct);
     Task<TurnBoardData> DamageChargeAsync(UserRecord user, Guid turnId, DamageChargeRequest request, CancellationToken ct);
-    Task<MaintenanceData> TriageAsync(UserRecord user, Guid workOrderId, TriageRequest request, CancellationToken ct);
-    Task<MaintenanceData> CompletePreventiveAsync(UserRecord user, Guid taskId, CancellationToken ct);
+    Task<MaintenanceData> TriageAsync(UserRecord user, Guid workOrderId, TriageRequest request, CancellationToken ct, int repairMonths = TurnParameters.RepairMonths);
+    Task<MaintenanceData> CompletePreventiveAsync(UserRecord user, Guid taskId, CancellationToken ct, int repairMonths = TurnParameters.RepairMonths);
 }
 
 public sealed class TurnService(ITurnStore store, IAccessService access, IAuditLog audit, IClock clock) : ITurnService
 {
     public const string TurnBasis = "A turn is at risk when its remaining stages, at two days each, need more days than are left before move-in. The dashboards' turn measures read a separate history.";
-    public const string MaintenanceBasis = "Triage is recorded alongside the work order and shown here; dashboard counts still read the source record. Repairs are the last 24 months.";
+    public static string MaintenanceBasis(int repairMonths) => $"Triage is recorded alongside the work order and shown here; dashboard counts still read the source record. Repairs are the last {repairMonths} months.";
     public const int QueueSize = 100;
 
     private DateTime Now => clock.UtcNow;
@@ -63,10 +64,11 @@ public sealed class TurnService(ITurnStore store, IAccessService access, IAuditL
         return await Turned(user, turnId, await store.DamageChargeAsync(user.Id, Now, Today, turnId, request.Amount.Value, ct), "TURN_DAMAGE_CHARGED", ct);
     }
 
-    public async Task<MaintenanceData> MaintenanceAsync(UserRecord user, Guid propertyId, CancellationToken ct)
+    public async Task<MaintenanceData> MaintenanceAsync(UserRecord user, Guid propertyId, CancellationToken ct, int repairMonths = TurnParameters.RepairMonths)
     {
+        if (!TurnParameters.RepairMonthChoices.Contains(repairMonths)) throw ApiException.Invalid("repairMonths must be " + string.Join(", ", TurnParameters.RepairMonthChoices) + ".");
         var today = Today;
-        var s = await store.MaintenanceAsync(user.Id, Now, today.AddDays(TurnParameters.PreventiveHorizonDays), today.AddMonths(-24), propertyId, ct) ?? throw ApiException.NotFound();
+        var s = await store.MaintenanceAsync(user.Id, Now, today.AddDays(TurnParameters.PreventiveHorizonDays), today.AddMonths(-repairMonths), propertyId, ct) ?? throw ApiException.NotFound();
         var queue = s.Queue.Take(QueueSize).Select(w => new TriageItemData(w.WorkOrderId, w.WorkOrderCode, w.UnitCode, w.CategoryCode, w.PriorityCode, w.StatusCode, w.OpenedDate,
             Math.Max(today.DayNumber - w.OpenedDate.DayNumber, 0), w.VendorCode, w.Triaged)).ToList();
         var equipment = s.Equipment.Select(e => new EquipmentData(e.EquipmentId, e.EquipmentCode, e.BuildingCode, e.SystemCode, e.InstallYear, today.Year - e.InstallYear, e.ConditionScore, e.Repairs, e.RepairCost,
@@ -76,12 +78,13 @@ public sealed class TurnService(ITurnStore store, IAccessService access, IAuditL
         var plan = Enumerable.Range(today.Year, TurnParameters.PlanYears).Select(y => new ReplacementYearData(y, equipment.Count(e => e.ReplacementYear == y),
             equipment.Where(e => e.ReplacementYear == y).Sum(e => e.ReplacementCost))).ToList();
         return new MaintenanceData(propertyId, s.PropertyName, s.CurrencyCode, today, queue, s.Queue.Count, equipment, preventive, preventive.Count(p => p.OverdueDays > 0), plan,
-            s.Vendors.Select(v => new VendorOption(v.VendorCode, v.VendorName)).ToList(), await CanWork(ct), MaintenanceBasis,
-            WorklistCharts.Maintenance(equipment, s.Recent ?? [], s.Visits ?? [], today));
+            s.Vendors.Select(v => new VendorOption(v.VendorCode, v.VendorName)).ToList(), await CanWork(ct), MaintenanceBasis(repairMonths),
+            WorklistCharts.Maintenance(equipment, s.Recent ?? [], s.Visits ?? [], today), repairMonths);
     }
 
-    public async Task<MaintenanceData> TriageAsync(UserRecord user, Guid workOrderId, TriageRequest request, CancellationToken ct)
+    public async Task<MaintenanceData> TriageAsync(UserRecord user, Guid workOrderId, TriageRequest request, CancellationToken ct, int repairMonths = TurnParameters.RepairMonths)
     {
+        if (!TurnParameters.RepairMonthChoices.Contains(repairMonths)) throw ApiException.Invalid("repairMonths must be " + string.Join(", ", TurnParameters.RepairMonthChoices) + ".");
         var priority = request.PriorityCode?.Trim().ToUpperInvariant();
         var status = request.StatusCode?.Trim().ToUpperInvariant();
         if (priority is null || !Lifecycle.Levels.Contains(priority)) throw Field("priorityCode", "Choose a priority.");
@@ -90,15 +93,16 @@ public sealed class TurnService(ITurnStore store, IAccessService access, IAuditL
         var (result, propertyId) = await store.TriageAsync(user.Id, Now, workOrderId, priority, status, vendor, ct);
         Check(result);
         await audit.WriteAsync(user.ExternalSubject, "WORK_ORDER_TRIAGED", "WORK_ORDER", workOrderId, AuditOutcome.Success, new { priority, status }, ct);
-        return await MaintenanceAsync(user, propertyId!.Value, ct);
+        return await MaintenanceAsync(user, propertyId!.Value, ct, repairMonths);
     }
 
-    public async Task<MaintenanceData> CompletePreventiveAsync(UserRecord user, Guid taskId, CancellationToken ct)
+    public async Task<MaintenanceData> CompletePreventiveAsync(UserRecord user, Guid taskId, CancellationToken ct, int repairMonths = TurnParameters.RepairMonths)
     {
+        if (!TurnParameters.RepairMonthChoices.Contains(repairMonths)) throw ApiException.Invalid("repairMonths must be " + string.Join(", ", TurnParameters.RepairMonthChoices) + ".");
         var (result, propertyId) = await store.CompletePreventiveAsync(user.Id, Now, Today, taskId, ct);
         Check(result);
         await audit.WriteAsync(user.ExternalSubject, "PREVENTIVE_COMPLETED", "PREVENTIVE_TASK", taskId, AuditOutcome.Success, null, ct);
-        return await MaintenanceAsync(user, propertyId!.Value, ct);
+        return await MaintenanceAsync(user, propertyId!.Value, ct, repairMonths);
     }
 
     private async Task<TurnBoardData> Turned(UserRecord user, Guid turnId, (TurnResult Result, Guid? PropertyId) outcome, string eventType, CancellationToken ct)

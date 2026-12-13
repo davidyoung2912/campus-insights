@@ -35,9 +35,10 @@ export const failTurnInspection = (id: string) => http.post<Envelope<TurnBoardDa
 export const setTurnVendor = (id: string, vendorCode: string) => http.put<Envelope<TurnBoardData>>(`/turns/${id}/vendor`, { vendorCode })
 export const raiseDamageCharge = (id: string, amount: number) => http.post<Envelope<TurnBoardData>>(`/turns/${id}/damage-charge`, { amount })
 
-export const getMaintenance = (propertyId: string, signal?: AbortSignal) => http.get<Envelope<MaintenanceData>>('/maintenance', { query: { propertyId }, signal })
-export const triageWorkOrder = (id: string, body: TriageRequest) => http.put<Envelope<MaintenanceData>>(`/maintenance/work-orders/${id}/triage`, body)
-export const completePreventive = (id: string) => http.post<Envelope<MaintenanceData>>(`/maintenance/preventive/${id}/complete`, {})
+/** `repairMonths` (12, 24 or 36) is the window of repairs summed; the page says which it used. Writes take it too, so the refreshed page keeps the person's window. */
+export const getMaintenance = (propertyId: string, signal?: AbortSignal, repairMonths?: number) => http.get<Envelope<MaintenanceData>>('/maintenance', { query: { propertyId, repairMonths }, signal })
+export const triageWorkOrder = (id: string, body: TriageRequest, repairMonths?: number) => http.put<Envelope<MaintenanceData>>(`/maintenance/work-orders/${id}/triage`, body, { query: { repairMonths } })
+export const completePreventive = (id: string, repairMonths?: number) => http.post<Envelope<MaintenanceData>>(`/maintenance/preventive/${id}/complete`, {}, { query: { repairMonths } })
 
 export const getFollowThrough = (actionId: string, signal?: AbortSignal) => http.get<Envelope<FollowThroughData>>(`/actions/${actionId}/follow-through`, { signal })
 export const setActionMeasure = (actionId: string, measureCode: string) => http.put<Envelope<FollowThroughData>>(`/actions/${actionId}/measure`, { measureCode })

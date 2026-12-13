@@ -7,7 +7,7 @@ import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { SelectField } from '../../../shared/ui/Field'
-import { Check, ClipboardCheck, PencilRuler, Save, Wrench } from '../../../shared/ui/icons'
+import { CalendarRange, Check, ClipboardCheck, PencilRuler, Save, Wrench } from '../../../shared/ui/icons'
 import { ShareButton } from '../../../shared/share/ShareButton'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
@@ -25,12 +25,13 @@ const STATUSES = ['OPEN', 'IN_PROGRESS', 'ON_HOLD', 'COMPLETED', 'CANCELLED'].ma
 
 /** One property's open work, preventive visits and equipment. */
 export default function MaintenanceScreen() {
-  const sheet = usePropertySheet<MaintenanceData>('maintenance', getMaintenance)
+  const [months, setMonths] = useState(24)
+  const sheet = usePropertySheet<MaintenanceData>(`maintenance:${months}`, (id, signal) => getMaintenance(id, signal, months))
   return (
     <>
       <PageHeader title="Maintenance" subtext="Triage, preventive work and equipment" icon={Wrench} back />
       <div className="page">
-        <PropertySheet sheet={sheet} figures={headlines}>{(d) => <Body key={d.propertyId} d={d} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
+        <PropertySheet sheet={sheet} figures={headlines}>{(d) => <Body key={d.propertyId} d={d} months={months} setMonths={setMonths} save={(w) => sheet.save.mutate(w)} busy={sheet.save.isPending} />}</PropertySheet>
         <div className="work-actions"><ShareButton /></div>
         <ScenarioSwitcher area="turns" />
       </div>
@@ -43,7 +44,9 @@ const headlines = (d: MaintenanceData) => [
   { label: 'Preventive tasks overdue', value: String(d.preventiveOverdue) },
 ]
 
-function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void; busy: boolean }) {
+const REPAIR_WINDOWS = [12, 24, 36] as const
+
+function Body({ d, months, setMonths, save, busy }: { d: MaintenanceData; months: number; setMonths: (m: number) => void; save: (w: Write) => void; busy: boolean }) {
   const [open, setOpen] = useState<TriageItemData | null>(null)
   const watch = d.equipment.filter((e) => e.watch).sort((a, b) => a.conditionScore - b.conditionScore || b.repairCost - a.repairCost)
   return (
@@ -84,7 +87,7 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
           {d.preventive.slice(0, 40).map((t) => (
             <li key={t.taskId} className="item">
               <p><strong>{t.equipmentCode}</strong> · {titleWord(t.systemCode)} · due {t.dueDate} {t.overdueDays > 0 && <span className="badge badge--bad">{t.overdueDays} days overdue</span>}</p>
-              {d.canWork && <div className="work-actions"><Button icon={Check} variant="secondary" disabled={busy} onClick={() => save(() => completePreventive(t.taskId))}>Mark done</Button></div>}
+              {d.canWork && <div className="work-actions"><Button icon={Check} variant="secondary" disabled={busy} onClick={() => save(() => completePreventive(t.taskId, months))}>Mark done</Button></div>}
             </li>
           ))}
         </ul>
@@ -92,6 +95,14 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
         ) },
         { id: 'equipment', title: 'Equipment and repairs', icon: 'equipment', node: (
           <>
+      <div className="chart-filters" role="group" aria-label="Repairs window">
+        <span className="muted">Repairs window</span>
+        {REPAIR_WINDOWS.map((m) => (
+          <button key={m} type="button" className="chip" aria-pressed={d.repairMonths === m} onClick={() => setMonths(m)}>
+            <CalendarRange aria-hidden="true" className="btn__icon" /> Last {m} months
+          </button>
+        ))}
+      </div>
       <ChartWidget chart={repairPareto(d)} headingLevel={3} />
       <ChartWidget chart={replacementChart(d)} headingLevel={3} />
       {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={3} />)}
@@ -116,18 +127,18 @@ function Body({ d, save, busy }: { d: MaintenanceData; save: (w: Write) => void;
           </>
         ) },
       ]} />
-      {open && <TriageDialog item={open} d={d} save={(w) => { save(w); setOpen(null) }} busy={busy} onClose={() => setOpen(null)} />}
+      {open && <TriageDialog item={open} d={d} months={months} save={(w) => { save(w); setOpen(null) }} busy={busy} onClose={() => setOpen(null)} />}
     </>
   )
 }
 
-function TriageDialog({ item, d, save, busy, onClose }: { item: TriageItemData; d: MaintenanceData; save: (w: Write) => void; busy: boolean; onClose: () => void }) {
+function TriageDialog({ item, d, months, save, busy, onClose }: { item: TriageItemData; d: MaintenanceData; months: number; save: (w: Write) => void; busy: boolean; onClose: () => void }) {
   const [priorityCode, setPriority] = useState(item.priorityCode)
   const [statusCode, setStatus] = useState(item.statusCode)
   const [vendorCode, setVendor] = useState(item.vendorCode ?? '')
   return (
     <Dialog title={`Work order ${item.workOrderCode}`} subtext="Set priority, status and vendor" icon={Wrench} onClose={onClose}>
-      <form className="form-flow" onSubmit={(e) => { e.preventDefault(); save(() => triageWorkOrder(item.workOrderId, { priorityCode, statusCode, vendorCode: vendorCode || undefined })) }}>
+      <form className="form-flow" onSubmit={(e) => { e.preventDefault(); save(() => triageWorkOrder(item.workOrderId, { priorityCode, statusCode, vendorCode: vendorCode || undefined }, months)) }}>
         <SelectField label="Priority" value={priorityCode} options={PRIORITIES} onChange={setPriority} />
         <SelectField label="Status" value={statusCode} options={STATUSES} onChange={setStatus} />
         <SelectField label="Vendor" value={vendorCode} emptyLabel="Not assigned" options={d.vendors.map((v) => ({ value: v.vendorCode, label: v.vendorName }))} onChange={setVendor} />

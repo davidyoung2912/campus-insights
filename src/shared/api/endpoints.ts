@@ -79,8 +79,8 @@ export const markNotificationRead = (id: string) => http.post<Envelope<Notificat
 
 /** One dashboard table as a file (CSV, XLSX or PDF), built by the server under the caller's permissions and scope. */
 export type ExportFormat = 'CSV' | 'XLSX' | 'PDF'
-export const downloadTable = (dashboard: string, widget: string, filters: Record<string, string>, format: ExportFormat = 'CSV', signal?: AbortSignal) =>
-  http.getBlob('/exports/table', { query: { dashboard, widget, format, ...filters }, signal })
+export const downloadTable = (dashboard: string, widget: string, filters: Record<string, string>, format: ExportFormat = 'CSV', signal?: AbortSignal, view?: string) =>
+  http.getBlob('/exports/table', { query: { dashboard, widget, format, ...filters, ...(view ? { view } : {}) }, signal })
 
 /** Saved views hold filters only. A shared view belongs to its owner (`isOwner`); others may read it. */
 export const listSavedViews = (moduleCode?: string, signal?: AbortSignal) => http.get<Envelope<Page<SavedView>>>('/saved-views', { query: { moduleCode }, signal })

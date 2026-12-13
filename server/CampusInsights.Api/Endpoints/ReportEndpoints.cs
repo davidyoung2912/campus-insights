@@ -10,7 +10,7 @@ namespace CampusInsights.Api.Endpoints;
 
 /// <summary>The query of the table export: a dashboard and one of its table widgets, with the same filters as the dashboard.</summary>
 public sealed record TableExportQuery(string? Dashboard, string? Widget, Guid? RegionId, Guid? MarketId, Guid? CampusId, Guid? PropertyId, Guid? AcademicYearId, string? TermType, DateOnly? FromDate,
-    DateOnly? ToDate, DateOnly? AsOfDate, string? Format);
+    DateOnly? ToDate, DateOnly? AsOfDate, string? Format, string? View = null);
 
 /// <summary>
 /// Saved views, CSV export, report definitions and export jobs (Phase 11). Saved views need <c>PORTFOLIO.READ</c> and belong to their owner (a shared view is readable by others, changed only
@@ -85,9 +85,11 @@ public static class ReportEndpoints
         v1.MapGet("/exports/table", async ([AsParameters] TableExportQuery q, ICurrentUser current, IAccessService access, IExportService exports, IAuditLog audit, HttpContext http, CancellationToken ct) =>
         {
             var spec = SpecOf(q);
+            var (view, viewProblem) = TableViewRules.Parse(q.View);
+            if (viewProblem is not null) throw ApiException.Invalid(viewProblem);
             var user = await current.LoadAsync(ct);
-            var file = await exports.RenderAsync(user, await access.PermissionsAsync(ct), spec, (q.Format ?? ExportFormats.Csv).ToUpperInvariant(), ct);
-            await audit.WriteAsync(user.ExternalSubject, "EXPORT_DOWNLOADED", "EXPORT", null, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget, rows = file.Rows }, ct);
+            var file = await exports.RenderAsync(user, await access.PermissionsAsync(ct), spec, (q.Format ?? ExportFormats.Csv).ToUpperInvariant(), ct, view);
+            await audit.WriteAsync(user.ExternalSubject, "EXPORT_DOWNLOADED", "EXPORT", null, AuditOutcome.Success, new { dashboard = spec.Dashboard, widget = spec.Widget, rows = file.Rows, view = view is not null }, ct);
             return Download(http, file);
         }).RequirePermission(PermissionCodes.ReportsExport).WithName("downloadTableCsv").WithTags("Exports");
 

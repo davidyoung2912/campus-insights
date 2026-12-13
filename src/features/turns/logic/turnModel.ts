@@ -42,7 +42,7 @@ export function repairPareto(d: MaintenanceData): ChartWidgetData {
   return {
     widgetType: 'BAR',
     title: 'Repair cost by system',
-    description: 'The last 24 months, largest first.',
+    description: `The last ${d.repairMonths ?? 24} months, largest first.`,
     series: [{ seriesId: 'cost', name: 'Repair cost', unit: 'CURRENCY', points: [...totals].sort((a, b) => b[1] - a[1]).map(([x, y]) => ({ x: titleWord(x), y })) }],
     emptyMessage: 'No repairs recorded.',
   }

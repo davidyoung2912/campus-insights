@@ -7,6 +7,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Settings, RotateCcw } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { useResetViews } from '../../../shared/widgets/ui/useViewPrefs'
 import { useResetSections } from '../../../shared/sections/useSectionPrefs'
 
 const SIZE_LABELS: Record<TextSize, string> = { standard: 'Standard', large: 'Large', xlarge: 'Extra large' }
@@ -25,6 +26,7 @@ export default function SettingsScreen() {
   const [settings, update] = useSettings()
   const [tipsReset, setTipsReset] = useState(false)
   const resetSections = useResetSections()
+  const resetViews = useResetViews()
   return (
     <>
       <PageHeader title="Display settings" subtext="Text size, colours and motion on this device" icon={Settings} back />
@@ -62,6 +64,11 @@ export default function SettingsScreen() {
           <Button icon={RotateCcw} variant="secondary" disabled={resetSections.isPending} onClick={() => resetSections.mutate()}>Reset page sections</Button>
           {resetSections.isSuccess && <p role="status">Every page is back to its usual sections.</p>}
           {resetSections.isError && <p role="alert">That was not saved. Try again.</p>}
+          <h2>Chart filters</h2>
+          <p className="muted">Charts keep a filter for this visit only, unless you choose Remember for this chart. Reset forgets every remembered chart filter.</p>
+          <Button icon={RotateCcw} variant="secondary" disabled={resetViews.isPending} onClick={() => resetViews.mutate()}>Reset all chart filters</Button>
+          {resetViews.isSuccess && <p role="status">Every chart is back to its usual view.</p>}
+          {resetViews.isError && <p role="alert">That was not saved. Try again.</p>}
         </Card>
       </div>
     </>

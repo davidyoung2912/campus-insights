@@ -23,13 +23,14 @@ public sealed record BuiltTable(string Title, DateOnly AsOf, IReadOnlyList<strin
 public interface IExportService
 {
     /// <summary>The table behind an export, with the same permission and scope checks.</summary>
-    Task<BuiltTable> TableAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct);
+    Task<BuiltTable> TableAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct, TableViewSpec? view = null);
 
     /// <summary>
     /// One dashboard table as CSV, XLSX or PDF for <paramref name="user"/>. The caller's permissions and scope are checked on every call (a run and a download are both calls), by the same services and
     /// stores that build the dashboard, so an export can never show more than the dashboard would.
     /// </summary>
-    Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct);
+    /// <param name="view">Optional "Export this view": filters, sorts, columns and rows shown, applied to the table the dashboard built (never to more than it holds).</param>
+    Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct, TableViewSpec? view = null);
 }
 
 public sealed class ExportService(ILeasingService leasing, IDashboardService dashboards, IFinanceService finance, IFinanceDashboardService financeDashboards, IFacilitiesService facilities,
@@ -38,10 +39,10 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
 {
     public const string FictionalNotice = "Campus Insights export. Every property, figure and user is fictional synthetic demonstration data.";
 
-    public async Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct)
+    public async Task<ExportFile> RenderAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, string format, CancellationToken ct, TableViewSpec? view = null)
     {
         if (!ExportFormats.All.Contains(format)) throw ApiException.Invalid("That export format is not available.");
-        var built = await TableAsync(user, permissions, spec, ct);
+        var built = await TableAsync(user, permissions, spec, ct, view);
         var (title, asOf, comments, headers, rows) = built;
         var name = $"campus-insights-{spec.Dashboard}-{spec.Widget}-{asOf:yyyyMMdd}.{ExportFormats.Extension(format)}";
         switch (format)
@@ -57,12 +58,16 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         }
     }
 
-    public async Task<BuiltTable> TableAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct)
+    public async Task<BuiltTable> TableAsync(UserRecord user, IReadOnlySet<string> permissions, ExportSpec spec, CancellationToken ct, TableViewSpec? view = null)
     {
         if (!ExportCatalog.Dashboards.ContainsKey(spec.Dashboard)) throw ApiException.Invalid("That dashboard cannot be exported.");
         if (!ExportCatalog.Required(spec.Dashboard).All(permissions.Contains)) throw ApiException.Forbidden();
 
-        if (spec.Dashboard == ExportCatalog.Builder) return await BuilderAsync(user, permissions, spec, ct);
+        if (spec.Dashboard == ExportCatalog.Builder)
+        {
+            if (view is not null) throw ApiException.Invalid("A view cannot be applied to a built report.");
+            return await BuilderAsync(user, permissions, spec, ct);
+        }
 
         var q = ToQuery(spec.Filters);
         var (asOf, termType, filter) = AnalyticsEndpoints.Common(q, clock);
@@ -73,6 +78,15 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         var widget = result.Data.Widgets.FirstOrDefault(w => w.Key == spec.Widget) ?? throw ApiException.NotFound();
         var table = widget.Table ?? throw ApiException.Invalid("That widget has no table to export.");
 
+        IReadOnlyList<TableColumn> columns = table.Columns;
+        IReadOnlyList<IReadOnlyDictionary<string, object?>> sourceRows = table.Rows;
+        IReadOnlyList<string> viewNotes = [];
+        if (view is not null)
+        {
+            if (TableViewRules.Validate(view, table.Columns) is { } problem) throw ApiException.Invalid(problem);
+            (columns, sourceRows, viewNotes) = TableViewRules.Apply(view, table.Columns, table.Rows);
+        }
+
         var comments = new List<string>
         {
             FictionalNotice,
@@ -81,12 +95,13 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
             "Scope: " + (result.Data.Context.PropertyName is { } scopeName ? scopeName : "every property the exporting user may see, narrowed by the filters below") + ".",
             "Filters: " + (spec.Filters.Count == 0 ? "none" : string.Join(", ", spec.Filters.Select(kv => $"{kv.Key}={kv.Value}"))) + ".",
             $"Data status: {result.Quality.Status}.",
-            "Units: " + string.Join("; ", table.Columns.Select(c => $"{c.Label} = {c.DataType}")) + ". PERCENT values are ratios (0.925 is 92.5%). An empty cell has no value.",
+            "Units: " + string.Join("; ", columns.Select(c => $"{c.Label} = {c.DataType}")) + ". PERCENT values are ratios (0.925 is 92.5%). An empty cell has no value.",
         };
         comments.AddRange(result.Quality.Warnings.Select(w => "Note: " + w));
+        if (view is not null) comments.Add("View: " + (viewNotes.Count == 0 ? "no filter, sort or row limit" : string.Join("; ", viewNotes)) + ". This file holds the exporter's view of the table, not the whole table.");
 
-        var rows = table.Rows.Select(r => (IReadOnlyList<object?>)table.Columns.Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList()).ToList();
-        var headers = table.Columns.Select(c => c.Label).ToList();
+        var rows = sourceRows.Select(r => (IReadOnlyList<object?>)columns.Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList()).ToList();
+        var headers = columns.Select(c => c.Label).ToList();
         return new BuiltTable(table.Title, asOf, comments, headers, rows);
     }
 

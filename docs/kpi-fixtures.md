@@ -913,3 +913,12 @@ Untuned starting values (`ExpansionToolParameters`): 3 instalments, the first 14
 - **Beds per student.** (market beds + new beds) x 100 / (enrolment x (1 + change)).
 
 The first four are in `ExpansionToolTests`.
+
+## 40. Repairs window on the maintenance page
+
+Starting values, untuned (`TurnParameters.RepairMonths`, `RepairMonthChoices`): 24 months by default; a person may choose 12, 24 or 36. Anything else is a 400 and is refused before any data is read.
+
+- **Window.** Repairs are summed from the as-of date minus N calendar months (`AddMonths(-N)`): `FactEquipmentRepair.RepairDate >= from`. With repairs of 100 on 2026-11-01, 200 on 2025-06-15 and 400 on 2024-03-15 and an as-of date of 2026-12-06: 12 months (from 2025-12-06) gives 100; 24 months (from 2024-12-06) gives 300; 36 months (from 2023-12-06) gives 700.
+- **Same figure everywhere else.** The page's repair-versus-age chart, the repair-or-replace tool and Winston read the same `RepairCost`; tools keep the default 24 months and say so.
+- **Writes keep the window.** Triage and mark-done take the same `repairMonths` so the refreshed page does not snap back.
+- Tests: `RepairWindowTests`. The summing itself is SQL (`TurnStore.MaintenanceAsync`), unchanged apart from the date.

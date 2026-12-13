@@ -601,6 +601,8 @@ Report definition, report run, export job and scheduled report are separate conc
 4. User polls job status using a public GUID.
 5. Download re-checks authorization and expiry; use a short-lived server-controlled download URL/stream.
 
+**Export this view.** `GET /exports/table` takes an optional `view` query: a JSON object (at most 4000 characters) with `columns` (column keys, order and visibility), `sorts` (up to three of `{key, dir}`), `filters` (per column key: `{values}` for text, `{min, max}` for numbers, `{from, to}` as yyyy-mm-dd for dates) and `rows` (10 or 25). The server applies it to the table the dashboard built (`Domain/TableViewRules.cs`), so an export never holds a row the dashboard would not show. An unknown column or a filter that does not suit its column is a 400; a row with no value never passes a filter; the file's comment lines say what the view did. A text search is not part of it, and a built report refuses a view. Report and job exports do not take a view.
+
 Do not synchronously export large datasets from an interactive request. Apply row limits, watermark/demo labels, formula-injection protection for CSV/XLSX, and audit export creation/download. Revalidate all permissions at job execution and download time.
 
 ## 9.4 Notifications

@@ -4772,6 +4772,10 @@ paths:
       - name: format
         in: query
         schema: {type: string, enum: [CSV, XLSX, PDF], default: CSV}
+      - name: view
+        in: query
+        description: 'Export this view: a JSON object (at most 4000 characters) applied to the table the dashboard built. Fields: columns (column keys, order and visibility), sorts (up to 3 of {key, dir asc|desc}), filters (per column key: {values: [text]} for text, {min, max} for numbers, {from, to} as yyyy-mm-dd for dates) and rows (10 or 25). A key the table lacks, or a filter that does not suit the column, is a 400. A row with no value never passes a filter. The file notes the view. Not allowed for built reports.'
+        schema: {type: string, maxLength: 4000}
   /api/v1/notifications:
     get:
       summary: List in-app notifications
@@ -8628,6 +8632,10 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: repairMonths
+        in: query
+        description: 'The window of equipment repairs summed, in months: 12, 24 (default) or 36. Anything else is a 400. The response says which window it used (repairMonths) and the basis sentence repeats it.'
+        schema: {type: integer, enum: [12, 24, 36], default: 24}
   /api/v1/maintenance/work-orders/{workOrderId}/triage:
     put:
       summary: "Triage work order"
@@ -8666,6 +8674,10 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: repairMonths
+        in: query
+        description: 'The window of equipment repairs summed, in months: 12, 24 (default) or 36. Anything else is a 400. The response says which window it used (repairMonths) and the basis sentence repeats it.'
+        schema: {type: integer, enum: [12, 24, 36], default: 24}
   /api/v1/maintenance/preventive/{taskId}/complete:
     post:
       summary: "Complete preventive task"
@@ -8698,6 +8710,10 @@ paths:
         schema:
           type: string
           format: uuid
+      - name: repairMonths
+        in: query
+        description: 'The window of equipment repairs summed, in months: 12, 24 (default) or 36. Anything else is a 400. The response says which window it used (repairMonths) and the basis sentence repeats it.'
+        schema: {type: integer, enum: [12, 24, 36], default: 24}
   /api/v1/actions/{actionId}/follow-through:
     get:
       summary: "Get follow through"
@@ -11247,6 +11263,9 @@ components:
     MaintenanceData:
       type: object
       properties:
+        repairMonths:
+          type: integer
+          description: The window of equipment repairs summed, in months (12, 24 or 36).
         charts:
           type:
           - array

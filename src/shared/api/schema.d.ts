@@ -5868,6 +5868,8 @@ export interface components {
             cost: number;
         };
         MaintenanceData: {
+            /** @description The window of equipment repairs summed, in months (12, 24 or 36). */
+            repairMonths?: number;
             charts?: components["schemas"]["ChartWidget"][] | null;
             /** Format: uuid */
             propertyId: string;
@@ -26194,6 +26196,8 @@ export interface operations {
                 toDate?: string;
                 asOfDate?: string;
                 format?: "CSV" | "XLSX" | "PDF";
+                /** @description Export this view: a JSON object (at most 4000 characters) applied to the table the dashboard built. Fields: columns (column keys, order and visibility), sorts (up to 3 of {key, dir asc|desc}), filters (per column key: {values: [text]} for text, {min, max} for numbers, {from, to} as yyyy-mm-dd for dates) and rows (10 or 25). A key the table lacks, or a filter that does not suit the column, is a 400. A row with no value never passes a filter. The file notes the view. Not allowed for built reports. */
+                view?: string;
             };
             header?: never;
             path?: never;
@@ -39554,6 +39558,8 @@ export interface operations {
         parameters: {
             query: {
                 propertyId: string;
+                /** @description The window of equipment repairs summed, in months: 12, 24 (default) or 36. Anything else is a 400. The response says which window it used (repairMonths) and the basis sentence repeats it. */
+                repairMonths?: 12 | 24 | 36;
             };
             header?: never;
             path?: never;
@@ -39655,7 +39661,10 @@ export interface operations {
     };
     triageWorkOrder: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The window of equipment repairs summed, in months: 12, 24 (default) or 36. Anything else is a 400. The response says which window it used (repairMonths) and the basis sentence repeats it. */
+                repairMonths?: 12 | 24 | 36;
+            };
             header?: never;
             path: {
                 workOrderId: string;
@@ -39762,7 +39771,10 @@ export interface operations {
     };
     completePreventiveTask: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The window of equipment repairs summed, in months: 12, 24 (default) or 36. Anything else is a 400. The response says which window it used (repairMonths) and the basis sentence repeats it. */
+                repairMonths?: 12 | 24 | 36;
+            };
             header?: never;
             path: {
                 taskId: string;
