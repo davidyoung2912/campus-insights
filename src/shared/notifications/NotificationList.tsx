@@ -36,7 +36,7 @@ export function NotificationList() {
             const link = notificationLink(n)
             return (
               <SwipeItem key={n.notificationId} action={n.isRead ? undefined : { label: 'Mark read', icon: CheckCheck, run: () => read.mutate(n.notificationId) }}>
-                <p className="item__title">{n.title}{!n.isRead && <span className="badge badge--info"> New</span>}</p>
+                <p className="item__title">{n.title}{!n.isRead && <span className="badge badge--info" style={{ marginInlineStart: 'var(--space-2)' }}>New</span>}</p>
                 <p>{n.summary}</p>
                 <p className="item__meta">
                   <span className="muted">{formatAge(n.createdAtUtc, query.dataUpdatedAt)}</span>

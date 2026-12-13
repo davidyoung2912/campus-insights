@@ -5,6 +5,7 @@ import { saveBlob } from '../../ui/download'
 import { downloadTable } from '../../api/endpoints'
 import { isApiError } from '../../api/errors'
 import { TableExportContext } from './ExportContext'
+import { useWorkspace } from '../../workspace/useWorkspace'
 import { exportFileName, exportFilters } from '../logic/exportModel'
 import { useTableLayout } from '../hooks/useTableLayout'
 import { alignOf, cellText, toCards, type ColumnInput, type Row } from '../logic/table'
@@ -21,6 +22,8 @@ import type { DataTableData } from '../../api/types'
 export function DataTable({ table, headingLevel = 3, exportKey }: { table: DataTableData; headingLevel?: 2 | 3; exportKey?: string }) {
   const id = useId()
   const source = useContext(TableExportContext)
+  const { user } = useWorkspace()
+  const canExport = user?.permissions.includes('REPORTS.EXPORT') ?? false
   const [busy, setBusy] = useState(false)
   const [sorts, setSorts] = useState<Sort[]>([])
   const [layout, setLayout] = useTableLayout(table.title)
@@ -73,7 +76,7 @@ export function DataTable({ table, headingLevel = 3, exportKey }: { table: DataT
         <button type="button" className="chip" aria-expanded={panel} aria-controls={`${id}-cols`} onClick={() => setPanel((o) => !o)}>
           <SlidersHorizontal aria-hidden="true" /> Columns
         </button>
-        {source && exportKey && (
+        {source && exportKey && canExport && (
           <button type="button" className="chip" onClick={() => void exportCsv()} disabled={busy}>
             <Download aria-hidden="true" /> Export CSV
           </button>
