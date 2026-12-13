@@ -1,6 +1,6 @@
 # Campus Insights
 
-A student-housing enterprise analytics PWA (mobile-first, responsive, installable like the peer projects `princess` and `eclipse-court`). It is a standalone demonstration over entirely fictional synthetic data. Never reference any real company, and never connect it to a company system or load real tenant, employee, resident or financial data. (Some older files in `docs/` still name a real operator; a Phase 0 scrub removes them. Do not copy that wording.)
+A student-housing enterprise analytics PWA (mobile-first, responsive, installable like the peer projects `princess` and `eclipse-court`). It is a standalone demonstration over entirely fictional synthetic data. Real companies may be named in competitive analysis, in the docs and in the UX (competitors, integration partners), but nothing here may be presented as a fact about a real company's own operations, and the product must never connect to a company system or load real tenant, employee, resident or financial data. Keep claims about named companies to public, sourced information.
 
 Status: the repo currently holds the specification and SQL/API package under `docs/`; no application code exists yet. The build order is `docs/implementation-plan.md` (phases and parts). Treat the docs as the source of truth until code lands, and update this file as the real layout appears.
 
@@ -141,7 +141,7 @@ Expansion completion run (R1 to R8; built, awaiting your database step and `dotn
 
 ## Checks
 
-`npm run standalone:check` fails if a real company name appears anywhere in the repo (file names included). `npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `npm run api:check` (`scripts/check-api.mjs`) fails when the OpenAPI file and the endpoint code disagree: every operation must have an endpoint unless it carries `x-status: planned`, every endpoint needs a spec entry, id route parameters must be `:guid`, and bearer security must be declared. CI (`.github/workflows/ci.yml`) runs the web checks and an `api` job (`dotnet build`, `dotnet test`, vulnerable-package scan).
+`npm run contrast` runs the theme contrast test over every declared colour pair; `npm run api:gen:check` fails if the generated API types are stale. `npm run api:check` (`scripts/check-api.mjs`) fails when the OpenAPI file and the endpoint code disagree: every operation must have an endpoint unless it carries `x-status: planned`, every endpoint needs a spec entry, id route parameters must be `:guid`, and bearer security must be declared. CI (`.github/workflows/ci.yml`) runs the web checks and an `api` job (`dotnet build`, `dotnet test`, vulnerable-package scan).
 
 ## Keep in step
 

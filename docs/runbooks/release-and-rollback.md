@@ -1,6 +1,6 @@
 # Release and rollback
 
-**Before a release:** CI green (web checks, `dotnet build`, `dotnet test`, vulnerable-package scan, gitleaks). Locally: `npm run test`, `lint`, `npx tsc -b`, `build`, `bundle:check`, `api:check`, `api:gen:check`, `standalone:check`, `secrets:check`, `db:check`. Run the load test (`node scripts/load-test.mjs`) against a realistic database and read the p95 column. Take a backup and run the drill if the schema changed.
+**Before a release:** CI green (web checks, `dotnet build`, `dotnet test`, vulnerable-package scan, gitleaks). Locally: `npm run test`, `lint`, `npx tsc -b`, `build`, `bundle:check`, `api:check`, `api:gen:check`, `secrets:check`, `db:check`. Run the load test (`node scripts/load-test.mjs`) against a realistic database and read the p95 column. Take a backup and run the drill if the schema changed.
 
 **Release:** build the API (`dotnet publish -c Release`) and the web app (`npm run build`, serve `dist/`). Schema changes go in `db/01-schema.sql` as re-runnable, additive steps; a destructive change needs a backup first and its own review (ADR 010).
 

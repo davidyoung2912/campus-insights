@@ -6,7 +6,11 @@
 
 ## Decision
 
-Campus Insights is standalone. Nothing in the repo or the UI names or implies a real company, and no real tenant, employee, resident or financial data is ever loaded. The fictional operator "Northstar Student Living" appears only inside the synthetic data. The UI shows a persistent "Illustrative demo data" label. `npm run standalone:check` and a test in `src/gates/` fail if a real company name appears.
+Campus Insights is standalone. (Original wording, amended below.) Nothing in the repo or the UI names or implies a real company, and no real tenant, employee, resident or financial data is ever loaded. The fictional operator "Northstar Student Living" appears only inside the synthetic data. The UI shows a persistent "Illustrative demo data" label. `npm run standalone:check` and a test in `src/gates/` fail if a real company name appears.
+
+## Amendment (2026-12-13)
+
+The ban on naming real companies is lifted: competitors and integration partners are named in the competitive-analysis docs and will be named in the UX. What stays: no real tenant, employee, resident or financial data is ever loaded, the product connects to no company system, and nothing presents a fictional figure or process as a fact about a real company. `npm run standalone:check` and its `src/gates/` test were removed. The "Illustrative demo data" banner was also removed from widgets earlier the same day.
 
 ## Consequences
 

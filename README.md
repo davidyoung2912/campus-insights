@@ -26,7 +26,6 @@ npx tsc -b
 npm run test
 npm run build
 npm run bundle:check # after a build
-npm run standalone:check
 ```
 
 On Windows, `run_ui.bat` copies the UI to `C:\dev\campus-insights-ui` and starts the dev server there.
