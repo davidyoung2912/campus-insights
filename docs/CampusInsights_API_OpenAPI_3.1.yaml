@@ -841,6 +841,7 @@ paths:
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/trendMonths'
       - $ref: '#/components/parameters/comparison'
   /api/v1/dashboards/operations:
     get:
@@ -878,6 +879,7 @@ paths:
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/trendMonths'
       - $ref: '#/components/parameters/comparison'
   /api/v1/dashboards/leasing:
     get:
@@ -917,6 +919,7 @@ paths:
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/trendMonths'
   /api/v1/dashboards/regional:
     get:
       summary: Get Regional manager dashboard
@@ -955,6 +958,7 @@ paths:
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/trendMonths'
   /api/v1/dashboards/property:
     get:
       summary: Get Property manager dashboard
@@ -999,6 +1003,7 @@ paths:
       - $ref: '#/components/parameters/fromDate'
       - $ref: '#/components/parameters/toDate'
       - $ref: '#/components/parameters/asOfDate'
+      - $ref: '#/components/parameters/trendMonths'
   /api/v1/dashboards/finance:
     get:
       summary: Get Finance dashboard
@@ -9552,6 +9557,15 @@ components:
       required: false
       schema: *id010
       description: Snapshot / effective date. Defaults to today.
+    trendMonths:
+      name: trendMonths
+      in: query
+      required: false
+      description: 'The months of occupancy trend a dashboard draws, ending on the as-of date: 12 (default) or 24. Anything else is a 400.'
+      schema:
+        type: integer
+        enum: [12, 24]
+        default: 12
     comparison:
       name: comparison
       in: query

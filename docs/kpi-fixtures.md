@@ -914,6 +914,10 @@ Untuned starting values (`ExpansionToolParameters`): 3 instalments, the first 14
 
 The first four are in `ExpansionToolTests`.
 
+## 41. Trend window on the leasing, regional, property, executive and operations dashboards
+
+Starting values, untuned (`DashboardParameters.TrendMonths`, `TrendMonthChoices`): 12 months by default; 12 or 24 may be chosen (`trendMonths`; anything else is a 400). The window is the `N` months ending on the as-of date, so it starts `N - 1` months back: for an as-of date of 2026-12-06, 12 months starts 2026-01-06 and 24 months starts 2025-01-06 (`AddMonths(1 - N)`). The default is the window the dashboards always used. A month with no snapshot is a gap, never 0. Only the trend changes: KPI cards, targets and funnels do not read it. Test: `The_trend_window_is_twelve_or_twenty_four_months_and_nothing_else`.
+
 ## 40. Repairs window on the maintenance page
 
 Starting values, untuned (`TurnParameters.RepairMonths`, `RepairMonthChoices`): 24 months by default; a person may choose 12, 24 or 36. Anything else is a 400 and is refused before any data is read.

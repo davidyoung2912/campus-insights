@@ -144,6 +144,7 @@ F0 to F3 are front end only (checks: `npm run test`, `lint`, `tsc -b`, `build`).
 
 - `GET /maintenance?repairMonths=12|24|36` (default 24; anything else is a 400 before any read). `TurnParameters.RepairMonths|RepairMonthChoices` (untuned), `MaintenanceData.repairMonths` and the basis sentence say which window was used. Triage and mark-done take the same parameter so the refreshed page keeps the window. Fixture: `docs/kpi-fixtures.md` section 40; tests `RepairWindowTests`.
 - Client: three "Last N months" chips above *Repair cost by system* (`MaintenanceScreen`); the chart description follows the response. **Changed from the plan:** the choice is page state, not remembered (it is a data filter, so it is not in `ui.views`). The tools drawer (repair-or-replace) and Winston stay on 24 months.
+- **Trend window (built after the search for other fixed windows, awaiting your `dotnet` run):** `trendMonths=12|24` on `/dashboards/leasing|regional|property|executive|operations` (`DashboardParameters.TrendMonths|TrendMonthChoices`, `DashboardRequest.TrendMonths`, fixture section 41); `TrendWindow` chips on the Performance and Property pages. Home cockpits keep 12 months (they share cached dashboards). The other fixed windows found (plan NOI, pricing concessions, utilities, 90-day repeats) are definitions or rule thresholds, so they stay fixed.
 - Not built: other periods (marketing, finance), which need their own fixture first (decision 3).
 
 ## Open decisions

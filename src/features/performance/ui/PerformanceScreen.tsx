@@ -1,4 +1,4 @@
-import { createElement } from 'react'
+import { createElement, useState } from 'react'
 import { Link, useSearchParams } from 'react-router'
 import { contextSummary } from '../../../shared/context/contextModel'
 import { Coins, ChartColumn, TrendingUp, MapPin, type LucideIcon } from '../../../shared/ui/icons'
@@ -8,6 +8,8 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { viewFrom, type PerformanceView } from '../logic/pages'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
+import { TrendWindow } from '../../../shared/widgets/ui/TrendWindow'
+import { trendOverride } from '../../../shared/widgets/logic/trendWindow'
 import { RentalCards } from './RentalCards'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
@@ -26,7 +28,8 @@ export default function PerformanceScreen() {
   const { filters, activePersona, selection } = useWorkspace()
   const [params] = useSearchParams()
   const view = viewFrom(params.get('view'), activePersona)
-  const result = useDashboard(view)
+  const [trendMonths, setTrendMonths] = useState(12)
+  const result = useDashboard(view, trendOverride(trendMonths))
   const current = VIEWS.find((v) => v.key === view) ?? VIEWS[0]
   const subtext = selection && filters ? `${current.subtext} · ${contextSummary(selection, filters)}` : current.subtext
 
@@ -38,6 +41,7 @@ export default function PerformanceScreen() {
           {VIEWS.map((v) => <Link key={v.key} to={`/performance?view=${v.key}`} replace aria-current={v.key === view ? 'page' : undefined} className="subnav__link">{createElement(VIEW_ICONS[v.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{v.label}</Link>)}
         </nav>
         <RelatedPages pages={[{ to: '/pricing', label: 'Pricing', icon: Coins, permission: 'LEASING.READ' }, { to: '/reviews/market', label: 'Market and demand', icon: MapPin, permission: 'PORTFOLIO.READ' }]} />
+        <TrendWindow months={trendMonths} onChange={setTrendMonths} />
         <DashboardBody result={result} label={`the ${current.label.toLowerCase()} dashboard`} extras={{ renewals: <RentalCards />, scenarios: <ScenarioSwitcher area="leasing" /> }} />
       </div>
     </>

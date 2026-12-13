@@ -18,24 +18,24 @@ public static class DashboardEndpoints
     {
         const string tag = "Dashboards";
 
-        v1.MapGet("/dashboards/leasing", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IClock clock, CancellationToken ct)
-            => Run(q, http, current, leasing, clock, ct, (u, r) => dashboards.LeasingAsync(u.Id, r, ct), requireProperty: false))
+        v1.MapGet("/dashboards/leasing", ([AsParameters] AnalyticsQuery q, int? trendMonths, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IClock clock, CancellationToken ct)
+            => Run(q, http, current, leasing, clock, ct, (u, r) => dashboards.LeasingAsync(u.Id, r, ct), requireProperty: false, trendMonths: trendMonths))
             .RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead).WithName("getLeasingDashboard").WithTags(tag);
 
-        v1.MapGet("/dashboards/regional", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IClock clock, CancellationToken ct)
-            => Run(q, http, current, leasing, clock, ct, (u, r) => dashboards.RegionalAsync(u.Id, r, ct), requireProperty: false))
+        v1.MapGet("/dashboards/regional", ([AsParameters] AnalyticsQuery q, int? trendMonths, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IClock clock, CancellationToken ct)
+            => Run(q, http, current, leasing, clock, ct, (u, r) => dashboards.RegionalAsync(u.Id, r, ct), requireProperty: false, trendMonths: trendMonths))
             .RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead).WithName("getRegionalDashboard").WithTags(tag);
 
-        v1.MapGet("/dashboards/property", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IClock clock, CancellationToken ct)
-            => Run(q, http, current, leasing, clock, ct, (u, r) => dashboards.PropertyAsync(u.Id, r, ct), requireProperty: true))
+        v1.MapGet("/dashboards/property", ([AsParameters] AnalyticsQuery q, int? trendMonths, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IClock clock, CancellationToken ct)
+            => Run(q, http, current, leasing, clock, ct, (u, r) => dashboards.PropertyAsync(u.Id, r, ct), requireProperty: true, trendMonths: trendMonths))
             .RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead).WithName("getPropertyDashboard").WithTags(tag);
 
-        v1.MapGet("/dashboards/executive", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IActionService actions, IClock clock, CancellationToken ct)
-            => Run(q, http, current, leasing, clock, ct, async (u, r) => await dashboards.ExecutiveAsync(u.Id, r, await Extras(actions, u, r, ct), ct), requireProperty: false))
+        v1.MapGet("/dashboards/executive", ([AsParameters] AnalyticsQuery q, int? trendMonths, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IActionService actions, IClock clock, CancellationToken ct)
+            => Run(q, http, current, leasing, clock, ct, async (u, r) => await dashboards.ExecutiveAsync(u.Id, r, await Extras(actions, u, r, ct), ct), requireProperty: false, trendMonths: trendMonths))
             .RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead).WithName("getExecutiveDashboard").WithTags(tag);
 
-        v1.MapGet("/dashboards/operations", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IActionService actions, IClock clock, CancellationToken ct)
-            => Run(q, http, current, leasing, clock, ct, async (u, r) => await dashboards.OperationsAsync(u.Id, r, await Extras(actions, u, r, ct), ct), requireProperty: false))
+        v1.MapGet("/dashboards/operations", ([AsParameters] AnalyticsQuery q, int? trendMonths, HttpContext http, ICurrentUser current, ILeasingService leasing, IDashboardService dashboards, IActionService actions, IClock clock, CancellationToken ct)
+            => Run(q, http, current, leasing, clock, ct, async (u, r) => await dashboards.OperationsAsync(u.Id, r, await Extras(actions, u, r, ct), ct), requireProperty: false, trendMonths: trendMonths))
             .RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead).WithName("getOperationsDashboard").WithTags(tag);
 
         // The platform briefing takes no scope filters. The access parts are read only for someone who may administer access.
@@ -70,14 +70,16 @@ public static class DashboardEndpoints
     }
 
     private static async Task<IResult> Run([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, ILeasingService leasing, IClock clock, CancellationToken ct,
-        Func<UserRecord, DashboardRequest, Task<DashboardResult>> build, bool requireProperty)
+        Func<UserRecord, DashboardRequest, Task<DashboardResult>> build, bool requireProperty, int? trendMonths = null)
     {
+        var months = trendMonths ?? DashboardParameters.TrendMonths;
+        if (!DashboardParameters.TrendMonthChoices.Contains(months)) throw ApiException.Invalid("trendMonths must be " + string.Join(" or ", DashboardParameters.TrendMonthChoices) + ".");
         if (requireProperty && q.PropertyId is null) throw ApiException.Invalid("propertyId is required.");
         var (asOf, termType, filter) = AnalyticsEndpoints.Common(q, clock);
         var cohort = AnalyticsEndpoints.Cohort(q, asOf);
         var user = await current.LoadAsync(ct);
         var year = await AnalyticsEndpoints.RequireYearAsync(leasing, q, termType, asOf, ct);
-        var request = new DashboardRequest(asOf, year, termType, filter, cohort, AnalyticsEndpoints.ScopeOf(filter));
+        var request = new DashboardRequest(asOf, year, termType, filter, cohort, AnalyticsEndpoints.ScopeOf(filter), months);
         var result = await build(user, request);
         AnalyticsEndpoints.RequireProperty(q, result.PropertiesInScope);
         return AnalyticsEndpoints.Respond(http, clock, result.Data, result.Quality, result.HasValue, asOf, filter);

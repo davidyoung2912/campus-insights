@@ -7,6 +7,10 @@ namespace CampusInsights.Api.Services;
 /// <summary>Starting values for dashboard presentation. Untuned: flagged in docs/kpi-fixtures.md, changed here and nowhere else.</summary>
 public static class DashboardParameters
 {
+    /// <summary>Starting value, untuned: the months of trend a dashboard draws (ending on the as-of date), and the spans a person may choose (12 or 24). 24 shows a year-on-year read.</summary>
+    public const int TrendMonths = 12;
+    public static readonly IReadOnlyList<int> TrendMonthChoices = [12, 24];
+
     /// <summary>A prior-year pace delta at or below minus this many percentage points puts a WARNING on the pace card.</summary>
     public const decimal PaceBehindWarningPoints = 5m;
 

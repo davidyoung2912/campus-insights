@@ -10544,6 +10544,8 @@ export interface components {
         toDate: string;
         /** @description Snapshot / effective date. Defaults to today. */
         asOfDate: string;
+        /** @description The months of occupancy trend a dashboard draws, ending on the as-of date: 12 (default) or 24. Anything else is a 400. */
+        trendMonths: 12 | 24;
         comparison: "NONE" | "PRIOR_PERIOD" | "PRIOR_YEAR" | "BUDGET" | "FORECAST" | "UNDERWRITING";
         granularity: "DAY" | "WEEK" | "MONTH" | "TERM" | "ACADEMIC_MILESTONE";
         /** @description Optional academic pace-day anchor. */
@@ -12952,6 +12954,8 @@ export interface operations {
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
+                /** @description The months of occupancy trend a dashboard draws, ending on the as-of date: 12 (default) or 24. Anything else is a 400. */
+                trendMonths?: components["parameters"]["trendMonths"];
                 comparison?: components["parameters"]["comparison"];
             };
             header?: never;
@@ -13069,6 +13073,8 @@ export interface operations {
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
+                /** @description The months of occupancy trend a dashboard draws, ending on the as-of date: 12 (default) or 24. Anything else is a 400. */
+                trendMonths?: components["parameters"]["trendMonths"];
                 comparison?: components["parameters"]["comparison"];
             };
             header?: never;
@@ -13190,6 +13196,8 @@ export interface operations {
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
+                /** @description The months of occupancy trend a dashboard draws, ending on the as-of date: 12 (default) or 24. Anything else is a 400. */
+                trendMonths?: components["parameters"]["trendMonths"];
             };
             header?: never;
             path?: never;
@@ -13310,6 +13318,8 @@ export interface operations {
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
+                /** @description The months of occupancy trend a dashboard draws, ending on the as-of date: 12 (default) or 24. Anything else is a 400. */
+                trendMonths?: components["parameters"]["trendMonths"];
             };
             header?: never;
             path?: never;
@@ -13430,6 +13440,8 @@ export interface operations {
                 toDate?: components["parameters"]["toDate"];
                 /** @description Snapshot / effective date. Defaults to today. */
                 asOfDate?: components["parameters"]["asOfDate"];
+                /** @description The months of occupancy trend a dashboard draws, ending on the as-of date: 12 (default) or 24. Anything else is a 400. */
+                trendMonths?: components["parameters"]["trendMonths"];
             };
             header?: never;
             path?: never;

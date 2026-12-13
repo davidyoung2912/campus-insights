@@ -104,6 +104,19 @@ public class DashboardApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
+    public async Task The_trend_window_is_twelve_or_twenty_four_months_and_nothing_else()
+    {
+        var c = await As("demo.analyst");
+        foreach (var p in Paths)
+        {
+            Assert.Equal(HttpStatusCode.OK, (await c.GetAsync(Url(Url(p, AsOf), "trendMonths=12"))).StatusCode);
+            Assert.Equal(HttpStatusCode.OK, (await c.GetAsync(Url(Url(p, AsOf), "trendMonths=24"))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync(Url(Url(p, AsOf), "trendMonths=18"))).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await c.GetAsync(Url(Url(p, AsOf), "trendMonths=0"))).StatusCode);
+        }
+    }
+
+    [Fact]
     public async Task The_leasing_dashboard_carries_the_calculated_pace_with_its_prior_year_change()
     {
         var c = await As("demo.analyst");

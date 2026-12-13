@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Building2 } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
@@ -9,6 +10,8 @@ import { InventoryMixCard } from './InventoryMixCard'
 import { PinButton } from '../../../shared/compare/PinButton'
 import { FollowButton } from '../../../shared/follow/FollowButton'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
+import { TrendWindow } from '../../../shared/widgets/ui/TrendWindow'
+import { trendOverride } from '../../../shared/widgets/logic/trendWindow'
 
 /** Property detail: inventory, leasing pace, cancellation and availability for one property. Lease execution and physical occupancy are separate cards. */
 export default function PropertyScreen() {
@@ -19,7 +22,8 @@ export default function PropertyScreen() {
 
 function PropertyDetail({ propertyId }: { propertyId: string }) {
   const { filters } = useWorkspace()
-  const result = useDashboard('property', { propertyId })
+  const [trendMonths, setTrendMonths] = useState(12)
+  const result = useDashboard('property', { propertyId, ...trendOverride(trendMonths) })
   const name = filters?.properties.find((p) => p.propertyId === propertyId)?.propertyName
   return (
     <>
@@ -29,6 +33,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
           <PinButton propertyId={propertyId} />
           <FollowButton target={{ kindCode: 'PROPERTY', propertyId }} label="this property" />
         </div>
+        <TrendWindow months={trendMonths} onChange={setTrendMonths} />
         <DashboardBody result={result} label="the property detail" sectionScope={propertyId} extras={{ occupancy: <InventoryMixCard propertyId={propertyId} /> }} />
         <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, targets and records</Link></nav>
       </div>
