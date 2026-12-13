@@ -112,19 +112,19 @@ public sealed class DapperAnnotationStore(IDbConnectionFactory db) : IAnnotation
             ) x WHERE rn <= @perKind
             UNION ALL
             SELECT Kind, Id, Title, Subtitle FROM (
-              SELECT N'ACTION', a.PublicId, a.Title, a.ActionCode + N', ' + p.PropertyName, ROW_NUMBER() OVER (ORDER BY a.CreatedAtUtc DESC)
+              SELECT N'ACTION' AS Kind, a.PublicId AS Id, a.Title AS Title, a.ActionCode + N', ' + p.PropertyName AS Subtitle, ROW_NUMBER() OVER (ORDER BY a.CreatedAtUtc DESC) AS rn
               FROM app.ActionItem a JOIN dw.DimProperty p ON p.PropertyKey = a.PropertyKey JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = p.PropertyKey
               WHERE @canPortfolio = 1 AND (a.Title LIKE @pattern ESCAPE N'\' OR a.ActionCode LIKE @pattern ESCAPE N'\')
             ) x WHERE rn <= @perKind
             UNION ALL
             SELECT Kind, Id, Title, Subtitle FROM (
-              SELECT N'PROJECT', pr.PublicId, pr.ProjectName, pr.ProjectCode, ROW_NUMBER() OVER (ORDER BY pr.ProjectName)
+              SELECT N'PROJECT' AS Kind, pr.PublicId AS Id, pr.ProjectName AS Title, pr.ProjectCode AS Subtitle, ROW_NUMBER() OVER (ORDER BY pr.ProjectName) AS rn
               FROM dw.DimProject pr JOIN app.fnAllowedProject(@userKey, @now) al ON al.ProjectKey = pr.ProjectKey
               WHERE @canProjects = 1 AND (pr.ProjectName LIKE @pattern ESCAPE N'\' OR pr.ProjectCode LIKE @pattern ESCAPE N'\')
             ) x WHERE rn <= @perKind
             UNION ALL
             SELECT Kind, Id, Title, Subtitle FROM (
-              SELECT N'REPORT', r.PublicId, r.ReportName, r.ModuleCode, ROW_NUMBER() OVER (ORDER BY r.CreatedAtUtc DESC)
+              SELECT N'REPORT' AS Kind, r.PublicId AS Id, r.ReportName AS Title, r.ModuleCode AS Subtitle, ROW_NUMBER() OVER (ORDER BY r.CreatedAtUtc DESC) AS rn
               FROM app.ReportDefinition r
               WHERE @canReports = 1 AND r.AppUserKey = @userKey AND (r.ReportName LIKE @pattern ESCAPE N'\' OR r.ReportCode LIKE @pattern ESCAPE N'\')
             ) x WHERE rn <= @perKind
