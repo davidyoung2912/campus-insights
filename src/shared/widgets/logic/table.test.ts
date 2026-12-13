@@ -65,3 +65,14 @@ describe('widget plan', () => {
     expect(safeRoute('https://evil.test')).toBeUndefined()
   })
 })
+
+describe('numbers in cells', () => {
+  const col = (dataType: string) => ({ key: 'v', label: 'V', dataType }) as unknown as ColumnInput
+  it('rounds to two decimals and drops trailing zeros, whatever the type the server names', () => {
+    expect(cellText(col('DAYS'), { v: 286.3333333333333 })).toBe('286.33')
+    expect(cellText(col('DAYS'), { v: 211.33333333333334 })).toBe('211.33')
+    expect(cellText(col('DAYS'), { v: 8 })).toBe('8')
+    expect(cellText(col('NUMBER'), { v: 1234.5 })).toBe('1,234.5')
+    expect(cellText(col('COUNT'), { v: 12 })).toBe('12')
+  })
+})

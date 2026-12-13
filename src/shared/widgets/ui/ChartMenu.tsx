@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import type { ChartSeriesInput } from '../logic/chart'
 import { seriesToTsv, tableToTsv } from '../logic/chartExport'
 import type { FormTable } from '../logic/forms'
@@ -21,16 +21,23 @@ export function ChartMenu({ title, figure, series, table, onExpand }: { title: s
     document.addEventListener('keydown', esc, true)
     return () => { document.removeEventListener('pointerdown', out); document.removeEventListener('keydown', esc, true) }
   }, [open])
+  // The list opens toward the start of the page by default; where the button sits near the left edge (a chart whose menu is on the left, or a narrow phone), it opens the other way instead of running off screen.
+  const [flip, setFlip] = useState(false)
+  const list = useRef<HTMLUListElement>(null)
+  useLayoutEffect(() => {
+    const l = list.current
+    if (l && l.getBoundingClientRect().left < 8) setFlip(true)
+  }, [open])
   const svg = () => (figure.current ? findChartSvg(figure.current) : null)
   const done = (t: string) => { setNote(t); setOpen(false) }
   const hasPicture = open && !!svg()
   return (
     <div className="chart-menu" ref={box}>
-      <button type="button" className="chart-menu__button" aria-haspopup="true" aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button type="button" className="chart-menu__button" aria-haspopup="true" aria-expanded={open} onClick={() => { setFlip(false); setOpen(!open) }}>
         <EllipsisVertical aria-hidden="true" /><span className="visually-hidden">Chart actions for {title}</span>
       </button>
       {open && (
-        <ul className="chart-menu__list" aria-label={`Actions for ${title}`}>
+        <ul className="chart-menu__list" ref={list} data-flip={flip || undefined} aria-label={`Actions for ${title}`}>
           {onExpand && <li><button type="button" onClick={() => { setOpen(false); onExpand() }}><Maximize2 aria-hidden="true" /> Full screen</button></li>}
           {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) { downloadSvg(s, title); done('Picture saved as SVG.') } }}><ImageDown aria-hidden="true" /> Download SVG</button></li>}
           {hasPicture && <li><button type="button" onClick={() => { const s = svg(); if (s) void downloadPng(s, title).then((ok) => done(ok ? 'Picture saved as PNG.' : 'The picture could not be made in this browser.')) }}><ImageDown aria-hidden="true" /> Download PNG</button></li>}

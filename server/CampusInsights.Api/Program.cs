@@ -241,11 +241,9 @@ app.UseApiSecurityHeaders();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-if (app.Configuration.GetValue("Swagger:Enabled", false))
-{
-    app.UseSwagger();
-    app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Campus Insights API v1"));
-}
+// Swagger is on in every environment, production included (the API serves only synthetic demo data).
+app.UseSwagger();
+app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Campus Insights API v1"));
 app.UseCors();
 app.UseAuthentication();
 app.UseRateLimiter();

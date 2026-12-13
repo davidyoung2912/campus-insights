@@ -21,6 +21,7 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
   const first = useRef(true)
+  const nav = useRef<HTMLElement>(null)
   useEffect(() => {
     const previous = document.title
     document.title = `${page.path === '' ? APP : page.label} · ${APP}`
@@ -32,6 +33,16 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
     window.scrollTo(0, 0)
     main.current?.focus({ preventScroll: true })
   }, [pathname])
+  // The menu sticks to the top and wraps to two or three rows on narrow screens, so jump links (#id) must clear its real height: html's scroll-padding reads --sticky-top.
+  useEffect(() => {
+    const el = nav.current
+    if (!el) return
+    const set = () => document.documentElement.style.setProperty('--sticky-top', `${el.offsetHeight}px`)
+    set()
+    const watch = new ResizeObserver(set)
+    watch.observe(el)
+    return () => { watch.disconnect(); document.documentElement.style.removeProperty('--sticky-top') }
+  }, [])
   const next = nextPage(page.path)
   const cta = session ? { to: '/', label: 'Open the app' } : { to: '/', label: 'Sign in to the demo' }
   return (
@@ -39,11 +50,11 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
       <a className="skip-link" href="#main">Skip to main content</a>
       <header className="mk-head">
         <div className="mk-wrap mk-head__row">
-          <Link to="/about" className="mk-brand" aria-label="Campus Insights overview"><Logo className="mk-brand__logo" size={112} decorative small /><span className="mk-brand__text"><span className="mk-brand__name"><span className="mk-brand__campus">Campus</span> Insights</span><span className="mk-brand__tag">Student-housing analytics</span></span></Link>
+          <Link to="/about" className="mk-brand" aria-label="Campus Insights overview"><Logo className="mk-brand__logo" size={112} decorative small /><span className="mk-brand__text"><span className="mk-brand__name"><span className="mk-brand__campus">Campus</span> Insights</span><span className="mk-brand__tag">The Insights Engine</span><span className="mk-brand__slogan">See More. Understand More. Do More.</span></span></Link>
           <LinkButton icon={LogIn} to={cta.to} className="mk-head__cta">{cta.label}</LinkButton>
         </div>
       </header>
-      <nav className="mk-nav" aria-label="About">
+      <nav className="mk-nav" aria-label="About" ref={nav}>
         <ul className="mk-wrap mk-nav__list">{SITE_PAGES.filter((p) => !p.group).map(navItem)}</ul>
         <div className="mk-wrap mk-nav__tech">
           <span className="mk-nav__label" id="mk-nav-tech">For technical readers</span>

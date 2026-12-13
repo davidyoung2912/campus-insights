@@ -14,8 +14,12 @@ import { Banner } from './Banner'
 import { Button, LinkButton } from './Button'
 import { Card } from './Card'
 import { ErrorSummary, Field } from './Field'
-import { ChevronDown, ChevronUp, LogIn, BookOpen, CircleUser, RotateCcw } from './icons'
+import { ChevronDown, ChevronUp, LogIn, KeyRound, BookOpen, CircleUser, RotateCcw } from './icons'
 import { Logo } from './Logo'
+import { WaitDialog } from './WaitDialog'
+
+/** The wait dialog stays up at least this long, so it never flashes. */
+const MIN_WAIT_MS = 1000
 
 /** Read once: a session the server ended says so on this page, then the note is gone. */
 function takeEndedNote(): boolean {
@@ -49,9 +53,13 @@ export function SignInScreen() {
   const run = async (identifier: string, password: string, remember: boolean) => {
     setBusy(true)
     setServerError('')
+    const started = Date.now()
     try {
-      await authProvider.signIn({ identifier, password, remember })
+      await authProvider.signIn({ identifier, password, remember, minMs: MIN_WAIT_MS })
     } catch (e) {
+      // A failure also waits out the minimum, so the dialog never just flashes.
+      const left = MIN_WAIT_MS - (Date.now() - started)
+      if (left > 0) await new Promise<void>((done) => { window.setTimeout(done, left) })
       setServerError(e instanceof AuthError ? signInErrorMessage(e.code) : signInErrorMessage('unavailable'))
     } finally {
       setBusy(false)
@@ -71,7 +79,7 @@ export function SignInScreen() {
     <>
       <main className="page signin" id="main" ref={main} tabIndex={-1}>
         <Link to="/about" className="signin__about" aria-label="About Campus Insights"><Logo className="signin__logo" decorative /></Link>
-        <p className="signin__tagline">Student-Housing Analytics</p>
+        <p className="signin__tagline">The Insights Engine<span className="signin__slogan">See More. Understand More. Do More.</span></p>
         <h1 className="visually-hidden">Campus Insights</h1>
         {ended && <Banner kind="info" title="Your session ended"><p>You were signed out. Sign in again to continue.</p></Banner>}
         <ErrorSummary title="Please fix the following" errors={problems} />
@@ -120,6 +128,7 @@ export function SignInScreen() {
           <div role="status" aria-live="polite">{wasReset && <p>The demonstration is reset to its defaults.</p>}</div>
         </section>
       </main>
+      {busy && <WaitDialog icon={KeyRound} title="Signing in" subtext="Checking your details with the server.">Please wait while Campus Insights signs you in and gets your workspace ready. This only takes a moment.</WaitDialog>}
     </>
   )
 }

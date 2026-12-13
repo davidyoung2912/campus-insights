@@ -11,7 +11,8 @@ interface DialogProps {
   subtext?: string
   /** The icon shown before the title. Decorative: the title is the name. */
   icon: LucideIcon
-  onClose: () => void
+  /** Leave out for a wait dialog that cannot be dismissed: it then has no Close button and Escape does nothing. */
+  onClose?: () => void
   /** A shorter header, for a panel where the content matters more than the heading. */
   compact?: boolean
   children: ReactNode
@@ -35,10 +36,12 @@ export function Dialog({ title, subtext, icon: Icon, onClose, compact, children 
             <h2 id={titleId}>{titleCase(title)}</h2>
           </div>
           {subtext && <p id={descId} className="dialog__subtext">{subtext}</p>}
-          <button type="button" className="page-header__back dialog__close" onClick={onClose}>
-            <X aria-hidden="true" />
-            <span>Close</span>
-          </button>
+          {onClose && (
+            <button type="button" className="page-header__back dialog__close" onClick={onClose}>
+              <X aria-hidden="true" />
+              <span>Close</span>
+            </button>
+          )}
         </div>
         <div className="dialog__body">{children}</div>
       </div>

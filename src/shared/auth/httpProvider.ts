@@ -98,7 +98,10 @@ export function createHttpAuthProvider(opts: HttpAuthOptions): AuthProvider & { 
     async signIn(c: Credentials) {
       try {
         remember = c.remember === true
+        const started = Date.now()
         const r = await raw.post<{ data: SessionResponse }>('/auth/login', { identifier: c.identifier.trim(), password: c.password }, { anonymous: true, headers: cookieHeaders() })
+        const wait = (c.minMs ?? 0) - (Date.now() - started)
+        if (wait > 0) await new Promise<void>((done) => { setTimeout(done, wait) })
         const session = take(r.data)
         notify()
         return session

@@ -18,6 +18,8 @@ export interface Credentials {
   password: string
   /** Keep this device signed in across app starts until sign-out. */
   remember?: boolean
+  /** Hold the session back (and so the move off the sign-in page) until at least this many milliseconds have passed since the call began. */
+  minMs?: number
 }
 
 export type AuthErrorCode = 'badCredentials' | 'invalid' | 'rateLimited' | 'unavailable' | 'offline'

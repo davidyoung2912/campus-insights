@@ -27,7 +27,7 @@ interface FrameProps {
 
 /**
  * Wraps a widget in the shared state contract (API guide 5.7). Loading shows a skeleton the size of the widget; Empty, Error and Unauthorized
- * replace the content with a plain message; Stale, Partial and Illustrative keep the values and put a notice above them.
+ * replace the content with a plain message; Stale and Partial keep the values and put a notice above them; Illustrative keeps them with no notice (the whole demonstration is synthetic, which the badges and the About site already say).
  */
 export function WidgetFrame({ state, errorCode, reference, warnings = [], asOfUtc, now, skeletonHeight = '8rem', onRetry, onReload, reloading, children }: FrameProps) {
   if (state === 'loading') {
@@ -68,7 +68,6 @@ export function WidgetFrame({ state, errorCode, reference, warnings = [], asOfUt
           <Warnings items={warnings} />
         </Banner>
       )}
-      {state === 'illustrative' && <Banner kind="info" title="Illustrative demo data">Every figure is synthetic and does not describe a real company.</Banner>}
       {showsData(state) && children}
     </div>
   )

@@ -10,6 +10,7 @@
 .mk-brand__name { font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
 .mk-brand__campus { color: var(--primary-dark); }
 .mk-brand__tag { color: var(--text-muted); font-size: max(0.75rem, 0.36em); font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase; }
+.mk-brand__slogan { color: var(--text-muted); font-size: max(0.75rem, 0.36em); font-weight: 500; }
 .mk-nav { position: sticky; top: 0; z-index: 10; background: var(--bg); border-block: var(--border-width) solid var(--border); }
 .mk-nav__list { display: flex; gap: var(--space-1); list-style: none; margin: 0 auto; padding-block: var(--space-1); flex-wrap: wrap; }
 .mk-nav__link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); border-radius: var(--radius-button); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
@@ -147,8 +148,7 @@
 .mk-chips { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .mk-chips li { padding: var(--space-2) var(--space-3); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-button); font-weight: 600; }
 
-/* The chart gallery. Jump targets clear the sticky menu. */
-.mk-band:has(> .mk-wrap > h2[id]) h2[id] { scroll-margin-top: 8rem; }
+/* The chart gallery. Jump targets clear the sticky menu through html's scroll-padding (--sticky-top, set by SiteLayout). */
 .mk-jumps { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .mk-jumps .chip { text-decoration: none; }
 .mk-gallery__bar { margin-bottom: var(--space-4); }

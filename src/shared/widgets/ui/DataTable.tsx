@@ -1,6 +1,6 @@
 import { useContext, useId, useState, type DragEvent, type MouseEvent } from 'react'
 import { Link } from 'react-router'
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Download, Search, SlidersHorizontal, RotateCcw } from '../../ui/icons'
+import { ArrowDown, ArrowUp, Download, Search, SlidersHorizontal, RotateCcw } from '../../ui/icons'
 import { saveBlob } from '../../ui/download'
 import { downloadTable } from '../../api/endpoints'
 import { isApiError } from '../../api/errors'
@@ -88,8 +88,8 @@ export function DataTable({ table, headingLevel = 3, exportKey }: { table: DataT
                   <input type="checkbox" checked={!layout.hidden.includes(key)} onChange={() => setLayout(toggleColumn(all, layout, key))} />
                   {label(key)}
                 </label>
-                <button type="button" className="icon-btn" aria-label={`Move ${label(key)} left`} disabled={i === 0} onClick={() => move(key, -1)}><ArrowLeft aria-hidden="true" /></button>
-                <button type="button" className="icon-btn" aria-label={`Move ${label(key)} right`} disabled={i === order.length - 1} onClick={() => move(key, 1)}><ArrowRight aria-hidden="true" /></button>
+                <button type="button" className="icon-btn" aria-label={`Move ${label(key)} up`} disabled={i === 0} onClick={() => move(key, -1)}><ArrowUp aria-hidden="true" /></button>
+                <button type="button" className="icon-btn" aria-label={`Move ${label(key)} down`} disabled={i === order.length - 1} onClick={() => move(key, 1)}><ArrowDown aria-hidden="true" /></button>
               </li>
             ))}
           </ul>

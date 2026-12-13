@@ -19,13 +19,20 @@ export function chartSvgDocument(svg: SVGSVGElement, title: string): { xml: stri
     const cs = getComputedStyle(el)
     const target = to[i] as SVGElement | undefined
     if (!target) return
-    for (const p of STYLE_PROPS) target.style.setProperty(p, cs.getPropertyValue(p))
+    // A computed url() is made absolute (url("https://host/page#grad")), which points nowhere inside a saved file; keep only the #fragment.
+    for (const p of STYLE_PROPS) target.style.setProperty(p, cs.getPropertyValue(p).replace(/url\(["']?[^"')#]*(#[^"')]+)["']?\)/g, 'url($1)'))
   })
   clone.removeAttribute('class')
   clone.removeAttribute('aria-hidden')
+  clone.removeAttribute('style')
   const vb = svg.viewBox.baseVal
-  const width = vb.width || 640
-  const height = (vb.height || 280) + TITLE_BAND
+  const chartWidth = vb.width || 640
+  const chartHeight = vb.height || 280
+  // The page's CSS sized this SVG (for example width 100%); outside the page it needs a size of its own or it stretches over the title band.
+  clone.setAttribute('width', String(chartWidth))
+  clone.setAttribute('height', String(chartHeight))
+  const width = chartWidth
+  const height = chartHeight + TITLE_BAND
   const page = getComputedStyle(document.documentElement)
   const bg = page.getPropertyValue('--bg').trim() || '#ffffff'
   const ink = page.getPropertyValue('--text').trim() || '#000000'

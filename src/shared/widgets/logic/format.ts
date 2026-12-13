@@ -21,8 +21,12 @@ const nf = (min: number, max: number) => new Intl.NumberFormat('en-US', { minimu
 const INT = nf(0, 0)
 const ONE = nf(1, 1)
 const TWO = nf(2, 2)
+const PLAIN = nf(0, 2)
 const MONEY = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 })
 const COMPACT = new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 })
+
+/** A plain number for a table cell or a bare figure: no more than two decimals, no trailing zeros (8, 8.5, 286.33). */
+export const formatPlain = (value: number): string => PLAIN.format(value)
 
 export const isNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
 

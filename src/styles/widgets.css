@@ -58,6 +58,8 @@
 
 /* Charts */
 .chart, .data-table, .sunburst-host { container-type: inline-size; }
+/* These reset their own margin (a figure and a list have browser defaults), which beat the page's minimum gap between blocks; this puts the gap back when one follows another directly on a page. */
+.page > * + :is(.chart, .kpi-strip) { margin-block-start: var(--space-4); }
 .chart { margin: 0; padding: var(--space-4); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); }
 .chart__title { margin: 0 0 var(--space-2); font-size: var(--fs-lead); }
 .chart__svg { display: block; width: 100%; height: auto; max-height: 22rem; }
@@ -196,6 +198,7 @@
 /* Work tab: button rows, view chips and the note list. */
 .dialog__actions, .work-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); justify-content: flex-end; margin-top: var(--space-4); }
 .work-actions { justify-content: flex-start; margin: var(--space-3) 0; }
+.work-actions > .work-actions { margin: 0; } /* a nested group (PinButton inside the property page's row) adds no margin of its own, or its siblings stretch to fill it */
 .work-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); margin: 0 0 var(--space-3); }
 .notes { margin: var(--space-3) 0 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
 .notes li { white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -404,6 +407,7 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 .chart__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .chart__head .chart__title { flex: 1; min-width: 0; }
 .chart-menu { position: relative; flex: none; }
+.chart-menu__list[data-flip] { inset-inline-end: auto; inset-inline-start: 0; }
 .chart-menu__button { display: grid; place-items: center; min-width: var(--target-min); min-height: var(--target-min); padding: 0; background: transparent; color: var(--text-muted); border: 1px solid transparent; border-radius: var(--radius-card); cursor: pointer; }
 .chart-menu__button:hover, .chart-menu__button[aria-expanded='true'] { color: var(--text); background: var(--surface-warm); border-color: var(--border); }
 .chart-menu__button svg { width: 1.25rem; height: 1.25rem; }

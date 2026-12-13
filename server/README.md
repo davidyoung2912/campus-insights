@@ -14,7 +14,7 @@ Provision the database first (`db/README.md`). Demo sign-ins and the shared demo
 ## Run and test
 
 ```powershell
-dotnet run --project server/CampusInsights.Api        # https://localhost:7143, Swagger at /swagger in Development
+dotnet run --project server/CampusInsights.Api        # https://localhost:7143, Swagger at /swagger in every environment
 dotnet test server/CampusInsights.sln                 # no database needed
 ```
 
