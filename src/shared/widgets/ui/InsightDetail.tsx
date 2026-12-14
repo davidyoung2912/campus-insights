@@ -38,7 +38,7 @@ export function InsightDetail({ insight, series, title, metricCode, inDialog }: 
         <TableWrap>
           <table className="table insight-detail__table">
             <caption className="insight-detail__cap">Behind this observation</caption>
-            <thead><tr><th scope="col">Point</th>{multi && <th scope="col">Series</th>}<th scope="col" className="num">Value</th>{showChange && <th scope="col" className="num">Change</th>}{showShare && <th scope="col" className="num">Share</th>}</tr></thead>
+            <thead><tr><th scope="col">Point</th>{multi && <th scope="col">Series</th>}<th scope="col" className="num">Value</th>{showChange && <th scope="col" className="num">Change since previous</th>}{showShare && <th scope="col" className="num">Share</th>}</tr></thead>
             <tbody>
               {rows.map((r, i) => (
                 <tr key={`${r.series}-${r.label}-${i}`}>

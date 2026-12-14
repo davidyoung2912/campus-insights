@@ -6,7 +6,7 @@ Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md`
 
 | Part | Scope | Status |
 |---|---|---|
-| C1 | Contextual observations: comparison basis in words (gap against a comparator, change since the previous checkpoint), never a bare "Change" | in progress (front end only) |
+| C1 | Contextual observations: comparison basis in words (gap against a comparator, change since the previous checkpoint), never a bare "Change" | built (front end only; not checked in a browser) |
 | C2 | Chart context grows by the selection: selected point, comparison basis, series roles, term-relative alignment check | planned (API) |
 | C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | planned (API + client) |
 | C4 | Findings on charts: a target-gap and persistence monitor for the pace gap, finding, action and resolution markers, Follow this | planned (database + API + client) |
@@ -97,4 +97,4 @@ One chart per sub-part, each with its fixture.
 
 ## Shipped
 
-(Filled in as parts land.)
+**C1** (built): `src/shared/widgets/logic/chartBasis.ts` (pure `comparisonBasis`: for two series sharing a unit it states the gap at the latest common point and each series' change since the previous common point, plus whether the gap narrowed, widened or the order swapped; no judgement of good or bad). `chartInsight.timeInsights` leads with it for two non-stacked series and drops the "highest and lowest" sentence for that case. The drill-down column is now "Change since previous". Series order decides the subject (the first series is compared with the second); the pace chart's series order should be checked in the browser. Tests: `chartBasis.test.ts`. Checked with test, lint, tsc and build. Next: C2 (API; ends with a run list).

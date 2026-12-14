@@ -40,7 +40,7 @@ describe('time charts', () => {
   })
   it('names the leader across series, or the largest share when stacked', () => {
     const two = [s([1, 2, 3], { id: 'a', name: 'A', unit: 'COUNT' }), s([3, 3, 5], { id: 'b', name: 'B', unit: 'COUNT' })]
-    expect(texts('LINE', two).join(' ')).toContain('B is highest')
+    expect(texts('LINE', two).join(' ')).toContain('A is 2 behind B')
     expect(texts('STACKED_BAR', two).join(' ')).toContain('B is the largest part at M3, 62.5% of the total')
   })
   it('mentions gaps, never treating them as zero', () => {

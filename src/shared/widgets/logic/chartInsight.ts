@@ -3,6 +3,7 @@
  * It restates and compares the drawn values (direction, peak and low, biggest move, outliers, shares, drops, target position, gaps); it never produces a new measure.
  */
 import { categories, valueAt, type ChartKind, type ChartSeriesInput } from './chart'
+import { comparisonBasis } from './chartBasis'
 import { isAdditive, isTimeAxis } from './chartViews'
 import { formatValue, isNumber } from './format'
 
@@ -118,7 +119,9 @@ function timeInsights(live: ChartSeriesInput[], additive: boolean): Insight[] {
     if (Math.abs(z.value - avg) >= Math.abs(avg) * STEADY_LEVEL * 2) out.push({ text: `The latest ${fmt(z.value)} is ${z.value > avg ? 'above' : 'below'} the ${pts.length}-period average of ${fmt(avg)}.`, marks: only(z.label) })
   }
 
-  if (live.length > 1) {
+  const basis = !additive && live.length === 2 ? comparisonBasis(live) : null
+  if (basis) out.unshift({ text: basis.text, marks: [{ label: basis.at }, ...(basis.since ? [{ label: basis.since }] : [])] })
+  if (live.length > 1 && !basis) {
     const lasts = live.map((s) => ({ s, p: pointsOf(s, cats).pts.at(-1) })).filter((x): x is { s: ChartSeriesInput; p: Pt } => !!x.p).sort((x, y) => y.p.value - x.p.value)
     if (lasts.length > 1) {
       const top = lasts[0], bottom = lasts[lasts.length - 1]
