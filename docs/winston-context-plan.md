@@ -6,7 +6,7 @@
 |---|---|---|
 | W0 | Audit of what Winston receives today, and the proposals below | Done (this file) |
 | W1 | View context: the context bar's term type and comparison and the trend window travel with each question, are validated, are told to the model, and are shown to the person ("Winston is answering for ...") | Built (front end checked: tests, lint, tsc, build; server awaiting your `dotnet` run; not checked in a browser) |
-| W2 | Activity trail: the last five pages and sections visited, in memory only, used to rank destinations and next steps | Proposed |
+| W2 | Activity trail: the last five pages and sections visited, in memory only, used to rank destinations and next steps | Built (front end checked: tests, lint, tsc, build, api checks; server awaiting your `dotnet` run; not checked in a browser) |
 | W3 | Selection and table state: the selected row (public id only) and the table's widget key, sort and filters | Proposed |
 | W4 | Concrete questions: starters built from the page's own exceptions and signals instead of fixed text | Proposed |
 | W5 | Outcomes: use the existing `OFFERED`/`CONFIRMED`/`DISMISSED` counts to stop suggesting what has been done or declined | Proposed |
@@ -74,6 +74,8 @@ Read the existing proposal counts per person and kind (an `app` table keyed by p
 
 ## Open decisions
 
+Decided: 2 (the full trail of five, not only the previous page).
+
 1. Should tools take a term or academic year argument so that the answer matches the screen, or is saying so enough for now? (Recommended: say so now; add the argument only to the tools whose dashboards already take a term.)
 2. Is the activity trail wanted at all, or only the previous page?
 3. Should W5 count by person (new table) or stay per page and kind in `ops`? (Recommended: by person, in `app`.)
@@ -82,3 +84,4 @@ Read the existing proposal counts per person and kind (an `app` table keyed by p
 
 - W0: plan written.
 - W1: built. Server: `Domain/WinstonViewRules.cs`, `AiViewContextRequest` on `AiAskContextRequest`, `WinstonView` carried by `AiAskInput` and `AiContext`, `AiModels.ViewNote`, 422 on `context.view`; test `WinstonViewTests.cs`. Client: `shared/winston/viewContext.ts`, `shared/widgets/trendWindowState.ts` (published by `TrendWindow`), a line under the question box. OpenAPI `AiAskRequest.context.view` added. Changed from the plan: the sheet line says "Winston is told the screen is set to" because the context bar's term and comparison are sent on every page, including pages that do not show the bar; the trend window is sent only while a page with one is open.
+- W2: built. Server: `Domain/WinstonTrailRules.cs` (`Check` keeps the last five entries whose page is in the catalogue and permitted, clears an unknown section, drops repeats, 422 over ten; `Describe`; `Prefer` puts a place just visited after the others), `AiTrailEntryRequest` on `context.trail`, `WinstonTrailEntry` carried by `AiAskInput` and `AiContext`, `AiModels.TrailNote`, ranking applied to the links the model names (a place the person typed "take me to" is never demoted); test `WinstonTrailTests.cs`. Client: `shared/winston/trail.ts` (pure ring, six entries so five earlier pages plus the current one; in-memory store), `useRecordTrail.ts` (called by `Shell`; the page and the section in view; cleared on sign-out and on leaving the shell), a "Recent pages Winston is told about" line in the sheet. OpenAPI `context.trail` added. Changed from the plan: (c) follow-on starters from the trail moved to W4 (they need the rule-built starters); the trail is recorded while Winston is closed but sent only with a question.

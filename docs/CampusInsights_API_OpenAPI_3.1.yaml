@@ -15986,6 +15986,19 @@ components:
                   - 12
                   - 24
               additionalProperties: false
+            trail:
+              type: array
+              maxItems: 10
+              description: The pages the person visited just before this question, oldest first, with the section last in view on each. Codes only. The server keeps the last five it knows and the person may open, drops the rest, and refuses more than ten (422). Used to word the turn and to offer places not just visited last; never a scope or a permission.
+              items:
+                type: object
+                properties:
+                  pageCode:
+                    type: string
+                    maxLength: 40
+                  sectionId:
+                    type: string
+                additionalProperties: false
           additionalProperties: false
         responseStyle:
           type: string

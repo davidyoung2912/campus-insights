@@ -28,6 +28,7 @@ import { TAB_ICONS } from './icons'
 import { CommandBar } from './CommandBar'
 import { isCommandShortcut } from '../routes/commandBar'
 import { OPEN_WINSTON_EVENT } from '../../shared/winston/openWinston'
+import { useRecordTrail } from '../../shared/winston/useRecordTrail'
 
 const WinstonSheet = lazy(() => import('../../features/assistant/ui/WinstonSheet'))
 const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
@@ -65,6 +66,7 @@ export function Shell() {
   // Every signed-in person gets page help; whether they may also ask questions comes from the server (`canAsk`).
   const winstonPages = useWinstonPages(!!user)
   const winstonPage = pageFor(location.pathname, winstonPages.data?.data.pages ?? [])
+  useRecordTrail(winstonPage ?? null, winstonPages.data?.data.destinations ?? [], !!user)
   const showWinston = !!winstonPage && winstonPage.key !== 'assistant'
   const canAsk = winstonPages.data?.data.canAsk ?? false
   // An "Ask Winston" button on the page opens the sheet (or reuses the docked one) with its question.

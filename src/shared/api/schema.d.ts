@@ -7831,6 +7831,11 @@ export interface components {
                     /** @enum {integer} */
                     trendMonths?: 12 | 24;
                 };
+                /** @description The pages the person visited just before this question, oldest first, with the section last in view on each. Codes only. The server keeps the last five it knows and the person may open, drops the rest, and refuses more than ten (422). Used to word the turn and to offer places not just visited last; never a scope or a permission. */
+                trail?: {
+                    pageCode?: string;
+                    sectionId?: string;
+                }[];
             };
             /** @enum {string} */
             responseStyle?: "CONCISE" | "DETAILED" | "EXECUTIVE";

@@ -15,6 +15,7 @@ import { typedDetails, typedStep } from '../../../shared/winston/typedStep'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useTrendWindow } from '../../../shared/widgets/trendWindowState'
 import { describeView, viewContext } from '../../../shared/winston/viewContext'
+import { before, describeTrail, trailContext, useTrail } from '../../../shared/winston/trail'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAsk } from '../hooks/useAssistant'
 import { MAX_QUESTION_CHARS, askErrorMessage, pushTurn, questionProblem, replaceTurn, type Turn } from '../logic/assistantModel'
@@ -56,6 +57,9 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
   // What the screen is set to; sent with each question and shown, so the person can see which slice Winston is told about.
   const view = viewContext(selection, useTrendWindow())
   const viewText = describeView(view)
+  // The pages visited just before this one (memory only, never stored); sent with each question and shown.
+  const recentPages = before(useTrail(), page.key)
+  const trailText = describeTrail(recentPages)
   // Where on the page the person is: the section in view, as an id the server checks against its own list (an id it does not know is ignored).
   const sections = useSectionSnapshot()
   const inView = placeInView(destinations, page.key, sections?.page, sections?.inView)
@@ -99,7 +103,7 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
     const named = propertyNamed(question, filters?.properties ?? [])
     const property = about ?? named ?? propertyId
     const previous = previousFor(subject.current, named)
-    const context = { page: { pageCode: page.key, ...(inView?.sectionId ? { sectionId: inView.sectionId } : {}) }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}), ...(view ? { view } : {}) }
+    const context = { page: { pageCode: page.key, ...(inView?.sectionId ? { sectionId: inView.sectionId } : {}) }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}), ...(view ? { view } : {}), ...(trailContext(recentPages) ? { trail: trailContext(recentPages) } : {}) }
     // The promise, not per-call callbacks: a question sent as the sheet mounts must still get its answer.
     ask.mutateAsync({ question: question.trim(), context }).then(
       (r) => {
@@ -146,6 +150,7 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
           </div>
           {problem && <p id={errorId} className="field__error"><span>{problem}</span></p>}
           {viewText && <p className="muted">Winston is told the screen is set to: {viewText}.</p>}
+          {trailText && <p className="muted">Recent pages Winston is told about: {trailText}.</p>}
         </form>}
         {current && (
           <div ref={reviewBox} tabIndex={-1}>

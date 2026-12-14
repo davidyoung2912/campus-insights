@@ -6,7 +6,7 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services.Ai;
 
-public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, Guid? PreviousPropertyId = null, IReadOnlySet<string>? Permissions = null, string? SectionId = null, WinstonView? View = null);
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, Guid? PreviousPropertyId = null, IReadOnlySet<string>? Permissions = null, string? SectionId = null, WinstonView? View = null, IReadOnlyList<WinstonTrailEntry>? Trail = null);
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
@@ -45,7 +45,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
 
         // A follow-up keeps the property it was about, unless the person named another (sent as the previous property).
         var followUp = input.PreviousQuestion is not null && AiFollowUp.IsFollowUp(question);
-        var context = new AiContext(followUp ? input.PreviousPropertyId ?? input.PropertyId : input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice, followUp ? input.PreviousQuestion : null, input.Permissions, input.SectionId, input.View);
+        var context = new AiContext(followUp ? input.PreviousPropertyId ?? input.PropertyId : input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice, followUp ? input.PreviousQuestion : null, input.Permissions, input.SectionId, input.View, input.Trail);
         var tools = toolboxFactory();
         string? lead = null;
         var noNext = false;
@@ -80,7 +80,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
         // Markers the model wrote become links the server built from the registry; any it could not resolve are dropped. A typed "take me to" adds its own, and a cited metric links to its page.
         var perms = input.Permissions ?? new HashSet<string>();
         var (answerText, markerLinks) = WinstonDestinations.Resolve(output.Text, perms, context.PropertyId);
-        var links = Links(markerLinks, WinstonDestinations.Match(question, perms, context.PropertyId), tools, perms);
+        var links = Links(WinstonTrailRules.Prefer(markerLinks, input.Trail, perms, context.PropertyId), WinstonDestinations.Match(question, perms, context.PropertyId), tools, perms);
         var segments = AiAnswerParser.Parse(answerText);
         if (lead is not null) segments = [new AiSegment(AiAnswerKinds.Fact, lead), .. segments];
         if (segments.Count == 0) segments = [new AiSegment(AiAnswerKinds.Fact, "No answer could be produced for that question from the approved metrics.")];

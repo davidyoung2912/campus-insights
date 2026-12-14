@@ -16,7 +16,10 @@ public sealed record AiPreviousContextRequest(string? Question = null, Guid? Pro
 /// <summary>What the screen is set to: term type (FALL, SPRING, SUMMER, WINTER), comparison (PRIOR_YEAR, NONE) and trend window (12 or 24 months). Validated against fixed lists (422 otherwise); told to the model and shown to the person, never used as a query.</summary>
 public sealed record AiViewContextRequest(string? TermType = null, string? Comparison = null, int? TrendMonths = null);
 
-public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null, AiPreviousContextRequest? Previous = null, AiViewContextRequest? View = null);
+/// <summary>A page the person visited just before this question, and the section last in view there. Codes only; unknown ones are dropped by the server.</summary>
+public sealed record AiTrailEntryRequest(string? PageCode = null, string? SectionId = null);
+
+public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null, AiPreviousContextRequest? Previous = null, AiViewContextRequest? View = null, IReadOnlyList<AiTrailEntryRequest>? Trail = null);
 
 public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters, IReadOnlyList<string> Proposals, IReadOnlyList<string> Guide);
 
