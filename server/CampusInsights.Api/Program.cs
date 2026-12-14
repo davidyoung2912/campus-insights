@@ -7,6 +7,7 @@ using CampusInsights.Api.Endpoints;
 using CampusInsights.Api.Metrics;
 using CampusInsights.Api.Services;
 using CampusInsights.Api.Services.Ai;
+using CampusInsights.Api.Services.Probe;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -25,6 +26,8 @@ const string RemoteAllowedHostsOverride = "";
 const string RemoteConnectionStringOverride = "";
 // Browser origins allowed to call the API, ';'-separated, no trailing slash (for example "https://myapp.vercel.app").
 const string RemoteCorsOriginsOverride = "";
+// The Anthropic API key for Winston and Mycroft. When set it wins over Ai:ApiKey and ANTHROPIC_API_KEY (the order is in ClaudeKey).
+const string RemoteAnthropicApiKeyOverride = "";
 if (RemoteAllowedHostsOverride.Length > 0) builder.Configuration["AllowedHosts"] = RemoteAllowedHostsOverride;
 
 // Required configuration: the API refuses to start without it. Secrets come from user-secrets or environment variables, never a tracked file.
@@ -41,6 +44,7 @@ DapperSetup.Register();
 services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
 
 services.AddHttpContextAccessor();
+services.AddSignalR(); // Mycroft M0 probe only for now (ProbeHub); the real hub arrives in M5.
 services.AddSingleton<RequestMetrics>();
 services.AddSingleton<DemoDate>();
 services.AddSingleton<IClock, SystemClock>();
@@ -105,6 +109,8 @@ services.AddScoped<IToolService, ToolService>();
 services.AddScoped<ITargetStore, DapperTargetStore>();
 services.AddScoped<IKpiService, KpiService>();
 services.AddOptions<AiOptions>().BindConfiguration(AiOptions.Section);
+if (RemoteAnthropicApiKeyOverride.Length > 0) services.PostConfigure<AiOptions>(o => { o.ApiKey = RemoteAnthropicApiKeyOverride; o.ApiKeyIsOverride = true; });
+services.AddSingleton<IClaudeClientFactory, ClaudeClientFactory>();
 services.AddSingleton<AnthropicAiModel>();
 services.AddOptions<WinstonOptions>().BindConfiguration(WinstonOptions.Section);
 services.AddScoped<IWinstonProposalStore, DapperWinstonProposalStore>();
@@ -262,6 +268,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapHealthEndpoints();
+app.MapHub<ProbeHub>(ProbeHub.Path).AllowAnonymous(); // TEMPORARY spike, removed in M5
 var v1 = app.MapGroup("/api/v1");
 v1.MapAuthEndpoints();
 v1.MapIdentityEndpoints();

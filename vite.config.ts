@@ -24,7 +24,10 @@ const cspFor = (apiUrl: string): string => [
 /** The API's origin for `connect-src` when `VITE_API_URL` is an absolute address (a relative one such as `/api/v1` is already 'self'). */
 function apiOrigin(apiUrl: string): string {
   try {
-    return /^https?:\/\//i.test(apiUrl) ? ` ${new URL(apiUrl).origin}` : ''
+    if (!/^https?:\/\//i.test(apiUrl)) return ''
+    const origin = new URL(apiUrl).origin
+    // The live connection (SignalR) to the API's origin uses wss: (ws: for a plain http address).
+    return ` ${origin} ${origin.replace(/^http/i, 'ws')}`
   } catch {
     return ''
   }
@@ -44,7 +47,10 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_')
   return {
     server: {
-      proxy: { '/api': { target: env.VITE_API_PROXY || 'https://localhost:7143', changeOrigin: true, secure: false } },
+      proxy: {
+        '/api': { target: env.VITE_API_PROXY || 'https://localhost:7143', changeOrigin: true, secure: false },
+        '/hubs': { target: env.VITE_API_PROXY || 'https://localhost:7143', changeOrigin: true, secure: false, ws: true },
+      },
     },
     build: {
       rolldownOptions: {

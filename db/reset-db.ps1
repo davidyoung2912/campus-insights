@@ -90,9 +90,15 @@ END
   & sqlcmd @sqlArgs -Q $mark
   if ($LASTEXITCODE -ne 0) { throw "The target database was refused (sqlcmd exit code $LASTEXITCODE). No script was run." }
 }
+$timings = [System.Collections.Generic.List[string]]::new()
 foreach ($step in $steps) {
   Write-Host "==> $(Split-Path -Leaf $step)" -ForegroundColor Cyan
+  $stepClock = [System.Diagnostics.Stopwatch]::StartNew()
   & sqlcmd @sqlArgs -i $step
   if ($LASTEXITCODE -ne 0) { throw "$step failed (sqlcmd exit code $LASTEXITCODE). Nothing after it was run." }
+  $timings.Add(('{0,7:n1}s  {1}' -f $stepClock.Elapsed.TotalSeconds, (Split-Path -Leaf $step)))
 }
+# Per-step timings (Mycroft M0 spike c): the in-app reset has to fit inside a web request's patience, so each step's cost is recorded.
+Write-Host 'Step timings:' -ForegroundColor Cyan
+$timings | ForEach-Object { Write-Host "  $_" }
 Write-Host ("Database '{0}' on '{1}' reset in {2:n1}s." -f $Database, $Server, $clock.Elapsed.TotalSeconds) -ForegroundColor Green

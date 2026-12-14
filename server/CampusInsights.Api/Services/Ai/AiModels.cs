@@ -12,6 +12,8 @@ public sealed class AiOptions
 {
     public const string Section = "Ai";
     public string? ApiKey { get; set; }
+    /// <summary>Set only by the <c>RemoteAnthropicApiKeyOverride</c> constant in Program.cs, so the admin screens can say where the key comes from. It changes a label, never access.</summary>
+    public bool ApiKeyIsOverride { get; set; }
     /// <summary>Model id; any current Claude model id works.</summary>
     public string Model { get; set; } = "claude-sonnet-5-5";
     public bool Enabled { get; set; } = true;
@@ -85,18 +87,16 @@ public static class AiPrompt
 /// The Claude Messages API with the four approved tools, through the official C# SDK. The loop is the manual one: call, run the tools the model asked for (at most
 /// <see cref="AiLimits.MaxToolCalls"/> in all), send the results back, stop at the final text. Thinking blocks are echoed back unchanged. No forced tool choice, no sampling settings.
 /// </summary>
-public sealed class AnthropicAiModel(IOptions<AiOptions> options, IClock clock) : IAiModel
+public sealed class AnthropicAiModel(IOptions<AiOptions> options, IClaudeClientFactory claude, IClock clock) : IAiModel
 {
     public string Mode => "MODEL";
 
-    public bool IsConfigured => options.Value.Enabled && !string.IsNullOrWhiteSpace(Key(options.Value));
-
-    private static string? Key(AiOptions o) => !string.IsNullOrWhiteSpace(o.ApiKey) ? o.ApiKey : Environment.GetEnvironmentVariable("ANTHROPIC_API_KEY");
+    public bool IsConfigured => claude.IsConfigured;
 
     public async Task<AiModelOutput> AnswerAsync(string question, AiContext context, IAiToolbox tools, CancellationToken ct)
     {
         var o = options.Value;
-        AnthropicClient client = new() { ApiKey = Key(o) };
+        AnthropicClient client = claude.Create();
         var defs = tools.Specs.Select(ToTool).ToList();
         List<MessageParam> messages = [new UserMessageParam { Content = AiPrompt.UserTurn(question, context, clock.Today) }];
         long input = 0, output = 0;

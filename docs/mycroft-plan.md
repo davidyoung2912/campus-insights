@@ -6,7 +6,7 @@ Mycroft is the always-on backend intelligence behind Winston: it watches selecte
 
 | Part | What | Status |
 |---|---|---|
-| M0 | Decisions (ADRs), spikes, Claude key plumbing, Mycroft art component | Planned |
+| M0 | Decisions (ADRs), spikes, Claude key plumbing, Mycroft art component | Built, awaiting your `dotnet` and spike runs (spike results then go in D1, D3, D5, D8; ADR-014 to 018 stay Proposed until you confirm the D-numbers) |
 | M1 | Database: `mycroft` schema, simulated capture (`cdcsim`), registries, fixtures | Planned |
 | M2 | Capture engine, worker host, event inbox, first admin screens (Sources, Events) | Planned |
 | M3 | Rule engine, findings, audience, first two rules, in-app delivery (polling) | Planned |
@@ -364,6 +364,8 @@ Conventions for every part: one commit "Phase M<n>: …"; hand-written parameter
 - **Key plumbing:** the fifth override constant, `IClaudeClientFactory` (Winston's `AnthropicAiModel` moves onto it, behaviour unchanged), the `secretPatterns` and test update. Tests: precedence, "none" falls back to offline.
 - **Art:** `MycroftArt` and `mycroftPoses.ts` with the pose test.
 - **Spikes (you run; the answers decide M1, M5 and M7):** (a) `db/spikes/mycroft-capture-spike.sql`: on the hosted test database create a throwaway table and AFTER trigger, write to a rowversion change table, read with `MIN_ACTIVE_ROWVERSION()`, drop everything; confirms permissions and the approach. (b) a temporary anonymous `/hubs/probe` that pushes the server time, with a probe button on Data health, to find out whether WebSockets, server-sent events or only long polling work on the test host (removed in M5). (c) time the existing `reset-db.ps1 -Remote` run and note whether the login may `DROP` and `CREATE`.
+- **Spike status (built, not yet run):** (a) `db/spikes/mycroft-capture-spike.sql` (prints PASS/FAIL/INFO rows, drops all it creates); (b) anonymous `ProbeHub` at `/hubs/probe` (`Services/Probe/`, `ProbeHubTests.cs`), the "Real-time probe (temporary)" card on Data health (`features/dataops/ui/RealtimeProbe.tsx`, `shared/mycroft/probe*.ts`), `@microsoft/signalr` added, CSP `connect-src` gains `wss:` for an absolute API origin, Vite dev proxy `/hubs` with `ws: true`, service worker denylist `/hubs/`; (c) `db/reset-db.ps1` now prints each step's time. Results go in D1, D3, D5 and D8 below.
+- **Shipped (rest of M0):** ADR-014 to 018 in `docs/adr/` (all Proposed), `RemoteAnthropicApiKeyOverride` in `Program.cs` with `PostConfigure<AiOptions>` (sets `ApiKeyIsOverride`), `Services/Ai/ClaudeClientFactory.cs` (`ClaudeKey.Resolve`, `IClaudeClientFactory`; `AnthropicAiModel` now takes it and its behaviour is unchanged), `ClaudeKeyTests.cs`, the `remote-override` secret pattern and its test, CLAUDE.md "five", `MycroftArt` with `mycroftPoses.ts` and its folder test. Changed from the plan: the pose list keys are the 14 file names as they are (no renaming), and ADR status is Proposed rather than Accepted because the D-numbers are yours to confirm.
 - **Run this:** `dotnet build`, `dotnet test`, the spike script (SSMS or `sqlcmd`), publish, press the probe.
 - **Exit:** key resolves in the documented order; spike results recorded in this plan (§12 decisions D5, D8 updated); art test green.
 

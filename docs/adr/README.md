@@ -17,3 +17,8 @@ One short file per decision that shapes the build. Copy `000-template.md`, numbe
 | 011 | Schema revision 1 (before any API code) |
 | 012 | Charts are hand-built SVG, not a chart library (amended by 013) |
 | 013 | d3 layout modules (hierarchy, sankey, shape) for treemap, Sankey and similar; we still draw the SVG |
+| 014 | Mycroft is part of the modular monolith, hybrid by design (proposed) |
+| 015 | A virtual capture layer, with SQL Server CDC simulated by triggers in the demonstration (proposed) |
+| 016 | SignalR carries hints; a durable change cursor is the guarantee (proposed) |
+| 017 | The hybrid AI boundary: Claude explains, suggests and proposes; code decides (proposed) |
+| 018 | Resetting the demonstration data from inside the app (proposed) |
