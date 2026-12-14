@@ -15,11 +15,11 @@
       .splash__logo { width: 7rem; height: 7rem; border-radius: 50%; box-shadow: 0 0 0 0 rgba(0, 53, 149, 0.35); animation: splash-ring 1.8s ease-out infinite; }
       .splash__name { margin: 0; font-size: 2rem; font-weight: 800; line-height: 1.1; }
       .splash__label { margin: 0; color: #595965; font-size: 1rem; font-weight: 600; }
-      .splash__bar { width: min(14rem, 60vw); height: 0.3rem; overflow: hidden; border-radius: 999px; background: #cce7eb; }
-      .splash__bar::after { content: ''; display: block; width: 40%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #003595, #1a5fd0); animation: splash-bar 1.2s ease-in-out infinite; }
+      .splash__bars { display: flex; align-items: center; justify-content: center; gap: 0.4rem; height: 3rem; }
+      .splash__bars span { width: 0.55rem; height: 100%; border-radius: 999px; background: linear-gradient(180deg, #003595, #1a5fd0); transform: scaleY(0.25); animation: splash-wave 1.1s ease-in-out infinite; }
       @keyframes splash-ring { 0% { box-shadow: 0 0 0 0 rgba(0, 53, 149, 0.35); } 100% { box-shadow: 0 0 0 1.5rem rgba(0, 53, 149, 0); } }
-      @keyframes splash-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
-      @media (prefers-reduced-motion: reduce) { .splash__logo, .splash__bar::after { animation: none; } .splash__bar::after { width: 100%; } }
+      @keyframes splash-wave { 0%, 100% { transform: scaleY(0.25); opacity: 0.5; } 50% { transform: scaleY(1); opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) { .splash__logo { animation: none; } .splash__bars span { animation: none; transform: scaleY(0.6); } }
     </style>
   </head>
   <body>
@@ -28,7 +28,7 @@
       <img class="splash__logo" src="/src/assets/campus-insights-small.webp" alt="" width="112" height="112" />
       <p class="splash__name">Campus Insights</p>
       <p class="splash__label">Loading…</p>
-      <div class="splash__bar" aria-hidden="true"></div>
+      <div class="splash__bars" aria-hidden="true"><span></span><span style="animation-delay:.12s"></span><span style="animation-delay:.24s"></span><span style="animation-delay:.36s"></span><span style="animation-delay:.48s"></span><span style="animation-delay:.6s"></span><span style="animation-delay:.72s"></span></div>
     </div>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>

@@ -438,6 +438,8 @@ Mycroft and Winston behaviour, a conversational Hudson, a guarantor companion ac
 
 ## 9. Art and assets needed
 
+Delivered (WebP, in `src/assets/`): `campus-living-512.webp` and `campus-living-small.webp` (192 px), and Hudson poses `keys`, `moving-box`, `relaxed`, `sorry` and `calendar` in `src/assets/hudson/` (320 px). Still needed: the maskable 512 px PWA icon, the Apple touch icon (PNG) and the Living favicon; the first two items below are otherwise met.
+
 - Campus Living logo at **512 px** (the repo has 320 px) plus a 192 px small version, a maskable 512 px PWA icon and an Apple touch icon, all WebP or PNG with transparency, from the same artwork as `src/assets/hudson/campus-living.webp`.
 - Optional extra Hudson poses (keys, moving box, relaxed, sorry, calendar), 320 px WebP, transparent. Not blocking.
 - Living favicon (SVG).

@@ -278,6 +278,8 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .wait__text { margin: 0; }
 .wait__bars { display: flex; align-items: center; justify-content: center; gap: 0.4rem; height: 3rem; }
 .wait__bars span { width: 0.55rem; height: 100%; border-radius: 999px; background: linear-gradient(180deg, var(--header-start), var(--header-end)); transform: scaleY(0.25); animation: wait-wave 1.1s ease-in-out infinite; }
+.wait__bars--small { justify-content: flex-start; height: 2rem; gap: 0.3rem; }
+.wait__bars--small span { width: 0.4rem; }
 @keyframes wait-wave { 0%, 100% { transform: scaleY(0.25); opacity: 0.5; } 50% { transform: scaleY(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wait__bars span { animation: none; transform: scaleY(0.6); } }
 :root[data-motion='reduced'] .wait__bars span { animation: none; transform: scaleY(0.6); }

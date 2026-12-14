@@ -1,4 +1,5 @@
 import { Dialog } from './Dialog'
+import { WaitBars } from './WaitBars'
 import type { LucideIcon } from './icons'
 
 interface WaitDialogProps {
@@ -15,9 +16,7 @@ export function WaitDialog({ title, subtext, icon, children }: WaitDialogProps) 
     <Dialog title={title} subtext={subtext} icon={icon}>
       <div role="status" aria-live="polite" className="wait">
         <p className="wait__text">{children}</p>
-        <div className="wait__bars" aria-hidden="true">
-          {[0, 1, 2, 3, 4, 5, 6].map((i) => <span key={i} style={{ animationDelay: `${i * 0.12}s` }} />)}
-        </div>
+        <WaitBars />
       </div>
     </Dialog>
   )

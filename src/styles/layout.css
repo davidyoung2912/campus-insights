@@ -152,18 +152,14 @@ main.signin { margin-inline: auto; }
 .splash__logo { width: 7rem; height: 7rem; border-radius: 50%; box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 35%, transparent); animation: splash-ring 1.8s ease-out infinite; }
 .splash__name { margin: 0; font-size: var(--fs-display); font-weight: 800; line-height: 1.1; }
 .splash__label { margin: 0; color: var(--text-muted); font-weight: 600; }
-.splash__bar { width: min(14rem, 60vw); height: 0.3rem; overflow: hidden; border-radius: 999px; background: var(--brand-tint); }
-.splash__bar::after { content: ''; display: block; width: 40%; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--primary), var(--primary-bright)); animation: splash-bar 1.2s ease-in-out infinite; }
 @keyframes splash-ring { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 35%, transparent); } 100% { box-shadow: 0 0 0 1.5rem transparent; } }
-@keyframes splash-bar { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
 .loading-card { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-3) var(--space-4); background: var(--surface-info); border: var(--border-width) solid var(--border); border-top: 4px solid var(--teal); border-radius: var(--radius-card); animation: loading-in var(--t-mid) var(--ease) both; }
 .loading-card__art { flex: none; width: 4.5rem; height: auto; animation: loading-bob 1.6s ease-in-out infinite; }
 .loading-card__text { flex: 1; min-width: 0; }
 .loading-card__title { margin: 0 0 var(--space-2); color: var(--primary); font-weight: 700; font-size: var(--fs-lead); }
 @keyframes loading-in { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes loading-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .splash__logo, .splash__bar::after, .loading-card, .loading-card__art { animation: none; } .splash__bar::after { width: 100%; } }
+@media (prefers-reduced-motion: reduce) { .splash__logo, .loading-card, .loading-card__art { animation: none; } }
 :root[data-motion='reduced'] :is(.splash__logo, .loading-card, .loading-card__art) { animation: none; }
-:root[data-motion='reduced'] .splash__bar::after { animation: none; width: 100%; }
 .brand__text { color: inherit; text-decoration: none; }
 .topbar__brand > a:first-child, .tabs__brand > a:first-child, .signin__about { display: block; border-radius: 50%; }
