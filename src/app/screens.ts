@@ -31,6 +31,7 @@ export const Assistant = screen(() => import('../features/assistant/ui/Assistant
 export const DataHealth = screen(() => import('../features/dataops/ui/DataHealthScreen'))
 export const Mycroft = screen(() => import('../features/mycroft/ui/MycroftScreen'))
 export const MycroftEvents = screen(() => import('../features/mycroft/ui/MycroftEventsScreen'))
+export const Finding = screen(() => import('../features/mycroft/ui/FindingScreen'))
 export const MycroftFindings = screen(() => import('../features/mycroft/ui/MycroftFindingsScreen'))
 export const MycroftActivity = screen(() => import('../features/mycroft/ui/MycroftActivityScreen'))
 export const MycroftSimulator = screen(() => import('../features/mycroft/ui/MycroftSimulatorScreen'))

@@ -54,6 +54,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeSimulatorStore Simulator { get; } = new();
     public FakeCaptureControl MycroftControl { get; } = new();
     public FakeFindingReader MycroftFindings { get; } = new();
+    public FakeChangeStore MycroftChanges { get; } = new();
 
     public ApiFactory()
     {
@@ -167,6 +168,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IMycroftActivityStore, FakeActivityStore>();
             services.RemoveAll<IMycroftFindingReader>();
             services.AddSingleton<IMycroftFindingReader>(MycroftFindings);
+            services.RemoveAll<IMycroftChangeStore>();
+            services.AddSingleton<IMycroftChangeStore>(MycroftChanges);
             services.RemoveAll<IMycroftHostStore>();
             services.AddSingleton<IMycroftHostStore, FakeHostStore>();
             services.RemoveAll<IChangeCaptureProvider>();

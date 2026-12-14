@@ -111,7 +111,8 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
     const named = propertyNamed(question, filters?.properties ?? [])
     const property = about ?? named ?? propertyId
     const previous = previousFor(subject.current, named)
-    const context = { page: { pageCode: page.key, ...(inView?.sectionId ? { sectionId: inView.sectionId } : {}) }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}), ...(view ? { view } : {}), ...(trailContext(recentPages) ? { trail: trailContext(recentPages) } : {}), ...(tableState(chart?.widgetKey) ? { table: tableState(chart?.widgetKey) } : {}) }
+    const findingId = page.key === 'finding' ? matchPath('/findings/:findingId', location.pathname)?.params.findingId : undefined
+    const context = { page: { pageCode: page.key, ...(inView?.sectionId ? { sectionId: inView.sectionId } : {}), ...(findingId ? { findingId } : {}) }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}), ...(view ? { view } : {}), ...(trailContext(recentPages) ? { trail: trailContext(recentPages) } : {}), ...(tableState(chart?.widgetKey) ? { table: tableState(chart?.widgetKey) } : {}) }
     // The promise, not per-call callbacks: a question sent as the sheet mounts must still get its answer.
     ask.mutateAsync({ question: question.trim(), context }).then(
       (r) => {

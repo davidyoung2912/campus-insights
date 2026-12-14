@@ -12,7 +12,6 @@ using CampusInsights.Api.Mycroft.Hosting;
 using CampusInsights.Api.Mycroft.Rules;
 using CampusInsights.Api.Services;
 using CampusInsights.Api.Services.Ai;
-using CampusInsights.Api.Services.Probe;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.RateLimiting;
@@ -49,7 +48,11 @@ DapperSetup.Register();
 services.ConfigureHttpJsonOptions(o => o.SerializerOptions.DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull);
 
 services.AddHttpContextAccessor();
-services.AddSignalR(); // Mycroft M0 probe only for now (ProbeHub); the real hub arrives in M5.
+// Mycroft real time (M5): one hub that only pushes hints (a public id and a fixed code); the browser reads the authorised view over REST, and its change cursor covers any hint it misses.
+services.AddSignalR();
+services.AddSingleton<Microsoft.AspNetCore.SignalR.IUserIdProvider, CampusInsights.Api.Mycroft.Live.MycroftUserIdProvider>();
+services.AddSingleton<CampusInsights.Api.Mycroft.Live.IMycroftConnections, CampusInsights.Api.Mycroft.Live.MycroftConnections>();
+services.AddScoped<IMycroftChangeStore, DapperMycroftChangeStore>();
 services.AddSingleton<RequestMetrics>();
 services.AddSingleton<DemoDate>();
 services.AddSingleton<IClock, SystemClock>();
@@ -195,6 +198,7 @@ if (mycroftOptions.Enabled)
     services.AddHostedService<CaptureWorker>();
     services.AddHostedService<PlannerWorker>();
     services.AddHostedService<EvaluatorWorker>();
+    services.AddHostedService<CampusInsights.Api.Mycroft.Live.HintWorker>();
     if (mycroftOptions.Capture.IsSimulated) services.AddHostedService<SimulatedCaptureAgentWorker>();
 }
 services.AddScoped<IActionStore, DapperActionStore>();
@@ -313,7 +317,7 @@ app.UseRateLimiter();
 app.UseAuthorization();
 
 app.MapHealthEndpoints();
-app.MapHub<ProbeHub>(ProbeHub.Path).AllowAnonymous(); // TEMPORARY spike, removed in M5
+app.MapHub<CampusInsights.Api.Mycroft.Live.MycroftHub>(CampusInsights.Api.Mycroft.Live.MycroftHub.Path);
 var v1 = app.MapGroup("/api/v1");
 v1.MapAuthEndpoints();
 v1.MapIdentityEndpoints();

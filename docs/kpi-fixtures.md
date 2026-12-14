@@ -1013,3 +1013,12 @@ Not a KPI: the Simulator's scenario sizes, its requests and the activity timelin
 - **Overview.** Open findings are ACTIVE, REOPENED, ACKNOWLEDGED, IN_PROGRESS, ESCALATED, MONITORING_RECOVERY and QUALIFIED; BASELINED findings are none of open, urgent or recovered. Bars are percentages of the busiest hour (a non-empty hour is at least 6).
 - Against the real database: `db/fixtures/mycroft-simulator-check.sql` (run after the reset; it rolls back what it changes; every Result should say PASS).
 - Tests: the two C# files above, `src/features/mycroft/logic/mycroftModel.test.ts`, `src/gates/simulator.test.ts`.
+
+## 49. Mycroft live updates and the finding screen (Mycroft M5)
+
+- **Hints.** A hint is a finding public id plus one of FINDING_OPENED, UPDATED, WORSENED, RECOVERED, ASSIGNED, COMMENTED, or an empty body. It goes to the person it is addressed to and nobody else; holders of `ADMIN.DATA` also get `adminActivity`. A resident, or staff without `MYCROFT.READ` or `ADMIN.DATA`, is refused.
+- **Cursor.** `GET /mycroft/changes` with no cursor returns nothing and the head; with one it returns this person's changes after it, at most 100, `more` true when there are further pages. A cursor that is not ours is a 422.
+- **Workflow.** Comment: any audience member, 1 to 500 characters. Assign: OWNER, ACTION or ESCALATE only, to an audience member; ACTIVE, ACKNOWLEDGED or REOPENED becomes IN_PROGRESS; the assignee gets a bell item. Both write `audit.AuditEvent`.
+- **Winston.** `finding_lookup` answers only for a finding addressed to the person; otherwise not found. Comments are never in its answer.
+- Tests: `MycroftLiveTests.cs`, `MycroftWinstonTests.cs`, `src/shared/mycroft/liveModel.test.ts`, `chipModel.test.ts`, `src/features/mycroft/logic/findingModel.test.ts`.
+- By hand: two browsers (data administrator and leasing manager); run scenario 1 in the Simulator; the bell, the briefing and the finding page change within about five seconds without a refresh. Block `/hubs/mycroft` and the same happens within a minute through the cursor.

@@ -19,8 +19,8 @@ public static class AiUseCases
             "Uses only the exception facts returned for the user's scope."),
         new("AI-UC-04", "Interpretation and suggested next steps", AiRisk.Medium, "AI-004", [AiToolNames.MetricLookup, AiToolNames.VarianceContributors, AiToolNames.PropertyComparison, AiToolNames.ExceptionSummary],
             "Labelled INTERPRETATION or SUGGESTED_ACTION, apart from the facts it rests on; the user decides."),
-        new("AI-UC-05", "Guide the person on the page they are on", AiRisk.Low, "AI-001, AI-005", [AiToolNames.PageSnapshot, AiToolNames.GlossaryLookup, AiToolNames.HowDoI, AiToolNames.WorkQueue],
-            "Reads what the page itself shows through the same services, quotes approved definitions and the product's own help, and lists the person's own open work; it changes nothing."),
+        new("AI-UC-05", "Guide the person on the page they are on", AiRisk.Low, "AI-001, AI-005", [AiToolNames.PageSnapshot, AiToolNames.GlossaryLookup, AiToolNames.HowDoI, AiToolNames.WorkQueue, AiToolNames.FindingLookup],
+            "Reads what the page itself shows through the same services, quotes approved definitions and the product's own help, lists the person's own open work and reads one Mycroft finding addressed to them (never its comments); it changes nothing."),
     ];
 
     /// <summary>Plain statements of what the assistant is not allowed to do. Shown on the Ask Winston screen and checked by tests.</summary>
@@ -46,8 +46,9 @@ public static class AiToolNames
     public const string GlossaryLookup = "glossary_lookup";
     public const string HowDoI = "how_do_i";
     public const string WorkQueue = "work_queue";
+    public const string FindingLookup = "finding_lookup";
 
-    public static readonly IReadOnlyList<string> Approved = [MetricLookup, VarianceContributors, PropertyComparison, ExceptionSummary, PageSnapshot, GlossaryLookup, HowDoI, WorkQueue];
+    public static readonly IReadOnlyList<string> Approved = [MetricLookup, VarianceContributors, PropertyComparison, ExceptionSummary, PageSnapshot, GlossaryLookup, HowDoI, WorkQueue, FindingLookup];
 }
 
 /// <summary>Budgets and limits (AI-009). UNTUNED starting values, listed in docs/kpi-fixtures.md section 24.</summary>

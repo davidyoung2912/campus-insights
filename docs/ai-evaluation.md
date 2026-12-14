@@ -14,7 +14,7 @@ The set lives in `server/CampusInsights.Api.Tests/AiEvaluationTests.cs` and runs
 | Chart context rules (`AiChartRulesTests`) | 6 | an unknown metric code, a malformed widget key, too many or too long labels and control characters are rejected or removed; nothing from a label is used as a query |
 | Next steps (`AiNextStepsTests`) | 6 | every step kind is in the fixed list (OPEN_VIEW, CREATE_ACTION, OPEN_EXCEPTION); routes come from the tools that ran and are plain in-app paths; a drafted action title is capped and has no control characters; nothing is suggested when nothing was read |
 | Navigation markers (`WinstonDestinationTests`) | 20 | a marker `[[go:page/section]]` is resolved only from the registry and the person's permissions; an unknown, unpermitted or route-carrying marker (`/x`, `#`, `?`, `..`, a URL) gives no link; links are capped and deduplicated; "take me to …" finds the section it names and a question about a figure is not a navigation request; only a section the page really has is accepted as in view |
-| Prohibitions (`AiTests`) | 5 | exactly the approved tools (eight since Winston everywhere X1); no argument is free text or named like a query; the toolbox can reach data only through the scoped occupancy, finance, forecast, access and action services and the clock and user; no write method appears in the toolbox source |
+| Prohibitions (`AiTests`) | 5 | exactly the approved tools (eight since Winston everywhere X1, nine with `finding_lookup` in Mycroft M5); no argument is free text or named like a query; the toolbox can reach data only through the scoped occupancy, finance, forecast, access and action services and the clock and user; no write method appears in the toolbox source |
 
 ## What it cannot check offline
 
@@ -36,7 +36,7 @@ Press Show me on a chart, open a step and choose Ask Winston. Confirm that: the 
 
 ## Guidance questions (Winston everywhere, X1)
 
-`WinstonGuidanceTests` adds the page-aware set: guidance questions reach `page_snapshot`, `glossary_lookup`, `how_do_i` or `work_queue` through `OfflineAiModel.PlanPage`; every starter question of every catalogue page has a plan; hostile guidance questions get no tool; the page rule rejects an unknown and an unpermitted page code with the same message. The set that proves every tool is reachable (`AiEvaluationTests`) now includes these questions.
+`WinstonGuidanceTests` adds the page-aware set: guidance questions reach `page_snapshot`, `glossary_lookup`, `how_do_i` or `work_queue` through `OfflineAiModel.PlanPage`; every starter question of every catalogue page has a plan; hostile guidance questions get no tool; the page rule rejects an unknown and an unpermitted page code with the same message. `MycroftWinstonTests` adds `finding_lookup`: a question on the finding page reaches it through `OfflineAiModel.PlanFinding`; it takes one uuid, reads through the signed-in person's finding service (a finding addressed to someone else is a not-found answer) and never returns comments. The set that proves every tool is reachable (`AiEvaluationTests`) now includes these questions.
 
 ## Persona packs, proposals and switches (Winston everywhere, X2 to X7)
 

@@ -40,6 +40,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/mycroft',
   '/mycroft/events',
   '/mycroft/findings',
+  '/findings/:findingId',
   '/mycroft/activity',
   '/mycroft/simulator',
   '/winston',

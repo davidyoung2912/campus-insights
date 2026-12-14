@@ -36,6 +36,8 @@ export const queryKeys = {
   team: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'team', ...rest] as const,
   /** The tool drawer: `tools(o)` is the list, with a code and the request it is one tool's result. */
   tools: (o: KeyOwner, ...rest: readonly string[]) => [...root(o), 'tools', ...rest] as const,
+  /** Mycroft findings addressed to this person (M5): the list, one finding, the chip. `mycroft(o)` alone is the prefix a live hint invalidates. */
+  mycroft: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'mycroft', ...rest] as const,
   /** Campus Living: the resident's own record (`/living/me`). */
   living: (o: KeyOwner) => [...root(o), 'living'] as const,
   /** Campus Living touchpoints and notification choices. `livingUpdates(o)` alone is the prefix to invalidate after an answer. */

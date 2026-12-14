@@ -17,7 +17,7 @@ public sealed record AiToolOutput(string Json, IReadOnlyList<string> Facts, AiSo
 public sealed record AiSource(string SourceType, string Label, string? MetricCode, string Route, string PeriodLabel, Guid? ResourceId = null);
 
 /// <summary>The scope a question was asked in (AI-003): the person's own scope, optionally narrowed by a property or region they picked, and the page they asked from (a catalogue entry, never free text).</summary>
-public sealed record AiContext(Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, IReadOnlySet<string>? Permissions = null, string? SectionId = null, WinstonView? View = null, IReadOnlyList<WinstonTrailEntry>? Trail = null, WinstonTableState? Table = null);
+public sealed record AiContext(Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, IReadOnlySet<string>? Permissions = null, string? SectionId = null, WinstonView? View = null, IReadOnlyList<WinstonTrailEntry>? Trail = null, WinstonTableState? Table = null, Guid? FindingId = null);
 
 /// <summary>
 /// The only way the assistant reaches data (AI-002). A short list of fixed tools, each a thin call to an existing scoped service as the signed-in user. There is no tool that takes SQL,
@@ -36,7 +36,7 @@ public interface IAiToolbox
 public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finance, IForecastService forecasts, IAccessService access, IActionService actions, ICurrentUser current, IClock clock,
     IDashboardService dashboards, ILeasingService leasing, IFinanceDashboardService financeDashboard, IFacilitiesDashboardService facilitiesDashboard, IFacilitiesService facilities, IMarketingService marketing,
     IAssetDashboardService assetDashboard, IProcurementDashboardService procurementDashboard, IExpenseService expenses, IDevelopmentDashboardService developmentDashboard,
-    IPartnershipDashboardService partnershipDashboard, IPartnershipService partnerships) : IAiToolbox
+    IPartnershipDashboardService partnershipDashboard, IPartnershipService partnerships, IMycroftFindingService findings) : IAiToolbox
 {
     private const string OccupancyRoute = "/performance";
     private const string ExceptionRoute = "/work";
@@ -67,6 +67,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             "{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"string\",\"enum\":" + EnumJson(WinstonPageCatalogue.Keys) + "}},\"required\":[\"page\"],\"additionalProperties\":false}"),
         new(AiToolNames.WorkQueue, "List the signed-in person's own open actions (overdue first) and, if asked, their open exceptions, as the work lists return them.",
             "{\"type\":\"object\",\"properties\":{\"kind\":{\"type\":\"string\",\"enum\":[\"all\",\"actions\",\"exceptions\"]}," + ScopeProps + "},\"additionalProperties\":false}"),
+        new(AiToolNames.FindingLookup, "Read one Mycroft finding addressed to the signed-in person: its title, severity, state, the evidence behind it (actual, threshold, as-of, freshness) and how it changed. Only a finding in the person's own audience and scope can be read. Pass the findingId given for the page; never invent one. Comments written by people are not returned.",
+            "{\"type\":\"object\",\"properties\":{\"findingId\":{\"type\":\"string\",\"format\":\"uuid\",\"description\":\"Public id of the finding\"}},\"required\":[\"findingId\"],\"additionalProperties\":false}"),
     ];
 
     private static string EnumJson(IReadOnlyList<string> values) => "[" + string.Join(",", values.Select(v => "\"" + v + "\"")) + "]";
@@ -100,6 +102,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             AiToolNames.GlossaryLookup => Glossary(StrArg(input, "metric")),
             AiToolNames.HowDoI => await HowDoIAsync(StrArg(input, "page"), ct),
             AiToolNames.WorkQueue => await WorkQueueAsync(user, StrArg(input, "kind"), property, region, ct),
+            AiToolNames.FindingLookup => await FindingAsync(user, GuidArg(input, "findingId"), ct),
             _ => await ExceptionsAsync(user, StrArg(input, "severity"), property, region, ct),
         };
         if (output.Source is { } s) sources.Add(s);
@@ -488,6 +491,31 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         }
         var json = JsonSerializer.Serialize(new { actions = actionJson, exceptions = exceptionJson }, Json);
         return new AiToolOutput(json, facts, new AiSource("WORK", "Your work queue", null, "/work", $"as of {today:yyyy-MM-dd}"));
+    }
+
+    /// <summary>
+    /// One Mycroft finding, through the same service the finding screen uses, so the audience, the scope and the evaluator's permission are all checked as the signed-in person. Only the finding's own
+    /// facts go back: the people's comments and the colleague list are never put in front of a model.
+    /// </summary>
+    private async Task<AiToolOutput> FindingAsync(UserRecord user, Guid? findingId, CancellationToken ct)
+    {
+        if (findingId is null) return Fail("findingId must be the public id of a finding addressed to you.");
+        MycroftFindingDetail d;
+        try { d = await findings.DetailAsync(user, await access.PermissionsAsync(ct), findingId.Value, ct); }
+        catch (ApiException e) when (e.Status == StatusCodes.Status404NotFound) { return Fail("That finding was not found in your scope."); }
+        var f = d.Finding;
+        Note(DateOnly.FromDateTime(f.LastEvaluatedAtUtc), f.State == "QUALIFIED" ? MetricStatus.Partial : MetricStatus.Current);
+        var facts = new List<string> { $"{f.Title} ({f.Severity.ToLowerInvariant()}, {f.State.Replace('_', ' ').ToLowerInvariant()}). {f.Summary}" };
+        if (f.QualifiedReason is { } why) facts.Add($"It is qualified: {why}.");
+        facts.AddRange(d.Evidence.Take(3).Select(e => $"{e.Label}: {(e.Actual is { } a ? a.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) : "no value")} {e.Unit}{(e.Threshold is { } t ? $" against a threshold of {t.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)}" : "")}, as of {e.AsOfUtc:yyyy-MM-dd HH:mm} UTC{(e.Limitation is { } l ? $" ({l})" : "")}."));
+        var json = JsonSerializer.Serialize(new
+        {
+            findingId = f.Id, rule = f.RuleCode, title = f.Title, summary = f.Summary, severity = f.Severity, state = f.State, qualifiedReason = f.QualifiedReason, property = f.PropertyName, propertyCode = f.PropertyCode,
+            openedAtUtc = f.OpenedAtUtc, lastEvaluatedAtUtc = f.LastEvaluatedAtUtc, occurrences = f.OccurrenceCount,
+            evidence = d.Evidence.Take(AiLimits.ListLimit).Select(e => new { e.Label, e.MetricCode, e.Actual, e.Threshold, e.Baseline, e.Numerator, e.Denominator, e.Unit, e.Period, asOfUtc = e.AsOfUtc, e.Freshness, e.Completeness, e.Limitation }),
+            history = d.History.Take(AiLimits.ListLimit).Select(h => new { h.FromState, h.ToState, h.Severity, h.Reason, atUtc = h.OccurredAtUtc }),
+        }, Json);
+        return new AiToolOutput(json, facts, new AiSource("FINDING", f.Title, null, $"/findings/{f.Id}", $"as of {f.LastEvaluatedAtUtc:yyyy-MM-dd}", f.Id));
     }
 
     private void Note(DateOnly date, MetricStatus status)

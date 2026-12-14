@@ -6118,6 +6118,111 @@ paths:
         in: path
         required: true
         schema: { type: string, format: uuid }
+  /api/v1/mycroft/findings/{id}/comments:
+    post:
+      summary: "Comment on a finding"
+      operationId: commentOnMycroftFinding
+      tags:
+      - Mycroft Findings
+      description: "Adds a comment (1 to 500 characters) that everyone in the finding's audience can read. Comments are written by people: they are never copied to the change capture or given to Winston. Audited. 404 when the finding is not the person's."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MycroftCommentRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftFindingChangeEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - MYCROFT.READ
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+  /api/v1/mycroft/findings/{id}/assignments:
+    post:
+      summary: "Hand a finding to a colleague"
+      operationId: assignMycroftFinding
+      tags:
+      - Mycroft Findings
+      description: "An owner, action person or escalation contact hands the finding to someone who can already see it (the colleague list on the finding detail). An active, acknowledged or reopened finding becomes In progress. The colleague gets a bell item. Handing a finding over never widens who can see it: a person outside its audience is a 400. Audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MycroftAssignRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftFindingChangeEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - MYCROFT.READ
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+  /api/v1/mycroft/changes:
+    get:
+      summary: "What changed for my findings since my cursor"
+      operationId: listMycroftChanges
+      tags:
+      - Mycroft Findings
+      description: "The durable change feed (plan 5.4): what happened to findings addressed to the caller since the cursor they hold. Real-time hints are an optimisation; this is the guarantee. With no cursor the list is empty and the cursor means 'from now'. The cursor is opaque. A page of up to 100; more=true means ask again. Each change is a fixed kind and a finding's public id."
+      parameters:
+      - name: after
+        in: query
+        required: false
+        description: "The cursor the last answer gave. A value the server did not issue is a 400."
+        schema:
+          type: string
+          maxLength: 40
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftChangeFeedEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - MYCROFT.READ
   /api/v1/admin/mycroft/findings:
     get:
       summary: "List every finding (administrator)"
@@ -18218,6 +18323,10 @@ components:
                   type: string
                   maxLength: 40
                   description: The section of the page in view, an id from the destination registry for that page. An id the page does not have is ignored.
+                findingId:
+                  type: string
+                  format: uuid
+                  description: On the finding page, the finding's public id. Used only by the finding_lookup tool, which still checks the person's audience and scope; ignored on any other page.
               additionalProperties: false
             chart:
               type: object
@@ -22818,10 +22927,117 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/MycroftFindingHistoryItem'
+        notes:
+          type: array
+          description: "Comments and assignments, newest first."
+          items:
+            $ref: '#/components/schemas/MycroftFindingNote'
+        you:
+          $ref: '#/components/schemas/MycroftViewer'
+        people:
+          type: array
+          description: "Colleagues the finding can be handed to. Empty unless you.canAssign."
+          items:
+            $ref: '#/components/schemas/MycroftPerson'
       required:
       - finding
       - evidence
       - history
+      - notes
+      - you
+      - people
+      additionalProperties: false
+    MycroftFindingNote:
+      type: object
+      description: "A comment or an assignment on a finding, written by someone in its audience."
+      properties:
+        kind: { type: string, enum: [COMMENT, ASSIGNMENT] }
+        authorName: { type: string }
+        assigneeName: { type: [string, 'null'] }
+        text: { type: [string, 'null'] }
+        createdAtUtc: { type: string, format: date-time }
+      required: [kind, authorName, createdAtUtc]
+      additionalProperties: false
+    MycroftPerson:
+      type: object
+      description: "A colleague who can already see the finding. Listed only to someone who can hand it on."
+      properties:
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        roleCode: { type: string }
+        audienceClass: { type: string }
+      required: [userId, displayName, roleCode, audienceClass]
+      additionalProperties: false
+    MycroftViewer:
+      type: object
+      description: "How the finding stands for the person reading it."
+      properties:
+        audienceClass: { type: string, enum: [OWNER, ACTION, INFORM, ESCALATE] }
+        acknowledged: { type: boolean }
+        canAssign: { type: boolean }
+      required: [audienceClass, acknowledged, canAssign]
+      additionalProperties: false
+    MycroftCommentRequest:
+      type: object
+      properties:
+        text: { type: string, minLength: 1, maxLength: 500 }
+      required: [text]
+      additionalProperties: false
+    MycroftAssignRequest:
+      type: object
+      properties:
+        assigneeId: { type: string, format: uuid, description: "A person from the finding's colleague list." }
+        note: { type: [string, 'null'], maxLength: 500 }
+      required: [assigneeId]
+      additionalProperties: false
+    MycroftFindingChange:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        state: { type: string }
+      required: [id, state]
+      additionalProperties: false
+    MycroftChange:
+      type: object
+      description: "One thing that happened to a finding addressed to the caller."
+      properties:
+        kind: { type: string, enum: [FINDING_OPENED, FINDING_UPDATED, FINDING_WORSENED, FINDING_RECOVERED, FINDING_ASSIGNED, FINDING_COMMENTED] }
+        findingId: { type: string, format: uuid }
+        atUtc: { type: string, format: date-time }
+      required: [kind, findingId, atUtc]
+      additionalProperties: false
+    MycroftChangeFeed:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftChange'
+        cursor: { type: string, description: "Opaque. Send it back as 'after'." }
+        more: { type: boolean }
+      required: [items, cursor, more]
+      additionalProperties: false
+    MycroftFindingChangeEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftFindingChange'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftChangeFeedEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftChangeFeed'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     MycroftAcknowledgement:
       type: object

@@ -371,6 +371,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'A finding recovers only after the clear readings its monitor asks for, so one good reading does not close it.',
     'Monitors with no evaluator yet say which part of the build adds them. Their thresholds are starting values and are not tuned.',
   ],
+  '/findings/:findingId': [
+    'The evidence is what Mycroft read when it raised the finding, with how current the data was.',
+    'Acknowledge says you have seen it. Open as action starts a follow-up you can save.',
+    'Comments are read by everyone the finding was sent to. Hand it on only reaches people who can already see it.',
+    'A finding recovers only after the clear readings its monitor asks for.',
+    'Ask Winston explains the finding from the same evidence you see here, and nothing more.',
+    'A finding built on data that is not current says so, and becomes active again when the data recovers.',
+  ],
   '/mycroft/activity': [
     'The timeline lists what Mycroft did, newest first: changes it captured, checks it ran, findings, bell items, Simulator runs and your own changes.',
     'Filter by kind to follow one thing, such as only findings, or widen the window up to seven days.',

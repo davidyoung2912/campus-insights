@@ -13,7 +13,7 @@ describe('notificationLink', () => {
     expect(notificationLink({ typeCode: 'EXPORT_READY' })?.to).toBe('/me/reports#sect-reports-reports')
     expect(notificationLink({ typeCode: 'EXCEPTION_SUMMARY' })?.to).toBe('/work?tab=exceptions')
     expect(notificationLink({ typeCode: 'DATA_FEED', relatedEntityId: id })?.to).toBe('/me/data-health#sect-data-health-datasets')
-    expect(notificationLink({ typeCode: 'MYCROFT_FINDING', relatedEntityId: id })?.to).toBe('/alerts')
+    expect(notificationLink({ typeCode: 'MYCROFT_FINDING', relatedEntityId: id })?.to).toBe('/findings/11111111-2222-3333-4444-555555555555')
   })
   it('never guesses: no link for an unknown type, a decision with no page, or an id that is not one', () => {
     expect(notificationLink({ typeCode: 'TARGET_DECISION', relatedEntityId: id })).toBeNull()

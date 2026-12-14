@@ -84,7 +84,7 @@ Additive tables beside `app.ReviewRecord`: `app.ReviewRecordLine` (amounts that 
 | **Field mode** | Phone checklists for move-in, move-out, inspections, pest and water checks, with condition codes | Online only, because no API response or record is cached; no photos |
 | **Benchmark workbench** | Pick a measure, see all properties as a strip, small charts and rank over time | Governed measures only, ratios of sums |
 | **Planners** | Tool drawer entries: `hold-sell`, `appeal-worth`, `summer-plan`, `move-weekend`, `deposit-clock`, `cash-13week`, `addon-price`, `penalty-exposure` | Read-only, as `ToolService` is tested to be |
-| **Winston** | Page entries, briefing items and confirm-first proposals for the new reviews | Same eight read-only tools |
+| **Winston** | Page entries, briefing items and confirm-first proposals for the new reviews | Same nine read-only tools |
 
 ## 4. Proposals: 32 data domains
 

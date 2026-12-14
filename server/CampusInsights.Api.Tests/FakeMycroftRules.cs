@@ -2,6 +2,7 @@ using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Mycroft.Findings;
+using CampusInsights.Api.Mycroft.Live;
 using CampusInsights.Api.Mycroft.Rules;
 
 namespace CampusInsights.Api.Tests;
@@ -121,6 +122,24 @@ public sealed class FakeFindingStore : IMycroftFindingStore
 }
 
 /// <summary>The findings reader for the API tests: rows by person, as the audience table and the scope function would return them.</summary>
+/// <summary>The change feed for the API tests: rows by person key, with the person's public id as the real store joins it.</summary>
+public sealed class FakeChangeStore : IMycroftChangeStore
+{
+    public List<(long UserKey, ChangeRow Row)> Rows { get; } = [];
+    private long next;
+
+    public void Add(long userKey, Guid userId, string kind, Guid? findingId) =>
+        Rows.Add((userKey, new ChangeRow { Key = ++next, UserId = userId, Kind = kind, FindingId = findingId, CreatedAtUtc = new DateTime(2026, 12, 14, 9, 0, 0, DateTimeKind.Utc) }));
+
+    public Task<long> HeadAsync(CancellationToken ct) => Task.FromResult(Rows.Count == 0 ? 0L : Rows.Max(r => r.Row.Key));
+
+    public Task<IReadOnlyList<ChangeRow>> AfterAsync(long afterKey, int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ChangeRow>>(Rows.Where(r => r.Row.Key > afterKey).OrderBy(r => r.Row.Key).Take(limit).Select(r => r.Row).ToList());
+
+    public Task<IReadOnlyList<ChangeRow>> ForUserAsync(long userKey, long afterKey, int limit, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<ChangeRow>>(Rows.Where(r => r.UserKey == userKey && r.Row.Key > afterKey).OrderBy(r => r.Row.Key).Take(limit).Select(r => r.Row).ToList());
+}
+
 public sealed class FakeFindingReader : IMycroftFindingReader
 {
     public static readonly Guid LeasingId = Guid.Parse("f0000000-0000-0000-0000-000000000001");
@@ -157,6 +176,44 @@ public sealed class FakeFindingReader : IMycroftFindingReader
         var already = Acknowledged.Contains((userKey, findingId));
         if (!already) { Acknowledged.Add((userKey, findingId)); if (row.AudienceClass is "OWNER" or "ACTION") row.State = "ACKNOWLEDGED"; }
         return Task.FromResult<AcknowledgeResult?>(new AcknowledgeResult(row.State, nowUtc, already));
+    }
+
+    // ---- M5: notes, assignment, who may be handed a finding ----
+    public List<(long Author, Guid Id, string Text)> Comments { get; } = [];
+    public List<(long Author, Guid Id, Guid Assignee, string? Note)> Assigned { get; } = [];
+    /// <summary>The colleagues who can already see the finding (the audience apart from the reader).</summary>
+    public List<MycroftPerson> Colleagues { get; } = [];
+
+    public Task<MycroftViewer?> ViewerAsync(long userKey, Guid findingId, CancellationToken ct)
+    {
+        var row = (ByUser.GetValueOrDefault(userKey) ?? []).FirstOrDefault(r => r.Id == findingId);
+        var cls = row?.AudienceClass ?? "INFORM";
+        return Task.FromResult(row is null ? null : new MycroftViewer(cls, Acknowledged.Contains((userKey, findingId)), FindingWorkflow.CanAssign(cls)));
+    }
+
+    public Task<IReadOnlyList<MycroftFindingNote>> NotesAsync(Guid findingId, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<MycroftFindingNote>>(Comments.Where(c => c.Id == findingId).Select(c => new MycroftFindingNote("COMMENT", "A colleague", null, c.Text, new DateTime(2026, 12, 14, 10, 0, 0, DateTimeKind.Utc))).ToList());
+
+    public Task<IReadOnlyList<MycroftPerson>> PeopleAsync(long userKey, Guid findingId, CancellationToken ct) => Task.FromResult<IReadOnlyList<MycroftPerson>>(Colleagues.ToList());
+
+    public Task<string?> AddCommentAsync(long userKey, Guid findingId, string text, DateTime nowUtc, CancellationToken ct)
+    {
+        var row = (ByUser.GetValueOrDefault(userKey) ?? []).FirstOrDefault(r => r.Id == findingId);
+        if (row is null) return Task.FromResult<string?>(null);
+        Comments.Add((userKey, findingId, text));
+        return Task.FromResult<string?>(row.State);
+    }
+
+    public Task<AssignOutcome?> AssignAsync(long userKey, Guid findingId, Guid assigneeId, string? note, DateTime nowUtc, CancellationToken ct)
+    {
+        var row = (ByUser.GetValueOrDefault(userKey) ?? []).FirstOrDefault(r => r.Id == findingId);
+        if (row is null) return Task.FromResult<AssignOutcome?>(null);
+        if (!FindingWorkflow.CanAssign(row.AudienceClass)) return Task.FromResult<AssignOutcome?>(new AssignOutcome("FORBIDDEN", row.State));
+        var who = Colleagues.FirstOrDefault(p => p.UserId == assigneeId);
+        if (who is null) return Task.FromResult<AssignOutcome?>(new AssignOutcome("NOT_IN_AUDIENCE", row.State));
+        Assigned.Add((userKey, findingId, assigneeId, note));
+        row.State = FindingWorkflow.StateAfterAssignment(row.State);
+        return Task.FromResult<AssignOutcome?>(new AssignOutcome("OK", row.State, who.DisplayName));
     }
 
     public Task<IReadOnlyList<MycroftFindingRow>> AdminListAsync(string scope, string? severity, string? ruleCode, int limit, CancellationToken ct) =>

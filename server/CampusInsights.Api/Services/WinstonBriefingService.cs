@@ -17,7 +17,7 @@ public interface IWinstonBriefingService
 /// </summary>
 public sealed class WinstonBriefingService(IActionService actions, IAccessService access, IReportStore reports, IDataOpsService dataOps, IAccessAdminService accessAdmin, ILeasingService leasing, IFinanceService finance,
     IHomeScorecardService scorecards, IPartnershipService partnerships, ILegalService legal, IDevelopmentService development, IDevelopmentGateStore gates, IFacilitiesService facilities, IInvestorService investor,
-    IClock clock, ILogger<WinstonBriefingService> log, IWinstonOutcomeStore? outcomes = null) : IWinstonBriefingService
+    IClock clock, ILogger<WinstonBriefingService> log, IWinstonOutcomeStore? outcomes = null, IMycroftFindingService? mycroft = null) : IWinstonBriefingService
 {
     /// <summary>Work orders past target are said to the roles that run them, not to everyone who may read operations.</summary>
     private static readonly IReadOnlySet<string> WorkOrderRoles = new HashSet<string>(StringComparer.Ordinal) { "FACILITIES", "PROPERTY_MANAGER", "REGIONAL_MANAGER" };
@@ -37,7 +37,19 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
             mine = (await actions.ListActionsAsync(user, new ActionFilter(null, null, null, AssignedToMe: true), null, ActionService.MaxPageSize, ct)).Items;
         }
         var canCreate = permissions.Contains(PermissionCodes.ActionsWrite);
-        IReadOnlyList<BriefingItem> items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, await PersonaSignalsAsync(await SignalsAsync(user, permissions, today, ct), user, roleCode, permissions, today, ct));
+        var signals = await PersonaSignalsAsync(await SignalsAsync(user, permissions, today, ct), user, roleCode, permissions, today, ct);
+        // Mycroft findings addressed to this person (M5), read through the finding service so audience, scope and the evidence permission are applied as on the finding screen.
+        if (mycroft is not null && permissions.Contains(PermissionCodes.MycroftRead))
+            await SourceAsync("mycroft", async () =>
+            {
+                var open = await mycroft.MineAsync(user, permissions, "open", null, MycroftFindingService.DefaultLimit, ct);
+                signals = signals with
+                {
+                    Findings = open.Items.Where(f => WinstonBriefingParameters.FindingSeverities.Contains(f.Severity) && WinstonBriefingParameters.FindingStates.Contains(f.State))
+                        .Select(f => new BriefingFinding(f.Id, f.Severity, f.Title, f.PropertyName)).ToList(),
+                };
+            });
+        IReadOnlyList<BriefingItem> items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, signals);
         // W5: what this person already confirmed today or keeps dismissing. A failed read leaves the briefing as it was.
         if (outcomes is not null)
             await SourceAsync("outcomes", async () => items = WinstonOutcomeRules.Apply(items, await outcomes.RecentAsync(user.Id, today, ct), today));

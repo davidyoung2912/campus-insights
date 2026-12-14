@@ -15,7 +15,30 @@ public sealed record MycroftEvidenceList(IReadOnlyList<MycroftEvidence> Items);
 
 public sealed record MycroftFindingHistoryItem(string? FromState, string ToState, string Severity, string Reason, DateTime OccurredAtUtc);
 
-public sealed record MycroftFindingDetail(MycroftFindingSummary Finding, IReadOnlyList<MycroftEvidence> Evidence, IReadOnlyList<MycroftFindingHistoryItem> History);
+/// <summary>What was said or done on a finding: a comment, or an assignment (the assignee's display name). Written by people in the finding's audience.</summary>
+public sealed record MycroftFindingNote(string Kind, string AuthorName, string? AssigneeName, string? Text, DateTime CreatedAtUtc);
+
+/// <summary>A colleague who can already see the finding, so it can be handed to them. Shown only to someone who can assign.</summary>
+public sealed record MycroftPerson(Guid UserId, string DisplayName, string RoleCode, string AudienceClass);
+
+/// <summary>How the finding stands for the person reading it: the class they receive it in, whether they have acknowledged it and whether they may hand it on.</summary>
+public sealed record MycroftViewer(string AudienceClass, bool Acknowledged, bool CanAssign);
+
+public sealed record MycroftFindingDetail(MycroftFindingSummary Finding, IReadOnlyList<MycroftEvidence> Evidence, IReadOnlyList<MycroftFindingHistoryItem> History,
+    IReadOnlyList<MycroftFindingNote> Notes, MycroftViewer You, IReadOnlyList<MycroftPerson> People);
+
+public sealed record MycroftCommentRequest(string? Text);
+
+public sealed record MycroftAssignRequest(Guid? AssigneeId, string? Note);
+
+/// <summary>The result of a comment or an assignment: the finding's state afterwards.</summary>
+public sealed record MycroftFindingChange(Guid Id, string State);
+
+/// <summary>One thing that happened to a finding addressed to this person since their cursor (plan 5.4). Public id and fixed code only.</summary>
+public sealed record MycroftChange(string Kind, Guid FindingId, DateTime AtUtc);
+
+/// <summary>The change feed since a cursor. <c>Cursor</c> is opaque: send it back as <c>after</c>. With no <c>after</c> the list is empty and the cursor is "from now". <c>More</c> means call again.</summary>
+public sealed record MycroftChangeFeed(IReadOnlyList<MycroftChange> Items, string Cursor, bool More);
 
 public sealed record MycroftAcknowledgement(Guid Id, string State, DateTime AcknowledgedAtUtc, bool AlreadyAcknowledged);
 

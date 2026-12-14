@@ -24,9 +24,10 @@ public static class AuthEndpoints
             return Results.Ok(Envelope.Of(http, clock, RefreshCookie.Apply(http, session)));
         }).AllowAnonymous().RequireRateLimiting(LoginLimiter).WithName("refreshSession");
 
-        g.MapPost("/logout", async (LogoutRequest? request, HttpContext http, IAuthService auth, ICurrentUser current, CancellationToken ct) =>
+        g.MapPost("/logout", async (LogoutRequest? request, HttpContext http, IAuthService auth, ICurrentUser current, CampusInsights.Api.Mycroft.Live.IMycroftConnections live, CancellationToken ct) =>
         {
             await auth.LogoutAsync(current.PublicId, RefreshCookie.Read(http, request?.RefreshToken), ct);
+            live.AbortUser(current.PublicId); // a signed-out person keeps no live connection (plan 5.3)
             RefreshCookie.Clear(http);
             return Results.NoContent();
         }).WithName("logout");

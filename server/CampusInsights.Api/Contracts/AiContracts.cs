@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Contracts;
 public sealed record AiChartContextRequest(string? WidgetKey = null, string? MetricCode = null, string? PeriodFrom = null, string? PeriodTo = null, IReadOnlyList<string>? Labels = null, string? Source = null);
 
 /// <summary>The page the question was asked from: a key from the Winston page catalogue, validated (422 when unknown or not permitted), never used as a query.</summary>
-public sealed record AiPageContextRequest(string? PageCode = null, string? SectionId = null);
+public sealed record AiPageContextRequest(string? PageCode = null, string? SectionId = null, Guid? FindingId = null);
 
 /// <summary>The question before this one and the property it was about, for a follow-up. The question is the person's own text under the same rules as a new one.</summary>
 public sealed record AiPreviousContextRequest(string? Question = null, Guid? PropertyId = null);

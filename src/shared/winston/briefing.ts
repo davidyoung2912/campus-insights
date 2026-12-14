@@ -41,7 +41,7 @@ const KIND_LABEL: Readonly<Record<string, string>> = {
   NOI_UNDER_BUDGET: 'NOI under budget', DATA_ATTENTION: 'Data health', APPROVALS_REPORTS: 'Reports to approve', APPROVALS_ACCESS: 'Access requests', GRANTS_EXPIRING: 'Access ending',
   GRANTS_REVIEW: 'Access reviews', PARTNER_OVERDUE: 'Overdue partnership obligations', PARTNER_DUE: 'Partnership obligations due', LEGAL_OVERDUE: 'Overdue legal obligations',
   LEGAL_DUE: 'Legal obligations due', MILESTONES_OVERDUE: 'Overdue milestones', GATES_WAITING: 'Stage gates to approve', WORK_ORDERS_OVERDUE: 'Overdue work orders',
-  VEHICLES_NO_SNAPSHOT: 'Vehicles with no position',
+  VEHICLES_NO_SNAPSHOT: 'Vehicles with no position', FINDING: 'Mycroft findings',
 }
 export const kindLabel = (kind: string): string => KIND_LABEL[kind] ?? kind.charAt(0) + kind.slice(1).toLowerCase().replaceAll('_', ' ')
 

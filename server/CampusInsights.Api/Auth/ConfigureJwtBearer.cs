@@ -33,6 +33,13 @@ public sealed class ConfigureJwtBearer(IOptions<JwtOptions> jwt) : IConfigureNam
         };
         options.Events = new JwtBearerEvents
         {
+            // A browser cannot set a header on a WebSocket or event-stream request, so the real-time hub (and only the hub) may carry the access token in the query string.
+            OnMessageReceived = ctx =>
+            {
+                var token = ctx.Request.Query["access_token"];
+                if (!string.IsNullOrEmpty(token) && ctx.HttpContext.Request.Path.StartsWithSegments("/hubs", StringComparison.OrdinalIgnoreCase)) ctx.Token = token;
+                return Task.CompletedTask;
+            },
             // The token alone is not enough: the user must still exist and be active, and the session must not have been ended since the token was issued.
             OnTokenValidated = async ctx =>
             {

@@ -2621,6 +2621,16 @@ IF OBJECT_ID(N'mycroft.FindingInteraction',N'U') IS NULL CREATE TABLE mycroft.Fi
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyInteraction_FindingUser' AND object_id=OBJECT_ID(N'mycroft.FindingInteraction')) CREATE INDEX IX_MyInteraction_FindingUser ON mycroft.FindingInteraction(FindingKey,AppUserKey,OccurredAtUtc);
 GO
+/* What people said and did on a finding screen (M5): a comment, or an assignment to another person already in the finding's audience. Written by people, so it is free text and is never copied to a model
+   or to the change capture. Not addressed by public id: a note is only ever read as part of its finding. */
+IF OBJECT_ID(N'mycroft.FindingNote',N'U') IS NULL CREATE TABLE mycroft.FindingNote(
+ FindingNoteKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, AuthorUserKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, AssigneeUserKey BIGINT NULL, BodyText NVARCHAR(500) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_MyNote_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey), CONSTRAINT FK_MyNote_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_MyNote_Assignee FOREIGN KEY(AssigneeUserKey) REFERENCES app.AppUser(AppUserKey), CONSTRAINT CK_MyNote_Kind CHECK(KindCode IN(N'COMMENT',N'ASSIGNMENT')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyNote_Finding' AND object_id=OBJECT_ID(N'mycroft.FindingNote')) CREATE INDEX IX_MyNote_Finding ON mycroft.FindingNote(FindingKey,CreatedAtUtc);
+GO
 /* A model-use record: capability, model, prompt version, input hash, token counts, latency and the validation outcome. Never the prompt and never the answer text. */
 IF OBJECT_ID(N'mycroft.AiRun',N'U') IS NULL CREATE TABLE mycroft.AiRun(
  AiRunKey BIGINT IDENTITY PRIMARY KEY, CapabilityCode NVARCHAR(20) NOT NULL, ModelCode NVARCHAR(60) NOT NULL, PromptVersion NVARCHAR(20) NOT NULL, InputHash BINARY(32) NOT NULL, InputTokens INT NOT NULL DEFAULT(0),

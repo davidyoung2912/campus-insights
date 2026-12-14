@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
+import type { MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
@@ -105,7 +105,7 @@ export const saveSchedule = (id: string, body: { frequencyCode: string; timeZone
   http.put<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { ...body, deliveryModeCode: 'IN_APP' })
 
 /** The governed assistant (Phase 14). One question, one answer: nothing is kept on the server but a usage count. */
-export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string; page?: { pageCode: string; sectionId?: string }; chart?: { widgetKey?: string; metricCode?: string; periodFrom?: string; periodTo?: string; labels?: string[] }; view?: { termType?: string; comparison?: string; trendMonths?: number }; trail?: { pageCode: string; sectionId?: string }[]; table?: { widgetKey: string; sorts?: { key: string; label: string; dir: 'asc' | 'desc' }[]; filters?: { key: string; label: string; kind: 'VALUES' | 'RANGE' | 'DATES'; values?: string[]; min?: number; max?: number; from?: string; to?: string }[]; shown?: number; of?: number } } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
+export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string; page?: { pageCode: string; sectionId?: string; findingId?: string }; chart?: { widgetKey?: string; metricCode?: string; periodFrom?: string; periodTo?: string; labels?: string[] }; view?: { termType?: string; comparison?: string; trendMonths?: number }; trail?: { pageCode: string; sectionId?: string }[]; table?: { widgetKey: string; sorts?: { key: string; label: string; dir: 'asc' | 'desc' }[]; filters?: { key: string; label: string; kind: 'VALUES' | 'RANGE' | 'DATES'; values?: string[]; min?: number; max?: number; from?: string; to?: string }[]; shown?: number; of?: number } } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
 export const getWinstonPages = (personaCode: string | null, signal?: AbortSignal) => http.get<Envelope<WinstonPagesData>>('/winston/pages', { query: { personaCode: personaCode ?? undefined }, signal })
 export const getWinstonBriefing = (personaCode: string | undefined, signal?: AbortSignal) =>
   http.get<Envelope<WinstonBriefingData>>(`/winston/briefing${personaCode ? `?personaCode=${encodeURIComponent(personaCode)}` : ''}`, { signal })
@@ -133,6 +133,14 @@ export const listMycroftEvents = (query: { sourceCode?: string; categoryCode?: s
 /** Mycroft findings and the rule registry (M3, ADMIN.DATA): every finding whatever its scope, and the monitors. */
 export const listMycroftAdminFindings = (query: { scope?: string; severity?: string; ruleCode?: string; limit?: number }, signal?: AbortSignal) =>
   http.get<Envelope<{ items: MycroftAdminFinding[]; limit: number }>>('/admin/mycroft/findings', { query, signal })
+/** What a person does with the findings addressed to them (M3, M5; MYCROFT.READ): read, acknowledge, comment, hand on, and the change cursor. */
+export const listMyFindings = (query: { scope?: string; severity?: string; limit?: number }, signal?: AbortSignal) =>
+  http.get<Envelope<{ items: MycroftFindingSummary[]; limit: number }>>('/mycroft/findings', { query, signal })
+export const getMycroftFinding = (id: string, signal?: AbortSignal) => http.get<Envelope<MycroftFindingDetail>>(`/mycroft/findings/${id}`, { signal })
+export const acknowledgeMycroftFinding = (id: string) => http.post<Envelope<{ id: string; state: string; alreadyAcknowledged: boolean }>>(`/mycroft/findings/${id}/acknowledgements`)
+export const commentOnMycroftFinding = (id: string, text: string) => http.post<Envelope<{ id: string; state: string }>>(`/mycroft/findings/${id}/comments`, { text })
+export const assignMycroftFinding = (id: string, body: { assigneeId: string; note?: string }) => http.post<Envelope<{ id: string; state: string }>>(`/mycroft/findings/${id}/assignments`, body)
+export const listMycroftChanges = (after: string | undefined, signal?: AbortSignal) => http.get<Envelope<MycroftChangeFeed>>('/mycroft/changes', { query: { after }, signal })
 export const listMycroftRules = (signal?: AbortSignal) => http.get<Envelope<{ items: MycroftRuleSummary[] }>>('/admin/mycroft/rules', { signal })
 export const listMycroftQuarantine = (signal?: AbortSignal) => http.get<Envelope<{ items: MycroftQuarantineItem[] }>>('/admin/mycroft/quarantine', { signal })
 /** The Simulator, the activity timeline and the Winston setup page (M4, ADMIN.DATA; running or recovering a scenario also needs MYCROFT.SIMULATE). */

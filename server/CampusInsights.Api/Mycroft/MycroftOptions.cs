@@ -13,6 +13,13 @@ public sealed class MycroftOptions
     public CaptureOptions Capture { get; set; } = new();
     public RuleOptions Rules { get; set; } = new();
     public SimulatorOptions Simulator { get; set; } = new();
+    public LiveOptions Live { get; set; } = new();
+}
+
+/// <summary>How often the delivery stage pushes new change-feed rows to connected browsers (M5). Starting value for the demonstration, untuned.</summary>
+public sealed class LiveOptions
+{
+    public int PollMs { get; set; } = 700;
 }
 
 /// <summary>The demonstration Simulator (M4). It changes demonstration facts through four stored procedures, so it is on only where the demonstration database is (default true here, set false elsewhere).</summary>

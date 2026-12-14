@@ -44,6 +44,19 @@ public static class MycroftFindingEndpoints
             Results.Ok(Envelope.Of(http, clock, await svc.AcknowledgeAsync(await current.LoadAsync(ct), await access.PermissionsAsync(ct), id, Correlation.Of(http), ct))))
             .RequirePermission(PermissionCodes.MycroftRead).WithName("acknowledgeMycroftFinding").WithTags(Tag);
 
+        v1.MapPost("/mycroft/findings/{id:guid}/comments", async (Guid id, MycroftCommentRequest body, HttpContext http, ICurrentUser current, IAccessService access, IMycroftFindingService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.CommentAsync(await current.LoadAsync(ct), await access.PermissionsAsync(ct), id, body.Text, Correlation.Of(http), ct))))
+            .RequirePermission(PermissionCodes.MycroftRead).WithName("commentOnMycroftFinding").WithTags(Tag);
+
+        v1.MapPost("/mycroft/findings/{id:guid}/assignments", async (Guid id, MycroftAssignRequest body, HttpContext http, ICurrentUser current, IAccessService access, IMycroftFindingService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.AssignAsync(await current.LoadAsync(ct), await access.PermissionsAsync(ct), id, body.AssigneeId, body.Note, Correlation.Of(http), ct))))
+            .RequirePermission(PermissionCodes.MycroftRead).WithName("assignMycroftFinding").WithTags(Tag);
+
+        // The change cursor (plan 5.4): what happened to my findings since the cursor I hold. A missed hint, a closed tab or an offline phone loses nothing.
+        v1.MapGet("/mycroft/changes", async (string? after, HttpContext http, ICurrentUser current, IMycroftFindingService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.ChangesAsync(await current.LoadAsync(ct), after, ct))))
+            .RequirePermission(PermissionCodes.MycroftRead).WithName("listMycroftChanges").WithTags(Tag);
+
         v1.MapGet("/admin/mycroft/findings", async (string? scope, string? severity, string? ruleCode, int? limit, HttpContext http, IMycroftFindingService svc, IClock clock, CancellationToken ct) =>
         {
             var f = Filters(scope, severity, limit);

@@ -51,14 +51,14 @@ public static class AiPrompt
 
     public static string UserTurn(string question, AiContext context, DateOnly today) =>
         $"Today is {today:yyyy-MM-dd}. Scope: {(context.PropertyId is not null ? "one property the person selected" : context.RegionId is not null ? "one region the person selected" : "everything the person may see")}. "
-        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page, context.SectionId)}{ViewNote(context.View)}{TrailNote(context.Trail)}{TableNote(context.Table)}{DestinationNote(context.Permissions)}{PreviousNote(context.PreviousQuestion)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
+        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page, context.SectionId, context.FindingId)}{ViewNote(context.View)}{TrailNote(context.Trail)}{TableNote(context.Table)}{DestinationNote(context.Permissions)}{PreviousNote(context.PreviousQuestion)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
 
     /// <summary>The question before this one, as quoted data, so a follow-up can be understood. It does not change which tools exist.</summary>
     private static string PreviousNote(string? previous) => previous is null ? "" :
         $"\nThis follows their previous question, quoted as text only: \"{previous.Replace('"', '\'').ReplaceLineEndings(" ")}\". Use it to understand what is being asked now.";
 
     /// <summary>The page the person is on: a catalogue entry (product text), never user text. It does not change which tools exist.</summary>
-    private static string PageNote(WinstonPage? p, string? sectionId = null) => p is null ? "" : $"\nThe person is on the \"{p.Title}\" page (page code {p.Key}).{(WinstonDestinations.TitleOf(p.Key, sectionId) is { } t ? $" The \"{t}\" section is in view." : "")}{(p.Snapshot is { } s ? $" page_snapshot can read it with page={s}." : "")}";
+    private static string PageNote(WinstonPage? p, string? sectionId = null, Guid? findingId = null) => p is null ? "" : $"\nThe person is on the \"{p.Title}\" page (page code {p.Key}).{(WinstonDestinations.TitleOf(p.Key, sectionId) is { } t ? $" The \"{t}\" section is in view." : "")}{(p.Snapshot is { } s ? $" page_snapshot can read it with page={s}." : "")}{(p.Key == "finding" && findingId is { } fid ? $" finding_lookup can read this finding with findingId={fid}." : "")}";
 
     /// <summary>What the screen is set to, from fixed codes (product text). The tools read the as-of date for the person's whole scope and take no term or comparison, so the model is told to say so when it matters.</summary>
     private static string ViewNote(WinstonView? v) => WinstonViewRules.Describe(v) is { } s
@@ -190,6 +190,7 @@ public sealed class OfflineAiModel : IAiModel
     {
         IReadOnlyList<(string Tool, Dictionary<string, object> Args)> plan = context.PreviousQuestion is { } previous ? AiFollowUp.Plan(question, previous, context.Page, context.PropertyId is not null)
             : context.Chart is { Source: "TABLE", WidgetKey: { } tk } && AiTableWidgets.PageOf(tk) is { } tp ? [(AiToolNames.PageSnapshot, new Dictionary<string, object> { ["page"] = tp, ["widget"] = tk })]
+            : PlanFinding(question, context.Page, context.FindingId) is { Count: > 0 } onFinding ? onFinding
             : PlanPage(question, context.Page);
         if (plan.Count == 0) return new AiModelOutput("FACT: " + OutOfScope, 0, 0);
         var lines = new List<string>();
@@ -242,6 +243,20 @@ public sealed class OfflineAiModel : IAiModel
         if (Has("what is", "what s", "what are", "how much", "how many", "show me") && !Has(NotAValue) && MetricAsked(q) is { } asked && !ShortRouted.Contains(asked))
             return One(AiToolNames.MetricLookup, D("code", asked));
         return Plan(question);
+    }
+
+    /// <summary>
+    /// On a finding's own page, a question about the finding (what is it, why, what is the evidence, how serious) reads that finding. The id is the one the page was opened with, a public id the
+    /// request carried, never a word from the question; the tool still checks the person may see it. How-to questions and anything refused fall through to the page guidance.
+    /// </summary>
+    public static IReadOnlyList<(string Tool, Dictionary<string, object> Args)> PlanFinding(string question, WinstonPage? page, Guid? findingId)
+    {
+        if (page?.Key != "finding" || findingId is null) return [];
+        var q = Normalise(question);
+        bool Has(params string[] words) => words.Any(w => q.Contains(" " + w));
+        if (Has(Refused) || Has("how do i", "how to", "how can i", "where do i", "where can i", "what can you do", "what needs me")) return [];
+        if (!Has("finding", "this", "why", "evidence", "happened", "serious", "urgent", "how bad", "recover", "what is wrong", "explain", "what s wrong")) return [];
+        return [(AiToolNames.FindingLookup, new Dictionary<string, object> { ["findingId"] = findingId.Value.ToString() })];
     }
 
     /// <summary>Words that make a question about movement, ranking or the future rather than a figure now.</summary>

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { Building2 } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
+import { FoundByMycroft } from '../../../shared/mycroft/FoundByMycroft'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
@@ -32,6 +33,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
         <div className="work-actions">
           <PinButton propertyId={propertyId} />
           <FollowButton target={{ kindCode: 'PROPERTY', propertyId }} label="this property" />
+          <FoundByMycroft propertyId={propertyId} />
         </div>
         <TrendWindow months={trendMonths} onChange={setTrendMonths} />
         <DashboardBody result={result} label="the property detail" sectionScope={propertyId} extras={{ occupancy: <InventoryMixCard propertyId={propertyId} /> }} />

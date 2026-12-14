@@ -1,5 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { MycroftLive } from '../../shared/mycroft/MycroftLive'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { useLatest } from '../../shared/hooks/useLatest'
 import { useWinstonPages } from '../../features/assistant/hooks/useAssistant'
@@ -161,6 +162,7 @@ export function Shell() {
       </main>
       {/* The pull tab on the right edge, from 1024px (hidden below, and while the slot is in use). The top-bar button does the same. */}
       <button type="button" className="tool-tab" aria-expanded={toolsOpen} onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
+      <MycroftLive />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
       {commands && <CommandBar onClose={() => setCommands(false)} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}

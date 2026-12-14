@@ -23,6 +23,10 @@ public static class WinstonBriefingParameters
     /// <summary>NOI under budget by this share of budget or more is worth saying; at the second figure it is HIGH.</summary>
     public const decimal NoiShortfallRatio = 0.01m;
     public const decimal NoiShortfallHighRatio = 0.05m;
+    /// <summary>Mycroft findings that get their own item: the most serious open ones addressed to the person, at HIGH or above and not yet picked up.</summary>
+    public const int FindingItems = 2;
+    public static readonly IReadOnlyList<string> FindingSeverities = ["CRITICAL", "HIGH"];
+    public static readonly IReadOnlyList<string> FindingStates = ["ACTIVE", "REOPENED", "ESCALATED"];
 }
 
 /// <summary>
@@ -32,7 +36,10 @@ public static class WinstonBriefingParameters
 public sealed record BriefingSignals(int? ReportsAwaitingApproval = null, int? DelegationsAwaitingDecision = null, int? DatasetsNeedingAttention = null, string? WorstDatasetStatus = null, int? GrantsExpiringSoon = null, int? GrantsReviewOverdue = null,
     decimal? PaceDeltaPoints = null, int? PaceMatchedProperties = null, decimal? NoiVariance = null, decimal? NoiBudget = null, string? Currency = null, string? NoiThroughMonth = null,
     BehindSignal? Behind = null, int? PartnerOverdue = null, int? PartnerDueSoon = null, int? LegalOverdue = null, int? LegalDueSoon = null, int? MilestonesOverdue = null, int? GatesAwaitingDecision = null,
-    int? WorkOrdersOverdue = null, int? VehiclesWithoutSnapshot = null);
+    int? WorkOrdersOverdue = null, int? VehiclesWithoutSnapshot = null, IReadOnlyList<BriefingFinding>? Findings = null);
+
+/// <summary>A live Mycroft finding addressed to the person (M5): its public id, severity code and its own title. Nothing else about it reaches the briefing.</summary>
+public sealed record BriefingFinding(Guid Id, string Severity, string Title, string? PropertyName);
 
 /// <summary>The scorecard measures that stand BEHIND their yardstick: how many, and the first of them as the scorecard lists it, in the yardstick's own words.</summary>
 public sealed record BehindSignal(int Count, string MetricCode, string Title, string Words);
@@ -128,6 +135,11 @@ public static class WinstonBriefingRules
     {
         var items = new List<BriefingItem>();
         var invariant = System.Globalization.CultureInfo.InvariantCulture;
+        // A Mycroft finding addressed to the person: one sentence from the finding's own title, opening its screen. The code carries the severity, so a dismissal ends when it worsens.
+        foreach (var f in (s.Findings ?? []).Take(WinstonBriefingParameters.FindingItems))
+            items.Add(new BriefingItem($"FINDING:{f.Id}:{f.Severity}", f.Severity == "CRITICAL" ? "CRITICAL" : f.Severity == "HIGH" ? "HIGH" : "MEDIUM",
+                $"Mycroft found: {Short(f.Title)}{(f.PropertyName is { Length: > 0 } p && !f.Title.Contains(p, StringComparison.OrdinalIgnoreCase) ? $" at {Short(p)}" : "")}.",
+                "A live Mycroft finding addressed to you, inside your scope, rated HIGH or CRITICAL and not yet picked up.", $"/findings/{f.Id}", Subject: Short(f.Title)));
         if (s.PaceDeltaPoints is { } delta && delta <= -WinstonBriefingParameters.PaceBehindPoints && s.PaceMatchedProperties is > 0 and var matched)
         {
             var behind = (-delta).ToString("0.0", invariant);

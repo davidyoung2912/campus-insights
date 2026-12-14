@@ -81,6 +81,7 @@ DROP TABLE IF EXISTS mycroft.ChangeFeed;
 DROP TABLE IF EXISTS mycroft.NotificationDelivery;
 DROP TABLE IF EXISTS mycroft.FindingNarrative;
 DROP TABLE IF EXISTS mycroft.AiRun;
+DROP TABLE IF EXISTS mycroft.FindingNote;
 DROP TABLE IF EXISTS mycroft.FindingInteraction;
 DROP TABLE IF EXISTS mycroft.FindingAudience;
 DROP TABLE IF EXISTS mycroft.FindingHistory;

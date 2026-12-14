@@ -6,7 +6,7 @@ using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services.Ai;
 
-public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, Guid? PreviousPropertyId = null, IReadOnlySet<string>? Permissions = null, string? SectionId = null, WinstonView? View = null, IReadOnlyList<WinstonTrailEntry>? Trail = null, WinstonTableState? Table = null);
+public sealed record AiAskInput(string? Question, Guid? ConversationId, Guid? PropertyId, Guid? RegionId, AiChartContext? Chart = null, WinstonPage? Page = null, string? Voice = null, string? PreviousQuestion = null, Guid? PreviousPropertyId = null, IReadOnlySet<string>? Permissions = null, string? SectionId = null, WinstonView? View = null, IReadOnlyList<WinstonTrailEntry>? Trail = null, WinstonTableState? Table = null, Guid? FindingId = null);
 
 public sealed record AiAnswerResult(Guid AnswerId, Guid ConversationId, string AnswerText, string Classification, IReadOnlyList<AiSegment> Segments, IReadOnlyList<AiSource> Sources,
     IReadOnlyList<string> SuggestedQuestions, IReadOnlyList<string> ToolsUsed, int InputTokens, int OutputTokens, decimal EstimatedCost, bool RequiresHumanReview, string DataStatus,
@@ -45,7 +45,7 @@ public sealed class AiOrchestrator(AnthropicAiModel model, OfflineAiModel offlin
 
         // A follow-up keeps the property it was about, unless the person named another (sent as the previous property).
         var followUp = input.PreviousQuestion is not null && AiFollowUp.IsFollowUp(question);
-        var context = new AiContext(followUp ? input.PreviousPropertyId ?? input.PropertyId : input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice, followUp ? input.PreviousQuestion : null, input.Permissions, input.SectionId, input.View, input.Trail, input.Table);
+        var context = new AiContext(followUp ? input.PreviousPropertyId ?? input.PropertyId : input.PropertyId, input.RegionId, input.Chart, input.Page, input.Voice, followUp ? input.PreviousQuestion : null, input.Permissions, input.SectionId, input.View, input.Trail, input.Table, input.FindingId);
         var tools = toolboxFactory();
         string? lead = null;
         var noNext = false;

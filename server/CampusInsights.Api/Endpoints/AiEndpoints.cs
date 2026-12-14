@@ -41,7 +41,8 @@ public static class AiEndpoints
             var previous = body.Context?.Previous;
             if (previous?.Question is not null && AiQuestionRules.Problem(previous.Question) is { } badPrevious) throw ApiException.Invalid(badPrevious, new Dictionary<string, string[]> { ["context.previous.question"] = [badPrevious] });
             var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice, previous?.Question?.Trim(), previous?.PropertyId,
-                permissions, page is not null && WinstonDestinations.HasSection(page.Key, body.Context?.Page?.SectionId) ? body.Context!.Page!.SectionId : null, view, trail, table), ct);
+                permissions, page is not null && WinstonDestinations.HasSection(page.Key, body.Context?.Page?.SectionId) ? body.Context!.Page!.SectionId : null, view, trail, table,
+                page?.Key == "finding" ? body.Context?.Page?.FindingId : null), ct);
             return Results.Ok(Envelope.Of(http, clock, AiMapper.Map(result), result.DataStatus));
         }).RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.AiUse).WithName("askBusinessIntelligence").WithTags(Tag);
 

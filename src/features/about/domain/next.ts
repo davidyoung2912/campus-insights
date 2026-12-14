@@ -459,7 +459,7 @@ export const CONCEPTS: readonly Concept[] = [
             ]
           ]
         },
-        "today": "Winston is the one assistant today: eight read-only tools, a daily briefing built from rules over your own exceptions and actions, and proposals you review and confirm.",
+        "today": "Winston is the one assistant today: nine read-only tools, a daily briefing built from rules over your own exceptions and actions, and proposals you review and confirm.",
         "missing": "The specialized agents themselves."
       },
       {

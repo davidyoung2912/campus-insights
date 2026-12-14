@@ -2,19 +2,20 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { getMycroftActivitySummary, getMycroftOverview, getMycroftSimulator, getWinstonAdminOverview, listMycroftActivity, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, recoverMycroftScenario, runMycroftScenario, setMycroftCapturePaused } from '../../../shared/api/endpoints'
 import type { SimulatorRunRequest } from '../../../shared/api/types'
 import { queryKeys } from '../../../shared/api/queryKeys'
+import { pollInterval, useLiveStatus } from '../../../shared/mycroft/liveState'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 
-/** Until the real-time hub arrives (M5) the screens poll: capture is a live thing, so a few seconds is the right grain. */
-const POLL_MS = 5000
+/** Capture does not write to the change feed, so these screens still poll: slowly while the live connection is up (hints cover findings and activity), quickly while it is not. */
+const usePoll = (): number => pollInterval(useLiveStatus())
 
 export function useMycroftOverview() {
   const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-overview'), queryFn: ({ signal }) => getMycroftOverview(signal), refetchInterval: POLL_MS })
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-overview'), queryFn: ({ signal }) => getMycroftOverview(signal), refetchInterval: usePoll() })
 }
 
 export function useMycroftSources() {
   const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-sources'), queryFn: ({ signal }) => listMycroftSources(signal), refetchInterval: POLL_MS })
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-sources'), queryFn: ({ signal }) => listMycroftSources(signal), refetchInterval: usePoll() })
 }
 
 export function useMycroftEvents(sourceCode: string, categoryCode: string) {
@@ -22,7 +23,7 @@ export function useMycroftEvents(sourceCode: string, categoryCode: string) {
   return useQuery({
     queryKey: queryKeys.analytics(owner, 'mycroft-events', { sourceCode, categoryCode }),
     queryFn: ({ signal }) => listMycroftEvents({ sourceCode: sourceCode || undefined, categoryCode: categoryCode || undefined, limit: 100 }, signal),
-    refetchInterval: POLL_MS,
+    refetchInterval: usePoll(),
   })
 }
 
@@ -31,18 +32,18 @@ export function useMycroftFindings(scope: string, severity: string) {
   return useQuery({
     queryKey: queryKeys.analytics(owner, 'mycroft-findings', { scope, severity }),
     queryFn: ({ signal }) => listMycroftAdminFindings({ scope, severity: severity || undefined, limit: 200 }, signal),
-    refetchInterval: POLL_MS,
+    refetchInterval: usePoll(),
   })
 }
 
 export function useMycroftRules() {
   const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-rules'), queryFn: ({ signal }) => listMycroftRules(signal), refetchInterval: POLL_MS * 2 })
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-rules'), queryFn: ({ signal }) => listMycroftRules(signal), refetchInterval: usePoll() * 2 })
 }
 
 export function useMycroftQuarantine() {
   const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-quarantine'), queryFn: ({ signal }) => listMycroftQuarantine(signal), refetchInterval: POLL_MS * 2 })
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-quarantine'), queryFn: ({ signal }) => listMycroftQuarantine(signal), refetchInterval: usePoll() * 2 })
 }
 
 export function useCapturePause() {
@@ -59,18 +60,18 @@ export function useMycroftActivity(kind: string, windowHours: number) {
   return useQuery({
     queryKey: queryKeys.analytics(owner, 'mycroft-activity', { kind, windowHours: String(windowHours) }),
     queryFn: ({ signal }) => listMycroftActivity({ kind: kind || undefined, windowHours, limit: 100 }, signal),
-    refetchInterval: POLL_MS,
+    refetchInterval: usePoll(),
   })
 }
 
 export function useMycroftActivitySummary() {
   const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-activity-summary'), queryFn: ({ signal }) => getMycroftActivitySummary(signal), refetchInterval: POLL_MS * 2 })
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-activity-summary'), queryFn: ({ signal }) => getMycroftActivitySummary(signal), refetchInterval: usePoll() * 2 })
 }
 
 export function useSimulator() {
   const { owner } = useWorkspace()
-  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-simulator'), queryFn: ({ signal }) => getMycroftSimulator(signal), refetchInterval: POLL_MS * 2 })
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-simulator'), queryFn: ({ signal }) => getMycroftSimulator(signal), refetchInterval: usePoll() * 2 })
 }
 
 /** A run or a recovery changes the simulator's own lists and, a moment later, everything Mycroft shows, so every Mycroft query is refreshed. */

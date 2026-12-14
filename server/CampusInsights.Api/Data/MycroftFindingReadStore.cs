@@ -70,7 +70,16 @@ public interface IMycroftFindingReader
     Task<AcknowledgeResult?> AcknowledgeAsync(long userKey, Guid findingId, DateTime nowUtc, CancellationToken ct);
     Task<IReadOnlyList<MycroftFindingRow>> AdminListAsync(string scope, string? severity, string? ruleCode, int limit, CancellationToken ct);
     Task<IReadOnlyList<MycroftRuleRow>> RulesAsync(CancellationToken ct);
+    Task<MycroftViewer?> ViewerAsync(long userKey, Guid findingId, CancellationToken ct);
+    Task<IReadOnlyList<MycroftFindingNote>> NotesAsync(Guid findingId, CancellationToken ct);
+    Task<IReadOnlyList<MycroftPerson>> PeopleAsync(long userKey, Guid findingId, CancellationToken ct);
+    /// <summary>Saves a comment from someone in the audience and tells the rest of it. Null when the finding is not theirs.</summary>
+    Task<string?> AddCommentAsync(long userKey, Guid findingId, string text, DateTime nowUtc, CancellationToken ct);
+    Task<AssignOutcome?> AssignAsync(long userKey, Guid findingId, Guid assigneeId, string? note, DateTime nowUtc, CancellationToken ct);
 }
+
+/// <summary>What an assignment did. <c>Outcome</c> is OK, FORBIDDEN (the person cannot hand this on) or NOT_IN_AUDIENCE (the assignee cannot see the finding). <c>AssigneeName</c> is for the audit trail.</summary>
+public sealed record AssignOutcome(string Outcome, string State, string? AssigneeName = null);
 
 public sealed class DapperMycroftFindingReader(IDbConnectionFactory db) : IMycroftFindingReader
 {
@@ -175,6 +184,125 @@ public sealed class DapperMycroftFindingReader(IDbConnectionFactory db) : IMycro
             }
             await tx.CommitAsync(ct);
             return new AcknowledgeResult(state, nowUtc, false);
+        }
+        catch
+        {
+            await tx.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    public async Task<MycroftViewer?> ViewerAsync(long userKey, Guid findingId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var row = await c.QueryFirstOrDefaultAsync<ViewerRow>(new CommandDefinition("""
+            SELECT a.AudienceClassCode AS ClassCode,
+                   CASE WHEN EXISTS(SELECT 1 FROM mycroft.FindingInteraction i WHERE i.FindingKey = f.FindingKey AND i.AppUserKey = @userKey AND i.InteractionCode = N'ACKNOWLEDGED') THEN 1 ELSE 0 END AS Acknowledged
+            FROM mycroft.Finding f JOIN mycroft.FindingAudience a ON a.FindingKey = f.FindingKey AND a.AppUserKey = @userKey WHERE f.PublicId = @findingId
+            """, new { userKey, findingId }, cancellationToken: ct));
+        return row is null ? null : new MycroftViewer(row.ClassCode, row.Acknowledged == 1, FindingWorkflow.CanAssign(row.ClassCode));
+    }
+
+    private sealed class ViewerRow { public string ClassCode { get; set; } = ""; public int Acknowledged { get; set; } }
+    private sealed class AssigneeRow { public long Key { get; set; } public string Name { get; set; } = ""; }
+
+    public async Task<IReadOnlyList<MycroftFindingNote>> NotesAsync(Guid findingId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<MycroftFindingNote>(new CommandDefinition("""
+            SELECT n.KindCode AS Kind, au.DisplayName AS AuthorName, asg.DisplayName AS AssigneeName, n.BodyText AS Text, n.CreatedAtUtc
+            FROM mycroft.FindingNote n JOIN mycroft.Finding f ON f.FindingKey = n.FindingKey JOIN app.AppUser au ON au.AppUserKey = n.AuthorUserKey LEFT JOIN app.AppUser asg ON asg.AppUserKey = n.AssigneeUserKey
+            WHERE f.PublicId = @findingId ORDER BY n.CreatedAtUtc DESC, n.FindingNoteKey DESC
+            """, new { findingId }, cancellationToken: ct))).Select(n => n with { CreatedAtUtc = DateTime.SpecifyKind(n.CreatedAtUtc, DateTimeKind.Utc) }).ToList();
+    }
+
+    public async Task<IReadOnlyList<MycroftPerson>> PeopleAsync(long userKey, Guid findingId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<MycroftPerson>(new CommandDefinition("""
+            SELECT u.PublicId AS UserId, u.DisplayName, a.RoleCode, a.AudienceClassCode AS AudienceClass
+            FROM mycroft.FindingAudience a JOIN mycroft.Finding f ON f.FindingKey = a.FindingKey JOIN app.AppUser u ON u.AppUserKey = a.AppUserKey
+            WHERE f.PublicId = @findingId AND a.AppUserKey <> @userKey AND u.UserStatusCode = N'ACTIVE' ORDER BY u.DisplayName
+            """, new { findingId, userKey }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<string?> AddCommentAsync(long userKey, Guid findingId, string text, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(ct);
+        try
+        {
+            var f = await c.QueryFirstOrDefaultAsync<AckRow>(new CommandDefinition("""
+                SELECT f.FindingKey, f.StateCode, f.SeverityCode, a.AudienceClassCode AS ClassCode
+                FROM mycroft.Finding f JOIN mycroft.FindingAudience a ON a.FindingKey = f.FindingKey AND a.AppUserKey = @userKey WHERE f.PublicId = @findingId
+                """, new { userKey, findingId }, tx, cancellationToken: ct));
+            if (f is null) { await tx.RollbackAsync(ct); return null; }
+            await c.ExecuteAsync(new CommandDefinition("INSERT mycroft.FindingNote(FindingKey, AuthorUserKey, KindCode, BodyText, CreatedAtUtc) VALUES(@key, @userKey, N'COMMENT', @text, @nowUtc)",
+                new { key = f.FindingKey, userKey, text, nowUtc }, tx, cancellationToken: ct));
+            await c.ExecuteAsync(new CommandDefinition("""
+                INSERT mycroft.ChangeFeed(AppUserKey, KindCode, EntityPublicId, CreatedAtUtc)
+                SELECT a.AppUserKey, N'FINDING_COMMENTED', @findingId, @nowUtc FROM mycroft.FindingAudience a WHERE a.FindingKey = @key AND a.AppUserKey <> @userKey
+                """, new { key = f.FindingKey, findingId, userKey, nowUtc }, tx, cancellationToken: ct));
+            await tx.CommitAsync(ct);
+            return f.StateCode;
+        }
+        catch
+        {
+            await tx.RollbackAsync(CancellationToken.None);
+            throw;
+        }
+    }
+
+    private sealed class AssignRow { public long FindingKey { get; set; } public string StateCode { get; set; } = ""; public string SeverityCode { get; set; } = ""; public string ClassCode { get; set; } = ""; public string TitleText { get; set; } = ""; }
+
+    public async Task<AssignOutcome?> AssignAsync(long userKey, Guid findingId, Guid assigneeId, string? note, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(ct);
+        try
+        {
+            var f = await c.QueryFirstOrDefaultAsync<AssignRow>(new CommandDefinition("""
+                SELECT f.FindingKey, f.StateCode, f.SeverityCode, a.AudienceClassCode AS ClassCode, f.TitleText
+                FROM mycroft.Finding f JOIN mycroft.FindingAudience a ON a.FindingKey = f.FindingKey AND a.AppUserKey = @userKey WHERE f.PublicId = @findingId
+                """, new { userKey, findingId }, tx, cancellationToken: ct));
+            if (f is null) { await tx.RollbackAsync(ct); return null; }
+            if (!FindingWorkflow.CanAssign(f.ClassCode)) { await tx.RollbackAsync(ct); return new AssignOutcome("FORBIDDEN", f.StateCode); }
+
+            // The assignee must already be in the audience and active: handing a finding over never widens who can see it.
+            var who = await c.QueryFirstOrDefaultAsync<AssigneeRow>(new CommandDefinition("""
+                SELECT u.AppUserKey AS [Key], u.DisplayName AS Name FROM mycroft.FindingAudience a JOIN app.AppUser u ON u.AppUserKey = a.AppUserKey
+                WHERE a.FindingKey = @key AND u.PublicId = @assigneeId AND u.UserStatusCode = N'ACTIVE'
+                """, new { key = f.FindingKey, assigneeId }, tx, cancellationToken: ct));
+            if (who is null) { await tx.RollbackAsync(ct); return new AssignOutcome("NOT_IN_AUDIENCE", f.StateCode); }
+
+            await c.ExecuteAsync(new CommandDefinition("INSERT mycroft.FindingNote(FindingKey, AuthorUserKey, KindCode, AssigneeUserKey, BodyText, CreatedAtUtc) VALUES(@key, @userKey, N'ASSIGNMENT', @assignee, @note, @nowUtc)",
+                new { key = f.FindingKey, userKey, assignee = who.Key, note, nowUtc }, tx, cancellationToken: ct));
+
+            var state = FindingWorkflow.StateAfterAssignment(f.StateCode);
+            if (state != f.StateCode)
+            {
+                await c.ExecuteAsync(new CommandDefinition("UPDATE mycroft.Finding SET StateCode = @state WHERE FindingKey = @key", new { state, key = f.FindingKey }, tx, cancellationToken: ct));
+                await c.ExecuteAsync(new CommandDefinition("""
+                    INSERT mycroft.FindingHistory(FindingKey, FromStateCode, ToStateCode, SeverityCode, ReasonCode, ActorUserKey, OccurredAtUtc) VALUES(@key, @fromState, @state, @severity, N'ASSIGNED_BY_PERSON', @userKey, @nowUtc)
+                    """, new { key = f.FindingKey, fromState = f.StateCode, state, severity = f.SeverityCode, userKey, nowUtc }, tx, cancellationToken: ct));
+            }
+
+            // The assignee is told in the bell and the feed; everyone else in the audience only sees that it changed.
+            var notificationKey = await c.ExecuteScalarAsync<long>(new CommandDefinition("""
+                INSERT app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, RelatedEntityPublicId, CreatedAtUtc)
+                OUTPUT inserted.AppNotificationKey
+                VALUES(@assignee, N'MYCROFT_FINDING', LEFT(@title, 160), N'This finding was handed to you.', @findingId, @nowUtc)
+                """, new { assignee = who.Key, title = "Assigned to you: " + f.TitleText, findingId, nowUtc }, tx, cancellationToken: ct));
+            await c.ExecuteAsync(new CommandDefinition("""
+                INSERT mycroft.NotificationDelivery(FindingKey, AppUserKey, ChannelCode, AppNotificationKey, StatusCode, CreatedAtUtc, DeliveredAtUtc) VALUES(@key, @assignee, N'BELL', @notificationKey, N'DELIVERED', @nowUtc, @nowUtc)
+                """, new { key = f.FindingKey, assignee = who.Key, notificationKey, nowUtc }, tx, cancellationToken: ct));
+            await c.ExecuteAsync(new CommandDefinition("""
+                INSERT mycroft.ChangeFeed(AppUserKey, KindCode, EntityPublicId, CreatedAtUtc)
+                SELECT a.AppUserKey, CASE WHEN a.AppUserKey = @assignee THEN N'FINDING_ASSIGNED' ELSE N'FINDING_UPDATED' END, @findingId, @nowUtc
+                FROM mycroft.FindingAudience a WHERE a.FindingKey = @key AND a.AppUserKey <> @userKey
+                """, new { key = f.FindingKey, assignee = who.Key, findingId, userKey, nowUtc }, tx, cancellationToken: ct));
+            await tx.CommitAsync(ct);
+            return new AssignOutcome("OK", state, who.Name);
         }
         catch
         {

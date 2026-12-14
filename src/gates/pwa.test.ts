@@ -13,7 +13,7 @@ describe('service worker policy', () => {
   it('never answers an API navigation from the app shell', () => {
     const deny = workbox.navigateFallbackDenylist ?? []
     expect(deny.some((re) => re.test('/api/v1/dashboards/leasing'))).toBe(true)
-    expect(deny.some((re) => re.test('/hubs/probe'))).toBe(true)
+    expect(deny.some((re) => re.test('/hubs/mycroft'))).toBe(true)
   })
 
   it('precaches only static asset types', () => {
