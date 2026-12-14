@@ -1,7 +1,7 @@
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../shared/ui/NotFound'
 import { ProductRedirect } from './ProductRedirect'
-import { About, LivingAbout, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates } from './screens'
+import { About, LivingAbout, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates, LivingWelcome } from './screens'
 
 /**
  * The routes for a signed-in resident: the Campus Living frame at /living and the two About sites, which stay open to everyone. Every other address leads back to /living
@@ -14,6 +14,7 @@ export function LivingApp() {
       <Route path="living/about/*" element={<LivingAbout />} />
       <Route path="living" element={<LivingRoot />}>
         <Route index element={<LivingHome />} />
+        <Route path="welcome" element={<LivingWelcome />} />
         <Route path="me" element={<LivingMe />} />
         <Route path="me/settings" element={<LivingSettings />} />
         <Route path="me/sections" element={<LivingSections />} />

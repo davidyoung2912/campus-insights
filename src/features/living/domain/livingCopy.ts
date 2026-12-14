@@ -144,6 +144,7 @@ export const PLANNED_NOTE = 'This page is not built yet. It is listed so you can
 
 const FIXED_HELP: Readonly<Record<string, string>> = {
   '/living': 'Home shows where you are in your lease and opens the tabs for that phase.',
+  '/living/welcome': 'This introduces your current lease phase: what is happening, what you need and which pages help. It is shown once for each phase, and you can open it again from Me.',
   '/living/me': 'Me holds your details, your display settings and the way to sign out.',
   '/living/me/settings': 'Display settings change the text size, colours and motion on this device only.',
   '/living/me/sections': 'All sections lists every page you can open, and says which ones are not built yet.',

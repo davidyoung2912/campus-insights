@@ -1,0 +1,142 @@
+import type { SitePage } from '../../domain/content'
+import type { SiteConfig } from '../../domain/siteConfig'
+import { PRODUCTS } from '../../../../shared/product/product'
+
+/**
+ * The words of the Campus Living About site (/living/about), as data so a gate (src/gates/livingAbout.test.ts) can keep the claims in step with the code. It describes only what
+ * is built and labels everything else Preview or Planned (CLAUDE.md). Campus Living is a standalone demonstration: every resident, building and figure is fictional.
+ */
+export const LIVING_SITE_PAGES: readonly SitePage[] = [
+  { path: '', label: 'Overview', title: 'Your place, simplified', summary: 'One app that follows you through your lease: what to do, what is happening and who to ask.' },
+  { path: 'journey', label: 'Your journey', title: 'Six phases, one app that follows you', summary: 'From the weeks before you arrive to the day you hand back the keys, the app shows what matters now.' },
+  { path: 'fix', label: 'Fix it fast', title: 'A repair you can follow like a delivery', summary: 'Ask once, see where it is and say how it went. This is planned; here is what it will do.' },
+  { path: 'loop', label: 'Always in the loop', title: 'Told what you need to know, when you need it', summary: 'Updates, requests and things to confirm, with limits on how often and when you are bothered.' },
+  { path: 'community', label: 'Community', title: 'Find your people', summary: 'Events, roommates and neighbours. Planned; nothing is posted about you without your say.' },
+  { path: 'renew', label: 'Renew and move out', title: 'Stay, switch or go, without surprises', summary: 'Your offer, your roommates\' answers and your deposit, explained. Planned.' },
+  { path: 'guarantors', label: 'Parents and guarantors', title: 'What a guarantor will be able to see', summary: 'Planned, and described here only as a plan.' },
+  { path: 'try', label: 'Try it', title: 'Meet six residents', summary: 'One resident for each phase of a lease. Pick one and look around.' },
+  { path: 'privacy', label: 'Privacy', title: 'Your information is yours', summary: 'What is kept, who can see it and what never leaves the app.', group: 'technical' },
+  { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What works today, what is a preview and what is planned.', group: 'technical' },
+] as const
+
+export const LIVING_SITE: SiteConfig = {
+  product: 'living', name: PRODUCTS.living.name, basePath: '/living/about', tagline: PRODUCTS.living.tagline, slogan: PRODUCTS.living.slogan,
+  pages: LIVING_SITE_PAGES, endPath: 'try', groupLabel: 'About this demonstration',
+  signIn: { to: PRODUCTS.living.signInPath, label: 'Sign in to the demo' }, signedIn: { to: PRODUCTS.living.homePath, label: 'Open the app' },
+  footer: { title: 'See it for yourself', lead: 'Six fictional residents, one for each phase of a lease. Pick one and look around.', tourLabel: 'Meet the residents' },
+  note: 'Campus Living is a standalone demonstration. Every resident, building, unit and figure in it is fictional and synthetic, and it connects to no real company or system.',
+}
+
+export const livingPageFor = (path: string): SitePage | undefined => LIVING_SITE_PAGES.find((p) => p.path === path)
+
+export type Availability = 'Working' | 'Preview' | 'Planned'
+
+export interface Item { title: string; text: string; status: Availability }
+
+/** The pages of the app that are drawn as read-only previews, one for each phase. Every other phase page is planned. A gate checks this against the server's catalogue. */
+export const PREVIEW_ROUTES: readonly string[] = [
+  '/living/pre-arrival/get-ready', '/living/move-in/inspect', '/living/daily/pay', '/living/community/events', '/living/renewal/offer', '/living/move-out/checklist',
+]
+
+/** The counts quoted on the Status page; a gate checks them against LivingStageCatalog.cs. */
+export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, previews: 6 } as const
+
+/** What a visitor can do in the app today, apart from the phase pages. */
+export const WORKING: readonly Item[] = [
+  { title: 'Sign in as one of six residents', text: 'Each is at a different point of the lease, so each sees a different set of tabs.', status: 'Working' },
+  { title: 'Navigation that follows your phase', text: 'The server decides which tabs and pages you have from where you are in your lease. A phone shows at most five tabs.', status: 'Working' },
+  { title: 'Home and Me', text: 'Home shows where you are and what is next. Me holds your details, settings and a way to replay your introduction.', status: 'Working' },
+  { title: 'A welcome for each phase', text: 'The first time you reach a phase, Hudson introduces it. Replay it from Me whenever you like.', status: 'Working' },
+  { title: 'Updates', text: 'Notices, status updates, requests, things to confirm and short check-ins, with the ones that need you first.', status: 'Working' },
+  { title: 'How you are told', text: 'Choose which kinds of message reach you and how, and when to be left alone. Nothing is actually sent; a log shows what would have been.', status: 'Working' },
+  { title: 'Three themes, text size and reduced motion', text: 'Light, dark and high contrast, a text size you choose and motion you can switch off.', status: 'Working' },
+  { title: 'Move to the next phase', text: 'A demonstration button that moves a resident on a phase, so you can see the whole journey without waiting for a calendar.', status: 'Working' },
+]
+
+export const PHASE_ITEMS = 'The first page of each phase is a read-only preview with that resident\'s own dates. Everything else in a phase is listed in the navigation, marked Planned, and does nothing yet.'
+
+/* ---------- Overview ---------- */
+
+export const OVERVIEW_POINTS: readonly { title: string; text: string }[] = [
+  { title: 'Tap', text: 'The thing you came for is one tap from the front: what you owe, what is waiting, what to do next.' },
+  { title: 'Solve', text: 'Report a problem, answer a request or confirm a notice, and see where it stands. No chasing.' },
+  { title: 'Relax', text: 'The app tells you what matters and keeps the rest quiet, with limits on how often and when it bothers you.' },
+]
+
+export const OVERVIEW_FAQ: readonly { q: string; a: string }[] = [
+  { q: 'Is this a real building or a real company?', a: 'No. Campus Living is a demonstration. Every resident, building and figure is made up, and it connects to nothing real.' },
+  { q: 'Can I pay rent or sign a document in it?', a: 'Not yet. Paying and signing are planned, and the plan is to hand you to the building\'s own payment and signing providers: the app never takes your card or replaces a signature.' },
+  { q: 'How is it different from Campus Insights?', a: 'Campus Insights is for the people who run the portfolio. Campus Living is for the people who live in it. They share one app and one set of rules about who may see what, and a resident account cannot open the staff side.' },
+  { q: 'Who is Hudson?', a: 'Hudson is the building\'s companion. He appears in introductions, tips and empty pages. He does not answer questions yet; that is a separate piece of work.' },
+]
+
+/* ---------- Always in the loop ---------- */
+
+export const TOUCHPOINT_KINDS: readonly { kind: string; text: string }[] = [
+  { kind: 'Notice', text: 'Something to know. Opening it never counts as agreeing to anything.' },
+  { kind: 'Status update', text: 'Where something you asked for has got to.' },
+  { kind: 'Request', text: 'The building needs something from you, such as a document or a time slot, by a date.' },
+  { kind: 'Thing to confirm', text: 'A statement you read and agree to, or tell the building you do not.' },
+  { kind: 'Check-in', text: 'A short question about how things are going. You can skip it.' },
+]
+
+export const ACK_RULES: readonly string[] = [
+  'You confirm by ticking a box that says what you are confirming. Opening the item is never enough.',
+  'The wording you confirmed is recorded with its version, so there is no doubt later about what you agreed to.',
+  'If you do not agree you can say so and give a reason. The item stays open until the building has answered.',
+  'Silence is never agreement: an item that is not answered expires and is shown as expired, not as accepted.',
+]
+
+export interface Channel { label: string; real: boolean }
+
+export const NOTIFICATION_CATEGORIES: readonly { label: string; text: string }[] = [
+  { label: 'Urgent', text: 'Safety and service interruptions. Always reach you, even in quiet hours, and cannot be switched off.' },
+  { label: 'Service', text: 'Updates on repairs, packages and your deposit.' },
+  { label: 'Things to do', text: 'Requests and confirmations with a due date.' },
+  { label: 'Community', text: 'Events and building news. At most three a week reach your phone or email.' },
+  { label: 'Offers', text: 'Offers from the building. Off until you turn them on, and at most one a week.' },
+]
+
+export const CHANNELS: readonly Channel[] = [
+  { label: 'In the app', real: true }, { label: 'Push', real: false }, { label: 'Text message', real: false }, { label: 'Email', real: false },
+]
+
+export const QUIET_HOURS = { start: '22:00', end: '07:00' } as const
+
+/* ---------- Planned pages ---------- */
+
+export const FIX_STEPS: readonly Item[] = [
+  { title: 'Tell us what is wrong', text: 'Pick what it is, add a photo and say whether we may come in when you are out.', status: 'Planned' },
+  { title: 'Follow it', text: 'See each step from received to done, like a delivery, with the time you can expect someone.', status: 'Planned' },
+  { title: 'Say how it went', text: 'A tap to rate the repair, and a way to reopen it if it is not fixed.', status: 'Planned' },
+]
+
+export const COMMUNITY_ITEMS: readonly Item[] = [
+  { title: 'Events and replies', text: 'Events in your building and on campus, answered with one tap.', status: 'Planned' },
+  { title: 'Roommate agreement, chores and bills', text: 'Written together, so the shared home runs without arguments.', status: 'Planned' },
+  { title: 'Announcements, noticeboard and clubs', text: 'News from the building and groups to join.', status: 'Planned' },
+]
+
+export const RENEW_ITEMS: readonly Item[] = [
+  { title: 'Your offer', text: 'In plain words, with the date it closes and a way to say yes, no or ask a question first. The first page of this phase is a preview of it.', status: 'Preview' },
+  { title: 'Your roommates\' answers', text: 'See what the people you share with have decided, if they have chosen to share it.', status: 'Planned' },
+  { title: 'Stay, transfer or upgrade', text: 'Compare staying with moving to another home.', status: 'Planned' },
+  { title: 'Checklist and deposit tracker', text: 'A self-audit before you leave, then your deposit followed from move-out to refund, with a way to dispute a deduction.', status: 'Planned' },
+]
+
+export const GUARANTOR_ITEMS: readonly Item[] = [
+  { title: 'Sign a guarantee', text: 'Sign through the building\'s own provider, without making an account you do not want.', status: 'Planned' },
+  { title: 'See only what a guarantor needs', text: 'Whether the guarantee is in place and whether rent is up to date. Not messages, repairs or anything else about daily life.', status: 'Planned' },
+  { title: 'The resident decides', text: 'A resident chooses whether a guarantor sees anything beyond the guarantee itself.', status: 'Planned' },
+]
+
+/* ---------- Privacy ---------- */
+
+export const PRIVACY_POINTS: readonly { title: string; text: string }[] = [
+  { title: 'Your own page is yours alone', text: 'The server decides what you can see, from who you are signed in as. Changing an address in the browser shows you nothing more.' },
+  { title: 'Two separate apps', text: 'A resident account cannot open Campus Insights, and a staff account cannot open Campus Living. The server turns each away, not just the screen.' },
+  { title: 'No card numbers, no signatures', text: 'Campus Living will hand you to the building\'s payment and signing providers. It never takes your card details.' },
+  { title: 'Names stay out of the numbers', text: 'The staff side of the demonstration shows residents as codes and units, never names.' },
+  { title: 'Nothing is sent', text: 'Push, text message and email are simulated. A log shows what would have been sent, and nothing leaves the app.' },
+  { title: 'On this device', text: 'Only your display settings, which introductions you have seen and your sign-in session are kept on the device. Reset Demonstration on the sign-in page clears them.' },
+]

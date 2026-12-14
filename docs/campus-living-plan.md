@@ -13,8 +13,8 @@ Sources: `docs/campus-living-100-features-blueprint.md`, `docs/campus-living-stu
 | CL2 | Resident identity, journey stage engine, six demo accounts (schema, seed, API) | Built, awaiting your database step and `dotnet` run |
 | CL3 | Living shell, Living sign-in, Home and Me, one preview page per stage tab | Built, front end only, awaiting your check in a browser (needs the CL2 database step and `dotnet` run to sign in) |
 | CL4 | Touchpoint framework: notices, status updates, requests, acknowledgements; Updates inbox | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build) |
-| CL5 | First-sign-in introductions for the six phases and the phase-change moment | Not started |
-| CL6 | About Living (Learn More) | Not started |
+| CL5 | First-sign-in introductions for the six phases and the phase-change moment | Built, front end only, awaiting your check in a browser (verified with test, lint, tsc, build) |
+| CL6 | About Living (Learn More) | Built, front end only, awaiting your check in a browser (verified with test, lint, tsc, build) |
 | CL7 | The Insights side of the loop: resident communications, exceptions, actions | Not started |
 | CL8 to CL12 | Features by lease phase: pre-arrival and move-in, daily, community, renewal, move-out | Not started |
 | CL13 | Parity close-out, accessibility, PWA, coverage and readiness documents | Not started |
@@ -213,7 +213,7 @@ Maya and Sam also exercise the guarantor and forwarding-address requests; a guar
 
 ### 4.8 First-sign-in introductions
 
-`features/living/domain/livingIntros.ts`, one entry per lease phase (the same shape as `PersonaIntro`: name, subtext, pose, intro, "what is happening in this phase", goals, needs, features each with where to find it). `LivingIntroGate` wraps Living Home, redirects to `/living/welcome` until the **phase** is recorded as seen on this device (key `campus-living:phase-intro-seen`), so a resident who moves on sees the next phase's introduction once. Only features that exist for that phase are listed (a gate checks each `where` against the route table), so early phases list less and grow with CL8 to CL12. Reset Demonstration clears the flags. Outline of each:
+`shared/living/livingIntros.ts`, one entry per lease phase (the same shape as `PersonaIntro`: name, subtext, pose, intro, "what is happening in this phase", goals, needs, features each with where to find it). `LivingIntroGate` wraps Living Home, redirects to `/living/welcome` until the **phase** is recorded as seen on this device (key `campus-living:phase-intro-seen`), so a resident who moves on sees the next phase's introduction once. Only features that exist for that phase are listed (a gate checks each `where` against the route table), so early phases list less and grow with CL8 to CL12. Reset Demonstration clears the flags. Outline of each:
 
 1. **Pre-Arrival, "Almost home".** Hudson waving. Mindset: excited and anxious about deadlines and paperwork. Shows: one readiness bar, what is still needed and by when, who you are living with, how to book your arrival. Features: readiness checklist, documents and signatures (hand-off), roommate introductions and packing list, arrival slot and fast-pass.
 2. **Move-In, "Welcome in".** Hudson with the checklist. Mindset: tired, disorganised. Shows: do the inspection once and your photos protect your deposit; the first-48-hours guide; your keys and who to call. Features: photo inspection, quick-start guide, access status, the "Settled in?" pulse.
@@ -255,7 +255,7 @@ Not built, not stubbed with fake behaviour: the top bar keeps an empty named slo
 
 ### 4.13 About Living (Learn More)
 
-`/living/about/*`, outside the Living frame like the Insights About site, signed in or out, no API data. `SiteLayout` is parameterised (brand, logo, page list, base path, call to action, footer) so both sites share one layout; the Insights site's behaviour and tests are unchanged. The Learn More button on the Living sign-in page and the top-left mark in the app both go to `/living/about`. Pages, as data in `features/living/about/domain/content.ts`:
+`/living/about/*`, outside the Living frame like the Insights About site, signed in or out, no API data. `SiteLayout` is parameterised (brand, logo, page list, base path, call to action, footer) so both sites share one layout; the Insights site's behaviour and tests are unchanged. The Learn More button on the Living sign-in page and the top-left mark in the app both go to `/living/about`. Pages, as data in `features/about/living/domain/content.ts` (the folder sits in `about` because features may not import each other):
 
 | Page | Purpose |
 | --- | --- |
@@ -447,6 +447,25 @@ Delivered (WebP, in `src/assets/`): `campus-living-512.webp` and `campus-living-
 - Colour: confirm navy and gold as the Living accent family, or supply a brand palette.
 
 ## 10. What shipped
+
+**CL6 (front end only; verified with `npm run test`, `lint`, `npx tsc -b`, `npm run build`; not checked in a browser; no API change).**
+- `SiteLayout` takes a `SiteConfig` (`features/about/domain/siteConfig.ts`: name, base path, tagline, page list, end page, menu group label, calls to action, footer, note) and a menu icon map; the Insights site passes nothing and is unchanged. `nextPage` takes the page list and end page. `Hero` takes an optional `art` (Hudson instead of the owl).
+- The Living site is `features/about/living/` (not `features/living/about/` as 4.14 said): features may not import each other, so it sits inside `about`, and the data it shares with the Living app moved to `shared/living/` (`livingAccounts.ts`, `livingIntros.ts`, new `livingChosen.ts`). `domain/content.ts` holds the ten pages, the Working/Preview/Planned items, notification and confirmation rules; `ui/LivingPages.tsx` the pages; `ui/LivingAboutSite.tsx` the routes (`LivingAbout` in `screens.ts` now points at it; the CL3 stand-in is gone).
+- Honest by construction: every feature on a page carries a status. Only the first page of each phase is a preview (6 of 37 pages); the rest are Planned. Fix it fast, Community, Renew and move out and Parents and guarantors say they are plans. Updates, notification choices, introductions, themes and the phase-change demonstration button are Working.
+- "Try as" for residents: the About Try it page links to the Living sign-in with the resident in router state (`chosenLivingState`); the sign-in marks that resident and still needs the button.
+- Gate `src/gates/livingAbout.test.ts`: catalogue counts, the six preview routes, every introduction route exists, demo residents are seeded, notification caps and quiet hours match `NotificationRules.cs`, page count and routes, no real company names. Unit tests in `features/about/living/domain/content.test.ts`.
+- Changed from plan: the privacy page says guarantor access, paying and signing are planned; the print stylesheet is the shared `marketing.css` one (no Living-specific print rules were needed).
+
+**CL5 (front end only; verified with `npm run test`, `lint`, `npx tsc -b`, `npm run build`; not checked in a browser; no API change).**
+- `shared/living/livingIntros.ts` (six introductions: intro, what is happening, goals, needs, features), `ui/LivingWelcome.tsx` at `/living/welcome`, `ui/LivingIntroGate.tsx` (wraps Home), `shared/welcome/livingIntro.ts` (seen flags per phase, key `campus-living:phase-intro-seen`).
+- When the phase has just changed (`phaseChanged`) the page opens "You are now in ..." with Hudson celebrating; Continue records the phase as seen on the device and calls `POST /living/me/phase-seen`. Me has **My phase introduction** to replay it; Reset Demonstration clears the flags (it clears the device store) and says so.
+- Tests: `src/gates/livingIntros.test.ts` (one per phase in server order; every feature route and label exists in `LivingStageCatalog.cs` for that phase; no company names), `src/shared/welcome/livingIntro.test.ts`.
+
+Changed from the plan:
+- **Features are listed with their real status.** Almost every phase page is a preview or planned, so each feature links to its page and shows a Preview or Planned badge read from the server's navigation. The text and the plan's wording about capabilities (for example "one-tap decision") are kept to what the page description says.
+- **The gate looks at the device flag only.** A phase already seen on this device (for example Renewal back to Community) does not show again; `phaseChanged` only changes the wording and Hudson's pose, so a failed `phase-seen` call can never trap the resident in a redirect.
+- Not changed: the introduction has no "fit" or tools blocks (there are no tools or Winston in Living).
+- Checkpoint for you: sign in as each of the six residents, confirm the introduction shows once, Continue goes Home and it does not return, Move to the next phase shows the next one with "You are now in", Me replays it, and Reset Demonstration brings it back.
 
 **CL4 (touchpoints; backend, database and front end; nothing .NET compiled or run by Claude; `npm run test`, `lint`, `npx tsc -b`, `build`, `contrast`, `db:check`, `api:check` and `api:gen:check` pass).**
 - Schema (`db/01-schema.sql`): `app.ResidentTouchpoint` (public id, template, kind, category, phase, the title and body as sent, the acknowledgement's code and version, status, issue and due as dates or day offsets, extension count, the resident's reason or rating), `app.ResidentTouchpointEvent`, `app.ResidentNotificationPref` and `app.ResidentNotificationSetting`. CHECKs tie status to kind (only an acknowledgement can be ACKNOWLEDGED or DISPUTED, and so on) and an acknowledgement to its wording version. Seed `db/seed/10-touchpoints.sql`: 33 touchpoints with their events for the six residents, covering every kind and every status a resident can reach. `02-verify.sql` checks it.

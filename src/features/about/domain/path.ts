@@ -10,12 +10,12 @@ export function tabAfter(at: number, key: string, count: number): number | null 
 }
 
 /** The page to read next: the menu's order, with the technical pages ending back at the demo. The demo itself is the end. */
-export function nextPage(path: string): SitePage | null {
-  if (path === 'demo') return null
-  const i = SITE_PAGES.findIndex((p) => p.path === path)
+export function nextPage(path: string, pages: readonly SitePage[] = SITE_PAGES, endPath = 'demo'): SitePage | null {
+  if (path === endPath) return null
+  const i = pages.findIndex((p) => p.path === path)
   if (i < 0) return null
-  const next = SITE_PAGES[i + 1]
-  return next ?? SITE_PAGES.find((p) => p.path === 'demo') ?? null
+  const next = pages[i + 1]
+  return next ?? pages.find((p) => p.path === endPath) ?? null
 }
 
 export const TRACKS = ['Leasing', 'Finance', 'Operations', 'Partners and risk'] as const

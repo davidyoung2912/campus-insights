@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { LIVING_ACCOUNTS } from '../../features/living/domain/livingAccounts'
+import { LIVING_ACCOUNTS } from '../../shared/living/livingAccounts'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from './demoAccounts'
 
 const doc = readFileSync(join(__dirname, '..', '..', '..', 'docs', 'demo-accounts.md'), 'utf8')

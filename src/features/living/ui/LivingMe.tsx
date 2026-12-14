@@ -8,7 +8,7 @@ import { resetSettings } from '../../../shared/settings/store'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ArrowRight, CircleUser, ListChecks, LogOut, RotateCcw, Settings } from '../../../shared/ui/icons'
+import { ArrowRight, BookOpen, CircleUser, ListChecks, LogOut, RotateCcw, Settings } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { longDate, whenPhrase } from '../domain/livingNav'
 import { STAGE_LABELS } from '../domain/livingCopy'
@@ -64,12 +64,13 @@ export default function LivingMe() {
             {!me.demoControls && <p className="muted">Moving between phases is switched off on this server.</p>}
             {problem && <Banner kind="warning" title="Not moved"><p>{problem}</p></Banner>}
             <Button icon={RotateCcw} variant="secondary" onClick={resetDemo}>Reset Demonstration</Button>
-            <div role="status" aria-live="polite">{wasReset && <p>This device is back to its defaults. Your lease on the server is unchanged.</p>}</div>
+            <div role="status" aria-live="polite">{wasReset && <p>This device is back to its defaults, so each phase introduction will show again. Your lease on the server is unchanged.</p>}</div>
           </Card>
         )}
         <div className="button-stack">
           <Button variant="primary" icon={LogOut} onClick={() => void signOut()}>Sign out</Button>
           <hr className="button-stack__rule" />
+          <LinkButton to="/living/welcome" variant="secondary" icon={BookOpen}>My phase introduction</LinkButton>
           <LinkButton to="/living/me/sections" variant="secondary" icon={ListChecks}>All sections</LinkButton>
           <LinkButton to="/living/me/settings" variant="secondary" icon={Settings}>Display settings</LinkButton>
         </div>

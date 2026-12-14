@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { Link, useNavigationType } from 'react-router'
+import { Link, useLocation, useNavigationType } from 'react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { authProvider } from '../../../shared/auth/instance'
 import { SESSION_ENDED_KEY } from '../../../shared/auth/httpProvider'
@@ -18,7 +18,8 @@ import { ErrorSummary, Field } from '../../../shared/ui/Field'
 import { ArrowLeft, BookOpen, CircleUser, KeyRound, LogIn, RotateCcw } from '../../../shared/ui/icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { WaitDialog } from '../../../shared/ui/WaitDialog'
-import { LIVING_ACCOUNTS } from '../domain/livingAccounts'
+import { LIVING_ACCOUNTS } from '../../../shared/living/livingAccounts'
+import { chosenLiving } from '../../../shared/living/livingChosen'
 import '../../../styles/living.css'
 
 const living = PRODUCTS.living
@@ -46,6 +47,7 @@ export default function LivingSignIn() {
   const [ended] = useState(takeEndedNote)
   const main = useRef<HTMLElement>(null)
   const navType = useNavigationType()
+  const chosen = chosenLiving(useLocation().state)
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState('')
   const [wrongProduct, setWrongProduct] = useState(false)
@@ -113,10 +115,11 @@ export default function LivingSignIn() {
         <section className="signin__divided" aria-labelledby="living-accounts-h">
           <h2 id="living-accounts-h">Demonstration Residents</h2>
           <p>Six fictional residents, one for each stage of a lease. Pick one to sign in with one tap.</p>
+          {chosen && <p role="status">You chose {chosen.name} on the About pages. Press their button to sign in.</p>}
           <ul className="demo-accounts" id="living-accounts-list">
             {LIVING_ACCOUNTS.map((a) => (
               <li key={a.username}>
-                <button type="button" disabled={busy} onClick={() => void run(a.username, DEMO_PASSWORD, true)}>
+                <button type="button" disabled={busy} aria-current={chosen?.username === a.username ? 'true' : undefined} onClick={() => void run(a.username, DEMO_PASSWORD, true)}>
                   <CircleUser aria-hidden="true" focusable="false" className="btn__icon" />
                   <span className="demo-accounts__name">{a.name}</span>
                   <span className="demo-accounts__role">{a.phaseLabel} · {a.story}</span>

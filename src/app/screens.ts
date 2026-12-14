@@ -40,6 +40,7 @@ export const Kpi = screen(() => import('../features/kpi/ui/KpiScreen'))
 export const About = screen(() => import('../features/about/ui/AboutSite'))
 export const LivingRoot = screen(() => import('../features/living/ui/LivingRoot'))
 export const LivingHome = screen(() => import('../features/living/ui/LivingHome'))
+export const LivingWelcome = screen(() => import('../features/living/ui/LivingWelcome'))
 export const LivingMe = screen(() => import('../features/living/ui/LivingMe'))
 export const LivingSettings = screen(() => import('../features/living/ui/LivingSettings'))
 export const LivingSections = screen(() => import('../features/living/ui/LivingSections'))
@@ -48,7 +49,7 @@ export const LivingUpdates = screen(() => import('../features/living/ui/LivingUp
 export const LivingTouchpoint = screen(() => import('../features/living/ui/LivingTouchpoint'))
 export const LivingNotifications = screen(() => import('../features/living/ui/LivingNotifications'))
 export const LivingSignIn = screen(() => import('../features/living/ui/LivingSignIn'))
-export const LivingAbout = screen(() => import('../features/living/ui/LivingAbout'))
+export const LivingAbout = screen(() => import('../features/about/living/ui/LivingAboutSite'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */
 export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null
 export const Me = screen(() => import('../features/me/ui/MeScreen'))
