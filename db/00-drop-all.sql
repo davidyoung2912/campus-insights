@@ -78,6 +78,7 @@ DROP FUNCTION IF EXISTS app.fnResidentSelf;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS ops.ChartLoopCount;
 DROP TABLE IF EXISTS app.ActionTarget;
 DROP TABLE IF EXISTS app.Playbook;
 DROP TABLE IF EXISTS mycroft.DemoReset;

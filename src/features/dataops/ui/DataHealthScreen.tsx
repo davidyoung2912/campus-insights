@@ -13,6 +13,7 @@ import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useCertification, useDataHealth, useDatasetChange, usePipelineRuns, useQualityResults } from '../hooks/useDataOps'
 import { ExceptionRulesPanel } from './ExceptionRulesPanel'
+import { ChartLoopPanel } from '../../../shared/winston/ChartLoopPanel'
 import { WinstonUsePanel } from '../../../shared/winston/WinstonUsePanel'
 import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, statusView } from '../logic/dataOpsModel'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
@@ -105,7 +106,7 @@ export default function DataHealthScreen() {
           },
           { id: 'quality', title: 'Quality and certification', icon: 'quality', badge: health.data && health.data.data.qualityFailures > 0 ? { count: health.data.data.qualityFailures, noun: 'quality rules failing', attention: true } : undefined, node: <>{qualityNode}<Certification /></> },
           { id: 'rules', title: 'Exception rules', icon: 'rules', bare: true, node: <ExceptionRulesPanel /> },
-          { id: 'demo', title: 'Demonstration and usage', icon: 'demo', node: <><DemoDateCard /><WinstonUsePanel /></> },
+          { id: 'demo', title: 'Demonstration and usage', icon: 'demo', node: <><DemoDateCard /><WinstonUsePanel /><ChartLoopPanel /></> },
         ]} />
       </div>
     </>

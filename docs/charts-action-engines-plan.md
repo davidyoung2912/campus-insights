@@ -12,7 +12,7 @@ Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md`
 | C4 | Findings on charts: the pace gap monitor (LEAS-004, already built), finding and resolution marks, Follow this | built, awaiting your database step and `dotnet build` and `dotnet test` (action marks not built) |
 | C5 | Recommendations: playbooks as data, the recommendation contract, a drafted action carrying evidence and the KPI to re-measure | built for the pace gap, awaiting your database step and `dotnet build` and `dotnet test` |
 | C6 | Outcome verification: baseline at action creation, observation window, verdict, feedback | built, awaiting your database step and `dotnet build` and `dotnet test` |
-| C7 | Measuring the loop: counts and reason codes for the section 15 measures | planned |
+| C7 | Measuring the loop: counts and reason codes for the section 15 measures | built, awaiting your database step and `dotnet build` and `dotnet test` |
 | C8 | Reuse: funnel, turn-readiness heat map, maintenance age distribution, NOI waterfall | planned |
 | C9 | Predictive and specialist agents | deferred, not planned in detail |
 
@@ -142,3 +142,9 @@ Next: C6 (needs your run of C4, C5 and C5b first).
 **Not built.** A notification when the verdict lands (the action page shows it), a finding-resolution link (an action's completion never closes a finding and a verdict does not either), watching other condition kinds, and the C7 counts (feedback reason codes are stored, nothing reads them yet).
 
 Next: C7 (needs your run of C6 first).
+
+**C7** (built, awaiting your database step and `dotnet build` and `dotnet test`; front end checked with test, lint, tsc, build, api and db checks): `ops.ChartLoopCount` (day, event, reason code, total; `ci_api` INSERT and UPDATE), `Domain/ChartLoopRules.cs` (pure report and the codes the counter accepts), `Data/ChartLoopStore.cs` (`IChartLoopStore`, and `IChartLoopCounter`, which logs and drops a failure so counting never breaks a request), `Endpoints/ChartLoopEndpoints.cs` (`GET /ops/chart-loop`, `ADMIN.DATA`), counting points in `OutcomeService` (watch, verdict, feedback) and `GET /recommendations` (shown). Client: `shared/winston/ChartLoopPanel.tsx` under Data health, Demonstration and usage. Fixture: `docs/kpi-fixtures.md` section 28f. Tests: `ChartLoopRulesTests`, `chartLoopFormat.test.ts`.
+
+**Changed from the plan.** No separate data administrator page: the panel sits beside Winston use. Shown, watched, verdict and feedback are counted as they happen; days to recovery is read from `app.ActionTarget`.
+
+**Not built.** Insight engagement, edited or dismissed steps (nothing is sent from the client), acknowledgement time, recurrence and false positives (an action has no finding link), live unsupported-cause rate and data trust incidents. The panel lists each with its reason so a blank is never read as zero.

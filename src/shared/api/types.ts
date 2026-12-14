@@ -138,6 +138,7 @@ export type WinstonProposalParams = S['WinstonProposalParams']
 export type ProposalPreviewData = S['ProposalPreviewData']
 export type ProposalOutcomeRequest = S['ProposalOutcomeRequest']
 export type WinstonUseData = S['WinstonUseData']
+export type ChartLoopData = S['ChartLoopData']
 export type BriefingItemData = S['BriefingItemData']
 export type AiAskRequest = S['AiAskRequest']
 

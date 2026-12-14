@@ -21,7 +21,7 @@ public interface IOutcomeService
 /// Phase 27 C6. The baseline is stored when the watch starts; the verdict is recorded once, when the observation date has passed, from the same scoped leasing read the recommendation used. It is kept apart
 /// from the action's status: completing an action does not recover the measure and a recovery does not close the action. Only the leasing pace gap (LEA-010..012) has a measure today.
 /// </summary>
-public sealed class OutcomeService(IOutcomeStore store, IActionStore actions, ILeasingService leasing, IPlaybookStore playbooks, IAuditLog audit, IClock clock, ILogger<OutcomeService> log) : IOutcomeService
+public sealed class OutcomeService(IOutcomeStore store, IActionStore actions, ILeasingService leasing, IPlaybookStore playbooks, IAuditLog audit, IChartLoopCounter loop, IClock clock, ILogger<OutcomeService> log) : IOutcomeService
 {
     public const string Unit = "POINTS";
 
@@ -57,6 +57,7 @@ public sealed class OutcomeService(IOutcomeStore store, IActionStore actions, IL
         var result = await store.CreateAsync(user.Id, clock.UtcNow, actionId, new NewOutcomeTarget(r.MetricCode!.Trim(), playbookCode, baseline, Unit, today, days, OutcomeRules.ObserveOn(today, days)), ct);
         if (result == OutcomeWrite.NotFound) throw ApiException.NotFound();
         if (result == OutcomeWrite.Exists) throw ApiException.Conflict("This action is already being watched.");
+        await loop.CountAsync(ChartLoopEvents.Watched, "", ct);
         await audit.WriteAsync(user.ExternalSubject, "ACTION_OUTCOME_WATCH_STARTED", "ACTION", actionId, AuditOutcome.Success, new { metricCode = r.MetricCode!.Trim(), playbookCode, windowDays = days }, ct);
         return new ActionOutcomeResult(await store.GetAsync(user.Id, clock.UtcNow, actionId, ct));
     }
@@ -72,6 +73,7 @@ public sealed class OutcomeService(IOutcomeStore store, IActionStore actions, IL
             case OutcomeWrite.NoVerdict: throw ApiException.Conflict("There is no verdict to give feedback on yet.");
             case OutcomeWrite.AlreadyAnswered: throw ApiException.Conflict("Feedback was already given for this action.");
         }
+        await loop.CountAsync(ChartLoopEvents.Feedback, reason!, ct);
         await audit.WriteAsync(user.ExternalSubject, "ACTION_OUTCOME_FEEDBACK", "ACTION", actionId, AuditOutcome.Success, new { reasonCode = reason }, ct);
         return new ActionOutcomeResult(await store.GetAsync(user.Id, clock.UtcNow, actionId, ct));
     }
@@ -91,6 +93,7 @@ public sealed class OutcomeService(IOutcomeStore store, IActionStore actions, IL
                 else continue; // not readable yet: try again on the next run
                 if (!await store.RecordVerdictAsync(due.TargetKey, verdict, now, today, clock.UtcNow, ct)) continue;
                 recorded++;
+                await loop.CountAsync(ChartLoopEvents.Verdict, verdict, ct);
                 await audit.WriteAsync(due.CreatorSubject, "ACTION_OUTCOME_VERDICT", "ACTION", due.ActionId, AuditOutcome.Success, new { metricCode = due.MetricCode, verdict, system = true }, ct);
             }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Outcome check failed for one action"); }

@@ -2761,5 +2761,11 @@ IF OBJECT_ID(N'app.ActionTarget',N'U') IS NULL CREATE TABLE app.ActionTarget(
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionTarget_Due' AND object_id=OBJECT_ID(N'app.ActionTarget')) CREATE INDEX IX_ActionTarget_Due ON app.ActionTarget(ObserveOnDate) WHERE VerdictCode IS NULL;
 GO
+/* Phase 27 C7: counts for the chart-to-action loop (design section 15). One row per day, event and reason code. Counts only: no content, no person, no action or finding id. */
+IF OBJECT_ID(N'ops.ChartLoopCount',N'U') IS NULL CREATE TABLE ops.ChartLoopCount(
+ ChartLoopCountKey BIGINT IDENTITY PRIMARY KEY, CountDate DATE NOT NULL, EventCode VARCHAR(30) NOT NULL, ReasonCode VARCHAR(30) NOT NULL DEFAULT '', Total INT NOT NULL,
+ CONSTRAINT UQ_ChartLoopCount UNIQUE(CountDate,EventCode,ReasonCode),
+ CONSTRAINT CK_ChartLoopCount_Event CHECK(EventCode IN ('RECOMMENDATION_SHOWN','WATCH_STARTED','VERDICT','FEEDBACK')), CONSTRAINT CK_ChartLoopCount_Total CHECK(Total>=0));
+GO
 SET NOEXEC OFF;
 GO

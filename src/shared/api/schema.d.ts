@@ -3186,6 +3186,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ops/chart-loop": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chart-to-action loop counts
+         * @description Phase 27 C7. Counts and reason codes for the loop from a recommendation to a verified outcome over a number of days: recommendations shown, watches started, verdicts, recovery rate, days to recovery and feedback reasons. Measures the build cannot count yet are listed with the reason. Administrators only; no text, action, finding, property or person is stored.
+         */
+        get: operations["getChartLoop"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/ai-usage": {
         parameters: {
             query?: never;
@@ -10816,6 +10836,46 @@ export interface components {
             enabled: boolean;
             disabledKinds: string[];
             notice: string;
+        };
+        ChartLoopMeasureData: {
+            code: string;
+            total: number;
+        };
+        ChartLoopGapData: {
+            measure: string;
+            reason: string;
+        };
+        ChartLoopData: {
+            days: number;
+            /** Format: date */
+            since: string;
+            recommendationsShown: number;
+            watchesStarted: number;
+            /**
+             * Format: double
+             * @description A ratio of two counts; null (never 0) when no recommendation was shown.
+             */
+            watchesPerRecommendation?: number | null;
+            verdicts: components["schemas"]["ChartLoopMeasureData"][];
+            /**
+             * Format: double
+             * @description RECOVERED over verdicts that could be measured (UNKNOWN left out); null when there are none.
+             */
+            recoveryRate?: number | null;
+            /** Format: double */
+            averageDaysToRecovery?: number | null;
+            feedback: components["schemas"]["ChartLoopMeasureData"][];
+            /**
+             * Format: double
+             * @description HELPFUL over all feedback given; null when there is none.
+             */
+            usefulRate?: number | null;
+            notMeasured: components["schemas"]["ChartLoopGapData"][];
+            notice: string;
+        };
+        ChartLoopDataEnvelope: {
+            data: components["schemas"]["ChartLoopData"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         WinstonUseDataEnvelope: {
             data: components["schemas"]["WinstonUseData"];
@@ -32109,6 +32169,109 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WinstonUseDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getChartLoop: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartLoopDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

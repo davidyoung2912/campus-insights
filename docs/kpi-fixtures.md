@@ -830,6 +830,19 @@ Starting values, **untuned** (`OutcomeParameters`): recovered within 0.5 points 
 
 Asserted in `OutcomeRulesTests`. Feedback is one of six codes (HELPFUL, ALREADY_KNEW, NOT_RELEVANT, WRONG_STEP, TOO_VAGUE, OTHER), once, and only after a verdict; no free text is stored. The verdict text says what moved and never why. Run check: save an action from "Suggest next steps" on the pace chart with the watch ticked, set the demonstration date past the observation date (the time machine, `PUT /demo/date`) and wait for the hourly runner (or restart the API; it runs 30 seconds after start-up); the action's Outcome check card then shows the verdict.
 
+## 28f. Chart-to-action loop counts (Phase 27 C7)
+
+`Domain/ChartLoopRules.cs` (pure), `ops.ChartLoopCount` (one row per day, event and reason code; counts only), `GET /ops/chart-loop?days=` (`ADMIN.DATA`, default 30). Events: RECOMMENDATION_SHOWN (a `GET /recommendations` that returned steps; every request counts, so a refetch counts again), WATCH_STARTED, VERDICT (reason = the verdict) and FEEDBACK (reason = the feedback code). A count that fails is logged and dropped, never an error for the person. Ratios are ratios of sums and have no value when the denominator is 0.
+
+| Counts | Result |
+|---|---|
+| shown 20, watched 5 | watches per recommendation 25% (two counts, not the same people) |
+| verdicts RECOVERED 2, WORSE 1, NO_CHANGE 1, UNKNOWN 4 | recovery rate 2 of 4 = 50% (UNKNOWN left out) |
+| feedback HELPFUL 1, TOO_VAGUE 3 | rated helpful 25% |
+| nothing recovered | average days to recovery has no value |
+
+Average days to recovery is read from `app.ActionTarget` (baseline date to verdict date of RECOVERED verdicts in the window). Not measured, and listed on the panel with the reason: insight engagement, steps edited or dismissed, time to acknowledge, recurrence and false positives (no finding link), unsupported-cause rate (the fixed evaluation set), data trust incidents. Asserted in `ChartLoopRulesTests`. Run check: watch and finish an action as in 28e, then open Data health, Demonstration and usage.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.

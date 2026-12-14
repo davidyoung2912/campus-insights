@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Services;
 
@@ -16,12 +17,13 @@ public static partial class RecommendationEndpoints
 
     public static RouteGroupBuilder MapRecommendationEndpoints(this RouteGroupBuilder v1)
     {
-        v1.MapGet("/recommendations", async (string metricCode, Guid? propertyId, DateOnly? asOfDate, HttpContext http, ICurrentUser current, IAccessService access, IRecommendationService svc, IClock clock, CancellationToken ct) =>
+        v1.MapGet("/recommendations", async (string metricCode, Guid? propertyId, DateOnly? asOfDate, HttpContext http, ICurrentUser current, IAccessService access, IRecommendationService svc, IChartLoopCounter loop, IClock clock, CancellationToken ct) =>
         {
             if (!CodePattern().IsMatch(metricCode)) throw ApiException.Invalid("metricCode must look like LEA-012.");
             var u = await current.LoadAsync(ct);
             var data = await svc.ForMetricAsync(u.Id, await access.PermissionsAsync(ct), metricCode, propertyId, asOfDate ?? clock.Today, ct)
                 ?? throw ApiException.Invalid("No playbook answers that measure yet.");
+            if (data.Steps.Count > 0) await loop.CountAsync(ChartLoopEvents.Shown, "", ct);
             return Results.Ok(Envelope.Of(http, clock, data));
         }).RequirePermission(PermissionCodes.LeasingRead).WithName("getRecommendations").WithTags("Recommendations");
 
