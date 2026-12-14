@@ -70,7 +70,7 @@ public sealed record AgeBuckets(int Age0To7, int Age8To14, int Age15To30, int Ag
 public sealed record PriorityResult(string PriorityCode, int TargetDays, int Open, int Overdue, MetricValue BacklogAge, int Completed, MetricValue SlaCompliance);
 
 public sealed record FacilitiesPropertyResult(FacilitiesProperty Property, bool HasData, int Open, int Overdue, MetricValue BacklogAge, MetricValue SlaCompliance, MetricValue ReadyByDateRate,
-    int OverdueOpenTurns, int DueSoonTurns);
+    int OverdueOpenTurns, int DueSoonTurns, AgeBuckets? Ages = null);
 
 /// <summary>The exposure behind OCC-012: open turns, and how many are already late or due within the horizon, with their beds.</summary>
 public sealed record TurnExposure(int OpenTurns, int OpenTurnBeds, int OverdueTurns, int OverdueBeds, int DueSoonTurns, int DueSoonBeds)
@@ -130,6 +130,6 @@ public static class FacilitiesCalculator
         var t = turns.Where(r => r.PropertyId == p.PropertyId).ToList();
         var hasData = b.Count > 0 || c.Count > 0 || t.Any(r => r.ReadyTurns + r.OpenTurns > 0);
         return new FacilitiesPropertyResult(p, hasData, b.Sum(r => r.OpenCount), b.Sum(r => r.OverdueCount), BacklogAge(b), SlaCompliance(c), ReadyByDateRate(t),
-            t.Sum(r => r.OverdueOpenTurns), t.Sum(r => r.DueSoonTurns));
+            t.Sum(r => r.OverdueOpenTurns), t.Sum(r => r.DueSoonTurns), Ages(b));
     }
 }

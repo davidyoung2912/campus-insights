@@ -22,6 +22,8 @@ public static class ConditionKinds
     public const string StageApplicationToLease = "STAGE_A2L";
     /// <summary>Phase 27 C8b: a property has more late or at-risk turns than the scope's own share. Read from the turn board; no outcome check yet.</summary>
     public const string TurnReadiness = "TURN_READINESS";
+    /// <summary>Phase 27 C8c: a property has a larger share of open work orders aged over 30 days than the scope's own. Read from the work-order backlog; no outcome check yet.</summary>
+    public const string BacklogAge = "BACKLOG_AGE";
 
     public static string? ForMetric(string? metricCode) => metricCode switch
     {
@@ -29,13 +31,14 @@ public static class ConditionKinds
         "LEA-004" => StageLeadToApplication,
         "LEA-005" => StageApplicationToLease,
         "OCC-010" => TurnReadiness,
+        "MNT-002" => BacklogAge,
         _ => null,
     };
 
-    /// <summary>The permission a kind needs: leasing measures need LEASING.READ, the turn board OPERATIONS.READ. Checked in the service, so one route serves every kind.</summary>
-    public static string PermissionFor(string kind) => kind == TurnReadiness ? CampusInsights.Api.Auth.PermissionCodes.OperationsRead : CampusInsights.Api.Auth.PermissionCodes.LeasingRead;
+    /// <summary>The permission a kind needs: leasing measures need LEASING.READ, the turn board and the work-order backlog OPERATIONS.READ. Checked in the service, so one route serves every kind.</summary>
+    public static string PermissionFor(string kind) => kind is TurnReadiness or BacklogAge ? CampusInsights.Api.Auth.PermissionCodes.OperationsRead : CampusInsights.Api.Auth.PermissionCodes.LeasingRead;
 
-    /// <summary>True when a measure of this kind can be re-measured after an action (C6). Only the pace gap has a measure; a stage conversion and the turn board have none yet, so no watch is offered or accepted.</summary>
+    /// <summary>True when a measure of this kind can be re-measured after an action (C6). Only the pace gap has a measure; a stage conversion, the turn board and the work-order backlog have none yet, so no watch is offered or accepted.</summary>
     public static bool CanWatch([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? kind) => kind == PaceGap;
 }
 

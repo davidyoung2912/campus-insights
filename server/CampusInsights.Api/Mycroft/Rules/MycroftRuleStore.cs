@@ -286,6 +286,29 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
         return rows.Select(r => new TurnSourceRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.StageCode, r.MoveInDate, r.FailedInspections, r.HasVendor)).ToList();
     }
 
+    private sealed class BacklogRowDto
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public string PriorityCode { get; set; } = "";
+        public int OpenCount { get; set; }
+        public int Age31Plus { get; set; }
+        public int OnHoldCount { get; set; }
+    }
+
+    public async Task<IReadOnlyList<BacklogSourceRow>> BacklogAsync(DateOnly today, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<BacklogRowDto>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, p.PropertyKey, b.PriorityCode, CAST(b.OpenCount AS INT) AS OpenCount, CAST(b.Age31Plus AS INT) AS Age31Plus, CAST(b.OnHoldCount AS INT) AS OnHoldCount
+            FROM dw.DimProperty p JOIN sem.fnWorkOrderBacklog(@today, @critical, @high, @medium, @low) b ON b.PropertyKey = p.PropertyKey
+            WHERE p.IsActive = 1 ORDER BY p.PropertyCode, b.PriorityCode
+            """, new { today, critical = FacilitiesParameters.CriticalSlaDays, high = FacilitiesParameters.HighSlaDays, medium = FacilitiesParameters.MediumSlaDays, low = FacilitiesParameters.LowSlaDays }, cancellationToken: ct));
+        return rows.Select(r => new BacklogSourceRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.PriorityCode, r.OpenCount, r.Age31Plus, r.OnHoldCount)).ToList();
+    }
+
     private sealed class ExpenseRow
     {
         public Guid PropertyPublicId { get; set; }

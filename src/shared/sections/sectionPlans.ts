@@ -45,7 +45,7 @@ export const SECTION_PLANS: Readonly<Record<string, readonly SectionPlan[]>> = {
   ],
   FACILITIES: [
     { ...SUMMARY, keys: ['facilities-kpis', 'facilities-basis'] },
-    { id: 'backlog', title: 'Work-order backlog', icon: 'backlog', keys: ['backlog-by-age', 'priority-sla'] },
+    { id: 'backlog', title: 'Work-order backlog', icon: 'backlog', keys: ['backlog-by-age', 'backlog-age-heat', 'priority-sla'] },
     { id: 'properties', title: 'By property', icon: 'properties', keys: ['properties-by-backlog', 'property-facilities'] },
     SCENARIOS,
   ],

@@ -142,6 +142,7 @@ public static class WidgetCatalog
         W("facilities", "facilities-kpis", "Facilities scorecard", "Backlog, SLA, turns and availability."),
         W("facilities", "facilities-basis", "Facilities briefing", "What the figures rest on."),
         W("facilities", "backlog-by-age", "Open work orders by age", "How old the backlog is."),
+        W("facilities", "backlog-age-heat", "Open work orders by age and property", "Where in the backlog each property's older work sits.", wide: true),
         W("facilities", "priority-sla", "Backlog and SLA by priority", "Where targets are missed.", wide: true),
         W("facilities", "properties-by-backlog", "Properties by work orders past target", "Where the late work is."),
 

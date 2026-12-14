@@ -16,6 +16,8 @@ public interface IRuleSourceReader
     Task<IReadOnlyList<StageFunnelRow>> StageFunnelAsync(DateOnly today, CancellationToken ct);
     /// <summary>Every turn on the board of each active property (Phase 27 C8b, OPS-003). One row per turn; the evaluator reduces it to counts.</summary>
     Task<IReadOnlyList<TurnSourceRow>> TurnBoardAsync(CancellationToken ct);
+    /// <summary>Open work orders by property and priority at the date, with the oldest age band (Phase 27 C8c, OPS-005), from the dashboards' own function; active properties only.</summary>
+    Task<IReadOnlyList<BacklogSourceRow>> BacklogAsync(DateOnly today, CancellationToken ct);
     /// <summary>Operating expense posted so far in the month against its approved budget, by property (M6, FIN-001); the period status is the month's status when the period table has one.</summary>
     Task<IReadOnlyList<ExpenseMonthRow>> ExpenseMonthAsync(DateOnly monthStart, DateOnly today, CancellationToken ct);
     /// <summary>Every dataset's recorded state (M6, DATA-001).</summary>
@@ -111,6 +113,24 @@ public sealed class TurnReadinessEvaluator(IRuleSourceReader reader) : IRuleEval
     {
         var p = TurnReadinessParameters.Parse(request.Rule.ParametersJson);
         var all = TurnReadiness.Observe(await reader.TurnBoardAsync(ct), request.Today, p);
+        return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
+    }
+}
+
+/// <summary>OPS-005 (see <see cref="BacklogAgeRule"/>). Scans on a schedule because age moves with the date as well as with the work orders.</summary>
+public sealed class BacklogAgeEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "OPS005_BACKLOG_AGE";
+    public string EvaluatorCode => Code;
+    public string EntityType => BacklogAgeParameters.EntityType;
+    public string MetricCode => BacklogAgeParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.OperationsRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = BacklogAgeParameters.Parse(request.Rule.ParametersJson);
+        var all = BacklogAgeRule.Observe(await reader.BacklogAsync(request.Today, ct), p);
         return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
     }
 }

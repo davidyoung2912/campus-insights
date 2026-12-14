@@ -73,6 +73,20 @@ BEGIN TRY
     N'List the properties left out because they have fewer than 10 turns on the board, and read their share again when more turns are on the board.',
     N'ANALYST',N'OCC-010',7,NULL,30);
  END
+ /* Phase 27 C8c: maintenance backlog age. Added on its own so a database that already holds the earlier playbooks gets these without a reset. */
+ IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind=N'BACKLOG_AGE')
+ BEGIN
+  INSERT INTO app.Playbook(PlaybookCode,ConditionKind,TriggerCode,Title,StepText,OwnerRoleCode,ExpectedMetricCode,ReviewDays,HypothesisText,SortOrder) VALUES
+   (N'AGED-WHERE-SITS',N'BACKLOG_AGE',N'ALWAYS',N'Find which priorities hold the work orders over 30 days old',
+    N'At each of the three properties with the most open work orders over 30 days old above the scope''s share, list those work orders with their priority, category and the day each opened, and note which priority holds the most.',
+    N'FACILITIES',N'MNT-002',7,N'The older work may be concentrated in one priority or category, which a list by priority and category can confirm or rule out.',10),
+   (N'AGED-HOLD-VENDOR',N'BACKLOG_AGE',N'ALWAYS',N'Check which old work orders are on hold or waiting on a vendor',
+    N'For the same properties, note for each work order over 30 days old whether it is on hold and whether a vendor is assigned, and confirm the reason with the property team before reassigning any work.',
+    N'PROPERTY_MANAGER',N'MNT-002',7,N'Work on hold or without a vendor may account for some of the older work orders, which this check can confirm or rule out.',20),
+   (N'AGED-SAMPLE',N'BACKLOG_AGE',N'HAS_EXCLUDED',N'List the properties with too few open work orders to compare',
+    N'List the properties left out because they have fewer than 20 open work orders, and read their share of work orders over 30 days old again when more are open.',
+    N'ANALYST',N'MNT-002',7,NULL,30);
+ END
  COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH

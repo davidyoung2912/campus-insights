@@ -66,6 +66,22 @@ public static class FacilitiesDashboardBuilder
         return new Widget("backlog-by-age", "TABLE", "Open work orders by age", 30, true, "Each open work order is counted once, in the bucket for its age on the as-of date.", Table: table);
     }
 
+    /// <summary>
+    /// Phase 27 C8c: open work orders by age band for each property, the property with the most over 30 days first. Counts only, each cell prints its number. It carries MNT-002 so the measure page,
+    /// Winston and the findings attach to it; the age bands are counts, and the average age on the card is that measure's own ratio of sums.
+    /// </summary>
+    public static Widget BacklogAgeHeat(FacilitiesResult r)
+    {
+        var shown = r.Properties.Where(p => p.HasData && p.Ages is { } a && a.Age0To7 + a.Age8To14 + a.Age15To30 + a.Age31Plus > 0)
+            .OrderByDescending(p => p.Ages!.Age31Plus).ThenBy(p => p.Property.PropertyCode, StringComparer.Ordinal).ToList();
+        var cases = r.Properties.Where(p => p.Ages is not null).Select(p => new BacklogCase(p.Property.PropertyId, p.Property.PropertyCode, p.Property.PropertyName, "ALL", p.Open, p.Ages!.Age31Plus, 0));
+        var small = BacklogAgeCalculator.Calculate(cases).Excluded.Count is > 0 and var n ? $" {n} properties with fewer than {BacklogAgeDefaults.MinimumOpen} open work orders are drawn but left out of the comparison." : "";
+        var series = shown.Select(p => new ChartSeries(p.Property.PropertyName, p.Property.PropertyName, "COUNT",
+            [new ChartPoint("Up to 7 days", p.Ages!.Age0To7, Route: "/facilities"), new ChartPoint("8 to 14 days", p.Ages.Age8To14, Route: "/facilities"), new ChartPoint("15 to 30 days", p.Ages.Age15To30, Route: "/facilities"), new ChartPoint("Over 30 days", p.Ages.Age31Plus, Route: "/facilities")])).ToList();
+        var title = "Open work orders by age and property";
+        return new Widget("backlog-age-heat", "HEATMAP", title, 35, true, Route: "/facilities", Chart: new ChartWidget("HEATMAP", title, series, BacklogAgeDefaults.Basis + small, "Age", "Open work orders", "No work order is open.", "/facilities", "MNT-002"));
+    }
+
     public static Widget PriorityTable(FacilitiesResult r)
     {
         var rows = r.Priorities.Select(p => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
@@ -119,7 +135,7 @@ public static class FacilitiesDashboardBuilder
         {
             new("facilities-kpis", "KPI_STRIP", "Facilities scorecard", 10, true, "Work-order backlog and SLA, unit turns and availability exposure.", Kpis: cards),
             new("facilities-basis", "NARRATIVE", "Briefing and basis", 20, true, Text: FacilitiesBriefing(r) + " " + FacilitiesBasis(r)),
-            AgeTable(r), PriorityTable(r),
+            AgeTable(r), BacklogAgeHeat(r), PriorityTable(r),
         };
         if (PropertyRanking(r, scope.PropertyIds is { Length: > 0 }) is { } ranking) widgets.Add(ranking);
         widgets.Add(PropertyTable(r));

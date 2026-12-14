@@ -110,6 +110,7 @@ BEGIN TRY
   (N'LEASING_PACE_GAP_BEDS',N'Leasing pace gap',N'LEASING',N'BEDS',N'LEASING_MANAGER',N'Expected cumulative beds on the target curve less net leased beds.',N'A full time-phased curve may need to be added.'),
   (N'LEASING_STAGE_CONVERSION',N'Leasing stage conversion',N'LEASING',N'RATIO',N'LEASING_MANAGER',N'Cases that reached the next funnel stage within its window over cases whose window has elapsed, as a ratio of sums.',N'Compared with the other properties in the scope, not with an approved range.'),
   (N'TURN_NOT_ON_TRACK_SHARE',N'Turns late or at risk',N'OPERATIONS',N'RATIO',N'FACILITIES',N'Turns on the board that are late (move-in has passed and not ready) or at risk (the remaining stages need more days than are left) over all turns on the board, as a ratio of sums.',N'Compared with the other properties in the scope, not with an approved range; the turn board is a separate record from the readiness rate.'),
+  (N'OLD_BACKLOG_SHARE',N'Open work orders over 30 days old',N'OPERATIONS',N'RATIO',N'FACILITIES',N'Open work orders in the oldest age band (more than 30 days open) over all open work orders, as a ratio of sums.',N'Compared with the other properties in the scope, not with an approved range; age is in whole days.'),
   (N'WORK_ORDER_OPEN_AGE_DAYS',N'Work order open age',N'OPERATIONS',N'DAYS',N'FACILITIES',N'As-of date minus the opened date, for work orders not finished.',N'Date grain until the data holds a time.'),
   (N'BUDGET_VARIANCE',N'Budget variance',N'FINANCE',N'CURRENCY',N'FINANCE',N'Actual minus approved budget, by account, property and month.',N'Favourable or not depends on the account class.'),
   (N'BUDGET_VARIANCE_PCT',N'Budget variance percent',N'FINANCE',N'PERCENT',N'FINANCE',N'Variance divided by the absolute budget.',N'Guard a zero or immaterial budget.'),
@@ -124,6 +125,7 @@ BEGIN TRY
   (N'LEASING_PACE_GAP_BEDS',N'LEASING'),
   (N'LEASING_STAGE_CONVERSION',N'LEASING_FUNNEL'),
   (N'WORK_ORDER_OPEN_AGE_DAYS',N'FACILITIES'),
+  (N'OLD_BACKLOG_SHARE',N'FACILITIES'),
   (N'BUDGET_VARIANCE',N'FINANCIAL_ACTUALS'),
   (N'BUDGET_VARIANCE',N'BUDGET_FORECAST'),
   (N'BUDGET_VARIANCE_PCT',N'FINANCIAL_ACTUALS'),
@@ -152,6 +154,7 @@ BEGIN TRY
   (N'OPS-001',N'Critical work order aging',N'OPERATIONS',N'SUPPORTED',N'FACILITIES',N'M3',N'Work order age is by day: the data has no opened-at time.'),
   (N'OPS-002',N'Repeat work order recurrence',N'OPERATIONS',N'PARTIAL',N'FACILITIES',N'M11',N'Category and unit are a proxy for the same fault, and the finding says so.'),
   (N'OPS-003',N'Unit turn readiness',N'OPERATIONS',N'SUPPORTED',N'FACILITIES',N'C8b',N'Compared with the other properties in the scope, not with an approved range (untuned); reads the turn board, which is not a captured source.'),
+  (N'OPS-005',N'Maintenance backlog older than peers',N'OPERATIONS',N'SUPPORTED',N'FACILITIES',N'C8c',N'Compared with the other properties in the scope, not with an approved range (untuned); age is in whole days because the data holds no opened-at time.'),
   (N'OPS-004',N'Ready inventory against demand',N'OPERATIONS',N'PARTIAL',N'FACILITIES',N'M11',N'Demand is the pace, not named applicants.'),
   (N'CAP-001',N'Project milestone slippage',N'CAPITAL',N'SUPPORTED',N'DEVELOPMENT',N'M14',NULL),
   (N'CAP-002',N'Capital cost exposure',N'CAPITAL',N'PARTIAL',N'DEVELOPMENT',N'M14',N'Cost statuses only.'),
@@ -172,16 +175,17 @@ BEGIN TRY
   (N'LEAS-004',N'LEAS004_PACE_SHORTFALL',N'MICRO_BATCH',N'QUALIFY',N'{"untuned":true,"gapBeds":{"MODERATE":10,"HIGH":25,"CRITICAL":50},"minimumTargetBeds":20,"recoveryObservations":2,"compare":"EQUAL_DAYS_BEFORE_TERM"}',N'{"policies":[{"roles":["LEASING_MANAGER","PROPERTY_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER","ASSET_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO","EXECUTIVE"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'LEAS-008',N'LEAS008_STAGE_CONVERSION',N'SCHEDULED',N'QUALIFY',N'{"untuned":true,"stage":"LEAD_TO_APPLICATION","pointsBehind":{"MODERATE":10,"HIGH":20,"CRITICAL":30},"minimumEligible":30,"recoveryObservations":2}',N'{"policies":[{"roles":["LEASING_MANAGER","PROPERTY_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'OPS-003',N'OPS003_TURN_READINESS',N'SCHEDULED',N'QUALIFY',N'{"untuned":true,"pointsAbove":{"MODERATE":15,"HIGH":25,"CRITICAL":40},"minimumTurns":10,"recoveryObservations":2}',N'{"policies":[{"roles":["PROPERTY_MANAGER","FACILITIES"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
+  (N'OPS-005',N'OPS005_BACKLOG_AGE',N'SCHEDULED',N'QUALIFY',N'{"untuned":true,"pointsAbove":{"MODERATE":10,"HIGH":20,"CRITICAL":30},"minimumOpen":20,"recoveryObservations":2}',N'{"policies":[{"roles":["PROPERTY_MANAGER","FACILITIES"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'LEAS-009',N'LEAS008_STAGE_CONVERSION',N'SCHEDULED',N'QUALIFY',N'{"untuned":true,"stage":"APPLICATION_TO_LEASE","pointsBehind":{"MODERATE":10,"HIGH":20,"CRITICAL":30},"minimumEligible":30,"recoveryObservations":2}',N'{"policies":[{"roles":["LEASING_MANAGER","PROPERTY_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'FIN-001',N'FIN001_BUDGET_VARIANCE',N'BATCH_COMPLETE',N'QUALIFY',N'{"untuned":true,"variancePct":{"MODERATE":0.05,"HIGH":0.1,"CRITICAL":0.2},"materialityAmount":25000,"minimumBudget":50000,"evaluateAt":"BATCH_COMPLETE","closedPeriodRequired":false,"recoveryObservations":2}',N'{"policies":[{"roles":["FINANCE","ASSET_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"FINANCE_VARIANCE"},{"roles":["REGIONAL_MANAGER","PROPERTY_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"PROPERTY_ACTION"},{"roles":["EXECUTIVE"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'DATA-001',N'DATA001_FRESHNESS',N'SCHEDULED',N'SUPPRESS',N'{"untuned":true,"hoursPastExpected":{"LOW":0,"MODERATE":6,"HIGH":24,"CRITICAL":72},"recoveryObservations":1}',N'{"policies":[{"roles":["DATA_ADMIN"],"class":"OWNER","minimumSeverity":"LOW","view":"DATA_OWNER"},{"roles":["ANALYST","FINANCE"],"class":"INFORM","minimumSeverity":"MODERATE","view":"DATA_TRUST"}]}'),
   (N'DATA-003',N'DATA003_CAPTURE_LAG',N'SCHEDULED',N'SUPPRESS',N'{"untuned":true,"lagSeconds":{"LOW":10,"MODERATE":30,"HIGH":120,"CRITICAL":600},"stallSeconds":300,"recoveryObservations":2}',N'{"policies":[{"roles":["DATA_ADMIN"],"class":"OWNER","minimumSeverity":"LOW","view":"DATA_OWNER"}]}')
   )v(RuleCode,EvaluatorCode,EvaluationModeCode,TrustPolicyCode,ParametersJson,AudiencePolicyJson)
   JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
-  UPDATE mycroft.MonitorRule SET CurrentVersionNumber=1 WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'FIN-001',N'DATA-001',N'DATA-003');
+  UPDATE mycroft.MonitorRule SET CurrentVersionNumber=1 WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'DATA-001',N'DATA-003');
   /* M3 and M6: the six rules the engine evaluates are active (LEAS-001, OPS-001 in M3; LEAS-004, FIN-001, DATA-001, DATA-003 in M6). A rule is evaluated only when the rule and its current version are both ACTIVE (DapperMycroftRuleStore.ActiveVersionsAsync). */
-  UPDATE mycroft.MonitorRule SET StateCode=N'ACTIVE' WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'FIN-001',N'DATA-001',N'DATA-003');
-  UPDATE v SET StateCode=N'ACTIVE' FROM mycroft.MonitorRuleVersion v JOIN mycroft.MonitorRule r ON r.MonitorRuleKey=v.MonitorRuleKey WHERE r.RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'FIN-001',N'DATA-001',N'DATA-003') AND v.VersionNumber=1;
+  UPDATE mycroft.MonitorRule SET StateCode=N'ACTIVE' WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'DATA-001',N'DATA-003');
+  UPDATE v SET StateCode=N'ACTIVE' FROM mycroft.MonitorRuleVersion v JOIN mycroft.MonitorRule r ON r.MonitorRuleKey=v.MonitorRuleKey WHERE r.RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'DATA-001',N'DATA-003') AND v.VersionNumber=1;
   INSERT INTO mycroft.MonitorRuleDependency(MonitorRuleKey,SourceKey,ColumnName,ModeCode)
   SELECT r.MonitorRuleKey,s.SourceKey,v.ColumnName,v.ModeCode FROM(VALUES
   (N'LEAS-001',N'FactApplication',N'CurrentStageCode',N'IMMEDIATE'),
@@ -190,6 +194,8 @@ BEGIN TRY
   (N'OPS-001',N'WorkOrder',N'PriorityCode',N'MICRO_BATCH'),
   (N'OPS-001',N'WorkOrder',N'StatusCode',N'MICRO_BATCH'),
   (N'OPS-001',N'WorkOrder',N'CompletedDateKey',N'MICRO_BATCH'),
+  (N'OPS-005',N'WorkOrder',N'StatusCode',N'MICRO_BATCH'),
+  (N'OPS-005',N'WorkOrder',N'CompletedDateKey',N'MICRO_BATCH'),
   (N'LEAS-004',N'LeasingPaceSnapshot',NULL,N'MICRO_BATCH'),
   (N'LEAS-008',N'FactApplication',N'CurrentStageCode',N'MICRO_BATCH'),
   (N'LEAS-009',N'FactApplication',N'CurrentStageCode',N'MICRO_BATCH'),
@@ -203,7 +209,7 @@ BEGIN TRY
 
   /* Phase 27 C4: the leasing pace chart (LEA-012) shows the findings of the pace shortfall monitor (LEAS-004). Add a row only when the chart and the monitor measure the same thing. */
   INSERT INTO mycroft.ChartFindingLink(MetricCode,MonitorRuleKey)
-  SELECT v.MetricCode,r.MonitorRuleKey FROM(VALUES (N'LEA-012',N'LEAS-004'),(N'LEA-004',N'LEAS-008'),(N'LEA-005',N'LEAS-009'),(N'OCC-010',N'OPS-003'))v(MetricCode,RuleCode) JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
+  SELECT v.MetricCode,r.MonitorRuleKey FROM(VALUES (N'LEA-012',N'LEAS-004'),(N'LEA-004',N'LEAS-008'),(N'LEA-005',N'LEAS-009'),(N'OCC-010',N'OPS-003'),(N'MNT-002',N'OPS-005'))v(MetricCode,RuleCode) JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
 
   INSERT INTO mycroft.Setting(SettingCode,ValueText,ValueTypeCode,DescriptionText)
   VALUES

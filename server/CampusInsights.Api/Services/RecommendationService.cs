@@ -17,7 +17,7 @@ public interface IRecommendationService
 /// Phase 27 C5. Builds the evidence for a condition from the same scoped services the dashboards use, lets <see cref="RecommendationRules"/> pick the playbooks, then lets Winston reorder and reword the chosen steps (<see cref="RecommendationWording"/>). Reads only; nothing is stored,
 /// and the person who drafts an action from a step saves it through the normal action endpoint.
 /// </summary>
-public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IClock clock) : IRecommendationService
+public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IFacilitiesStore facilities, IClock clock) : IRecommendationService
 {
     public async Task<RecommendationData?> ForMetricAsync(long userKey, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, DateOnly asOf, CancellationToken ct)
     {
@@ -28,6 +28,7 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
         {
             ConditionKinds.PaceGap => await PaceGapFactsAsync(userKey, asOf, propertyId, ct),
             ConditionKinds.TurnReadiness => await TurnFactsAsync(userKey, kind, asOf, propertyId, ct),
+            ConditionKinds.BacklogAge => await BacklogFactsAsync(userKey, kind, asOf, propertyId, ct),
             _ => await StageFactsAsync(userKey, kind, metricCode, asOf, propertyId, ct),
         };
         var rec = RecommendationRules.Build(facts, await playbooks.ActiveAsync(kind, ct));
@@ -115,6 +116,48 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             : $"{worst.PropertyName}'s share of late or at-risk turns is {AiFormat.Points(worst.Share - scope)} against the scope.";
         return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Share - scope) * 100m, "POINTS", asOf, evidence, triggers,
             [TurnReadinessDefaults.Basis, "The comparison is with the other properties in the same scope, not with an approved range."]);
+    }
+
+    /// <summary>
+    /// Phase 27 C8c: where a property has a larger share of open work orders aged over 30 days than the scope's own. The scope is every active property the person can see; with a property the lines
+    /// are about that property alone, still against the scope's share. Ratio of sums, a property with few open work orders left out and said so. Counts and priorities only: no work order and no person
+    /// is named, and nothing says why a work order is old.
+    /// </summary>
+    private async Task<ConditionFacts> BacklogFactsAsync(long userKey, string kind, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var facts = await facilities.FactsAsync(userKey, clock.UtcNow, asOf, asOf, asOf, new OccupancyFilter(), ct);
+        var names = facts.Properties.ToDictionary(p => p.PropertyId);
+        var r = BacklogAgeCalculator.Calculate(facts.Backlog.Where(b => names.ContainsKey(b.PropertyId))
+            .Select(b => new BacklogCase(b.PropertyId, names[b.PropertyId].PropertyCode, names[b.PropertyId].PropertyName, b.PriorityCode, b.OpenCount, b.Age31Plus, b.OnHoldCount)));
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (r.ScopeShare is not { } scope)
+            return new ConditionFacts(kind, "The maintenance backlog cannot be compared across properties: no property has enough open work orders.", "COMPARISON_GAP", null, "POINTS", asOf, [], none,
+                ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"{AiFormat.Percent(scope)} of open work orders are over 30 days old across {r.Counted} properties ({r.Aged} of {r.Open}).", MetricRegistry.WorkOrderBacklogAge, "/facilities"),
+        };
+        var top = r.Contributors.Where(c => propertyId is null || c.PropertyId == propertyId).Take(BacklogAgeDefaults.MaxContributors).ToList();
+        foreach (var c in top)
+        {
+            evidence.Add(new(EvidenceLabels.Known, $"{c.PropertyName} has {c.Aged} of {c.Open} open work orders over 30 days old, {AiFormat.Points(c.Share - scope)} against the scope, about {Math.Round(c.ExcessAged, 0)} more than the scope's share would give.",
+                MetricRegistry.WorkOrderBacklogAge, "/facilities"));
+            if (c.WorstPriority is { } priority)
+                evidence.Add(new(EvidenceLabels.Known, $"{c.WorstPriorityCount} of them are {FacilitiesParameters.Label(priority).ToLowerInvariant()} priority, the most of any priority. {c.OnHold} of the property's {c.Open} open work orders are on hold.", null, null));
+        }
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        if (r.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{r.Excluded.Count} properties have fewer than {BacklogAgeDefaults.MinimumOpen} open work orders and are left out of the comparison. That is unknown, not zero.", null, null));
+        }
+        var worst = top.Count > 0 ? top[0] : null;
+        var observation = worst is null
+            ? $"No counted property has a larger share of open work orders over 30 days old than the scope's {AiFormat.Percent(scope)}."
+            : $"{worst.PropertyName}'s share of open work orders over 30 days old is {AiFormat.Points(worst.Share - scope)} against the scope.";
+        return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Share - scope) * 100m, "POINTS", asOf, evidence, triggers,
+            [BacklogAgeDefaults.Basis, "The comparison is with the other properties in the same scope, not with an approved range."]);
     }
 
     private async Task<ConditionFacts> PaceGapFactsAsync(long userKey, DateOnly asOf, Guid? propertyId, CancellationToken ct)

@@ -869,6 +869,19 @@ LEAS-008 (lead to application) and LEAS-009 (application to lease) raise one fin
 
 OPS-003 raises one finding per property when its share is at least 15 (MODERATE), 25 (HIGH) or 40 (CRITICAL) points above the scope's; a rung is reached at its value. In the case above A is 25.0 points above (50.0% against 25.0%) and is HIGH; B and C give none. One counted property alone has no peers and gives no finding. **Starting values, untuned** (`TurnReadinessDefaults`, the rule version's parameters): the 10-turn floor, the 15/25/40 point rungs and two clear readings to recover. The comparison is with peers, not with an approved range, and says so. Evidence names the stage holding most of the property's late turns and counts; no unit or person is carried. The turn board is app data and not a captured source, so OPS-003 scans on a schedule and has no dependency row. Asserted in `TurnReadinessTests`. Run check: reset the database (seed 13 and 14 changed), open Unit turns, and see the heat map of late and at-risk turns by stage; "Suggest next steps" under it gives the steps for turn readiness with no Re-measure box on the drafted action.
 
+## 28i. Open work orders by age and property, and the OPS-005 monitor (Phase 27 C8c)
+
+`BacklogAgeCalculator` (pure) splits the open work orders aged over 30 days (the oldest age band of MNT-002's backlog) by property against the scope's own share. Every open work order stays in the total, on hold or not. The share is a ratio of sums over the counted properties. A property with open work orders but fewer than 20 is excluded and listed (unknown, never zero); one with none is neither counted nor listed. Excess is `aged - open x scope share`; the excesses over all counted properties add to zero. Age is in whole days: the data holds the day a work order opened, not the time. The heat map (`backlog-age-heat`) draws the four age bands per property from the same buckets as the age table, and carries MNT-002.
+
+| Case | Inputs (open / over 30 days) | Result |
+|---|---|---|
+| Scope share | A 40 / 20, B 30 / 3, C 30 / 7 | 30 / 100 = 30.0% |
+| Excess | same | A 8 more; B 6 and C 2 fewer; sum 0 |
+| Worst priority | A: critical 5 / 2, high 15 / 10, medium 20 / 8 | High, 10 |
+| Small sample | the above and D 19 / 15 | D excluded, scope still 30.0% |
+
+OPS-005 raises one finding per property when its share is at least 10 (MODERATE), 20 (HIGH) or 30 (CRITICAL) points above the scope's; a rung is reached at its value. In the case above A is 20.0 points above (50.0% against 30.0%) and is HIGH; B and C give none. One counted property alone has no peers and gives no finding. **Starting values, untuned** (`BacklogAgeDefaults`, the rule version's parameters): the 20-work-order floor, the 10/20/30 point rungs and two clear readings to recover. The comparison is with peers, not with an approved range, and says so. Evidence names the priority holding most of the property's aged work orders and counts; no work order, unit or person is carried. Work orders are a captured source, so OPS-005 depends on their status and completion changes and also scans on a schedule, because age moves with the date. Asserted in `BacklogAgeTests`. Run check: reset the database (seed 13 and 14 changed), open Facilities, and see the heat map of open work orders by age and property; "Suggest next steps" under it gives the steps for the maintenance backlog with no Re-measure box on the drafted action.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.
