@@ -35,7 +35,7 @@ public interface IExportService
 
 public sealed class ExportService(ILeasingService leasing, IDashboardService dashboards, IFinanceService finance, IFinanceDashboardService financeDashboards, IFacilitiesService facilities,
     IMarketingService marketing, IFacilitiesDashboardService facilitiesDashboards, IDevelopmentDashboardService developmentDashboards, IPartnershipDashboardService partnershipDashboards, IPartnershipService partnerships, IInvestorDashboardService investorDashboards,
-    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IStudioService studio, IClock clock) : IExportService
+    ILegalDashboardService legalDashboards, IProcurementDashboardService procurementDashboards, IExpenseService expenses, IStudioService studio, IScreenTables screens, IClock clock) : IExportService
 {
     public const string FictionalNotice = "Campus Insights export. Every property, figure and user is fictional synthetic demonstration data.";
 
@@ -69,6 +69,28 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
             return await BuilderAsync(user, permissions, spec, ct);
         }
 
+        if (ScreenTableCatalog.Handles(spec))
+        {
+            var screen = await screens.BuildAsync(user, permissions, spec, ct);
+            var (screenColumns, screenRows, screenNotes) = ApplyView(view, screen.Columns, screen.Rows);
+            var screenComments = new List<string>
+            {
+                FictionalNotice,
+                $"Screen: {screen.Source}. Table: {screen.Title}.",
+                $"As of: {screen.AsOf:yyyy-MM-dd}. Generated (UTC): {clock.UtcNow:yyyy-MM-dd HH:mm}.",
+                "Scope: " + screen.Scope + ".",
+                "Filters: " + (spec.Filters.Count == 0 ? "none" : string.Join(", ", spec.Filters.Select(kv => $"{kv.Key}={kv.Value}"))) + ".",
+                $"Data status: {screen.Status}.",
+                "Units: " + string.Join("; ", screenColumns.Select(c => $"{c.Label} = {c.DataType}")) + ". PERCENT values are ratios (0.925 is 92.5%). An empty cell has no value.",
+            };
+            screenComments.AddRange(screen.Notes.Select(n => "Note: " + n));
+            screenComments.AddRange(screen.Warnings.Select(w => "Note: " + w));
+            if (view is not null) screenComments.Add("View: " + (screenNotes.Count == 0 ? "no filter, sort or row limit" : string.Join("; ", screenNotes)) + ". This file holds the exporter's view of the table, not the whole table.");
+            return new BuiltTable(screen.Title, screen.AsOf, screenComments, screenColumns.Select(c => c.Label).ToList(),
+                screenRows.Select(r => (IReadOnlyList<object?>)screenColumns.Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList()).ToList());
+        }
+        if (ScreenTableCatalog.IsScreenOnly(spec.Dashboard)) throw ApiException.NotFound();
+
         var q = ToQuery(spec.Filters);
         var (asOf, termType, filter) = AnalyticsEndpoints.Common(q, clock);
         var scope = AnalyticsEndpoints.ScopeOf(filter);
@@ -78,14 +100,7 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         var widget = result.Data.Widgets.FirstOrDefault(w => w.Key == spec.Widget) ?? throw ApiException.NotFound();
         var table = widget.Table ?? throw ApiException.Invalid("That widget has no table to export.");
 
-        IReadOnlyList<TableColumn> columns = table.Columns;
-        IReadOnlyList<IReadOnlyDictionary<string, object?>> sourceRows = table.Rows;
-        IReadOnlyList<string> viewNotes = [];
-        if (view is not null)
-        {
-            if (TableViewRules.Validate(view, table.Columns) is { } problem) throw ApiException.Invalid(problem);
-            (columns, sourceRows, viewNotes) = TableViewRules.Apply(view, table.Columns, table.Rows);
-        }
+        var (columns, sourceRows, viewNotes) = ApplyView(view, table.Columns, table.Rows);
 
         var comments = new List<string>
         {
@@ -103,6 +118,14 @@ public sealed class ExportService(ILeasingService leasing, IDashboardService das
         var rows = sourceRows.Select(r => (IReadOnlyList<object?>)columns.Select(c => r.TryGetValue(c.Key, out var v) ? v : null).ToList()).ToList();
         var headers = columns.Select(c => c.Label).ToList();
         return new BuiltTable(table.Title, asOf, comments, headers, rows);
+    }
+
+    /// <summary>The table as the person's view leaves it (or whole when there is none). A view that names a column the table lacks is refused.</summary>
+    private static (IReadOnlyList<TableColumn> Columns, IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows, IReadOnlyList<string> Notes) ApplyView(TableViewSpec? view, IReadOnlyList<TableColumn> columns, IReadOnlyList<IReadOnlyDictionary<string, object?>> rows)
+    {
+        if (view is null) return (columns, rows, []);
+        if (TableViewRules.Validate(view, columns) is { } problem) throw ApiException.Invalid(problem);
+        return TableViewRules.Apply(view, columns, rows);
     }
 
     /// <summary>A report-builder table, rebuilt under the exporter's own access.</summary>

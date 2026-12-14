@@ -7,7 +7,7 @@ import { useAssumptions, useContracts, useCreateMapping, useEndMapping, useLinea
 import { ASSUMPTION_STATUSES, MAPPING_TYPES, coverageView, isIsoDate, rateText } from '../logic/governanceModel'
 import { changeProblem } from '../logic/problem'
 import { CircleStop, Plus } from '../../../shared/ui/icons'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 export function AssumptionsAdmin() {
   const q = useAssumptions()
@@ -21,22 +21,24 @@ export function AssumptionsAdmin() {
       {data && (
         <>
           <p>{data.assumed} assumed, {data.verified} verified, {data.retired} retired.</p>
-          <TableWrap>
-            <table className="table">
-              <caption className="visually-hidden">Assumptions</caption>
-              <thead><tr><th scope="col">Assumption</th><th scope="col">Area</th><th scope="col">Source</th><th scope="col">Reviewed</th><th scope="col">Status</th></tr></thead>
-              <tbody>
-                {data.items.map((a) => (
-                  <tr key={a.assumptionCode}>
-                    <th scope="row">{a.assumptionCode}<br /><span className="muted">{a.statement}</span></th>
-                    <td>{a.areaCode}</td><td>{a.sourceDocument}</td><td>{a.reviewedOn ?? 'Not reviewed'}</td>
-                    <td><SelectField label={`Status of ${a.assumptionCode}`} value={a.statusCode} disabled={set.isPending} options={ASSUMPTION_STATUSES.map((s) => ({ value: s, label: s.charAt(0) + s.slice(1).toLowerCase() }))}
-                      onChange={(v) => set.mutate({ code: a.assumptionCode, status: v })} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
+          <ManagedTable
+            tableId="governance-assumptions"
+            title="Assumptions"
+            guideOnly
+            columns={[
+              { key: 'assumption', label: 'Assumption', dataType: 'TEXT' },
+              { key: 'area', label: 'Area', dataType: 'TEXT' },
+              { key: 'source', label: 'Source', dataType: 'TEXT' },
+              { key: 'reviewed', label: 'Reviewed', dataType: 'TEXT' },
+              { key: 'status', label: 'Status', dataType: 'TEXT' },
+            ]}
+            rows={data.items.map((a) => ({ id: a.assumptionCode, statement: a.statement, assumption: a.assumptionCode, area: a.areaCode, source: a.sourceDocument, reviewed: a.reviewedOn ?? 'Not reviewed', status: a.statusCode.charAt(0) + a.statusCode.slice(1).toLowerCase(), statusCode: a.statusCode }))}
+            rowKey={(r) => String(r.id)}
+            renderCell={(c, r) => (c.key === 'assumption' ? <>{String(r.assumption)}<br /><span className="muted">{String(r.statement)}</span></> : c.key === 'status' ? (
+              <SelectField label={`Status of ${String(r.id)}`} value={String(r.statusCode)} disabled={set.isPending} options={ASSUMPTION_STATUSES.map((s) => ({ value: s, label: s.charAt(0) + s.slice(1).toLowerCase() }))}
+                onChange={(v) => set.mutate({ code: String(r.id), status: v })} />
+            ) : undefined)}
+          />
           {set.isError && <Banner kind="danger" title="The status was not changed">{changeProblem(set.error)}</Banner>}
         </>
       )}
@@ -55,21 +57,21 @@ export function LineageSection() {
       {data && (
         <>
           {data.undocumented > 0 && <Banner kind="warning" title={`${data.undocumented} metrics have no lineage entry`} />}
-          <TableWrap>
-            <table className="table">
-              <caption className="visually-hidden">Lineage of each metric</caption>
-              <thead><tr><th scope="col">Metric</th><th scope="col">Datasets</th><th scope="col">Sources</th><th scope="col">Warehouse</th><th scope="col">Semantic layer</th></tr></thead>
-              <tbody>
-                {data.items.map((m) => (
-                  <tr key={m.metricCode}>
-                    <th scope="row">{m.metricCode}<br /><span className="muted">{m.metricName}</span></th>
-                    <td>{m.datasets.join(', ') || 'None'}</td><td>{m.sourceSystems.join(', ') || 'None'}</td>
-                    <td>{m.warehouseObjects.join(', ') || 'Not documented'}</td><td>{m.semanticObjects.join(', ') || 'Not documented'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
+          <ManagedTable
+            tableId="governance-lineage"
+            title="Lineage of each metric"
+            guideOnly
+            columns={[
+              { key: 'metric', label: 'Metric', dataType: 'TEXT' },
+              { key: 'datasets', label: 'Datasets', dataType: 'TEXT' },
+              { key: 'sources', label: 'Sources', dataType: 'TEXT' },
+              { key: 'warehouse', label: 'Warehouse', dataType: 'TEXT' },
+              { key: 'semantic', label: 'Semantic layer', dataType: 'TEXT' },
+            ]}
+            rows={data.items.map((m) => ({ id: m.metricCode, name: m.metricName, metric: m.metricCode, datasets: m.datasets.join(', ') || 'None', sources: m.sourceSystems.join(', ') || 'None', warehouse: m.warehouseObjects.join(', ') || 'Not documented', semantic: m.semanticObjects.join(', ') || 'Not documented' }))}
+            rowKey={(r) => String(r.id)}
+            renderCell={(c, r) => (c.key === 'metric' ? <>{String(r.metric)}<br /><span className="muted">{String(r.name)}</span></> : undefined)}
+          />
         </>
       )}
     </section>
@@ -128,27 +130,27 @@ export function MappingsSection() {
       <SelectField label="Show" value={type} emptyLabel="All types" options={MAPPING_TYPES.map((t) => ({ value: t, label: t.charAt(0) + t.slice(1).toLowerCase() }))} onChange={setType} />
       {q.isError && <p role="alert">Mappings could not be loaded.</p>}
       {data && (
-        <TableWrap>
-          <table className="table">
-            <caption className="visually-hidden">Mappings</caption>
-            <thead><tr><th scope="col">Type</th><th scope="col">Source</th><th scope="col">Maps to</th><th scope="col">From</th><th scope="col">Until</th><th scope="col">Today</th><th scope="col">End it</th></tr></thead>
-            <tbody>
-              {data.items.map((m) => (
-                <tr key={m.mappingId}>
-                  <th scope="row">{m.mappingTypeCode}</th>
-                  <td>{m.sourceCode}: {m.sourceValue}</td><td>{m.targetCode}</td><td>{m.effectiveStartDate}</td><td>{m.effectiveEndDate ?? 'Open'}</td>
-                  <td>{m.inEffect ? 'In effect' : 'Not in effect'}</td>
-                  <td>{!m.effectiveEndDate && (
-                    <>
-                      <Field label={`End date for ${m.sourceValue}`} placeholder="YYYY-MM-DD" value={endDates[m.mappingId] ?? ''} onChange={(e) => setEndDates({ ...endDates, [m.mappingId]: e.target.value })} />
-                      <Button icon={CircleStop} variant="secondary" disabled={end.isPending || !isIsoDate(endDates[m.mappingId] ?? '')} onClick={() => end.mutate({ id: m.mappingId, end: endDates[m.mappingId] ?? '' })}>End {m.sourceValue}</Button>
-                    </>
-                  )}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+        <ManagedTable
+          tableId="governance-mappings"
+          title="Mappings"
+          guideOnly
+          columns={[
+            { key: 'type', label: 'Type', dataType: 'TEXT' },
+            { key: 'source', label: 'Source', dataType: 'TEXT' },
+            { key: 'target', label: 'Maps to', dataType: 'TEXT' },
+            { key: 'from', label: 'From', dataType: 'TEXT' },
+            { key: 'until', label: 'Until', dataType: 'TEXT' },
+            { key: 'today', label: 'Today', dataType: 'TEXT' },
+          ]}
+          rows={data.items.map((m) => ({ id: m.mappingId, value: m.sourceValue, open: !m.effectiveEndDate, type: m.mappingTypeCode, source: `${m.sourceCode}: ${m.sourceValue}`, target: m.targetCode, from: m.effectiveStartDate, until: m.effectiveEndDate ?? 'Open', today: m.inEffect ? 'In effect' : 'Not in effect' }))}
+          rowKey={(r) => String(r.id)}
+          rowActions={{ label: 'End it', render: (r) => (r.open ? (
+            <>
+              <Field label={`End date for ${String(r.value)}`} placeholder="YYYY-MM-DD" value={endDates[String(r.id)] ?? ''} onChange={(e) => setEndDates({ ...endDates, [String(r.id)]: e.target.value })} />
+              <Button icon={CircleStop} variant="secondary" disabled={end.isPending || !isIsoDate(endDates[String(r.id)] ?? '')} onClick={() => end.mutate({ id: String(r.id), end: endDates[String(r.id)] ?? '' })}>End {String(r.value)}</Button>
+            </>
+          ) : null) }}
+        />
       )}
       {end.isError && <Banner kind="danger" title="The mapping was not ended">{changeProblem(end.error)}</Banner>}
       <Card>
@@ -178,28 +180,40 @@ export function ScorecardSection() {
       {d && (
         <>
           {[{ title: 'By domain', rows: d.byDomain }, { title: 'By source', rows: d.bySource }, { title: 'By month', rows: d.byPeriod }].map((t) => (
-            <TableWrap key={t.title}>
-              <table className="table">
-                <caption>{t.title}</caption>
-                <thead><tr><th scope="col">{t.title.replace('By ', '')}</th><th scope="col" className="num">Results</th><th scope="col" className="num">Passed</th><th scope="col" className="num">Warned</th><th scope="col" className="num">Failed</th><th scope="col" className="num">Pass rate</th></tr></thead>
-                <tbody>
-                  {t.rows.map((r) => <tr key={r.key}><th scope="row">{r.label}</th><td className="num">{r.results}</td><td className="num">{r.passed}</td><td className="num">{r.warned}</td><td className="num">{r.failed}</td><td className="num">{rateText(r.passRatePct)}</td></tr>)}
-                </tbody>
-              </table>
-            </TableWrap>
+            <ManagedTable
+              key={t.title}
+              tableId={`governance-scorecard-${t.title.replace('By ', '').toLowerCase()}`}
+              title={`Quality results ${t.title.toLowerCase()}`}
+              guideOnly
+              columns={[
+                { key: 'label', label: t.title.replace('By ', ''), dataType: 'TEXT' },
+                { key: 'results', label: 'Results', dataType: 'NUMBER' },
+                { key: 'passed', label: 'Passed', dataType: 'NUMBER' },
+                { key: 'warned', label: 'Warned', dataType: 'NUMBER' },
+                { key: 'failed', label: 'Failed', dataType: 'NUMBER' },
+                { key: 'rate', label: 'Pass rate', dataType: 'NUMBER' },
+              ]}
+              rows={t.rows.map((r) => ({ id: r.key, label: r.label, results: r.results, passed: r.passed, warned: r.warned, failed: r.failed, rate: r.passRatePct ?? null }))}
+              rowKey={(r) => String(r.id)}
+              renderCell={(c, r) => (c.key === 'rate' ? rateText(typeof r.rate === 'number' ? r.rate : null) : undefined)}
+            />
           ))}
-          <TableWrap>
-            <table className="table">
-              <caption>Coverage by property as of {d.asOfDate}</caption>
-              <thead><tr><th scope="col">Property</th><th scope="col">Occupancy</th><th scope="col">Pace</th><th scope="col">Finance</th><th scope="col">Receivables</th><th scope="col">Coverage</th></tr></thead>
-              <tbody>
-                {d.properties.map((p) => {
-                  const v = coverageView(p.statusCode)
-                  return <tr key={p.propertyId}><th scope="row">{p.propertyName}</th><td>{p.latestOccupancy ?? 'None'}</td><td>{p.latestPace ?? 'None'}</td><td>{p.latestFinance ?? 'None'}</td><td>{p.latestReceivable ?? 'None'}</td><td><span className={`badge badge--${v.tone}`}>{v.label} ({p.domainsCovered} of {p.domainsExpected})</span></td></tr>
-                })}
-              </tbody>
-            </table>
-          </TableWrap>
+          <ManagedTable
+            tableId="governance-coverage"
+            title={`Coverage by property as of ${d.asOfDate}`}
+            guideOnly
+            columns={[
+              { key: 'property', label: 'Property', dataType: 'TEXT' },
+              { key: 'occupancy', label: 'Occupancy', dataType: 'TEXT' },
+              { key: 'pace', label: 'Pace', dataType: 'TEXT' },
+              { key: 'finance', label: 'Finance', dataType: 'TEXT' },
+              { key: 'receivables', label: 'Receivables', dataType: 'TEXT' },
+              { key: 'coverage', label: 'Coverage', dataType: 'TEXT' },
+            ]}
+            rows={d.properties.map((p) => ({ id: p.propertyId, property: p.propertyName, occupancy: p.latestOccupancy ?? 'None', pace: p.latestPace ?? 'None', finance: p.latestFinance ?? 'None', receivables: p.latestReceivable ?? 'None', coverage: `${coverageView(p.statusCode).label} (${p.domainsCovered} of ${p.domainsExpected})`, tone: coverageView(p.statusCode).tone }))}
+            rowKey={(r) => String(r.id)}
+            renderCell={(c, r) => (c.key === 'coverage' ? <span className={`badge badge--${String(r.tone)}`}>{String(r.coverage)}</span> : undefined)}
+          />
         </>
       )}
     </section>

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChartSeriesInput } from './chart'
-import { alternatives, buildHandoff, questionFor, readHandoff } from './winstonHandoff'
+import { alternatives, buildHandoff, buildTableHandoff, chartContext, questionFor, readHandoff } from './winstonHandoff'
 
 const months = ['2026-01', '2026-02', '2026-03', '2026-04']
 const ts = (ys: number[], target?: number[]): ChartSeriesInput => ({ id: 'a', name: 'Occupancy', unit: 'PERCENT', points: ys.map((y, i) => ({ x: months[i], y, label: `M${i + 1}`, target: target?.[i] })) })
@@ -58,5 +58,26 @@ describe('readHandoff', () => {
     expect(readHandoff({ handoff: { ...good, labels: Array(9).fill('x') } })).toBeNull()
     expect(readHandoff({ handoff: { ...good, returnTo: 'https://evil.example' } })).toBeNull()
     expect(readHandoff({ handoff: { ...good, returnTo: '//evil.example' } })).toBeNull()
+  })
+})
+
+describe('table handoff', () => {
+  const insight = { kind: 'OUTLIER' as const, text: 'Oak Hall stands apart on NOI.', rows: [3], column: 'noi', columnLabel: 'NOI' }
+  it('asks about the whole table, or one row against the others, in fixed words', () => {
+    expect(questionFor(buildTableHandoff('Property NOI', 'property-noi', null, []))).toBe('What stands out in Property NOI?')
+    const h = buildTableHandoff('Property NOI', 'property-noi', insight, ['Oak Hall'], '/finance')
+    expect(h).toMatchObject({ source: 'TABLE', template: 'CHECK', series: 'NOI', labels: ['Oak Hall'], widgetKey: 'property-noi', returnTo: '/finance' })
+    expect(questionFor(h)).toBe('Is Oak Hall an outlier on NOI, or part of a pattern?')
+    expect(alternatives(h)).toEqual(['Is Oak Hall an outlier on NOI, or part of a pattern?', 'What stands out in Property NOI?', 'Why is Oak Hall different from the others on NOI?', 'How does Oak Hall compare with the others on NOI?', 'Which rows drive NOI in Property NOI?'])
+  })
+  it('sends the widget key, the column and row names only', () => {
+    const ctx = chartContext(buildTableHandoff('Property NOI', 'property-noi', insight, ['Oak Hall']))
+    expect(ctx).toEqual({ source: 'TABLE', widgetKey: 'property-noi', labels: ['Oak Hall'] })
+  })
+  it('drops a widget key that is not plain, and survives the router-state round trip', () => {
+    expect(buildTableHandoff('t', 'a b; DROP', null, []).widgetKey).toBeNull()
+    const h = buildTableHandoff('Property NOI', 'property-noi', insight, ['Oak Hall'], '/finance')
+    expect(readHandoff({ handoff: h })).toEqual(h)
+    expect(readHandoff({ handoff: { ...h, widgetKey: 'x y' } })).toBeNull()
   })
 })

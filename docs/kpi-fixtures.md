@@ -926,3 +926,7 @@ Starting values, untuned (`TurnParameters.RepairMonths`, `RepairMonthChoices`): 
 - **Same figure everywhere else.** The page's repair-versus-age chart, the repair-or-replace tool and Winston read the same `RepairCost`; tools keep the default 24 months and say so.
 - **Writes keep the window.** Triage and mark-done take the same `repairMonths` so the refreshed page does not snap back.
 - Tests: `RepairWindowTests`. The summing itself is SQL (`TurnStore.MaintenanceAsync`), unchanged apart from the date.
+
+## 40. Table totals
+
+A table total is the server's sum of a column it marks `SUM` (a count or one currency amount), over every row of the table. Example, Backlog and SLA by priority with open 3, 5, 2 and 0 and past target 1, 2, 0 and 0: totals open 10, past target 3; the within-target rate column has no total. If one row has no value for a column, that column's total is blank (not available), never the sum of the others. A table with more rows than it carries has no totals row. Tests: `TableTotalsTests`.

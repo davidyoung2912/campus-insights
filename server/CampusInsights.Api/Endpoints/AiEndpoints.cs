@@ -26,7 +26,7 @@ public static class AiEndpoints
             var (page, pageProblem) = WinstonPageRules.Check(body.Context?.Page?.PageCode, permissions);
             if (pageProblem is not null) throw ApiException.Invalid(pageProblem, new Dictionary<string, string[]> { ["context.page.pageCode"] = [pageProblem] });
             var c = body.Context?.Chart;
-            var (chart, problem) = AiChartRules.Check(c?.WidgetKey, c?.MetricCode, c?.PeriodFrom, c?.PeriodTo, c?.Labels);
+            var (chart, problem) = AiChartRules.Check(c?.WidgetKey, c?.MetricCode, c?.PeriodFrom, c?.PeriodTo, c?.Labels, c?.Source);
             if (problem is not null) throw ApiException.Invalid(problem, new Dictionary<string, string[]> { ["context.chart"] = [problem] });
             var voice = WinstonPersonaPacks.For((await workspace.UserContextAsync(null, ct)).ActiveRoleCode)?.Voice;
             var previous = body.Context?.Previous;

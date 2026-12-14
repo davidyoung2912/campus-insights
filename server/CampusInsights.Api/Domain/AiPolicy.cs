@@ -82,7 +82,32 @@ public static class AiBudget
 /// The chart a question was asked from (drill-down from a graph). Everything here is display text for the prompt, never a query: the metric code must be in the registry,
 /// the widget key must look like a key, and the period and labels are length-capped with control characters removed. Anything else is rejected.
 /// </summary>
-public sealed record AiChartContext(string? WidgetKey, string? MetricCode, string? PeriodFrom, string? PeriodTo, IReadOnlyList<string> Labels);
+public sealed record AiChartContext(string? WidgetKey, string? MetricCode, string? PeriodFrom, string? PeriodTo, IReadOnlyList<string> Labels, string? Source = null);
+
+/// <summary>
+/// The table widgets Winston can name. <c>ByPage</c> lists those <c>page_snapshot</c> can read, by snapshot page; <c>IsKnown</c> also accepts any other key the widget library offers (a table drawn on a
+/// page Winston explains but does not read). A key outside both is refused, so a table reference is never decoration. A gate (<c>src/gates/winston.test.ts</c>) checks each key against the builders.
+/// </summary>
+public static class AiTableWidgets
+{
+    public static readonly IReadOnlyDictionary<string, string[]> ByPage = new Dictionary<string, string[]>(StringComparer.Ordinal)
+    {
+        ["performance"] = ["funnel"],
+        ["finance"] = ["noi-bridge", "finance-pnl", "property-noi", "account-detail", "receivables-aging"],
+        ["facilities"] = ["backlog-by-age", "priority-sla", "property-facilities"],
+        ["marketing"] = ["marketing-channels"],
+        ["procurement"] = ["vendor-spend", "property-expenses"],
+        ["asset"] = ["asset-investment", "asset-capital-returns", "asset-watchlist"],
+        ["development"] = ["capital-projects", "critical-milestones"],
+        ["partnerships"] = ["partnership-agreements", "open-obligations"],
+    };
+
+    public static IReadOnlyList<string> ReadableKeys => ByPage.Values.SelectMany(k => k).Distinct().ToList();
+
+    public static string? PageOf(string key) => ByPage.FirstOrDefault(p => p.Value.Contains(key)).Key;
+
+    public static bool IsKnown(string key) => ReadableKeys.Contains(key) || WidgetCatalog.All.Any(w => w.Key == key);
+}
 
 public static class AiChartRules
 {
@@ -94,11 +119,14 @@ public static class AiChartRules
     private static string Clean(string s) => new(s.Where(c => !char.IsControl(c)).ToArray());
 
     /// <summary>The validated context, or a plain message for a 422. A null request means no chart context.</summary>
-    public static (AiChartContext? Context, string? Problem) Check(string? widgetKey, string? metricCode, string? from, string? to, IReadOnlyList<string>? labels)
+    public static (AiChartContext? Context, string? Problem) Check(string? widgetKey, string? metricCode, string? from, string? to, IReadOnlyList<string>? labels, string? source = null)
     {
         if (widgetKey is null && metricCode is null && from is null && to is null && (labels is null || labels.Count == 0)) return (null, null);
         var key = widgetKey?.Trim();
         if (key is { Length: > 0 } && (key.Length > MaxKeyChars || !key.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.'))) return (null, "The chart reference is not valid.");
+        var origin = source?.Trim().ToUpperInvariant();
+        if (origin is { Length: > 0 } && origin is not ("CHART" or "TABLE")) return (null, "The reference source is not valid.");
+        if (origin == "TABLE" && key is { Length: > 0 } && !AiTableWidgets.IsKnown(key)) return (null, "The table is not one Winston knows.");
         var code = metricCode?.Trim();
         if (code is { Length: > 0 } && !Metrics.MetricRegistry.TryGet(code, out _)) return (null, "The chart's metric is not one Winston knows.");
         var f = from is null ? null : Clean(from).Trim();
@@ -106,7 +134,7 @@ public static class AiChartRules
         if ((f?.Length ?? 0) > MaxPeriodChars || (t?.Length ?? 0) > MaxPeriodChars) return (null, "The chart period is too long.");
         var list = (labels ?? []).Select(l => Clean(l).Trim()).Where(l => l.Length > 0).ToList();
         if (list.Count > MaxLabels || list.Any(l => l.Length > MaxLabelChars)) return (null, "Too many or too long chart labels.");
-        return (new AiChartContext(string.IsNullOrEmpty(key) ? null : key, string.IsNullOrEmpty(code) ? null : code, string.IsNullOrEmpty(f) ? null : f, string.IsNullOrEmpty(t) ? null : t, list), null);
+        return (new AiChartContext(string.IsNullOrEmpty(key) ? null : key, string.IsNullOrEmpty(code) ? null : code, string.IsNullOrEmpty(f) ? null : f, string.IsNullOrEmpty(t) ? null : t, list, string.IsNullOrEmpty(origin) ? null : origin), null);
     }
 }
 

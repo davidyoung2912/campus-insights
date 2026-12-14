@@ -7,7 +7,7 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useForecastMutation, useForecastVersions } from '../hooks/useForecast'
 import { modelWord, statusWord, versionActions, waitingFor, type VersionAction } from '../logic/forecastModel'
 import { ClipboardCheck, Upload, Trash2, type LucideIcon } from '../../../shared/ui/icons'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 const actionIcon: Record<VersionAction, LucideIcon> = { review: ClipboardCheck, publish: Upload, discard: Trash2 }
 
@@ -29,32 +29,31 @@ export function VersionsSection() {
       {list.isError && <p role="alert">Versions could not be loaded.</p>}
       {list.data && items.length === 0 && <p>No versions yet. Save a baseline as a draft to start one.</p>}
       {items.length > 0 && (
-        <TableWrap>
-          <table className="table">
-            <caption className="visually-hidden">Forecast versions</caption>
-            <thead><tr><th scope="col">Forecast</th><th scope="col">Version</th><th scope="col">Status</th><th scope="col">As of</th><th scope="col">Next</th></tr></thead>
-            <tbody>
-              {items.map((v) => {
-                const actions = versionActions(v, permissions)
-                const waiting = waitingFor(v, permissions)
-                return (
-                  <tr key={v.versionId}>
-                    <th scope="row">{modelWord(v.modelCode)} <span className="muted">{v.subjectCode}</span></th>
-                    <td>{v.versionNumber}{v.isAuthor ? ' (yours)' : ''}</td>
-                    <td>{statusWord(v.statusCode)}</td>
-                    <td>{v.asOfDate}</td>
-                    <td>
-                      {actions.map((a) => (
-                        <Button icon={actionIcon[a]} key={a} variant={a === 'discard' ? 'tertiary' : 'secondary'} disabled={act.isPending} onClick={() => act.mutate({ action: a, id: v.versionId })}>{word[a]}</Button>
-                      ))}
-                      {actions.length === 0 && <span className="muted">{waiting ?? v.label}</span>}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </TableWrap>
+        <ManagedTable
+          tableId="forecast-versions"
+          exportSpec={{ page: 'forecast', widget: 'versions' }}
+          title="Stored versions"
+          columns={[
+            { key: 'forecast', label: 'Forecast', dataType: 'TEXT' },
+            { key: 'version', label: 'Version', dataType: 'NUMBER' },
+            { key: 'status', label: 'Status', dataType: 'STATUS' },
+            { key: 'asOf', label: 'As of', dataType: 'DATE' },
+          ]}
+          rows={items.map((v) => ({ id: v.versionId, forecast: `${modelWord(v.modelCode)} ${v.subjectCode}`, subject: v.subjectCode, model: modelWord(v.modelCode), version: v.versionNumber, yours: v.isAuthor, status: statusWord(v.statusCode), asOf: v.asOfDate }))}
+          rowKey={(r) => String(r.id)}
+          renderCell={(c, r) => (c.key === 'forecast' ? <>{String(r.model)} <span className="muted">{String(r.subject)}</span></> : c.key === 'version' ? <>{String(r.version)}{r.yours ? ' (yours)' : ''}</> : undefined)}
+          rowActions={{
+            label: 'Next',
+            render: (r) => {
+              const v = items.find((x) => x.versionId === r.id)
+              if (!v) return null
+              const actions = versionActions(v, permissions)
+              return actions.length > 0
+                ? <>{actions.map((a) => <Button icon={actionIcon[a]} key={a} variant={a === 'discard' ? 'tertiary' : 'secondary'} disabled={act.isPending} onClick={() => act.mutate({ action: a, id: v.versionId })}>{word[a]}</Button>)}</>
+                : <span className="muted">{waitingFor(v, permissions) ?? v.label}</span>
+            },
+          }}
+        />
       )}
     </section>
   )

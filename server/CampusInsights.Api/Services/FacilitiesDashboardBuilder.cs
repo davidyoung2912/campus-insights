@@ -1,5 +1,6 @@
 using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
@@ -61,6 +62,7 @@ public static class FacilitiesDashboardBuilder
         var rows = new[] { ("Up to 7 days", a.Age0To7), ("8 to 14 days", a.Age8To14), ("15 to 30 days", a.Age15To30), ("Over 30 days", a.Age31Plus) }
             .Select(x => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?> { ["age"] = x.Item1, ["open"] = x.Item2 }).ToList();
         var table = new DataTableWidget("Open work orders by age", [Col("age", "Age", "TEXT", false), Col("open", "Open work orders", "COUNT")], rows, TotalRows: rows.Count);
+        table = TableTotals.WithSums(table, "open");
         return new Widget("backlog-by-age", "TABLE", "Open work orders by age", 30, true, "Each open work order is counted once, in the bucket for its age on the as-of date.", Table: table);
     }
 
@@ -76,6 +78,7 @@ public static class FacilitiesDashboardBuilder
             Col("priority", "Priority", "TEXT", false), Col("target", "Target days", "COUNT"), Col("open", "Open", "COUNT"), Col("overdue", "Past target", "COUNT"),
             Col("age", "Average age (days)", "DAYS"), Col("completed", "Completed in period", "COUNT"), Col("sla", "Within target", "PERCENT"),
         ], rows, TotalRows: rows.Count);
+        table = TableTotals.WithSums(table, "open", "overdue", "completed");
         return new Widget("priority-sla", "TABLE", "Backlog and SLA by priority", 40, true, "Open work past its target stays in the backlog; the within-target rate covers completed work only.", Table: table);
     }
 
@@ -105,6 +108,7 @@ public static class FacilitiesDashboardBuilder
             Col("property", "Property", "TEXT", false), Col("open", "Open work orders", "COUNT"), Col("overdue", "Past target", "COUNT"), Col("age", "Average age (days)", "DAYS"),
             Col("sla", "Within target", "PERCENT"), Col("ready", "Turns ready by date", "PERCENT"), Col("late", "Turns late", "COUNT"),
         ], rows, TotalRows: rows.Count);
+        table = TableTotals.WithSums(table, "open", "overdue", "late");
         return new Widget("property-facilities", "TABLE", "Property facilities", 60, true, "Each rate is that property's own; the portfolio rate is a ratio of sums, not an average of these. A blank means the property has no data.", Table: table);
     }
 
@@ -166,6 +170,8 @@ public static class FacilitiesDashboardBuilder
             Col("applications", "Applications", "COUNT"), Col("costPerApplication", "Cost per application", "CURRENCY"), Col("leases", "Executed leases", "COUNT"), Col("costPerLease", "Cost per lease", "CURRENCY"),
             Col("conversion", "Lead to lease", "PERCENT"),
         ], rows, TotalRows: rows.Count);
+        table = TableTotals.WithSums(table, "spend", "prospects", "applications", "leases");
+        table = TableTotals.WithMetrics(table, ("spend", MetricRegistry.MarketingSpend), ("costPerLead", MetricRegistry.CostPerLead), ("costPerApplication", MetricRegistry.CostPerApplication), ("costPerLease", MetricRegistry.CostPerExecutedLease), ("conversion", MetricRegistry.ChannelLeadToLease));
         return new Widget("marketing-channels", "TABLE", "Marketing channels", 40, true, "Each cost is that channel's spend over its own outcomes; the overall cost is total spend over total outcomes, not an average of these. A blank has no value.", Table: table);
     }
 

@@ -7,7 +7,6 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { CircleUser, Megaphone, CircleCheck, Save, ClipboardCheck } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { formatDate } from '../../../shared/widgets/logic/format'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useCalendar, useCreateNotice, useDataGovernance, useNotices, useResolveNotice, useReview, useUpdateClass, useUpdateDataset } from '../hooks/useGovernance'
@@ -15,6 +14,7 @@ import { NOTICE_SEVERITIES, hoursText, isRunbookCode, parseHours, reviewView } f
 import { changeProblem } from '../logic/problem'
 import { AssumptionsAdmin, ContractsSection, LineageSection, MappingsSection, ScorecardSection } from './GovernanceMore'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
@@ -82,23 +82,21 @@ function NoticesSection() {
       </Card>
       {notices.isError && <p role="alert">Notices could not be loaded.</p>}
       {items.length > 0 && (
-        <TableWrap>
-          <table className="table">
-            <caption className="visually-hidden">Service notices</caption>
-            <thead><tr><th scope="col">Notice</th><th scope="col">Kind</th><th scope="col">Started</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
-            <tbody>
-              {items.map((n) => (
-                <tr key={n.noticeId}>
-                  <th scope="row">{n.title}<br /><span className="muted">{n.body}</span></th>
-                  <td>{n.severityCode}</td>
-                  <td>{formatDate(n.startsAtUtc)}</td>
-                  <td>{n.resolvedAtUtc ? 'Resolved' : n.isActive ? 'Showing' : 'Not showing'}</td>
-                  <td>{!n.resolvedAtUtc && <Button icon={CircleCheck} variant="secondary" disabled={resolve.isPending} onClick={() => resolve.mutate(n.noticeId)}>Resolve “{n.title}”</Button>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+        <ManagedTable
+          tableId="governance-notices"
+          title="Service notices raised"
+          guideOnly
+          columns={[
+            { key: 'notice', label: 'Notice', dataType: 'TEXT' },
+            { key: 'kind', label: 'Kind', dataType: 'TEXT' },
+            { key: 'started', label: 'Started', dataType: 'DATE' },
+            { key: 'state', label: 'State', dataType: 'TEXT' },
+          ]}
+          rows={items.map((n) => ({ id: n.noticeId, notice: n.title, body: n.body, kind: n.severityCode, started: n.startsAtUtc, state: n.resolvedAtUtc ? 'Resolved' : n.isActive ? 'Showing' : 'Not showing', resolved: !!n.resolvedAtUtc }))}
+          rowKey={(r) => String(r.id)}
+          renderCell={(c, r) => (c.key === 'notice' ? <>{String(r.notice)}<br /><span className="muted">{String(r.body)}</span></> : undefined)}
+          rowActions={{ label: 'Action', render: (r) => (r.resolved ? null : <Button icon={CircleCheck} variant="secondary" disabled={resolve.isPending} onClick={() => resolve.mutate(String(r.id))}>Resolve “{String(r.notice)}”</Button>) }}
+        />
       )}
       {resolve.isError && <Banner kind="danger" title="The notice was not resolved">{changeProblem(resolve.error)}</Banner>}
     </section>
@@ -146,27 +144,37 @@ function FreshnessSection() {
           </TableWrap>
           {problem && <p role="alert">{problem}</p>}
           {updateClass.isError && <Banner kind="danger" title="The class was not changed">{changeProblem(updateClass.error)}</Banner>}
-          <TableWrap>
-            <table className="table">
-              <caption className="visually-hidden">Dataset ownership and freshness</caption>
-              <thead><tr><th scope="col">Dataset</th><th scope="col">Owner</th><th scope="col">Steward</th><th scope="col">Custodian</th><th scope="col">Class</th><th scope="col">Age</th><th scope="col">Limit</th><th scope="col">State</th></tr></thead>
-              <tbody>
-                {data.datasets.map((d: DatasetGovernanceData) => (
-                  <tr key={d.datasetCode}>
-                    <th scope="row">{d.datasetCode}<br /><span className="muted">{d.sourceCode}</span></th>
-                    <td>{d.businessOwnerRoleCode}</td><td>{d.dataStewardRoleCode}</td><td>{d.technicalCustodianRoleCode}</td>
-                    <td>
-                      <SelectField label={`Class for ${d.datasetCode}`} value={d.freshnessClassCode} options={data.classes.map((c) => ({ value: c.classCode, label: c.className }))}
-                        onChange={(v) => updateDataset.mutate({ datasetCode: d.datasetCode, body: { freshnessClassCode: v } })} disabled={updateDataset.isPending} />
-                    </td>
-                    <td>{hoursText(d.ageHours)}</td>
-                    <td>{hoursText(d.limitHours)}<br /><span className="muted">{d.limitSource === 'DATASET' ? 'its own limit' : 'class limit'}</span></td>
-                    <td>{d.isOverdue ? <Badge tone="bad" label="Overdue" /> : <Badge tone="good" label="Within limit" />}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableWrap>
+          <ManagedTable
+            tableId="governance-datasets"
+            title="Dataset ownership and freshness"
+            guideOnly
+            columns={[
+              { key: 'dataset', label: 'Dataset', dataType: 'TEXT' },
+              { key: 'owner', label: 'Owner', dataType: 'TEXT' },
+              { key: 'steward', label: 'Steward', dataType: 'TEXT' },
+              { key: 'custodian', label: 'Custodian', dataType: 'TEXT' },
+              { key: 'class', label: 'Class', dataType: 'TEXT' },
+              { key: 'age', label: 'Age', dataType: 'NUMBER' },
+              { key: 'limit', label: 'Limit', dataType: 'NUMBER' },
+              { key: 'state', label: 'State', dataType: 'TEXT' },
+            ]}
+            rows={data.datasets.map((d: DatasetGovernanceData) => ({ id: d.datasetCode, d, dataset: d.datasetCode, owner: d.businessOwnerRoleCode, steward: d.dataStewardRoleCode, custodian: d.technicalCustodianRoleCode, class: data.classes.find((c) => c.classCode === d.freshnessClassCode)?.className ?? d.freshnessClassCode, age: d.ageHours, limit: d.limitHours, state: d.isOverdue ? 'Overdue' : 'Within limit' }))}
+            rowKey={(r) => String(r.id)}
+            renderCell={(c, r) => {
+              const d = r.d as DatasetGovernanceData
+              switch (c.key) {
+                case 'dataset': return <>{d.datasetCode}<br /><span className="muted">{d.sourceCode}</span></>
+                case 'class': return (
+                  <SelectField label={`Class for ${d.datasetCode}`} value={d.freshnessClassCode} options={data.classes.map((k) => ({ value: k.classCode, label: k.className }))}
+                    onChange={(v) => updateDataset.mutate({ datasetCode: d.datasetCode, body: { freshnessClassCode: v } })} disabled={updateDataset.isPending} />
+                )
+                case 'age': return hoursText(d.ageHours)
+                case 'limit': return <>{hoursText(d.limitHours)}<br /><span className="muted">{d.limitSource === 'DATASET' ? 'its own limit' : 'class limit'}</span></>
+                case 'state': return d.isOverdue ? <Badge tone="bad" label="Overdue" /> : <Badge tone="good" label="Within limit" />
+                default: return undefined
+              }
+            }}
+          />
           {updateDataset.isError && <Banner kind="danger" title="The dataset was not changed">{changeProblem(updateDataset.error)}</Banner>}
         </>
       )}
@@ -186,26 +194,24 @@ function CalendarSection() {
       {data && (
         <>
           <Banner kind={data.overdue + data.neverReviewed > 0 ? 'warning' : 'success'} title={`${data.overdue} overdue, ${data.neverReviewed} never reviewed, ${data.dueSoon} due within 30 days`} />
-          <TableWrap>
-            <table className="table">
-              <caption className="visually-hidden">Metric review calendar</caption>
-              <thead><tr><th scope="col">Metric</th><th scope="col">Owner</th><th scope="col">Steward</th><th scope="col">Custodian</th><th scope="col">Last review</th><th scope="col">Next review</th><th scope="col">State</th><th scope="col">Action</th></tr></thead>
-              <tbody>
-                {data.items.map((m: CertificationCalendarItem) => {
-                  const v = reviewView(m.reviewStatusCode)
-                  return (
-                    <tr key={m.metricCode}>
-                      <th scope="row">{m.metricCode}<br /><span className="muted">{m.metricName}</span></th>
-                      <td>{m.ownerRoleCode}</td><td>{m.stewardRoleCode}</td><td>{m.custodianRoleCode}</td>
-                      <td>{m.lastReviewedOn ?? 'Never'}</td><td>{m.nextReviewOn ?? 'Not set'}</td>
-                      <td><Badge tone={v.tone} label={v.label} /></td>
-                      <td><Button icon={ClipboardCheck} variant="secondary" disabled={review.isPending} onClick={() => review.mutate(m.metricCode)}>Record review of {m.metricCode}</Button></td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </TableWrap>
+          <ManagedTable
+            tableId="governance-calendar"
+            title="Metric review calendar"
+            guideOnly
+            columns={[
+              { key: 'metric', label: 'Metric', dataType: 'TEXT' },
+              { key: 'owner', label: 'Owner', dataType: 'TEXT' },
+              { key: 'steward', label: 'Steward', dataType: 'TEXT' },
+              { key: 'custodian', label: 'Custodian', dataType: 'TEXT' },
+              { key: 'last', label: 'Last review', dataType: 'TEXT' },
+              { key: 'next', label: 'Next review', dataType: 'TEXT' },
+              { key: 'state', label: 'State', dataType: 'TEXT' },
+            ]}
+            rows={data.items.map((m: CertificationCalendarItem) => ({ id: m.metricCode, name: m.metricName, metric: m.metricCode, owner: m.ownerRoleCode, steward: m.stewardRoleCode, custodian: m.custodianRoleCode, last: m.lastReviewedOn ?? 'Never', next: m.nextReviewOn ?? 'Not set', state: reviewView(m.reviewStatusCode).label, tone: reviewView(m.reviewStatusCode).tone }))}
+            rowKey={(r) => String(r.id)}
+            renderCell={(c, r) => (c.key === 'metric' ? <>{String(r.metric)}<br /><span className="muted">{String(r.name)}</span></> : c.key === 'state' ? <Badge tone={String(r.tone)} label={String(r.state)} /> : undefined)}
+            rowActions={{ label: 'Action', render: (r) => <Button icon={ClipboardCheck} variant="secondary" disabled={review.isPending} onClick={() => review.mutate(String(r.id))}>Record review of {String(r.id)}</Button> }}
+          />
           {review.isError && <Banner kind="danger" title="The review was not recorded">{changeProblem(review.error)}</Banner>}
         </>
       )}

@@ -13,8 +13,8 @@ import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue, fromPercent } from '../../../shared/widgets/logic/format'
 import { positionChart, positionLabel, rateChart, reasonLabel, sellOutText, REASONS } from '../logic/pricingModel'
-import { TableWrap } from '../../../shared/ui/TableWrap'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 type Save = (write: Parameters<ReturnType<typeof usePropertySheet<PricingData>>['save']['mutate']>[0]) => void
 
@@ -51,24 +51,30 @@ function Body({ d, save, busy }: { d: PricingData; save: Save; busy: boolean }) 
       <Card>
         <h3>{d.propertyName}: {d.nextYearName}</h3>
         <p>Signed so far: <strong>{percent(d.propertySignedPercent)}</strong></p>
-        <TableWrap>
-          <table className="table">
-            <thead><tr><th scope="col">Floor plan</th><th scope="col" className="num">Beds</th><th scope="col" className="num">{d.currentYearName}</th><th scope="col" className="num">{d.nextYearName}</th><th scope="col" className="num">Market</th><th scope="col" className="num">Filled last</th><th scope="col" className="num">Signed next</th><th scope="col">At last cycle’s timing</th><th scope="col">Position</th></tr></thead>
-            <tbody>
-              {d.floorPlans.map((f) => {
-                const p = positionLabel(f.positionCode)
-                return (
-                  <tr key={f.floorPlanCode}>
-                    <th scope="row">{f.floorPlanName}</th><td className="num">{f.totalBeds}</td><td className="num">{money(f.currentRate)}</td><td className="num">{money(f.nextRate)}</td>
-                    <td className="num">{money(f.compLow)} to {money(f.compHigh)}</td><td className="num">{percent(f.lastYearLeasedPercent)}</td><td className="num">{percent(f.nextYearSignedPercent)}</td>
-                    <td>{sellOutText(f)}</td>
-                    <td><span className={`badge badge--${p.tone}`}>{p.text}</span></td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </TableWrap>
+        <ManagedTable
+          tableId="pricing-floor-plans"
+          title="Floor plan rates"
+          columns={[
+            { key: 'plan', label: 'Floor plan', dataType: 'TEXT' },
+            { key: 'beds', label: 'Beds', dataType: 'NUMBER' },
+            { key: 'current', label: d.currentYearName, dataType: 'CURRENCY' },
+            { key: 'next', label: d.nextYearName, dataType: 'CURRENCY' },
+            { key: 'compLow', label: 'Market low', dataType: 'CURRENCY' },
+            { key: 'compHigh', label: 'Market high', dataType: 'CURRENCY' },
+            { key: 'filled', label: 'Filled last', dataType: 'PERCENT' },
+            { key: 'signed', label: 'Signed next', dataType: 'PERCENT' },
+            { key: 'timing', label: 'At last cycle’s timing', dataType: 'TEXT' },
+            { key: 'position', label: 'Position', dataType: 'STATUS' },
+          ]}
+          rows={d.floorPlans.map((f) => ({ id: f.floorPlanCode, plan: f.floorPlanName, beds: f.totalBeds, current: f.currentRate ?? null, next: f.nextRate ?? null, compLow: f.compLow ?? null, compHigh: f.compHigh ?? null, filled: fromPercent(f.lastYearLeasedPercent) ?? null, signed: fromPercent(f.nextYearSignedPercent) ?? null, timing: sellOutText(f), position: positionLabel(f.positionCode).text }))}
+          rowKey={(r) => String(r.id)}
+          renderCell={(c, r) => {
+            if (c.key !== 'position') return undefined
+            const f = d.floorPlans.find((x) => x.floorPlanCode === r.id)
+            const p = f ? positionLabel(f.positionCode) : null
+            return p ? <span className={`badge badge--${p.tone}`}>{p.text}</span> : undefined
+          }}
+        />
         <p className="muted">{d.basis}</p>
       </Card>
       <ChartWidget chart={positionChart(d)} headingLevel={3} />

@@ -10,7 +10,7 @@ import { Ban, Check, Eye, Images } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 /** Frozen tables: figures exactly as they were on the day, approved by a second person and never changed. */
 export default function SnapshotsScreen() {
@@ -52,12 +52,12 @@ function Figures({ id }: { id: string }) {
   const d = query.data.data
   return (
     <>
-      <TableWrap>
-        <table className="table">
-          <thead><tr>{d.columns.map((c) => <th key={c} scope="col">{c}</th>)}</tr></thead>
-          <tbody>{d.rows.map((r, i) => <tr key={i}>{r.map((v, j) => <td key={j}>{v}</td>)}</tr>)}</tbody>
-        </table>
-      </TableWrap>
+      <ManagedTable
+        tableId={`snapshot-${id}`}
+        title="Figures as kept"
+        columns={d.columns.map((c, j) => ({ key: `c${j}`, label: c, dataType: 'TEXT' as const }))}
+        rows={d.rows.map((r) => Object.fromEntries(r.map((v, j) => [`c${j}`, v])))}
+      />
       <ul className="muted">{d.notes.map((n) => <li key={n}>{n}</li>)}</ul>
     </>
   )

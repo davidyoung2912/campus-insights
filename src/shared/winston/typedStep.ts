@@ -1,4 +1,5 @@
 import type { WinstonProposalParams } from '../api/types'
+import { TABLE_COMMAND } from '../widgets/logic/tableIntent'
 import { TITLED, type ProposalKind } from './proposals'
 
 /**
@@ -26,6 +27,8 @@ const COMMANDS: readonly (readonly [ProposalKind, RegExp])[] = [
   ['RESET_HOME', /^reset (my )?home\b/],
   ['PARTNER_ISSUE', /^(raise|log|create) (a |an )?(partner )?issue\b/],
   ['GATE_EVIDENCE', /^add (stage )?(gate )?evidence\b/],
+  // Last, so a saved view or an export keeps its own wording. The sheet offers it only on a page with a table Winston may arrange.
+  ['TABLE_VIEW', TABLE_COMMAND],
 ]
 
 const POLITE = /^(please |can you |could you |winston,? |i want to |i would like to |i'd like to )+/
@@ -37,6 +40,8 @@ const TEXT_KINDS: readonly ProposalKind[] = ['ANNOTATE', 'COMMENT_ACTION', 'UPDA
  * it, and "resolve" or "dismiss" picks the exception's status. Nothing typed is sent anywhere until they review and confirm.
  */
 export function typedDetails(kind: ProposalKind, text: string): WinstonProposalParams {
+  // For a table the whole sentence is the request; it is read in the browser and never sent as text.
+  if (kind === 'TABLE_VIEW') return { text: text.trim() }
   const colon = text.indexOf(':')
   const after = colon >= 0 ? text.slice(colon + 1) : TITLED.includes(kind) ? / (?:as|called|named|titled) (.+)$/i.exec(text)?.[1] ?? '' : ''
   const detail = after.trim().replace(/^["“](.*)["”]$/, '$1')

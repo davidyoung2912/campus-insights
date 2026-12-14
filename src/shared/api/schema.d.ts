@@ -6128,6 +6128,13 @@ export interface components {
             sortable?: boolean;
             format?: string;
             width?: string;
+            /**
+             * @description SUM only where the column is additive; the table's totals row has a value for it. Any other column is never summed.
+             * @enum {string}
+             */
+            aggregation?: "SUM";
+            /** @description A registry metric code when the column is exactly that measure. */
+            metricCode?: string;
         };
         DataTableWidget: {
             /** @constant */
@@ -6141,6 +6148,10 @@ export interface components {
             totalRows?: number;
             nextCursor?: string;
             route?: string;
+            /** @description Server-declared totals for the columns whose aggregation is SUM. Absent when the table is cut short; a column with a blank row has a null total. */
+            totals?: {
+                [key: string]: unknown;
+            };
         };
         Widget: {
             key: string;
@@ -7795,6 +7806,11 @@ export interface components {
                 /** @description The chart the question was asked from. Display text and a registry metric code only; validated (422 when the metric is unknown or text is too long), never used as a query. */
                 chart?: {
                     widgetKey?: string;
+                    /**
+                     * @description With TABLE, widgetKey must be a table the widget library offers (422 otherwise); page_snapshot can then read that table whole.
+                     * @enum {string}
+                     */
+                    source?: "CHART" | "TABLE";
                     metricCode?: string;
                     periodFrom?: string;
                     periodTo?: string;
@@ -9046,10 +9062,45 @@ export interface components {
             packId?: string;
             /** Format: date */
             heldOn?: string;
+            view?: components["schemas"]["WinstonTableView"];
+        };
+        /** @description How Winston proposes to arrange a table on screen (TABLE_VIEW). Display state only; it names the table's own column keys. Rows is 10, 25 or 0 for all. */
+        WinstonTableView: {
+            columns?: components["schemas"]["WinstonTableViewColumn"][];
+            sorts?: components["schemas"]["WinstonTableViewSort"][];
+            filters?: components["schemas"]["WinstonTableViewFilter"][];
+            /** @enum {integer} */
+            rows?: 0 | 10 | 25;
+            hidden?: string[];
+            shown?: string[];
+            clearFilters?: boolean;
+            name?: string;
+        };
+        WinstonTableViewColumn: {
+            key?: string;
+            label?: string;
+            dataType?: string;
+        };
+        WinstonTableViewSort: {
+            key?: string;
+            /** @enum {string} */
+            dir?: "asc" | "desc";
+        };
+        WinstonTableViewFilter: {
+            key?: string;
+            /** @enum {string} */
+            kind?: "VALUES" | "RANGE" | "DATES";
+            values?: string[];
+            min?: number;
+            max?: number;
+            /** Format: date */
+            from?: string;
+            /** Format: date */
+            to?: string;
         };
         WinstonProposalRequest: {
             /** @enum {string} */
-            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS" | "SUBMIT_REPORT" | "REQUEST_RECIPIENT" | "SET_SCHEDULE" | "UPDATE_ACTION" | "MARK_NOTIFICATIONS_READ" | "FORECAST_VERSION" | "RECORD_MEETING";
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS" | "SUBMIT_REPORT" | "REQUEST_RECIPIENT" | "SET_SCHEDULE" | "UPDATE_ACTION" | "MARK_NOTIFICATIONS_READ" | "FORECAST_VERSION" | "RECORD_MEETING" | "TABLE_VIEW";
             params?: components["schemas"]["WinstonProposalParams"];
         };
         ProposalPreviewData: {
@@ -9058,7 +9109,7 @@ export interface components {
             /** @description 0 moves around, 1 changes personal state, 2 creates or changes a shared record, 3 is a governed decision (navigation only). */
             tier: number;
             /** @enum {string} */
-            effect: "NAVIGATE" | "FORM" | "WRITE";
+            effect: "NAVIGATE" | "FORM" | "WRITE" | "DISPLAY";
             lines: string[];
             editable: string[];
             willNot: string;
@@ -9070,7 +9121,7 @@ export interface components {
         };
         ProposalOutcomeRequest: {
             /** @enum {string} */
-            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS" | "SUBMIT_REPORT" | "REQUEST_RECIPIENT" | "SET_SCHEDULE" | "UPDATE_ACTION" | "MARK_NOTIFICATIONS_READ" | "FORECAST_VERSION" | "RECORD_MEETING";
+            kind: "OPEN_VIEW" | "OPEN_APPROVAL" | "ANNOTATE" | "CREATE_ACTION" | "COMMENT_ACTION" | "UPDATE_EXCEPTION" | "ADD_MEETING_ITEM" | "SAVE_VIEW" | "EXPORT_TABLE" | "CREATE_REPORT_DRAFT" | "SAVE_SCENARIO" | "RESET_HOME" | "PARTNER_ISSUE" | "GATE_EVIDENCE" | "BULK_ACTIONS" | "SUBMIT_REPORT" | "REQUEST_RECIPIENT" | "SET_SCHEDULE" | "UPDATE_ACTION" | "MARK_NOTIFICATIONS_READ" | "FORECAST_VERSION" | "RECORD_MEETING" | "TABLE_VIEW";
             /** @enum {string} */
             outcome: "OFFERED" | "CONFIRMED" | "DISMISSED";
             /** @description A Winston page code, or omitted. */
@@ -26196,8 +26247,11 @@ export interface operations {
     downloadTableCsv: {
         parameters: {
             query: {
-                dashboard: "leasing" | "regional" | "finance" | "facilities" | "marketing";
+                /** @description A dashboard, or a screen with tables of its own: forecast (widgets versions, accuracy; PORTFOLIO.READ), kpi (the widget is the lower-case measure code, such as occ-001: the by-property table; PORTFOLIO.READ and the measure's own permission), ops (widget exception-rules; ADMIN.DATA). The development dashboard also has widget comparison, and partnerships has widget commitments (needs agreementId). Access grants and requests and service notices are never exportable. */
+                dashboard: "leasing" | "regional" | "finance" | "facilities" | "marketing" | "procurement" | "development" | "partnerships" | "investor" | "legal" | "builder" | "forecast" | "kpi" | "ops";
                 widget: string;
+                /** @description The partnership agreement (a public id) whose commitments to export. Only for partnerships/commitments. */
+                agreementId?: string;
                 regionId?: string;
                 marketId?: string;
                 campusId?: string;

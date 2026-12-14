@@ -93,9 +93,10 @@ export default function AssistantScreen() {
         {handoff && (
           <Card>
             <p><strong>Asked from: {handoff.chartTitle}</strong></p>
-            <p className="muted">{handoff.observation}{handoff.from && handoff.to ? ` Period shown: ${handoff.from} to ${handoff.to}.` : ''} Winston answers from the certified figures and may not have a lookup for every chart yet; the dashboards stay the source.</p>
-            {handoff.returnTo && handoff.labels.length > 0 && <p><Link to={handoff.returnTo} state={{ highlight: handoff.labels[0] }}>Show {handoff.labels[0]} on the chart</Link></p>}
-            <p className="muted">Other questions about this chart:</p>
+            <p className="muted">{handoff.observation}{handoff.from && handoff.to ? ` Period shown: ${handoff.from} to ${handoff.to}.` : ''} Winston answers from the certified figures and may not have a lookup for every {handoff.source === 'TABLE' ? 'table' : 'chart'} yet; the dashboards stay the source.</p>
+            {handoff.returnTo && handoff.source === 'TABLE' && <p><Link to={handoff.returnTo}>Back to {handoff.chartTitle}</Link></p>}
+            {handoff.returnTo && handoff.source !== 'TABLE' && handoff.labels.length > 0 && <p><Link to={handoff.returnTo} state={{ highlight: handoff.labels[0] }}>Show {handoff.labels[0]} on the chart</Link></p>}
+            <p className="muted">Other questions about this {handoff.source === 'TABLE' ? 'table' : 'chart'}:</p>
             <ul className="plain-list">
               {alternatives(handoff).slice(1).map((q) => <li key={q}><Button icon={MessageCircleQuestion} variant="tertiary" disabled={ask.isPending} onClick={() => submit(q, true)}>{q}</Button></li>)}
             </ul>

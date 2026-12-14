@@ -9,14 +9,13 @@ import { CircleUser, TriangleAlert, RotateCcw, ClipboardCheck } from '../../../s
 import { Mascot } from '../../../shared/ui/Mascot'
 import { DemoDateCard } from '../../../shared/demo/DemoDateCard'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { formatDate } from '../../../shared/widgets/logic/format'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useCertification, useDataHealth, useDatasetChange, usePipelineRuns, useQualityResults } from '../hooks/useDataOps'
 import { ExceptionRulesPanel } from './ExceptionRulesPanel'
 import { WinstonUsePanel } from './WinstonUsePanel'
 import { SCENARIOS, actionErrorMessage, canRecover, canSimulate, certificationSummary, formatRows, isMetricCode, statusView } from '../logic/dataOpsModel'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const Badge = ({ code }: { code: string | null | undefined }) => {
@@ -44,25 +43,23 @@ export default function DataHealthScreen() {
           <h3 id="runs-heading">Refresh history</h3>
           {runs.isError && <p role="alert">Run history could not be loaded.</p>}
           {runs.data && (
-            <TableWrap>
-              <table className="table">
-                <caption className="visually-hidden">Most recent pipeline runs</caption>
-                <thead><tr><th scope="col">Run</th><th scope="col">Started</th><th scope="col">Status</th><th scope="col" className="num">Read</th><th scope="col" className="num">Written</th><th scope="col" className="num">Rejected</th><th scope="col">Note</th></tr></thead>
-                <tbody>
-                  {runs.data.data.items.map((r, i) => (
-                    <tr key={`${r.pipelineCode}-${r.startedAtUtc}-${i}`}>
-                      <th scope="row">{r.pipelineCode}</th>
-                      <td>{formatDate(r.startedAtUtc)}</td>
-                      <td><Badge code={r.statusCode} /></td>
-                      <td className="num">{formatRows(r.rowsRead)}</td>
-                      <td className="num">{formatRows(r.rowsWritten)}</td>
-                      <td className="num">{formatRows(r.rowsRejected)}</td>
-                      <td>{r.errorSummary ?? ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
+            <ManagedTable
+              tableId="data-health-runs"
+              title="Most recent pipeline runs"
+              guideOnly
+              columns={[
+                { key: 'run', label: 'Run', dataType: 'TEXT' },
+                { key: 'started', label: 'Started', dataType: 'DATE' },
+                { key: 'status', label: 'Status', dataType: 'TEXT' },
+                { key: 'read', label: 'Read', dataType: 'NUMBER' },
+                { key: 'written', label: 'Written', dataType: 'NUMBER' },
+                { key: 'rejected', label: 'Rejected', dataType: 'NUMBER' },
+                { key: 'note', label: 'Note', dataType: 'TEXT' },
+              ]}
+              rows={runs.data.data.items.map((r, i) => ({ id: `${r.pipelineCode}-${r.startedAtUtc}-${i}`, code: r.statusCode, run: r.pipelineCode, started: r.startedAtUtc, status: statusView(r.statusCode).label, read: r.rowsRead ?? null, written: r.rowsWritten ?? null, rejected: r.rowsRejected ?? null, note: r.errorSummary ?? 'None' }))}
+              rowKey={(r) => String(r.id)}
+              renderCell={(c, r) => (c.key === 'status' ? <Badge code={r.code as string} /> : c.key === 'read' || c.key === 'written' || c.key === 'rejected' ? formatRows(typeof r[c.key] === 'number' ? (r[c.key] as number) : null) : c.key === 'note' ? (r.note === 'None' ? '' : String(r.note)) : undefined)}
+            />
           )}
         </section>
   )
@@ -71,24 +68,22 @@ export default function DataHealthScreen() {
           <h3 id="quality-heading">Data quality rules</h3>
           {quality.isError && <p role="alert">Quality results could not be loaded.</p>}
           {quality.data && (
-            <TableWrap>
-              <table className="table">
-                <caption className="visually-hidden">Latest result of each data quality rule</caption>
-                <thead><tr><th scope="col">Rule</th><th scope="col">Dataset</th><th scope="col">Severity</th><th scope="col">Latest result</th><th scope="col" className="num">Failed records</th><th scope="col">Summary</th></tr></thead>
-                <tbody>
-                  {quality.data.data.items.map((q) => (
-                    <tr key={q.ruleCode}>
-                      <th scope="row">{q.ruleName}<br /><span className="muted">{q.ruleCode}</span></th>
-                      <td>{q.datasetCode}</td>
-                      <td>{q.severityCode}</td>
-                      <td><Badge code={q.statusCode} /></td>
-                      <td className="num">{formatRows(q.failedRecordCount)}</td>
-                      <td>{q.resultSummary ?? ''}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
+            <ManagedTable
+              tableId="data-health-quality"
+              title="Latest result of each data quality rule"
+              guideOnly
+              columns={[
+                { key: 'rule', label: 'Rule', dataType: 'TEXT' },
+                { key: 'dataset', label: 'Dataset', dataType: 'TEXT' },
+                { key: 'severity', label: 'Severity', dataType: 'TEXT' },
+                { key: 'result', label: 'Latest result', dataType: 'TEXT' },
+                { key: 'failed', label: 'Failed records', dataType: 'NUMBER' },
+                { key: 'summary', label: 'Summary', dataType: 'TEXT' },
+              ]}
+              rows={quality.data.data.items.map((q) => ({ id: q.ruleCode, code: q.statusCode, rule: q.ruleName, ruleCode: q.ruleCode, dataset: q.datasetCode, severity: q.severityCode, result: statusView(q.statusCode).label, failed: q.failedRecordCount ?? null, summary: q.resultSummary ?? 'None' }))}
+              rowKey={(r) => String(r.id)}
+              renderCell={(c, r) => (c.key === 'rule' ? <>{String(r.rule)}<br /><span className="muted">{String(r.ruleCode)}</span></> : c.key === 'result' ? <Badge code={r.code as string} /> : c.key === 'failed' ? formatRows(typeof r.failed === 'number' ? r.failed : null) : c.key === 'summary' ? (r.summary === 'None' ? '' : String(r.summary)) : undefined)}
+            />
           )}
         </section>
   )
@@ -138,42 +133,48 @@ function Overview({ data }: { data: DataHealthData }) {
       {message && <Banner kind={message.kind} title={message.text} />}
       <section aria-labelledby="datasets-heading" className="page__section">
         <h3 id="datasets-heading">Datasets</h3>
-        <TableWrap>
-          <table className="table">
-            <caption className="visually-hidden">Refresh state of each dataset, with the demonstration controls</caption>
-            <thead><tr><th scope="col">Dataset</th><th scope="col">Status</th><th scope="col">Last refresh</th><th scope="col">Next expected</th><th scope="col" className="num">Rows</th><th scope="col">What it means</th><th scope="col">Demonstration</th></tr></thead>
-            <tbody>
-              {data.datasets.map((d) => (
-                <DatasetRow key={d.datasetCode} d={d} busy={change.isPending} scenario={choice[d.datasetCode] ?? 'STALE'}
-                  onScenario={(s) => setChoice({ ...choice, [d.datasetCode]: s })} onRun={run} />
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+        <ManagedTable
+          tableId="data-health-datasets"
+          title="Refresh state of each dataset"
+          guideOnly
+          columns={[
+            { key: 'dataset', label: 'Dataset', dataType: 'TEXT' },
+            { key: 'status', label: 'Status', dataType: 'TEXT' },
+            { key: 'last', label: 'Last refresh', dataType: 'DATE' },
+            { key: 'next', label: 'Next expected', dataType: 'DATE' },
+            { key: 'rows', label: 'Rows', dataType: 'NUMBER' },
+            { key: 'means', label: 'What it means', dataType: 'TEXT' },
+          ]}
+          rows={data.datasets.map((d) => ({ id: d.datasetCode, d, dataset: d.datasetCode, status: statusView(d.statusCode).label, last: d.lastRefreshAtUtc, next: d.nextExpectedAtUtc, rows: d.rowsLoaded ?? null, means: d.guidance }))}
+          rowKey={(r) => String(r.id)}
+          renderCell={(c, r) => {
+            const d = r.d as DatasetRefreshData
+            switch (c.key) {
+              case 'dataset': return <>{d.datasetCode}<br /><span className="muted">{d.sourceName}</span></>
+              case 'status': return <Badge code={d.statusCode} />
+              case 'rows': return formatRows(d.rowsLoaded)
+              case 'means': return <>{d.guidance}{d.lastRunError ? <><br /><span className="muted">{d.lastRunError}</span></> : null}</>
+              default: return undefined
+            }
+          }}
+          rowActions={{ label: 'Demonstration', render: (r) => {
+            const d = r.d as DatasetRefreshData
+            const scenario = choice[d.datasetCode] ?? 'STALE'
+            return (
+              <>
+                {canSimulate(d.statusCode) && (
+                  <>
+                    <SelectField label={`Problem to start on ${d.datasetCode}`} value={scenario} options={SCENARIOS} onChange={(v) => setChoice({ ...choice, [d.datasetCode]: v as DataOpsScenario })} />
+                    <Button icon={TriangleAlert} variant="secondary" disabled={change.isPending} onClick={() => run(d.datasetCode, scenario)}>Start problem</Button>
+                  </>
+                )}
+                {canRecover(d.statusCode) && <Button icon={RotateCcw} disabled={change.isPending} onClick={() => run(d.datasetCode, 'RECOVER')}>Recover {d.datasetCode}</Button>}
+              </>
+            )
+          } }}
+        />
       </section>
     </>
-  )
-}
-
-function DatasetRow({ d, busy, scenario, onScenario, onRun }: { d: DatasetRefreshData; busy: boolean; scenario: DataOpsScenario; onScenario: (s: DataOpsScenario) => void; onRun: (code: string, s: DataOpsScenario | 'RECOVER') => void }) {
-  return (
-    <tr>
-      <th scope="row">{d.datasetCode}<br /><span className="muted">{d.sourceName}</span></th>
-      <td><Badge code={d.statusCode} /></td>
-      <td>{formatDate(d.lastRefreshAtUtc)}</td>
-      <td>{formatDate(d.nextExpectedAtUtc)}</td>
-      <td className="num">{formatRows(d.rowsLoaded)}</td>
-      <td>{d.guidance}{d.lastRunError ? <><br /><span className="muted">{d.lastRunError}</span></> : null}</td>
-      <td>
-        {canSimulate(d.statusCode) && (
-          <>
-            <SelectField label={`Problem to start on ${d.datasetCode}`} value={scenario} options={SCENARIOS} onChange={(v) => onScenario(v as DataOpsScenario)} />
-            <Button icon={TriangleAlert} variant="secondary" disabled={busy} onClick={() => onRun(d.datasetCode, scenario)}>Start problem</Button>
-          </>
-        )}
-        {canRecover(d.statusCode) && <Button icon={RotateCcw} disabled={busy} onClick={() => onRun(d.datasetCode, 'RECOVER')}>Recover {d.datasetCode}</Button>}
-      </td>
-    </tr>
   )
 }
 

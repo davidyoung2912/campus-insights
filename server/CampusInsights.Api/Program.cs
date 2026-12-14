@@ -140,6 +140,7 @@ services.AddScoped<IHomeScorecardService, HomeScorecardService>();
 services.AddScoped<IWinstonProposalCheck, WinstonProposalCheck>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
 services.AddScoped<IReportStore, DapperReportStore>();
+services.AddScoped<IScreenTables, ScreenTables>();
 services.AddScoped<IExportService, ExportService>();
 if (builder.Configuration.GetValue("Jobs:RunnerEnabled", true)) services.AddHostedService<ExportJobRunner>();
 if (builder.Configuration.GetValue("Jobs:ExceptionRulesEnabled", true)) services.AddHostedService<ExceptionRuleRunner>();

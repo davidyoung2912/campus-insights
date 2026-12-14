@@ -17,8 +17,8 @@ import { TrustBadge } from '../../../shared/widgets/ui/TrustBadge'
 import { YardstickLine } from '../../../shared/widgets/ui/YardstickLine'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { relatedWork, trendChart } from '../logic/kpiPage'
-import { TableWrap } from '../../../shared/ui/TableWrap'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 /** One measure: where it stands, how it has moved, which properties are behind it, what it means and what is being done about it. */
 export default function KpiScreen() {
@@ -65,7 +65,7 @@ export default function KpiScreen() {
         {chart && <Card><ChartWidget chart={chart} asOfUtc={detail.data?.meta.asOfUtc} /></Card>}
             </>
           ) },
-          ...(data.properties.length > 0 ? [{ id: 'properties', title: 'By property, worst first', icon: 'properties' as const, bare: true, badge: { count: data.properties.length, noun: 'properties' }, node: <Properties data={data} /> }] : []),
+          ...(data.properties.length > 0 ? [{ id: 'properties', title: 'By property, worst first', icon: 'properties' as const, bare: true, badge: { count: data.properties.length, noun: 'properties' }, node: <Properties data={data} filters={filters ?? {}} /> }] : []),
           { id: 'meaning', title: 'What it means', icon: 'meaning', bare: true, node: (
         <Card labelledBy="kpi-about">
           <h3 id="kpi-about">What it means</h3>
@@ -84,25 +84,30 @@ export default function KpiScreen() {
 const money = (value: number, unit: string, currency?: string) =>
   unit === 'CURRENCY' && currency ? new Intl.NumberFormat('en-US', { style: 'currency', currency, maximumFractionDigits: 0 }).format(value) : formatValue(value, unit)
 
-function Properties({ data }: { data: KpiDetailData }) {
+function Properties({ data, filters }: { data: KpiDetailData; filters: Record<string, string> }) {
   const { unit } = data.definition
   return (
-    <Card labelledBy="kpi-properties">
-      <h3 id="kpi-properties">By property, worst first</h3>
-      <TableWrap>
-        <table className="table">
-          <thead><tr><th scope="col">Property</th><th scope="col" className="num">Value</th><th scope="col">Standing</th></tr></thead>
-          <tbody>
-            {data.properties.map((p) => (
-              <tr key={p.propertyId}>
-                <th scope="row">{p.route && /^\/(?!\/)/.test(p.route) ? <Link to={p.route}>{p.propertyName}</Link> : p.propertyName}</th>
-                <td className="num">{isNumber(p.value) ? money(p.value, unit, data.currencyCode) : NOT_AVAILABLE}</td>
-                <td>{yardstickBadge(p.yardstick) ? <YardstickLine yardstick={p.yardstick} /> : <span className="muted">{p.yardstick.text}</span>}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </TableWrap>
+    <Card>
+      <ManagedTable
+        tableId="kpi-properties"
+        exportSpec={{ page: 'kpi', widget: data.definition.code.toLowerCase(), filters }}
+        title="By property, worst first"
+        headingLevel={3}
+        columns={[
+          { key: 'name', label: 'Property', dataType: 'TEXT' },
+          { key: 'value', label: 'Value', dataType: unit === 'CURRENCY' || unit === 'PERCENT' || unit === 'RATIO' ? unit : 'NUMBER' },
+          { key: 'standing', label: 'Standing', dataType: 'STATUS' },
+        ]}
+        rows={data.properties.map((p) => ({ id: p.propertyId, name: p.propertyName, route: p.route, value: p.value ?? null, standing: p.yardstick.text }))}
+        rowKey={(r) => String(r.id)}
+        renderCell={(c, r) => {
+          const p = data.properties.find((x) => x.propertyId === r.id)
+          if (!p) return undefined
+          if (c.key === 'value') return isNumber(p.value) ? money(p.value, unit, data.currencyCode) : NOT_AVAILABLE
+          if (c.key === 'standing') return yardstickBadge(p.yardstick) ? <YardstickLine yardstick={p.yardstick} /> : <span className="muted">{p.yardstick.text}</span>
+          return undefined
+        }}
+      />
     </Card>
   )
 }

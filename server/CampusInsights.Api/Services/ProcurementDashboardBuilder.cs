@@ -1,5 +1,6 @@
 using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
@@ -59,6 +60,8 @@ public static class ProcurementDashboardBuilder
             Col("vendor", "Vendor", "TEXT", false), Col("category", "Category", "TEXT", false), Col("spend", "Spend", "CURRENCY"), Col("share", "Share of spend", "PERCENT"),
             Col("completed", "Completed", "COUNT"), Col("sla", "Within target", "PERCENT"),
         ], rows, TotalRows: r.Vendors.Count);
+        table = TableTotals.WithSums(table, "spend", "completed");
+        table = TableTotals.WithMetrics(table, ("sla", MetricRegistry.VendorSlaCompliance));
         return new Widget("vendor-spend", "TABLE", "Vendors by work-order spend", 30, true, "Spend is the actual cost of completed work orders. Each share is a ratio of the vendor's spend to all vendor spend.", Table: table);
     }
 

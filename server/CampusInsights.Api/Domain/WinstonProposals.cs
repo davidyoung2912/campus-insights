@@ -16,6 +16,8 @@ public static class ProposalEffects
     public const string Form = "FORM";
     /// <summary>One existing endpoint is called when the person confirms.</summary>
     public const string Write = "WRITE";
+    /// <summary>Only how something is arranged on the person's own screen changes; nothing is saved unless they also ask to keep it as a named view.</summary>
+    public const string Display = "DISPLAY";
 }
 
 public static class ProposalKinds
@@ -42,6 +44,7 @@ public static class ProposalKinds
     public const string MarkNotificationsRead = "MARK_NOTIFICATIONS_READ";
     public const string ForecastVersion = "FORECAST_VERSION";
     public const string RecordMeeting = "RECORD_MEETING";
+    public const string TableView = "TABLE_VIEW";
 }
 
 /// <summary>One kind Winston may propose. <c>Tier</c> 0 moves around, 1 changes personal state, 2 creates or changes a shared record, 3 is a governed decision (navigation only).</summary>
@@ -56,7 +59,7 @@ public sealed record ProposalParams(Guid? ActionId = null, Guid? ExceptionId = n
     IReadOnlyList<Guid>? ExceptionIds = null,
     Guid? ReportId = null, Guid? RecipientUserId = null, string? FrequencyCode = null, string? TimeZoneCode = null,
     string? ActionStatusCode = null, DateOnly? DueDate = null, Guid? AssigneeUserId = null,
-    string? ModelCode = null, Guid? PackId = null, DateOnly? HeldOn = null);
+    string? ModelCode = null, Guid? PackId = null, DateOnly? HeldOn = null, TableViewParams? View = null);
 
 /// <summary>What confirming would do, in words, before anything happens. <c>Editable</c> names the fields the person can change in the review sheet.</summary>
 public sealed record ProposalPreview(string Kind, string Title, int Tier, string Effect, IReadOnlyList<string> Lines, IReadOnlyList<string> Editable, string WillNot, string? Route);
@@ -95,6 +98,7 @@ public static class WinstonProposalCatalogue
         new(ProposalKinds.MarkNotificationsRead, "Mark notifications read", 1, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "POST /notifications/{id}/read, once for each", "It marks your own notifications only; the items behind them are unchanged."),
         new(ProposalKinds.ForecastVersion, "Start a forecast version", 2, ProposalEffects.Write, [PermissionCodes.PortfolioRead, PermissionCodes.LeasingRead, PermissionCodes.ForecastManage], "POST /forecasts/versions", "It stores a draft of the baseline. It is not reviewed or published."),
         new(ProposalKinds.RecordMeeting, "Record a meeting as held", 2, ProposalEffects.Write, [PermissionCodes.PortfolioRead], "POST /meeting-packs/{id}/held", "It records the date and your notes and moves the next meeting on."),
+        new(ProposalKinds.TableView, "Set up this table", 0, ProposalEffects.Display, None, "none", "It changes only how this table is arranged on your screen, and you can undo it. It changes no figure and no record. Keeping it as a named view saves it for you alone."),
     ];
 
     private static readonly Dictionary<string, ProposalKind> ByCode = All.ToDictionary(k => k.Code, StringComparer.Ordinal);
@@ -131,10 +135,15 @@ public static class WinstonProposalCatalogue
     };
 
     /// <summary>The proposal kinds offered on a page to a person holding these permissions, minus any switched off.</summary>
-    public static IReadOnlyList<string> Offered(string pageKey, IReadOnlySet<string> permissions, IReadOnlySet<string> disabled) =>
-        OfferedOnPage.TryGetValue(pageKey, out var kinds)
+    public static IReadOnlyList<string> Offered(string pageKey, IReadOnlySet<string> permissions, IReadOnlySet<string> disabled)
+    {
+        var offered = OfferedOnPage.TryGetValue(pageKey, out var kinds)
             ? kinds.Where(k => !disabled.Contains(k) && ByCode[k].Permissions.All(permissions.Contains)).ToList()
             : [];
+        // Arranging a table needs no permission of its own (it shows only what the person already sees); the screen offers it only where a table is on view.
+        if (!disabled.Contains(ProposalKinds.TableView)) offered.Add(ProposalKinds.TableView);
+        return offered;
+    }
 }
 
 public static class WinstonProposalRules
@@ -264,6 +273,11 @@ public static class WinstonProposalRules
                 if (p.PackId is null || p.HeldOn is not { } held) return (null, "Choose a meeting pack and the date it was held.");
                 if (text is { Length: > ReportCollaboration.MaxNotesLength }) return (null, "The notes are too long.");
                 lines = [$"Records the meeting as held on {held:yyyy-MM-dd}.", text is null ? "No notes." : $"Notes: {text}"]; editable = ["text"];
+                break;
+            case ProposalKinds.TableView:
+                var (viewLines, viewProblem) = TableViewProposalRules.Describe(p.View);
+                if (viewProblem is not null) return (null, viewProblem);
+                lines = [.. viewLines]; editable = [];
                 break;
             default:
                 if (!InApp(p.Route) || !ReportCollaboration.AgendaRoutes.Contains(p.Route!, StringComparer.Ordinal)) return (null, "That view cannot be added to a meeting pack.");

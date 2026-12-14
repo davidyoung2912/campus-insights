@@ -6,7 +6,7 @@ export function exportableTables(widgets: readonly Widget[]): { key: string; tit
 }
 
 /** The filters the export endpoint accepts, taken from a dashboard query (anything else is left out). */
-const ALLOWED = ['regionId', 'marketId', 'campusId', 'propertyId', 'academicYearId', 'termType', 'fromDate', 'toDate', 'asOfDate']
+const ALLOWED = ['regionId', 'marketId', 'campusId', 'propertyId', 'academicYearId', 'termType', 'fromDate', 'toDate', 'asOfDate', 'agreementId']
 export function exportFilters(filters: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(filters).filter(([k, v]) => ALLOWED.includes(k) && v !== ''))
 }

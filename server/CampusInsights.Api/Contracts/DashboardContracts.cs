@@ -26,10 +26,12 @@ public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IRe
 public sealed record ChartWidget(string WidgetType, string Title, IReadOnlyList<ChartSeries> Series, string? Description = null, string? XAxisLabel = null, string? YAxisLabel = null,
     string? EmptyMessage = null, string? Route = null, string? MetricCode = null);
 
-public sealed record TableColumn(string Key, string Label, string DataType, string? Align = null, bool? Sortable = null);
+/// <summary><c>Aggregation</c> is <c>SUM</c> only where the column is additive (a count or an amount of one kind), so the table's <c>Totals</c> row has a value for it; any other column is absent from
+/// the totals, because a rate or an average is never the sum of its rows. <c>MetricCode</c> is a registry code when the column is that measure (the client offers its definition).</summary>
+public sealed record TableColumn(string Key, string Label, string DataType, string? Align = null, bool? Sortable = null, string? Aggregation = null, string? MetricCode = null);
 
 public sealed record DataTableWidget(string Title, IReadOnlyList<TableColumn> Columns, IReadOnlyList<IReadOnlyDictionary<string, object?>> Rows, string WidgetType = "TABLE", int? TotalRows = null,
-    string? Route = null);
+    string? Route = null, IReadOnlyDictionary<string, object?>? Totals = null);
 
 /// <summary>
 /// One tile of a dashboard. A RANKING widget's <c>items</c> have a fixed shape: <c>label</c>, <c>value</c> (a number or absent), <c>unit</c>, <c>note</c>, <c>route</c> and

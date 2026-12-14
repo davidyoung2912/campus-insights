@@ -3,9 +3,8 @@ import { useQuery } from '@tanstack/react-query'
 import { getInventoryMix } from '../../../shared/api/endpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { Card } from '../../../shared/ui/Card'
-import { formatValue } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 /** The sunburst is its own chunk (d3-hierarchy and d3-shape, ADR-013). */
 const SunburstChart = lazy(() => import('../../../shared/widgets/ui/SunburstChart'))
@@ -28,14 +27,18 @@ export function InventoryMixCard({ propertyId }: { propertyId: string }) {
           </Suspense>
           <details className="chart__data">
             <summary>View as a table</summary>
-            <TableWrap>
-              <table className="table">
-                <thead><tr><th scope="col">Building</th><th scope="col">Floor plan</th><th scope="col" className="num">Beds</th><th scope="col" className="num">Rentable</th><th scope="col" className="num">Leased</th></tr></thead>
-                <tbody>
-                  {rows.map((r) => <tr key={`${r.buildingCode}-${r.floorPlanCode}`}><td>{r.buildingName}</td><td>{r.floorPlanName}</td><td className="num">{formatValue(r.beds, 'COUNT')}</td><td className="num">{formatValue(r.rentableBeds, 'COUNT')}</td><td className="num">{formatValue(r.leasedBeds, 'COUNT')}</td></tr>)}
-                </tbody>
-              </table>
-            </TableWrap>
+            <ManagedTable
+              tableId="inventory-mix"
+              title="Beds, rentable and leased"
+              columns={[
+                { key: 'building', label: 'Building', dataType: 'TEXT' },
+                { key: 'plan', label: 'Floor plan', dataType: 'TEXT' },
+                { key: 'beds', label: 'Beds', dataType: 'NUMBER' },
+                { key: 'rentable', label: 'Rentable', dataType: 'NUMBER' },
+                { key: 'leased', label: 'Leased', dataType: 'NUMBER' },
+              ]}
+              rows={rows.map((r) => ({ id: `${r.buildingCode}-${r.floorPlanCode}`, building: r.buildingName, plan: r.floorPlanName, beds: r.beds, rentable: r.rentableBeds, leased: r.leasedBeds }))}
+              rowKey={(r) => String(r.id)}            />
           </details>
           <p className="muted">{q.data?.data.basis}</p>
         </Card>

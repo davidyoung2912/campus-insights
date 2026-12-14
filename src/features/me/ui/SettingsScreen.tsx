@@ -64,10 +64,10 @@ export default function SettingsScreen() {
           <Button icon={RotateCcw} variant="secondary" disabled={resetSections.isPending} onClick={() => resetSections.mutate()}>Reset page sections</Button>
           {resetSections.isSuccess && <p role="status">Every page is back to its usual sections.</p>}
           {resetSections.isError && <p role="alert">That was not saved. Try again.</p>}
-          <h2>Chart filters</h2>
-          <p className="muted">Charts keep a filter for this visit only, unless you choose Remember for this chart. Reset forgets every remembered chart filter.</p>
-          <Button icon={RotateCcw} variant="secondary" disabled={resetViews.isPending} onClick={() => resetViews.mutate()}>Reset all chart filters</Button>
-          {resetViews.isSuccess && <p role="status">Every chart is back to its usual view.</p>}
+          <h2>Chart and table views</h2>
+          <p className="muted">Charts keep a filter for this visit only, unless you choose Remember for this chart. Tables remember their columns, and any view you saved or chose to remember. Reset forgets all of them, including saved table views and the one that opens first.</p>
+          <Button icon={RotateCcw} variant="secondary" disabled={resetViews.isPending} onClick={() => resetViews.mutate()}>Reset all chart and table views</Button>
+          {resetViews.isSuccess && <p role="status">Every chart and table is back to its usual view.</p>}
           {resetViews.isError && <p role="alert">That was not saved. Try again.</p>}
         </Card>
       </div>

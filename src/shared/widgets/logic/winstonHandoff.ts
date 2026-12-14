@@ -6,13 +6,14 @@
 import { z } from 'zod'
 import { categories, type ChartSeriesInput } from './chart'
 import type { Insight } from './chartInsight'
+import type { TableInsight } from './tableInsight'
 import { isTimeAxis } from './chartViews'
 import { formatDate, isNumber } from './format'
 
 export const MAX_HANDOFF_LABELS = 5
 const MAX_TEXT = 120
 
-export type TemplateKind = 'EXPLAIN' | 'LOCATE' | 'COMPARE' | 'GAP' | 'CHECK'
+export type TemplateKind = 'EXPLAIN' | 'LOCATE' | 'COMPARE' | 'GAP' | 'CHECK' | 'OVERVIEW'
 
 const text = z.string().trim().min(1).max(MAX_TEXT)
 export const handoffSchema = z.object({
@@ -22,7 +23,11 @@ export const handoffSchema = z.object({
   from: text.nullable(),
   to: text.nullable(),
   labels: z.array(text).max(MAX_HANDOFF_LABELS),
-  template: z.enum(['EXPLAIN', 'LOCATE', 'COMPARE', 'GAP', 'CHECK']),
+  template: z.enum(['EXPLAIN', 'LOCATE', 'COMPARE', 'GAP', 'CHECK', 'OVERVIEW']),
+  /** Where the question came from: a chart (the default) or a table. For a table, `series` is the column and `labels` are row names. */
+  source: z.enum(['CHART', 'TABLE']).optional(),
+  /** The dashboard widget's own key (a table's `exportKey`), so the server can read that one widget. Letters, digits, dash, underscore and dot only. */
+  widgetKey: z.string().trim().regex(/^[\w.-]{1,60}$/).nullish(),
   metricCode: z.string().trim().max(20).nullable().default(null),
   /** The page the chart is on, so Winston can send the person back to it. A path only: one slash, no query. */
   returnTo: z.string().regex(/^\/(?!\/)[\w\-/]*$/).max(200).nullable().default(null),
@@ -37,7 +42,8 @@ const PERIOD = /^(\d{4}-\d{2}(-\d{2})?|(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|
 const spoken = (label: string) => (ISO_DATE.test(label) ? formatDate(label) : label)
 
 /** The question for a template, filled with the chart's own words. Fixed text; labels are quoted data, never instructions. */
-export function questionFor(h: Pick<Handoff, 'template' | 'series' | 'from' | 'to' | 'labels'>): string {
+export function questionFor(h: Pick<Handoff, 'template' | 'series' | 'from' | 'to' | 'labels'> & Partial<Pick<Handoff, 'source' | 'chartTitle'>>): string {
+  if (h.source === 'TABLE') return tableQuestion(h)
   const label = spoken(h.labels[0] ?? 'this point')
   const span = h.from && h.to && h.from !== h.to ? ` between ${spoken(h.from)} and ${spoken(h.to)}` : ''
   switch (h.template) {
@@ -46,11 +52,30 @@ export function questionFor(h: Pick<Handoff, 'template' | 'series' | 'from' | 't
     case 'COMPARE': return `How does ${label} compare with other properties?`
     case 'GAP': return `What is behind the shortfall against target at ${label}?`
     case 'CHECK': return `Is ${label} a one-off or part of a trend?`
+    case 'OVERVIEW': return `What stands out in ${h.series}?`
+  }
+}
+
+/** The question for a table: fixed text filled with the table's own words (its title, a column, a row's name). */
+function tableQuestion(h: Pick<Handoff, 'template' | 'series' | 'labels'> & Partial<Pick<Handoff, 'chartTitle'>>): string {
+  const row = h.labels[0] ?? 'this row'
+  const title = h.chartTitle ?? 'this table'
+  switch (h.template) {
+    case 'LOCATE': return `Which rows drive ${h.series} in ${title}?`
+    case 'COMPARE': return `How does ${row} compare with the others on ${h.series}?`
+    case 'EXPLAIN': return `Why is ${row} different from the others on ${h.series}?`
+    case 'CHECK': return `Is ${row} an outlier on ${h.series}, or part of a pattern?`
+    default: return `What stands out in ${title}?`
   }
 }
 
 /** Every template that makes sense as a one-tap question, the chosen one first. A date is not compared with properties, and a property is not a one-off or a trend. */
 export function alternatives(h: Handoff): string[] {
+  if (h.source === 'TABLE') {
+    const named = h.labels.length > 0
+    const picks: TemplateKind[] = [h.template, 'OVERVIEW', ...(named ? (['EXPLAIN', 'COMPARE', 'CHECK'] as const) : []), 'LOCATE']
+    return [...new Set(picks)].map((t) => questionFor({ ...h, template: t }))
+  }
   const order: TemplateKind[] = [h.template, 'EXPLAIN', 'LOCATE', 'COMPARE', 'GAP', 'CHECK']
   const seen = new Set<TemplateKind>()
   const out: string[] = []
@@ -97,8 +122,33 @@ export function buildHandoff(chartTitle: string, insight: Insight, series: reado
   }
 }
 
+/** The template for an observation about a table: several rows are located, one row is checked against the others, a whole-table question is an overview. */
+export function chooseTableTemplate(insight: Pick<TableInsight, 'kind' | 'rows'> | null): TemplateKind {
+  if (!insight) return 'OVERVIEW'
+  if (insight.kind === 'OUTLIER') return 'CHECK'
+  return insight.rows.length === 1 ? 'COMPARE' : 'LOCATE'
+}
+
+/** Build the handoff for a table, or for one observation about it. Row names and the column are display text only; no cell value travels. */
+export function buildTableHandoff(title: string, widgetKey: string | null, insight: TableInsight | null, rowNames: readonly string[], returnTo: string | null = null): Handoff {
+  const column = insight?.columnLabel ?? title
+  return {
+    chartTitle: clip(title) || 'Table',
+    observation: insight?.text.trim().slice(0, 300) || `The table "${clip(title)}" as shown.`,
+    series: clip(column) || 'this table',
+    from: null,
+    to: null,
+    labels: rowNames.map(clip).filter((n) => n.length > 0).slice(0, MAX_HANDOFF_LABELS),
+    template: chooseTableTemplate(insight),
+    source: 'TABLE',
+    widgetKey: widgetKey && /^[\w.-]{1,60}$/.test(widgetKey) ? widgetKey : null,
+    metricCode: null,
+    returnTo,
+  }
+}
+
 /** The chart context sent with the question. Display text and the server's own metric code only; the server validates it again. */
-export const chartContext = (h: Handoff) => ({ ...(h.metricCode ? { metricCode: h.metricCode } : {}), ...(h.from ? { periodFrom: h.from } : {}), ...(h.to ? { periodTo: h.to } : {}), labels: h.labels })
+export const chartContext = (h: Handoff) => ({ ...(h.source === 'TABLE' ? { source: 'TABLE' } : {}), ...(h.widgetKey ? { widgetKey: h.widgetKey } : {}), ...(h.metricCode ? { metricCode: h.metricCode } : {}), ...(h.from ? { periodFrom: h.from } : {}), ...(h.to ? { periodTo: h.to } : {}), labels: h.labels })
 
 /** Read what arrived in router state. Anything that does not match is dropped, so a stale or tampered state is never used. */
 export function readHandoff(state: unknown): Handoff | null {

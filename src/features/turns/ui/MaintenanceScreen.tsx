@@ -12,9 +12,8 @@ import { ShareButton } from '../../../shared/share/ShareButton'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
-import { formatValue } from '../../../shared/widgets/logic/format'
 import { repairPareto, replacementChart, titleWord } from '../logic/turnModel'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { ProposeReplacement } from './ProposeReplacement'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
@@ -62,21 +61,26 @@ function Body({ d, months, setMonths, save, busy }: { d: MaintenanceData; months
         ) },
         { id: 'queue', title: 'Triage queue', icon: 'queue', bare: true, badge: d.queueTotal > 0 ? { count: d.queueTotal, noun: 'open work orders' } : undefined, node: (
       <Card>
-        <h3>Triage queue</h3>
+        {d.queue.length === 0 && <><h3>Triage queue</h3><p className="muted">No open work orders.</p></>}
         {d.queueTotal > d.queue.length && <p className="muted">The most urgent {d.queue.length} of {d.queueTotal}.</p>}
-        <TableWrap>
-          <table className="table">
-            <thead><tr><th scope="col">Work order</th><th scope="col">Unit</th><th scope="col">Category</th><th scope="col">Priority</th><th scope="col">Status</th><th scope="col" className="num">Age</th>{d.canWork && <th scope="col"><span className="visually-hidden">Triage</span></th>}</tr></thead>
-            <tbody>
-              {d.queue.map((w) => (
-                <tr key={w.workOrderId}>
-                  <th scope="row">{w.workOrderCode}</th><td>{w.unitCode ?? ''}</td><td>{titleWord(w.categoryCode)}</td><td>{titleWord(w.priorityCode)}</td><td>{titleWord(w.statusCode)}</td><td className="num">{w.ageDays} days</td>
-                  {d.canWork && <td><Button icon={PencilRuler} variant="secondary" onClick={() => setOpen(w)}>Triage</Button></td>}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+        {d.queue.length > 0 && (
+          <ManagedTable
+            tableId="maintenance-triage"
+            title="Triage queue"
+            columns={[
+              { key: 'workOrder', label: 'Work order', dataType: 'TEXT' },
+              { key: 'unit', label: 'Unit', dataType: 'TEXT' },
+              { key: 'category', label: 'Category', dataType: 'STATUS' },
+              { key: 'priority', label: 'Priority', dataType: 'STATUS' },
+              { key: 'status', label: 'Status', dataType: 'STATUS' },
+              { key: 'age', label: 'Age', dataType: 'NUMBER' },
+            ]}
+            rows={d.queue.map((w) => ({ id: w.workOrderId, workOrder: w.workOrderCode, unit: w.unitCode ?? null, category: titleWord(w.categoryCode), priority: titleWord(w.priorityCode), status: titleWord(w.statusCode), age: w.ageDays }))}
+            rowKey={(r) => String(r.id)}
+            renderCell={(col, r) => (col.key === 'age' ? `${String(r.age)} days` : undefined)}
+            {...(d.canWork ? { rowActions: { label: 'Triage', render: (r) => { const w = d.queue.find((x) => x.workOrderId === r.id); return w ? <Button icon={PencilRuler} variant="secondary" onClick={() => setOpen(w)}>Triage</Button> : null } } } : {})}
+          />
+        )}
       </Card>
         ) },
         { id: 'preventive', title: 'Preventive visits due', icon: 'lifecycle', bare: true, badge: d.preventiveOverdue > 0 ? { count: d.preventiveOverdue, noun: 'visits overdue', attention: true } : undefined, node: (
@@ -107,22 +111,24 @@ function Body({ d, months, setMonths, save, busy }: { d: MaintenanceData; months
       <ChartWidget chart={replacementChart(d)} headingLevel={3} />
       {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={3} />)}
       <Card>
-        <h3>Equipment to watch</h3>
+        <ManagedTable
+          tableId="maintenance-equipment"
+          title="Equipment to watch"
+          columns={[
+            { key: 'equipment', label: 'Equipment', dataType: 'TEXT' },
+            { key: 'system', label: 'System', dataType: 'STATUS' },
+            { key: 'age', label: 'Age', dataType: 'NUMBER' },
+            { key: 'condition', label: 'Condition', dataType: 'NUMBER' },
+            { key: 'repairs', label: 'Repairs', dataType: 'NUMBER' },
+            { key: 'repairCost', label: 'Repair cost', dataType: 'CURRENCY' },
+            { key: 'replace', label: 'Replace', dataType: 'CURRENCY' },
+          ]}
+          rows={watch.slice(0, 40).map((e) => ({ id: e.equipmentId, equipment: e.equipmentCode, warranty: e.underWarranty, system: titleWord(e.systemCode), age: e.ageYears, condition: e.conditionScore, repairs: e.repairs, repairCost: e.repairCost, replace: e.replacementCost }))}
+          rowKey={(r) => String(r.id)}
+          renderCell={(col, r) => (col.key === 'equipment' ? `${String(r.equipment)}${r.warranty ? ' (in warranty)' : ''}` : col.key === 'age' ? `${String(r.age)} years` : col.key === 'condition' ? `${String(r.condition)} of 5` : undefined)}
+          rowActions={{ label: 'Actions', render: (r) => { const e = watch.find((x) => x.equipmentId === r.id); return e ? <ProposeReplacement equipment={e} propertyId={d.propertyId} asOf={d.asOfDate} /> : null } }}
+        />
         <p className="muted">Poor condition, or past its expected life.</p>
-        <TableWrap>
-          <table className="table">
-            <thead><tr><th scope="col">Equipment</th><th scope="col">System</th><th scope="col" className="num">Age</th><th scope="col" className="num">Condition</th><th scope="col" className="num">Repairs</th><th scope="col" className="num">Repair cost</th><th scope="col" className="num">Replace</th><th scope="col"><span className="visually-hidden">Actions</span></th></tr></thead>
-            <tbody>
-              {watch.slice(0, 40).map((e) => (
-                <tr key={e.equipmentId}>
-                  <th scope="row">{e.equipmentCode}{e.underWarranty ? ' (in warranty)' : ''}</th><td>{titleWord(e.systemCode)}</td><td className="num">{e.ageYears} years</td><td className="num">{e.conditionScore} of 5</td>
-                  <td className="num">{e.repairs}</td><td className="num">{formatValue(e.repairCost, 'CURRENCY')}</td><td className="num">{formatValue(e.replacementCost, 'CURRENCY')}</td>
-                  <td><ProposeReplacement equipment={e} propertyId={d.propertyId} asOf={d.asOfDate} /></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
       </Card>
           </>
         ) },

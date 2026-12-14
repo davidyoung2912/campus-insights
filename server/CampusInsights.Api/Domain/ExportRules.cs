@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Domain;
 /// <summary>The filters a saved view, a report or an export may carry, each checked and normalised. Public ids and plain codes only, never an internal key.</summary>
 public static partial class FilterRules
 {
-    private static readonly string[] GuidKeys = ["regionId", "marketId", "campusId", "propertyId", "academicYearId"];
+    private static readonly string[] GuidKeys = ["regionId", "marketId", "campusId", "propertyId", "academicYearId", "agreementId"];
     private static readonly string[] DateKeys = ["fromDate", "toDate", "asOfDate"];
 
     [GeneratedRegex("^[A-Z_]{2,20}$")] private static partial Regex Code();
@@ -75,6 +75,10 @@ public static partial class ExportCatalog
         ["partnerships"] = [PermissionCodes.PartnerRead],
         ["investor"] = [PermissionCodes.InvestorRead],
         ["legal"] = [PermissionCodes.LegalRead],
+        // Screen tables that are not a dashboard widget (P7): each is built by the service behind its screen, under the exporter's own scope (see ScreenTableCatalog).
+        [ScreenTableCatalog.Forecast] = [PermissionCodes.PortfolioRead],
+        [ScreenTableCatalog.Kpi] = [PermissionCodes.PortfolioRead],
+        [ScreenTableCatalog.Ops] = [PermissionCodes.AdminData],
         // The report builder (R8). Each measure also needs its own permission, checked when the table is built.
         [Builder] = [PermissionCodes.PortfolioRead],
     };
@@ -85,6 +89,27 @@ public static partial class ExportCatalog
 
     /// <summary>Every permission the caller must hold to export this dashboard: <c>REPORTS.EXPORT</c> and the dashboard's own.</summary>
     public static IEnumerable<string> Required(string dashboard) => Dashboards[dashboard].Append(PermissionCodes.ReportsExport);
+}
+
+/// <summary>
+/// Tables on a screen that no dashboard widget draws, exported through the same endpoint. A pseudo-dashboard (<c>forecast</c>, <c>kpi</c>, <c>ops</c>) holds only these; <c>development/comparison</c> and
+/// <c>partnerships/commitments</c> add one table to a real dashboard. Access grants and requests and service notices are never listed: they are people and operations data.
+/// </summary>
+public static class ScreenTableCatalog
+{
+    public const string Forecast = "forecast", Kpi = "kpi", Ops = "ops";
+    public const string Versions = "versions", Accuracy = "accuracy", Comparison = "comparison", Commitments = "commitments", ExceptionRules = "exception-rules";
+
+    public static readonly IReadOnlySet<(string Dashboard, string Widget)> Fixed = new HashSet<(string, string)>
+    {
+        (Forecast, Versions), (Forecast, Accuracy), ("development", Comparison), ("partnerships", Commitments), (Ops, ExceptionRules),
+    };
+
+    /// <summary>A pseudo-dashboard: it has no dashboard behind it, so only its listed tables exist.</summary>
+    public static bool IsScreenOnly(string dashboard) => dashboard is Forecast or Kpi or Ops;
+
+    /// <summary>The KPI table is one per measure: the widget key is the lower-case metric code (OCC-001 is occ-001).</summary>
+    public static bool Handles(ExportSpec spec) => spec.Dashboard == Kpi || Fixed.Contains((spec.Dashboard, spec.Widget));
 }
 
 /// <summary>One export: a dashboard, one of its table widgets and the filters. The same shape is stored in a report definition and in an export job's request.</summary>

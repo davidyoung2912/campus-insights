@@ -1,5 +1,6 @@
 using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
@@ -238,6 +239,7 @@ public static class DashboardBuilder
             Col("property", "Property", "LINK", false), Col("prospects", "Prospects", "NUMBER"), Col("leadToApplication", "Lead to application", "PERCENT"),
             Col("applicationToLease", "Application to lease", "PERCENT"),
         ], rows, TotalRows: rows.Count);
+        table = TableTotals.WithSums(table, "prospects");
         var description = $"Prospects from {i.Funnel.From:yyyy-MM-dd} to {i.Funnel.To:yyyy-MM-dd}. Lead to application counts applications within {LeasingParameters.LeadToApplicationWindowDays} days; application to lease within {LeasingParameters.ApplicationToLeaseWindowDays} days. Cases still inside a window are left out of the rate.";
         return new Widget("funnel", "TABLE", "Leasing funnel", 50, true, description, Table: table);
     }

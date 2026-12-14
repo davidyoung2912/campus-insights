@@ -60,7 +60,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         new(AiToolNames.ExceptionSummary, "Summarise the person's open exceptions (up to a fixed number), as the exceptions list returns them.",
             "{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"string\",\"enum\":[\"LOW\",\"MEDIUM\",\"HIGH\",\"CRITICAL\"]}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.PageSnapshot, "Read what a page's own dashboard shows, through the same service the page uses: its headline measures with value, target, prior period and status, and its top ranked rows. Only the pages listed can be read, and only with the access the page needs.",
-            "{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"string\",\"enum\":" + EnumJson(WinstonPageCatalogue.SnapshotKeys) + "}," + ScopeProps + ",\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}},\"required\":[\"page\"],\"additionalProperties\":false}"),
+            "{\"type\":\"object\",\"properties\":{\"page\":{\"type\":\"string\",\"enum\":" + EnumJson(WinstonPageCatalogue.SnapshotKeys) + "},\"widget\":{\"type\":\"string\",\"enum\":" + EnumJson(AiTableWidgets.ReadableKeys) + ",\"description\":\"Optional: read one table of that page (its rows and totals) instead of the headline measures\"}," + ScopeProps + ",\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}},\"required\":[\"page\"],\"additionalProperties\":false}"),
         new(AiToolNames.GlossaryLookup, "Quote the approved definition, formula, unit and caveat of one metric from the metric registry. Definitions are quoted, never recalled.",
             "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":" + EnumJson(MetricRegistry.All.Select(m => m.Code).ToList()) + "}},\"required\":[\"metric\"],\"additionalProperties\":false}"),
         new(AiToolNames.HowDoI, "Quote the product's own help for a page: what it is for and how to do the usual things on it. A fixed help text, not a search.",
@@ -96,7 +96,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             AiToolNames.VarianceContributors => await VarianceAsync(user.Id, IntArg(input, "days") ?? 30, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.PropertyComparison when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiGapByPropertyAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
             AiToolNames.PropertyComparison => await ComparisonAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
-            AiToolNames.PageSnapshot => await SnapshotAsync(user, StrArg(input, "page"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
+            AiToolNames.PageSnapshot => await SnapshotAsync(user, StrArg(input, "page"), StrArg(input, "widget"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.GlossaryLookup => Glossary(StrArg(input, "metric")),
             AiToolNames.HowDoI => await HowDoIAsync(StrArg(input, "page"), ct),
             AiToolNames.WorkQueue => await WorkQueueAsync(user, StrArg(input, "kind"), property, region, ct),
@@ -343,7 +343,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     }
 
     /// <summary>What a page's dashboard shows, read through the service the page itself uses, so the two cannot disagree. Needs the page's own permissions; a property outside the person's scope is not found.</summary>
-    private async Task<AiToolOutput> SnapshotAsync(UserRecord user, string? page, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    private async Task<AiToolOutput> SnapshotAsync(UserRecord user, string? page, string? widget, DateOnly date, OccupancyFilter filter, CancellationToken ct)
     {
         if (page is null || !SnapshotPages.TryGetValue(page, out var info)) return Fail("page must be one of " + string.Join(", ", SnapshotPages.Keys) + ".");
         var (result, problem) = await LoadSnapshotAsync(user, page, date, filter, ct);
@@ -351,6 +351,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         if (filter.PropertyId is not null && result.PropertiesInScope == 0) return Fail("That property was not found in your scope.");
         Note(date, result.Quality.Status);
         var data = result.Data;
+        if (widget is not null) return TableSnapshot(page, widget, info.Route, date, result);
         var kpis = data.Kpis.Take(AiLimits.ListLimit).ToList();
         var facts = new List<string> { $"{data.Title} as of {date:yyyy-MM-dd} (status {result.Quality.Status.ToString().ToUpperInvariant()}):" };
         facts.AddRange(kpis.Select(k => KpiFact(k.Metric, k.Title)));
@@ -365,6 +366,32 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             rankings = rankings.Select(w => new { w.Title, rows = w.Items!.Take(5).Select(i => new { label = Item(i, "label"), value = Item(i, "value"), unit = Item(i, "unit") }) }),
         }, Json);
         return new AiToolOutput(json, facts, new AiSource("DASHBOARD", data.Title, null, info.Route, $"as of {date:yyyy-MM-dd}"));
+    }
+
+    /// <summary>
+    /// One table of a page, as the page's own service built it for this person: column labels, the first rows and the server's totals. Totals are the server's and only for additive columns; a blank is
+    /// reported as no value, never zero. The browser's sort, filter and hidden columns are not applied, so the answer is about the whole table.
+    /// </summary>
+    private AiToolOutput TableSnapshot(string page, string widget, string route, DateOnly date, DashboardResult result)
+    {
+        if (!AiTableWidgets.ByPage.TryGetValue(page, out var keys) || !keys.Contains(widget)) return Fail("widget must be one of the tables on that page: " + string.Join(", ", AiTableWidgets.ByPage.GetValueOrDefault(page) ?? []) + ".");
+        var table = result.Data.Widgets.FirstOrDefault(w => w.Key == widget)?.Table;
+        if (table is null) return Fail("That table is not on the page for this scope.");
+        var shown = table.Rows.Take(AiLimits.ListLimit).ToList();
+        var cols = table.Columns.Take(8).ToList();
+        string Cell(IReadOnlyDictionary<string, object?> row, string key) => row.TryGetValue(key, out var v) && v is not null ? Convert.ToString(v, System.Globalization.CultureInfo.InvariantCulture) ?? "" : "no value";
+        var facts = new List<string> { $"{table.Title} as of {date:yyyy-MM-dd}: {table.TotalRows ?? table.Rows.Count:N0} rows" + (shown.Count < table.Rows.Count ? $", the first {shown.Count} read." : ".") };
+        facts.AddRange(shown.Take(5).Select(r => string.Join(", ", cols.Select(c => $"{c.Label} {Cell(r, c.Key)}")) + "."));
+        if (table.Totals is { } totals)
+            facts.Add("Totals: " + string.Join("; ", cols.Where(c => c.Aggregation == "SUM").Select(c => $"{c.Label} {(totals.TryGetValue(c.Key, out var t) && t is not null ? Convert.ToString(t, System.Globalization.CultureInfo.InvariantCulture) : "no value")}")) + ".");
+        var json = JsonSerializer.Serialize(new
+        {
+            page, widget, title = table.Title, asOf = date, status = result.Quality.Status.ToString(), warnings = result.Quality.Warnings, totalRows = table.TotalRows ?? table.Rows.Count,
+            columns = cols.Select(c => new { c.Key, c.Label, c.DataType, c.Aggregation, c.MetricCode }),
+            rows = shown.Select(r => cols.ToDictionary(c => c.Key, c => r.TryGetValue(c.Key, out var v) ? v : null)),
+            totals = table.Totals,
+        }, Json);
+        return new AiToolOutput(json, facts, new AiSource("DASHBOARD", table.Title, null, route, $"as of {date:yyyy-MM-dd}"));
     }
 
     /// <summary>

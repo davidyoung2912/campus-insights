@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 
 /** Winston everywhere (X0): every routed screen has a page-catalogue entry on the server, and the catalogue names no route that does not exist. */
@@ -22,5 +22,14 @@ describe('Winston page catalogue', () => {
   it('names no route that does not exist', () => {
     const real = new Set(['/', ...appRoutes])
     expect(catalogueRoutes.filter((r) => !real.has(r))).toEqual([])
+  })
+
+  it('names, for page_snapshot, only table widgets a builder sends', () => {
+    const policy = readFileSync('server/CampusInsights.Api/Domain/AiPolicy.cs', 'utf8')
+    const block = /class AiTableWidgets[\s\S]*?ByPage = [\s\S]*?\n    };/.exec(policy)![0]
+    const keys = [...block.matchAll(/"([a-z][a-z0-9-]+)"(?=[,\]])/g)].map((m) => m[1]!).filter((k) => !['performance', 'finance', 'facilities', 'marketing', 'procurement', 'asset', 'development', 'partnerships'].includes(k))
+    const builders = readdirSync('server/CampusInsights.Api/Services').filter((f) => f.endsWith('DashboardBuilder.cs')).map((f) => readFileSync(`server/CampusInsights.Api/Services/${f}`, 'utf8')).join('\n')
+    expect(keys.length).toBeGreaterThan(15)
+    expect(keys.filter((k) => !builders.includes(`Widget("${k}", "TABLE"`))).toEqual([])
   })
 })

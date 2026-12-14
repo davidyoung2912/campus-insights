@@ -14,6 +14,8 @@ import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { formatValue } from '../../../shared/widgets/logic/format'
 import { agingChart, BUCKET_LABEL, BUCKETS, curveChart, rollGrid, stageLabel, STAGES, WRITE_OFF_REASONS } from '../logic/collectionsModel'
 import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
+import { formatDate } from '../../../shared/widgets/logic/format'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<ResidentCollectionsData>>['save']['mutate']>[0]
@@ -83,23 +85,26 @@ function Body({ d, save, busy }: { d: ResidentCollectionsData; save: (w: Write) 
         ) }] : []),
         { id: 'chase', title: 'Accounts to chase', icon: 'queue', bare: true, badge: d.worklistTotal > 0 ? { count: d.worklistTotal, noun: 'accounts behind', attention: d.brokenPromises > 0 } : undefined, node: (
       <Card>
-        <h3>Accounts to chase</h3>
-        {d.worklist.length === 0 && <p className="muted">Nothing is past due.</p>}
+        {d.worklist.length === 0 && <><h3>Accounts to chase</h3><p className="muted">Nothing is past due.</p></>}
         {d.worklistTotal > d.worklist.length && <p className="muted">The largest {d.worklist.length} of {d.worklistTotal}.</p>}
-        <TableWrap>
-          <table className="table">
-            <thead><tr><th scope="col">Account</th><th scope="col">Unit</th><th scope="col" className="num">Past due</th><th scope="col" className="num">Oldest</th><th scope="col">Step</th><th scope="col">Promise</th><th scope="col"><span className="visually-hidden">Work</span></th></tr></thead>
-            <tbody>
-              {d.worklist.map((a) => (
-                <tr key={a.accountId}>
-                  <th scope="row">{a.accountCode}</th><td>{a.unitCode}</td><td className="num">{money(a.pastDue)}</td><td className="num">{a.oldestDays} days</td><td>{stageLabel(a.stageCode)}</td>
-                  <td>{a.promiseDate ?? ''} {a.promiseBroken && <span className="badge badge--bad">Broken</span>}</td>
-                  <td><Button icon={PencilRuler} variant="secondary" onClick={() => setOpen(a)}>Work</Button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableWrap>
+        {d.worklist.length > 0 && (
+          <ManagedTable
+            tableId="collections-accounts"
+            title="Accounts to chase"
+            columns={[
+              { key: 'account', label: 'Account', dataType: 'TEXT' },
+              { key: 'unit', label: 'Unit', dataType: 'TEXT' },
+              { key: 'pastDue', label: 'Past due', dataType: 'CURRENCY' },
+              { key: 'oldest', label: 'Oldest', dataType: 'NUMBER' },
+              { key: 'step', label: 'Step', dataType: 'STATUS' },
+              { key: 'promise', label: 'Promise', dataType: 'DATE' },
+            ]}
+            rows={d.worklist.map((a) => ({ id: a.accountId, account: a.accountCode, unit: a.unitCode, pastDue: a.pastDue, oldest: a.oldestDays, step: stageLabel(a.stageCode), promise: a.promiseDate ?? null, broken: a.promiseBroken }))}
+            rowKey={(r) => String(r.id)}
+            renderCell={(col, r) => (col.key === 'oldest' ? `${String(r.oldest)} days` : col.key === 'promise' ? (r.promise ? <>{formatDate(String(r.promise))} {r.broken === true && <span className="badge badge--bad">Broken</span>}</> : <span className="muted">No promise</span>) : undefined)}
+            rowActions={{ label: 'Work', render: (r) => { const a = d.worklist.find((x) => x.accountId === r.id); return a ? <Button icon={PencilRuler} variant="secondary" onClick={() => setOpen(a)}>Work</Button> : null } }}
+          />
+        )}
       </Card>
         ) },
         { id: 'movement', title: 'Balance movement', icon: 'movement', node: (

@@ -5,7 +5,7 @@ import { Field } from '../../../shared/ui/Field'
 import { Info, Search } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useAssumptions, useGlossary } from '../hooks/useGovernance'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 /** The business glossary with its approved synonyms, and the assumption register, for everyone who can read the portfolio. Read-only: administrators change the register on the Governance screen. */
 export default function ReferenceScreen() {
@@ -39,17 +39,20 @@ export default function ReferenceScreen() {
           <p className="muted">Every property, university, figure and user is synthetic. These are the rules and defaults that are assumed rather than verified.</p>
           {assumptions.isError && <p role="alert">The register could not be loaded.</p>}
           {assumptions.data && (
-            <TableWrap>
-              <table className="table">
-                <caption className="visually-hidden">Assumptions</caption>
-                <thead><tr><th scope="col">Assumption</th><th scope="col">Area</th><th scope="col">Status</th><th scope="col">Reviewed</th></tr></thead>
-                <tbody>
-                  {assumptions.data.data.items.map((a) => (
-                    <tr key={a.assumptionCode}><th scope="row">{a.assumptionCode}<br /><span className="muted">{a.statement}</span></th><td>{a.areaCode}</td><td>{a.statusCode.charAt(0) + a.statusCode.slice(1).toLowerCase()}</td><td>{a.reviewedOn ?? 'Not reviewed'}</td></tr>
-                  ))}
-                </tbody>
-              </table>
-            </TableWrap>
+            <ManagedTable
+              tableId="reference-assumptions"
+              title="Assumptions"
+              guideOnly
+              columns={[
+                { key: 'assumption', label: 'Assumption', dataType: 'TEXT' },
+                { key: 'area', label: 'Area', dataType: 'TEXT' },
+                { key: 'status', label: 'Status', dataType: 'TEXT' },
+                { key: 'reviewed', label: 'Reviewed', dataType: 'TEXT' },
+              ]}
+              rows={assumptions.data.data.items.map((a) => ({ id: a.assumptionCode, statement: a.statement, assumption: a.assumptionCode, area: a.areaCode, status: a.statusCode.charAt(0) + a.statusCode.slice(1).toLowerCase(), reviewed: a.reviewedOn ?? 'Not reviewed' }))}
+              rowKey={(r) => String(r.id)}
+              renderCell={(c, r) => (c.key === 'assumption' ? <>{String(r.assumption)}<br /><span className="muted">{String(r.statement)}</span></> : undefined)}
+            />
           )}
         </section>
       </div>

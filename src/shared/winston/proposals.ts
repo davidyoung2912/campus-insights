@@ -31,6 +31,7 @@ export const KIND_LABEL: Record<ProposalKind, string> = {
   MARK_NOTIFICATIONS_READ: 'Mark my notifications read',
   FORECAST_VERSION: 'Start a forecast version',
   RECORD_MEETING: 'Record a meeting as held',
+  TABLE_VIEW: 'Set up this table',
 }
 
 /** The most records one review sheet creates together (the server holds the same limit). */
@@ -104,6 +105,9 @@ export function seedFor(kind: ProposalKind, page: Pick<WinstonPageData, 'key' | 
       return ids.actionId ? { actionId: ids.actionId } : null
     case 'FORECAST_VERSION':
       return { modelCode: 'LEASING_PACE' }
+    case 'TABLE_VIEW':
+      // The words and the table come from the screen (typed text, the tables on view); the sheet offers this only where a table is registered.
+      return {}
     default:
       return null
   }

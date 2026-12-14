@@ -27,6 +27,14 @@ describe('typed requests', () => {
     expect(typedDetails('COMMENT_ACTION', 'add a comment as discussed')).toEqual({})
   })
 
+  it('opens the table set-up for a request to sort, keep or hide, and keeps the sentence as the request', () => {
+    expect(typedStep('sort by cost, highest first', ['TABLE_VIEW'])).toBe('TABLE_VIEW')
+    expect(typedStep('please only late ones', ['TABLE_VIEW'])).toBe('TABLE_VIEW')
+    expect(typedStep('sort by cost', ['SAVE_VIEW'])).toBeNull()
+    expect(typedStep('save this view', ['SAVE_VIEW', 'TABLE_VIEW'])).toBe('SAVE_VIEW')
+    expect(typedDetails('TABLE_VIEW', ' Sort by cost, save as Costly ')).toEqual({ text: 'Sort by cost, save as Costly' })
+  })
+
   it('opens only what the page offers, and shares wording with the page', () => {
     expect(typedStep('Save this view', ['ANNOTATE'])).toBeNull()
     expect(typedStep('add a note', ['COMMENT_ACTION'])).toBe('COMMENT_ACTION')

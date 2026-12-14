@@ -141,12 +141,33 @@
 .data-table__panel ul { display: grid; gap: var(--space-1); width: 100%; margin: 0; padding: 0; list-style: none; }
 .data-table__panel li { display: flex; align-items: center; gap: var(--space-1); }
 .data-table__panel li label { display: inline-flex; align-items: center; gap: var(--space-2); flex: 1; min-height: var(--target-min); }
+.data-table__views li { flex-wrap: wrap; }
+.data-table__views li strong { flex: 1 1 8rem; }
+.data-table__views form { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.data-table__views input[type='text'] { min-height: var(--target-min); max-width: 14rem; }
 .data-table__panel .icon-btn:disabled { opacity: 0.35; cursor: not-allowed; }
 .data-table__hint { margin: 0 0 var(--space-2); }
+.data-table__row { transition: opacity 0.25s var(--ease, ease); }
+.data-table[data-spot='true'] .data-table__row:not(.is-spot-row) { opacity: 0.35; }
+.data-table__row.is-spot-row { outline: 2px solid var(--primary); outline-offset: -2px; }
+.data-table__insights ul, .data-table__steps ol, .data-table__why { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-2); }
+.data-table__steps { display: grid; gap: var(--space-2); }
+.data-table__why li { display: flex; align-items: center; gap: var(--space-2); }
 .table th[draggable='true'] { cursor: grab; }
 .table th.is-dragging { opacity: 0.5; }
 .table__sort sup { font-size: 0.7em; }
 .data-table__wide { display: none; }
+/* Sort by is for a phone (and for keyboard users of the card list); the header buttons do the same job in the wide table. */
+.data-table__sortby { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-block: var(--space-2); }
+.data-table__sortby label { display: inline-flex; align-items: center; gap: var(--space-2); }
+.data-table__sortby select { min-height: var(--target-min); }
+@container (min-width: 32rem) { .data-table__sortby { display: none; } }
+.data-table__totals th, .data-table__totals td { font-weight: 600; border-top: calc(var(--border-width) * 2) solid var(--border-strong); }
+/* A long table scrolls inside its own region so the header (and the first column, when it scrolls sideways) stay in view. */
+.data-table__wide.is-long { max-height: min(70vh, 40rem); overflow: auto; }
+.data-table__wide.is-long thead th { position: sticky; top: 0; z-index: 2; }
+.data-table__wide thead th:first-child, .data-table__wide tbody th[scope='row'] { position: sticky; inset-inline-start: 0; z-index: 1; background: var(--bg); }
+.data-table__wide thead th:first-child { z-index: 3; background: var(--surface-warm); }
 .data-table__cards { display: grid; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
 @container (min-width: 32rem) { .data-table__wide { display: block; } .data-table__cards { display: none; } }
 .table-card { padding: var(--space-3); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); }

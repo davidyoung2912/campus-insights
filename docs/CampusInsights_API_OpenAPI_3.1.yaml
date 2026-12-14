@@ -4741,12 +4741,17 @@ paths:
         required: true
         schema:
           type: string
-          enum: [leasing, regional, finance, facilities, marketing]
+          enum: [leasing, regional, finance, facilities, marketing, procurement, development, partnerships, investor, legal, builder, forecast, kpi, ops]
+        description: 'A dashboard, or a screen with tables of its own: forecast (widgets versions, accuracy; PORTFOLIO.READ), kpi (the widget is the lower-case measure code, such as occ-001: the by-property table; PORTFOLIO.READ and the measure''s own permission), ops (widget exception-rules; ADMIN.DATA). The development dashboard also has widget comparison, and partnerships has widget commitments (needs agreementId). Access grants and requests and service notices are never exportable.'
       - name: widget
         in: query
         required: true
         schema:
           type: string
+      - name: agreementId
+        in: query
+        description: The partnership agreement (a public id) whose commitments to export. Only for partnerships/commitments.
+        schema: {type: string, format: uuid}
       - name: regionId
         in: query
         schema: {type: string, format: uuid}
@@ -11957,6 +11962,14 @@ components:
           type: string
         width:
           type: string
+        aggregation:
+          type: string
+          enum:
+          - SUM
+          description: SUM only where the column is additive; the table's totals row has a value for it. Any other column is never summed.
+        metricCode:
+          type: string
+          description: A registry metric code when the column is exactly that measure.
       required:
       - key
       - label
@@ -11985,6 +11998,10 @@ components:
           type: string
         route:
           type: string
+        totals:
+          type: object
+          additionalProperties: true
+          description: Server-declared totals for the columns whose aggregation is SUM. Absent when the table is cut short; a column with a blank row has a null total.
       required:
       - widgetType
       - title
@@ -15915,6 +15932,12 @@ components:
                 widgetKey:
                   type: string
                   maxLength: 60
+                source:
+                  type: string
+                  enum:
+                  - CHART
+                  - TABLE
+                  description: With TABLE, widgetKey must be a table the widget library offers (422 otherwise); page_snapshot can then read that table whole.
                 metricCode:
                   type: string
                 periodFrom:
@@ -18799,6 +18822,98 @@ components:
         heldOn:
           type: string
           format: date
+        view:
+          $ref: '#/components/schemas/WinstonTableView'
+      additionalProperties: false
+    WinstonTableView:
+      type: object
+      description: How Winston proposes to arrange a table on screen (TABLE_VIEW). Display state only; it names the table's own column keys. Rows is 10, 25 or 0 for all.
+      properties:
+        columns:
+          type: array
+          maxItems: 60
+          items:
+            $ref: '#/components/schemas/WinstonTableViewColumn'
+        sorts:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/WinstonTableViewSort'
+        filters:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinstonTableViewFilter'
+        rows:
+          type: integer
+          enum:
+          - 0
+          - 10
+          - 25
+        hidden:
+          type: array
+          items:
+            type: string
+        shown:
+          type: array
+          items:
+            type: string
+        clearFilters:
+          type: boolean
+        name:
+          type: string
+          maxLength: 30
+      additionalProperties: false
+    WinstonTableViewColumn:
+      type: object
+      properties:
+        key:
+          type: string
+          maxLength: 40
+        label:
+          type: string
+          maxLength: 60
+        dataType:
+          type: string
+          maxLength: 20
+      additionalProperties: false
+    WinstonTableViewSort:
+      type: object
+      properties:
+        key:
+          type: string
+        dir:
+          type: string
+          enum:
+          - asc
+          - desc
+      additionalProperties: false
+    WinstonTableViewFilter:
+      type: object
+      properties:
+        key:
+          type: string
+        kind:
+          type: string
+          enum:
+          - VALUES
+          - RANGE
+          - DATES
+        values:
+          type: array
+          maxItems: 30
+          items:
+            type: string
+            maxLength: 80
+        min:
+          type: number
+        max:
+          type: number
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
       additionalProperties: false
     WinstonProposalRequest:
       type: object
@@ -18828,6 +18943,7 @@ components:
           - MARK_NOTIFICATIONS_READ
           - FORECAST_VERSION
           - RECORD_MEETING
+          - TABLE_VIEW
         params:
           $ref: '#/components/schemas/WinstonProposalParams'
       required:
@@ -18849,6 +18965,7 @@ components:
           - NAVIGATE
           - FORM
           - WRITE
+          - DISPLAY
         lines:
           type: array
           items:
@@ -18909,6 +19026,7 @@ components:
           - MARK_NOTIFICATIONS_READ
           - FORECAST_VERSION
           - RECORD_MEETING
+          - TABLE_VIEW
         outcome:
           type: string
           enum:

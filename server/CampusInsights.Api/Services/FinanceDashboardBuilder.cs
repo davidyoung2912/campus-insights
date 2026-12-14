@@ -1,5 +1,6 @@
 using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
@@ -216,6 +217,7 @@ public static class FinanceDashboardBuilder
         [
             Col("bucket", "Age", "TEXT", false), Col("open", "Open balance", "CURRENCY"), Col("delinquent", "Delinquency", "STATUS", false),
         ], rows, TotalRows: rows.Count);
+        table = TableTotals.WithSums(table, "open");
         var when = ar.SnapshotDate is { } d ? $"Snapshot of {d.ToString("d MMMM yyyy", CultureInfo.InvariantCulture)}. " : "";
         return new Widget("receivables-aging", "TABLE", "Receivables by age", 90, true, when + "Balances only; no resident is named. Delinquent is 31 or more days past due, over the whole open balance.", Table: table);
     }

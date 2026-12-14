@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { Link, matchPath, useLocation, useNavigate } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { WinstonDestinationData, WinstonPageData, WinstonProposalParams } from '../../../shared/api/types'
@@ -8,7 +8,7 @@ import { Button } from '../../../shared/ui/Button'
 import { useWide } from '../../../shared/hooks/useWide'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { DockPanel } from '../../../shared/ui/DockPanel'
-import { Compass, MessageCircleQuestion, Send, Eye, ClipboardCheck, StickyNote, ListPlus, MessageSquare, TriangleAlert, CalendarPlus, Save, Download, FilePlus, FlaskConical, RotateCcw, Handshake, Paperclip, ListChecks, UserPlus, CalendarClock, SquarePen, CheckCheck, TrendingUp, CalendarCheck, type LucideIcon } from '../../../shared/ui/icons'
+import { Compass, MessageCircleQuestion, Send, Eye, ClipboardCheck, StickyNote, ListPlus, MessageSquare, TriangleAlert, CalendarPlus, Save, Download, FilePlus, FlaskConical, RotateCcw, Handshake, Paperclip, ListChecks, UserPlus, CalendarClock, SquarePen, CheckCheck, TrendingUp, CalendarCheck, SlidersHorizontal, type LucideIcon } from '../../../shared/ui/icons'
 import type { AskRequest } from '../../../shared/winston/askContext'
 import { isKind, KIND_LABEL, seedFor, type ProposalKind } from '../../../shared/winston/proposals'
 import { typedDetails, typedStep } from '../../../shared/winston/typedStep'
@@ -20,13 +20,15 @@ import { previousFor, propertyNamed, subjectAfter, type Subject } from '../logic
 import { starterQuestion } from '../logic/winstonPages'
 import { PageTour } from './PageTour'
 import { ProposalReview } from './ProposalReview'
+import { TableViewStep } from './TableViewStep'
+import { subscribeTables, tableEntries } from '../../../shared/widgets/logic/tableBridge'
 import { TurnCard } from './TurnCard'
 
 const PROPOSAL_ICONS: Record<ProposalKind, LucideIcon> = {
   OPEN_VIEW: Eye, OPEN_APPROVAL: ClipboardCheck, ANNOTATE: StickyNote, CREATE_ACTION: ListPlus, COMMENT_ACTION: MessageSquare, UPDATE_EXCEPTION: TriangleAlert,
   ADD_MEETING_ITEM: CalendarPlus, SAVE_VIEW: Save, EXPORT_TABLE: Download, CREATE_REPORT_DRAFT: FilePlus, SAVE_SCENARIO: FlaskConical, RESET_HOME: RotateCcw,
   PARTNER_ISSUE: Handshake, GATE_EVIDENCE: Paperclip, BULK_ACTIONS: ListChecks, SUBMIT_REPORT: Send, REQUEST_RECIPIENT: UserPlus, SET_SCHEDULE: CalendarClock,
-  UPDATE_ACTION: SquarePen, MARK_NOTIFICATIONS_READ: CheckCheck, FORECAST_VERSION: TrendingUp, RECORD_MEETING: CalendarCheck,
+  UPDATE_ACTION: SquarePen, MARK_NOTIFICATIONS_READ: CheckCheck, FORECAST_VERSION: TrendingUp, RECORD_MEETING: CalendarCheck, TABLE_VIEW: SlidersHorizontal,
 }
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -57,7 +59,9 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
   const [reviewing, setReviewing] = useState<{ kind: ProposalKind; n: number; typed: WinstonProposalParams } | null>(null)
   const review = (kind: ProposalKind, typed: WinstonProposalParams = {}) => setReviewing((last) => ({ kind, typed, n: (last?.n ?? 0) + 1 }))
   // Only kinds the server offers here and this page can seed (for example a comment needs an action in the address).
-  const offered = page.proposals.filter(isKind).flatMap((kind) => { const seed = seedFor(kind, page, location.pathname); return seed ? [{ kind, seed }] : [] })
+  // Setting up a table is offered only while a table Winston may arrange is on the page.
+  const tables = useSyncExternalStore(subscribeTables, tableEntries)
+  const offered = page.proposals.filter(isKind).flatMap((kind) => { const seed = kind === 'TABLE_VIEW' && tables.length === 0 ? null : seedFor(kind, page, location.pathname); return seed ? [{ kind, seed }] : [] })
   const current = offered.find((o) => o.kind === reviewing?.kind)
   // Docked beside the page on wide screens, a dialog below that.
   const Frame = useWide() ? DockPanel : Dialog
@@ -139,7 +143,9 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
         </form>}
         {current && (
           <div ref={reviewBox} tabIndex={-1}>
-            <ProposalReview key={`${current.kind}-${reviewing?.n}`} kind={current.kind} seed={{ ...current.seed, ...reviewing?.typed }} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />
+            {current.kind === 'TABLE_VIEW'
+              ? <TableViewStep key={`${current.kind}-${reviewing?.n}`} typed={reviewing?.typed.text ?? ''} pageCode={page.key} onDone={() => setReviewing(null)} />
+              : <ProposalReview key={`${current.kind}-${reviewing?.n}`} kind={current.kind} seed={{ ...current.seed, ...reviewing?.typed }} pageCode={page.key} onDone={() => setReviewing(null)} onLeave={onClose} />}
           </div>
         )}
         <section aria-live="polite" aria-label="Answer">{latest && turnCard(latest)}</section>

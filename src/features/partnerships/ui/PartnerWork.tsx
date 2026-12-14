@@ -12,7 +12,7 @@ import { useAgreements, useApprovePack, useCommitments, useCreateIssue, useGener
 import { deliveredText, issueProblems, packCompletion, packStatusText, SEVERITIES } from '../logic/partnerModel'
 import { changeProblem } from '../logic/problem'
 import { FileText, Check, Plus, CircleCheck, Save, X } from '../../../shared/ui/icons'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 
 const today = () => new Date().toISOString().slice(0, 10)
 const money = (n: number, c: string) => new Intl.NumberFormat('en', { style: 'currency', currency: c, maximumFractionDigits: 0 }).format(n)
@@ -128,13 +128,25 @@ function Commitments({ id }: { id: string }) {
       <h3 id="commit-h">Financial commitments</h3>
       {q.isSuccess && (d?.items.length ?? 0) === 0 && <p>No commitments recorded.</p>}
       {d && d.items.length > 0 && (
-        <TableWrap>
-          <table className="table">
-            <caption className="visually-hidden">Approved commitments and delivery</caption>
-            <thead><tr><th scope="col">Commitment</th><th scope="col">Due</th><th scope="col">Committed</th><th scope="col">Delivered</th></tr></thead>
-            <tbody>{d.items.map((c) => <tr key={c.commitmentCode}><th scope="row">{c.description}</th><td>{formatDate(c.dueDate)}</td><td>{money(c.committedAmount, c.currencyCode)}</td><td>{money(c.deliveredAmount, c.currencyCode)}</td></tr>)}</tbody>
-          </table>
-        </TableWrap>
+        <ManagedTable
+          tableId="partner-commitments"
+          exportSpec={{ page: 'partnerships', widget: 'commitments', filters: { agreementId: id } }}
+          title="Commitments and delivery"
+          columns={[
+            { key: 'commitment', label: 'Commitment', dataType: 'TEXT' },
+            { key: 'currency', label: 'Currency', dataType: 'TEXT' },
+            { key: 'due', label: 'Due', dataType: 'DATE' },
+            { key: 'committed', label: 'Committed', dataType: 'NUMBER' },
+            { key: 'delivered', label: 'Delivered', dataType: 'NUMBER' },
+          ]}
+          rows={d.items.map((c) => ({ id: c.commitmentCode, commitment: c.description, currency: c.currencyCode, due: c.dueDate, committed: c.committedAmount, delivered: c.deliveredAmount }))}
+          rowKey={(r) => String(r.id)}
+          renderCell={(c, r) => {
+            const item = d.items.find((x) => x.commitmentCode === r.id)
+            if (!item) return undefined
+            return c.key === 'committed' ? money(item.committedAmount, item.currencyCode) : c.key === 'delivered' ? money(item.deliveredAmount, item.currencyCode) : undefined
+          }}
+        />
       )}
       {d?.totals.map((t) => <p key={t.currencyCode}>{t.currencyCode}: {deliveredText(t.deliveredRatio)} delivered ({money(t.deliveredAmount, t.currencyCode)} of {money(t.committedAmount, t.currencyCode)}).</p>)}
       {d && <p className="muted">{d.basis}</p>}

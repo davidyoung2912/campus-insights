@@ -45,3 +45,7 @@ Press Show me on a chart, open a step and choose Ask Winston. Confirm that: the 
 ## Proposals, by hand
 
 On an action, an exception, a property and a dashboard page, open Winston and try each prepared step. Confirm that: Review changes nothing; the preview says what will and will not happen; Confirm makes exactly one change under your name; Cancel makes none; and a role without the permission is not offered the step.
+
+## Tables, by hand (table experience P1b)
+
+Press Ask Winston on a dashboard table (for example Backlog and SLA by priority) with and without a model key. Confirm that: the answer names the table and quotes its totals; a blank cell is reported as no value, never zero; sorting or filtering the table first does not change the answer (it reads the whole table); a table key the server does not know is refused with a plain message; and a role without the page's permission gets the usual refusal.

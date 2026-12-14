@@ -25,7 +25,7 @@ public class WinstonProposalTests
     [Fact]
     public void Every_writing_kind_needs_a_permission()
     {
-        Assert.All(WinstonProposalCatalogue.All.Where(k => k.Effect != ProposalEffects.Navigate), k => Assert.NotEmpty(k.Permissions));
+        Assert.All(WinstonProposalCatalogue.All.Where(k => k.Effect is ProposalEffects.Form or ProposalEffects.Write), k => Assert.NotEmpty(k.Permissions));
     }
 
     [Theory]
@@ -36,7 +36,7 @@ public class WinstonProposalTests
     [InlineData("work-exception")]
     public void A_page_offers_only_what_the_person_may_do(string page)
     {
-        Assert.Empty(WinstonProposalCatalogue.Offered(page, None, None));
+        Assert.Empty(WinstonProposalCatalogue.Offered(page, None, None).Where(k => k != ProposalKinds.TableView));
         var offered = WinstonProposalCatalogue.Offered(page, Everything, None);
         Assert.NotEmpty(offered);
         Assert.All(offered, k => Assert.True(WinstonProposalCatalogue.TryGet(k, out _)));

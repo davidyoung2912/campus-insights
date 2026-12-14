@@ -10,7 +10,7 @@ namespace CampusInsights.Api.Endpoints;
 
 /// <summary>The query of the table export: a dashboard and one of its table widgets, with the same filters as the dashboard.</summary>
 public sealed record TableExportQuery(string? Dashboard, string? Widget, Guid? RegionId, Guid? MarketId, Guid? CampusId, Guid? PropertyId, Guid? AcademicYearId, string? TermType, DateOnly? FromDate,
-    DateOnly? ToDate, DateOnly? AsOfDate, string? Format, string? View = null);
+    DateOnly? ToDate, DateOnly? AsOfDate, string? Format, string? View = null, Guid? AgreementId = null);
 
 /// <summary>
 /// Saved views, CSV export, report definitions and export jobs (Phase 11). Saved views need <c>PORTFOLIO.READ</c> and belong to their owner (a shared view is readable by others, changed only
@@ -302,7 +302,7 @@ public static class ReportEndpoints
         var filters = new SortedDictionary<string, string>(StringComparer.Ordinal);
         void Add(string key, object? value) { if (value is not null) filters[key] = value switch { Guid g => g.ToString("D"), DateOnly d => d.ToString("yyyy-MM-dd"), _ => value.ToString()! }; }
         Add("regionId", q.RegionId); Add("marketId", q.MarketId); Add("campusId", q.CampusId); Add("propertyId", q.PropertyId); Add("academicYearId", q.AcademicYearId);
-        Add("fromDate", q.FromDate); Add("toDate", q.ToDate); Add("asOfDate", q.AsOfDate);
+        Add("fromDate", q.FromDate); Add("toDate", q.ToDate); Add("asOfDate", q.AsOfDate); Add("agreementId", q.AgreementId);
         if (q.TermType is not null)
         {
             var (checkedFilters, problem) = FilterRules.Normalize([KeyValuePair.Create("termType", JsonSerializer.SerializeToElement(q.TermType))]);

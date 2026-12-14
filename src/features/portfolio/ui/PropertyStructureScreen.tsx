@@ -15,7 +15,7 @@ import { NotesPanel } from '../../../shared/notes/ui/NotesPanel'
 import { useDecideTarget, useProposeTarget, useRecordLifecycle, useStructure } from '../hooks/useStructure'
 import { LIFECYCLE_STATES, configurationText, contactRoleText, documentTypeText, isIsoDate, lifecycleProblems, partyRoleText, stateText, targetProblems, targetStatusView, targetValueText } from '../logic/structureModel'
 import { changeProblem } from '../logic/problem'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -56,36 +56,60 @@ function Structure({ propertyId }: { propertyId: string }) {
             </section>
 <section aria-labelledby="st-life" className="page__section">
               <h3 id="st-life">Lifecycle history</h3>
-              <TableWrap>
-                <table className="table">
-                  <caption className="visually-hidden">Lifecycle history</caption>
-                  <thead><tr><th scope="col">State</th><th scope="col">From</th><th scope="col">Until</th><th scope="col">Note</th><th scope="col">In effect</th></tr></thead>
-                  <tbody>{d.lifecycle.map((l) => <tr key={`${l.stateCode}-${l.effectiveStartDate}`}><th scope="row">{stateText(l.stateCode)}</th><td>{formatDate(l.effectiveStartDate)}</td><td>{l.effectiveEndDate ? formatDate(l.effectiveEndDate) : 'Open'}</td><td>{l.note ?? ''}</td><td>{l.inEffect ? 'Yes' : ''}</td></tr>)}</tbody>
-                </table>
-              </TableWrap>
+              <ManagedTable
+                tableId="structure-lifecycle"
+                title="Lifecycle history"
+                guideOnly
+                columns={[
+                  { key: 'state', label: 'State', dataType: 'TEXT' },
+                  { key: 'from', label: 'From', dataType: 'DATE' },
+                  { key: 'until', label: 'Until', dataType: 'DATE' },
+                  { key: 'note', label: 'Note', dataType: 'TEXT' },
+                  { key: 'inEffect', label: 'In effect', dataType: 'TEXT' },
+                ]}
+                rows={d.lifecycle.map((l) => ({ id: `${l.stateCode}-${l.effectiveStartDate}`, state: stateText(l.stateCode), from: l.effectiveStartDate, until: l.effectiveEndDate ?? null, note: l.note ?? '', inEffect: l.inEffect ? 'Yes' : 'No' }))}
+                rowKey={(r) => String(r.id)}
+                renderCell={(c, r) => (c.key === 'until' && !r.until ? 'Open' : c.key === 'note' ? String(r.note) : undefined)}
+              />
               {canAdministerData(permissions) && <LifecycleForm propertyId={propertyId} current={d.currentLifecycleState} />}
             </section>
 </> },
               { id: 'parties', title: 'Parties and sites', icon: 'parties', node: <>
 <section aria-labelledby="st-parties" className="page__section">
               <h3 id="st-parties">Managers, legal entities and universities</h3>
-              <TableWrap>
-                <table className="table">
-                  <caption className="visually-hidden">Parties</caption>
-                  <thead><tr><th scope="col">Role</th><th scope="col">Name</th><th scope="col">Relationship</th><th scope="col" className="num">Share</th><th scope="col">From</th><th scope="col">Until</th><th scope="col">In effect</th></tr></thead>
-                  <tbody>{d.parties.map((p) => <tr key={`${p.roleCode}-${p.name}-${p.effectiveStartDate}`}><th scope="row">{partyRoleText(p.roleCode)}</th><td>{p.name}</td><td>{p.relationshipCode?.toLowerCase().replaceAll('_', ' ') ?? ''}</td><td className="num">{p.ownershipPercent != null ? `${Math.round(p.ownershipPercent * 100)}%` : ''}</td><td>{formatDate(p.effectiveStartDate)}</td><td>{p.effectiveEndDate ? formatDate(p.effectiveEndDate) : 'Open'}</td><td>{p.inEffect ? 'Yes' : ''}</td></tr>)}</tbody>
-                </table>
-              </TableWrap>
+              <ManagedTable
+                tableId="structure-parties"
+                title="Managers, legal entities and universities"
+                guideOnly
+                columns={[
+                  { key: 'role', label: 'Role', dataType: 'TEXT' },
+                  { key: 'name', label: 'Name', dataType: 'TEXT' },
+                  { key: 'relationship', label: 'Relationship', dataType: 'TEXT' },
+                  { key: 'share', label: 'Share', dataType: 'PERCENT' },
+                  { key: 'from', label: 'From', dataType: 'DATE' },
+                  { key: 'until', label: 'Until', dataType: 'DATE' },
+                  { key: 'inEffect', label: 'In effect', dataType: 'TEXT' },
+                ]}
+                rows={d.parties.map((p) => ({ id: `${p.roleCode}-${p.name}-${p.effectiveStartDate}`, role: partyRoleText(p.roleCode), name: p.name, relationship: p.relationshipCode?.toLowerCase().replaceAll('_', ' ') ?? '', share: p.ownershipPercent ?? null, from: p.effectiveStartDate, until: p.effectiveEndDate ?? null, inEffect: p.inEffect ? 'Yes' : 'No' }))}
+                rowKey={(r) => String(r.id)}
+                renderCell={(c, r) => (c.key === 'until' && !r.until ? 'Open' : c.key === 'relationship' ? String(r.relationship) : c.key === 'share' && r.share === null ? '' : undefined)}
+              />
             </section>
 <section aria-labelledby="st-sites" className="page__section">
               <h3 id="st-sites">Sites</h3>
-              <TableWrap>
-                <table className="table">
-                  <caption className="visually-hidden">Sites</caption>
-                  <thead><tr><th scope="col">Site</th><th scope="col">Type</th><th scope="col" className="num">Beds</th><th scope="col" className="num">Distance to campus (km)</th></tr></thead>
-                  <tbody>{d.sites.map((s) => <tr key={s.siteName}><th scope="row">{s.siteName}</th><td>{configurationText(s.siteTypeCode)}</td><td className="num">{s.bedCount}</td><td className="num">{s.distanceToCampusKm ?? ''}</td></tr>)}</tbody>
-                </table>
-              </TableWrap>
+              <ManagedTable
+                tableId="structure-sites"
+                title="Sites"
+                guideOnly
+                columns={[
+                  { key: 'site', label: 'Site', dataType: 'TEXT' },
+                  { key: 'type', label: 'Type', dataType: 'TEXT' },
+                  { key: 'beds', label: 'Beds', dataType: 'NUMBER' },
+                  { key: 'distance', label: 'Distance to campus (km)', dataType: 'NUMBER' },
+                ]}
+                rows={d.sites.map((s) => ({ id: s.siteName, site: s.siteName, type: configurationText(s.siteTypeCode), beds: s.bedCount, distance: s.distanceToCampusKm ?? null }))}
+                rowKey={(r) => String(r.id)}
+              />
             </section>
 </> },
               { id: 'targets', title: 'Annual targets', icon: 'targets', bare: true, node: <Targets propertyId={propertyId} targets={d.targets} canPropose={permissions.includes('FORECAST.MANAGE')} /> },
@@ -94,13 +118,21 @@ function Structure({ propertyId }: { propertyId: string }) {
               <Card>
                 <ul className="plain">{d.contacts.map((c) => <li key={c.roleCode}>{contactRoleText(c.roleCode)}: {c.name}, {c.emailAddress}</li>)}</ul>
               </Card>
-              <TableWrap>
-                <table className="table">
-                  <caption className="visually-hidden">Document records</caption>
-                  <thead><tr><th scope="col">Document</th><th scope="col">Type</th><th scope="col">Reference</th><th scope="col">Dated</th><th scope="col">Valid to</th></tr></thead>
-                  <tbody>{d.documents.map((x) => <tr key={x.referenceCode}><th scope="row">{x.title}</th><td>{documentTypeText(x.documentTypeCode)}</td><td>{x.referenceCode}</td><td>{formatDate(x.documentDate)}</td><td>{x.validToDate ? formatDate(x.validToDate) : 'No end'}{x.expired && <> <Badge tone="bad" label="Expired" /></>}</td></tr>)}</tbody>
-                </table>
-              </TableWrap>
+              <ManagedTable
+                tableId="structure-documents"
+                title="Document records"
+                guideOnly
+                columns={[
+                  { key: 'document', label: 'Document', dataType: 'TEXT' },
+                  { key: 'type', label: 'Type', dataType: 'TEXT' },
+                  { key: 'reference', label: 'Reference', dataType: 'TEXT' },
+                  { key: 'dated', label: 'Dated', dataType: 'DATE' },
+                  { key: 'validTo', label: 'Valid to', dataType: 'DATE' },
+                ]}
+                rows={d.documents.map((x) => ({ id: x.referenceCode, document: x.title, type: documentTypeText(x.documentTypeCode), reference: x.referenceCode, dated: x.documentDate, validTo: x.validToDate ?? null, expired: x.expired }))}
+                rowKey={(r) => String(r.id)}
+                renderCell={(c, r) => (c.key === 'validTo' ? <>{r.validTo ? formatDate(String(r.validTo)) : 'No end'}{r.expired ? <> <Badge tone="bad" label="Expired" /></> : null}</> : undefined)}
+              />
               <p className="muted">These are records of documents (title and reference). The documents themselves are not held here.</p>
             </section> },
               { id: 'notes', title: 'Notes', icon: 'notes', bare: true, node: <NotesPanel anchor={{ propertyId }} heading="Notes on this property" /> },
@@ -154,30 +186,35 @@ function Targets({ propertyId, targets, canPropose }: { propertyId: string; targ
       <h3 id="st-targets">Annual targets</h3>
       <p className="muted">A target is proposed by one person and approved by another. An approved target stays in force until a new one is approved.</p>
       {targets.length === 0 ? <p>No targets yet.</p> : (
-        <TableWrap>
-          <table className="table">
-            <caption className="visually-hidden">Annual targets</caption>
-            <thead><tr><th scope="col">Year</th><th scope="col">Measure</th><th scope="col" className="num">Target</th><th scope="col">State</th><th scope="col">Proposed by</th><th scope="col">Action</th></tr></thead>
-            <tbody>
-              {targets.map((t) => {
-                const v = targetStatusView(t.statusCode)
-                return (
-                  <tr key={t.targetId}>
-                    <th scope="row">{t.academicYearCode}</th><td>{t.metricName}</td><td className="num">{targetValueText(t.targetValue, t.unit)}</td>
-                    <td><Badge tone={v.tone} label={v.label} />{t.decidedByName && <><br /><span className="muted">by {t.decidedByName}</span></>}</td>
-                    <td>{t.proposedByName}</td>
-                    <td>{t.canDecide && (<>
-                      <div className="row">
-                        <Button icon={Check} disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: true })}>Approve {t.metricCode} {t.academicYearCode}</Button>
-                        <Button icon={X} variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: false })}>Reject {t.metricCode} {t.academicYearCode}</Button>
-                      </div>
-                    </>)}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </TableWrap>
+        <ManagedTable
+          tableId="structure-targets"
+          title="Annual targets"
+          guideOnly
+          columns={[
+            { key: 'year', label: 'Year', dataType: 'TEXT' },
+            { key: 'measure', label: 'Measure', dataType: 'TEXT' },
+            { key: 'target', label: 'Target', dataType: 'NUMBER' },
+            { key: 'state', label: 'State', dataType: 'TEXT' },
+            { key: 'proposedBy', label: 'Proposed by', dataType: 'TEXT' },
+          ]}
+          rows={targets.map((t) => ({ id: t.targetId, t, year: t.academicYearCode, measure: t.metricName, target: t.targetValue, state: targetStatusView(t.statusCode).label, proposedBy: t.proposedByName }))}
+          rowKey={(r) => String(r.id)}
+          renderCell={(c, r) => {
+            const t = r.t as PropertyStructureData['targets'][number]
+            if (c.key === 'target') return targetValueText(t.targetValue, t.unit)
+            if (c.key === 'state') return <><Badge tone={targetStatusView(t.statusCode).tone} label={targetStatusView(t.statusCode).label} />{t.decidedByName && <><br /><span className="muted">by {t.decidedByName}</span></>}</>
+            return undefined
+          }}
+          rowActions={{ label: 'Action', render: (r) => {
+            const t = r.t as PropertyStructureData['targets'][number]
+            return t.canDecide ? (
+              <div className="row">
+                <Button icon={Check} disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: true })}>Approve {t.metricCode} {t.academicYearCode}</Button>
+                <Button icon={X} variant="secondary" disabled={decide.isPending} onClick={() => decide.mutate({ targetId: t.targetId, approve: false })}>Reject {t.metricCode} {t.academicYearCode}</Button>
+              </div>
+            ) : null
+          } }}
+        />
       )}
       {decide.isError && <Banner kind="danger" title="The decision was not recorded">{changeProblem(decide.error)}</Banner>}
       {canPropose && (

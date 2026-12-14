@@ -12,10 +12,13 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { CalendarClock, ChartColumn, Download, Save } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { TableWrap } from '../../../shared/ui/TableWrap'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { builderQuery, builderRows, readBuilder } from '../logic/studioModel'
+import { builderQuery, cellText as measureText, readBuilder } from '../logic/studioModel'
 import { describeSaved, keepReport, readSaved } from './savedReports'
+
+/** The table's column type for a measure's unit; the cell text itself still comes from the unit's own formatter. */
+const unitType = (unit: string): 'CURRENCY' | 'PERCENT' | 'RATIO' | 'NUMBER' => (unit === 'CURRENCY' ? 'CURRENCY' : unit === 'PERCENT' ? 'PERCENT' : unit === 'RATIO' ? 'RATIO' : 'NUMBER')
 
 const GROUPS: Record<string, string> = { PROPERTY: 'Property', REGION: 'Region', PORTFOLIO: 'All together' }
 const COMPARES: Record<string, string> = { NONE: 'Nothing', PRIOR_YEAR: 'A year earlier' }
@@ -61,13 +64,14 @@ export default function ReportBuilderScreen() {
         {result.isError && <Banner kind="danger" title="The report could not be built"><p>{saveProblem(result.error)}</p></Banner>}
         {data && (
           <Card>
-            <TableWrap>
-              <table className="table">
-                <caption className="visually-hidden">Built report as of {data.asOfDate}</caption>
-                <thead><tr><th scope="col">Name</th>{data.columns.map((c) => <th key={c.key} scope="col">{c.label}</th>)}</tr></thead>
-                <tbody>{builderRows(data).map((r) => <tr key={r.name}><th scope="row">{r.name}</th>{r.cells.map((v, i) => <td key={data.columns[i].key}>{v}</td>)}</tr>)}</tbody>
-              </table>
-            </TableWrap>
+            <ManagedTable
+              tableId="report-builder"
+              title={`Built report as of ${data.asOfDate}`}
+              columns={[{ key: 'name', label: 'Name', dataType: 'TEXT' }, ...data.columns.map((c) => ({ key: `m:${c.key}`, label: c.label, dataType: unitType(c.unit) }))]}
+              rows={data.rows.map((r) => ({ name: r.name, ...Object.fromEntries(data.columns.map((c) => [`m:${c.key}`, r.values[c.key] ?? null])) }))}
+              rowKey={(r) => String(r.name)}
+              renderCell={(col, r) => { const c = data.columns.find((x) => `m:${x.key}` === col.key); return c ? measureText(r[col.key] as number | null, c.unit) : undefined }}
+            />
             <p className="muted">{data.basis} As of {data.asOfDate}.</p>
             <div className="work-actions">
               {canExport && <FileDownload icon={Download} label="Download CSV" fileName="report.csv" fetchFile={() => downloadBuiltReport(query, 'CSV')} />}
