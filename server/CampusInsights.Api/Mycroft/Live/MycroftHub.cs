@@ -67,6 +67,18 @@ public sealed class MycroftHub(IUserStore users, IIdentityStore identity, IMycro
     public override async Task OnConnectedAsync()
     {
         var ct = Context.ConnectionAborted;
+        try
+        {
+            await AcceptAsync(ct);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // The browser went away while we were checking who it was (a refresh, a sign-out, a closed tab). Nothing was added, so there is nothing to undo, and it is not a failure.
+        }
+    }
+
+    private async Task AcceptAsync(CancellationToken ct)
+    {
         var user = Guid.TryParse(Context.UserIdentifier, out var id) ? await users.FindByPublicIdAsync(id, ct) : null;
         if (user is null || user.UserStatusCode != "ACTIVE") { Context.Abort(); return; }
         var permissions = (await identity.PermissionsAsync(user.Id, clock.UtcNow, ct)).ToHashSet(StringComparer.Ordinal);

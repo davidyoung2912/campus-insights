@@ -85,7 +85,7 @@ public sealed class RequestMetrics(IClock clock)
     }
 }
 
-/// <summary>Times every API request after the correlation id exists (so the log line carries it) and records it. Health probes are left out: they would drown the real routes.</summary>
+/// <summary>Times every API request after the correlation id exists (so the log line carries it) and records it. Health probes are left out: they would drown the real routes. So are live connections (the SignalR hub): one stays open for minutes by design, so timing it would raise a false slow-request warning and distort the route's figures.</summary>
 public sealed class RequestTimingMiddleware(RequestDelegate next, RequestMetrics metrics, ILogger<RequestTimingMiddleware> log)
 {
     public async Task InvokeAsync(HttpContext http)
@@ -98,7 +98,7 @@ public sealed class RequestTimingMiddleware(RequestDelegate next, RequestMetrics
         }
         finally
         {
-            if (!http.Request.Path.StartsWithSegments("/health"))
+            if (!http.Request.Path.StartsWithSegments("/health") && !http.Request.Path.StartsWithSegments("/hubs"))
             {
                 var ms = Stopwatch.GetElapsedTime(started).TotalMilliseconds;
                 var pattern = (http.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "(unmatched)";
