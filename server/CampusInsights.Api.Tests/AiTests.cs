@@ -252,6 +252,30 @@ public class AiChartRulesTests
     }
 
     [Fact]
+    public void The_selection_and_comparison_are_checked_and_cleaned()
+    {
+        var (c, problem) = AiChartRules.Check("leasing-pace", "LEA-001", "Aug 2026", "Dec 2026", ["Dec 2026"], null, "Dec 2026", "prior_term", "This term", "Last\nterm");
+        Assert.Null(problem);
+        Assert.Equal("PRIOR_TERM", c!.Comparison);
+        Assert.Equal("Dec 2026", c.Selected);
+        Assert.Equal("Lastterm", c.Comparator);
+        Assert.Equal("This term", c.Subject);
+    }
+
+    [Theory]
+    [InlineData("SOMETHING_ELSE")]
+    [InlineData("prior term; drop")]
+    public void An_unknown_comparison_is_refused(string comparison) => Assert.NotNull(AiChartRules.Check(null, "OCC-004", null, null, null, null, null, comparison).Problem);
+
+    [Fact]
+    public void A_selection_alone_is_a_context_and_a_long_label_is_refused()
+    {
+        Assert.NotNull(AiChartRules.Check(null, null, null, null, null, null, "Dec 2026").Context);
+        Assert.NotNull(AiChartRules.Check(null, null, null, null, null, null, new string('x', 61)).Problem);
+        Assert.NotNull(AiChartRules.Check(null, null, null, null, null, null, null, null, null, new string('x', 61)).Problem);
+    }
+
+    [Fact]
     public void A_table_reference_must_be_a_table_the_widget_library_knows()
     {
         var (c, problem) = AiChartRules.Check("vendor-spend", null, null, null, null, "TABLE");

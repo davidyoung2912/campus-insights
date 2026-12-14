@@ -18734,6 +18734,27 @@ components:
                   items:
                     type: string
                     maxLength: 60
+                selected:
+                  type: string
+                  maxLength: 60
+                  description: Display label of the point the person selected. Text only.
+                comparison:
+                  type: string
+                  enum:
+                  - PRIOR_TERM
+                  - PRIOR_YEAR
+                  - TARGET
+                  - PINNED_POINT
+                  - NONE
+                  description: What the chart was comparing against. Any other value is a 422.
+                subject:
+                  type: string
+                  maxLength: 60
+                  description: Display name of the series the observation is about.
+                comparator:
+                  type: string
+                  maxLength: 60
+                  description: Display name of the series it is compared with.
               additionalProperties: false
             previous:
               type: object

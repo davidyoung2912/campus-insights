@@ -5,6 +5,7 @@
  */
 import { z } from 'zod'
 import { categories, type ChartSeriesInput } from './chart'
+import { comparisonBasis } from './chartBasis'
 import type { Insight } from './chartInsight'
 import type { TableInsight } from './tableInsight'
 import { isTimeAxis } from './chartViews'
@@ -14,6 +15,9 @@ export const MAX_HANDOFF_LABELS = 5
 const MAX_TEXT = 120
 
 export type TemplateKind = 'EXPLAIN' | 'LOCATE' | 'COMPARE' | 'GAP' | 'CHECK' | 'OVERVIEW'
+
+export const COMPARISONS = ['PRIOR_TERM', 'PRIOR_YEAR', 'TARGET', 'PINNED_POINT', 'NONE'] as const
+export type ComparisonKind = (typeof COMPARISONS)[number]
 
 const text = z.string().trim().min(1).max(MAX_TEXT)
 export const handoffSchema = z.object({
@@ -29,6 +33,11 @@ export const handoffSchema = z.object({
   /** The dashboard widget's own key (a table's `exportKey`), so the server can read that one widget. Letters, digits, dash, underscore and dot only. */
   widgetKey: z.string().trim().regex(/^[\w.-]{1,60}$/).nullish(),
   metricCode: z.string().trim().max(20).nullable().default(null),
+  /** What the person selected and what it was compared with: display text, and one value from a fixed list (the server refuses any other). */
+  selected: text.nullish(),
+  comparison: z.enum(COMPARISONS).nullish(),
+  subject: text.nullish(),
+  comparator: text.nullish(),
   /** The page the chart is on, so Winston can send the person back to it. A path only: one slash, no query. */
   returnTo: z.string().regex(/^\/(?!\/)[\w\-/]*$/).max(200).nullable().default(null),
 })
@@ -100,6 +109,28 @@ export function chooseTemplate(insight: Insight, series: readonly ChartSeriesInp
   return labels.size === 1 ? 'COMPARE' : 'LOCATE'
 }
 
+/**
+ * What the chart was comparing against, from the drawn series. Two series in one unit with a name that says prior term or a year earlier are that comparison; the name is the only evidence,
+ * so any other pair is not guessed at (null). A single series with a target on a marked point is compared with its target.
+ */
+export function comparisonOf(series: readonly ChartSeriesInput[]): { comparison: ComparisonKind | null; subject: string | null; comparator: string | null } {
+  const live = series.filter((s) => s.points.some((p) => isNumber(p.y)))
+  const basis = live.length === 2 ? comparisonBasis(live) : null
+  if (basis) {
+    const [a, b] = live
+    const name = b.name
+    const kind: ComparisonKind | null = /(prior|previous|last) year|year (ago|earlier)|same (month|point) last year/i.test(name) ? 'PRIOR_YEAR' : /(prior|previous|last) term/i.test(name) ? 'PRIOR_TERM' : null
+    return { comparison: kind, subject: clip(a.name), comparator: clip(b.name) }
+  }
+  if (live.length === 1 && live[0].points.some((p) => isNumber(p.target) && isNumber(p.y))) return { comparison: 'TARGET', subject: clip(live[0].name), comparator: null }
+  return { comparison: live.length === 1 ? 'NONE' : null, subject: null, comparator: null }
+}
+
+const selection = (series: readonly ChartSeriesInput[]) => {
+  const { comparison, subject, comparator } = comparisonOf(series)
+  return { ...(comparison ? { comparison } : {}), ...(subject ? { subject } : {}), ...(comparator ? { comparator } : {}) }
+}
+
 /** Build the handoff for one observation as drawn. */
 export function buildHandoff(chartTitle: string, insight: Insight, series: readonly ChartSeriesInput[], metricCode: string | null = null, returnTo: string | null = null): Handoff {
   const live = series.filter((s) => s.points.some((p) => isNumber(p.y)))
@@ -117,6 +148,8 @@ export function buildHandoff(chartTitle: string, insight: Insight, series: reado
     to: cats.length ? clip(labelOf(cats[cats.length - 1])) : null,
     labels,
     template: chooseTemplate(insight, live),
+    ...(labels[0] ? { selected: labels[0] } : {}),
+    ...selection(series),
     metricCode,
     returnTo,
   }
@@ -148,7 +181,7 @@ export function buildTableHandoff(title: string, widgetKey: string | null, insig
 }
 
 /** The chart context sent with the question. Display text and the server's own metric code only; the server validates it again. */
-export const chartContext = (h: Handoff) => ({ ...(h.source === 'TABLE' ? { source: 'TABLE' } : {}), ...(h.widgetKey ? { widgetKey: h.widgetKey } : {}), ...(h.metricCode ? { metricCode: h.metricCode } : {}), ...(h.from ? { periodFrom: h.from } : {}), ...(h.to ? { periodTo: h.to } : {}), labels: h.labels })
+export const chartContext = (h: Handoff) => ({ ...(h.selected ? { selected: h.selected } : {}), ...(h.comparison ? { comparison: h.comparison } : {}), ...(h.subject ? { subject: h.subject } : {}), ...(h.comparator ? { comparator: h.comparator } : {}), ...(h.source === 'TABLE' ? { source: 'TABLE' } : {}), ...(h.widgetKey ? { widgetKey: h.widgetKey } : {}), ...(h.metricCode ? { metricCode: h.metricCode } : {}), ...(h.from ? { periodFrom: h.from } : {}), ...(h.to ? { periodTo: h.to } : {}), labels: h.labels })
 
 /** Read what arrived in router state. Anything that does not match is dropped, so a stale or tampered state is never used. */
 export function readHandoff(state: unknown): Handoff | null {

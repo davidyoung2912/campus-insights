@@ -83,7 +83,8 @@ public static class AiBudget
 /// The chart a question was asked from (drill-down from a graph). Everything here is display text for the prompt, never a query: the metric code must be in the registry,
 /// the widget key must look like a key, and the period and labels are length-capped with control characters removed. Anything else is rejected.
 /// </summary>
-public sealed record AiChartContext(string? WidgetKey, string? MetricCode, string? PeriodFrom, string? PeriodTo, IReadOnlyList<string> Labels, string? Source = null);
+public sealed record AiChartContext(string? WidgetKey, string? MetricCode, string? PeriodFrom, string? PeriodTo, IReadOnlyList<string> Labels, string? Source = null,
+    string? Selected = null, string? Comparison = null, string? Subject = null, string? Comparator = null);
 
 /// <summary>
 /// The table widgets Winston can name. <c>ByPage</c> lists those <c>page_snapshot</c> can read, by snapshot page; <c>IsKnown</c> also accepts any other key the widget library offers (a table drawn on a
@@ -116,13 +117,22 @@ public static class AiChartRules
     public const int MaxLabelChars = 60;
     public const int MaxPeriodChars = 40;
     public const int MaxKeyChars = 60;
+    /// <summary>What the chart was comparing against, as a fixed list; anything else is refused. NONE means the chart shows one series with no comparator.</summary>
+    public static readonly IReadOnlyList<string> Comparisons = ["PRIOR_TERM", "PRIOR_YEAR", "TARGET", "PINNED_POINT", "NONE"];
 
     private static string Clean(string s) => new(s.Where(c => !char.IsControl(c)).ToArray());
 
     /// <summary>The validated context, or a plain message for a 422. A null request means no chart context.</summary>
-    public static (AiChartContext? Context, string? Problem) Check(string? widgetKey, string? metricCode, string? from, string? to, IReadOnlyList<string>? labels, string? source = null)
+    public static (AiChartContext? Context, string? Problem) Check(string? widgetKey, string? metricCode, string? from, string? to, IReadOnlyList<string>? labels, string? source = null,
+        string? selected = null, string? comparison = null, string? subject = null, string? comparator = null)
     {
-        if (widgetKey is null && metricCode is null && from is null && to is null && (labels is null || labels.Count == 0)) return (null, null);
+        if (widgetKey is null && metricCode is null && from is null && to is null && (labels is null || labels.Count == 0) && selected is null && comparison is null && subject is null && comparator is null) return (null, null);
+        var basis = comparison?.Trim().ToUpperInvariant();
+        if (basis is { Length: > 0 } && !Comparisons.Contains(basis)) return (null, "The chart comparison is not valid.");
+        var sel = selected is null ? null : Clean(selected).Trim();
+        var subj = subject is null ? null : Clean(subject).Trim();
+        var comp = comparator is null ? null : Clean(comparator).Trim();
+        if ((sel?.Length ?? 0) > MaxLabelChars || (subj?.Length ?? 0) > MaxLabelChars || (comp?.Length ?? 0) > MaxLabelChars) return (null, "A chart label is too long.");
         var key = widgetKey?.Trim();
         if (key is { Length: > 0 } && (key.Length > MaxKeyChars || !key.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_' or '.'))) return (null, "The chart reference is not valid.");
         var origin = source?.Trim().ToUpperInvariant();
@@ -135,7 +145,8 @@ public static class AiChartRules
         if ((f?.Length ?? 0) > MaxPeriodChars || (t?.Length ?? 0) > MaxPeriodChars) return (null, "The chart period is too long.");
         var list = (labels ?? []).Select(l => Clean(l).Trim()).Where(l => l.Length > 0).ToList();
         if (list.Count > MaxLabels || list.Any(l => l.Length > MaxLabelChars)) return (null, "Too many or too long chart labels.");
-        return (new AiChartContext(string.IsNullOrEmpty(key) ? null : key, string.IsNullOrEmpty(code) ? null : code, string.IsNullOrEmpty(f) ? null : f, string.IsNullOrEmpty(t) ? null : t, list, string.IsNullOrEmpty(origin) ? null : origin), null);
+        return (new AiChartContext(string.IsNullOrEmpty(key) ? null : key, string.IsNullOrEmpty(code) ? null : code, string.IsNullOrEmpty(f) ? null : f, string.IsNullOrEmpty(t) ? null : t, list, string.IsNullOrEmpty(origin) ? null : origin,
+            string.IsNullOrEmpty(sel) ? null : sel, string.IsNullOrEmpty(basis) ? null : basis, string.IsNullOrEmpty(subj) ? null : subj, string.IsNullOrEmpty(comp) ? null : comp), null);
     }
 }
 

@@ -9290,6 +9290,17 @@ export interface components {
                     periodFrom?: string;
                     periodTo?: string;
                     labels?: string[];
+                    /** @description Display label of the point the person selected. Text only. */
+                    selected?: string;
+                    /**
+                     * @description What the chart was comparing against. Any other value is a 422.
+                     * @enum {string}
+                     */
+                    comparison?: "PRIOR_TERM" | "PRIOR_YEAR" | "TARGET" | "PINNED_POINT" | "NONE";
+                    /** @description Display name of the series the observation is about. */
+                    subject?: string;
+                    /** @description Display name of the series it is compared with. */
+                    comparator?: string;
                 };
                 /** @description For a follow-up, the last standalone question and the property it was about. Used only when the new question reads as a follow-up. */
                 previous?: {

@@ -81,3 +81,31 @@ describe('table handoff', () => {
     expect(readHandoff({ handoff: { ...h, widgetKey: 'x y' } })).toBeNull()
   })
 })
+
+describe('the comparison that travels with the question', () => {
+  const two = (second: string): ChartSeriesInput[] => [
+    { id: 't', name: 'This term', unit: 'PERCENT', points: months.map((x, i) => ({ x, y: [0.9, 0.93, 0.94, 0.95][i], label: `M${i + 1}` })) },
+    { id: 'l', name: second, unit: 'PERCENT', points: months.map((x, i) => ({ x, y: [0.92, 0.95, 0.96, 0.96][i], label: `M${i + 1}` })) },
+  ]
+  const insight = { text: 'x', marks: [{ label: 'M4' }] }
+  it('names a prior-term comparator from its series name, and the selected point', () => {
+    const ctx = chartContext(buildHandoff('Leasing pace', insight, two('Last term'), 'LEA-001'))
+    expect(ctx).toMatchObject({ selected: 'M4', comparison: 'PRIOR_TERM', subject: 'This term', comparator: 'Last term', metricCode: 'LEA-001' })
+  })
+  it('recognises a year earlier', () => {
+    expect(buildHandoff('Pace', insight, two('Same point last year')).comparison).toBe('PRIOR_YEAR')
+  })
+  it('does not guess when the second series name says nothing about the basis', () => {
+    const h = buildHandoff('Pace', insight, two('Plan B'))
+    expect(h.comparison).toBeUndefined()
+    expect(h.subject).toBe('This term')
+  })
+  it('says target for one series with a target, and none for one without', () => {
+    expect(buildHandoff('Occ', { text: 'x', marks: [{ label: 'M2' }] }, [ts([90, 80, 95, 96], [92, 92, 92, 92])]).comparison).toBe('TARGET')
+    expect(buildHandoff('Occ', { text: 'x', marks: [{ label: 'M2' }] }, [ts([90, 80, 95, 96])]).comparison).toBe('NONE')
+  })
+  it('rejects a comparison outside the fixed list', () => {
+    const h = buildHandoff('Pace', insight, two('Last term'))
+    expect(readHandoff({ handoff: { ...h, comparison: 'WHATEVER' } })).toBeNull()
+  })
+})

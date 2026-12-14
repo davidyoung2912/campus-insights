@@ -7,7 +7,7 @@ Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md`
 | Part | Scope | Status |
 |---|---|---|
 | C1 | Contextual observations: comparison basis in words (gap against a comparator, change since the previous checkpoint), never a bare "Change" | built (front end only; not checked in a browser) |
-| C2 | Chart context grows by the selection: selected point, comparison basis, series roles, term-relative alignment check | planned (API) |
+| C2 | Chart context grows by the selection: selected point, comparison basis, series roles, term-relative alignment check | built, awaiting your `dotnet build` and `dotnet test` |
 | C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | planned (API + client) |
 | C4 | Findings on charts: a target-gap and persistence monitor for the pace gap, finding, action and resolution markers, Follow this | planned (database + API + client) |
 | C5 | Recommendations: playbooks as data, the recommendation contract, a drafted action carrying evidence and the KPI to re-measure | planned (database + API + client) |
@@ -90,11 +90,19 @@ One chart per sub-part, each with its fixture.
 
 ## Open decisions
 
-1. Is a prior-term comparator, or the same point last year, the default comparison on the pace chart? (I assume prior term where the data has it, else last year, and the label says which.)
-2. Should Follow this be offered to every persona with the metric, or only those with an existing audience on the monitor? (I recommend the second.)
-3. May a playbook name a role only, or also a default person? (I recommend role only.)
-4. Is a user-built monitor ever wanted? (I recommend no; see Appendix B.2 in the design.)
+Decided on December 14, 2026 (all my recommendations accepted):
+
+1. The pace chart compares against the prior term where the data has it, else the same point last year, and the label says which.
+2. Follow this is offered only to people who are already in an existing monitor's audience.
+3. A playbook names a role only, never a default person.
+4. No user-built monitors (see Appendix B.2 in the design).
 
 ## Shipped
 
-**C1** (built): `src/shared/widgets/logic/chartBasis.ts` (pure `comparisonBasis`: for two series sharing a unit it states the gap at the latest common point and each series' change since the previous common point, plus whether the gap narrowed, widened or the order swapped; no judgement of good or bad). `chartInsight.timeInsights` leads with it for two non-stacked series and drops the "highest and lowest" sentence for that case. The drill-down column is now "Change since previous". Series order decides the subject (the first series is compared with the second); the pace chart's series order should be checked in the browser. Tests: `chartBasis.test.ts`. Checked with test, lint, tsc and build. Next: C2 (API; ends with a run list).
+**C1** (built): `src/shared/widgets/logic/chartBasis.ts` (pure `comparisonBasis`: for two series sharing a unit it states the gap at the latest common point and each series' change since the previous common point, plus whether the gap narrowed, widened or the order swapped; no judgement of good or bad). `chartInsight.timeInsights` leads with it for two non-stacked series and drops the "highest and lowest" sentence for that case. The drill-down column is now "Change since previous". Series order decides the subject (the first series is compared with the second); the pace chart's series order should be checked in the browser. Tests: `chartBasis.test.ts`. Checked with test, lint, tsc and build. Next: C2.
+
+**C2** (built, awaiting your `dotnet build` and `dotnet test`): `context.chart` on `/ai/ask` gains `selected` (display label), `comparison` (fixed list PRIOR_TERM, PRIOR_YEAR, TARGET, PINNED_POINT, NONE; any other value is a 422), `subject` and `comparator` (display names, 60 characters, control characters removed). `AiChartRules.Check` validates them; `AiModels.ComparisonNote` tells the model which comparison was on screen and to keep a gap and a change since the previous point apart. Client: `winstonHandoff.comparisonOf` reads the basis from the drawn series, and only names PRIOR_TERM or PRIOR_YEAR when the comparator series' own name says so (otherwise it sends no comparison rather than guess); one series with a target is TARGET, one series without is NONE. No identifier travels. OpenAPI and `schema.d.ts` updated (`api:gen:check`, `api:check` pass). Tests: `AiChartRulesTests` (three new), `winstonHandoff.test.ts`.
+
+**Term-relative alignment: answer.** `dw.FactLeasingPaceSnapshot` carries `DaysBeforeTermStart` and an `AcademicTermKey` per snapshot (`db/01-schema.sql:368`), so a "same number of days before term start" comparison is possible from the data with no schema change. What is not yet confirmed is that the seed holds a prior-term series at the same days-before points for every property; check this at the start of C3 before the contributor read relies on it.
+
+Next: C3.
