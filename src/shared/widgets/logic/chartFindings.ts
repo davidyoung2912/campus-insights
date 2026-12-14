@@ -6,7 +6,7 @@ import { formatDate } from './format'
  * `db/seed/13-mycroft.sql` (a gate test keeps the two in step); the server answers only for people already in the finding's audience, so the list is a courtesy that spares
  * every other chart a request.
  */
-export const FINDING_METRICS: readonly string[] = ['LEA-004', 'LEA-005', 'LEA-012', 'MNT-002', 'OCC-010']
+export const FINDING_METRICS: readonly string[] = ['FIN-007', 'LEA-004', 'LEA-005', 'LEA-012', 'MNT-002', 'OCC-010']
 
 export const hasFindingMarks = (metricCode: string | undefined | null): boolean => !!metricCode && FINDING_METRICS.includes(metricCode)
 

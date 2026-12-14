@@ -882,6 +882,20 @@ OPS-003 raises one finding per property when its share is at least 15 (MODERATE)
 
 OPS-005 raises one finding per property when its share is at least 10 (MODERATE), 20 (HIGH) or 30 (CRITICAL) points above the scope's; a rung is reached at its value. In the case above A is 20.0 points above (50.0% against 30.0%) and is HIGH; B and C give none. One counted property alone has no peers and gives no finding. **Starting values, untuned** (`BacklogAgeDefaults`, the rule version's parameters): the 20-work-order floor, the 10/20/30 point rungs and two clear readings to recover. The comparison is with peers, not with an approved range, and says so. Evidence names the priority holding most of the property's aged work orders and counts; no work order, unit or person is carried. Work orders are a captured source, so OPS-005 depends on their status and completion changes and also scans on a schedule, because age moves with the date. Asserted in `BacklogAgeTests`. Run check: reset the database (seed 13 and 14 changed), open Facilities, and see the heat map of open work orders by age and property; "Suggest next steps" under it gives the steps for the maintenance backlog with no Re-measure box on the drafted action.
 
+## 28j. NOI against budget by property, and the FIN-003 monitor (Phase 27 C8d)
+
+`NoiVarianceCalculator` (pure) splits a month's NOI shortfall against the approved budget by property, and names the bridge's category steps that lowered NOI (the steps come from `FinanceCalculator.Bridge`, section 13). The scope variance is a ratio of sums over the counted properties, each measured against its own budget; a property whose budget NOI is under 50,000 (untuned, `NoiVarianceDefaults.MinimumBudgetNoi`) is left out and listed, never counted as zero.
+
+| Case | Inputs (actual NOI / budget NOI) | Result |
+|---|---|---|
+| Scope | A 150,000 / 200,000, B 90,000 / 100,000, C 120,000 / 100,000 | budget 400,000, actual 360,000, variance -40,000 |
+| Shortfalls | same | A 50,000 (25.0% of its budget), B 10,000 (10.0%); total 60,000; gains 20,000; unexplained 0 |
+| Shares | same | A 50,000 / 60,000 = 83.3%, B 16.7%; they add to 100% |
+| Small budget | the above and D 10,000 / 40,000 | D excluded and listed; scope unchanged |
+| Drivers | steps rent -20,000, utilities -30,000, other income +5,000 | utilities, then rent |
+
+FIN-003 raises one finding per property for the last complete month when budget NOI less actual NOI over budget NOI is at least 5% (MODERATE), 10% (HIGH) or 20% (CRITICAL), the shortfall is at least 25,000 and the budget NOI at least 50,000 (all untuned); a rung is reached at its value. Budget revenue 500,000, expense 100,000, actual revenue 480,000, expense 120,000 gives NOI 360,000 against 400,000: 40,000 short, 10.0%, HIGH, with revenue and expenses each -20,000 on the evidence. 24,000 short (6.0%) is under the materiality amount and gives no finding; a property ahead of budget, with a budget NOI under 50,000 or with lines in more than one currency is not read. A month that is not closed is said on the evidence. The finding says where the difference sits, not why. Findings show under the NOI variance bridge on Finance through `mycroft.ChartFindingLink` (FIN-007 to FIN-003). The metric is `NOI_BUDGET_VARIANCE_PCT` on FINANCIAL_ACTUALS and BUDGET_FORECAST, so the trust gate applies.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.

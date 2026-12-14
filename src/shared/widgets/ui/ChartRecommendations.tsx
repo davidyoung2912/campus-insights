@@ -6,7 +6,7 @@ import { queryKeys } from '../../api/queryKeys'
 import { Button } from '../../ui/Button'
 import { Lightbulb, ListChecks } from '../../ui/icons'
 import { useWorkspace } from '../../workspace/useWorkspace'
-import { draftOf, emptyNote, hasRecommendations, labelHelp, labelWord, orderedEvidence, playbookWords, roleWords, wordingNote } from '../logic/recommendation'
+import { draftOf, emptyNote, hasRecommendations, labelHelp, recommendationPermission, labelWord, orderedEvidence, playbookWords, roleWords, wordingNote } from '../logic/recommendation'
 
 /**
  * Suggested next steps under a chart (Phase 27 C5). Asked for on a click, so no other chart and no other visit pays for it. The steps come from playbooks chosen by the server, the evidence
@@ -17,7 +17,7 @@ export function ChartRecommendations({ metricCode }: { metricCode?: string | nul
   const [open, setOpen] = useState(false)
   const propertyId = selection?.propertyId ?? undefined
   const code = hasRecommendations(metricCode) ? metricCode! : ''
-  const allowed = code !== '' && !!user?.permissions?.includes('LEASING.READ')
+  const allowed = code !== '' && !!user?.permissions?.includes(recommendationPermission(code))
   const q = useQuery({
     queryKey: queryKeys.recommendation(owner, code, propertyId ?? ''),
     queryFn: ({ signal }) => getRecommendations({ metricCode: code, propertyId }, signal),

@@ -113,6 +113,7 @@ BEGIN TRY
   (N'OLD_BACKLOG_SHARE',N'Open work orders over 30 days old',N'OPERATIONS',N'RATIO',N'FACILITIES',N'Open work orders in the oldest age band (more than 30 days open) over all open work orders, as a ratio of sums.',N'Compared with the other properties in the scope, not with an approved range; age is in whole days.'),
   (N'WORK_ORDER_OPEN_AGE_DAYS',N'Work order open age',N'OPERATIONS',N'DAYS',N'FACILITIES',N'As-of date minus the opened date, for work orders not finished.',N'Date grain until the data holds a time.'),
   (N'BUDGET_VARIANCE',N'Budget variance',N'FINANCE',N'CURRENCY',N'FINANCE',N'Actual minus approved budget, by account, property and month.',N'Favourable or not depends on the account class.'),
+  (N'NOI_BUDGET_VARIANCE_PCT',N'NOI shortfall against budget',N'FINANCE',N'RATIO',N'FINANCE',N'Budget NOI less actual NOI for the month over budget NOI, as a ratio of sums, on the approved account mapping.',N'Last complete month; provisional until it is closed.'),
   (N'BUDGET_VARIANCE_PCT',N'Budget variance percent',N'FINANCE',N'PERCENT',N'FINANCE',N'Variance divided by the absolute budget.',N'Guard a zero or immaterial budget.'),
   (N'DATASET_FRESHNESS_AGE',N'Dataset freshness age',N'DATA',N'HOURS',N'DATA_ADMIN',N'Now minus the last successful refresh.',N'Each dataset has its own schedule.'),
   (N'DATA_QUALITY_FAILURE_COUNT',N'Data-quality failures',N'DATA',N'COUNT',N'DATA_ADMIN',N'Failed records and failed rules per dataset and run.',N'Rules and records are counted apart.'),
@@ -129,7 +130,9 @@ BEGIN TRY
   (N'BUDGET_VARIANCE',N'FINANCIAL_ACTUALS'),
   (N'BUDGET_VARIANCE',N'BUDGET_FORECAST'),
   (N'BUDGET_VARIANCE_PCT',N'FINANCIAL_ACTUALS'),
-  (N'BUDGET_VARIANCE_PCT',N'BUDGET_FORECAST')
+  (N'BUDGET_VARIANCE_PCT',N'BUDGET_FORECAST'),
+  (N'NOI_BUDGET_VARIANCE_PCT',N'FINANCIAL_ACTUALS'),
+  (N'NOI_BUDGET_VARIANCE_PCT',N'BUDGET_FORECAST')
   )v(MetricCode,DatasetCode)
   JOIN mycroft.Metric m ON m.MetricCode=v.MetricCode;
 
@@ -147,7 +150,7 @@ BEGIN TRY
   (N'LEAS-009',N'Application to lease conversion behind peers',N'LEASING',N'SUPPORTED',N'LEASING_MANAGER',N'C8a',N'Compared with the other properties in the scope, not with an approved range (untuned).'),
   (N'FIN-001',N'Actual versus budget variance',N'FINANCE',N'SUPPORTED',N'FINANCE',N'M6',NULL),
   (N'FIN-002',N'Expense run rate',N'FINANCE',N'SUPPORTED',N'FINANCE',N'M11',N'Provisional until the month is closed.'),
-  (N'FIN-003',N'NOI deterioration',N'FINANCE',N'SUPPORTED',N'FINANCE',N'M11',NULL),
+  (N'FIN-003',N'NOI behind budget',N'FINANCE',N'SUPPORTED',N'FINANCE',N'C8d',N'Last complete month against the approved budget, property by property (untuned); provisional until the month is closed.'),
   (N'FIN-004',N'Forecast drift and bias',N'FINANCE',N'SUPPORTED',N'FINANCE',N'M11',NULL),
   (N'FIN-005',N'Receivables aging',N'FINANCE',N'SUPPORTED',N'FINANCE',N'M11',NULL),
   (N'FIN-006',N'Cash application backlog',N'FINANCE',N'PARTIAL',N'FINANCE',N'M14',N'Only applied cash is recorded, so the backlog is inferred.'),
@@ -178,14 +181,15 @@ BEGIN TRY
   (N'OPS-005',N'OPS005_BACKLOG_AGE',N'SCHEDULED',N'QUALIFY',N'{"untuned":true,"pointsAbove":{"MODERATE":10,"HIGH":20,"CRITICAL":30},"minimumOpen":20,"recoveryObservations":2}',N'{"policies":[{"roles":["PROPERTY_MANAGER","FACILITIES"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'LEAS-009',N'LEAS008_STAGE_CONVERSION',N'SCHEDULED',N'QUALIFY',N'{"untuned":true,"stage":"APPLICATION_TO_LEASE","pointsBehind":{"MODERATE":10,"HIGH":20,"CRITICAL":30},"minimumEligible":30,"recoveryObservations":2}',N'{"policies":[{"roles":["LEASING_MANAGER","PROPERTY_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'FIN-001',N'FIN001_BUDGET_VARIANCE',N'BATCH_COMPLETE',N'QUALIFY',N'{"untuned":true,"variancePct":{"MODERATE":0.05,"HIGH":0.1,"CRITICAL":0.2},"materialityAmount":25000,"minimumBudget":50000,"evaluateAt":"BATCH_COMPLETE","closedPeriodRequired":false,"recoveryObservations":2}',N'{"policies":[{"roles":["FINANCE","ASSET_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"FINANCE_VARIANCE"},{"roles":["REGIONAL_MANAGER","PROPERTY_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"PROPERTY_ACTION"},{"roles":["EXECUTIVE"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
+  (N'FIN-003',N'FIN003_NOI_BEHIND_BUDGET',N'BATCH_COMPLETE',N'QUALIFY',N'{"untuned":true,"shortfallPct":{"MODERATE":0.05,"HIGH":0.1,"CRITICAL":0.2},"materialityAmount":25000,"minimumBudgetNoi":50000,"recoveryObservations":2}',N'{"policies":[{"roles":["FINANCE","ASSET_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"FINANCE_VARIANCE"},{"roles":["REGIONAL_MANAGER","PROPERTY_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"PROPERTY_ACTION"},{"roles":["EXECUTIVE"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}'),
   (N'DATA-001',N'DATA001_FRESHNESS',N'SCHEDULED',N'SUPPRESS',N'{"untuned":true,"hoursPastExpected":{"LOW":0,"MODERATE":6,"HIGH":24,"CRITICAL":72},"recoveryObservations":1}',N'{"policies":[{"roles":["DATA_ADMIN"],"class":"OWNER","minimumSeverity":"LOW","view":"DATA_OWNER"},{"roles":["ANALYST","FINANCE"],"class":"INFORM","minimumSeverity":"MODERATE","view":"DATA_TRUST"}]}'),
   (N'DATA-003',N'DATA003_CAPTURE_LAG',N'SCHEDULED',N'SUPPRESS',N'{"untuned":true,"lagSeconds":{"LOW":10,"MODERATE":30,"HIGH":120,"CRITICAL":600},"stallSeconds":300,"recoveryObservations":2}',N'{"policies":[{"roles":["DATA_ADMIN"],"class":"OWNER","minimumSeverity":"LOW","view":"DATA_OWNER"}]}')
   )v(RuleCode,EvaluatorCode,EvaluationModeCode,TrustPolicyCode,ParametersJson,AudiencePolicyJson)
   JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
-  UPDATE mycroft.MonitorRule SET CurrentVersionNumber=1 WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'DATA-001',N'DATA-003');
+  UPDATE mycroft.MonitorRule SET CurrentVersionNumber=1 WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'FIN-003',N'DATA-001',N'DATA-003');
   /* M3 and M6: the six rules the engine evaluates are active (LEAS-001, OPS-001 in M3; LEAS-004, FIN-001, DATA-001, DATA-003 in M6). A rule is evaluated only when the rule and its current version are both ACTIVE (DapperMycroftRuleStore.ActiveVersionsAsync). */
-  UPDATE mycroft.MonitorRule SET StateCode=N'ACTIVE' WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'DATA-001',N'DATA-003');
-  UPDATE v SET StateCode=N'ACTIVE' FROM mycroft.MonitorRuleVersion v JOIN mycroft.MonitorRule r ON r.MonitorRuleKey=v.MonitorRuleKey WHERE r.RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'DATA-001',N'DATA-003') AND v.VersionNumber=1;
+  UPDATE mycroft.MonitorRule SET StateCode=N'ACTIVE' WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'FIN-003',N'DATA-001',N'DATA-003');
+  UPDATE v SET StateCode=N'ACTIVE' FROM mycroft.MonitorRuleVersion v JOIN mycroft.MonitorRule r ON r.MonitorRuleKey=v.MonitorRuleKey WHERE r.RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'LEAS-008',N'LEAS-009',N'OPS-003',N'OPS-005',N'FIN-001',N'FIN-003',N'DATA-001',N'DATA-003') AND v.VersionNumber=1;
   INSERT INTO mycroft.MonitorRuleDependency(MonitorRuleKey,SourceKey,ColumnName,ModeCode)
   SELECT r.MonitorRuleKey,s.SourceKey,v.ColumnName,v.ModeCode FROM(VALUES
   (N'LEAS-001',N'FactApplication',N'CurrentStageCode',N'IMMEDIATE'),
@@ -202,6 +206,8 @@ BEGIN TRY
   (N'FIN-001',N'FinancialTransaction',NULL,N'BATCH_COMPLETE'),
   (N'FIN-001',N'BudgetLine',NULL,N'BATCH_COMPLETE'),
   (N'FIN-001',N'PipelineRun',N'StatusCode',N'BATCH_COMPLETE'),
+  (N'FIN-003',N'FinancialTransaction',NULL,N'BATCH_COMPLETE'),
+  (N'FIN-003',N'BudgetLine',NULL,N'BATCH_COMPLETE'),
   (N'DATA-001',N'DatasetRefresh',NULL,N'IMMEDIATE'),
   (N'DATA-001',N'DataQualityResult',NULL,N'MICRO_BATCH')
   )v(RuleCode,SourceCode,ColumnName,ModeCode)
@@ -209,7 +215,7 @@ BEGIN TRY
 
   /* Phase 27 C4: the leasing pace chart (LEA-012) shows the findings of the pace shortfall monitor (LEAS-004). Add a row only when the chart and the monitor measure the same thing. */
   INSERT INTO mycroft.ChartFindingLink(MetricCode,MonitorRuleKey)
-  SELECT v.MetricCode,r.MonitorRuleKey FROM(VALUES (N'LEA-012',N'LEAS-004'),(N'LEA-004',N'LEAS-008'),(N'LEA-005',N'LEAS-009'),(N'OCC-010',N'OPS-003'),(N'MNT-002',N'OPS-005'))v(MetricCode,RuleCode) JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
+  SELECT v.MetricCode,r.MonitorRuleKey FROM(VALUES (N'LEA-012',N'LEAS-004'),(N'LEA-004',N'LEAS-008'),(N'LEA-005',N'LEAS-009'),(N'OCC-010',N'OPS-003'),(N'MNT-002',N'OPS-005'),(N'FIN-007',N'FIN-003'))v(MetricCode,RuleCode) JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
 
   INSERT INTO mycroft.Setting(SettingCode,ValueText,ValueTypeCode,DescriptionText)
   VALUES

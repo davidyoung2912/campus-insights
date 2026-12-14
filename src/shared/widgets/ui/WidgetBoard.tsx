@@ -8,6 +8,8 @@ import { toRankingItems } from '../logic/adapt'
 import type { BridgeRowInput } from '../logic/waterfall'
 import { kindOf, hasContent, type WidgetKind } from '../logic/widgetModel'
 import { stateFor } from '../logic/widgetState'
+import { ChartFindings } from './ChartFindings'
+import { ChartRecommendations } from './ChartRecommendations'
 import { ChartWidget } from './ChartWidget'
 import { DataTable } from './DataTable'
 import { ActionQueue, ExceptionList } from './ExceptionList'
@@ -47,7 +49,7 @@ function body(kind: WidgetKind, w: Widget, now: number, asOfUtc?: string, scorec
     case 'table': {
       const table = w.table as DataTableData
       const bridge = w.key === 'noi-bridge' ? table.rows.map((r) => ({ step: String(r.step ?? ''), impact: typeof r.impact === 'number' ? r.impact : null, budget: typeof r.budget === 'number' ? r.budget : null, actual: typeof r.actual === 'number' ? r.actual : null })) as BridgeRowInput[] : null
-      return <>{bridge && <WaterfallChart rows={bridge} />}<DataTable table={table} exportKey={w.key} /></>
+      return <>{bridge && <WaterfallChart rows={bridge} />}<DataTable table={table} exportKey={w.key} />{bridge && <><ChartFindings metricCode="FIN-007" /><ChartRecommendations metricCode="FIN-007" /></>}</>
     }
     case 'exceptions': return <ExceptionList title={w.title} items={(w.items ?? []) as unknown as ExceptionSummary[]} now={now} />
     case 'actions': return <ActionQueue title={w.title} items={(w.items ?? []) as unknown as ActionSummary[]} />

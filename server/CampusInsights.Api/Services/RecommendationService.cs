@@ -17,7 +17,7 @@ public interface IRecommendationService
 /// Phase 27 C5. Builds the evidence for a condition from the same scoped services the dashboards use, lets <see cref="RecommendationRules"/> pick the playbooks, then lets Winston reorder and reword the chosen steps (<see cref="RecommendationWording"/>). Reads only; nothing is stored,
 /// and the person who drafts an action from a step saves it through the normal action endpoint.
 /// </summary>
-public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IFacilitiesStore facilities, IClock clock) : IRecommendationService
+public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IFacilitiesStore facilities, IFinanceService finance, IClock clock) : IRecommendationService
 {
     public async Task<RecommendationData?> ForMetricAsync(long userKey, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, DateOnly asOf, CancellationToken ct)
     {
@@ -29,6 +29,7 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             ConditionKinds.PaceGap => await PaceGapFactsAsync(userKey, asOf, propertyId, ct),
             ConditionKinds.TurnReadiness => await TurnFactsAsync(userKey, kind, asOf, propertyId, ct),
             ConditionKinds.BacklogAge => await BacklogFactsAsync(userKey, kind, asOf, propertyId, ct),
+            ConditionKinds.NoiBehind => await NoiFactsAsync(userKey, kind, asOf, propertyId, ct),
             _ => await StageFactsAsync(userKey, kind, metricCode, asOf, propertyId, ct),
         };
         var rec = RecommendationRules.Build(facts, await playbooks.ActiveAsync(kind, ct));
@@ -158,6 +159,50 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             : $"{worst.PropertyName}'s share of open work orders over 30 days old is {AiFormat.Points(worst.Share - scope)} against the scope.";
         return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Share - scope) * 100m, "POINTS", asOf, evidence, triggers,
             [BacklogAgeDefaults.Basis, "The comparison is with the other properties in the same scope, not with an approved range."]);
+    }
+
+    /// <summary>
+    /// Phase 27 C8d: where a property's NOI for the last complete month is behind its own approved budget. The scope is every active property the person can see; with a property the lines are about that
+    /// property alone, still against the scope's totals. Shortfalls are a ratio of sums, a property with a budget NOI under the floor is left out and said so, and the category steps are the bridge the
+    /// dashboard draws. Amounts only: no account line and no person is named, and nothing says why NOI is behind.
+    /// </summary>
+    private async Task<ConditionFacts> NoiFactsAsync(long userKey, string kind, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var month = new DateOnly(asOf.Year, asOf.Month, 1).AddMonths(-1);
+        var period = new FinancePeriod(month, month);
+        var f = await finance.FinanceAsync(userKey, asOf, period, new OccupancyFilter(), ct);
+        if (propertyId is not null && f.Properties.All(p => p.Property.PropertyId != propertyId)) throw ApiException.NotFound();
+        var steps = propertyId is null ? f.Bridge.Steps : (await finance.FinanceAsync(userKey, asOf, period, new OccupancyFilter(PropertyId: propertyId), ct)).Bridge.Steps;
+        var r = NoiVarianceCalculator.Calculate(f.Properties.Where(p => p.HasData && p.NoiVsBudget is { Actual: not null, Comparison: not null })
+            .Select(p => new NoiCase(p.Property.PropertyId, p.Property.PropertyCode, p.Property.PropertyName, p.NoiVsBudget.Actual!.Value, p.NoiVsBudget.Comparison!.Value)), steps);
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        var label = month.ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture);
+        if (r.ScopeVariance is not { } variance)
+            return new ConditionFacts(kind, $"NOI against budget cannot be compared across properties for {label}: no property has a budget NOI at or above the floor.", "COMPARISON_GAP", null, "CURRENCY", asOf, [], none,
+                ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+
+        var money = (decimal v) => $"{f.CurrencyCode} {AiFormat.Count(Math.Abs(v))}";
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"NOI for {label} is {money(variance)} {(variance >= 0m ? "ahead of" : "behind")} budget across {r.Counted} properties (actual {money(r.ScopeActual)}, budget {money(r.ScopeBudget)}).", MetricRegistry.NoiBudgetVariance, "/finance"),
+        };
+        var top = r.Contributors.Where(c => propertyId is null || c.PropertyId == propertyId).Take(NoiVarianceDefaults.MaxContributors).ToList();
+        foreach (var c in top)
+            evidence.Add(new(EvidenceLabels.Known, $"{c.PropertyName} is {money(c.Shortfall)} behind its budget NOI ({AiFormat.Percent(c.Percent)} of it), {AiFormat.Percent(c.Share)} of the shortfall across the scope.", MetricRegistry.NoiBudgetVariance, "/finance"));
+        foreach (var s in r.Drivers.Take(NoiVarianceDefaults.MaxDrivers))
+            evidence.Add(new(EvidenceLabels.Known, $"{s.Label} lowered NOI by {money(s.NoiImpact)} against budget in {(propertyId is null ? "the scope" : "this property")}.", MetricRegistry.NoiBudgetVariance, "/finance"));
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        if (r.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{r.Excluded.Count} properties have a budget NOI under {f.CurrencyCode} {AiFormat.Count(NoiVarianceDefaults.MinimumBudgetNoi)} for the month and are left out of the comparison. That is unknown, not zero.", null, null));
+        }
+        var worst = top.Count > 0 ? top[0] : null;
+        var observation = worst is null
+            ? $"No counted property has NOI behind its budget for {label}."
+            : $"{worst.PropertyName}'s NOI for {label} is {AiFormat.Percent(worst.Percent)} behind its budget.";
+        return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : worst.Shortfall, "CURRENCY", asOf, evidence, triggers,
+            [NoiVarianceDefaults.Basis, "The comparison is with each property's own approved budget for the last complete month."]);
     }
 
     private async Task<ConditionFacts> PaceGapFactsAsync(long userKey, DateOnly asOf, Guid? propertyId, CancellationToken ct)

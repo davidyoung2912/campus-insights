@@ -24,6 +24,8 @@ public static class ConditionKinds
     public const string TurnReadiness = "TURN_READINESS";
     /// <summary>Phase 27 C8c: a property has a larger share of open work orders aged over 30 days than the scope's own. Read from the work-order backlog; no outcome check yet.</summary>
     public const string BacklogAge = "BACKLOG_AGE";
+    /// <summary>Phase 27 C8d: a month's NOI is behind its approved budget. Read from the finance service; no outcome check yet.</summary>
+    public const string NoiBehind = "NOI_BEHIND";
 
     public static string? ForMetric(string? metricCode) => metricCode switch
     {
@@ -32,11 +34,17 @@ public static class ConditionKinds
         "LEA-005" => StageApplicationToLease,
         "OCC-010" => TurnReadiness,
         "MNT-002" => BacklogAge,
+        "FIN-007" => NoiBehind,
         _ => null,
     };
 
-    /// <summary>The permission a kind needs: leasing measures need LEASING.READ, the turn board and the work-order backlog OPERATIONS.READ. Checked in the service, so one route serves every kind.</summary>
-    public static string PermissionFor(string kind) => kind is TurnReadiness or BacklogAge ? CampusInsights.Api.Auth.PermissionCodes.OperationsRead : CampusInsights.Api.Auth.PermissionCodes.LeasingRead;
+    /// <summary>The permission a kind needs: leasing measures need LEASING.READ, the turn board and the work-order backlog OPERATIONS.READ, NOI against budget FINANCE.READ. Checked in the service, so one route serves every kind.</summary>
+    public static string PermissionFor(string kind) => kind switch
+    {
+        TurnReadiness or BacklogAge => CampusInsights.Api.Auth.PermissionCodes.OperationsRead,
+        NoiBehind => CampusInsights.Api.Auth.PermissionCodes.FinanceRead,
+        _ => CampusInsights.Api.Auth.PermissionCodes.LeasingRead,
+    };
 
     /// <summary>True when a measure of this kind can be re-measured after an action (C6). Only the pace gap has a measure; a stage conversion, the turn board and the work-order backlog have none yet, so no watch is offered or accepted.</summary>
     public static bool CanWatch([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? kind) => kind == PaceGap;

@@ -87,6 +87,20 @@ BEGIN TRY
     N'List the properties left out because they have fewer than 20 open work orders, and read their share of work orders over 30 days old again when more are open.',
     N'ANALYST',N'MNT-002',7,NULL,30);
  END
+ /* Phase 27 C8d: NOI against budget. Added on its own so a database that already holds the earlier playbooks gets these without a reset. */
+ IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind=N'NOI_BEHIND')
+ BEGIN
+  INSERT INTO app.Playbook(PlaybookCode,ConditionKind,TriggerCode,Title,StepText,OwnerRoleCode,ExpectedMetricCode,ReviewDays,HypothesisText,SortOrder) VALUES
+   (N'NOI-WHERE-SITS',N'NOI_BEHIND',N'ALWAYS',N'Find which category holds the NOI shortfall',
+    N'For each of the three properties furthest behind its budget NOI, list the account categories with the largest negative effect on NOI for the month, and note whether revenue, concessions or operating expenses holds most of the shortfall.',
+    N'FINANCE',N'FIN-007',7,N'The shortfall may sit mostly in one category, which a list by category can confirm or rule out.',10),
+   (N'NOI-ACCOUNTS',N'NOI_BEHIND',N'ALWAYS',N'Open the accounts behind the two largest categories',
+    N'For the two categories that lowered NOI most, open the account detail for the same month and list the accounts with the largest difference from budget, noting any account with no approved mapping and whether the month is closed.',
+    N'ANALYST',N'FIN-007',7,N'Posting in a different month from the budget may account for part of the difference, which the account detail can confirm or rule out.',20),
+   (N'NOI-SAMPLE',N'NOI_BEHIND',N'HAS_EXCLUDED',N'List the properties with too small a budget to compare',
+    N'List the properties left out because their budget NOI for the month is under 50,000, and read their NOI against budget again over a longer period.',
+    N'ANALYST',N'FIN-007',7,NULL,30);
+ END
  COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH

@@ -334,6 +334,34 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
         return rows.Select(r => new ExpenseMonthRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.CurrencyCode, r.BudgetAmount, r.ActualToDate, r.UnmappedLines, r.PeriodStatus)).ToList();
     }
 
+    private sealed class PropertyKeyRow
+    {
+        public Guid PublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+    }
+
+    public async Task<IReadOnlyList<NoiMonthSource>> NoiMonthAsync(DateOnly monthStart, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var args = new { monthStart = monthStart.ToDateTime(TimeOnly.MinValue) };
+        var properties = (await c.QueryAsync<PropertyKeyRow>(new CommandDefinition("SELECT p.PublicId, p.PropertyCode, p.PropertyName, p.PropertyKey FROM dw.DimProperty p WHERE p.IsActive = 1 ORDER BY p.PropertyCode", cancellationToken: ct))).ToList();
+        const string columns = """
+            p.PublicId AS PropertyId, p.PropertyCode, p.PropertyName, f.MonthStartDate AS MonthStart, f.AccountCode, f.AccountName, f.NoiClassCode, f.CategoryCode, f.IsControllable, f.CurrencyCode, f.Amount
+            """;
+        var actuals = (await c.QueryAsync<FinanceLine>(new CommandDefinition($"""
+            SELECT {columns}, CAST(NULL AS NVARCHAR(40)) AS VersionCode FROM dw.DimProperty p JOIN sem.fnFinanceActuals(@monthStart, @monthStart) f ON f.PropertyKey = p.PropertyKey WHERE p.IsActive = 1
+            """, args, cancellationToken: ct))).ToList();
+        var budget = (await c.QueryAsync<FinanceLine>(new CommandDefinition($"""
+            SELECT {columns}, f.VersionCode FROM dw.DimProperty p JOIN sem.fnFinanceBudget(@monthStart, @monthStart) f ON f.PropertyKey = p.PropertyKey WHERE p.IsActive = 1
+            """, args, cancellationToken: ct))).ToList();
+        var status = await c.QueryFirstOrDefaultAsync<string?>(new CommandDefinition("SELECT TOP (1) s.PeriodStatusCode FROM dw.FinancialPeriodStatus s WHERE s.PeriodMonthStartDate = @monthStart", args, cancellationToken: ct));
+        return properties.Select(p => new NoiMonthSource(p.PublicId, p.PropertyCode, p.PropertyName, p.PropertyKey, status,
+                actuals.Where(l => l.PropertyId == p.PublicId).ToList(), budget.Where(l => l.PropertyId == p.PublicId).ToList()))
+            .Where(r => r.Actuals.Count > 0 && r.Budget.Count > 0).ToList();
+    }
+
     public async Task<IReadOnlyList<DatasetFreshnessRow>> DatasetStatesAsync(CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);

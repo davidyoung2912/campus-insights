@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { RecommendedStep } from '../../api/types'
-import { RECOMMENDATION_METRICS, playbookWords, wordingNote, draftOf, hasOutcomeCheck, hasRecommendations, labelHelp, labelWord, orderedEvidence, roleWords } from './recommendation'
+import { RECOMMENDATION_METRICS, playbookWords, wordingNote, draftOf, hasOutcomeCheck, hasRecommendations, recommendationPermission, labelHelp, labelWord, orderedEvidence, roleWords } from './recommendation'
 
 const step: RecommendedStep = {
   playbookCode: 'PACE-CONTRIBUTORS', title: 'Check the properties that contribute most to the pace gap', stepText: 'Compare.', ownerRoleCode: 'REGIONAL_MANAGER',
@@ -9,7 +9,7 @@ const step: RecommendedStep = {
 
 describe('chart recommendations', () => {
   it('asks only for measures that have a playbook family', () => {
-    expect(RECOMMENDATION_METRICS).toEqual(['LEA-004', 'LEA-005', 'LEA-010', 'LEA-011', 'LEA-012', 'MNT-002', 'OCC-010'])
+    expect(RECOMMENDATION_METRICS).toEqual(['LEA-004', 'LEA-005', 'LEA-010', 'LEA-011', 'LEA-012', 'FIN-007', 'MNT-002', 'OCC-010'])
     expect(hasRecommendations('LEA-012')).toBe(true)
     expect(hasRecommendations('LEA-005')).toBe(true)
     expect(hasOutcomeCheck('LEA-005')).toBe(false)
@@ -18,6 +18,11 @@ describe('chart recommendations', () => {
     expect(hasRecommendations('MNT-002')).toBe(true)
     expect(hasOutcomeCheck('MNT-002')).toBe(false)
     expect(hasOutcomeCheck('LEA-012')).toBe(true)
+    expect(hasRecommendations('FIN-007')).toBe(true)
+    expect(hasOutcomeCheck('FIN-007')).toBe(false)
+    expect(recommendationPermission('FIN-007')).toBe('FINANCE.READ')
+    expect(recommendationPermission('MNT-002')).toBe('OPERATIONS.READ')
+    expect(recommendationPermission('LEA-012')).toBe('LEASING.READ')
     expect(hasRecommendations('FIN-001')).toBe(false)
     expect(hasRecommendations(undefined)).toBe(false)
   })

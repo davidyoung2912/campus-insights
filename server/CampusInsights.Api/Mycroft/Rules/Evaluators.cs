@@ -20,6 +20,8 @@ public interface IRuleSourceReader
     Task<IReadOnlyList<BacklogSourceRow>> BacklogAsync(DateOnly today, CancellationToken ct);
     /// <summary>Operating expense posted so far in the month against its approved budget, by property (M6, FIN-001); the period status is the month's status when the period table has one.</summary>
     Task<IReadOnlyList<ExpenseMonthRow>> ExpenseMonthAsync(DateOnly monthStart, DateOnly today, CancellationToken ct);
+    /// <summary>Each active property's actual and approved-budget ledger lines for one month, with the month's period status (Phase 27 C8d, FIN-003); a property with no lines on either side is left out.</summary>
+    Task<IReadOnlyList<NoiMonthSource>> NoiMonthAsync(DateOnly monthStart, CancellationToken ct);
     /// <summary>Every dataset's recorded state (M6, DATA-001).</summary>
     Task<IReadOnlyList<DatasetFreshnessRow>> DatasetStatesAsync(CancellationToken ct);
 }
@@ -131,6 +133,25 @@ public sealed class BacklogAgeEvaluator(IRuleSourceReader reader) : IRuleEvaluat
     {
         var p = BacklogAgeParameters.Parse(request.Rule.ParametersJson);
         var all = BacklogAgeRule.Observe(await reader.BacklogAsync(request.Today, ct), p);
+        return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
+    }
+}
+
+/// <summary>FIN-003 (see <see cref="NoiBehindBudget"/>). The month is the last complete month before the as-of date. Scans on a schedule so a finding qualified by stale data returns to active when the data is current again.</summary>
+public sealed class NoiBehindBudgetEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "FIN003_NOI_BEHIND_BUDGET";
+    public string EvaluatorCode => Code;
+    public string EntityType => NoiBehindBudgetParameters.EntityType;
+    public string MetricCode => NoiBehindBudgetParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.FinanceRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = NoiBehindBudgetParameters.Parse(request.Rule.ParametersJson);
+        var month = new DateOnly(request.Today.Year, request.Today.Month, 1).AddMonths(-1);
+        var all = NoiBehindBudget.Observe(await reader.NoiMonthAsync(month, ct), p, month);
         return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
     }
 }
