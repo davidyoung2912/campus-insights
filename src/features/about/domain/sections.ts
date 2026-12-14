@@ -144,7 +144,7 @@ export const EVERYDAY: readonly Point[] = [
 export const HOOD: readonly Point[] = [
   { icon: 'layers', title: 'A thin client', text: 'Vite, React and TypeScript with plain CSS. All KPI and financial logic lives on the server, so the browser can never disagree with an export.' },
   { icon: 'key', title: 'A contract-first API', text: 'A .NET 9 REST API with minimal endpoints, described by an OpenAPI 3.1 file. A check fails the build when the contract and the code disagree.' },
-  { icon: 'data', title: 'SQL Server and a semantic layer', text: 'Schemas for reference, staging, warehouse, semantic, application, operations and audit. Hand-written parameterised SQL only, with no ORM in the path.' },
+  { icon: 'data', title: 'SQL Server and a semantic layer', text: 'Schemas for reference, staging, warehouse, semantic, application, operations, audit and Mycroft, with a simulation schema on a demonstration database. Hand-written parameterised SQL only, with no ORM in the path.' },
   { icon: 'badge', title: 'Tested like finance software', text: 'Every metric has a hand-calculated fixture, and guard tests read the whole source tree for identifier exposure, caching and wording.' },
 ]
 
@@ -190,6 +190,8 @@ export const NOT_CLAIMED: readonly Point[] = [
   { icon: 'shield', title: 'Not real data', text: 'Every figure is synthetic and the page labels it Illustrative. Nothing describes a real company, resident or financial result.' },
   { icon: 'flow', title: 'Some measures are not built', text: 'Where the records to support a measure do not exist, the repository records that decision instead of showing a made-up figure.' },
   { icon: 'layers', title: 'Some numbers are starting values', text: 'Forecast windows, budget limits and backtest horizons are untuned starting values, named as constants and flagged in the documentation.' },
+  { icon: 'data', title: 'Change capture is simulated', text: 'Mycroft’s capture in the demonstration simulates SQL Server change data capture. The real provider is written but has not run against a live instance.' },
+  { icon: 'shield', title: 'Not independently tested', text: 'There are guard tests, scans and runbooks, but no formal threat model and no penetration test.' },
   { icon: 'key', title: 'Not yet a production system', text: 'Single sign-on and multi-factor authentication are a production item, recorded as a decision. A readiness review lists each gate and its status.' },
 ]
 
@@ -208,7 +210,7 @@ export const ASK_STEPS: readonly Beat[] = [
   { title: 'You ask', text: 'Type a question, press Explain on a figure or choose a starter for the page.' },
   { title: 'The policy checks it', text: 'The request is matched to an approved use case. Anything prohibited, such as SQL, changing a record or personal details, gets a fixed refusal and no tool call.' },
   { title: 'The budget checks it', text: 'Per-user and system allowances are applied, and the dashboards keep working if a limit is reached.' },
-  { title: 'A fixed tool answers', text: 'One of a short list of fixed tools runs as you, through the same scoped services the screens use: metric lookup, variance contributors, property comparison, exception summary, what the page shows, a metric definition, the help written for each page and your work queue.' },
+  { title: 'A fixed tool answers', text: 'One of a short list of fixed tools runs as you, through the same scoped services the screens use: metric lookup, variance contributors, property comparison, exception summary, what the page shows, a metric definition, the help written for each page, your work queue and the findings Mycroft has raised for you.' },
   { title: 'The answer is labelled', text: 'Each line is a Fact, an Interpretation or a Suggestion. A suggestion is marked as a draft for your review, and the evidence and as-of date are shown.' },
   { title: 'It is audited', text: 'The request is recorded as counts only. The question and the answer are not stored.' },
 ]
@@ -246,6 +248,8 @@ export const SESSION_STEPS: readonly Beat[] = [
   { title: 'Sign in', text: 'Credentials are checked in the API against a salted PBKDF2 hash.' },
   { title: 'A short-lived token', text: 'A short-lived access token is held in memory only, never in browser storage.' },
   { title: 'A rotating refresh', text: 'A refresh token in an httpOnly cookie renews the session and rotates each time it is used.' },
+  { title: 'Guarded at the door', text: 'Failed attempts are counted and lock the account for a while, and sign-in has its own tighter rate limit by address.' },
+  { title: 'Checked on every request', text: 'The token only says who you are. Your permissions and scope are read from the database on each request, so a change takes effect at once.' },
   { title: 'Sign-out clears everything', text: 'Ending a session empties the query cache, so the next person never sees the last one\'s data.' },
 ]
 
@@ -261,6 +265,8 @@ export const DUTIES: readonly Duty[] = [
   { what: 'Purchases, change orders, draws and overtime', rule: 'Requested by one person, approved by another with the approval permission.' },
   { what: 'Next year’s budget', rule: 'Submitted, reviewed and approved as separate steps.' },
   { what: 'Frozen snapshots', rule: 'Approved by someone other than the person who kept them.' },
+  { what: 'Resident broadcasts', rule: 'Template text only, and a message to more than three residents needs a second person.' },
+  { what: 'Steps Winston prepares', rule: 'Previewed without writing anything, then saved only when a person confirms, through the same endpoint a click would use.' },
 ]
 
 export const DOMAINS: readonly Point[] = [
@@ -268,13 +274,20 @@ export const DOMAINS: readonly Point[] = [
   { icon: 'key', title: 'Investor', text: 'Ownership reporting, reached only through vehicle grants.' },
   { icon: 'layers', title: 'University partner', text: 'Partnership views, reached only through agreement grants.' },
   { icon: 'lock', title: 'Platform administrator', text: 'Data operations and access governance, and nothing else.' },
+  { icon: 'phone', title: 'Resident', text: 'Campus Living residents reach only their own resident endpoints, and no staff account can reach those. The permission filter and the database each enforce it.' },
 ]
 
 export const GUARDS: readonly string[] = [
   'No internal identifier appears in a route, response, export or notification.',
   'No API response is ever placed in any cache or on the device.',
   'No Winston tool takes free text, a query or a write path.',
-  'No real company name appears anywhere in the repository.',
+  'The roadmap pages name no real company or person.',
+  'Mycroft’s change capture is an allow-list with no free text, personal or resident data.',
+  'Winston’s page catalogue, destinations and tool list stay in step with the routes and the code, both ways.',
+  'The resident app never calls a staff endpoint, and a staff account never reaches a resident one.',
+  'Home tasks, widgets and tools are checked against the routes, builders and seeded permissions.',
+  'Page sections and their jump links are checked against the dashboards they describe.',
+  'Notice and touchpoint wording, catalogue, seed and schema agree.',
   'Every endpoint and the OpenAPI contract agree, and id routes are public GUIDs.',
   'Secrets never enter source control, and a scan runs in the pipeline.',
   'Every colour pair in every theme meets its contrast threshold.',
@@ -285,6 +298,7 @@ export const A11Y_POINTS: readonly Point[] = [
   { icon: 'phone', title: 'Any size, any device', text: 'Phone first, scaling to tablet and desktop, with three text sizes that scale the whole interface.' },
   { icon: 'badge', title: 'Three themes', text: 'Light, dark and high contrast, each with contrast checked by a test over every declared colour pair.' },
   { icon: 'key', title: 'Keyboard and screen reader', text: 'Everything can be done by keyboard, charts have table equivalents, and dialogs trap focus and close on Escape.' },
+  { icon: 'shield', title: 'Honest about the gaps', text: 'The automated checks pass. The manual passes (a screen reader, a keyboard walk, zoom and reflow) have not been done yet, and the audit lists each one.' },
   { icon: 'flow', title: 'Reduced motion', text: 'Hover lifts and transitions switch off for people who ask for reduced motion, in the app or on the device.' },
 ]
 
@@ -298,7 +312,8 @@ export const COVERAGE: readonly { value: string; label: string; text: string }[]
 
 export const DECISIONS: readonly Point[] = [
   { icon: 'key', title: 'Single sign-on and MFA', text: 'The demonstration signs in inside the API by decision. Enterprise single sign-on and multi-factor authentication are a production item.' },
-  { icon: 'data', title: 'No live source feeds', text: 'The portfolio is loaded by script. Ingestion, file import and quarantine of bad records are production work.' },
+  { icon: 'data', title: 'No live source feeds', text: 'The portfolio is loaded by script. Ingestion, file import and quarantine of bad records are production work. Mycroft’s change capture is a simulation of SQL Server change data capture, and the real provider has not been run against a live instance.' },
+  { icon: 'shield', title: 'Starting values, not tuned values', text: 'Thresholds, windows and floors are named constants flagged untuned. Tuning needs real data.' },
   { icon: 'lock', title: 'Nothing leaves the app', text: 'No email, public links or outside portals for partners and investors. Delivery is inside the app.' },
   { icon: 'reports', title: 'Document retrieval', text: 'Winston is tools-only. Retrieval with citations needs a governed document store, which is a later step.' },
   { icon: 'forecast', title: 'Bonus and portal items', text: 'Portfolio optimisation, cross-company benchmarks, hold-sell scenarios and similar bonus items are listed so each omission is a decision, not an oversight.' },
@@ -311,6 +326,10 @@ export const BUILD_PHASES: readonly Beat[] = [
   { title: 'Forecasting and Winston', text: 'Baselines, versions, scenarios and the accuracy report, then Winston with his evaluation set.' },
   { title: 'Operations and close-out', text: 'Data operations, governance, access review, the rules engine, report delivery, meeting packs, and a requirement-by-requirement close-out.' },
   { title: 'Winston and tools everywhere', text: 'Page help, a briefing, prepared steps, the tool drawer, yardsticks on every measure and richer charts.' },
+  { title: 'Mycroft', text: 'Always-on watching: a simulated change capture, rules, findings with their evidence, who hears about them, a Simulator, an administrator’s console and an in-app reset.' },
+  { title: 'Charts that lead to action', text: 'Findings and next steps under the charts, recommendations from playbooks, outcome checks and a shared insight card.' },
+  { title: 'Campus Living', text: 'A second app for residents, with a lease-phase engine, notices and acknowledgements, resident messages, and pre-arrival and move-in.' },
+  { title: 'Home, alerts and sections', text: 'A board of widgets, quick tasks, one alerts page, and long pages folded into sections you can jump between.' },
   { title: 'Working the business', text: 'Pricing, collections, turns, maintenance, eight reviews, teamwork, exports and a movable demonstration date.' },
 ]
 

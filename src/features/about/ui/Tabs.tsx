@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router'
 import type { LucideIcon } from '../../../shared/ui/icons'
 import { tabAfter } from '../domain/path'
 
-export interface Tab { label: string; icon: LucideIcon; content: ReactNode }
+export interface Tab { label: string; icon: LucideIcon; content: ReactNode; /** Drawn in the What's Next yellow so it catches the eye. */ accent?: boolean }
 
 const slug = (s: string) => s.toLowerCase().replace(/[^a-z]+/g, '-').replace(/^-|-$/g, '')
 
@@ -21,7 +21,7 @@ export function Tabs({ label, tabs, initial = 0, page = false }: { label: string
   const setAt = (i: number) => {
     if (i !== at) requestAnimationFrame(toTop)
     if (!page) { setLocal(i); return }
-    setParams((p) => { const n = new URLSearchParams(p); if (i === 0) n.delete('view'); else n.set('view', slug(tabs[i]!.label)); return n }, { replace: true })
+    setParams((p) => { const n = new URLSearchParams(p); n.delete('part'); if (i === 0) n.delete('view'); else n.set('view', slug(tabs[i]!.label)); return n }, { replace: true })
   }
   const list = useRef<HTMLDivElement>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -42,7 +42,7 @@ export function Tabs({ label, tabs, initial = 0, page = false }: { label: string
   const bar = (
     <div ref={list} className="mk-tabs__list" role="tablist" aria-label={label}>
       {tabs.map((t, i) => (
-        <button key={t.label} type="button" role="tab" id={`${id}t${i}`} aria-controls={`${id}p${i}`} aria-selected={i === at} tabIndex={i === at ? 0 : -1} className="mk-tab" onClick={() => setAt(i)} onKeyDown={onKey}>
+        <button key={t.label} type="button" role="tab" id={`${id}t${i}`} aria-controls={`${id}p${i}`} aria-selected={i === at} tabIndex={i === at ? 0 : -1} className={t.accent ? 'mk-tab mk-tab--next' : 'mk-tab'} onClick={() => setAt(i)} onKeyDown={onKey}>
           {createElement(t.icon, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{t.label}
         </button>
       ))}

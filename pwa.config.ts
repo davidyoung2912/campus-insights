@@ -12,7 +12,7 @@ export const pwaOptions: Partial<VitePWAOptions> = {
     globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'],
     // Offline navigations open the app shell, which says it is offline; API calls are never answered from the worker.
     navigateFallback: 'index.html',
-    navigateFallbackDenylist: [/^\/api\//, /^\/hubs\//, /^\/\.well-known\//],
+    navigateFallbackDenylist: [/^\/api\//, /^\/hubs\//, /^\/swagger\//, /^\/\.well-known\//],
     cleanupOutdatedCaches: true,
     maximumFileSizeToCacheInBytes: 1024 * 1024,
   },

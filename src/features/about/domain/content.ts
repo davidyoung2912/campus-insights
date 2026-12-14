@@ -31,6 +31,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'next', label: "What's Next", title: 'Where it goes next', summary: 'Six proposed concepts, each labelled for what the demonstration can do today and what is still an idea.' },
   { path: 'value', label: 'Value', title: 'What is it worth to you?', summary: 'Your beds, your rent, your assumptions. See the arithmetic.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
+  { path: 'architecture', label: 'Architecture', title: 'How it is built', summary: 'The database, the API and the screens, from a one-page picture down to the tables, the routes and the breakpoints.', group: 'technical' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.', group: 'technical' },
   { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.', group: 'technical' },
   { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.', group: 'technical' },
@@ -181,7 +182,7 @@ export const ASSISTANT_POINTS: readonly Point[] = [
   { icon: 'data', title: 'Budgeted and audited', text: 'Every request is checked, counted against a budget and audited. Usage records counts only, never the question or the answer.' },
   { icon: 'badge', title: 'On every page', text: 'Winston opens from the top bar, or docks beside your work on a wide screen, with starter questions for the page and your role.' },
   { icon: 'flow', title: 'Looks out for you', text: 'A short briefing on Home lists what needs you, from fixed rules over what you can already see. A quiet day says so.' },
-  { icon: 'users', title: 'He prepares, you confirm', text: 'Twenty kinds of step, from an action to a scheduled report. You review each one, and the audit trail notes that Winston prepared it.' },
+  { icon: 'users', title: 'He prepares, you confirm', text: 'More than twenty kinds of step, from an action to a scheduled report. You review each one, and the audit trail notes that Winston prepared it.' },
   { icon: 'bot', title: 'Works with no key', text: 'When the fuller mode is unavailable, Winston’s plain mode answers from the same tools. The demonstration never depends on a network.' },
 ]
 
@@ -191,6 +192,8 @@ export const SECURITY_POINTS: readonly Point[] = [
   { icon: 'shield', title: 'Sign-in done properly', text: 'Salted PBKDF2 hashes, a short-lived access token held in memory and a rotating refresh token in an httpOnly cookie.' },
   { icon: 'users', title: 'Separation of duties', text: 'Reports, forecast versions, stage gates, partner packs and annual targets are approved by someone other than their author.' },
   { icon: 'layers', title: 'Restricted by type', text: 'A capital project, partner agreement or ownership vehicle is reached only through a grant of its own type, never through region or portfolio access.' },
+  { icon: 'shield', title: 'Hardened edges', text: 'Closed by default, rate limited, locked after failed sign-ins, strict headers and content policy, and errors that reveal nothing. Every request carries a correlation id into the audit trail.' },
+  { icon: 'data', title: 'Least privilege underneath', text: 'Three database roles, an API that cannot change facts, triggers that make history permanent, and secrets that live only in user-secrets or the environment, never in source control.' },
   { icon: 'phone', title: 'Nothing sensitive on the device', text: 'The installed app keeps only its own shell. No API response is ever stored, so an offline phone shows no figures, and a build test checks it.' },
 ]
 

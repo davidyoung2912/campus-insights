@@ -49,6 +49,7 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: {
         '/api': { target: env.VITE_API_PROXY || 'https://localhost:7143', changeOrigin: true, secure: false },
+        '/swagger': { target: env.VITE_API_PROXY || 'https://localhost:7143', changeOrigin: true, secure: false },
         '/hubs': { target: env.VITE_API_PROXY || 'https://localhost:7143', changeOrigin: true, secure: false, ws: true },
       },
     },

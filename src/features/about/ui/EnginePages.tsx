@@ -62,7 +62,7 @@ export function NextView({ name, planned, plannedLead, future, futureLead, extra
 export function SubPages({ label, overview, details, next, examples }: { label: string; overview: React.ReactNode; details: React.ReactNode; next: React.ReactNode; examples?: React.ReactNode }) {
   const tabs: Tab[] = [{ label: 'Overview', icon: Compass, content: overview }, { label: 'Details', icon: BookOpen, content: details }]
   if (examples) tabs.push({ label: 'Examples', icon: LayoutGrid, content: examples })
-  tabs.push({ label: 'What’s Next', icon: Rocket, content: next })
+  tabs.push({ label: 'What’s Next', icon: Rocket, content: next, accent: true })
   return <Tabs page label={label} tabs={tabs} />
 }
 

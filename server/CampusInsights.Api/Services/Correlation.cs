@@ -38,7 +38,8 @@ public static class SecurityHeaders
             var h = http.Response.Headers;
             h["X-Content-Type-Options"] = "nosniff";
             h["Referrer-Policy"] = "no-referrer";
-            h["X-Frame-Options"] = "DENY";
+            // The API's own documentation (Swagger UI) may be framed by the web app on the same origin (About, Architecture, API); nothing else may be framed.
+            h["X-Frame-Options"] = http.Request.Path.StartsWithSegments("/swagger") ? "SAMEORIGIN" : "DENY";
             if (http.Request.Path.StartsWithSegments("/api")) h["Cache-Control"] = "no-store";
             return Task.CompletedTask;
         });

@@ -13,6 +13,7 @@ import { Ban, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Columns2, Comp
 import { SITE_PAGES } from '../domain/content'
 import { TRACK_OF, TRACKS, type Track } from '../domain/path'
 import { Tabs } from './Tabs'
+import { A11Y_AUTOMATED, A11Y_OPEN, DECISION_GROUPS, READINESS_ROWS, SECURITY_DATABASE, SECURITY_EDGES, SECURITY_FRICTION, SECURITY_GAPS, TRUST_INTELLIGENCE, UNTUNED } from '../domain/assurance'
 import { DetailsView, NextView, SubPages } from './EnginePages'
 import { WINSTON_DETAILS, WINSTON_FUTURE, WINSTON_NEXT } from '../domain/engines'
 import { NextTeaser } from './NextPages'
@@ -233,6 +234,9 @@ export function Trust({ page }: { page: SitePage }) {
           ) },
         ]} />
       </Band>
+      <Band id="intelligence" title="Trust in what watches and suggests" lead="Mycroft, the charts and Winston add judgement to the numbers. These are the limits that keep that judgement honest.">
+        <Tabs label="Trust in what watches and suggests" tabs={TRUST_INTELLIGENCE.map((t, i) => ({ label: t.label, icon: [BadgeCheck, Database, Workflow, Lock][i]!, content: <><p className="mk-lead">{t.lead}</p><PointGrid points={t.points} /></> }))} />
+      </Band>
       <Band id="honest" tone="warm" title="What we do not claim" lead="Trust includes saying where the edges are.">
         <PointGrid points={NOT_CLAIMED} />
       </Band>
@@ -337,6 +341,24 @@ export function Security({ page }: { page: SitePage }) {
               <PointGrid points={DOMAINS} />
             </>
           ) },
+          { label: 'Hardened edges', icon: Layers, content: (
+            <>
+              <p className="mk-lead">What the API does before it looks at your request, and what it refuses to say afterwards.</p>
+              <PointGrid points={SECURITY_EDGES} />
+            </>
+          ) },
+          { label: 'Database locks', icon: Database, content: (
+            <>
+              <p className="mk-lead">Least privilege and history that cannot be rewritten, enforced where the data lives.</p>
+              <PointGrid points={SECURITY_DATABASE} />
+            </>
+          ) },
+          { label: 'Deliberate friction', icon: Ban, content: (
+            <>
+              <p className="mk-lead">Some actions are made slower on purpose.</p>
+              <Checklist items={SECURITY_FRICTION} />
+            </>
+          ) },
           { label: 'Guard tests', icon: ShieldCheck, content: (
             <>
               <p className="mk-lead">The structure is checked on every change, across the whole source tree.</p>
@@ -344,6 +366,9 @@ export function Security({ page }: { page: SitePage }) {
             </>
           ) },
         ]} />
+      </Band>
+      <Band id="gaps" title="What has not been done" lead="A security page that lists only strengths is a brochure." tone="warm">
+        <PointGrid points={SECURITY_GAPS} />
       </Band>
       <Band id="a11y" title="For everyone who needs it" lead="The interface targets WCAG 2.2 AA, and the work is visible in the product rather than claimed in a footnote." tone="warm">
         <PointGrid points={A11Y_POINTS} />
@@ -415,9 +440,22 @@ export function Status({ page }: { page: SitePage }) {
       </Band>
       <Band id="decisions" title="Deliberate decisions" lead="Things left out on purpose for a synthetic demonstration, each recorded with its reason.">
         <PointGrid points={DECISIONS} />
+        <h3 className="mk-h3">The {DECISION_GROUPS.reduce((n, g) => n + g.ids.length, 0)} requirements recorded as decisions</h3>
+        <SiteTable caption="Requirements recorded as decisions, by reason" head={['Reason', 'What it means', 'Requirements']} rows={DECISION_GROUPS.map((g) => [g.title, g.text, g.ids.join(', ')])} />
       </Band>
       <Band id="prod" tone="warm" title="What production would still need" lead="A gate-by-gate production readiness review lives in the repository, and it says where each gate stands. Treat anything not listed as built there as not yet done.">
+        <SiteTable caption="Production readiness gates that are not fully met" head={['Gate', 'Status', 'Where it stands']} rows={READINESS_ROWS.map((r) => [r.gate, r.status, r.note])} />
+        <p className="muted">PARTLY means some evidence exists. OPEN means it needs a decision, a real system or real data. N/A means it does not apply to synthetic data. The review also records, for the back-end parts, that the owner runs the build and tests.</p>
         <p className="muted">{SYNTHETIC_NOTE}</p>
+      </Band>
+      <Band id="untuned" title="Starting values, not tuned values" lead="Every threshold below is a named constant and is flagged untuned. Tuning them needs real data.">
+        <PointGrid points={UNTUNED} />
+      </Band>
+      <Band id="a11y-status" tone="warm" title="Accessibility: what has and has not been checked" lead="The target is WCAG 2.2 AA. Conformance is not claimed, because that needs a person with assistive technology.">
+        <Tabs label="Accessibility status" tabs={[
+          { label: 'Checked by machine', icon: BadgeCheck, content: <Checklist items={A11Y_AUTOMATED} /> },
+          { label: `Still to do by a person (${A11Y_OPEN.length})`, icon: TriangleAlert, content: <Checklist items={A11Y_OPEN} /> },
+        ]} />
       </Band>
     </>
   )
