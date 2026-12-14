@@ -843,6 +843,19 @@ Asserted in `OutcomeRulesTests`. Feedback is one of six codes (HELPFUL, ALREADY_
 
 Average days to recovery is read from `app.ActionTarget` (baseline date to verdict date of RECOVERED verdicts in the window). Not measured, and listed on the panel with the reason: insight engagement, steps edited or dismissed, time to acknowledge, recurrence and false positives (no finding link), unsupported-cause rate (the fixed evaluation set), data trust incidents. Asserted in `ChartLoopRulesTests`. Run check: watch and finish an action as in 28e, then open Data health, Demonstration and usage.
 
+## 28g. Stage conversion by property and the LEAS-008 and LEAS-009 monitors (Phase 27 C8a)
+
+`StageConversionCalculator` (pure) splits a funnel stage's conversion by property against the scope's own rate; the rate is a ratio of sums over the counted properties. A property with fewer than 30 cases past the stage's window is excluded and listed (unknown, never zero). Shortfall in cases is `eligible x scope rate - converted`; the shortfalls over all counted properties add to zero.
+
+| Case | Inputs (application to lease, eligible / leased) | Result |
+|---|---|---|
+| Scope rate | A 100 / 40, B 50 / 30, C 50 / 20 | 90 / 200 = 45.0% |
+| Shortfalls | same | A 5, C 2.5 short; B 7.5 ahead; sum 0 |
+| Small sample | A 100 / 40, B 29 / 0 | B excluded, scope 40.0% |
+| Lead stage | A 100 prospects / 30 applied, B 100 / 50 | scope 40.0%, A short by 10 |
+
+LEAS-008 (lead to application) and LEAS-009 (application to lease) raise one finding per property and stage when its rate is at least 10 (MODERATE), 20 (HIGH) or 30 (CRITICAL) points below the scope's rate; a rung is reached at its value. With peers A and B at 50 of 100, property C leasing 48 gives no finding (1.3 below), 25 gives MODERATE (16.7 below), 10 gives HIGH (26.7) and 0 gives CRITICAL (33.3). One property alone has no peers and gives no finding. **Starting values, untuned** (`StageConversionDefaults`, the rule versions' parameters): the 30-case floor, the 10/20/30 point rungs, two clear readings to recover, the 90-day cohort. The comparison is with peers, not with an approved range, and says so. Asserted in `StageConversionTests`. Run check: reset the database (seed 13 and 14 are new), open the leasing dashboard, and see the two bar charts with the scope's rate as the target line; "Suggest next steps" under a chart gives the three steps for its stage with no Re-measure box on the drafted action.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.

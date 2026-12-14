@@ -149,6 +149,28 @@ public static class DashboardBuilder
             "Snapshot date", "Occupancy", "No occupancy snapshots in this period.", MetricCode: MetricRegistry.LeasedOccupancy);
     }
 
+    /// <summary>
+    /// One funnel stage's conversion by property (Phase 27 C8a): bars lowest first, the scope's own rate as each bar's target line, a property with too few cases past the stage's window left out.
+    /// The rates come from the calculator's counts as a ratio of sums; nothing here is an average of rates. It carries the stage's metric code so findings and next steps attach to it.
+    /// </summary>
+    public static ChartWidget? ConversionByProperty(DashboardInputs i, string stage)
+    {
+        if (i.Funnel is null) return null;
+        var r = StageConversionCalculator.Calculate(i.Funnel.Properties.Select(p => p.Row), stage);
+        if (r.ScopeRate is not { } scope) return null;
+        var counted = i.Funnel.Properties.Select(p => p.Row).Where(row => StageConversionCalculator.Counts(row, stage).Eligible >= StageConversionDefaults.MinimumEligible)
+            .Select(row => { var (n, k) = StageConversionCalculator.Counts(row, stage); return (Row: row, Rate: (decimal)k / n); })
+            .OrderBy(x => x.Rate).ThenBy(x => x.Row.PropertyCode, StringComparer.Ordinal).ToList();
+        var name = ConversionStages.Words(stage);
+        var points = counted.Select(x => new ChartPoint(x.Row.PropertyName, D(x.Rate), x.Row.PropertyName, Target: D(scope), Route: RouteOf(x.Row.PropertyId))).ToList();
+        var series = new ChartSeries("conversion-" + stage.ToLowerInvariant(), char.ToUpperInvariant(name[0]) + name[1..], "PERCENT", points);
+        var window = stage == ConversionStages.LeadToApplication ? LeasingParameters.LeadToApplicationWindowDays : LeasingParameters.ApplicationToLeaseWindowDays;
+        var left = r.Excluded.Count == 0 ? "" : $" {r.Excluded.Count} properties with fewer than {StageConversionDefaults.MinimumEligible} cases past the window are left out.";
+        return new ChartWidget("BAR", $"{char.ToUpperInvariant(name[0]) + name[1..]} by property", [series],
+            $"Share of cases that reached the next stage within {window} days, last {LeasingParameters.DefaultCohortDays} days, cases still inside the window left out. The target line is the scope's own rate ({(Math.Round(scope * 1000m) / 10m).ToString("0.0", CultureInfo.InvariantCulture)}%), not an approved target.{left}",
+            "Property", "Conversion", "No property has enough cases past the window.", MetricCode: ConversionStages.MetricCode(stage));
+    }
+
     public static ChartWidget? StageAgingChart(DashboardInputs i)
     {
         if (i.Aging is null) return null;
@@ -263,6 +285,8 @@ public static class DashboardBuilder
         widgets.Add(PaceRanking(i));
         Add(widgets, "stage-aging", "Days in each application stage", 60, StageAgingChart(i));
         if (FunnelTable(i) is { } funnel) widgets.Add(funnel);
+        Add(widgets, "conversion-lead", "Lead to application by property", 52, ConversionByProperty(i, ConversionStages.LeadToApplication));
+        Add(widgets, "conversion-lease", "Application to lease by property", 54, ConversionByProperty(i, ConversionStages.ApplicationToLease));
         Add(widgets, "occupancy-trend", "Occupancy trend", 70, OccupancyTrend(i));
         return new DashboardData("LEASING", "P04", "Leasing analysis", scope, [PaceCard(i), NetLeasedCard(i), AttainmentCard(i), CancellationCard(i), PhysicalCard(i), LeasedCard(i)],
             Order(widgets), $"{i.Summary.Year.AcademicYearCode} {i.TermTypeCode.ToLowerInvariant()} term, {i.Summary.PropertiesWithData} of {i.Summary.PropertiesInScope} properties with data",

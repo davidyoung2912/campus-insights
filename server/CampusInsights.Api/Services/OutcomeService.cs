@@ -34,7 +34,7 @@ public sealed class OutcomeService(IOutcomeStore store, IActionStore actions, IL
     public async Task<ActionOutcomeResult> WatchAsync(UserRecord user, IReadOnlySet<string> permissions, Guid actionId, OutcomeWatchRequest r, CancellationToken ct)
     {
         var kind = ConditionKinds.ForMetric(r.MetricCode?.Trim());
-        if (kind is null) throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["metricCode"] = ["No outcome check exists for that measure yet."] });
+        if (!ConditionKinds.CanWatch(kind)) throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["metricCode"] = ["No outcome check exists for that measure yet."] });
         if (!permissions.Contains(PermissionCodes.LeasingRead)) throw ApiException.Forbidden();
         var action = await actions.ActionAsync(user.Id, clock.UtcNow, actionId, ct) ?? throw ApiException.NotFound();
         if (Lifecycle.ActionClosed(action.StatusCode)) throw ApiException.Conflict("A closed action cannot start a watch.");

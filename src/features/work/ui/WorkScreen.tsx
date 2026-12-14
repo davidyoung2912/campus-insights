@@ -11,6 +11,7 @@ import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { readDraftException } from '../../../shared/winston/draftState'
+import { hasOutcomeCheck } from '../../../shared/widgets/logic/recommendation'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { NotificationList } from '../../../shared/notifications/NotificationList'
 import { ExceptionRow } from './ExceptionRow'
@@ -32,7 +33,7 @@ const TABS: readonly { key: Tab; label: string }[] = [
 
 /** The measure a drafted step re-measures (Phase 27 C6). Only well-formed codes are kept; anything else means no watch is offered. */
 const readWatch = (metric: unknown, playbook: unknown) =>
-  typeof metric === 'string' && /^[A-Z]{2,4}-\d{3}$/.test(metric)
+  typeof metric === 'string' && /^[A-Z]{2,4}-\d{3}$/.test(metric) && hasOutcomeCheck(metric)
     ? { metricCode: metric, playbookCode: typeof playbook === 'string' && /^[A-Z0-9_]{1,40}$/.test(playbook) ? playbook : undefined }
     : undefined
 

@@ -6,14 +6,17 @@ Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md`
 
 | Part | Scope | Status |
 |---|---|---|
-| C1 | Contextual observations: comparison basis in words (gap against a comparator, change since the previous checkpoint), never a bare "Change" | built (front end only; not checked in a browser) |
-| C2 | Chart context grows by the selection: selected point, comparison basis, series roles, term-relative alignment check | built, awaiting your `dotnet build` and `dotnet test` |
-| C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | built, awaiting your `dotnet build` and `dotnet test`; the similar-properties cohort and evidence tables came in C5b |
-| C4 | Findings on charts: the pace gap monitor (LEAS-004, already built), finding and resolution marks, Follow this | built, awaiting your database step and `dotnet build` and `dotnet test` (action marks not built) |
-| C5 | Recommendations: playbooks as data, the recommendation contract, a drafted action carrying evidence and the KPI to re-measure | built for the pace gap, awaiting your database step and `dotnet build` and `dotnet test` |
-| C6 | Outcome verification: baseline at action creation, observation window, verdict, feedback | built, awaiting your database step and `dotnet build` and `dotnet test` |
-| C7 | Measuring the loop: counts and reason codes for the section 15 measures | built, awaiting your database step and `dotnet build` and `dotnet test` |
-| C8 | Reuse: funnel, turn-readiness heat map, maintenance age distribution, NOI waterfall | planned |
+| C1 | Contextual observations: comparison basis in words (gap against a comparator, change since the previous checkpoint), never a bare "Change" | done (built, run and checked) |
+| C2 | Chart context grows by the selection: selected point, comparison basis, series roles, term-relative alignment check | done (built, run and checked) |
+| C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | done (built, run and checked) |
+| C4 | Findings on charts: the pace gap monitor (LEAS-004, already built), finding and resolution marks, Follow this | done (built, run and checked) |
+| C5 | Recommendations: playbooks as data, the recommendation contract, a drafted action carrying evidence and the KPI to re-measure | done (built, run and checked) |
+| C6 | Outcome verification: baseline at action creation, observation window, verdict, feedback | done (built, run and checked) |
+| C7 | Measuring the loop: counts and reason codes for the section 15 measures | done (built, run and checked) |
+| C8a | Reuse, funnel: stage conversion by property, monitors LEAS-008 and LEAS-009, playbooks, recommendations | built, awaiting your database step and `dotnet build` and `dotnet test` |
+| C8b | Reuse, turn-readiness heat map | planned |
+| C8c | Reuse, maintenance age distribution | planned |
+| C8d | Reuse, NOI waterfall | planned |
 | C9 | Predictive and specialist agents | deferred, not planned in detail |
 
 Rules for every part: read-only first; no identifiers in client state (display text and a registry code only); scope comes from the signed-in user on the server; a suggestion is never a finding about cause; completion of an action never closes a finding. After a part that touches the API or database, finish with a run list and wait.
@@ -148,3 +151,14 @@ Next: C7 (needs your run of C6 first).
 **Changed from the plan.** No separate data administrator page: the panel sits beside Winston use. Shown, watched, verdict and feedback are counted as they happen; days to recovery is read from `app.ActionTarget`.
 
 **Not built.** Insight engagement, edited or dismissed steps (nothing is sent from the client), acknowledgement time, recurrence and false positives (an action has no finding link), live unsupported-cause rate and data trust incidents. The panel lists each with its reason so a blank is never read as zero.
+
+### C8a: the funnel (built, awaiting your database step and `dotnet build` and `dotnet test`; front end checked with test, lint, tsc, db and api checks)
+
+The four things the plan requires for a chart, for the leasing funnel:
+
+1. **Observation basis.** The funnel's own observations already state each step's continuation (`chartInsight.funnelInsights`). The new charts compare properties with the scope's own rate: two bar charts on the leasing dashboard, "Lead to application by property" and "Application to lease by property" (`DashboardBuilder.ConversionByProperty`, widget keys `conversion-lead` and `conversion-lease`, in the Funnel section). Lowest first, the scope's rate as each bar's target line (labelled as the scope's rate, not an approved target), a property with fewer than 30 cases past the stage's window left out and said so. They carry LEA-004 and LEA-005.
+2. **Contributor read.** `Metrics/StageConversionContributors.cs` (pure `StageConversionCalculator`): each property's shortfall in cases against the scope's ratio of sums (`eligible x scope rate - converted`), ranked, with the small samples listed as excluded. The shortfalls over all properties add to zero.
+3. **Monitor.** LEAS-008 (lead to application) and LEAS-009 (application to lease): one evaluator `LEAS008_STAGE_CONVERSION` (`Mycroft/Rules/StageConversion.cs`, `StageConversionEvaluator`), the stage named in each rule's parameters; a property at least 10, 20 or 30 points below its scope's rate is MODERATE, HIGH or CRITICAL (untuned); a property with fewer than 30 cases, or the only property, is not read. It reads the dashboards' own `sem.fnLeasingFunnel` over the last 90 days (`StageFunnelAsync`), scans on a schedule, and its findings appear on the two charts through `mycroft.ChartFindingLink` (LEA-004 to LEAS-008, LEA-005 to LEAS-009). New metric `LEASING_STAGE_CONVERSION` on the `LEASING_FUNNEL` dataset, so the trust gate applies.
+4. **Playbook.** Six rows in `db/seed/14-playbooks.sql` (follow-up, lead source and small sample for lead to application; where applications stop, stage waits and small sample for application to lease), one condition kind per stage (`STAGE_L2A`, `STAGE_A2L`). `RecommendationService.StageFactsAsync` builds the evidence (scope rate, the three furthest below it, the left-out count), all KNOWN: no stage-comparison line is INDICATED because no second measure is read.
+
+**Changed from the plan.** The funnel on the dashboard is a table, not a chart, so the loop attaches to the new per-property bars rather than to a funnel drawing. A stage conversion has no outcome check yet: `ConditionKinds.CanWatch` is true only for the pace gap, the server refuses a watch for LEA-004 and LEA-005 and the New action dialog offers no Re-measure box (`hasOutcomeCheck`). No schema change (the playbook trigger check is unchanged, so the small-sample playbooks reuse HAS_EXCLUDED). **Not built:** a cohort by lead source, an outcome check for conversion, a simulator scenario for LEAS-008 and 009 (so no demonstration finding is raised on demand). Fixture: `docs/kpi-fixtures.md` section 28g. Tests: `StageConversionTests.cs`, `playbooks.test.ts`, `recommendation.test.ts`.

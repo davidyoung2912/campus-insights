@@ -114,6 +114,8 @@ public static class WidgetCatalog
         W("leasing", "pace-ranking", "Properties by leasing pace", "Who is ahead and who is behind."),
         W("leasing", "stage-aging", "Days in each application stage", "Where applications wait."),
         W("leasing", "funnel", "Leasing funnel", "Prospects to leases for each property.", wide: true),
+        W("leasing", "conversion-lead", "Lead to application by property", "Which properties convert fewer prospects than the scope."),
+        W("leasing", "conversion-lease", "Application to lease by property", "Which properties convert fewer applications than the scope."),
         W("leasing", "occupancy-trend", "Occupancy trend", "Physical and leased occupancy by month."),
 
         W("property", "property-kpis", "Property scorecard", "Pace and occupancy for one property."),

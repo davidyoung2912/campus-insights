@@ -12,6 +12,8 @@ public interface IRuleSourceReader
     Task<IReadOnlyList<OpenWorkOrderRow>> OpenWorkOrdersAsync(Guid? publicId, IReadOnlyList<string> priorities, IReadOnlyList<string> statuses, CancellationToken ct);
     /// <summary>Each property's newest pace snapshots (up to <paramref name="maxRank"/>) of its current term on or before the date, with last year's snapshot at the same point (M6, LEAS-004).</summary>
     Task<IReadOnlyList<PaceSnapshotRow>> PaceSnapshotsAsync(DateOnly today, int maxRank, CancellationToken ct);
+    /// <summary>Each property's funnel counts for the last cohort period ending on the date (the dashboards' own function), active properties only (Phase 27 C8a, LEAS-008 and LEAS-009).</summary>
+    Task<IReadOnlyList<StageFunnelRow>> StageFunnelAsync(DateOnly today, CancellationToken ct);
     /// <summary>Operating expense posted so far in the month against its approved budget, by property (M6, FIN-001); the period status is the month's status when the period table has one.</summary>
     Task<IReadOnlyList<ExpenseMonthRow>> ExpenseMonthAsync(DateOnly monthStart, DateOnly today, CancellationToken ct);
     /// <summary>Every dataset's recorded state (M6, DATA-001).</summary>
@@ -71,6 +73,25 @@ public sealed class PaceShortfallEvaluator(IRuleSourceReader reader) : IRuleEval
         var p = PaceShortfallParameters.Parse(request.Rule.ParametersJson);
         var rows = await reader.PaceSnapshotsAsync(request.Today, p.Persistence, ct);
         return PaceShortfall.Observe(rows, p);
+    }
+}
+
+/// <summary>LEAS-008 and LEAS-009 (see <see cref="StageConversion"/>). One evaluator, two rules: the rule version's parameters name the stage. Scans on a schedule because the cohort moves with the date.</summary>
+public sealed class StageConversionEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "LEAS008_STAGE_CONVERSION";
+    public string EvaluatorCode => Code;
+    public string EntityType => StageConversionParameters.EntityType;
+    public string MetricCode => StageConversionParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.LeasingRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = StageConversionParameters.Parse(request.Rule.ParametersJson);
+        var rows = await reader.StageFunnelAsync(request.Today, ct);
+        var all = StageConversion.Observe(rows, p, request.Rule.RuleCode);
+        return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
     }
 }
 

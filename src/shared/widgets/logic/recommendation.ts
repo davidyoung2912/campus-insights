@@ -4,7 +4,11 @@ import type { Recommendation, RecommendationEvidence, RecommendedStep } from '..
  * Recommended next steps on a chart (Phase 27 C5), framework-free. The server chooses the steps from playbooks held as data; this module only decides which charts ask, how a label reads and what
  * a drafted action opens with. A step is an investigation to confirm or rule out, never a finding about cause, and no improvement is promised.
  */
-export const RECOMMENDATION_METRICS: readonly string[] = ['LEA-010', 'LEA-011', 'LEA-012']
+export const RECOMMENDATION_METRICS: readonly string[] = ['LEA-004', 'LEA-005', 'LEA-010', 'LEA-011', 'LEA-012']
+
+/** Measures whose drafted action can be re-measured after its review period (Phase 27 C6). A stage conversion has no outcome check yet, so its steps offer no watch. */
+export const OUTCOME_METRICS: readonly string[] = ['LEA-010', 'LEA-011', 'LEA-012']
+export const hasOutcomeCheck = (metricCode: string | undefined | null): boolean => !!metricCode && OUTCOME_METRICS.includes(metricCode)
 
 export const hasRecommendations = (metricCode: string | undefined | null): boolean => !!metricCode && RECOMMENDATION_METRICS.includes(metricCode)
 

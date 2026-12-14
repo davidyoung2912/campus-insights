@@ -36,6 +36,29 @@ BEGIN TRY
     N'List the properties left out of the gap because a pace snapshot is missing now or at the matched day last year, and ask the data team when each snapshot will load.',
     N'ANALYST',N'LEA-012',7,NULL,40);
  END
+ /* Phase 27 C8a: the funnel's stage conversion. Added on its own so a database that already holds the pace-gap playbooks gets these without a reset. One condition kind per stage. */
+ IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind IN(N'STAGE_L2A',N'STAGE_A2L'))
+ BEGIN
+  INSERT INTO app.Playbook(PlaybookCode,ConditionKind,TriggerCode,Title,StepText,OwnerRoleCode,ExpectedMetricCode,ReviewDays,HypothesisText,SortOrder) VALUES
+   (N'STAGE-L2A-FOLLOWUP',N'STAGE_L2A',N'ALWAYS',N'Check how prospects are followed up at the properties furthest below the scope',
+    N'At each of the three properties furthest below the scope''s lead to application rate, list the prospects past the 30-day window who never applied and note whether each was contacted, toured or sent an application link; confirm the counts with the property team.',
+    N'LEASING_MANAGER',N'LEA-004',14,N'Prospects may be dropping out before an application is offered, which a follow-up check can confirm or rule out.',10),
+   (N'STAGE-L2A-SOURCE',N'STAGE_L2A',N'ALWAYS',N'See whether the shortfall sits in one lead source',
+    N'For the same properties, split the prospects who did not apply by first source and compare each source''s share with the scope''s, noting any source that is over-represented.',
+    N'ANALYST',N'LEA-004',14,N'A source that brings many prospects who do not apply may account for part of the difference.',20),
+   (N'STAGE-L2A-SAMPLE',N'STAGE_L2A',N'HAS_EXCLUDED',N'List the properties too small to compare',
+    N'List the properties left out because fewer than 30 prospects have passed the 30-day window, and re-read their conversion when the cohort has grown.',
+    N'ANALYST',N'LEA-004',7,NULL,30),
+   (N'STAGE-A2L-STOPPED',N'STAGE_A2L',N'ALWAYS',N'Find where applications stop at the properties furthest below the scope',
+    N'At each of the three properties furthest below the scope''s application to lease rate, list the applications past the 60-day window that did not reach an executed lease and note the stage each one stopped at.',
+    N'LEASING_MANAGER',N'LEA-005',14,N'Applications may be stopping at one stage, which a stage-by-stage list can confirm or rule out.',10),
+   (N'STAGE-A2L-AGING',N'STAGE_A2L',N'ALWAYS',N'Compare days in each application stage with the scope',
+    N'For the same properties, compare the days applications wait in each stage with the scope''s days on the stage aging chart and note any stage where applications wait noticeably longer.',
+    N'ANALYST',N'LEA-005',14,N'Longer waits in one stage may line up with the lower conversion, which does not show that the wait caused it.',20),
+   (N'STAGE-A2L-SAMPLE',N'STAGE_A2L',N'HAS_EXCLUDED',N'List the properties too small to compare',
+    N'List the properties left out because fewer than 30 applications have passed the 60-day window, and re-read their conversion when the cohort has grown.',
+    N'ANALYST',N'LEA-005',7,NULL,30);
+ END
  COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH

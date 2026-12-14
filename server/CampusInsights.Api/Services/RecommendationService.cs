@@ -24,12 +24,53 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
         var kind = ConditionKinds.ForMetric(metricCode);
         if (kind is null) return null;
         if (!permissions.Contains(PermissionCodes.LeasingRead)) throw ApiException.Forbidden();
-        var facts = await PaceGapFactsAsync(userKey, asOf, propertyId, ct);
+        var facts = kind == ConditionKinds.PaceGap ? await PaceGapFactsAsync(userKey, asOf, propertyId, ct) : await StageFactsAsync(userKey, kind, metricCode, asOf, propertyId, ct);
         var rec = RecommendationRules.Build(facts, await playbooks.ActiveAsync(kind, ct));
         // Winston may reorder and reword the steps code chose. A proposal that adds, drops or merges a step, adds a figure, claims a cause or promises an outcome is refused whole.
         if (rec.Steps.Count > 0 && await wording.ProposeAsync(userKey, rec, ct) is { } proposal && RecommendationWording.Problems(rec.Steps, proposal).Count == 0)
             rec = RecommendationWording.Apply(rec, proposal);
         return RecommendationMapper.Map(metricCode, rec);
+    }
+
+    /// <summary>
+    /// Phase 27 C8a: where a funnel stage converts below the scope's own rate. The scope is everything the person can see; with a property the lines are about that property alone, still
+    /// against the scope's rate. Ratio of sums, matured cohorts only, a small sample left out and said so. Nothing here says why a property converts less.
+    /// </summary>
+    private async Task<ConditionFacts> StageFactsAsync(long userKey, string kind, string metricCode, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var stage = ConversionStages.ForMetric(metricCode)!;
+        var words = ConversionStages.Words(stage);
+        var since = asOf.AddDays(-LeasingParameters.DefaultCohortDays);
+        var f = await leasing.FunnelAsync(userKey, asOf, since, asOf, new OccupancyFilter(), ct);
+        if (propertyId is not null && f.Properties.All(p => p.Row.PropertyId != propertyId)) throw ApiException.NotFound();
+        var r = StageConversionCalculator.Calculate(f.Properties.Select(p => p.Row), stage);
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (r.ScopeRate is not { } scope)
+            return new ConditionFacts(kind, $"Conversion from {words} cannot be compared across properties: no property has enough cases past the stage's window.", "COMPARISON_GAP", null, "POINTS", f.AsOf, [], none,
+                ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+
+        var window = stage == ConversionStages.LeadToApplication ? LeasingParameters.LeadToApplicationWindowDays : LeasingParameters.ApplicationToLeaseWindowDays;
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"Conversion from {words} is {AiFormat.Percent(scope)} across {r.Counted} properties ({r.Converted} of {r.Eligible} cases past the {window}-day window, last {LeasingParameters.DefaultCohortDays} days).",
+                ConversionStages.MetricCode(stage), "/performance"),
+        };
+        var top = r.Contributors.Where(c => propertyId is null || c.PropertyId == propertyId).Take(StageConversionDefaults.MaxContributors).ToList();
+        foreach (var c in top)
+            evidence.Add(new(EvidenceLabels.Known, $"{c.PropertyName} converts {AiFormat.Percent(c.Rate)} ({c.Converted} of {c.Eligible}), {AiFormat.Points(c.Rate - scope)} against the scope, about {Math.Round(c.ShortfallCases, 0)} fewer than the scope's rate would give.",
+                ConversionStages.MetricCode(stage), DashboardBuilder.PropertyRoutePrefix + c.PropertyId.ToString("D")));
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        if (r.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{r.Excluded.Count} properties have fewer than {StageConversionDefaults.MinimumEligible} cases past the window and are left out. That is unknown, not zero.", null, null));
+        }
+        var worst = top.Count > 0 ? top[0] : null;
+        var observation = worst is null
+            ? $"No counted property converts below the scope's {AiFormat.Percent(scope)} from {words}."
+            : $"{worst.PropertyName} converts {AiFormat.Points(worst.Rate - scope)} against the scope from {words}.";
+        return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Rate - scope) * 100m, "POINTS", f.AsOf, evidence, triggers,
+            ["The comparison is with the other properties in the same scope, not with an approved range, and cases still inside the stage's window are left out."]);
     }
 
     private async Task<ConditionFacts> PaceGapFactsAsync(long userKey, DateOnly asOf, Guid? propertyId, CancellationToken ct)

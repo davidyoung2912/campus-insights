@@ -17,12 +17,20 @@ public static class EvidenceLabels
 public static class ConditionKinds
 {
     public const string PaceGap = "PACE_GAP";
+    /// <summary>Phase 27 C8a: a stage of the leasing funnel converts below the scope's own rate. One kind per stage, so each has its own playbooks.</summary>
+    public const string StageLeadToApplication = "STAGE_L2A";
+    public const string StageApplicationToLease = "STAGE_A2L";
 
     public static string? ForMetric(string? metricCode) => metricCode switch
     {
         "LEA-010" or "LEA-011" or "LEA-012" => PaceGap,
+        "LEA-004" => StageLeadToApplication,
+        "LEA-005" => StageApplicationToLease,
         _ => null,
     };
+
+    /// <summary>True when a measure of this kind can be re-measured after an action (C6). Only the pace gap has a measure; a stage conversion has none yet, so no watch is offered or accepted.</summary>
+    public static bool CanWatch([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? kind) => kind == PaceGap;
 }
 
 /// <summary>When a playbook applies. ALWAYS, or only when the condition's own facts raise the trigger (for example a property whose target changed).</summary>

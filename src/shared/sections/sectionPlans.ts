@@ -12,7 +12,7 @@ export const SECTION_PLANS: Readonly<Record<string, readonly SectionPlan[]>> = {
   LEASING: [
     { ...SUMMARY, keys: ['leasing-kpis', 'inventory'] },
     { id: 'pace', title: 'Leasing pace', icon: 'pace', keys: ['pace-curve', 'pace-ranking'] },
-    { id: 'funnel', title: 'Funnel and applications', icon: 'funnel', keys: ['funnel', 'stage-aging'] },
+    { id: 'funnel', title: 'Funnel and applications', icon: 'funnel', keys: ['funnel', 'conversion-lead', 'conversion-lease', 'stage-aging'] },
     { id: 'occupancy', title: 'Occupancy', icon: 'occupancy', keys: ['occupancy-trend'] },
     { id: 'renewals', title: 'Renewals and rent', icon: 'renewals', keys: [] },
     SCENARIOS,

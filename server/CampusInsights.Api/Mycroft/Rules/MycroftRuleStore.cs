@@ -1,4 +1,5 @@
 using CampusInsights.Api.Data;
+using CampusInsights.Api.Metrics;
 using CampusInsights.Api.Mycroft.Findings;
 using Dapper;
 using Microsoft.Data.SqlClient;
@@ -235,6 +236,31 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
             """, new { asOf = today.ToDateTime(TimeOnly.MinValue), maxRank }, cancellationToken: ct));
         return rows.Select(r => new PaceSnapshotRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.TermCode, DateOnly.FromDateTime(r.SnapshotDate), r.DaysBeforeTermStart, r.TargetBeds,
             r.NetLeasedBeds, r.PriorNetLeasedBeds, r.PriorTargetBeds, r.Rank)).ToList();
+    }
+
+    private sealed class StageRow
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public int EligibleProspects { get; set; }
+        public int ProspectsWithApplication { get; set; }
+        public int EligibleApplications { get; set; }
+        public int ApplicationsWithLease { get; set; }
+    }
+
+    public async Task<IReadOnlyList<StageFunnelRow>> StageFunnelAsync(DateOnly today, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var asOf = today.ToDateTime(TimeOnly.MinValue);
+        var rows = await c.QueryAsync<StageRow>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, x.PropertyKey, x.EligibleProspects, x.ProspectsWithApplication, x.EligibleApplications, x.ApplicationsWithLease
+            FROM sem.fnLeasingFunnel(@fromDate, @asOf, @asOf, @leadWindow, @appWindow) x JOIN dw.DimProperty p ON p.PropertyKey = x.PropertyKey
+            WHERE p.IsActive = 1 ORDER BY p.PropertyCode
+            """, new { fromDate = asOf.AddDays(-LeasingParameters.DefaultCohortDays), asOf, leadWindow = LeasingParameters.LeadToApplicationWindowDays, appWindow = LeasingParameters.ApplicationToLeaseWindowDays },
+            cancellationToken: ct));
+        return rows.Select(r => new StageFunnelRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.EligibleProspects, r.ProspectsWithApplication, r.EligibleApplications, r.ApplicationsWithLease)).ToList();
     }
 
     private sealed class ExpenseRow
