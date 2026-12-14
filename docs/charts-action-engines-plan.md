@@ -1,0 +1,100 @@
+# Charts as action engines (Phase 27)
+
+Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md` (the design) and its Appendix B (my review notes). This plan turns it into parts. Resume from this file.
+
+## Status
+
+| Part | Scope | Status |
+|---|---|---|
+| C1 | Contextual observations: comparison basis in words (gap against a comparator, change since the previous checkpoint), never a bare "Change" | in progress (front end only) |
+| C2 | Chart context grows by the selection: selected point, comparison basis, series roles, term-relative alignment check | planned (API) |
+| C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | planned (API + client) |
+| C4 | Findings on charts: a target-gap and persistence monitor for the pace gap, finding, action and resolution markers, Follow this | planned (database + API + client) |
+| C5 | Recommendations: playbooks as data, the recommendation contract, a drafted action carrying evidence and the KPI to re-measure | planned (database + API + client) |
+| C6 | Outcome verification: baseline at action creation, observation window, recovery owned by Mycroft, feedback | planned (database + API) |
+| C7 | Measuring the loop: counts and reason codes for the section 15 measures | planned |
+| C8 | Reuse: funnel, turn-readiness heat map, maintenance age distribution, NOI waterfall | planned |
+| C9 | Predictive and specialist agents | deferred, not planned in detail |
+
+Rules for every part: read-only first; no identifiers in client state (display text and a registry code only); scope comes from the signed-in user on the server; a suggestion is never a finding about cause; completion of an action never closes a finding. After a part that touches the API or database, finish with a run list and wait.
+
+## Summary
+
+The design wants each important chart to close a six-step loop: see, interpret, investigate, decide, act, verify. Much of the front half exists (Show me observations, the Winston handoff, governed tools, confirmed proposals, Mycroft findings, outcome amounts on actions). What does not exist is the **connection** between them: an observation cannot become a finding, a finding cannot be seen on its chart, an action does not know which chart or metric it should move, and nothing re-measures after it is done. The first release proves the loop on the leasing-pace chart and then reuses it.
+
+## What the code does today
+
+- Observations: `src/shared/widgets/logic/chartInsight.ts` (`timeInsights`; with two series it says which is highest and lowest, and gives no basis for a gap). Up to five per chart.
+- Drill-down and steps: `chartNextSteps.ts:35` (`contributors`, labelled "Change" or "Share"), `:55` (`nextSteps`: open, log a follow-up, "start with the biggest mover", check a one-off, ask Winston) and `ui/InsightDetail.tsx`.
+- Pinned comparison: `chartInteraction.readoutAt` (a delta against the pinned point).
+- Handoff: `logic/winstonHandoff.ts` (fixed question templates, Zod-validated router state), server `Domain/AiPolicy.cs:113` (`AiChartRules.Check`, 422 on a bad value), `Contracts/AiContracts.cs:8` (`AiChartContextRequest`).
+- Tools: nine fixed tools in `Services/Ai/AiToolbox.cs`; proposals in `Domain/WinstonProposals.cs`; typed next steps `AiNextSteps`.
+- Findings: `Mycroft/Findings/`, `Mycroft/Rules/` (LEAS-001, OPS-001, LEAS-004 pace shortfall, FIN-001, DATA-001/003), audience, trust gate, `GET /mycroft/findings`, the `finding_lookup` tool.
+- Actions: `Contracts/ActionContracts.cs:27-34` (exception, project, initiative, expected and actual outcome amount, report link). There is no chart, observation or finding reference on an action and no re-measurement.
+
+## Proposals (what changes, in one line each)
+
+1. **C1** A pure `chartBasis.ts` states, for two series on a time axis in the same unit, the gap at the latest point and each series' change since the previous point, in words that name the basis. It leads the observations and replaces the "highest and lowest" sentence for that case. A fact, with no judgement of good or bad.
+2. **C2** `context.chart` gains `selectedLabel`, `comparison` (a fixed enum: PRIOR_TERM, PRIOR_YEAR, TARGET, PINNED_POINT, NONE) and `seriesRoles`; the server checks them like the rest. Decide whether the term-relative axis can be built from the seed's term calendar.
+3. **C3** A `gap_contributors` read inside the existing `variance_contributors` tool: the portfolio gap against the comparator split by property, ranked by contribution, with each denominator and a "like for like" flag. Then a stage-conversion read for the highest contributors.
+4. **C4** A `mycroft.MonitorRule` evaluator for pace gap against the comparator, with persistence and hysteresis in `*Parameters`. The chart shows the finding marker, any action marker and the resolution marker for findings the person may see. "Follow this" subscribes to an existing monitor only.
+5. **C5** Playbooks are data (condition kind, owner role, step text, KPI to re-measure). Code selects them; Winston words and ranks. The recommendation record holds observation, significance, evidence references, hypotheses labelled Known, Indicated, Possible or Unknown, owner role, due date, KPI, and limitations. The expected outcome stays empty unless a supported rule supplies it.
+6. **C6** An action created from a recommendation stores the metric code, the baseline value and date, and an observation window. Mycroft re-evaluates at the window's end and records RECOVERED, IMPROVING, NO_CHANGE or WORSE, separately from the action's own status.
+7. **C7** Counts and reason codes only: engagement, accepted, edited, dismissed (with reason code), action conversion, time to acknowledge, time to recovery, recurrence, unsupported-cause rate from the evaluation set.
+8. **C8** One chart at a time, in this order: funnel, turn-readiness heat map, maintenance age distribution, NOI waterfall. Each needs its observation basis, its contributor read, its monitor and its playbook; none ships without all four.
+
+## Phases
+
+### C1: contextual observations (front end)
+
+- `src/shared/widgets/logic/chartBasis.ts` (pure) and tests: for exactly two live series on a time axis with one unit, the gap at the latest common point ("A is 1.0 points behind B at Dec 2026"), the change of each series since the previous common point ("A is up 1.0 points since Nov 2026; B is unchanged"), and the combined sentence. Percent uses points, other units use the value; the sign is in words.
+- `chartInsight.timeInsights` puts that observation first when it applies and drops the highest and lowest sentence for the same case. Marks cover the latest and previous points of both series.
+- `InsightDetail` table header "Change" becomes "Change since previous" on a time axis, so the basis is always written.
+- Done when: tests, lint, tsc and build pass; the gate and chart gallery samples still pass.
+
+### C2: chart context by selection (API)
+
+Add the selection fields to `AiChartContextRequest` and `AiChartRules`; the client sends them from `buildHandoff`; the model note says which comparison was on screen. Update OpenAPI, `api:gen`, the evaluation set and `docs/ai-evaluation.md`. Check what the seed offers for a term-relative axis and record the answer here.
+
+### C3: guided investigation (API + client)
+
+`gap_contributors` and a stage read; evidence rows in the Winston sheet; "Compare with similar properties" using a cohort rule (same region and bed-count band) shown on the answer. Fixture in `docs/kpi-fixtures.md`.
+
+### C4: findings on charts (database, API, client)
+
+Evaluator, a link table `app.ChartFindingLink` (metric code and widget key to monitor code; no ids in client state), finding, action and resolution markers on `ChartWidget`, Follow this. Seed and simulator scenario for the demonstration.
+
+### C5: recommendations (database, API, client)
+
+`app.Playbook` (data), `Domain/Recommendations.cs` (pure selection and the four evidence labels), the contract, the Winston review step, and the action created from it. Offline mode produces the same recommendation as Claude.
+
+### C6: outcome verification (database, API)
+
+`app.ActionTarget` (metric, baseline, window), an evaluator step in the exception runner or Mycroft, a verdict stored apart from the action, and the user's "was this useful" reason code.
+
+### C7: measuring the loop
+
+`ops.ChartLoopCount` and a data administrator panel. Counts only.
+
+### C8: reuse
+
+One chart per sub-part, each with its fixture.
+
+## Risks
+
+- Synthetic data has no true cause, so "Indicated" cannot be validated against reality; the evaluation set is built from the seeded stories and must not be described as measured quality.
+- A persistence rule on a seasonal measure fires every August unless it compares like with like.
+- Markers on every chart multiply what a person sees; show only findings the person already hears, on the chart that metric belongs to.
+- Playbook text is easy to make vague ("review the property"); a test rejects the phrases the design lists in 6.4.
+- Every API or database part needs your run; do not stack more than two such parts before you have run them.
+
+## Open decisions
+
+1. Is a prior-term comparator, or the same point last year, the default comparison on the pace chart? (I assume prior term where the data has it, else last year, and the label says which.)
+2. Should Follow this be offered to every persona with the metric, or only those with an existing audience on the monitor? (I recommend the second.)
+3. May a playbook name a role only, or also a default person? (I recommend role only.)
+4. Is a user-built monitor ever wanted? (I recommend no; see Appendix B.2 in the design.)
+
+## Shipped
+
+(Filled in as parts land.)

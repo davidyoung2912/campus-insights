@@ -1211,3 +1211,45 @@ Validate:
 - Whether external finance, marketing, procurement, project and agreement sources are available.
 
 No recommendation in this document assumes that a chart alone proves the cause of a business outcome.
+
+
+---
+
+# Appendix B — Review notes (added December 14, 2026)
+
+These notes compare the design with what the demonstration already does. The build plan is `docs/charts-action-engines-plan.md`.
+
+## B.1 Where I agree, and what is already built
+
+The division of responsibility in section 1.1 is the right one and it is already how the code is split. Several things the document treats as future work exist today:
+
+| Design asks for | Today |
+|---|---|
+| Observations with a drill-down and next steps (R1, R2) | `chartInsight.ts`, `chartNextSteps.ts`, `InsightDetail.tsx`: observations, the points behind them, up to three suggestions |
+| A typed chart context to Winston (6.1, 11.1) | `winstonHandoff.ts` and `AiChartRules`: display text and a registry metric code only, 422 otherwise |
+| Bounded, governed tools (6.2) | nine fixed read-only tools, enum arguments, scope from the caller (`AiToolbox`) |
+| Draft an action, create it only after confirmation (6.2, 10.3) | proposals (`WinstonProposals.cs`): Review writes nothing, Confirm calls the ordinary endpoint |
+| Durable findings with lifecycle and audience (5.3) | Mycroft M3 to M6: findings, evidence, history, audience, trust gate, baseline, hysteresis |
+| Action outcomes (10.5) | ACT-007 records an actual outcome amount when an action completes; follow-through and snapshots exist |
+| Term-relative comparison (4.3) | pace and "same point last year" exist; a prior-term comparator on the pace chart is the one the document uses |
+
+So the real gap is narrower than the document suggests. It is the **links** (observation, finding, action, outcome are four unconnected records), the **comparison wording**, the **contribution drill-down for a gap**, and **verification**.
+
+## B.2 What I would change in the design
+
+1. **Do not add a second "chart context" with ids.** The JSON in 11.1 has `persona`, `scope`, `chartId`. We already take scope from the signed-in user and send only display text and a registry code. Keep that rule: the server rebuilds scope, persona and permissions, and re-reads the widget itself. The context contract grows by *what was selected* (point, comparison basis, series roles), not by identifiers.
+2. **"Monitor this" must subscribe, not create.** Section 10.4 hints at letting a user request a watch condition. Mycroft's rules are governed data (`mycroft.MonitorRule`, a first-evaluation baseline, a trust gate). The chart control should only *follow* an existing monitor, or ask a data administrator to add one. A user-built monitor is a noise and governance risk and should stay out of scope.
+3. **Gap and change are two different numbers, so draw them as two labelled lines, not one panel row.** The "+1.0 pp" confusion in 7.1 comes from `readoutAt` giving one delta against the pinned point and the panel offering another. We should state the basis in words every time ("behind last term at this checkpoint", "up since the previous checkpoint") and never show a bare "Change".
+4. **A recommendation needs a rule, not a prompt.** Section 6.3 lists fields Winston fills. The honest version is that playbooks are *data* (condition kind, persona, step text, expected KPI), chosen by code. Winston may word and rank them; it may not invent the step. This keeps the "unsupported-cause rate" at zero by construction, and it means the offline assistant can do the same thing as Claude.
+5. **Expected outcome should usually be empty.** 6.3 allows an expected KPI move "when a supported model estimates it". We have no such model. Say what will be re-measured and when, and leave the size of the improvement blank. A made-up uplift would be the most damaging number in the product.
+6. **Action completion and recovery are separate states, and the second belongs to Mycroft.** The document says it in 10.5 and rule 9. We should make it structural: an action never closes a finding, and a finding never closes an action. A recovery needs the monitor's own recovery condition.
+7. **Start read-only and in the existing screens.** The first release adds no new page. It extends the Show me panel and the Winston sheet, which people already use.
+8. **Real vendors in the document.** The appendix names Entrata endpoints and Data Share. In this demonstration they stay as integration partners in the docs only; nothing here connects to them and no claim is made about a company's own data.
+
+## B.3 Risks the document under-weights
+
+- **Synthetic data has no true cause.** The seed tells each property a story (`#Prof`), so a contributor drill-down will look right, but "indicated" versus "confirmed" cannot be tested against reality. The evaluation set has to be built from seeded stories, and the plan must not claim measured recommendation quality.
+- **Term-relative alignment needs data.** The prior-term comparator on the pace chart uses the same checkpoint of last year. A true "weeks before move-in" axis needs the term calendar per property; the seed has terms but the readiness of this index must be checked before promising it (plan C2).
+- **Alert fatigue returns through the chart.** Finding markers on every chart will multiply what a person sees. Markers show only findings the person is already in the audience of, and only on the chart whose metric the monitor watches.
+- **Seasonality in persistence rules.** A "two consecutive checkpoints below tolerance" rule fires in every August. Rules must compare like with like, which is what the term-relative gap measure is for.
+- **Measurement of the loop needs counts, not content.** Section 15 metrics should be stored as counts and reason codes, in the same way as `ops.AiUsage` and `app.WinstonOutcome`, never the text of a recommendation or a record.
