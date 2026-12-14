@@ -15,7 +15,7 @@ export function SiteIcon({ name }: { name: IconName }) {
   return <span className="mk-icon"><Icon aria-hidden="true" /></span>
 }
 
-export function Hero({ page, pose, kicker, children, art }: { page: SitePage; pose: MascotPose; kicker: string; children?: ReactNode; /** Replaces the owl, as Hudson does on the Campus Living site. */ art?: ReactNode }) {
+export function Hero({ page, pose, kicker, children, art, logo }: { page: SitePage; pose: MascotPose; kicker: string; children?: ReactNode; /** A round badge (assets/logos) shown as it is, instead of the owl. */ logo?: string; /** Replaces the owl, as Hudson does on the Campus Living site. */ art?: ReactNode }) {
   return (
     <section className="mk-hero" aria-labelledby="mk-title">
       <div className="mk-wrap mk-hero__grid">
@@ -25,7 +25,7 @@ export function Hero({ page, pose, kicker, children, art }: { page: SitePage; po
           <p className="mk-hero__lead">{page.summary}</p>
           {children}
         </div>
-        {art ?? <Mascot pose={pose} size={240} className="mk-hero__art" />}
+        {art ?? (logo ? <img src={logo} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" /> : <Mascot pose={pose} size={240} className="mk-hero__art" />)}
       </div>
     </section>
   )

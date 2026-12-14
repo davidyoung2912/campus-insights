@@ -6,16 +6,16 @@ import { Logo } from '../../../shared/ui/Logo'
 import type { SitePage } from '../domain/content'
 import { nextPage } from '../domain/path'
 import { INSIGHTS_SITE, sitePath, type SiteConfig } from '../domain/siteConfig'
-import { ArrowRight, LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, type LucideIcon } from '../../../shared/ui/icons'
+import { ArrowRight, LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, Rocket, type LucideIcon } from '../../../shared/ui/icons'
 
-const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, charts: ChartColumn, together: MessageSquare, roles: Users, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
+const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, charts: ChartColumn, together: MessageSquare, roles: Users, next: Rocket, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
 const navItem = (site: SiteConfig, icons: Readonly<Record<string, LucideIcon>>) => (p: SitePage) => (
-  <li key={p.path}><NavLink to={sitePath(site, p.path)} end className="mk-nav__link">{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}</NavLink></li>
+  <li key={p.path}><NavLink to={sitePath(site, p.path)} end={p.path !== 'next'} className="mk-nav__link">{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}</NavLink></li>
 )
 
 /** The frame of the About site: skip link, brand and page links, the page, and a footer with the call to action and the synthetic-data note. */
-export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_ICONS }: { page: SitePage; children: ReactNode; site?: SiteConfig; icons?: Readonly<Record<string, LucideIcon>> }) {
+export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_ICONS, hideNext = false }: { page: SitePage; children: ReactNode; /** A page with its own pager (a What's Next concept) hides the shared one. */ hideNext?: boolean; site?: SiteConfig; icons?: Readonly<Record<string, LucideIcon>> }) {
   const APP = site.name
   const item = navItem(site, icons)
   const session = useSession()
@@ -44,7 +44,7 @@ export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_
     watch.observe(el)
     return () => { watch.disconnect(); document.documentElement.style.removeProperty('--sticky-top') }
   }, [])
-  const next = nextPage(page.path, site.pages, site.endPath)
+  const next = hideNext ? null : nextPage(page.path, site.pages, site.endPath)
   const cta = session ? site.signedIn : site.signIn
   return (
     <div className="mk">

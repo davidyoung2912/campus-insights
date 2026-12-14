@@ -7,6 +7,7 @@ import type { SitePage } from '../domain/content'
 import { STORY_CHART, STORY_STEPS } from '../domain/preview'
 import { FIELDS, figuresFromHash, figuresToHash, formatMoney, startingInputs, VALUE_LEVERS, valueLines } from '../domain/value'
 import { Band, Hero } from './Blocks'
+import { HERO_LOGOS } from './heroLogos'
 import { SampleWorkspace } from './SampleWorkspace'
 
 export function Story({ page }: { page: SitePage }) {
@@ -14,7 +15,7 @@ export function Story({ page }: { page: SitePage }) {
   const step = STORY_STEPS[at]!
   return (
     <>
-      <Hero page={page} pose="searching" kicker="One story" />
+      <Hero page={page} pose="searching" kicker="One story" logo={HERO_LOGOS.story} />
       <Band id="story" title="From a warning to a result" lead="Seven steps, three people, one property. The property and every figure are made up.">
         <ol className="mk-story__steps">
           {STORY_STEPS.map((s, i) => (
@@ -59,7 +60,7 @@ export function Value({ page }: { page: SitePage }) {
   }
   return (
     <>
-      <Hero page={page} pose="calculating" kicker="Value" />
+      <Hero page={page} pose="calculating" kicker="Value" logo={HERO_LOGOS.value} />
       <Band id="yours" title="Your figures" lead="Change anything. The starting values are made up, and nothing you type is saved or sent unless you copy a link and send it.">
         <form className="mk-calc" onSubmit={(e) => e.preventDefault()}>
           {FIELDS.map((f) => (

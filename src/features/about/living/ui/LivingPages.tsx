@@ -1,3 +1,4 @@
+import { HERO_LOGOS } from '../../ui/heroLogos'
 import { Link } from 'react-router'
 import { useSession } from '../../../../shared/auth/useSession'
 import { PRODUCTS } from '../../../../shared/product/product'
@@ -18,6 +19,9 @@ import {
 } from '../domain/content'
 
 const living = PRODUCTS.living
+
+/** A badge from assets/logos instead of Hudson in a pose, where one matches the page. */
+const Badge2 = ({ src }: { src: string }) => <img src={src} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />
 
 function Art({ pose }: { pose: CompanionPose }) {
   return <Companion pose={pose} size={240} className="mk-hero__art" product="living" />
@@ -44,7 +48,7 @@ const PLANNED_LEAD = 'Nothing on this page works yet. It says what is planned, s
 export function Overview({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="wave" kicker={living.name} art={<Art pose="wave" />}>
+      <Hero page={page} pose="wave" kicker={living.name} art={<Badge2 src={HERO_LOGOS.livingOverview} />}>
         <p className="mk-hero__body">Campus Living is the resident side of this demonstration: one place to see what is due, what is waiting and what to do next, following where you are in your lease. {living.slogan}</p>
         <div className="row">
           <LinkButton icon={Compass} to="/living/about/try" className="mk-hero__btn">Meet the residents</LinkButton>
@@ -75,7 +79,7 @@ const statusOf = (route: string): Availability => (route === '/living/updates' |
 export function Journey({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="wave" kicker="Your journey" art={<Art pose="idea" />} />
+      <Hero page={page} pose="wave" kicker="Your journey" art={<Badge2 src={HERO_LOGOS.livingJourney} />} />
       <Band id="phases" title="Six phases" lead={`The server decides which phase you are in and so which tabs you see. ${PHASE_ITEMS}`}>
         <Tabs
           label="Lease phases"
@@ -104,7 +108,7 @@ export function Journey({ page }: { page: SitePage }) {
 export function Fix({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Fix it fast" art={<Art pose="maintenance" />} />
+      <Hero page={page} pose="idea" kicker="Fix it fast" art={<Badge2 src={HERO_LOGOS.livingFix} />} />
       <Band id="fix" title="Three steps" lead={PLANNED_LEAD}><Items items={FIX_STEPS} /></Band>
     </>
   )
@@ -113,7 +117,7 @@ export function Fix({ page }: { page: SitePage }) {
 export function Loop({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Always in the loop" art={<Art pose="notify" />} />
+      <Hero page={page} pose="idea" kicker="Always in the loop" art={<Badge2 src={HERO_LOGOS.livingLoop} />} />
       <Band id="kinds" title="Five kinds of update" lead="All of this works today in the Updates inbox. The ones that need you come first.">
         <SiteTable caption="The five kinds of update" head={['Kind', 'What it is']} rows={TOUCHPOINT_KINDS.map((k) => [k.kind, k.text])} />
       </Band>

@@ -27,6 +27,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'assistant', label: 'Ask Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },
   { path: 'together', label: 'Teamwork', title: 'Work that moves between people', summary: 'Hand-offs, approvals, meetings, decisions and snapshots, tied to the records they are about.' },
   { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
+  { path: 'next', label: "What's Next", title: 'Where it goes next', summary: 'Six proposed concepts, each labelled for what the demonstration can do today and what is still an idea.' },
   { path: 'value', label: 'Value', title: 'What is it worth to you?', summary: 'Your beds, your rent, your assumptions. See the arithmetic.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.', group: 'technical' },

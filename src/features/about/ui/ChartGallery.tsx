@@ -12,6 +12,7 @@ import type { SitePage } from '../domain/content'
 import { CHART_POINTS } from '../domain/latest'
 import { FAN_SAMPLE, MAP_SAMPLE, SAMPLE_GROUPS, SUNBURST_SAMPLE, type Sample } from '../domain/samples'
 import { Band, Hero, PointGrid } from './Blocks'
+import { HERO_LOGOS } from './heroLogos'
 import { SampleWorkspace } from './SampleWorkspace'
 
 const GROUP_ICONS: Record<string, LucideIcon> = { time: TrendingUp, compare: Columns2, parts: ChartPie, plans: CalendarRange, more: LayoutGrid }
@@ -27,7 +28,7 @@ export default function ChartGallery({ page }: { page: SitePage }) {
   const jumps = [...SAMPLE_GROUPS.map((g) => ({ id: g.id, title: g.title })), { id: 'more', title: 'More views' }]
   return (
     <SampleWorkspace>
-      <Hero page={page} pose="graphs" kicker="Charts">
+      <Hero page={page} pose="graphs" kicker="Charts" logo={HERO_LOGOS.charts}>
         <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">See them on live pages</LinkButton></div>
       </Hero>
       <Band id="try" title="Play with them" lead="These are the app’s own charts over made-up figures. Switch the view, point or tap to read a value, press Show me for what stands out, open the table, or use the ⋮ menu for full screen and a picture.">

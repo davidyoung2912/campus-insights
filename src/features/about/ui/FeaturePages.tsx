@@ -11,6 +11,7 @@ import {
 } from '../domain/latest'
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
 import { Band, CapabilityCard, Checklist, Chips, Hero, PointGrid, SiteIcon, SpotlightRow } from './Blocks'
+import { HERO_LOGOS } from './heroLogos'
 
 const POSES: Readonly<Record<string, MascotPose>> = { pricing: 'upward-trend', collections: 'calculating', turns: 'checklist', maintenance: 'analyzing' }
 
@@ -21,7 +22,7 @@ function SignIn() {
 export function Product({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="upward-trend" kicker="Product"><SignIn /></Hero>
+      <Hero page={page} pose="upward-trend" kicker="Product" logo={HERO_LOGOS.product}><SignIn /></Hero>
       <Band id="stands" title="Every figure says how it stands" lead="A number alone is not news. Each measure is judged against a stated yardstick, listed worst first, and has a page of its own with the properties behind it.">
         <ol className="mk-yard" aria-label="What a measure is judged against, in order">{YARDSTICK_ORDER.map((y) => <li key={y}>{y}</li>)}</ol>
         <ScorecardPreview />
@@ -97,7 +98,7 @@ export function Product({ page }: { page: SitePage }) {
 export function Tools({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="calculating" kicker="Tools"><SignIn /></Hero>
+      <Hero page={page} pose="calculating" kicker="Tools" logo={HERO_LOGOS.tools}><SignIn /></Hero>
       <Band id="drawer" title="An instrument for the question in front of you" lead="Open the Tools drawer on any page. What it offers first depends on the page you are on and the role you hold.">
         <PointGrid points={TOOL_POINTS} />
       </Band>
@@ -126,7 +127,7 @@ export function Tools({ page }: { page: SitePage }) {
 export function Teamwork({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="celebration" kicker="Teamwork"><SignIn /></Hero>
+      <Hero page={page} pose="celebration" kicker="Teamwork" logo={HERO_LOGOS.together}><SignIn /></Hero>
       <Band id="two" title="Two people, enforced" lead="Play either person and try to approve.">
         <ApprovalPreview />
       </Band>
