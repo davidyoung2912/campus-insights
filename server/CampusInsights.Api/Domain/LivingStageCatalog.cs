@@ -29,13 +29,13 @@ public static class LivingStageCatalog
     [
         new(LivingStages.PreArrival, "Pre-Arrival", "Almost home",
         [
-            T("pre-arrival", "get-ready", "Get Ready", "gold", P("pre-arrival", "get-ready", "readiness", "Readiness checklist", true, true), P("pre-arrival", "get-ready", "documents", "Documents and signatures"), P("pre-arrival", "get-ready", "insurance", "Insurance and guarantor")),
+            T("pre-arrival", "get-ready", "Get Ready", "gold", P("pre-arrival", "get-ready", "readiness", "Readiness checklist", false, true), P("pre-arrival", "get-ready", "documents", "Documents and signatures"), P("pre-arrival", "get-ready", "insurance", "Insurance and guarantor")),
             T("pre-arrival", "roommates", "Roommates", "pink", P("pre-arrival", "roommates", "introductions", "Roommate introductions", false, true), P("pre-arrival", "roommates", "packing", "Shared packing list")),
             T("pre-arrival", "arrival", "Arrival", "teal", P("pre-arrival", "arrival", "move-in-slot", "Move-in slot", false, true), P("pre-arrival", "arrival", "fast-pass", "Fast-pass"), P("pre-arrival", "arrival", "parking", "Parking"), P("pre-arrival", "arrival", "countdown", "Countdown")),
         ]),
         new(LivingStages.MoveIn, "Move-In", "Welcome in",
         [
-            T("move-in", "inspect", "Inspect", "teal", P("move-in", "inspect", "inspection", "Photo inspection", true, true)),
+            T("move-in", "inspect", "Inspect", "teal", P("move-in", "inspect", "inspection", "Photo inspection", false, true)),
             T("move-in", "settle-in", "Settle In", "gold", P("move-in", "settle-in", "first-48-hours", "First 48 hours", false, true), P("move-in", "settle-in", "pulse", "Settled in?")),
             T("move-in", "access", "Access", "plum", P("move-in", "access", "keys", "Keys and door access", false, true), P("move-in", "access", "contacts", "Building contacts")),
         ]),
@@ -64,6 +64,15 @@ public static class LivingStageCatalog
             T("move-out", "wrap-up", "Wrap Up", "teal", P("move-out", "wrap-up", "donations", "Donation drop-off", false, true), P("move-out", "wrap-up", "final-bills", "Final bills"), P("move-out", "wrap-up", "farewell", "Farewell")),
         ]),
     ];
+
+    /// <summary>Pages that work end to end (CL8 onward). Everything else is a read-only preview or planned. A page key is unique across phases.</summary>
+    public static readonly IReadOnlySet<string> LivePages = new HashSet<string>
+    {
+        "readiness", "documents", "insurance", "move-in-slot", "fast-pass", "parking", "countdown",
+        "inspection", "first-48-hours", "pulse", "keys", "contacts",
+    };
+
+    public static string Availability(LivingPageConfig page) => LivePages.Contains(page.Key) ? "LIVE" : page.Preview ? "PREVIEW" : "PLANNED";
 
     public static LivingStageConfig For(string stage) => Stages.Single(s => s.Code == stage);
 

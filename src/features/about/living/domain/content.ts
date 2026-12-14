@@ -33,16 +33,27 @@ export type Availability = 'Working' | 'Preview' | 'Planned'
 
 export interface Item { title: string; text: string; status: Availability }
 
-/** The pages of the app that are drawn as read-only previews, one for each phase. Every other phase page is planned. A gate checks this against the server's catalogue. */
+/** The phase pages that work end to end (CL8: pre-arrival and move-in). A gate checks this against `LivingStageCatalog.LivePages`. */
+export const LIVE_ROUTES: readonly string[] = [
+  '/living/pre-arrival/get-ready', '/living/pre-arrival/get-ready/documents', '/living/pre-arrival/get-ready/insurance',
+  '/living/pre-arrival/arrival', '/living/pre-arrival/arrival/fast-pass', '/living/pre-arrival/arrival/parking', '/living/pre-arrival/arrival/countdown',
+  '/living/move-in/inspect', '/living/move-in/settle-in', '/living/move-in/settle-in/pulse', '/living/move-in/access', '/living/move-in/access/contacts',
+]
+
+/** The pages drawn as read-only previews (the first page of the later four phases). Every other phase page is planned. A gate checks this against the server's catalogue. */
 export const PREVIEW_ROUTES: readonly string[] = [
-  '/living/pre-arrival/get-ready', '/living/move-in/inspect', '/living/daily/pay', '/living/community/events', '/living/renewal/offer', '/living/move-out/checklist',
+  '/living/daily/pay', '/living/community/events', '/living/renewal/offer', '/living/move-out/checklist',
 ]
 
 /** The counts quoted on the Status page; a gate checks them against LivingStageCatalog.cs. */
-export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, previews: 6 } as const
+export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, live: 12, previews: 4 } as const
 
 /** What a visitor can do in the app today, apart from the phase pages. */
 export const WORKING: readonly Item[] = [
+  { title: 'Get ready for move-in', text: 'A checklist with progress, documents and signatures handed off to a stand-in portal, and insurance and guarantor status by reference code. Nothing is signed or paid here.', status: 'Working' },
+  { title: 'Book your arrival', text: 'Pick a move-in hour with room left, get a fast-pass code for the front desk and a loading-zone window, and count the days.', status: 'Working' },
+  { title: 'Inspect your home', text: 'Go room by room, mark what needs attention, pick a sample photo and submit. The photo picker is a short list of samples: nothing is uploaded.', status: 'Working' },
+  { title: 'Your first 48 hours', text: 'A short guide, a simulated door-access status, building contacts and the Settled in? check-in.', status: 'Working' },
   { title: 'Sign in as one of six residents', text: 'Each is at a different point of the lease, so each sees a different set of tabs.', status: 'Working' },
   { title: 'Navigation that follows your phase', text: 'The server decides which tabs and pages you have from where you are in your lease. A phone shows at most five tabs.', status: 'Working' },
   { title: 'Home and Me', text: 'Home shows where you are and what is next. Me holds your details, settings and a way to replay your introduction.', status: 'Working' },
@@ -53,7 +64,7 @@ export const WORKING: readonly Item[] = [
   { title: 'Move to the next phase', text: 'A demonstration button that moves a resident on a phase, so you can see the whole journey without waiting for a calendar.', status: 'Working' },
 ]
 
-export const PHASE_ITEMS = 'The first page of each phase is a read-only preview with that resident\'s own dates. Everything else in a phase is listed in the navigation, marked Planned, and does nothing yet.'
+export const PHASE_ITEMS = 'The pages of the first two phases work. The first page of each later phase is a read-only preview with that resident\'s own dates. Everything else is listed in the navigation, marked Planned, and does nothing yet.'
 
 /* ---------- Overview ---------- */
 

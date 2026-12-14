@@ -2401,5 +2401,44 @@ IF OBJECT_ID(N'app.ResidentBroadcast',N'U') IS NULL CREATE TABLE app.ResidentBro
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentBroadcast_Property' AND object_id=OBJECT_ID(N'app.ResidentBroadcast')) CREATE INDEX IX_ResidentBroadcast_Property ON app.ResidentBroadcast(PropertyKey,StatusCode,RequestedAtUtc);
 GO
+/* CAMPUS LIVING (CL8): pre-arrival and move-in (docs/campus-living-plan.md section 5, CL8). The readiness checklist keeps one row per item a resident has started (an item with no row is not started;
+   the catalogue is Domain/MoveInRules.cs). ReferenceCode is a business code the resident typed or a simulated-portal receipt, never a document number or a document. Move-in slots belong to a property;
+   a slot is a date, or for a demonstration database a number of days from today (the same device the residents use), a start minute and a capacity. A resident holds at most one booking, with a
+   fast-pass code that is a business code. The inspection keeps one answer per area; the plan's sample-photo picker stores a sample code, never an image. No row carries anything a route could address
+   except a slot's public id. */
+IF OBJECT_ID(N'app.ResidentChecklist',N'U') IS NULL CREATE TABLE app.ResidentChecklist(
+ ResidentChecklistKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, ItemCode NVARCHAR(30) NOT NULL, StatusCode NVARCHAR(12) NOT NULL,
+ ReferenceCode NVARCHAR(24) NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentChecklist UNIQUE(ResidentProfileKey,ItemCode),
+ CONSTRAINT FK_ResidentChecklist_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentChecklist_Status CHECK(StatusCode IN(N'STARTED',N'SUBMITTED',N'VERIFIED')));
+GO
+IF OBJECT_ID(N'app.MoveInSlot',N'U') IS NULL CREATE TABLE app.MoveInSlot(
+ MoveInSlotKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL,
+ SlotDate DATE NULL, OffsetDays INT NULL, StartMinute INT NOT NULL, Capacity INT NOT NULL,
+ CONSTRAINT UQ_MoveInSlot_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_MoveInSlot_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_MoveInSlot_When CHECK((SlotDate IS NOT NULL AND OffsetDays IS NULL) OR (SlotDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_MoveInSlot_Size CHECK(StartMinute BETWEEN 0 AND 1439 AND Capacity>0));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MoveInSlot_Property' AND object_id=OBJECT_ID(N'app.MoveInSlot')) CREATE INDEX IX_MoveInSlot_Property ON app.MoveInSlot(PropertyKey);
+GO
+IF OBJECT_ID(N'app.MoveInBooking',N'U') IS NULL CREATE TABLE app.MoveInBooking(
+ MoveInBookingKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, MoveInSlotKey BIGINT NOT NULL, PassCode NVARCHAR(12) NOT NULL,
+ BookedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_MoveInBooking_Profile UNIQUE(ResidentProfileKey),
+ CONSTRAINT FK_MoveInBooking_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_MoveInBooking_Slot FOREIGN KEY(MoveInSlotKey) REFERENCES app.MoveInSlot(MoveInSlotKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MoveInBooking_Slot' AND object_id=OBJECT_ID(N'app.MoveInBooking')) CREATE INDEX IX_MoveInBooking_Slot ON app.MoveInBooking(MoveInSlotKey);
+GO
+IF OBJECT_ID(N'app.ResidentInspection',N'U') IS NULL CREATE TABLE app.ResidentInspection(
+ ResidentInspectionKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, AreaCode NVARCHAR(30) NOT NULL, ConditionCode NVARCHAR(8) NOT NULL,
+ NoteText NVARCHAR(200) NULL, PhotoCode NVARCHAR(30) NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentInspection UNIQUE(ResidentProfileKey,AreaCode),
+ CONSTRAINT FK_ResidentInspection_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentInspection_Condition CHECK(ConditionCode IN(N'OK',N'DEFECT')),
+ CONSTRAINT CK_ResidentInspection_Defect CHECK(ConditionCode=N'OK' OR (NoteText IS NOT NULL AND LEN(NoteText)>=3)));
+GO
 SET NOEXEC OFF;
 GO

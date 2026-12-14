@@ -148,8 +148,24 @@ public class LivingStageTests
     }
 
     [Fact]
-    public void Each_stage_has_one_preview_page_to_open_in_the_first_testing_round()
+    public void Each_stage_has_one_page_that_is_a_preview_or_working_to_open_in_the_first_testing_round()
     {
-        foreach (var s in LivingStageCatalog.Stages) Assert.Equal(1, s.Tabs.SelectMany(t => t.Pages).Count(p => p.Preview));
+        // The first two phases have working pages from CL8 (their landing page is not flagged a preview any more); every later phase still has exactly one preview.
+        foreach (var s in LivingStageCatalog.Stages)
+        {
+            var pages = s.Tabs.SelectMany(t => t.Pages).ToList();
+            Assert.Equal(s.Code is LivingStages.PreArrival or LivingStages.MoveIn ? 0 : 1, pages.Count(p => p.Preview));
+            Assert.Contains(pages, p => p.Preview || LivingStageCatalog.LivePages.Contains(p.Key));
+        }
+    }
+
+    [Fact]
+    public void Live_pages_are_real_pages_of_the_catalogue_and_are_reported_live()
+    {
+        var keys = LivingStageCatalog.Stages.SelectMany(s => s.Tabs).SelectMany(t => t.Pages).ToList();
+        Assert.All(LivingStageCatalog.LivePages, k => Assert.Contains(keys, p => p.Key == k));
+        Assert.All(keys.Where(p => LivingStageCatalog.LivePages.Contains(p.Key)), p => Assert.Equal("LIVE", LivingStageCatalog.Availability(p)));
+        Assert.Equal("PREVIEW", LivingStageCatalog.Availability(keys.Single(p => p.Key == "balance")));
+        Assert.Equal("PLANNED", LivingStageCatalog.Availability(keys.Single(p => p.Key == "track")));
     }
 }

@@ -1,27 +1,20 @@
-import { Link, useLocation } from 'react-router'
+import { useLocation } from 'react-router'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Banner } from '../../../shared/ui/Banner'
 import { Card } from '../../../shared/ui/Card'
 import { Companion } from '../../../shared/ui/Companion'
-import { CalendarClock, Eye, House, ListChecks } from '../../../shared/ui/icons'
+import { House, ListChecks } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import type { LivingPageData, LivingTabData } from '../../../shared/api/types'
 import { findPage } from '../domain/livingNav'
 import { PAGE_BLURBS, PLANNED_NOTE, PREVIEW_NOTE, PREVIEWS, previewFacts } from '../domain/livingCopy'
 import { useLiving } from '../hooks/livingContext'
 import { livingTabIcon } from '../shell/livingIcons'
-
-function SubNav({ tab, current }: { tab: LivingTabData; current: string }) {
-  if (tab.pages.length < 2) return null
-  return (
-    <nav aria-label={`${tab.label} pages`} className="subnav living-subnav">
-      {tab.pages.map((p) => {
-        const Icon = p.availability === 'PREVIEW' ? Eye : CalendarClock
-        return <Link key={p.key} to={p.route} replace aria-current={p.route === current ? 'page' : undefined} className="subnav__link"><Icon aria-hidden="true" focusable="false" className="btn__icon" />{p.label}</Link>
-      })}
-    </nav>
-  )
-}
+import LivingArrival from './LivingArrival'
+import LivingInspection from './LivingInspection'
+import LivingReadiness from './LivingReadiness'
+import LivingSettleIn from './LivingSettleIn'
+import { SubNav } from './LivePage'
 
 function Preview({ tab, page }: { tab: LivingTabData; page: LivingPageData }) {
   const { me } = useLiving()
@@ -79,7 +72,23 @@ function Planned({ tab, page }: { tab: LivingTabData; page: LivingPageData }) {
   )
 }
 
-/** A page under one of the current phase's tabs: a read-only preview, or a plain "not built yet" page. An address outside the phase says so and points the way. */
+/** The working pages, by page key. A key here must be in `LivingStageCatalog.LivePages`; `src/gates/livingMoveIn.test.ts` checks both ways. */
+const LIVE_PAGES: Readonly<Record<string, (p: { tab: LivingTabData; page: LivingPageData }) => React.ReactElement>> = {
+  readiness: (p) => <LivingReadiness {...p} />,
+  documents: (p) => <LivingReadiness {...p} />,
+  insurance: (p) => <LivingReadiness {...p} />,
+  'move-in-slot': (p) => <LivingArrival {...p} />,
+  'fast-pass': (p) => <LivingArrival {...p} />,
+  parking: (p) => <LivingArrival {...p} />,
+  countdown: (p) => <LivingArrival {...p} />,
+  inspection: (p) => <LivingInspection {...p} />,
+  'first-48-hours': (p) => <LivingSettleIn {...p} />,
+  pulse: (p) => <LivingSettleIn {...p} />,
+  keys: (p) => <LivingSettleIn {...p} />,
+  contacts: (p) => <LivingSettleIn {...p} />,
+}
+
+/** A page under one of the current phase's tabs: a working page, a read-only preview, or a plain "not built yet" page. An address outside the phase says so and points the way. */
 export default function LivingTabPage() {
   const { me } = useLiving()
   const { pathname } = useLocation()
@@ -101,5 +110,7 @@ export default function LivingTabPage() {
       </>
     )
   }
+  const live = hit.page.availability === 'LIVE' ? LIVE_PAGES[hit.page.key] : undefined
+  if (live) return live({ tab: hit.tab, page: hit.page })
   return hit.page.availability === 'PREVIEW' && PREVIEWS[hit.page.key] ? <Preview tab={hit.tab} page={hit.page} /> : <Planned tab={hit.tab} page={hit.page} />
 }

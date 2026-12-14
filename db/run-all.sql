@@ -19,4 +19,5 @@
 :r $(DbFolder)/seed/09-living.sql
 :r $(DbFolder)/seed/10-touchpoints.sql
 :r $(DbFolder)/seed/11-resident-comms.sql
+:r $(DbFolder)/seed/12-move-in.sql
 :r $(DbFolder)/02-verify.sql

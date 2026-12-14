@@ -54,7 +54,7 @@ function HomeBody() {
                     <strong>{t.label}</strong>
                     {landing && <span className="muted">{PAGE_BLURBS[landing.key] ?? landing.label}</span>}
                   </span>
-                  <span className={`badge badge--${landing?.availability === 'PREVIEW' ? 'info' : 'neutral'}`}>{landing?.availability === 'PREVIEW' ? 'Preview' : 'Planned'}</span>
+                  <span className={`badge badge--${landing?.availability === 'LIVE' ? 'good' : landing?.availability === 'PREVIEW' ? 'info' : 'neutral'}`}>{landing?.availability === 'LIVE' ? 'Working' : landing?.availability === 'PREVIEW' ? 'Preview' : 'Planned'}</span>
                 </Link>
               </li>
             )

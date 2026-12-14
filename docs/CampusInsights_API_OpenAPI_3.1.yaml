@@ -9571,6 +9571,237 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/readiness:
+    get:
+      summary: "Get your readiness checklist"
+      description: "The move-in checklist in three groups (to do, documents and signatures, insurance and guarantor) with each item's status, what you may do now, and progress (required items done over required items). Documents are a hand-off to a simulated portal; insurance and guarantor are reference codes only."
+      operationId: getLivingReadiness
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/readiness/{itemCode}/act:
+    post:
+      summary: "Act on a readiness item"
+      description: "START opens a document hand-off, COMPLETE marks a task done or brings a document back from the simulated portal with a receipt code, REFERENCE gives an insurance or guarantor reference code, RESET takes it back. An action the item does not allow now is a 409; staff-verified items cannot be changed. When every required item is done the readiness milestone is recorded. Writes an audit entry with codes only."
+      operationId: actOnLivingReadinessItem
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: itemCode
+        in: path
+        required: true
+        description: "The checklist item code, for example confirm-details."
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadinessActRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadinessDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/arrival:
+    get:
+      summary: "Get your arrival options"
+      description: "Your move-in date, the move-in slots at your property from today (with room left) and your booking with its fast-pass code. Past slots are not offered."
+      operationId: getLivingArrival
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArrivalDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/arrival/booking:
+    post:
+      summary: "Book an arrival slot"
+      description: "Books the slot if it has room, replacing an earlier booking. A full slot is a 409, a past slot a 409, an unknown slot a 404. Returns the fast-pass code, a business code that is not a key."
+      operationId: bookLivingArrival
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ArrivalBookRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArrivalDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    delete:
+      summary: "Cancel your arrival booking"
+      description: "Removes your booking and its fast-pass code. Safe to repeat."
+      operationId: cancelLivingArrival
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ArrivalDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/inspection:
+    get:
+      summary: "Get your move-in inspection"
+      description: "The eight inspection areas with your answers, the bundled sample photos (nothing is uploaded), counts, and whether it can be submitted or already was."
+      operationId: getLivingInspection
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/inspection/{areaCode}:
+    put:
+      summary: "Answer one inspection area"
+      description: "OK or DEFECT for one area. A defect needs a note; a photo is one of the sample codes. Answers are locked once the inspection is submitted (409)."
+      operationId: saveLivingInspectionArea
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: areaCode
+        in: path
+        required: true
+        description: "The area code, for example kitchen."
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InspectionSaveRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/inspection/submit:
+    post:
+      summary: "Submit your move-in inspection"
+      description: "Needs an answer for every area. Records the inspection-submitted milestone, which can move your lease phase on, and writes an audit entry."
+      operationId: submitLivingInspection
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InspectionDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
   /api/v1/reviews:
     get:
       summary: "List reviews you can open"
@@ -10615,6 +10846,7 @@ components:
         availability:
           type: string
           enum:
+          - LIVE
           - PREVIEW
           - PLANNED
       required:
@@ -11214,6 +11446,317 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/DeliveryLogData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ReadinessItemData:
+      type: object
+      description: "One readiness item. referenceCode is a business code (a simulated-portal receipt, a policy or guarantor reference), never a document. allowed is what the resident may do now."
+      properties:
+        code:
+          type: string
+        group:
+          type: string
+        kind:
+          type: string
+        label:
+          type: string
+        why:
+          type: string
+        required:
+          type: boolean
+        status:
+          type: string
+        referenceCode:
+          type: string
+        allowed:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - group
+      - kind
+      - label
+      - why
+      - required
+      - status
+      - allowed
+      additionalProperties: false
+    ReadinessGroupData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessItemData'
+      required:
+      - code
+      - label
+      - items
+      additionalProperties: false
+    ReadinessProgressData:
+      type: object
+      description: "Required items done over required items. percent is absent when nothing is required, never 0."
+      properties:
+        done:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        percent:
+          type: integer
+          format: int32
+        ready:
+          type: boolean
+      required:
+      - done
+      - total
+      - ready
+      additionalProperties: false
+    ReadinessData:
+      type: object
+      properties:
+        progress:
+          $ref: '#/components/schemas/ReadinessProgressData'
+        groups:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReadinessGroupData'
+        portalNote:
+          type: string
+      required:
+      - progress
+      - groups
+      - portalNote
+      additionalProperties: false
+    ReadinessActRequest:
+      type: object
+      description: "action is START, COMPLETE, REFERENCE or RESET. referenceCode applies to REFERENCE only (4 to 24 letters, digits or hyphens)."
+      properties:
+        action:
+          type: string
+        referenceCode:
+          type: string
+      required:
+      - action
+      additionalProperties: false
+    ArrivalSlotData:
+      type: object
+      description: "A move-in slot. id is the slot public id, the only identifier a move-in route carries."
+      properties:
+        id:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+        endMinute:
+          type: integer
+          format: int32
+        capacity:
+          type: integer
+          format: int32
+        remaining:
+          type: integer
+          format: int32
+        mine:
+          type: boolean
+        full:
+          type: boolean
+      required:
+      - id
+      - date
+      - startMinute
+      - endMinute
+      - capacity
+      - remaining
+      - mine
+      - full
+      additionalProperties: false
+    ArrivalBookingData:
+      type: object
+      properties:
+        slotId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+        endMinute:
+          type: integer
+          format: int32
+        passCode:
+          type: string
+        loadingEndMinute:
+          type: integer
+          format: int32
+      required:
+      - slotId
+      - date
+      - startMinute
+      - endMinute
+      - passCode
+      - loadingEndMinute
+      additionalProperties: false
+    ArrivalData:
+      type: object
+      properties:
+        moveInDate:
+          type: string
+          format: date
+        daysToMoveIn:
+          type: integer
+          format: int32
+        today:
+          type: string
+          format: date
+        loadingMinutes:
+          type: integer
+          format: int32
+        booking:
+          $ref: '#/components/schemas/ArrivalBookingData'
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/ArrivalSlotData'
+        passNote:
+          type: string
+      required:
+      - moveInDate
+      - daysToMoveIn
+      - today
+      - loadingMinutes
+      - slots
+      - passNote
+      additionalProperties: false
+    ArrivalBookRequest:
+      type: object
+      properties:
+        slotId:
+          type: string
+          format: uuid
+      required:
+      - slotId
+      additionalProperties: false
+    InspectionAreaData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        condition:
+          type: string
+        note:
+          type: string
+        photoCode:
+          type: string
+      required:
+      - code
+      - label
+      additionalProperties: false
+    InspectionPhotoData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+      additionalProperties: false
+    InspectionData:
+      type: object
+      properties:
+        areas:
+          type: array
+          items:
+            $ref: '#/components/schemas/InspectionAreaData'
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/InspectionPhotoData'
+        answered:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        defects:
+          type: integer
+          format: int32
+        submitted:
+          type: boolean
+        canSubmit:
+          type: boolean
+        note:
+          type: string
+      required:
+      - areas
+      - photos
+      - answered
+      - total
+      - defects
+      - submitted
+      - canSubmit
+      - note
+      additionalProperties: false
+    InspectionSaveRequest:
+      type: object
+      description: "condition is OK or DEFECT. A defect needs a note of 3 to 200 characters; photoCode is one of the bundled sample photos."
+      properties:
+        condition:
+          type: string
+        note:
+          type: string
+        photoCode:
+          type: string
+      required:
+      - condition
+      additionalProperties: false
+    ReadinessDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ReadinessData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ArrivalDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ArrivalData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    InspectionDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/InspectionData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

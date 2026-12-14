@@ -948,3 +948,13 @@ Reads the section 42 definitions on the Insights side (`Metrics/ResidentCommsCal
 - **Rules seeded** (`db/seed/11-resident-comms.sql`): requests overdue, disputes, low pulses, urgent unanswered, each with a threshold of 0 (so the one seeded dispute raises an exception on the next run; the other three raise none on the seed).
 - **Send audience.** A property send of a notice to the six residents reaches those whose lease phase the template applies to (for example an event notice reaches 4); more than 3 needs a second person, and the audience is worked out again, under the approver's scope, when it is approved.
 - Tests: `ResidentCommsTests` (rules and calculator), `ResidentCommsApiTests` (permissions, send, approve, reject, withdraw, scope). There is no SQL fixture file for this section: the counts above are checked by running the page against the seed.
+
+## 44. Readiness progress and move-in (Campus Living CL8)
+
+**Readiness progress** = required items done ÷ required items, as whole percent rounded half away from zero (`ReadinessRules.Progress`, pure). An item is done when SUBMITTED (resident) or VERIFIED (staff); STARTED (a hand-off still open) is not done; an optional item never counts. No value (never 0) when nothing is required. There are seven required items: three tasks, lease signature, first payment, renter insurance, guarantor.
+
+- **Hand calculation on the seed (`db/seed/12-move-in.sql`).** Maya: confirm-details and lease-signature done, payment-setup STARTED → 2 ÷ 7 = 28.57 → **29%**, not ready. Jordan, Priya, Mateo, Chloe, Sam: 7 ÷ 7 = **100%**, ready. With one more task done Maya has 3 ÷ 7 = 42.86 → **43%**; with 1 done, 1 ÷ 7 = 14.29 → **14%**.
+- **Slot room** = capacity − residents booked, never below 0; a slot is full when booked ≥ capacity and it is not the caller's. Seed: 28 slots (7 days × 4 hours), capacities 4, 4, 3, 3, so 98 places over the seven days, none booked.
+- **Loading-zone window**: starts at the slot start and is held 30 minutes; a slot is shown as 60 minutes. Starting values in `MoveInParameters` (untuned): 30 minutes loading, notes up to 200 characters, reference codes 4 to 24 characters.
+- **Inspection** is complete when all eight areas have an answer; submitting records INSPECTION_SUBMITTED. Seed: Jordan has answered 5 of 8 (2 defects) and cannot submit; four residents have submitted a clean inspection.
+- Tests: `MoveInTests` (rules, hand figures above), `MoveInApiTests` (permissions, every path, no internal key), `src/gates/livingMoveIn.test.ts`, `src/features/living/domain/moveIn.test.ts`. No SQL fixture file: the figures above are checked against the seed by `02-verify.sql`.

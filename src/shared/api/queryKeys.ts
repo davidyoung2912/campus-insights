@@ -40,6 +40,8 @@ export const queryKeys = {
   living: (o: KeyOwner) => [...root(o), 'living'] as const,
   /** Campus Living touchpoints and notification choices. `livingUpdates(o)` alone is the prefix to invalidate after an answer. */
   livingUpdates: (o: KeyOwner, ...rest: readonly string[]) => [...root(o), 'living-updates', ...rest] as const,
+  /** Campus Living move-in: the readiness checklist, arrival slots and inspection (`readiness`, `arrival`, `inspection`). */
+  livingMoveIn: (o: KeyOwner, ...rest: readonly string[]) => [...root(o), 'living-move-in', ...rest] as const,
   preferences: (o: KeyOwner) => [...root(o), 'preferences'] as const,
   analytics: (o: KeyOwner, name: string, filters: AnalyticsFilters = {}) => [...root(o), 'analytics', name, normaliseFilters(filters)] as const,
 }

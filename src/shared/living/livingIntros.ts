@@ -49,7 +49,7 @@ export const LIVING_INTROS: readonly LivingIntro[] = [
     goals: ['Arrive with nothing left undone', 'Know your move-in time and where to park', 'Start on good terms with your roommates'],
     needs: ['One bar that says how ready I am', 'What is still needed, and by when', 'To know who I am living with', 'A time to collect my keys that suits me'],
     features: [
-      { title: 'Readiness checklist', text: 'Everything to do before you move in, with the date each is due.', page: 'Readiness checklist', route: '/living/pre-arrival/get-ready' },
+      { title: 'Readiness checklist', text: 'Everything to do before you move in, with your progress so far.', page: 'Readiness checklist', route: '/living/pre-arrival/get-ready' },
       { title: 'Documents and signatures', text: 'The documents to read and sign, and where each one stands. You sign with the building\'s own provider; Campus Living does not replace it.', page: 'Documents and signatures', route: '/living/pre-arrival/get-ready/documents' },
       { title: 'Roommate introductions', text: 'Meet the people you will share your home with.', page: 'Roommate introductions', route: '/living/pre-arrival/roommates' },
       { title: 'Shared packing list', text: 'Agree who brings what, so you do not buy two of everything.', page: 'Shared packing list', route: '/living/pre-arrival/roommates/packing' },

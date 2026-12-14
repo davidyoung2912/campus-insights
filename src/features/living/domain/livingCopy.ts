@@ -78,22 +78,8 @@ export interface PreviewSpec {
   pose: CompanionPose
 }
 
-/** The six read-only previews (one per phase), by page key. Nothing on them is saved or sent. */
+/** The four read-only previews (daily, community, renewal and move-out; the first two phases are working pages from CL8), by page key. Nothing on them is saved or sent. */
 export const PREVIEWS: Readonly<Record<string, PreviewSpec>> = {
-  readiness: {
-    subtext: 'Everything to do before you move in',
-    intro: 'This page will hold your move-in checklist, so you always know what is done and what is next.',
-    willDo: ['List each item with its due date and whether it is done', 'Show the documents to sign and where to sign them', 'Show your insurance and guarantor status in one line'],
-    facts: ['home', 'moveIn', 'moveInCountdown'],
-    pose: 'checklist',
-  },
-  inspection: {
-    subtext: 'Record how your home looks on day one',
-    intro: 'This page will walk you through your home room by room, so the condition on the day you arrive is written down.',
-    willDo: ['List each room to photograph and describe', 'Keep your notes and photos with the date', 'Give you and the building the same report'],
-    facts: ['home', 'moveIn'],
-    pose: 'keys',
-  },
   balance: {
     subtext: 'What you owe and how to pay it',
     intro: 'This page will show your balance and your ledger, and hand you over to pay. Campus Living never takes your card details.',

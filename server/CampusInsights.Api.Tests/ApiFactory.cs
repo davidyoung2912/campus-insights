@@ -46,6 +46,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryReportStore Reports { get; } = new();
     public FakeLivingStore Living { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
+    public FakeMoveInStore MoveIn { get; } = new();
     public FakeResidentCommsStore ResidentComms { get; } = new();
 
     public ApiFactory()
@@ -74,6 +75,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Touchpoints.OwnerKey = Living.ResidentKey;
         Touchpoints.OtherKey = 90_001; // another resident, who has no sign-in in the fixture: only their items matter
         Touchpoints.Reset();
+        MoveIn.ResidentKey = Living.ResidentKey;
         foreach (var store in new[] { Investor.Granted, Legal.Granted })
         {
             store[111L] = [InvestorFixtures.Fund];
@@ -146,6 +148,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILivingStore>(Living);
             services.RemoveAll<ITouchpointStore>();
             services.AddSingleton<ITouchpointStore>(Touchpoints);
+            services.RemoveAll<IMoveInStore>();
+            services.AddSingleton<IMoveInStore>(MoveIn);
             services.RemoveAll<IResidentCommsStore>();
             services.AddSingleton<IResidentCommsStore>(ResidentComms);
             services.RemoveAll<ISavedViewStore>();

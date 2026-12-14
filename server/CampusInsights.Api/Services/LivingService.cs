@@ -56,7 +56,7 @@ public sealed class LivingService(ILivingStore store, IClock clock, IAuditLog au
         var stageCode = StageOf(s);
         var config = LivingStageCatalog.For(stageCode);
         var tabs = LivingStageCatalog.TabsFor(stageCode)
-            .Select(t => new LivingTabData(t.Key, t.Label, t.Route, t.Area, t.Pages.Select(p => new LivingPageData(p.Key, p.Label, p.Route, p.Preview ? "PREVIEW" : "PLANNED")).ToList()))
+            .Select(t => new LivingTabData(t.Key, t.Label, t.Route, t.Area, t.Pages.Select(p => new LivingPageData(p.Key, p.Label, p.Route, LivingStageCatalog.Availability(p))).ToList()))
             .ToList();
         var profile = new LivingProfileData(s.FirstName, s.PropertyName, s.PropertyCode, s.UnitCode, s.LeaseStart, s.LeaseEnd, s.MoveIn,
             Math.Max(0, s.MoveIn.DayNumber - today.DayNumber), Math.Max(0, s.LeaseEnd.DayNumber - today.DayNumber));

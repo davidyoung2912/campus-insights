@@ -4,15 +4,16 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { LIVING_ACCOUNTS } from '../shared/living/livingAccounts'
 import { LIVING_INTROS } from '../shared/living/livingIntros'
-import { CATALOGUE_COUNTS, CHANNELS, LIVING_SITE_PAGES, NOTIFICATION_CATEGORIES, PREVIEW_ROUTES, QUIET_HOURS } from '../features/about/living/domain/content'
+import { CATALOGUE_COUNTS, CHANNELS, LIVE_ROUTES, LIVING_SITE_PAGES, NOTIFICATION_CATEGORIES, PREVIEW_ROUTES, QUIET_HOURS } from '../features/about/living/domain/content'
 import { PRODUCTS } from '../shared/product/product'
 
 const read = (p: string) => readFileSync(p, 'utf8')
 const catalogue = read('server/CampusInsights.Api/Domain/LivingStageCatalog.cs')
 const rules = read('server/CampusInsights.Api/Domain/NotificationRules.cs')
 const pages = [...catalogue.matchAll(/P\("([^"]+)", "([^"]+)", "([^"]+)", "([^"]+)"(?:, (true|false))?(?:, (true|false))?\)/g)].map((m) => ({
-  route: m[6] === 'true' ? `/living/${m[1]}/${m[2]}` : `/living/${m[1]}/${m[2]}/${m[3]}`, preview: m[5] === 'true',
+  route: m[6] === 'true' ? `/living/${m[1]}/${m[2]}` : `/living/${m[1]}/${m[2]}/${m[3]}`, preview: m[5] === 'true', key: m[3],
 }))
+const live = new Set([...(/LivePages = new HashSet<string>\s*\{([\s\S]*?)\};/.exec(catalogue)?.[1] ?? '').matchAll(/"([^"]+)"/g)].map((m) => m[1]))
 const hhmm = (min: number) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`
 
 describe('Campus Living About site claims match the code', () => {
@@ -20,10 +21,14 @@ describe('Campus Living About site claims match the code', () => {
     expect(CATALOGUE_COUNTS.phases).toBe([...catalogue.matchAll(/new\(LivingStages\.\w+, "[^"]+", "[^"]+"/g)].length)
     expect(CATALOGUE_COUNTS.tabs).toBe([...catalogue.matchAll(/T\("[^"]+", "[^"]+", "[^"]+", "\w+"/g)].length)
     expect(CATALOGUE_COUNTS.pages).toBe(pages.length)
-    expect(CATALOGUE_COUNTS.previews).toBe(pages.filter((p) => p.preview).length)
+    expect(CATALOGUE_COUNTS.previews).toBe(pages.filter((p) => p.preview && !live.has(p.key)).length)
+    expect(CATALOGUE_COUNTS.live).toBe(pages.filter((p) => live.has(p.key)).length)
   })
   it('lists exactly the preview pages the server has', () => {
-    expect([...PREVIEW_ROUTES].sort()).toEqual(pages.filter((p) => p.preview).map((p) => p.route).sort())
+    expect([...PREVIEW_ROUTES].sort()).toEqual(pages.filter((p) => p.preview && !live.has(p.key)).map((p) => p.route).sort())
+  })
+  it('lists exactly the working pages the server has', () => {
+    expect([...LIVE_ROUTES].sort()).toEqual(pages.filter((p) => live.has(p.key)).map((p) => p.route).sort())
   })
   it('calls only real pages Preview or Planned in the journey', () => {
     const known = new Set([...pages.map((p) => p.route), '/living/updates'])

@@ -13,7 +13,7 @@ import { LIVING_ACCOUNTS } from '../../../../shared/living/livingAccounts'
 import { chosenLivingState } from '../../../../shared/living/livingChosen'
 import { LIVING_INTROS } from '../../../../shared/living/livingIntros'
 import {
-  ACK_RULES, CATALOGUE_COUNTS, CHANNELS, COMMUNITY_ITEMS, FIX_STEPS, GUARANTOR_ITEMS, NOTIFICATION_CATEGORIES, OVERVIEW_FAQ, OVERVIEW_POINTS, PHASE_ITEMS, PREVIEW_ROUTES, PRIVACY_POINTS,
+  ACK_RULES, CATALOGUE_COUNTS, CHANNELS, COMMUNITY_ITEMS, FIX_STEPS, GUARANTOR_ITEMS, NOTIFICATION_CATEGORIES, OVERVIEW_FAQ, OVERVIEW_POINTS, PHASE_ITEMS, LIVE_ROUTES, PREVIEW_ROUTES, PRIVACY_POINTS,
   QUIET_HOURS, RENEW_ITEMS, TOUCHPOINT_KINDS, WORKING, type Availability, type Item,
 } from '../domain/content'
 
@@ -70,7 +70,7 @@ export function Overview({ page }: { page: SitePage }) {
 const PHASE_ICONS: Readonly<Record<string, LucideIcon>> = { PRE_ARRIVAL: CalendarDays, MOVE_IN: KeyRound, DAILY: Wrench, COMMUNITY: Users, RENEWAL: ClipboardCheck, MOVE_OUT: BookOpen }
 const PHASE_NAMES: Readonly<Record<string, string>> = { PRE_ARRIVAL: 'Pre-Arrival', MOVE_IN: 'Move-In', DAILY: 'Daily Routine', COMMUNITY: 'Community', RENEWAL: 'Renewal', MOVE_OUT: 'Move-Out' }
 
-const statusOf = (route: string): Availability => (route === '/living/updates' ? 'Working' : PREVIEW_ROUTES.includes(route) ? 'Preview' : 'Planned')
+const statusOf = (route: string): Availability => (route === '/living/updates' || LIVE_ROUTES.includes(route) ? 'Working' : PREVIEW_ROUTES.includes(route) ? 'Preview' : 'Planned')
 
 export function Journey({ page }: { page: SitePage }) {
   return (
@@ -194,7 +194,7 @@ export function Status({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="checklist" kicker="Status" art={<Art pose="checklist" />} />
-      <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.previews} of those pages (the first of each phase) are previews; the other ${c.pages - c.previews} are planned.`}>
+      <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.live} of those pages work (the first two phases), ${c.previews} are previews and the other ${c.pages - c.live - c.previews} are planned.`}>
         <p className="muted">Pages that are planned are in the app's navigation so the whole shape is visible, and each says so when opened.</p>
       </Band>
       <Band id="working" tone="warm" title="What works today"><Items items={WORKING} /></Band>

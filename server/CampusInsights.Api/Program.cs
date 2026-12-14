@@ -174,6 +174,8 @@ services.AddScoped<ILivingStore, DapperLivingStore>();
 services.AddScoped<ILivingService, LivingService>();
 services.AddScoped<ITouchpointStore, DapperTouchpointStore>();
 services.AddScoped<ITouchpointService, TouchpointService>();
+services.AddScoped<IMoveInStore, DapperMoveInStore>();
+services.AddScoped<IMoveInService, MoveInService>();
 services.AddScoped<IResidentCommsStore, DapperResidentCommsStore>();
 services.AddScoped<IResidentCommsService, ResidentCommsService>();
 services.AddScoped<IAccessService, AccessService>();
@@ -303,6 +305,7 @@ v1.MapFollowThroughEndpoints();
 v1.MapDemoDateEndpoints();
 v1.MapLivingEndpoints();
 v1.MapTouchpointEndpoints();
+v1.MapMoveInEndpoints();
 v1.MapResidentCommsEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).

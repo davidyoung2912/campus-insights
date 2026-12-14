@@ -1719,3 +1719,19 @@ Staff side of Campus Living. Scope is applied in SQL through `app.fnAllowedPrope
 | `POST /resident-comms/broadcasts/{broadcastId}/decision` | `RESIDENTCOMMS.SEND` | APPROVE or REJECT by someone other than the requester; the audience is re-resolved under the approver's scope. |
 | `POST /resident-comms/touchpoints/{touchpointId}/withdraw` | `RESIDENTCOMMS.SEND` | 204; the resident sees it as withdrawn. |
 | `GET /dashboards/resident-comms` | `RESIDENTCOMMS.READ` | Home board widgets `comms-by-property`, `comms-oldest-open`. |
+
+### Campus Living: pre-arrival and move-in (CL8)
+
+All `LIVING.USE` (residents only); none names a resident. Items and areas are addressed by catalogue code, a slot by its public id.
+
+| Endpoint | Notes |
+|---|---|
+| `GET /living/readiness` | The checklist in three groups with each item's status, `allowed` actions and progress (required items done over required items; `percent` is absent when nothing is required). |
+| `POST /living/readiness/{itemCode}/act` | `START`, `COMPLETE`, `REFERENCE` (4 to 24 letters, digits or hyphens; a business code, never a document) or `RESET`. 409 for an action the item does not allow now or a staff-verified item; 400 for a bad reference. Recording or removing the readiness milestone follows from progress. Audited with codes only. |
+| `GET /living/arrival` | Move-in date, open slots at the resident's property (room left, `full`, `mine`), the booking and its fast-pass code. Past slots are not offered. |
+| `POST /living/arrival/booking` | Books a slot (replaces an earlier booking). 409 full or past, 404 unknown. `DELETE` cancels; safe to repeat. |
+| `GET /living/inspection` | Eight areas with answers, the bundled sample-photo codes (nothing is uploaded), counts, `canSubmit`, `submitted`. |
+| `PUT /living/inspection/{areaCode}` | `OK` or `DEFECT` (a defect needs a 3 to 200 character note; a photo is a sample code). 409 once submitted. |
+| `POST /living/inspection/submit` | Needs every area answered (400 otherwise); records `INSPECTION_SUBMITTED`, which can move the lease phase on. Audited. |
+
+`GET /living/me` page `availability` is now `LIVE`, `PREVIEW` or `PLANNED`.

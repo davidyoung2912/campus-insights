@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { DeliveryLogData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
+import type { ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
 
 /** Campus Living reads and writes. None takes an identifier: "me" is whoever the token says, resolved on the server. */
 export const getLivingMe = (signal?: AbortSignal) => http.get<Envelope<LivingMeData>>('/living/me', { signal })
@@ -29,3 +29,22 @@ export const saveNotificationPrefs = (body: NotificationPrefsRequest) => http.pu
 
 /** What would have been sent under the resident's current choices. Nothing is sent anywhere. */
 export const getDeliveryLog = (signal?: AbortSignal) => http.get<Envelope<DeliveryLogData>>('/living/delivery-log', { signal })
+
+/** The move-in checklist, with progress worked out by the server. */
+export const getReadiness = (signal?: AbortSignal) => http.get<Envelope<ReadinessData>>('/living/readiness', { signal })
+
+/** One action on a checklist item (START, COMPLETE, REFERENCE or RESET). The item is named by its catalogue code. */
+export const actOnReadiness = (itemCode: string, body: ReadinessActRequest) => http.post<Envelope<ReadinessData>>(`/living/readiness/${encodeURIComponent(itemCode)}/act`, body)
+
+export const getArrival = (signal?: AbortSignal) => http.get<Envelope<ArrivalData>>('/living/arrival', { signal })
+
+/** Books a move-in slot by its public id; a full or past slot answers 409. */
+export const bookArrival = (slotId: string) => http.post<Envelope<ArrivalData>>('/living/arrival/booking', { slotId })
+
+export const cancelArrival = () => http.delete<Envelope<ArrivalData>>('/living/arrival/booking')
+
+export const getInspection = (signal?: AbortSignal) => http.get<Envelope<InspectionData>>('/living/inspection', { signal })
+
+export const saveInspectionArea = (areaCode: string, body: InspectionSaveRequest) => http.put<Envelope<InspectionData>>(`/living/inspection/${encodeURIComponent(areaCode)}`, body)
+
+export const submitInspection = () => http.post<Envelope<InspectionData>>('/living/inspection/submit')

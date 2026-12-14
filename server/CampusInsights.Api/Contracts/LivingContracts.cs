@@ -1,6 +1,6 @@
 namespace CampusInsights.Api.Contracts;
 
-/// <summary>A page under a tab. Availability is PREVIEW (a read-only preview) or PLANNED (not built yet; the client lists it only under All sections).</summary>
+/// <summary>A page under a tab. Availability is LIVE (works end to end), PREVIEW (a read-only preview) or PLANNED (not built yet; the client lists it only under All sections).</summary>
 public sealed record LivingPageData(string Key, string Label, string Route, string Availability);
 
 public sealed record LivingTabData(string Key, string Label, string Route, string Area, IReadOnlyList<LivingPageData> Pages);

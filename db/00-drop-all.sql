@@ -68,6 +68,10 @@ DROP FUNCTION IF EXISTS app.fnResidentSelf;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.ResidentInspection;
+DROP TABLE IF EXISTS app.MoveInBooking;
+DROP TABLE IF EXISTS app.MoveInSlot;
+DROP TABLE IF EXISTS app.ResidentChecklist;
 DROP TABLE IF EXISTS app.ResidentBroadcast;
 DROP TABLE IF EXISTS app.Follow;
 DROP TABLE IF EXISTS app.Decision;

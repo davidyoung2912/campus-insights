@@ -16,7 +16,8 @@ Sources: `docs/campus-living-100-features-blueprint.md`, `docs/campus-living-stu
 | CL5 | First-sign-in introductions for the six phases and the phase-change moment | Built, front end only, awaiting your check in a browser (verified with test, lint, tsc, build) |
 | CL6 | About Living (Learn More) | Built, front end only, awaiting your check in a browser (verified with test, lint, tsc, build) |
 | CL7 | The Insights side of the loop: resident communications, exceptions, actions | Built; `dotnet` build and test and the SQL run passed |
-| CL8 to CL12 | Features by lease phase: pre-arrival and move-in, daily, community, renewal, move-out | Not started |
+| CL8 | Pre-arrival and move-in: readiness checklist, documents and insurance hand-offs, arrival slot, fast-pass, parking window, countdown, photo inspection, first 48 hours, keys and contacts | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build) |
+| CL9 to CL12 | Features by lease phase: daily, community, renewal, move-out | Not started |
 | CL13 | Parity close-out, accessibility, PWA, coverage and readiness documents | Not started |
 
 Out of scope here, by request: Mycroft, Winston and the Hudson concierge (a conversational Hudson). The plan leaves a named slot for each so the follow-up request has somewhere to land (section 4.12). Hudson's **artwork** is in scope.
@@ -382,9 +383,13 @@ This document, the decisions in section 8, and the asset list in section 9. Add 
 Readiness checklist as requests and acknowledgements with a server-computed progress rule; documents and signatures as a clearly labelled **hand-off** to a simulated payments and leasing portal (a page that says it stands in for the property management system, with no real link); insurance and guarantor status (reference codes, no document content); roommate introductions and shared packing list; arrival slot booking with capacity and a fast-pass QR (D5 for the QR approach); parking and loading-zone timer. Move-in: the photo inspection (D4), defect routing to a request, the first-48-hours guide, the "Settled in?" pulse, a simulated access status.
 
 ### CL9. Daily routine
+**Carried from CL8:** a small self-contained QR generator in the client (decision D5: the code encoded is a business code, never an internal key), built here because guest passes need it, then used to draw the CL8 fast-pass as a QR beside its code. Fix also reads the defects a resident recorded at inspection (CL8) as its starting point (D9 keeps the source separate from Insights facilities counts).
+
 Balance and ledger from `app.ResidentCharge` with a plain-English line explainer and a labelled pay hand-off; report a problem with category, description, photos (D4) and permission to enter and pets; the live tracker with stages and an estimated window driven by seeded progress; rate it (a pulse, with the private recovery path of D6); packages with a pick-up code; guest passes; amenity and study-room booking with capacity and release after no-show.
 
 ### CL10. Community
+**Carried from CL8:** a roommate data model first (who shares a unit, each person's consent to be shown to the others, first names only), built before the roommate agreement because it also serves two pre-arrival pages that CL8 left planned: roommate introductions and the shared packing list (`/living/pre-arrival/roommates` and `/packing`). Those two pages go live in this phase.
+
 Events and RSVP with dietary tags; roommate agreement (a versioned acknowledgement each roommate confirms), chore rota, shared expenses (non-binding, shares only); building announcements; a moderated resident board and a lost and found; clubs; quiet-hours ping and anonymous mediation request under D7.
 
 ### CL11. Renewal
@@ -447,6 +452,19 @@ Delivered (WebP, in `src/assets/`): `campus-living-512.webp` and `campus-living-
 - Colour: confirm navy and gold as the Living accent family, or supply a brand palette.
 
 ## 10. What shipped
+
+**CL8 (pre-arrival and move-in; built, awaiting your database step and `dotnet` run; `npm run test`, `lint`, `npx tsc -b`, `build`, `contrast`, `db:check`, `api:check`, `api:gen:check` and `secrets:check` pass; nothing .NET compiled or run by Claude).**
+Scope built in this part: the readiness checklist with a server-computed progress rule (`Domain/MoveInRules.cs`: required items done over required items, no value when nothing is required), documents and signatures as a labelled hand-off to a simulated portal, insurance and guarantor as reference codes only, arrival slot booking with capacity, a fast-pass code, the loading-zone window and the countdown, the photo inspection (bundled sample-photo picker, D4) that records the INSPECTION_SUBMITTED milestone, and the first 48 hours, settled-in pulse, keys (simulated) and building contacts pages. Tables: `app.ResidentChecklist`, `app.MoveInSlot`, `app.MoveInBooking`, `app.ResidentInspection`; seed `db/seed/12-move-in.sql`; endpoints `/living/readiness`, `/living/arrival`, `/living/inspection` (all `LIVING.USE`, no resident id; slots carry a public id). A page the resident can use is reported as `LIVE`.
+Changed from the plan:
+- **Seven required checklist items, eight in all** (the enrolment letter is optional); progress is required done over required, no value when nothing is required. When every required item is done the READINESS_COMPLETE milestone is recorded (and removed again if one is undone).
+- **Slot days are offsets from today** in the demonstration (like the residents' own dates) so the demo never runs out of future slots; the table also takes a real date. A slot is offered as a 60-minute window and the loading zone is held 30 minutes from its start (`MoveInParameters`, untuned).
+- **`LIVE` is a new page availability** beside PREVIEW and PLANNED. The readiness and inspection landing pages are no longer previews (`PREVIEWS` and the About counts changed to 12 live, 4 preview, 21 planned).
+- **Defects are kept, not routed.** Submitting records the milestone; the Fix flow in CL9 will read them (D9).
+- **Keys are simulated:** the page reads the lease phase and says so; no door is involved. Building contacts and the 48-hour guide are fixed, fictional text.
+- **Boundary:** every new route is `LIVING.USE`, so the existing guards keep staff out and residents off Insights routes; `MoveInApiTests` checks staff are refused and no internal key is in a payload.
+- Checkpoint for you: reset the database (new schema and seed 12), run the API, sign in as Maya (checklist 29%, book a slot, see the code and window), Jordan (finish and submit the inspection) and Priya (everything done), and check the six navigations still match.
+
+Not built in CL8 (stay PLANNED, recorded): roommate introductions and the shared packing list (need a roommate data model and consent rules), a rendered QR (D5: the fast-pass is a business code until the generator is added), defect routing into a maintenance request (arrives with Fix in CL9; D9 keeps the source separate), reminders for open checklist items (with the CL7 job work).
 
 **CL6 (front end only; verified with `npm run test`, `lint`, `npx tsc -b`, `npm run build`; not checked in a browser; no API change).**
 - `SiteLayout` takes a `SiteConfig` (`features/about/domain/siteConfig.ts`: name, base path, tagline, page list, end page, menu group label, calls to action, footer, note) and a menu icon map; the Insights site passes nothing and is unchanged. `nextPage` takes the page list and end page. `Hero` takes an optional `art` (Hudson instead of the owl).
