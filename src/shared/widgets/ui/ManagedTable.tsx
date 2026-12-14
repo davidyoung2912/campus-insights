@@ -17,7 +17,7 @@ import { propertyIdFromRoute } from '../logic/chart'
 import { sortChoices, tableCopyText } from '../logic/tableCopy'
 import { applyNamed, removeNamed, saveNamed, setOpening } from '../logic/tableNamed'
 import { hasTotals, totalCells } from '../logic/tableTotals'
-import { registerTable, type TableHandle } from '../logic/tableBridge'
+import { registerTable, touchTables, type TableHandle } from '../logic/tableBridge'
 import { statusTone } from '../logic/statusTone'
 import { CircleHelp } from '../../ui/icons'
 import { tableInsights, tableSteps, type TableInsight } from '../logic/tableInsight'
@@ -77,9 +77,13 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
   const setSorts = (s: Sort[]) => setView({ ...view, sorts: s })
   // Winston may arrange this table on the person's say-so (display state only). A table of people, access or operations data, or one Winston only explains, is never offered.
   const live = useRef<TableHandle | null>(null)
-  useEffect(() => { live.current = { title, columns: all, rows: allRows, view, canKeep, setView } })
+  const widgetKey = exportKey ?? exportSpec?.widget
+  useEffect(() => { live.current = { title, ...(widgetKey ? { widgetKey } : {}), columns: all, rows: allRows, view, canKeep, setView } })
   const arrangeable = !sensitive && !guideOnly
   useEffect(() => (arrangeable ? registerTable(id, () => live.current!) : undefined), [arrangeable, id])
+  // Anything reading the arrangement (Winston's question box) is told when the sort or filters change.
+  const arrangement = JSON.stringify([view.sorts, view.filters, view.rows])
+  useEffect(() => { if (arrangeable) touchTables() }, [arrangeable, arrangement])
   const [panel, setPanel] = useState(false)
   const [fpanel, setFpanel] = useState(false)
   const [vpanel, setVpanel] = useState(false)

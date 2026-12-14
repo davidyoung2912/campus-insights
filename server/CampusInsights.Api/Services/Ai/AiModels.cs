@@ -49,7 +49,7 @@ public static class AiPrompt
 
     public static string UserTurn(string question, AiContext context, DateOnly today) =>
         $"Today is {today:yyyy-MM-dd}. Scope: {(context.PropertyId is not null ? "one property the person selected" : context.RegionId is not null ? "one region the person selected" : "everything the person may see")}. "
-        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page, context.SectionId)}{ViewNote(context.View)}{TrailNote(context.Trail)}{DestinationNote(context.Permissions)}{PreviousNote(context.PreviousQuestion)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
+        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page, context.SectionId)}{ViewNote(context.View)}{TrailNote(context.Trail)}{TableNote(context.Table)}{DestinationNote(context.Permissions)}{PreviousNote(context.PreviousQuestion)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
 
     /// <summary>The question before this one, as quoted data, so a follow-up can be understood. It does not change which tools exist.</summary>
     private static string PreviousNote(string? previous) => previous is null ? "" :
@@ -61,6 +61,11 @@ public static class AiPrompt
     /// <summary>What the screen is set to, from fixed codes (product text). The tools read the as-of date for the person's whole scope and take no term or comparison, so the model is told to say so when it matters.</summary>
     private static string ViewNote(WinstonView? v) => WinstonViewRules.Describe(v) is { } s
         ? $"\nThe screen is set to: {s}. Your tools do not filter by term or comparison; if the answer would differ for that setting, say which as-of date and scope the figures are for."
+        : "";
+
+    /// <summary>How the table in view is arranged, as quoted display text. page_snapshot still returns the whole table; this says which rows the person is looking at, so "these" and "the top one" can be understood.</summary>
+    private static string TableNote(WinstonTableState? table) => WinstonTableRules.Describe(table) is { } s
+        ? $"\nThe person's view of a table (display state, quoted as text only): {s}. page_snapshot returns the whole table, not this view; use it to understand which rows they mean, and say if you answer for all rows."
         : "";
 
     /// <summary>Where the person was just before, from the catalogue's own titles (product text). It guides which place to point to; it is not a question and not a scope.</summary>

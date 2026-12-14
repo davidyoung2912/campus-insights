@@ -16,6 +16,7 @@ import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useTrendWindow } from '../../../shared/widgets/trendWindowState'
 import { describeView, viewContext } from '../../../shared/winston/viewContext'
 import { before, describeTrail, trailContext, useTrail } from '../../../shared/winston/trail'
+import { describeTableContext, tableContext, tableToTell } from '../../../shared/winston/tableContext'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useAsk } from '../hooks/useAssistant'
 import { MAX_QUESTION_CHARS, askErrorMessage, pushTurn, questionProblem, replaceTurn, type Turn } from '../logic/assistantModel'
@@ -24,7 +25,7 @@ import { starterQuestion } from '../logic/winstonPages'
 import { PageTour } from './PageTour'
 import { ProposalReview } from './ProposalReview'
 import { TableViewStep } from './TableViewStep'
-import { subscribeTables, tableEntries } from '../../../shared/widgets/logic/tableBridge'
+import { subscribeTables, tableEntries, tableHandle } from '../../../shared/widgets/logic/tableBridge'
 import { TurnCard } from './TurnCard'
 
 const PROPOSAL_ICONS: Record<ProposalKind, LucideIcon> = {
@@ -70,6 +71,9 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
   // Only kinds the server offers here and this page can seed (for example a comment needs an action in the address).
   // Setting up a table is offered only while a table Winston may arrange is on the page.
   const tables = useSyncExternalStore(subscribeTables, tableEntries)
+  // How the one keyed table in view is arranged (sort, filters, rows shown); sent with each question and shown. The handoff's own table wins when a chart or table asked.
+  const tableState = (chartWidgetKey?: string) => { const entry = tableToTell(tables, chartWidgetKey); return entry ? tableContext(tableHandle(entry.id)) : undefined }
+  const tableText = describeTableContext(tableState())
   const offered = page.proposals.filter(isKind).flatMap((kind) => { const seed = kind === 'TABLE_VIEW' && tables.length === 0 ? null : seedFor(kind, page, location.pathname); return seed ? [{ kind, seed }] : [] })
   const current = offered.find((o) => o.kind === reviewing?.kind)
   // Docked beside the page on wide screens, a dialog below that.
@@ -103,7 +107,7 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
     const named = propertyNamed(question, filters?.properties ?? [])
     const property = about ?? named ?? propertyId
     const previous = previousFor(subject.current, named)
-    const context = { page: { pageCode: page.key, ...(inView?.sectionId ? { sectionId: inView.sectionId } : {}) }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}), ...(view ? { view } : {}), ...(trailContext(recentPages) ? { trail: trailContext(recentPages) } : {}) }
+    const context = { page: { pageCode: page.key, ...(inView?.sectionId ? { sectionId: inView.sectionId } : {}) }, ...(property ? { propertyId: property } : {}), ...(!property && scope.regionId ? { regionId: scope.regionId } : {}), ...(chart ? { chart } : {}), ...(previous ? { previous } : {}), ...(view ? { view } : {}), ...(trailContext(recentPages) ? { trail: trailContext(recentPages) } : {}), ...(tableState(chart?.widgetKey) ? { table: tableState(chart?.widgetKey) } : {}) }
     // The promise, not per-call callbacks: a question sent as the sheet mounts must still get its answer.
     ask.mutateAsync({ question: question.trim(), context }).then(
       (r) => {
@@ -151,6 +155,7 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
           {problem && <p id={errorId} className="field__error"><span>{problem}</span></p>}
           {viewText && <p className="muted">Winston is told the screen is set to: {viewText}.</p>}
           {trailText && <p className="muted">Recent pages Winston is told about: {trailText}.</p>}
+          {tableText && <p className="muted">Winston is told how your table is arranged: {tableText}.</p>}
         </form>}
         {current && (
           <div ref={reviewBox} tabIndex={-1}>

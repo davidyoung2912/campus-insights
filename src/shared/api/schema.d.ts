@@ -7836,6 +7836,31 @@ export interface components {
                     pageCode?: string;
                     sectionId?: string;
                 }[];
+                /** @description How the table the person is looking at is arranged, so Winston can say which rows they mean. Display state only, no row data and no ids; never a query, and the tools still read the whole table. A widgetKey the server does not know is ignored; a malformed or oversized request is refused (422). */
+                table?: {
+                    widgetKey?: string;
+                    sorts?: {
+                        key?: string;
+                        label?: string;
+                        /** @enum {string} */
+                        dir?: "asc" | "desc";
+                    }[];
+                    filters?: {
+                        key?: string;
+                        label?: string;
+                        /** @enum {string} */
+                        kind?: "VALUES" | "RANGE" | "DATES";
+                        values?: string[];
+                        min?: number;
+                        max?: number;
+                        /** Format: date */
+                        from?: string;
+                        /** Format: date */
+                        to?: string;
+                    }[];
+                    shown?: number;
+                    of?: number;
+                };
             };
             /** @enum {string} */
             responseStyle?: "CONCISE" | "DETAILED" | "EXECUTIVE";

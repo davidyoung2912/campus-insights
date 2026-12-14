@@ -8,6 +8,8 @@ import type { TableView } from './tableFilters'
 
 export interface TableHandle {
   title: string
+  /** The widget library's key for this table when it has one; Winston may be told how the table is arranged only then. */
+  widgetKey?: string
   columns: readonly ColumnInput[]
   rows: readonly Row[]
   view: TableView
@@ -16,14 +18,14 @@ export interface TableHandle {
   setView: (next: TableView) => void
 }
 
-export interface TableEntry { id: string; title: string }
+export interface TableEntry { id: string; title: string; widgetKey?: string }
 
 const handles = new Map<string, () => TableHandle>()
 const listeners = new Set<() => void>()
 let snapshot: readonly TableEntry[] = []
 
 const publish = () => {
-  snapshot = [...handles].map(([id, get]) => ({ id, title: get().title }))
+  snapshot = [...handles].map(([id, get]) => { const h = get(); return { id, title: h.title, ...(h.widgetKey ? { widgetKey: h.widgetKey } : {}) } })
   listeners.forEach((l) => l())
 }
 
@@ -36,6 +38,9 @@ export function registerTable(id: string, get: () => TableHandle): () => void {
     publish()
   }
 }
+
+/** Tells readers the arrangement of a registered table changed (a sort or a filter), so what is drawn from it is read afresh. */
+export const touchTables = (): void => publish()
 
 export const subscribeTables = (l: () => void): (() => void) => {
   listeners.add(l)

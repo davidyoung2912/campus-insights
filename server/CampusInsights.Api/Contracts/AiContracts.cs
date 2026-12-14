@@ -19,7 +19,16 @@ public sealed record AiViewContextRequest(string? TermType = null, string? Compa
 /// <summary>A page the person visited just before this question, and the section last in view there. Codes only; unknown ones are dropped by the server.</summary>
 public sealed record AiTrailEntryRequest(string? PageCode = null, string? SectionId = null);
 
-public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null, AiPreviousContextRequest? Previous = null, AiViewContextRequest? View = null, IReadOnlyList<AiTrailEntryRequest>? Trail = null);
+/// <summary>One sort on the table in view: column key, shown label, direction (asc or desc).</summary>
+public sealed record AiTableSortRequest(string? Key = null, string? Label = null, string? Dir = null);
+
+/// <summary>One filter on the table in view. Kind is VALUES (Values), RANGE (Min, Max) or DATES (From, To; yyyy-MM-dd).</summary>
+public sealed record AiTableFilterRequest(string? Key = null, string? Label = null, string? Kind = null, IReadOnlyList<string>? Values = null, decimal? Min = null, decimal? Max = null, string? From = null, string? To = null);
+
+/// <summary>How the table in view is arranged: its widget key, sorts, filters and how many rows pass them. Display state; no row data. A table the server does not know is ignored.</summary>
+public sealed record AiTableContextRequest(string? WidgetKey = null, IReadOnlyList<AiTableSortRequest>? Sorts = null, IReadOnlyList<AiTableFilterRequest>? Filters = null, int? Shown = null, int? Of = null);
+
+public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null, AiPreviousContextRequest? Previous = null, AiViewContextRequest? View = null, IReadOnlyList<AiTrailEntryRequest>? Trail = null, AiTableContextRequest? Table = null);
 
 public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters, IReadOnlyList<string> Proposals, IReadOnlyList<string> Guide);
 

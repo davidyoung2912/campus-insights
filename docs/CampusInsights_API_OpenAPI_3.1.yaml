@@ -15999,6 +15999,73 @@ components:
                   sectionId:
                     type: string
                 additionalProperties: false
+            table:
+              type: object
+              description: How the table the person is looking at is arranged, so Winston can say which rows they mean. Display state only, no row data and no ids; never a query, and the tools still read the whole table. A widgetKey the server does not know is ignored; a malformed or oversized request is refused (422).
+              properties:
+                widgetKey:
+                  type: string
+                  maxLength: 60
+                sorts:
+                  type: array
+                  maxItems: 3
+                  items:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        maxLength: 40
+                      label:
+                        type: string
+                        maxLength: 60
+                      dir:
+                        type: string
+                        enum:
+                        - asc
+                        - desc
+                    additionalProperties: false
+                filters:
+                  type: array
+                  maxItems: 8
+                  items:
+                    type: object
+                    properties:
+                      key:
+                        type: string
+                        maxLength: 40
+                      label:
+                        type: string
+                        maxLength: 60
+                      kind:
+                        type: string
+                        enum:
+                        - VALUES
+                        - RANGE
+                        - DATES
+                      values:
+                        type: array
+                        maxItems: 30
+                        items:
+                          type: string
+                          maxLength: 80
+                      min:
+                        type: number
+                      max:
+                        type: number
+                      from:
+                        type: string
+                        format: date
+                      to:
+                        type: string
+                        format: date
+                    additionalProperties: false
+                shown:
+                  type: integer
+                  minimum: 0
+                of:
+                  type: integer
+                  minimum: 0
+              additionalProperties: false
           additionalProperties: false
         responseStyle:
           type: string

@@ -34,10 +34,14 @@ public static class AiEndpoints
             if (viewProblem is not null) throw ApiException.Invalid(viewProblem, new Dictionary<string, string[]> { ["context.view"] = [viewProblem] });
             var (trail, trailProblem) = WinstonTrailRules.Check(body.Context?.Trail?.Select(t => (t.PageCode, t.SectionId)).ToList(), permissions);
             if (trailProblem is not null) throw ApiException.Invalid(trailProblem, new Dictionary<string, string[]> { ["context.trail"] = [trailProblem] });
+            var tb = body.Context?.Table;
+            var (table, tableProblem) = WinstonTableRules.Check(tb?.WidgetKey, tb?.Sorts?.Select(s => (s.Key, s.Label, s.Dir)).ToList(),
+                tb?.Filters?.Select(f => (f.Key, f.Label, f.Kind, f.Values, f.Min, f.Max, f.From, f.To)).ToList(), tb?.Shown, tb?.Of);
+            if (tableProblem is not null) throw ApiException.Invalid(tableProblem, new Dictionary<string, string[]> { ["context.table"] = [tableProblem] });
             var previous = body.Context?.Previous;
             if (previous?.Question is not null && AiQuestionRules.Problem(previous.Question) is { } badPrevious) throw ApiException.Invalid(badPrevious, new Dictionary<string, string[]> { ["context.previous.question"] = [badPrevious] });
             var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice, previous?.Question?.Trim(), previous?.PropertyId,
-                permissions, page is not null && WinstonDestinations.HasSection(page.Key, body.Context?.Page?.SectionId) ? body.Context!.Page!.SectionId : null, view, trail), ct);
+                permissions, page is not null && WinstonDestinations.HasSection(page.Key, body.Context?.Page?.SectionId) ? body.Context!.Page!.SectionId : null, view, trail, table), ct);
             return Results.Ok(Envelope.Of(http, clock, AiMapper.Map(result), result.DataStatus));
         }).RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.AiUse).WithName("askBusinessIntelligence").WithTags(Tag);
 
