@@ -202,12 +202,12 @@ const Engines = ({ c }: { c: Concept }) => (
   <>
     <p>Each concept uses the same three engines. This is the part each one plays here.</p>
     <div className="mk-engines">
-      {([['Mycroft: detects', mycroft, c.engine.mycroft, 'Planned. Today the same watching is done by exception rules and Winston\'s briefing.'], ['Insight Charts: shows', charts, c.engine.charts, 'Built. The chart views already work on the app\'s own data.'], ['Winston: explains', winston, c.engine.winston, 'Built for the areas the app covers. Read-only, with proposals you confirm.']] as const).map(([title, src, items, note]) => (
+      {([['Mycroft: detects', mycroft, c.engine.mycroft, 'Proposed', 'Today the same watching is done by exception rules and Winston\'s briefing.'], ['Insight Charts: shows', charts, c.engine.charts, 'Built', 'The chart views already work on the app\'s own data.'], ['Winston: explains', winston, c.engine.winston, 'Built', 'For the areas the app covers. Read-only, with proposals you confirm.']] as const).map(([title, src, items, status, note]) => (
         <section key={title} className="mk-engine">
-          <Logo src={src} size={72} />
+          <Logo src={src} size={144} />
           <h3>{title}</h3>
           <ul className="mk-checks">{items.map((i) => <li key={i}>{i}</li>)}</ul>
-          <p className="muted">{note}</p>
+          <p className="mk-engine__note"><BuildBadge status={status} /><span className="muted">{note}</span></p>
         </section>
       ))}
     </div>

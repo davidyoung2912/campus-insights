@@ -16,6 +16,11 @@
 .mk-nav__link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); border-radius: var(--radius-button); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .mk-nav__link:hover { background: var(--sky-tint); }
 .mk-nav__link[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
+/* What's Next stands apart from the other sections: a yellow ring (dark text on yellow, the same in every theme) and its own hover. */
+.mk-nav__link--next { background: #fff3b0; color: #1f1a00; box-shadow: 0 0 0 2px #f2c200; transition: box-shadow 0.15s, background-color 0.15s, transform 0.15s; }
+.mk-nav__link--next:hover { background: #ffe066; box-shadow: 0 0 0 3px #f2c200, 0 0 12px 2px rgba(242, 194, 0, 0.55); transform: translateY(-1px); }
+.mk-nav__link--next[aria-current='page'] { background: #ffd43b; color: #1f1a00; box-shadow: 0 0 0 3px #b58900; }
+@media (prefers-reduced-motion: reduce) { .mk-nav__link--next, .mk-nav__link--next:hover { transition: none; transform: none; } }
 /* Phones: every page link on screen, four across with the icon above the words, rather than a row that runs off the side. It scrolls away, because three rows held at the top would hide the page. */
 @media (max-width: 40rem) {
   .mk-nav { position: static; }
@@ -264,7 +269,10 @@
 .mk-cap__note--today { border-inline-start-color: var(--success); }
 .mk-engines { display: grid; gap: var(--space-4); grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .mk-engine { padding: var(--space-5); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); }
+.mk-engine { display: flex; flex-direction: column; }
+.mk-engine .mk-logo { width: 9rem; height: 9rem; align-self: center; }
 .mk-engine h3 { margin: var(--space-2) 0; color: var(--primary); }
+.mk-engine__note { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-4); }
 .mk-tryrow { margin-top: var(--space-4); }
 .mk-teaser { display: grid; gap: var(--space-3); margin: 0 0 var(--space-4); padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr)); }
 .mk-teaser__link { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; font-weight: 600; text-decoration: none; padding: var(--space-3); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--bg); }
