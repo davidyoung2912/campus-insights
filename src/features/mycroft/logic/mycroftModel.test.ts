@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MycroftAdminFinding, MycroftWorkerState } from '../../../shared/api/types'
-import { agentView, changedText, durationText, eventTypeLabel, healthSentence, processingView, quarantineReason, shortLsn, sortWorkers, sourceStateView, workerView, findingSentence, findingStateView, outcomeText, ruleStateText, severityView, SEVERITIES, FINDING_SCOPES } from './mycroftModel'
+import { agentView, changedText, durationText, eventTypeLabel, healthSentence, processingView, quarantineReason, shortLsn, sortWorkers, sourceStateView, workerView, findingSentence, findingStateView, outcomeText, ruleStateText, severityView, SEVERITIES, FINDING_SCOPES, ACTIVITY_KINDS, activityKindLabel, activityRoute, attentionItems, barHeights, findingTotals, propertyOptions, runStatusView, whoSentence } from './mycroftModel'
 
 const worker = (stageCode: string, stateCode: string): MycroftWorkerState => ({ workerCode: stageCode + '@x', stageCode, stateCode, lastTickAtUtc: '2026-12-14T12:00:00Z', ageSeconds: 3, tickCount: 9 })
 const base = { enabled: true, capture: { agentState: 'RUNNING' }, sourcesNeedingAttention: 0, quarantined: 0, workers: [worker('Capture', 'RUNNING'), worker('CaptureAgent', 'RUNNING')] }
@@ -99,5 +99,57 @@ describe('findings and monitors (M3)', () => {
     expect(findingSentence([])).toBe('No findings in this view.')
     expect(findingSentence([finding('ACTIVE', 2)])).toBe('1 finding.')
     expect(findingSentence([finding('ACTIVE', 0), finding('BASELINED', 0), finding('ACTIVE', 1)])).toContain('1 of them reached nobody')
+  })
+})
+
+describe('Simulator and activity (M4)', () => {
+  it('says who hears in the policy own words and never invents a recipient', () => {
+    expect(whoSentence([{ roleLabel: 'Leasing manager', classCode: 'OWNER' }, { roleLabel: 'Regional manager', classCode: 'INFORM' }])).toBe('Leasing manager owns it; Regional manager is informed.')
+    expect(whoSentence([])).toContain('Nobody')
+  })
+
+  it('lists properties with usable records first and marks the rest', () => {
+    const options = propertyOptions([{ propertyCode: 'P-002', propertyName: 'Oak', available: 0 }, { propertyCode: 'P-003', propertyName: 'Elm', available: 4 }, { propertyCode: 'P-001', propertyName: 'Maple', available: 2 }], true)
+    expect(options.map((o) => o.value)).toEqual(['P-001', 'P-003', 'P-002'])
+    expect(options[0]!.label).toBe('P-001 Maple (2 usable)')
+    expect(options.map((o) => o.disabled)).toEqual([false, false, true])
+    expect(propertyOptions([{ propertyCode: 'P-002', propertyName: 'Oak', available: 1 }], false)[0]!.label).toBe('P-002 Oak')
+  })
+
+  it('counts open, urgent and recovered findings, and leaves baselined ones out of all three', () => {
+    expect(findingTotals([
+      { stateCode: 'ACTIVE', severityCode: 'CRITICAL', count: 2 },
+      { stateCode: 'ACKNOWLEDGED', severityCode: 'LOW', count: 1 },
+      { stateCode: 'RECOVERED', severityCode: 'HIGH', count: 4 },
+      { stateCode: 'BASELINED', severityCode: 'HIGH', count: 9 },
+    ])).toEqual({ open: 3, urgent: 2, recovered: 4, total: 16 })
+  })
+
+  it('scales bars to the busiest hour and never divides by zero', () => {
+    expect(barHeights([0, 5, 10])).toEqual([0, 50, 100])
+    expect(barHeights([1, 100])).toEqual([6, 100])
+    expect(barHeights([0, 0, 0])).toEqual([0, 0, 0])
+    expect(barHeights([])).toEqual([])
+  })
+
+  it('puts what needs attention first, worst first, and is silent when nothing does', () => {
+    const quiet = { enabled: true, capture: { agentState: 'RUNNING' }, quarantined: 0, sourcesNeedingAttention: 0, workers: [{ stateCode: 'RUNNING' }] }
+    expect(attentionItems(quiet, { failedDeliveries: 0, findings: [{ stateCode: 'RECOVERED', severityCode: 'HIGH', count: 1 }] })).toEqual([])
+    expect(attentionItems(undefined, undefined)).toEqual([])
+    const items = attentionItems({ ...quiet, capture: { agentState: 'PAUSED' }, quarantined: 2 }, { failedDeliveries: 1, findings: [{ stateCode: 'ACTIVE', severityCode: 'CRITICAL', count: 1 }] })
+    expect(items.map((i) => i.tone)).toEqual(['bad', 'bad', 'watch', 'watch'])
+    expect(items.at(-1)!.text).toBe('2 changes are set aside for review.')
+    expect(items.find((i) => i.text.startsWith('1 bell item could'))).toBeDefined()
+  })
+
+  it('names the kinds, sends a row to the page that explains it, and shows run states in words', () => {
+    expect(ACTIVITY_KINDS.map((k) => k.value)).toEqual(['CAPTURE', 'EVALUATION', 'FINDING', 'DELIVERY', 'SIMULATOR', 'ADMIN'])
+    expect(activityKindLabel('FINDING')).toBe('Findings')
+    expect(activityKindLabel('NEW_KIND')).toBe('NEW_KIND')
+    expect(activityRoute({ kind: 'FINDING' })).toBe('/mycroft/findings')
+    expect(activityRoute({ kind: 'SIMULATOR' })).toBe('/mycroft/simulator')
+    expect(activityRoute({ kind: 'ADMIN' })).toBeNull()
+    expect(runStatusView('REVERTED')).toEqual({ label: 'Recovered', tone: 'good' })
+    expect(runStatusView('FAILED').label).toBe('Refused')
   })
 })

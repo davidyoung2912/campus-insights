@@ -1759,4 +1759,15 @@ Findings (M3). Public ids and business codes only; a finding is listed only when
 | `GET /admin/mycroft/findings` | `ADMIN.DATA` | Every finding with audience, delivered and acknowledged counts; also `ruleCode`. |
 | `GET /admin/mycroft/rules` | `ADMIN.DATA` | The monitors, whether an evaluator is built, finding counts and the last outcome. |
 
+Simulator, activity and the Winston setup page (M4). Codes, counts, times and finding public ids only.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /admin/mycroft/simulator` | `ADMIN.DATA` | The scenario cards: what changes, who should hear (resolved from the rule's audience policy at the scenario's severity, never written on the card), what to watch, how it recovers, the properties it can use (with how many records) and the last 15 runs. `enabled` is false when `Mycroft:Simulator:Enabled` is off. |
+| `POST /admin/mycroft/simulator/runs` | `ADMIN.DATA` and `MYCROFT.SIMULATE` | Body `{scenarioCode, propertyCode, count}` from the lists above. Calls a fixed stored procedure (`mycroft.usp_Sim_*`) that changes demonstration data in one transaction. 400 for a value outside the lists; 409 when the property has nothing usable (the run is recorded as FAILED). Audited (`SIMULATOR_RUN`). |
+| `POST /admin/mycroft/simulator/runs/{runId}/recover` | `ADMIN.DATA` and `MYCROFT.SIMULATE` | Undoes the run's effect so the finding can recover. 409 when nothing is left. Audited (`SIMULATOR_RECOVER`). |
+| `GET /admin/mycroft/activity` | `ADMIN.DATA` | The timeline, newest first: `kind` (CAPTURE, EVALUATION, FINDING, DELIVERY, SIMULATOR, ADMIN), `windowHours` (default 24, at most 168), `limit` (1 to 200, default 50). A finding row carries the finding's public id. |
+| `GET /admin/mycroft/activity/summary` | `ADMIN.DATA` | Findings by state and severity, 24 hourly counts (oldest first) of captured changes and of finding changes, and failed deliveries. |
+| `GET /admin/winston/overview` | `ADMIN.DATA` | Read-only: MODEL or OFFLINE, where the key comes from (never the key), the approved tools, use cases, prohibitions, limits and the counts of pages, persona packs and proposal kinds. |
+
 The workers run in the API process when `Mycroft:Enabled` is true. Configuration: `Mycroft:Capture:Provider` (`Simulated` or `Cdc`), `PollMs`, `BatchSize`, `MaxReadsPerCycle`, `AgentTickMs`, `LeaseSeconds`.

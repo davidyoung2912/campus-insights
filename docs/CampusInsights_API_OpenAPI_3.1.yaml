@@ -5794,6 +5794,186 @@ paths:
       x-required-permissions:
       - ADMIN.DATA
       - MYCROFT.ADMIN
+  /api/v1/admin/mycroft/simulator:
+    get:
+      summary: "The Simulator scenarios and recent runs"
+      operationId: getMycroftSimulator
+      tags:
+      - Mycroft Administration
+      description: "The scenario cards (what changes, who should hear, resolved from the rule audience policy, what to watch, how it recovers), the properties each can use and the most recent runs. Demonstration data only."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatorOverviewEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/admin/mycroft/simulator/runs:
+    post:
+      summary: "Run a Simulator scenario"
+      operationId: runMycroftScenario
+      tags:
+      - Mycroft Administration
+      description: "Changes demonstration data through a fixed stored procedure, in one transaction. The scenario, property code and count come from the lists the Simulator returns (400 otherwise); a property with nothing usable is 409. Audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulatorRunRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatorRunDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.SIMULATE
+  /api/v1/admin/mycroft/simulator/runs/{runId}/recover:
+    post:
+      summary: "Recover a Simulator run"
+      operationId: recoverMycroftScenario
+      tags:
+      - Mycroft Administration
+      description: "Undoes the effect of an applied run (the applications move on; the work order is completed) so the finding can recover. 409 when nothing is left to recover. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SimulatorRunDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.SIMULATE
+      parameters:
+      - name: runId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+  /api/v1/admin/mycroft/activity:
+    get:
+      summary: "What Mycroft has done"
+      operationId: listMycroftActivity
+      tags:
+      - Mycroft Administration
+      description: "A time-ordered timeline of captured changes, checks run, findings opened or recovered, bell items sent, Simulator runs and administrator changes. Default window 24 hours, at most 168."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftActivityListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+          enum: [CAPTURE, EVALUATION, FINDING, DELIVERY, SIMULATOR, ADMIN]
+      - name: windowHours
+        in: query
+        required: false
+        schema:
+          type: integer
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+  /api/v1/admin/mycroft/activity/summary:
+    get:
+      summary: "Mycroft activity summary"
+      operationId: getMycroftActivitySummary
+      tags:
+      - Mycroft Administration
+      description: "Findings by state and severity, per-hour counts over the last 24 hours (oldest first) for captured changes and finding changes, and failed deliveries."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftActivitySummaryEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/admin/winston/overview:
+    get:
+      summary: "How Winston is set up"
+      operationId: getWinstonAdminOverview
+      tags:
+      - Administration & Data Operations
+      description: "Read-only: whether Winston answers with the language model or offline, where the key comes from (never the key), the approved tools, use cases, prohibitions and limits. Usage is on /ops/ai-usage and /ops/winston-use."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WinstonAdminOverviewEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
   /api/v1/mycroft/findings:
     get:
       summary: "List the findings addressed to me"
@@ -22006,6 +22186,418 @@ components:
           type: string
       required:
       - agentState
+      additionalProperties: false
+    SimulatorProperty:
+      type: object
+      description: "A property a scenario can run at, with how many records it can use."
+      properties:
+        propertyCode:
+          type: string
+        propertyName:
+          type: string
+        available:
+          type: integer
+      required:
+      - propertyCode
+      - propertyName
+      - available
+      additionalProperties: false
+    SimulatorWho:
+      type: object
+      description: "A role the rule audience policy addresses at the scenario severity, and the class it hears in."
+      properties:
+        roleCode:
+          type: string
+        roleLabel:
+          type: string
+        classCode:
+          type: string
+      required:
+      - roleCode
+      - roleLabel
+      - classCode
+      additionalProperties: false
+    SimulatorScenarioData:
+      type: object
+      description: "One scenario card."
+      properties:
+        number:
+          type: integer
+        code:
+          type: string
+        title:
+          type: string
+        ruleCode:
+          type: string
+        expectedSeverity:
+          type: string
+        counts:
+          type: array
+          items:
+            type: integer
+        whatChanges:
+          type: string
+        whoHears:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimulatorWho'
+        whatToWatch:
+          type: string
+        recoverText:
+          type: string
+        watchRoute:
+          type: string
+        watchLabel:
+          type: string
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimulatorProperty'
+      required:
+      - number
+      - code
+      - title
+      - ruleCode
+      - expectedSeverity
+      - counts
+      - whatChanges
+      - whoHears
+      - whatToWatch
+      - recoverText
+      - watchRoute
+      - watchLabel
+      - properties
+      additionalProperties: false
+    SimulatorRunData:
+      type: object
+      description: "A Simulator run."
+      properties:
+        id:
+          type: string
+          format: uuid
+        scenarioCode:
+          type: string
+        scenarioTitle:
+          type: string
+        statusCode:
+          type: string
+        propertyCode:
+          type: string
+          nullable: true
+        count:
+          type: integer
+          nullable: true
+        effectText:
+          type: string
+          nullable: true
+        startedAtUtc:
+          type: string
+          format: date-time
+        completedAtUtc:
+          type: string
+          format: date-time
+          nullable: true
+        canRecover:
+          type: boolean
+      required:
+      - id
+      - scenarioCode
+      - scenarioTitle
+      - statusCode
+      - startedAtUtc
+      - canRecover
+      additionalProperties: false
+    SimulatorOverview:
+      type: object
+      description: "The Simulator: scenarios, recent runs and a notice. Not enabled means the server switched it off."
+      properties:
+        enabled:
+          type: boolean
+        scenarios:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimulatorScenarioData'
+        runs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SimulatorRunData'
+        notice:
+          type: string
+      required:
+      - enabled
+      - scenarios
+      - runs
+      - notice
+      additionalProperties: false
+    SimulatorRunRequest:
+      type: object
+      description: "Run a scenario. Values come from the lists the Simulator returns."
+      properties:
+        scenarioCode:
+          type: string
+        propertyCode:
+          type: string
+        count:
+          type: integer
+          nullable: true
+      required:
+      - scenarioCode
+      - propertyCode
+      additionalProperties: false
+    MycroftActivityItem:
+      type: object
+      description: "One line of what Mycroft has done."
+      properties:
+        kind:
+          type: string
+        atUtc:
+          type: string
+          format: date-time
+        title:
+          type: string
+        detail:
+          type: string
+          nullable: true
+        severityCode:
+          type: string
+          nullable: true
+        findingId:
+          type: string
+          format: uuid
+          nullable: true
+        propertyCode:
+          type: string
+          nullable: true
+      required:
+      - kind
+      - atUtc
+      - title
+      additionalProperties: false
+    MycroftActivityList:
+      type: object
+      description: "The timeline, newest first."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftActivityItem'
+        limit:
+          type: integer
+        windowHours:
+          type: integer
+      required:
+      - items
+      - limit
+      - windowHours
+      additionalProperties: false
+    MycroftFindingCount:
+      type: object
+      description: "Findings in one state and severity."
+      properties:
+        stateCode:
+          type: string
+        severityCode:
+          type: string
+        count:
+          type: integer
+      required:
+      - stateCode
+      - severityCode
+      - count
+      additionalProperties: false
+    MycroftActivitySummary:
+      type: object
+      description: "Findings by state and severity and hourly counts (24 values, oldest first)."
+      properties:
+        findings:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftFindingCount'
+        changeBuckets:
+          type: array
+          items:
+            type: integer
+        findingBuckets:
+          type: array
+          items:
+            type: integer
+        failedDeliveries:
+          type: integer
+      required:
+      - findings
+      - changeBuckets
+      - findingBuckets
+      - failedDeliveries
+      additionalProperties: false
+    WinstonToolInfo:
+      type: object
+      description: "An approved Winston tool."
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+      required:
+      - name
+      - description
+      additionalProperties: false
+    WinstonUseCaseInfo:
+      type: object
+      description: "An approved Winston use case."
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        risk:
+          type: string
+        control:
+          type: string
+        tools:
+          type: array
+          items:
+            type: string
+      required:
+      - code
+      - title
+      - risk
+      - control
+      - tools
+      additionalProperties: false
+    WinstonLimitsInfo:
+      type: object
+      description: "Winston limits."
+      properties:
+        maxQuestionChars:
+          type: integer
+        maxToolCalls:
+          type: integer
+        maxOutputTokens:
+          type: integer
+        userTokensPerDay:
+          type: integer
+        userRequestsPerHour:
+          type: integer
+        systemTokensPerDay:
+          type: integer
+      required:
+      - maxQuestionChars
+      - maxToolCalls
+      - maxOutputTokens
+      - userTokensPerDay
+      - userRequestsPerHour
+      - systemTokensPerDay
+      additionalProperties: false
+    WinstonAdminOverview:
+      type: object
+      description: "How Winston is set up. The key is never shown, only where it comes from."
+      properties:
+        modeCode:
+          type: string
+        modeLabel:
+          type: string
+        keySourceCode:
+          type: string
+        keySourceLabel:
+          type: string
+        model:
+          type: string
+        enabled:
+          type: boolean
+        disabledKinds:
+          type: array
+          items:
+            type: string
+        proposalKindCount:
+          type: integer
+        pageCount:
+          type: integer
+        personaPackCount:
+          type: integer
+        tools:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinstonToolInfo'
+        useCases:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinstonUseCaseInfo'
+        prohibitions:
+          type: array
+          items:
+            type: string
+        limits:
+          $ref: '#/components/schemas/WinstonLimitsInfo'
+      required:
+      - modeCode
+      - modeLabel
+      - keySourceCode
+      - keySourceLabel
+      - model
+      - enabled
+      - disabledKinds
+      - proposalKindCount
+      - pageCount
+      - personaPackCount
+      - tools
+      - useCases
+      - prohibitions
+      - limits
+      additionalProperties: false
+    SimulatorOverviewEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SimulatorOverview'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SimulatorRunDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SimulatorRunData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftActivityListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftActivityList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftActivitySummaryEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftActivitySummary'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    WinstonAdminOverviewEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WinstonAdminOverview'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     MycroftOverviewEnvelope:
       type: object

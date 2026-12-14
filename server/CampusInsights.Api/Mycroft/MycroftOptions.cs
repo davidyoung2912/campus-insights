@@ -12,6 +12,13 @@ public sealed class MycroftOptions
     public bool Enabled { get; set; } = true;
     public CaptureOptions Capture { get; set; } = new();
     public RuleOptions Rules { get; set; } = new();
+    public SimulatorOptions Simulator { get; set; } = new();
+}
+
+/// <summary>The demonstration Simulator (M4). It changes demonstration facts through four stored procedures, so it is on only where the demonstration database is (default true here, set false elsewhere).</summary>
+public sealed class SimulatorOptions
+{
+    public bool Enabled { get; set; } = true;
 }
 
 /// <summary>How often the planner and evaluator stages look for work (M3). Starting values for the demonstration, untuned.</summary>

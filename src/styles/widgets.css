@@ -735,3 +735,9 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 .sections__arrival { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); padding: var(--space-2) var(--space-3); border: 1px solid var(--primary); border-radius: var(--radius-md, 8px); background: color-mix(in srgb, var(--primary) 8%, var(--surface, transparent)); }
 .sections__arrival > span { flex: 1 1 12rem; min-width: 0; }
 @media print { .sections__arrival { display: none; } }
+
+/* Mycroft overview: a 24-hour strip of hourly counts. Bars are decoration; the figure's label carries the numbers. */
+.strip { margin: var(--space-3) 0 0; }
+.strip__bars { display: flex; align-items: flex-end; gap: 2px; height: 3rem; border-bottom: 1px solid var(--border); }
+.strip__bar { flex: 1 1 0; min-height: 0; background: var(--link); border-radius: 2px 2px 0 0; }
+.strip figcaption { margin-top: var(--space-1); }

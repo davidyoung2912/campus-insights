@@ -14,13 +14,17 @@ BEGIN
 END
 GO
 
-/* Views and functions */
+/* Views, procedures and functions */
 DROP VIEW IF EXISTS sem.vwPropertyDirectory;
 DROP VIEW IF EXISTS sem.vwLatestPropertyOccupancy;
 DROP VIEW IF EXISTS sem.vwLeasingPace;
 DROP VIEW IF EXISTS sem.vwFinancialMonthly;
 DROP VIEW IF EXISTS sem.vwPortfolioPnlMonthly;
 DROP VIEW IF EXISTS sem.vwOpenWorkOrders;
+DROP PROCEDURE IF EXISTS mycroft.usp_Sim_StallApplications;
+DROP PROCEDURE IF EXISTS mycroft.usp_Sim_RecoverApplications;
+DROP PROCEDURE IF EXISTS mycroft.usp_Sim_CriticalWorkOrder;
+DROP PROCEDURE IF EXISTS mycroft.usp_Sim_RecoverWorkOrder;
 DROP FUNCTION IF EXISTS app.fnAllowedProperty;
 DROP FUNCTION IF EXISTS sem.fnOccupancyInventoryAsOf;
 DROP FUNCTION IF EXISTS sem.fnPreleasingAsOf;
@@ -69,6 +73,7 @@ GO
 
 /* Tables, children before the tables they reference */
 DROP TABLE IF EXISTS mycroft.DemoReset;
+DROP TABLE IF EXISTS mycroft.SimRunItem;
 DROP TABLE IF EXISTS mycroft.SimRun;
 DROP TABLE IF EXISTS mycroft.AdminAudit;
 DROP TABLE IF EXISTS mycroft.Setting;

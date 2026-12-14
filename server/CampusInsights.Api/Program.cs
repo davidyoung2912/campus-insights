@@ -166,6 +166,11 @@ services.AddScoped<IMycroftCaptureStore, DapperMycroftCaptureStore>();
 services.AddScoped<IMycroftHostStore, DapperMycroftHostStore>();
 services.AddScoped<IMycroftAdminStore, DapperMycroftAdminStore>();
 services.AddScoped<IMycroftAdminService, MycroftAdminService>();
+// Mycroft (M4): the Simulator (four fixed procedures change demonstration facts) and the activity timeline.
+services.AddScoped<ISimulatorStore, DapperSimulatorStore>();
+services.AddScoped<ISimulatorService, SimulatorService>();
+services.AddScoped<IMycroftActivityStore, DapperMycroftActivityStore>();
+services.AddScoped<IMycroftActivityService, MycroftActivityService>();
 services.AddScoped<CaptureCycle>();
 // Mycroft (M3): the rule engine. Evaluators are scoped (they read through scoped stores); a new rule is an evaluator class registered here, a rule version in the seed and a fixture.
 services.AddScoped<DapperMycroftRuleStore>();
@@ -334,6 +339,7 @@ v1.MapOpsEndpoints();
 v1.MapDataOpsEndpoints();
 v1.MapMycroftAdminEndpoints();
 v1.MapMycroftFindingEndpoints();
+v1.MapSimulatorEndpoints();
 v1.MapExceptionRuleEndpoints();
 v1.MapGovernanceEndpoints();
 v1.MapAccessEndpoints();

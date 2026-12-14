@@ -164,3 +164,110 @@ export function healthSentence(o: { enabled: boolean; capture: { agentState: str
   if (o.quarantined > 0) return { text: `${o.quarantined} change${o.quarantined === 1 ? ' is' : 's are'} set aside for review.`, tone: 'watch' }
   return { text: 'Mycroft is watching: capture and every worker are running.', tone: 'good' }
 }
+
+// ---- Activity, Simulator and the overview's numbers (M4) ----
+
+export const ACTIVITY_KINDS: readonly { value: string; label: string }[] = [
+  { value: 'CAPTURE', label: 'Changes captured' },
+  { value: 'EVALUATION', label: 'Checks run' },
+  { value: 'FINDING', label: 'Findings' },
+  { value: 'DELIVERY', label: 'Bell items sent' },
+  { value: 'SIMULATOR', label: 'Simulator runs' },
+  { value: 'ADMIN', label: 'Administrator changes' },
+]
+export const activityKindLabel = (kind: string): string => ACTIVITY_KINDS.find((k) => k.value === kind)?.label ?? kind
+
+export const ACTIVITY_WINDOWS: readonly { value: string; label: string }[] = [
+  { value: '1', label: 'Last hour' },
+  { value: '6', label: 'Last 6 hours' },
+  { value: '24', label: 'Last 24 hours' },
+  { value: '72', label: 'Last 3 days' },
+  { value: '168', label: 'Last 7 days' },
+]
+
+/** Where an activity row leads. A finding opens the findings page (its own screen lands with the persona surfaces); a Simulator run opens the Simulator. Anything else has no page of its own. */
+export function activityRoute(item: { kind: string }): string | null {
+  if (item.kind === 'FINDING' || item.kind === 'DELIVERY' || item.kind === 'EVALUATION') return '/mycroft/findings'
+  if (item.kind === 'SIMULATOR') return '/mycroft/simulator'
+  if (item.kind === 'CAPTURE') return '/mycroft/events'
+  return null
+}
+
+const RUN_STATUS: Record<string, View> = {
+  RUNNING: { label: 'Running', tone: 'info' },
+  APPLIED: { label: 'Applied', tone: 'watch' },
+  REVERTED: { label: 'Recovered', tone: 'good' },
+  FAILED: { label: 'Refused', tone: 'bad' },
+}
+export const runStatusView = (code: string): View => RUN_STATUS[code] ?? { label: code, tone: 'neutral' }
+
+const AUDIENCE_CLASS: Record<string, string> = { OWNER: 'owns it', ESCALATE: 'is escalated to', ACTION: 'is asked to act', INFORM: 'is informed' }
+
+/** One sentence from the resolved audience, in the policy's own order: "Leasing manager owns it; Regional manager is informed." */
+export function whoSentence(who: readonly { roleLabel: string; classCode: string }[]): string {
+  if (who.length === 0) return 'Nobody: the rule addresses no role at this severity.'
+  return who.map((w) => w.roleLabel + ' ' + (AUDIENCE_CLASS[w.classCode] ?? w.classCode.toLowerCase())).join('; ') + '.'
+}
+
+export interface PropertyChoice { value: string; label: string; disabled: boolean }
+
+/** Properties that can take a scenario first, with how many records; one with none is shown but cannot be chosen. */
+export function propertyOptions(properties: readonly { propertyCode: string; propertyName: string; available: number }[], needsRecords: boolean): PropertyChoice[] {
+  return [...properties]
+    .sort((a, b) => Number(b.available > 0) - Number(a.available > 0) || a.propertyCode.localeCompare(b.propertyCode))
+    .map((p) => ({
+      value: p.propertyCode,
+      label: needsRecords ? p.propertyCode + ' ' + p.propertyName + ' (' + p.available + ' usable)' : p.propertyCode + ' ' + p.propertyName,
+      disabled: needsRecords && p.available === 0,
+    }))
+}
+
+export interface FindingTotals { open: number; urgent: number; recovered: number; total: number }
+const OPEN_STATES = new Set(['ACTIVE', 'REOPENED', 'ACKNOWLEDGED', 'IN_PROGRESS', 'ESCALATED', 'MONITORING_RECOVERY', 'QUALIFIED'])
+
+/** Findings still needing someone, how many of those are high or critical, and how many have recovered. A baselined finding was there at go-live and is none of these. */
+export function findingTotals(rows: readonly { stateCode: string; severityCode: string; count: number }[]): FindingTotals {
+  let open = 0
+  let urgent = 0
+  let recovered = 0
+  let total = 0
+  for (const r of rows) {
+    total += r.count
+    if (OPEN_STATES.has(r.stateCode)) {
+      open += r.count
+      if (r.severityCode === 'CRITICAL' || r.severityCode === 'HIGH') urgent += r.count
+    } else if (r.stateCode === 'RECOVERED' || r.stateCode === 'RESOLVED') recovered += r.count
+  }
+  return { open, urgent, recovered, total }
+}
+
+/** Bar heights as whole percentages of the busiest hour (the tallest is 100, a non-empty hour at least 6); an empty day is all zero, never a division by zero. */
+export function barHeights(buckets: readonly number[]): number[] {
+  const max = Math.max(0, ...buckets)
+  return buckets.map((n) => (max === 0 ? 0 : Math.max(n > 0 ? 6 : 0, Math.round((n / max) * 100))))
+}
+
+export interface AttentionItem { text: string; tone: Tone; to?: string }
+
+const plural = (n: number, one: string, many: string): string => String(n) + ' ' + (n === 1 ? one : many)
+
+/** What an administrator should look at first, from the overview and the summary: worst first. An empty list means nothing needs attention. */
+export function attentionItems(
+  overview: { enabled: boolean; capture: { agentState: string }; quarantined: number; sourcesNeedingAttention: number; workers: readonly { stateCode: string }[] } | undefined,
+  summary: { failedDeliveries: number; findings: readonly { stateCode: string; severityCode: string; count: number }[] } | undefined,
+): AttentionItem[] {
+  const items: AttentionItem[] = []
+  if (overview?.enabled) {
+    const down = overview.workers.filter((w) => w.stateCode !== 'RUNNING').length
+    if (down > 0) items.push({ text: plural(down, 'Mycroft worker is', 'Mycroft workers are') + ' not running.', tone: 'bad' })
+    if (overview.capture.agentState === 'PAUSED') items.push({ text: 'Capture is paused, so changes are not being seen.', tone: 'watch', to: '/mycroft' })
+    if (overview.quarantined > 0) items.push({ text: plural(overview.quarantined, 'change is', 'changes are') + ' set aside for review.', tone: 'watch', to: '/mycroft/events' })
+    if (overview.sourcesNeedingAttention > 0) items.push({ text: plural(overview.sourcesNeedingAttention, 'source needs', 'sources need') + ' attention.', tone: 'watch' })
+  }
+  if (summary) {
+    if (summary.failedDeliveries > 0) items.push({ text: plural(summary.failedDeliveries, 'bell item', 'bell items') + ' could not be delivered.', tone: 'bad', to: '/mycroft/activity' })
+    const t = findingTotals(summary.findings)
+    if (t.urgent > 0) items.push({ text: plural(t.urgent, 'high or critical finding is', 'high or critical findings are') + ' still open.', tone: 'bad', to: '/mycroft/findings' })
+  }
+  return [...items].sort((a, b) => (a.tone === 'bad' ? 0 : 1) - (b.tone === 'bad' ? 0 : 1))
+}

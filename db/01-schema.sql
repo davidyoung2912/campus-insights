@@ -2670,6 +2670,14 @@ IF OBJECT_ID(N'mycroft.SimRun',N'U') IS NULL CREATE TABLE mycroft.SimRun(
  CONSTRAINT UQ_MySimRun_PublicId UNIQUE(PublicId), CONSTRAINT FK_MySimRun_User FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_MySimRun_Status CHECK(StatusCode IN(N'RUNNING',N'APPLIED',N'REVERTED',N'FAILED')), CONSTRAINT CK_MySimRun_Json CHECK(ParametersJson IS NULL OR ISJSON(ParametersJson)=1));
 GO
+/* What a simulator run changed, so it can be recovered or reverted: one row per application or work order, with the stage and status it had before and the stage event the run added. Codes only. */
+IF OBJECT_ID(N'mycroft.SimRunItem',N'U') IS NULL CREATE TABLE mycroft.SimRunItem(
+ SimRunItemKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, EntityType NVARCHAR(20) NOT NULL, EntityKey BIGINT NOT NULL, EntityCode NVARCHAR(80) NOT NULL, AddedEventKey BIGINT NULL,
+ BeforeStageCode NVARCHAR(30) NULL, BeforeStatusCode NVARCHAR(30) NULL, RecoveredAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_MySimItem_Run FOREIGN KEY(SimRunKey) REFERENCES mycroft.SimRun(SimRunKey), CONSTRAINT CK_MySimItem_Type CHECK(EntityType IN(N'APPLICATION',N'WORK_ORDER')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MySimItem_Run' AND object_id=OBJECT_ID(N'mycroft.SimRunItem')) CREATE INDEX IX_MySimItem_Run ON mycroft.SimRunItem(SimRunKey,EntityType);
+GO
 IF OBJECT_ID(N'mycroft.DemoReset',N'U') IS NULL CREATE TABLE mycroft.DemoReset(
  DemoResetKey BIGINT IDENTITY PRIMARY KEY, StartedByUserKey BIGINT NULL, StartedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), CompletedAtUtc DATETIME2(3) NULL, StatusCode NVARCHAR(12) NOT NULL,
  StepCode NVARCHAR(60) NULL, StepsDone INT NOT NULL DEFAULT(0), StepsTotal INT NOT NULL DEFAULT(0), FailureText NVARCHAR(500) NULL,

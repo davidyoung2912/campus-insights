@@ -1,4 +1,6 @@
+using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Mycroft.Capture;
 using CampusInsights.Api.Mycroft.Hosting;
 
@@ -102,4 +104,69 @@ public sealed class FakeCaptureControl : ISimulatedCaptureControl
     public List<bool> Pauses { get; } = [];
     public Task SetAgentPausedAsync(bool paused, CancellationToken ct) { Pauses.Add(paused); return Task.CompletedTask; }
     public Task AdvanceAsync(CancellationToken ct) => Task.CompletedTask;
+}
+
+/// <summary>Stands in for the simulator's data access: records what was asked and answers with fixed codes, so the service and endpoints are tested without a database or the procedures.</summary>
+public sealed class FakeSimulatorStore : ISimulatorStore
+{
+    public const string LeasingPolicy = """{"policies":[{"roles":["PROPERTY_MANAGER","LEASING_MANAGER"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}""";
+    public const string WorkOrderPolicy = """{"policies":[{"roles":["PROPERTY_MANAGER","FACILITIES"],"class":"OWNER","minimumSeverity":"MODERATE","view":"PROPERTY_ACTION"},{"roles":["REGIONAL_MANAGER"],"class":"INFORM","minimumSeverity":"HIGH","view":"REGION_ROLLUP"},{"roles":["COO"],"class":"ESCALATE","minimumSeverity":"CRITICAL","view":"EXECUTIVE_SUMMARY"}]}""";
+
+    public List<SimulatorRunRow> Runs { get; } = [];
+    public List<string> Calls { get; } = [];
+    public bool Refuse { get; set; }
+
+    public Task<IReadOnlyList<SimulatorPropertyRow>> PropertiesAsync(string scenarioCode, DateTime nowUtc, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<SimulatorPropertyRow>>([new SimulatorPropertyRow("P-001", "Maple Court", 6), new SimulatorPropertyRow("P-002", "Oak Hall", 0)]);
+    public Task<string?> AudiencePolicyAsync(string ruleCode, CancellationToken ct) => Task.FromResult<string?>(ruleCode == "OPS-001" ? WorkOrderPolicy : LeasingPolicy);
+    public Task<IReadOnlyList<SimulatorRunRow>> RunsAsync(int limit, CancellationToken ct) => Task.FromResult<IReadOnlyList<SimulatorRunRow>>(Runs.OrderByDescending(r => r.StartedAtUtc).Take(limit).ToList());
+    public Task<SimulatorRunRow?> FindRunAsync(Guid runId, CancellationToken ct) => Task.FromResult(Runs.FirstOrDefault(r => r.Id == runId));
+    public Task<Guid> BeginAsync(string scenarioCode, Guid actorPublicId, string parametersJson, DateTime nowUtc, CancellationToken ct)
+    {
+        var run = new SimulatorRunRow { Id = Guid.NewGuid(), ScenarioCode = scenarioCode, StatusCode = "RUNNING", ParametersJson = parametersJson, StartedAtUtc = nowUtc };
+        Runs.Add(run);
+        return Task.FromResult(run.Id);
+    }
+    public Task<IReadOnlyList<string>> ApplyAsync(Guid runId, string scenarioCode, string propertyCode, int count, DateTime nowUtc, DateOnly today, CancellationToken ct)
+    {
+        Calls.Add($"apply {scenarioCode} {propertyCode} {count}");
+        if (Refuse) throw ApiException.Conflict("No open application at that property can be used for this scenario.");
+        Runs.Single(r => r.Id == runId).Remaining = count;
+        return Task.FromResult<IReadOnlyList<string>>(Enumerable.Range(1, count).Select(i => $"APP-{i:000}").ToList());
+    }
+    public Task<IReadOnlyList<string>> RecoverAsync(Guid runId, string scenarioCode, DateTime nowUtc, DateOnly today, CancellationToken ct)
+    {
+        Calls.Add($"recover {scenarioCode}");
+        var run = Runs.Single(r => r.Id == runId);
+        var n = run.Remaining;
+        run.Remaining = 0;
+        return Task.FromResult<IReadOnlyList<string>>(Enumerable.Range(1, n).Select(i => $"APP-{i:000}").ToList());
+    }
+    public Task FinishAsync(Guid runId, string statusCode, string? effectText, DateTime nowUtc, CancellationToken ct)
+    {
+        var run = Runs.Single(r => r.Id == runId);
+        run.StatusCode = statusCode; run.EffectText = effectText; run.CompletedAtUtc = nowUtc;
+        return Task.CompletedTask;
+    }
+}
+
+/// <summary>A fixed timeline: one row of each kind that matters to the tests.</summary>
+public sealed class FakeActivityStore : IMycroftActivityStore
+{
+    public static readonly Guid FindingId = Guid.Parse("aaaaaaaa-1111-2222-3333-444444444444");
+    public Task<IReadOnlyList<MycroftActivityItem>> BranchAsync(string kind, DateTime sinceUtc, int limit, CancellationToken ct)
+    {
+        var now = DateTime.UtcNow;
+        IReadOnlyList<MycroftActivityItem> rows = kind switch
+        {
+            "FINDING" => [new MycroftActivityItem("FINDING", now.AddMinutes(-2), "Critical work order SIM-WO-000001 has been open 4 days", "New to OPENED (OPENED)", "CRITICAL", FindingId, "P-001")],
+            "CAPTURE" => [new MycroftActivityItem("CAPTURE", now.AddMinutes(-3), "Change captured", "WorkOrder SIM-WO-000001 (INSERT)", null, null, "P-001")],
+            _ => [],
+        };
+        return Task.FromResult(rows);
+    }
+    public Task<IReadOnlyList<MycroftFindingCount>> FindingCountsAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<MycroftFindingCount>>([new MycroftFindingCount("OPEN", "CRITICAL", 1)]);
+    public Task<IReadOnlyList<DateTime>> CaptureTimesAsync(DateTime sinceUtc, CancellationToken ct) => Task.FromResult<IReadOnlyList<DateTime>>([DateTime.UtcNow.AddMinutes(-3), DateTime.UtcNow.AddMinutes(-4)]);
+    public Task<IReadOnlyList<DateTime>> FindingChangeTimesAsync(DateTime sinceUtc, CancellationToken ct) => Task.FromResult<IReadOnlyList<DateTime>>([DateTime.UtcNow.AddMinutes(-2)]);
+    public Task<int> FailedDeliveriesAsync(CancellationToken ct) => Task.FromResult(0);
 }

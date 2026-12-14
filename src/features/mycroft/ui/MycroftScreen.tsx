@@ -1,16 +1,17 @@
+import { Link } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { MycroftOverview, MycroftSource } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ListChecks, Pause, Play, Radar, TriangleAlert } from '../../../shared/ui/icons'
+import { FlaskConical, History, ListChecks, Pause, Play, Radar, TriangleAlert } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useCapturePause, useMycroftOverview, useMycroftSources } from '../hooks/useMycroft'
-import { agentView, changedText, durationText, healthSentence, shortLsn, sortWorkers, sourceStateView, workerView } from '../logic/mycroftModel'
+import { useCapturePause, useMycroftActivitySummary, useMycroftOverview, useMycroftSources } from '../hooks/useMycroft'
+import { agentView, attentionItems, barHeights, changedText, durationText, findingTotals, healthSentence, shortLsn, sortWorkers, sourceStateView, workerView } from '../logic/mycroftModel'
 
 const Badge = ({ view }: { view: { label: string; tone: string } }) => <span className={`badge badge--${view.tone}`}>{view.label}</span>
 
@@ -22,6 +23,7 @@ export default function MycroftScreen() {
   const allowed = canAdministerData(user?.permissions ?? [])
   const overview = useMycroftOverview()
   const sources = useMycroftSources()
+  const summary = useMycroftActivitySummary()
   if (!allowed) {
     return (
       <>
@@ -37,10 +39,14 @@ export default function MycroftScreen() {
         <nav aria-label="Mycroft sections" className="page__section">
           <LinkButton to="/mycroft/events" variant="secondary" icon={ListChecks}>Events and quarantine</LinkButton>
           <LinkButton to="/mycroft/findings" variant="secondary" icon={TriangleAlert}>Findings and monitors</LinkButton>
+          <LinkButton to="/mycroft/activity" variant="secondary" icon={History}>Activity</LinkButton>
+          <LinkButton to="/mycroft/simulator" variant="secondary" icon={FlaskConical}>Simulator</LinkButton>
         </nav>
         {overview.isPending && <p role="status">Loading Mycroft&hellip;</p>}
         {overview.isError && <Banner kind="danger" title="Mycroft could not be loaded">Try again shortly.</Banner>}
         {overview.data && <Overview data={overview.data.data} />}
+        <Attention overview={overview.data?.data} summary={summary.data?.data} />
+        {summary.data && <FindingsTiles summary={summary.data.data} />}
         <section aria-labelledby="sources-heading" className="page__section">
           <h3 id="sources-heading">Sources</h3>
           <p className="muted">Each source is a table whose changes are captured. Only the columns listed here are copied; free text and personal data never are.</p>
@@ -49,6 +55,58 @@ export default function MycroftScreen() {
         </section>
       </div>
     </>
+  )
+}
+
+type Summary = NonNullable<ReturnType<typeof useMycroftActivitySummary>['data']>['data']
+
+/** What needs attention first. Silent when nothing does. */
+function Attention({ overview, summary }: { overview: MycroftOverview | undefined; summary: Summary | undefined }) {
+  const items = attentionItems(overview, summary)
+  if (items.length === 0) return null
+  return (
+    <section aria-labelledby="attention-heading" className="page__section">
+      <h3 id="attention-heading">Needs attention</h3>
+      <ul className="list">
+        {items.map((i) => (
+          <li key={i.text} className="list__row">
+            <span className={'badge badge--' + i.tone}>{i.tone === 'bad' ? 'Act' : 'Watch'}</span> {i.to ? <Link to={i.to}>{i.text}</Link> : i.text}
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Findings by state and the last 24 hours as two small bar strips (captured changes, finding changes). The numbers are in the label for anyone who cannot see the bars. */
+function FindingsTiles({ summary }: { summary: Summary }) {
+  const t = findingTotals(summary.findings)
+  return (
+    <section aria-labelledby="findings-tiles-heading" className="page__section">
+      <h3 id="findings-tiles-heading">Findings and the last 24 hours</h3>
+      <Card>
+        <dl className="facts">
+          <div><dt>Open now</dt><dd>{t.open.toLocaleString('en-US')} ({t.urgent.toLocaleString('en-US')} high or critical)</dd></div>
+          <div><dt>Recovered</dt><dd>{t.recovered.toLocaleString('en-US')}</dd></div>
+          <div><dt>Bell items that failed</dt><dd>{summary.failedDeliveries.toLocaleString('en-US')}</dd></div>
+        </dl>
+        <Strip label="Changes captured, per hour" buckets={summary.changeBuckets} />
+        <Strip label="Finding changes, per hour" buckets={summary.findingBuckets} />
+      </Card>
+    </section>
+  )
+}
+
+function Strip({ label, buckets }: { label: string; buckets: readonly number[] }) {
+  const heights = barHeights(buckets)
+  const total = buckets.reduce((a, b) => a + b, 0)
+  return (
+    <figure className="strip">
+      <div role="img" aria-label={label + ': ' + total + ' in the last 24 hours'} className="strip__bars">
+        {heights.map((h, i) => <span key={i} className="strip__bar" style={{ height: h + '%' }} />)}
+      </div>
+      <figcaption className="muted">{label} ({total.toLocaleString('en-US')} in 24 hours, oldest on the left)</figcaption>
+    </figure>
   )
 }
 

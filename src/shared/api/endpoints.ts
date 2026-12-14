@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { MycroftAdminFinding, MycroftRuleSummary } from './types'
+import type { MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
@@ -135,6 +135,14 @@ export const listMycroftAdminFindings = (query: { scope?: string; severity?: str
   http.get<Envelope<{ items: MycroftAdminFinding[]; limit: number }>>('/admin/mycroft/findings', { query, signal })
 export const listMycroftRules = (signal?: AbortSignal) => http.get<Envelope<{ items: MycroftRuleSummary[] }>>('/admin/mycroft/rules', { signal })
 export const listMycroftQuarantine = (signal?: AbortSignal) => http.get<Envelope<{ items: MycroftQuarantineItem[] }>>('/admin/mycroft/quarantine', { signal })
+/** The Simulator, the activity timeline and the Winston setup page (M4, ADMIN.DATA; running or recovering a scenario also needs MYCROFT.SIMULATE). */
+export const getMycroftSimulator = (signal?: AbortSignal) => http.get<Envelope<SimulatorOverview>>('/admin/mycroft/simulator', { signal })
+export const runMycroftScenario = (body: SimulatorRunRequest) => http.post<Envelope<SimulatorRunData>>('/admin/mycroft/simulator/runs', body)
+export const recoverMycroftScenario = (runId: string) => http.post<Envelope<SimulatorRunData>>(`/admin/mycroft/simulator/runs/${runId}/recover`)
+export const listMycroftActivity = (query: { kind?: string; windowHours?: number; limit?: number }, signal?: AbortSignal) =>
+  http.get<Envelope<MycroftActivityList>>('/admin/mycroft/activity', { query, signal })
+export const getMycroftActivitySummary = (signal?: AbortSignal) => http.get<Envelope<MycroftActivitySummary>>('/admin/mycroft/activity/summary', { signal })
+export const getWinstonAdminOverview = (signal?: AbortSignal) => http.get<Envelope<WinstonAdminOverview>>('/admin/winston/overview', { signal })
 export const setMycroftCapturePaused = (paused: boolean) => http.post<Envelope<{ agentState: string }>>(`/admin/mycroft/capture/${paused ? 'pause' : 'resume'}`)
 export const recoverDataset = (datasetCode: string) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/recover`)
 

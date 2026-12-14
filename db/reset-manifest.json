@@ -70,6 +70,10 @@
       "kind": "capture"
     },
     {
+      "file": "mycroft-simulator.sql",
+      "kind": "capture"
+    },
+    {
       "file": "03-roles.sql",
       "kind": "roles"
     }

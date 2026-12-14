@@ -49,6 +49,8 @@ GRANT INSERT, UPDATE ON OBJECT::dw.MappingEntry TO ci_api;
    database (db/mycroft-capture-sim.sql), so its grant is conditional; the plain grant on mycroft is checked by src/gates/roles.test.ts like the rest. */
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::mycroft TO ci_api;
 IF SCHEMA_ID(N'cdcsim') IS NOT NULL EXEC(N'GRANT SELECT, EXECUTE ON SCHEMA::cdcsim TO ci_api');
+/* Mycroft (M4): the simulator's procedures (db/mycroft-simulator.sql, demonstration databases only) are the one way the API changes demonstration facts; they run as their owner, so the API needs only EXECUTE. */
+IF OBJECT_ID(N'mycroft.usp_Sim_StallApplications', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON SCHEMA::mycroft TO ci_api');
 /* ci_etl: no access to mycroft or cdcsim. A write by ci_etl to a captured table is still captured, because the capture triggers belong to the schema owner and run with the owner's rights. */
 GRANT SELECT ON SCHEMA::ref TO ci_etl;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::stg TO ci_etl;
