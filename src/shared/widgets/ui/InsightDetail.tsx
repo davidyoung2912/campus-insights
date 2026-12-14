@@ -1,4 +1,5 @@
 import { use } from 'react'
+import { titleCase } from '../../ui/titleCase'
 import { Link, useLocation } from 'react-router'
 import { Lightbulb, Compass } from '../../ui/icons'
 import { canUseAssistant } from '../../workspace/access'
@@ -60,7 +61,7 @@ export function InsightDetail({ insight, series, title, metricCode, inDialog }: 
             {steps.map((s) => (
               <li key={s.label} className={`insight-step insight-step--${s.kind}`}>
                 {s.kind === 'ask' && drawer
-                  ? <button type="button" className="chip" onClick={() => askHere(drawer)}><Compass aria-hidden="true" focusable="false" className="btn__icon" />{s.label}</button>
+                  ? <button type="button" className="chip" onClick={() => askHere(drawer)}><Compass aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(s.label)}</button>
                   : s.route ? <Link to={s.route} state={s.kind === 'ask' ? { handoff: handoff() } : undefined} className="insight-step__link">{s.label}</Link> : <strong>{s.label}</strong>}
                 <span className="muted"> {s.text}</span>
               </li>

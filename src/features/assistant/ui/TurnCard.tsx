@@ -6,6 +6,7 @@ import { Card } from '../../../shared/ui/Card'
 import { ARRIVAL_STATE, isSafeLink } from '../../../shared/winston/destinations'
 import { groundingLine, safeRoute, segmentLabel, sourceKey, statusWarning, type Turn } from '../logic/assistantModel'
 import { ListPlus, MessageCircleQuestion } from '../../../shared/ui/icons'
+import { EvidenceTables } from './EvidenceTables'
 
 /** One question and its answer: labelled statements, grounding line, sources, next steps and follow-up questions. Shared by the Ask Winston screen and the page sheet, where `compact` folds the sources. */
 export function TurnCard({ turn, onAsk, onDraft, onGo, busy, compact = false }: { turn: Turn; onAsk: (q: string) => void; onDraft: (title: string) => void; onGo?: () => void; busy: boolean; compact?: boolean }) {
@@ -29,6 +30,7 @@ export function TurnCard({ turn, onAsk, onDraft, onGo, busy, compact = false }: 
           {a.requiresHumanReview && <p className="muted">Draft for your review: this includes an interpretation or a suggestion.</p>}
           <p className="muted">{groundingLine(a)}</p>
           {warning && <Banner kind="warning" title={warning} />}
+          <EvidenceTables tables={a.evidence} compact={compact} />
           {a.sources.length > 0 && (() => {
             const list = (
               <ul className="plain-list">

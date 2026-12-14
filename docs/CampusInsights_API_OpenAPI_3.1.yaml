@@ -6081,6 +6081,50 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.DATA
+  /api/v1/recommendations:
+    get:
+      summary: "Recommended next steps for a measure"
+      operationId: getRecommendations
+      tags:
+      - Recommendations
+      description: "Phase 27 C5. Read-only. For a measure with a playbook family (the leasing pace measures LEA-010, LEA-011 and LEA-012), the observation, the evidence with a label on every line (KNOWN, INDICATED, POSSIBLE, UNKNOWN), and up to three steps chosen from playbooks held as data (the step in words, the owning role, the due date and the measure to re-measure). Evidence comes from the same scoped services as the dashboards. The expected outcome is null: no supported rule estimates an improvement. Nothing is stored; a person drafts an action from a step and saves it through the action endpoint. A measure with no playbook family is a 422; a property out of scope is a 404."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RecommendationEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - name: metricCode
+        in: query
+        required: true
+        schema:
+          type: string
+          pattern: '^[A-Z]{2,4}-[0-9]{3}$'
+      - name: propertyId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      - name: asOfDate
+        in: query
+        required: false
+        schema:
+          type: string
+          format: date
   /api/v1/mycroft/chart-markers:
     get:
       summary: "Findings a chart marks"
@@ -18320,6 +18364,29 @@ components:
       - kind
       - title
       - reason
+    AiEvidenceRow:
+      type: object
+      properties:
+        label:
+          type: string
+          enum: [KNOWN, INDICATED]
+          description: KNOWN is a figure the API calculated. INDICATED is a measured relationship that fits an explanation and is not proof of cause.
+        item: { type: string }
+        value: { type: string }
+        against: { type: [string, 'null'], description: "What the value is set against, in words." }
+        note: { type: [string, 'null'] }
+        route: { type: [string, 'null'], description: "An in-app route built from a public id." }
+      required: [label, item, value]
+    AiEvidenceTable:
+      type: object
+      properties:
+        title: { type: string }
+        basis: { type: [string, 'null'], description: "The period, scope and rule the rows are on." }
+        rows:
+          type: array
+          items:
+            $ref: '#/components/schemas/AiEvidenceRow'
+      required: [title, rows]
     AiLink:
       type: object
       properties:
@@ -18445,6 +18512,11 @@ components:
           description: Places the answer points to, built by the server from the destination registry and filtered by the person's permissions. Never taken from model text.
           items:
             $ref: '#/components/schemas/AiLink'
+        evidence:
+          type: array
+          description: Tables of evidence rows the tools built from their own numbers (at most three). Labels and rows are set by code, never by model text.
+          items:
+            $ref: '#/components/schemas/AiEvidenceTable'
       required:
       - answerId
       - answerText
@@ -23741,6 +23813,74 @@ components:
           items:
             $ref: '#/components/schemas/MycroftChartMarker'
       required: [metricCode, items]
+    RecommendationEvidence:
+      type: object
+      properties:
+        label: { type: string, enum: [KNOWN, INDICATED, POSSIBLE, UNKNOWN] }
+        text: { type: string }
+        metricCode: { type: [string, 'null'] }
+        route: { type: [string, 'null'], description: "An in-app route built from public ids." }
+      required: [label, text]
+    RecommendationHypothesis:
+      type: object
+      properties:
+        label: { type: string, enum: [KNOWN, INDICATED, POSSIBLE, UNKNOWN] }
+        text: { type: string }
+      required: [label, text]
+    RecommendedStep:
+      type: object
+      properties:
+        playbookCode: { type: string }
+        title: { type: string }
+        stepText: { type: string }
+        ownerRoleCode: { type: string, description: "A role, never a person." }
+        dueDate: { type: string, format: date }
+        dueReason: { type: string }
+        expectedMetricCode: { type: string, description: "The measure to re-measure after the step." }
+        approvalRequired: { type: boolean }
+        draftDetails: { type: string, description: "The text a drafted action opens with: what was seen, the step, what will be re-measured. The person edits it before saving." }
+        playbookText: { type: [string, 'null'], description: "The playbook's own words, set only when Winston reworded the step." }
+      required: [playbookCode, title, stepText, ownerRoleCode, dueDate, dueReason, expectedMetricCode, approvalRequired, draftDetails]
+    Recommendation:
+      type: object
+      properties:
+        conditionKind: { type: string }
+        metricCode: { type: string }
+        observation: { type: string }
+        significanceType: { type: string }
+        significanceValue: { type: [number, 'null'] }
+        significanceUnit: { type: string }
+        asOfDate: { type: string, format: date }
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationEvidence'
+        hypotheses:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendationHypothesis'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecommendedStep'
+        expectedOutcome: { type: [string, 'null'], description: "Null unless a supported rule estimates an outcome. None does today." }
+        limitations:
+          type: array
+          items: { type: string }
+        status: { type: string, enum: [READY_FOR_REVIEW, NEEDS_DATA] }
+        wording: { type: string, enum: [PLAYBOOK, MODEL], description: "MODEL when Winston reordered or reworded the steps the code chose and the check accepted it; PLAYBOOK for the playbook's own order and words." }
+      required: [conditionKind, metricCode, observation, significanceType, significanceUnit, asOfDate, evidence, hypotheses, steps, limitations, status]
+    RecommendationEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Recommendation'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
     MycroftChartMarkersEnvelope:
       type: object
       properties:

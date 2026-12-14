@@ -1,4 +1,5 @@
 import { Link } from 'react-router'
+import { titleCase } from '../ui/titleCase'
 import { isApiError } from '../api/errors'
 import { useMinimumDuration } from '../hooks/useMinimumDuration'
 import { Banner } from '../ui/Banner'
@@ -40,7 +41,7 @@ export function NotificationList() {
                 <p>{n.summary}</p>
                 <p className="item__meta">
                   <span className="muted">{formatAge(n.createdAtUtc, query.dataUpdatedAt)}</span>
-                  {link && <Link className="btn btn--secondary btn--small" to={link.to} aria-label={`${link.label}: ${n.summary}`}><ArrowRight aria-hidden="true" focusable="false" className="btn__icon" />{link.label}</Link>}
+                  {link && <Link className="btn btn--secondary btn--small" to={link.to} aria-label={`${link.label}: ${n.summary}`}><ArrowRight aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(link.label)}</Link>}
                 </p>
               </SwipeItem>
             )

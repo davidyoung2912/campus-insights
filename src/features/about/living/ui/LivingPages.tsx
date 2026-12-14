@@ -2,8 +2,6 @@ import { HERO_LOGOS } from '../../ui/heroLogos'
 import { Link } from 'react-router'
 import { useSession } from '../../../../shared/auth/useSession'
 import { PRODUCTS } from '../../../../shared/product/product'
-import { Companion } from '../../../../shared/ui/Companion'
-import type { CompanionPose } from '../../../../shared/ui/companionPoses'
 import { LinkButton } from '../../../../shared/ui/Button'
 import { BookOpen, CalendarDays, CircleUser, ClipboardCheck, Compass, KeyRound, LogIn, Users, Wrench, type LucideIcon } from '../../../../shared/ui/icons'
 import { Band, Checklist, FaqList, Hero } from '../../ui/Blocks'
@@ -20,12 +18,8 @@ import {
 
 const living = PRODUCTS.living
 
-/** A badge from assets/logos instead of Hudson in a pose, where one matches the page. */
+/** The badge from assets/logos that each Campus Living About page shows in its banner. */
 const Badge2 = ({ src }: { src: string }) => <img src={src} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />
-
-function Art({ pose }: { pose: CompanionPose }) {
-  return <Companion pose={pose} size={240} className="mk-hero__art" product="living" />
-}
 
 const Badge = ({ status }: { status: Availability }) => <p className="mk-tag">{status}</p>
 
@@ -135,7 +129,7 @@ export function Loop({ page }: { page: SitePage }) {
 export function Community({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Community" art={<Art pose="celebrate" />} />
+      <Hero page={page} pose="idea" kicker="Community" art={<Badge2 src={HERO_LOGOS.livingCommunity} />} />
       <Band id="community" title="Planned" lead={`${PLANNED_LEAD} The first page of this phase is a preview of the events list.`}><Items items={COMMUNITY_ITEMS} /></Band>
     </>
   )
@@ -144,7 +138,7 @@ export function Community({ page }: { page: SitePage }) {
 export function Renew({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="thinking" kicker="Renew and move out" art={<Art pose="thinking" />} />
+      <Hero page={page} pose="thinking" kicker="Renew and move out" art={<Badge2 src={HERO_LOGOS.livingRenew} />} />
       <Band id="renew" title="Two decisions, made calmly" lead="Renewal and move-out are each a phase of their own. Their first pages are previews; the rest is planned."><Items items={RENEW_ITEMS} /></Band>
     </>
   )
@@ -153,7 +147,7 @@ export function Renew({ page }: { page: SitePage }) {
 export function Guarantors({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Parents and guarantors" art={<Art pose="hello" />} />
+      <Hero page={page} pose="idea" kicker="Parents and guarantors" art={<Badge2 src={HERO_LOGOS.livingGuarantors} />} />
       <Band id="guarantors" title="A plan, not a feature" lead="There is no guarantor account today. This is what is planned, and the rule behind it: a guarantor sees what the guarantee needs and nothing more."><Items items={GUARANTOR_ITEMS} /></Band>
     </>
   )
@@ -163,7 +157,7 @@ export function Try({ page }: { page: SitePage }) {
   const session = useSession()
   return (
     <>
-      <Hero page={page} pose="wave" kicker="Try it" art={<Art pose="keys" />} />
+      <Hero page={page} pose="wave" kicker="Try it" art={<Badge2 src={HERO_LOGOS.livingTry} />} />
       <Band id="residents" title="Six fictional residents" lead="Each is at a different point of the lease, so each sees different tabs. Choosing one takes you to the sign-in page with that resident marked; you still press the button.">
         {session && <p className="muted">You are signed in. Sign out first to try another resident.</p>}
         <ul className="mk-grid">
@@ -185,7 +179,7 @@ export function Try({ page }: { page: SitePage }) {
 export function Privacy({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Privacy" art={<Art pose="thumbs-up" />} />
+      <Hero page={page} pose="thumbs-up" kicker="Privacy" art={<Badge2 src={HERO_LOGOS.livingPrivacy} />} />
       <Band id="privacy" title="What is kept, and who sees it" lead="Each of these is how the demonstration works today, except where it says planned.">
         <ul className="mk-grid">{PRIVACY_POINTS.map((p) => <li key={p.title} className="mk-tile"><h3>{p.title}</h3><p>{p.text}</p></li>)}</ul>
       </Band>
@@ -197,7 +191,7 @@ export function Status({ page }: { page: SitePage }) {
   const c = CATALOGUE_COUNTS
   return (
     <>
-      <Hero page={page} pose="checklist" kicker="Status" art={<Art pose="checklist" />} />
+      <Hero page={page} pose="checklist" kicker="Status" art={<Badge2 src={HERO_LOGOS.livingStatus} />} />
       <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.live} of those pages work (the first two phases), ${c.previews} are previews and the other ${c.pages - c.live - c.previews} are planned.`}>
         <p className="muted">Pages that are planned are in the app's navigation so the whole shape is visible, and each says so when opened.</p>
       </Band>

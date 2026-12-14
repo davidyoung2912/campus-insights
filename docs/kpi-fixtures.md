@@ -783,6 +783,36 @@ Debt service coverage uses the existing covenant constant (1.25).
 
 Ranked toward the gap's direction (most behind first when negative): C, A, B. A property with no snapshot at the matched day last year is left out and listed, never counted as zero. A hand-calculated fixture is `PaceGapTests.Contributions_add_up_to_the_pace_gap_as_a_ratio_of_sums`. The `variance_contributors` tool (measure `leasing_pace_gap`, `LEASING.READ`) also reads lead-to-application and application-to-lease rates over the last 90 days (matured cohorts only, LEA-004 and LEA-005) for the three properties furthest in the gap's direction, beside the scope's own rates, as observations only.
 
+## 28c. Recommendations for the leasing pace gap (Phase 27, C5)
+
+Not a registry measure: a read of existing results, so the fixture is the evidence it builds from (section 28b) and the playbook rules.
+
+- **Playbooks are data** (`app.Playbook`, seed `14-playbooks.sql`): four rows for condition kind PACE_GAP. PACE-CONTRIBUTORS (REGIONAL_MANAGER, 14 days) and PACE-FUNNEL (LEASING_MANAGER, 14 days) always apply; PACE-LIKE-FOR-LIKE (ANALYST, 7 days) applies when a top-three contributor's target moved by more than `PaceGapParameters.LikeForLikeTargetShift`; PACE-MISSING-SNAPSHOTS (ANALYST, 7 days) applies when a property has no snapshot to compare. Review days are **untuned** starting values.
+- **Selection** (`RecommendationRules.Select`): same condition kind, trigger ALWAYS or raised by the facts, in order, at most three. Hand check: with no raised trigger the answer is the first two; with NOT_LIKE_FOR_LIKE it is the first three.
+- **Labels.** The pace and each contributor line are KNOWN. A top contributor's stage rate below the scope's own is INDICATED (a measured relationship, not a cause); at or above it is KNOWN. A playbook's hypothesis is POSSIBLE; one UNKNOWN line (the cause is not established by this data) is always present.
+- **Due date** is the as-of date plus the playbook's review days. **Expected outcome is null**: no supported rule estimates an improvement, so none is written.
+- **No comparison** (no property has a snapshot now and at the matched day last year): status NEEDS_DATA, no steps, and the observation says it is unknown, not zero.
+- **Guards.** `RecommendationRulesTests` (selection, labels, due date, empty outcome, vague phrases); `src/gates/playbooks.test.ts` (seed rows are specific, have a known trigger, a role and a measure the client asks about, promise no result, and are in the manifest).
+- **By hand.** As `demo.coo`, open the pace chart (LEA-012) and choose Suggest next steps: observation, labelled evidence, up to three steps, and Draft an action opening the New action dialog with the title, the details and the due date filled in. As `demo.facilities` (no `LEASING.READ`) the button is absent and `GET /api/v1/recommendations?metricCode=LEA-012` is a 403. `metricCode=FIN-001` is a 422.
+
+## 28d. Similar properties and evidence tables (Phase 27 C5 follow-up)
+
+`Metrics/PeerCohort.cs` (pure). A property's peers are the other properties **in its region and in the same rentable-bed band**, among the properties the signed-in person can see (a peer outside their scope is not in the cohort). The band is the property's rentable beds at the as-of snapshot: under 500, 500 to 799, 800 to 1,199, 1,200 or more. Starting values, **untuned**: `PeerCohortParameters.BandEdges` (500, 800, 1200) and `MinPeers` = 2 (with fewer peers that have a value no comparison is made, and the answer says so). A peer with no snapshot is left out and counted, never treated as zero. The peers' rate is leased beds over rentable beds summed across the peers, never an average of their rates; the gap is the property's rate less that, in points; the rank is 1 for the highest leased occupancy among the property and its peers, with ties sharing the better rank.
+
+| Property | Region | Rentable | Leased | Rate |
+|---|---|---|---|---|
+| A | East | 600 | 540 | 90.0% |
+| B | East | 650 | 585 | 90.0% |
+| C | East | 700 | 560 | 80.0% |
+| D | East | 900 | 855 | 95.0% (band 800 to 1,199: not a peer) |
+| E | West | 620 | 620 | 100.0% (other region: not a peer) |
+
+C's peers are A and B: (540 + 585) / (600 + 650) = 90.0%, so C is **-10.0 points** against them and ranks 3 of 3. A and B both rank 1. D and E have no peers, so no comparison. Asserted in `PeerCohortTests`. The read is `property_comparison` with `cohort: similar` and the property from the page, as the signed-in person; the tool checks the person can see the property (otherwise not found). The `PropertyOccupancy` rows now carry the region (public id and name) so the cohort needs no extra read.
+
+**Evidence tables.** Beside an answer the tools that rank or split a measure (leased occupancy by property, what moved leased occupancy, the pace gap by property and its funnel stage rates, the NOI bridge, NOI against budget by property, similar properties) return up to three labelled tables built from the same numbers as their sentences. KNOWN is a figure the API calculated; INDICATED is a stage rate below the scope's own (a measured relationship, not a cause). The model neither writes nor edits a table. Each row's route is an in-app path built from a public id.
+
+**Winston's wording of recommended steps.** `RecommendationWording.Problems` refuses a proposal whole when it adds, drops or repeats a step, adds a cause phrase (because, due to, driven by, and so on) or a promise (will improve, and so on) the playbook text did not have, adds a figure, has fewer than 50% of its longer words in the playbook step or title, is under 60 characters, or is longer than the playbook step by more than 25% plus 20 characters (and never over 600). The share and the growth limit are **untuned** starting values (`RecommendationWording.MinSharedWords`, `MaxGrowth`). Titles, owners, due dates, labels, evidence and hypotheses are never part of a proposal.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.

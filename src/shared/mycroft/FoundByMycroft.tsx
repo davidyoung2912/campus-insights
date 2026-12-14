@@ -14,7 +14,7 @@ export function FoundByMycroft({ propertyId, ruleCode }: { propertyId?: string; 
   return (
     <Link className="chip no-print" to={`/findings/${hit.finding.id}`}>
       <TriangleAlert aria-hidden="true" focusable="false" className="btn__icon" />
-      Mycroft found this<span className="visually-hidden">: {hit.finding.title}{hit.more > 0 ? ` and ${hit.more} more` : ''}</span>
+      Mycroft Found This<span className="visually-hidden">: {hit.finding.title}{hit.more > 0 ? ` and ${hit.more} more` : ''}</span>
     </Link>
   )
 }

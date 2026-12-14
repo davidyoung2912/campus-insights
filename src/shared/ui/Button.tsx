@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { Link, type LinkProps } from 'react-router'
 import type { LucideIcon } from 'lucide-react'
+import { titleCase } from './titleCase'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'tertiary' | 'danger'
 
@@ -16,6 +17,10 @@ interface Common {
 type ButtonProps = Common & Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'children'>
 type LinkButtonProps = Common & Omit<LinkProps, 'children'>
 
+/** Words in a button read in title case wherever they came from. Plain text is converted; anything else (elements, data) is left as it is. */
+const words = (children: ReactNode): ReactNode =>
+  typeof children === 'string' ? titleCase(children) : Array.isArray(children) ? children.map((c) => (typeof c === 'string' ? titleCase(c) : c)) : children
+
 const classes = (variant: ButtonVariant, block: boolean | undefined, extra?: string) => ['btn', `btn--${variant}`, block ? 'btn--block' : '', extra ?? ''].filter(Boolean).join(' ')
 
 /** A rounded action. Never leave one disabled without saying why next to it. */
@@ -23,7 +28,7 @@ export function Button({ variant = 'primary', block, className, type = 'button',
   return (
     <button type={type} className={classes(variant, block, className)} {...rest}>
       <Icon aria-hidden="true" focusable="false" className="btn__icon" />
-      {children}
+      {words(children)}
     </button>
   )
 }
@@ -33,7 +38,7 @@ export function LinkButton({ variant = 'primary', block, className, icon: Icon, 
   return (
     <Link className={classes(variant, block, className)} {...rest}>
       <Icon aria-hidden="true" focusable="false" className="btn__icon" />
-      {children}
+      {words(children)}
     </Link>
   )
 }

@@ -22,7 +22,7 @@ function SignIn() {
 export function Product({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="upward-trend" kicker="Product" logo={HERO_LOGOS.product}><SignIn /></Hero>
+      <Hero page={page} pose="upward-trend" kicker="Products" logo={HERO_LOGOS.product}><SignIn /></Hero>
       <Band id="stands" title="Every figure says how it stands" lead="A number alone is not news. Each measure is judged against a stated yardstick, listed worst first, and has a page of its own with the properties behind it.">
         <ol className="mk-yard" aria-label="What a measure is judged against, in order">{YARDSTICK_ORDER.map((y) => <li key={y}>{y}</li>)}</ol>
         <ScorecardPreview />

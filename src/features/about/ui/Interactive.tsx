@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { titleCase } from '../../../shared/ui/titleCase'
 import { Link } from 'react-router'
 import { deviceStore } from '../../../shared/data/deviceStorage'
 import { Button } from '../../../shared/ui/Button'
@@ -23,7 +24,7 @@ export function InterestPicker() {
       <div className="mk-demo__choices" role="group" aria-label="What brings you here?">
         {INTERESTS.map((i) => {
           const Icon = INTEREST_ICONS[i.id]!
-          return <button key={i.id} type="button" className="chip" aria-pressed={chosen?.id === i.id} onClick={() => choose(chosen?.id === i.id ? null : i.id)}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{i.label}</button>
+          return <button key={i.id} type="button" className="chip" aria-pressed={chosen?.id === i.id} onClick={() => choose(chosen?.id === i.id ? null : i.id)}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(i.label)}</button>
         })}
       </div>
       <div aria-live="polite">

@@ -47,7 +47,7 @@ function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; b
         <h2>{d.propertyName}</h2>
         <p><strong>{d.ready}</strong> of {d.total} ready · <strong>{d.atRisk}</strong> at risk · <strong>{d.late}</strong> late</p>
         <div className="work-actions">
-          <button type="button" className="chip" aria-pressed={onlyRisk} onClick={() => setOnlyRisk((v) => !v)}><Ban aria-hidden="true" className="btn__icon" />Only late and at risk</button>
+          <button type="button" className="chip" aria-pressed={onlyRisk} onClick={() => setOnlyRisk((v) => !v)}><Ban aria-hidden="true" className="btn__icon" />Only Late and at Risk</button>
           <LinkButton icon={Wrench} variant="secondary" to="/maintenance">Maintenance</LinkButton>
         </div>
         <p className="muted">{d.basis}</p>

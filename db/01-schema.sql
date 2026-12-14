@@ -2736,5 +2736,14 @@ IF OBJECT_ID(N'mycroft.DemoReset',N'U') IS NULL CREATE TABLE mycroft.DemoReset(
  CONSTRAINT FK_MyDemoReset_User FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_MyDemoReset_Status CHECK(StatusCode IN(N'RUNNING',N'DONE',N'FAILED')));
 GO
+/* Phase 27 C5: playbooks. A playbook is data: the condition it answers, when it applies, the step in words, the role that owns it and the measure to re-measure. Code selects playbooks
+   (Domain/Recommendations.cs); Winston may word and rank them but never invents a step. Addressed by code only, never by a client-sent id; configuration, so it carries no personal data. */
+IF OBJECT_ID(N'app.Playbook',N'U') IS NULL CREATE TABLE app.Playbook(
+ PlaybookKey BIGINT IDENTITY PRIMARY KEY, PlaybookCode NVARCHAR(40) NOT NULL, ConditionKind NVARCHAR(30) NOT NULL, TriggerCode NVARCHAR(30) NOT NULL, Title NVARCHAR(200) NOT NULL,
+ StepText NVARCHAR(600) NOT NULL, OwnerRoleCode NVARCHAR(30) NOT NULL, ExpectedMetricCode NVARCHAR(30) NOT NULL, ReviewDays INT NOT NULL, HypothesisText NVARCHAR(300) NULL,
+ SortOrder INT NOT NULL, IsActive BIT NOT NULL DEFAULT(1),
+ CONSTRAINT UQ_Playbook_Code UNIQUE(PlaybookCode), CONSTRAINT CK_Playbook_Review CHECK(ReviewDays BETWEEN 1 AND 90),
+ CONSTRAINT CK_Playbook_Trigger CHECK(TriggerCode IN(N'ALWAYS',N'NOT_LIKE_FOR_LIKE',N'HAS_EXCLUDED')));
+GO
 SET NOEXEC OFF;
 GO

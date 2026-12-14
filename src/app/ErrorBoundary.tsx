@@ -25,7 +25,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <p>Reload the page. If it keeps happening, tell the person who runs this demo.</p>
         <p>
           <button type="button" className="btn btn--primary" onClick={() => location.reload()}><RefreshCw aria-hidden="true" focusable="false" className="btn__icon" />Reload</button>{' '}
-          <button type="button" className="btn btn--secondary" onClick={() => this.setState({ error: null })}><RotateCcw aria-hidden="true" focusable="false" className="btn__icon" />Try again</button>
+          <button type="button" className="btn btn--secondary" onClick={() => this.setState({ error: null })}><RotateCcw aria-hidden="true" focusable="false" className="btn__icon" />Try Again</button>
         </p>
       </main>
     )

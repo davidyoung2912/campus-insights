@@ -188,12 +188,12 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
         )}
         {insights.length > 0 && (
           <button type="button" className="chip" aria-expanded={showMe} aria-controls={`${id}-show`} onClick={() => { setShowMe((o) => !o); setPicked(null) }}>
-            <Lightbulb aria-hidden="true" className="btn__icon" /> Show me
+            <Lightbulb aria-hidden="true" className="btn__icon" /> Show Me
           </button>
         )}
         {ask && arrangeable && (
           <button type="button" className="chip ask-winston no-print" onClick={() => ask({ question: 'Arrange ' + title })}>
-            <SlidersHorizontal aria-hidden="true" className="btn__icon" /> Set up with Winston<span className="visually-hidden"> {title}</span>
+            <SlidersHorizontal aria-hidden="true" className="btn__icon" /> Set Up with Winston<span className="visually-hidden"> {title}</span>
           </button>
         )}
         {ask && (
@@ -203,7 +203,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
         )}
         {!sensitive && (
           <button type="button" className="chip" onClick={copyRows} disabled={rows.length === 0}>
-            <Copy aria-hidden="true" className="btn__icon" /> Copy as table
+            <Copy aria-hidden="true" className="btn__icon" /> Copy as Table
           </button>
         )}
         {target && canExport && !sensitive && (
@@ -254,7 +254,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
           )}
           <form onSubmit={(e) => { e.preventDefault(); const r = saveNamed(view, viewName); if (r.problem) { setMessage(r.problem); return } setView(r.view); setViewName(''); setMessage('View saved.') }}>
             <label>Name for this view <input type="text" aria-label={`Name for this view of ${title}`} maxLength={NAME_MAX} value={viewName} onChange={(e) => setViewName(e.target.value)} /></label>
-            <button type="submit" className="chip" disabled={viewName.trim() === ''}><Pin aria-hidden="true" className="btn__icon" /> Save this view</button>
+            <button type="submit" className="chip" disabled={viewName.trim() === ''}><Pin aria-hidden="true" className="btn__icon" /> Save This View</button>
           </form>
           <p className="muted">A view holds the columns, sort, filters and rows shown. The one marked Opens first is used each visit unless Remember this view is on.</p>
         </div>
@@ -309,11 +309,11 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
           </div>
           {canKeep && (
             <button type="button" className="chip" aria-pressed={view.keep} onClick={() => { setView({ ...view, keep: !view.keep }); setMessage(view.keep ? 'This view will not be remembered.' : 'This view is remembered for you.') }}>
-              <Pin aria-hidden="true" className="btn__icon" /> Remember this view
+              <Pin aria-hidden="true" className="btn__icon" /> Remember This View
             </button>
           )}
           <button type="button" className="chip" disabled={!hasViewChoices(view) && !query} onClick={() => { setView({ ...DEFAULT_VIEW, order: view.order, hidden: view.hidden, keep: view.keep, named: view.named, opening: view.opening }); setQuery(''); setMessage('Filters reset.') }}>
-            <RotateCcw aria-hidden="true" focusable="false" className="btn__icon" /> Reset filters
+            <RotateCcw aria-hidden="true" focusable="false" className="btn__icon" /> Reset Filters
           </button>
         </div>
       )}
@@ -331,7 +331,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
               </li>
             ))}
           </ul>
-          <button type="button" className="chip" disabled={isDefaultLayout(layout)} onClick={() => { setLayout(DEFAULT_LAYOUT); setMessage('Columns reset.') }}><RotateCcw aria-hidden="true" focusable="false" className="btn__icon" />Reset columns</button>
+          <button type="button" className="chip" disabled={isDefaultLayout(layout)} onClick={() => { setLayout(DEFAULT_LAYOUT); setMessage('Columns reset.') }}><RotateCcw aria-hidden="true" focusable="false" className="btn__icon" />Reset Columns</button>
         </div>
       )}
       {sortable.length > 0 && (

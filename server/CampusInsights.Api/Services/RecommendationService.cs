@@ -1,0 +1,94 @@
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Metrics;
+using CampusInsights.Api.Services.Ai;
+
+namespace CampusInsights.Api.Services;
+
+public interface IRecommendationService
+{
+    /// <summary>The recommendation for a measure, or null when no playbook family answers it. Needs the measure's own permission (checked here, as well as on the route).</summary>
+    Task<RecommendationData?> ForMetricAsync(long userKey, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, DateOnly asOf, CancellationToken ct);
+}
+
+/// <summary>
+/// Phase 27 C5. Builds the evidence for a condition from the same scoped services the dashboards use, lets <see cref="RecommendationRules"/> pick the playbooks, then lets Winston reorder and reword the chosen steps (<see cref="RecommendationWording"/>). Reads only; nothing is stored,
+/// and the person who drafts an action from a step saves it through the normal action endpoint.
+/// </summary>
+public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording) : IRecommendationService
+{
+    public async Task<RecommendationData?> ForMetricAsync(long userKey, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, DateOnly asOf, CancellationToken ct)
+    {
+        var kind = ConditionKinds.ForMetric(metricCode);
+        if (kind is null) return null;
+        if (!permissions.Contains(PermissionCodes.LeasingRead)) throw ApiException.Forbidden();
+        var facts = await PaceGapFactsAsync(userKey, asOf, propertyId, ct);
+        var rec = RecommendationRules.Build(facts, await playbooks.ActiveAsync(kind, ct));
+        // Winston may reorder and reword the steps code chose. A proposal that adds, drops or merges a step, adds a figure, claims a cause or promises an outcome is refused whole.
+        if (rec.Steps.Count > 0 && await wording.ProposeAsync(userKey, rec, ct) is { } proposal && RecommendationWording.Problems(rec.Steps, proposal).Count == 0)
+            rec = RecommendationWording.Apply(rec, proposal);
+        return RecommendationMapper.Map(metricCode, rec);
+    }
+
+    private async Task<ConditionFacts> PaceGapFactsAsync(long userKey, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var filter = new OccupancyFilter(PropertyId: propertyId);
+        var year = await leasing.ResolveYearAsync(null, "FALL", asOf, ct) ?? throw ApiException.NotFound();
+        var s = await leasing.SummaryAsync(userKey, asOf, year, "FALL", filter, ct);
+        if (propertyId is not null && s.PropertiesInScope == 0) throw ApiException.NotFound();
+        var g = PaceGapCalculator.Calculate(s.Properties.Select(p => p.Row));
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (g.Gap is not { } gap || g.CurrentPace is not { } cur || g.PriorPace is not { } prior)
+            return new ConditionFacts(ConditionKinds.PaceGap, "Leasing pace cannot be compared with last year for this scope: no property has a snapshot both now and at the matched day last year.",
+                "COMPARISON_GAP", null, "POINTS", s.AsOf, [], none, ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"Leasing pace is {AiFormat.Percent(cur)} against {AiFormat.Percent(prior)} at the same point last year, {AiFormat.Points(gap)}, across {g.Matched} properties with a comparison (net leased beds over target rentable beds).",
+                MetricRegistry.PriorYearPaceDelta, "/performance"),
+        };
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        var top = g.Contributors.Take(PaceGapParameters.MaxStageProperties).ToList();
+        foreach (var c in top)
+        {
+            evidence.Add(new(EvidenceLabels.Known, $"{c.PropertyName} contributed {AiFormat.Points(c.Contribution)} ({c.NetLeasedBeds} net leased beds against {c.PriorNetLeasedBeds} last year).", MetricRegistry.PriorYearPaceDelta,
+                DashboardBuilder.PropertyRoutePrefix + c.PropertyId.ToString("D")));
+            if (!c.LikeForLike)
+            {
+                triggers.Add(PlaybookTriggers.NotLikeForLike);
+                evidence.Add(new(EvidenceLabels.Known, $"{c.PropertyName}'s target changed from {(c.PriorTargetBeds?.ToString() ?? "an unknown number")} to {c.TargetBeds} beds, so its comparison is not like for like.", null, null));
+            }
+        }
+        if (g.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{g.Excluded.Count} properties have no snapshot now or at the matched day last year and are left out of the gap. That is unknown, not zero.", null, null));
+        }
+
+        if (propertyId is null && top.Count > 0)
+        {
+            var since = asOf.AddDays(-LeasingParameters.DefaultCohortDays);
+            var scope = await leasing.FunnelAsync(userKey, asOf, since, asOf, filter, ct);
+            foreach (var c in top)
+            {
+                var f = await leasing.FunnelAsync(userKey, asOf, since, asOf, new OccupancyFilter(PropertyId: c.PropertyId), ct);
+                Stage(evidence, c.PropertyName, "lead to application", f.Metrics.LeadToApplication.Value, scope.Metrics.LeadToApplication.Value);
+                Stage(evidence, c.PropertyName, "application to lease", f.Metrics.ApplicationToLease.Value, scope.Metrics.ApplicationToLease.Value);
+            }
+        }
+
+        return new ConditionFacts(ConditionKinds.PaceGap, $"Leasing pace is {AiFormat.Points(gap)} against the same point last year.", "COMPARISON_GAP", gap * 100m, "POINTS", s.AsOf, evidence, triggers,
+            ["The comparison is against last year's pace at the same days before term start, over the properties that have both snapshots."]);
+    }
+
+    /// <summary>A stage rate below the scope's is a measured relationship that is consistent with the gap (INDICATED); anything else is a plain reading (KNOWN). Neither is a cause.</summary>
+    private static void Stage(List<EvidenceLine> evidence, string name, string stage, decimal? rate, decimal? scopeRate)
+    {
+        string R(decimal? v) => v is { } x ? AiFormat.Percent(x) : "no value";
+        var behind = rate is { } a && scopeRate is { } b && a < b;
+        evidence.Add(new(behind ? EvidenceLabels.Indicated : EvidenceLabels.Known,
+            $"{name}'s {stage} rate is {R(rate)} against {R(scopeRate)} across the same scope (last {LeasingParameters.DefaultCohortDays} days, matured cohorts only).", null, null));
+    }
+}

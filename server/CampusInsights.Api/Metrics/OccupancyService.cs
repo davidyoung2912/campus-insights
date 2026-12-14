@@ -4,7 +4,7 @@ using CampusInsights.Api.Domain;
 
 namespace CampusInsights.Api.Metrics;
 
-public sealed record PropertyOccupancy(Guid PropertyId, string PropertyCode, string PropertyName, DateOnly? SnapshotDate, OccupancyMetricSet Metrics);
+public sealed record PropertyOccupancy(Guid PropertyId, string PropertyCode, string PropertyName, DateOnly? SnapshotDate, OccupancyMetricSet Metrics, Guid RegionId = default, string? RegionName = null);
 
 /// <summary>The occupancy answer for the caller's scope: group metrics, per-property metrics, and the status and warnings that qualify them.</summary>
 public sealed record OccupancyResult(DateOnly AsOf, OccupancyMetricSet Metrics, IReadOnlyList<PropertyOccupancy> Properties, int PropertiesInScope, int PropertiesWithData,
@@ -40,7 +40,7 @@ public sealed class OccupancyService(IOccupancyStore store, IReferenceStore refe
         warnings.AddRange(withData.Where(r => r.RentableBeds + r.OfflineBeds != r.TotalBedCapacity)
             .Select(r => $"{r.PropertyCode}: rentable plus offline beds do not equal total physical inventory."));
         return new OccupancyResult(asOf, OccupancyCalculator.Compute(withData),
-            rows.Select(r => new PropertyOccupancy(r.PropertyId, r.PropertyCode, r.PropertyName, r.SnapshotDate, OccupancyCalculator.Compute(r))).ToList(),
+            rows.Select(r => new PropertyOccupancy(r.PropertyId, r.PropertyCode, r.PropertyName, r.SnapshotDate, OccupancyCalculator.Compute(r), r.RegionId, r.RegionName)).ToList(),
             rows.Count, withData.Count, status, freshness, warnings, MetricRegistry.Version);
     }
 

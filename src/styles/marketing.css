@@ -271,6 +271,11 @@
 .mk-engine { padding: var(--space-5); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); }
 .mk-engine { display: flex; flex-direction: column; }
 .mk-engine .mk-logo { width: 9rem; height: 9rem; align-self: center; }
+.mk-logo-link { display: inline-flex; align-self: center; border-radius: var(--radius-card); transition: transform 0.2s ease, filter 0.2s ease; }
+.mk-logo-link:hover { transform: scale(1.08) rotate(-2deg); filter: drop-shadow(0 8px 14px color-mix(in srgb, var(--primary) 45%, transparent)); }
+.mk-logo-link:focus-visible { outline: 3px solid var(--primary); outline-offset: 4px; }
+@media (prefers-reduced-motion: reduce) { .mk-logo-link, .mk-logo-link:hover { transition: none; transform: none; } }
+:root[data-motion='reduced'] .mk-logo-link:hover { transform: none; }
 .mk-engine h3 { margin: var(--space-2) 0; color: var(--primary); }
 .mk-engine__note { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); margin: auto 0 0; padding-top: var(--space-4); }
 .mk-tryrow { margin-top: var(--space-4); }

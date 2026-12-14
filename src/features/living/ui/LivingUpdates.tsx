@@ -1,4 +1,5 @@
 import { useSearchParams } from 'react-router'
+import { titleCase } from '../../../shared/ui/titleCase'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
@@ -47,13 +48,13 @@ export default function LivingUpdates() {
         <nav aria-label="Show" className="subnav">
           {VIEWS.map((v) => {
             const Icon = VIEW_ICONS[v.value]
-            return <button key={v.value} type="button" className="chip" aria-pressed={view === v.value} onClick={() => set({ view: v.value })}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{v.label}{count(v.value)}</button>
+            return <button key={v.value} type="button" className="chip" aria-pressed={view === v.value} onClick={() => set({ view: v.value })}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(v.label)}{count(v.value)}</button>
           })}
         </nav>
         <nav aria-label="Kind" className="subnav">
           {KINDS.map((k) => {
             const Icon = KIND_ICONS[k.value] ?? List
-            return <button key={k.value || 'any'} type="button" className="chip" aria-pressed={kind === k.value} onClick={() => set({ kind: k.value })}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{k.label}</button>
+            return <button key={k.value || 'any'} type="button" className="chip" aria-pressed={kind === k.value} onClick={() => set({ kind: k.value })}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(k.label)}</button>
           })}
         </nav>
         {list.status === 'pending' && <PageLoading label="Loading your updates" />}

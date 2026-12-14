@@ -191,7 +191,7 @@ public sealed class OfflineAiModel : IAiModel
     [
         "occupan", "leased", "lease", "bed", "full", "vacan", "available", "rentable", "inventory", "capacity", "offline", "physical", "portfolio", "propert", "exception", "alert", "issue",
         "problem", "flag", "why", "change", "moved", "drop", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut", "compare", "rank", "best", "worst",
-        "highest", "lowest", "top", "bottom", "noi", "net operating", "revenue", "expense", "margin", "forecast", "predict", "outlook", "projection",
+        "highest", "lowest", "top", "bottom", "similar", "peer", "noi", "net operating", "revenue", "expense", "margin", "forecast", "predict", "outlook", "projection",
     ];
 
     public async Task<AiModelOutput> AnswerAsync(string question, AiContext context, IAiToolbox tools, CancellationToken ct)
@@ -335,6 +335,12 @@ public sealed class OfflineAiModel : IAiModel
             }
             if (Has("why", "change", "changed", "moved", "drop", "dropped", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut", "compare", "rank", "best", "worst", "highest", "lowest", "top", "bottom", "properties")) return [];
             plan.Add((AiToolNames.MetricLookup, D("metric", finance)));
+            return plan;
+        }
+        // One property against the others in its region and bed-count band. The property comes from the page or chart the question was asked on, never from the question's words.
+        if (Has("similar", "peer", "peers", "comparable"))
+        {
+            plan.Add((AiToolNames.PropertyComparison, new Dictionary<string, object> { ["measure"] = "leased_occupancy", ["cohort"] = "similar" }));
             return plan;
         }
         if (Has("why", "change", "changed", "moved", "drop", "dropped", "fell", "fall", "rise", "rose", "increase", "decrease", "decline", "driver", "contribut"))

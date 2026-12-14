@@ -52,6 +52,18 @@ function CountChips({ concept }: { concept: Concept }) {
 
 const Logo = ({ src, size = 64 }: { src: string; size?: number }) => <img src={src} alt="" width={size} height={size} className="mk-logo" />
 
+/** Where each engine's logo leads: Insight Charts and Winston have their own About pages; Mycroft is described by Agentic Operations, the concept that builds on it. */
+const ENGINE_PAGES = [
+  { name: 'Mycroft', path: 'next/agentic' },
+  { name: 'Insight Charts', path: 'charts' },
+  { name: 'Winston', path: 'assistant' },
+] as const
+
+const EngineLogo = ({ src, size, index }: { src: string; size: number; index: number }) => {
+  const e = ENGINE_PAGES[index]!
+  return <Link to={sitePath(INSIGHTS_SITE, e.path)} className="mk-logo-link" aria-label={`Read about ${e.name}`}><Logo src={src} size={size} /></Link>
+}
+
 const Tiles = ({ items }: { items: readonly { title: string; text: string }[] }) => (
   <ul className="mk-grid mk-grid--3">
     {items.map((i) => <li key={i.title} className="mk-tile"><h3>{i.title}</h3><p>{i.text}</p></li>)}
@@ -138,7 +150,7 @@ function Foundation() {
       <ul className="mk-grid mk-grid--3">
         {h.foundation.map((f, i) => (
           <li key={f.title} className="mk-tile">
-            <Logo src={[mycroft, charts, winston][i]!} size={72} />
+            <EngineLogo src={[mycroft, charts, winston][i]!} size={72} index={i} />
             <h3>{f.title}</h3>
             <p>{f.text}</p>
             <BuildBadge status={f.status} />
@@ -202,9 +214,9 @@ const Engines = ({ c }: { c: Concept }) => (
   <>
     <p>Each concept uses the same three engines. This is the part each one plays here.</p>
     <div className="mk-engines">
-      {([['Mycroft: detects', mycroft, c.engine.mycroft, 'Proposed', 'Today the same watching is done by exception rules and Winston\'s briefing.'], ['Insight Charts: shows', charts, c.engine.charts, 'Built', 'The chart views already work on the app\'s own data.'], ['Winston: explains', winston, c.engine.winston, 'Built', 'For the areas the app covers. Read-only, with proposals you confirm.']] as const).map(([title, src, items, status, note]) => (
+      {([['Mycroft: detects', mycroft, c.engine.mycroft, 'Proposed', 'Today the same watching is done by exception rules and Winston\'s briefing.'], ['Insight Charts: shows', charts, c.engine.charts, 'Built', 'The chart views already work on the app\'s own data.'], ['Winston: explains', winston, c.engine.winston, 'Built', 'For the areas the app covers. Read-only, with proposals you confirm.']] as const).map(([title, src, items, status, note], i) => (
         <section key={title} className="mk-engine">
-          <Logo src={src} size={144} />
+          <EngineLogo src={src} size={144} index={i} />
           <h3>{title}</h3>
           <ul className="mk-checks">{items.map((i) => <li key={i}>{i}</li>)}</ul>
           <p className="mk-engine__note"><BuildBadge status={status} /><span className="muted">{note}</span></p>

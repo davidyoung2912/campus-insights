@@ -62,6 +62,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/14-playbooks.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

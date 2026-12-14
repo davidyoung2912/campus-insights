@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import type { RecommendedStep } from '../../api/types'
+import { RECOMMENDATION_METRICS, playbookWords, wordingNote, draftOf, hasRecommendations, labelHelp, labelWord, orderedEvidence, roleWords } from './recommendation'
+
+const step: RecommendedStep = {
+  playbookCode: 'PACE-CONTRIBUTORS', title: 'Check the properties that contribute most to the pace gap', stepText: 'Compare.', ownerRoleCode: 'REGIONAL_MANAGER',
+  dueDate: '2026-12-28', dueReason: 'Re-measure LEA-012.', expectedMetricCode: 'LEA-012', approvalRequired: true, draftDetails: 'Seen: x\nTo do: y',
+}
+
+describe('chart recommendations', () => {
+  it('asks only for measures that have a playbook family', () => {
+    expect(RECOMMENDATION_METRICS).toEqual(['LEA-010', 'LEA-011', 'LEA-012'])
+    expect(hasRecommendations('LEA-012')).toBe(true)
+    expect(hasRecommendations('FIN-001')).toBe(false)
+    expect(hasRecommendations(undefined)).toBe(false)
+  })
+  it('words the four labels and keeps known evidence ahead of indicated', () => {
+    expect(['KNOWN', 'INDICATED', 'POSSIBLE', 'UNKNOWN'].map(labelWord)).toEqual(['Known', 'Indicated', 'Possible', 'Unknown'])
+    expect(labelHelp('INDICATED')).toMatch(/not proof of cause/)
+    const ordered = orderedEvidence([{ label: 'INDICATED', text: 'b' }, { label: 'KNOWN', text: 'a' }, { label: 'KNOWN', text: 'c' }])
+    expect(ordered.map((e) => e.text)).toEqual(['a', 'c', 'b'])
+  })
+  it('says who worded the steps and keeps the playbook words for a reworded one', () => {
+    expect(wordingNote({ wording: 'PLAYBOOK', steps: [step] })).toMatch(/as written/)
+    expect(wordingNote({ wording: 'MODEL', steps: [step] })).toMatch(/cannot add a step/)
+    expect(wordingNote({ wording: 'MODEL', steps: [] })).toBe('')
+    expect(playbookWords({ ...step, playbookText: 'Original.' })).toBe('Original.')
+    expect(playbookWords({ ...step, playbookText: 'Compare.' })).toBeNull()
+    expect(playbookWords(step)).toBeNull()
+  })
+  it('turns a role code into words', () => {
+    expect(roleWords('REGIONAL_MANAGER')).toBe('Regional manager')
+    expect(roleWords('ANALYST')).toBe('Analyst')
+  })
+  it('drafts an action from a step: title, details and due date, capped', () => {
+    const d = draftOf({ ...step, title: 'x'.repeat(300), draftDetails: 'y'.repeat(3000) })
+    expect(d.draftAction).toHaveLength(200)
+    expect(d.draftDetails).toHaveLength(2000)
+    expect(draftOf(step)).toEqual({ draftAction: step.title, draftDetails: step.draftDetails, draftDue: '2026-12-28' })
+  })
+})

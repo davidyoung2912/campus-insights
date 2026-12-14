@@ -26,16 +26,19 @@ interface Props {
   fromException?: { exceptionId: string; propertyId?: string; title: string }
   /** A drafted title (from Winston's suggestion). The person reviews and saves; nothing is created until they do. */
   draftTitle?: string
+  /** Text and a due date that come with a recommended step. Also only a draft; the due date is used only if it is not in the past. */
+  draftDetails?: string
+  draftDue?: string
 }
 
 /** Create an action. The title, priority and property are required; the owner can be you, nobody, or anyone who can see the property. */
-export function NewActionDialog({ onClose, onCreated, fromException, draftTitle }: Props) {
+export function NewActionDialog({ onClose, onCreated, fromException, draftTitle, draftDetails, draftDue }: Props) {
   const { filters, selection, user } = useWorkspace()
   const properties = filters?.properties ?? []
   const [title, setTitle] = useState(fromException ? `Follow up: ${fromException.title}`.slice(0, 200) : (draftTitle ?? '').slice(0, 200))
-  const [description, setDescription] = useState('')
+  const [description, setDescription] = useState((draftDetails ?? '').slice(0, 2000))
   const [priority, setPriority] = useState<Level>('MEDIUM')
-  const [dueDate, setDueDate] = useState('')
+  const [dueDate, setDueDate] = useState(draftDue && isValidDueDate(draftDue, todayIso()) ? draftDue : '')
   const [propertyId, setPropertyId] = useState(fromException?.propertyId ?? selection?.propertyId ?? '')
   const [assignee, setAssignee] = useState<string>(ME)
   const [initiative, setInitiative] = useState('')

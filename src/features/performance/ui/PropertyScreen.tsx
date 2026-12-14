@@ -37,7 +37,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
         </div>
         <TrendWindow months={trendMonths} onChange={setTrendMonths} />
         <DashboardBody result={result} label="the property detail" sectionScope={propertyId} extras={{ occupancy: <InventoryMixCard propertyId={propertyId} /> }} />
-        <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, targets and records</Link></nav>
+        <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, Targets and Records</Link></nav>
       </div>
     </>
   )

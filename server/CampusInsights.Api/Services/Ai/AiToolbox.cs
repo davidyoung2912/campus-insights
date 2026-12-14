@@ -11,7 +11,7 @@ namespace CampusInsights.Api.Services.Ai;
 public sealed record AiToolSpec(string Name, string Description, string InputSchemaJson);
 
 /// <summary>What a tool gives back: JSON for the model, one plain sentence per fact for the offline assistant, and the supporting view for the answer's source list.</summary>
-public sealed record AiToolOutput(string Json, IReadOnlyList<string> Facts, AiSource? Source, bool NotFound = false);
+public sealed record AiToolOutput(string Json, IReadOnlyList<string> Facts, AiSource? Source, bool NotFound = false, IReadOnlyList<AiEvidenceTable>? Tables = null);
 
 /// <summary>A pointer to the dashboard or list that supports a claim (AI-005). Public identifiers and routes only.</summary>
 public sealed record AiSource(string SourceType, string Label, string? MetricCode, string Route, string PeriodLabel, Guid? ResourceId = null);
@@ -28,6 +28,8 @@ public interface IAiToolbox
     IReadOnlyList<AiToolSpec> Specs { get; }
     IReadOnlyList<string> ToolsUsed { get; }
     IReadOnlyList<AiSource> Sources { get; }
+    /// <summary>Evidence tables the tools built from their own numbers, at most <see cref="EvidenceRows.MaxTables"/>.</summary>
+    IReadOnlyList<AiEvidenceTable> Evidence { get; }
     DateOnly? AsOf { get; }
     string? WorstStatus { get; }
     Task<AiToolOutput> ExecuteAsync(string name, JsonElement input, AiContext context, CancellationToken ct);
@@ -42,6 +44,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     private const string ExceptionRoute = "/work";
     private readonly List<string> used = [];
     private readonly List<AiSource> sources = [];
+    private readonly List<AiEvidenceTable> tables = [];
     private DateOnly? asOf;
     private string? worst;
 
@@ -55,8 +58,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\",\"leased_occupancy_forecast\"]},\"code\":{\"type\":\"string\",\"enum\":" + EnumJson(MetricRegistry.All.Select(m => m.Code).ToList()) + ",\"description\":\"Any registry metric code; used instead of metric\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.VarianceContributors, "Rank what moved a measure most. For leased_occupancy: the properties that moved it between an earlier date and the as-of date. For noi_vs_budget: the NOI bridge categories that explain actual NOI against budget (finance access needed). For leasing_pace_gap: leasing pace against the same point last year split by property (leasing access needed), with the funnel stage rates of the properties furthest from the gap's direction. The ranking is computed by the API.",
             "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\",\"leasing_pace_gap\"]},\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
-        new(AiToolNames.PropertyComparison, "List properties by leased occupancy, or by how far NOI is from budget (measure noi_vs_budget, finance access needed), highest or lowest first.",
-            "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"order\":{\"type\":\"string\",\"enum\":[\"highest\",\"lowest\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"},\"regionId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false}"),
+        new(AiToolNames.PropertyComparison, "List properties by leased occupancy, or by how far NOI is from budget (measure noi_vs_budget, finance access needed), highest or lowest first. With cohort similar, compare one property (propertyId) with the other properties in its region and rentable-bed band that the person can see.",
+            "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"order\":{\"type\":\"string\",\"enum\":[\"highest\",\"lowest\"]},\"cohort\":{\"type\":\"string\",\"enum\":[\"all\",\"similar\"],\"description\":\"similar: one property against the others in its region and bed-count band; needs propertyId\"},\"propertyId\":{\"type\":\"string\",\"format\":\"uuid\",\"description\":\"The property to compare, for cohort similar\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"},\"regionId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false}"),
         new(AiToolNames.ExceptionSummary, "Summarise the person's open exceptions (up to a fixed number), as the exceptions list returns them.",
             "{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"string\",\"enum\":[\"LOW\",\"MEDIUM\",\"HIGH\",\"CRITICAL\"]}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.PageSnapshot, "Read what a page's own dashboard shows, through the same service the page uses: its headline measures with value, target, prior period and status, and its top ranked rows. Only the pages listed can be read, and only with the access the page needs.",
@@ -76,6 +79,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     public IReadOnlyList<AiToolSpec> Specs => All;
     public IReadOnlyList<string> ToolsUsed => used;
     public IReadOnlyList<AiSource> Sources => sources;
+    public IReadOnlyList<AiEvidenceTable> Evidence => tables;
     public DateOnly? AsOf => asOf;
     public string? WorstStatus => worst;
 
@@ -97,6 +101,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             AiToolNames.VarianceContributors when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiBridgeAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.VarianceContributors when string.Equals(StrArg(input, "measure"), "leasing_pace_gap", StringComparison.OrdinalIgnoreCase) => await PaceGapAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.VarianceContributors => await VarianceAsync(user.Id, IntArg(input, "days") ?? 30, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
+            AiToolNames.PropertyComparison when string.Equals(StrArg(input, "cohort"), "similar", StringComparison.OrdinalIgnoreCase) => await SimilarAsync(user.Id, property, date, ct),
             AiToolNames.PropertyComparison when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiGapByPropertyAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
             AiToolNames.PropertyComparison => await ComparisonAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
             AiToolNames.PageSnapshot => await SnapshotAsync(user, StrArg(input, "page"), StrArg(input, "widget"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
@@ -107,6 +112,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             _ => await ExceptionsAsync(user, StrArg(input, "severity"), property, region, ct),
         };
         if (output.Source is { } s) sources.Add(s);
+        if (output.Tables is { } t) tables.AddRange(t.Take(EvidenceRows.MaxTables - tables.Count));
         return output;
     }
 
@@ -186,7 +192,9 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         facts.AddRange(steps.Take(3).Select(s => $"{s.Label} changed NOI by {Money(s.NoiImpact)}."));
         var json = JsonSerializer.Serialize(new { period = span, currency = r.CurrencyCode, actualNoi = b.Ending, budgetNoi = b.Starting, variance = b.Variance, reconciles = b.Reconciles, unexplained = b.Unexplained,
             status = r.Status.ToString(), steps = steps.Select(s => new { s.Label, s.Section, s.Actual, s.Budget, noiImpact = s.NoiImpact }) }, Json);
-        return new AiToolOutput(json, facts, source);
+        var table = EvidenceRows.Table("NOI against budget, by bridge category", $"{span}; effect on NOI in {r.CurrencyCode}, largest first; the categories add up to the total",
+            steps.Select(s => EvidenceRows.Known(s.Label, Money(s.NoiImpact), null, s.Section)));
+        return new AiToolOutput(json, facts, source, Tables: [table]);
     }
 
     /// <summary>Properties by actual NOI minus budget NOI for the year to date of the last complete month. A property with no budget is left out, not shown as zero. Needs <c>FINANCE.READ</c>.</summary>
@@ -209,7 +217,9 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         facts.Insert(0, $"{(lowest ? "Furthest below" : "Furthest above")} NOI budget for {span}, of {r.Properties.Count(p => p.NoiVsBudget.Amount.HasValue)} properties with a budget (status {r.Status}):");
         var json = JsonSerializer.Serialize(new { period = span, currency = r.CurrencyCode, order = lowest ? "lowest" : "highest", status = r.Status.ToString(),
             properties = ranked.Select(p => new { propertyId = p.Property.PropertyId, p.Property.PropertyCode, p.Property.PropertyName, noi = p.Noi.Value, budgetGap = p.NoiVsBudget.Amount }) }, Json);
-        return new AiToolOutput(json, facts, source);
+        var table = EvidenceRows.Table($"{(lowest ? "Furthest below" : "Furthest above")} NOI budget by property", $"{span}; actual NOI less budget NOI in {r.CurrencyCode}",
+            ranked.Select(p => EvidenceRows.Known(p.Property.PropertyName, Money(p.NoiVsBudget.Amount!.Value), null, null, p.Property.PropertyId)));
+        return new AiToolOutput(json, facts, source, Tables: [table]);
     }
 
     /// <summary>The seasonal baseline for leased occupancy: a baseline, not a commitment. Gives the next few months' value and range and the backtest error (WAPE), so a question about confidence has a governed answer. Read only.</summary>
@@ -258,6 +268,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         if (g.Excluded.Count > 0) facts.Add($"{g.Excluded.Count} properties have no snapshot at the matched day last year (or none now) and are left out of the gap; that is unknown, not zero.");
 
         var stageRows = new List<object>();
+        var stageEvidence = new List<AiEvidenceRow>();
         if (filter.PropertyId is null && top.Count > 0)
         {
             var since = date.AddDays(-LeasingParameters.DefaultCohortDays);
@@ -269,6 +280,14 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
                 var (sl2a, sa2l) = (scope.Metrics.LeadToApplication.Value, scope.Metrics.ApplicationToLease.Value);
                 stageRows.Add(new { propertyId = c.PropertyId, c.PropertyCode, leadToApplication = l2a, applicationToLease = a2l, scopeLeadToApplication = sl2a, scopeApplicationToLease = sa2l });
                 string Rate(decimal? v) => v is { } x ? AiFormat.Percent(x) : "no value";
+                void Stage(string name, decimal? rate, decimal? scopeRate)
+                {
+                    var against = $"{Rate(scopeRate)} across the same scope";
+                    stageEvidence.Add(rate is { } a && scopeRate is { } b && a < b ? EvidenceRows.Indicated($"{c.PropertyName}: {name}", Rate(rate), against, "Below the scope's rate. A measured relationship, not a cause.")
+                        : EvidenceRows.Known($"{c.PropertyName}: {name}", Rate(rate), against, null, c.PropertyId));
+                }
+                Stage("lead to application", l2a, sl2a);
+                Stage("application to lease", a2l, sa2l);
                 facts.Add($"{c.PropertyName}: lead to application {Rate(l2a)} and application to lease {Rate(a2l)}, against {Rate(sl2a)} and {Rate(sa2l)} across the same scope (last {LeasingParameters.DefaultCohortDays} days, matured cohorts only).");
             }
         }
@@ -276,7 +295,14 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var json = JsonSerializer.Serialize(new { asOf = s.AsOf, basis = "TARGET_RENTABLE_BEDS", status = s.Quality.Status.ToString(), currentPace = cur, priorYearPace = prior, gapPoints = gap * 100m, matched = g.Matched, unexplainedPoints = g.Unexplained * 100m,
             contributors = top.Select(c => new { propertyId = c.PropertyId, c.PropertyCode, c.PropertyName, c.NetLeasedBeds, c.PriorNetLeasedBeds, c.BasisBeds, contributionPoints = c.Contribution * 100m, likeForLike = c.LikeForLike }),
             excluded = g.Excluded, stages = stageRows }, Json);
-        return new AiToolOutput(json, facts, source);
+        var evidence = new List<AiEvidenceTable>
+        {
+            EvidenceRows.Table("Leasing pace gap by property", $"As of {s.AsOf:yyyy-MM-dd}; points of the {AiFormat.Points(gap)} gap against the same point last year, largest first",
+                top.Select(c => EvidenceRows.Known(c.PropertyName, AiFormat.Points(c.Contribution), $"{c.NetLeasedBeds} net leased beds against {c.PriorNetLeasedBeds} last year",
+                    c.LikeForLike ? null : $"Target changed from {(c.PriorTargetBeds?.ToString() ?? "an unknown number")} to {c.TargetBeds} beds: not like for like.", c.PropertyId))),
+        };
+        if (stageEvidence.Count > 0) evidence.Add(EvidenceRows.Table("Funnel stage rates", $"Last {LeasingParameters.DefaultCohortDays} days, matured cohorts only", stageEvidence));
+        return new AiToolOutput(json, facts, source, Tables: evidence);
     }
 
     private async Task<AiToolOutput> VarianceAsync(long userKey, int days, DateOnly date, OccupancyFilter filter, CancellationToken ct)
@@ -295,7 +321,9 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         facts.AddRange(v.Contributors.Take(3).Select(c => $"{c.PropertyName} contributed {AiFormat.Points(c.PointChange)}."));
         var json = JsonSerializer.Serialize(new { fromDate = earlier, toDate = date, fromRate = v.FromRate, toRate = v.ToRate, changePoints = v.Change * 100m,
             contributors = v.Contributors.Select(c => new { propertyId = c.PropertyId, c.PropertyCode, c.PropertyName, contributionPoints = c.PointChange * 100m }), unexplainedPoints = v.Unexplained * 100m }, Json);
-        return new AiToolOutput(json, facts, new AiSource("METRIC", "Leased occupancy movement", MetricRegistry.LeasedOccupancy, OccupancyRoute, $"{earlier:yyyy-MM-dd} to {date:yyyy-MM-dd}"));
+        var table = EvidenceRows.Table("What moved leased occupancy", $"{earlier:yyyy-MM-dd} to {date:yyyy-MM-dd}; points of the group's change, largest first",
+            v.Contributors.Select(c => EvidenceRows.Known(c.PropertyName, AiFormat.Points(c.PointChange), null, null, c.PropertyId)));
+        return new AiToolOutput(json, facts, new AiSource("METRIC", "Leased occupancy movement", MetricRegistry.LeasedOccupancy, OccupancyRoute, $"{earlier:yyyy-MM-dd} to {date:yyyy-MM-dd}"), Tables: [table]);
     }
 
     private async Task<AiToolOutput> ComparisonAsync(long userKey, string? order, DateOnly date, OccupancyFilter filter, CancellationToken ct)
@@ -313,7 +341,45 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         var json = JsonSerializer.Serialize(new { asOf = r.AsOf, order = lowest ? "lowest" : "highest", status = r.Status.ToString(),
             properties = ranked.Select(p => new { propertyId = p.PropertyId, p.PropertyCode, p.PropertyName, leasedOccupancy = p.Metrics.LeasedOccupancy.Value,
                 leasedBeds = p.Metrics.LeasedOccupancy.Numerator, rentableBeds = p.Metrics.LeasedOccupancy.Denominator }) }, Json);
-        return new AiToolOutput(json, facts, new AiSource("METRIC", "Leased occupancy by property", MetricRegistry.LeasedOccupancy, OccupancyRoute, $"as of {r.AsOf:yyyy-MM-dd}"));
+        var rows = ranked.Select(p => EvidenceRows.Known(p.PropertyName, AiFormat.Percent(p.Metrics.LeasedOccupancy.Value!.Value), $"{(long)(p.Metrics.LeasedOccupancy.Numerator ?? 0)} of {(long)(p.Metrics.LeasedOccupancy.Denominator ?? 0)} rentable beds leased", null, p.PropertyId));
+        var table = EvidenceRows.Table($"{(lowest ? "Lowest" : "Highest")} leased occupancy by property", $"As of {r.AsOf:yyyy-MM-dd}; leased beds over rentable beds", rows);
+        return new AiToolOutput(json, facts, new AiSource("METRIC", "Leased occupancy by property", MetricRegistry.LeasedOccupancy, OccupancyRoute, $"as of {r.AsOf:yyyy-MM-dd}"), Tables: [table]);
+    }
+
+    /// <summary>
+    /// One property beside the others in its region and rentable-bed band, among the properties the person can see (the cohort rule is <see cref="PeerCohortRules"/>). The property is a public id from the
+    /// question's context or the call; the comparison is read as the signed-in person, so a property they cannot see is not found and peers they cannot see are not in the cohort.
+    /// </summary>
+    private async Task<AiToolOutput> SimilarAsync(long userKey, Guid? property, DateOnly date, CancellationToken ct)
+    {
+        if (property is null) return Fail("Name a property to compare, or ask from a property page.");
+        var r = await occupancy.OccupancyAsync(userKey, date, new OccupancyFilter(), ct);
+        Note(r.AsOf, r.Status);
+        var input = r.Properties.Select(p => new PeerInput(p.PropertyId, p.PropertyCode, p.PropertyName, p.RegionId, p.RegionName, (int?)p.Metrics.LeasedOccupancy.Denominator, (int?)p.Metrics.LeasedOccupancy.Numerator)).ToList();
+        var c = PeerCohortRules.Compare(input, property.Value);
+        var source = new AiSource("METRIC", "Leased occupancy compared with similar properties", MetricRegistry.LeasedOccupancy, OccupancyRoute, $"as of {r.AsOf:yyyy-MM-dd}");
+        if (c.Status == PeerCohortStatus.NoSubject) return Fail("That property was not found in your scope.");
+        if (c.Status == PeerCohortStatus.NoValue) return new AiToolOutput(JsonSerializer.Serialize(new { available = false, reason = "The property has no occupancy snapshot on or before this date." }, Json),
+            [$"{c.SubjectName} has no occupancy snapshot on or before {r.AsOf:yyyy-MM-dd}, so it cannot be compared; that is unknown, not zero."], null);
+        var basis = $"Same region ({c.RegionName}) and {c.BandLabel}, among the properties you can see";
+        if (c.Status == PeerCohortStatus.TooFew) return new AiToolOutput(JsonSerializer.Serialize(new { available = false, reason = "Too few similar properties with a value.", cohort = basis, peers = c.Peers.Count }, Json),
+            [$"{c.SubjectName} has fewer than {PeerCohortParameters.MinPeers} similar properties you can see ({basis.ToLowerInvariant()}), so no comparison is made."], null);
+
+        var facts = new List<string>
+        {
+            $"{c.SubjectName} is at {AiFormat.Percent(c.Subject!.Rate)} leased; the {c.Peers.Count} similar properties ({basis.ToLowerInvariant()}) are at {AiFormat.Percent(c.PeerRate!.Value)} together, so it is {AiFormat.Points(c.Gap!.Value)} against them (as of {r.AsOf:yyyy-MM-dd}).",
+            $"It ranks {c.Rank} of {c.Size} by leased occupancy in that group.",
+            "Similar means the same region and rentable-bed band only. It says nothing about why two properties differ.",
+        };
+        if (c.PeersWithoutValue > 0) facts.Add($"{c.PeersWithoutValue} similar properties have no snapshot and are left out; that is unknown, not zero.");
+        var members = new[] { c.Subject! }.Concat(c.Peers).OrderByDescending(m => m.Rate).ThenBy(m => m.Code, StringComparer.Ordinal).ToList();
+        var table = EvidenceRows.Table("Leased occupancy against similar properties", $"{basis}; as of {r.AsOf:yyyy-MM-dd}",
+            members.Select(m => EvidenceRows.Known(m.PropertyId == property ? m.Name + " (this property)" : m.Name, AiFormat.Percent(m.Rate), $"{m.LeasedBeds} of {m.RentableBeds} rentable beds leased", null, m.PropertyId)));
+        var json = JsonSerializer.Serialize(new { asOf = r.AsOf, status = r.Status.ToString(), cohort = new { region = c.RegionName, band = c.BandLabel, peers = c.Peers.Count, c.PeersWithoutValue },
+            subject = new { propertyId = c.Subject!.PropertyId, c.Subject.Name, leasedOccupancy = c.Subject.Rate, c.Subject.LeasedBeds, c.Subject.RentableBeds },
+            peerLeasedOccupancy = c.PeerRate, gapPoints = c.Gap * 100m, rank = c.Rank, size = c.Size,
+            peers = c.Peers.Select(m => new { propertyId = m.PropertyId, m.Name, leasedOccupancy = m.Rate, m.LeasedBeds, m.RentableBeds }) }, Json);
+        return new AiToolOutput(json, facts, source, Tables: [table]);
     }
 
     private async Task<AiToolOutput> ExceptionsAsync(UserRecord user, string? severity, Guid? property, Guid? region, CancellationToken ct)

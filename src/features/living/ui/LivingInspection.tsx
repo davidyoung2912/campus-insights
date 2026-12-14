@@ -1,4 +1,5 @@
 import { useId, useState } from 'react'
+import { titleCase } from '../../../shared/ui/titleCase'
 import { isApiError } from '../../../shared/api/errors'
 import type { InspectionAreaData, InspectionData } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
@@ -12,7 +13,7 @@ import { LivePage, type LiveProps } from './LivePage'
 
 function Choice({ on, label, onPick }: { on: boolean; label: string; onPick: () => void }) {
   const Icon = on ? CircleCheck : Circle
-  return <button type="button" role="radio" aria-checked={on} className="chip" onClick={onPick}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{label}</button>
+  return <button type="button" role="radio" aria-checked={on} className="chip" onClick={onPick}><Icon aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(label)}</button>
 }
 
 /** One area: fine, or a defect with a note and a sample photo. The draft is local until Save; the server keeps the answer and checks it again. */

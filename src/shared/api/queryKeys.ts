@@ -37,6 +37,8 @@ export const queryKeys = {
   /** The tool drawer: `tools(o)` is the list, with a code and the request it is one tool's result. */
   tools: (o: KeyOwner, ...rest: readonly string[]) => [...root(o), 'tools', ...rest] as const,
   /** Mycroft findings addressed to this person (M5): the list, one finding, the chip. `mycroft(o)` alone is the prefix a live hint invalidates. */
+  /** Recommended next steps for a measure (Phase 27 C5). */
+  recommendation: (o: KeyOwner, metricCode: string, propertyId: string) => [...root(o), 'recommendation', metricCode, propertyId] as const,
   mycroft: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'mycroft', ...rest] as const,
   /** Campus Living: the resident's own record (`/living/me`). */
   living: (o: KeyOwner) => [...root(o), 'living'] as const,

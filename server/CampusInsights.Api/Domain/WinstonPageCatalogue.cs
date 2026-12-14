@@ -37,7 +37,7 @@ public static class WinstonPageCatalogue
             ["What am I looking at here?", "Which properties have the lowest leased occupancy?", "What does leased occupancy mean?"],
             ["Start with the ranking to see who is ahead and who is behind.", "Open a property from the ranking to see its leasing and occupancy detail.", "Switch a chart between the views offered; only views that read honestly for the data are listed."]),
         P("property", "Property", "/performance/properties/:propertyId", Portfolio, null,
-            ["How does this property compare with other properties?", "Why did leased occupancy change in the last 30 days?"],
+            ["How does this property compare with other properties?", "How does this property compare with similar properties?", "Why did leased occupancy change in the last 30 days?"],
             ["Each card names its period and when its data was last refreshed.", "The inventory sunburst shows beds by building and floor plan.", "Open the property structure for lifecycle, sites, targets and records."]),
         P("property-structure", "Property structure", "/performance/properties/:propertyId/structure", Portfolio, null,
             ["How do I add a note here?", "What does total physical inventory mean?"],

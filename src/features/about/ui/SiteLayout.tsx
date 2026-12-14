@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from 'react-router'
 import { useSession } from '../../../shared/auth/useSession'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
+import { titleCase } from '../../../shared/ui/titleCase'
 import type { SitePage } from '../domain/content'
 import { nextPage } from '../domain/path'
 import { INSIGHTS_SITE, sitePath, type SiteConfig } from '../domain/siteConfig'
@@ -11,7 +12,7 @@ import { ArrowRight, LogIn, Info, Compass, House, Layers, Users, BadgeCheck, Shi
 const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, charts: ChartColumn, together: MessageSquare, roles: Users, next: Rocket, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
 const navItem = (site: SiteConfig, icons: Readonly<Record<string, LucideIcon>>) => (p: SitePage) => (
-  <li key={p.path}><NavLink to={sitePath(site, p.path)} end={p.path !== 'next'} className={p.path === 'next' ? 'mk-nav__link mk-nav__link--next' : 'mk-nav__link'}>{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}</NavLink></li>
+  <li key={p.path}><NavLink to={sitePath(site, p.path)} end={p.path !== 'next'} className={p.path === 'next' ? 'mk-nav__link mk-nav__link--next' : 'mk-nav__link'}>{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{titleCase(p.label)}</NavLink></li>
 )
 
 /** The frame of the About site: skip link, brand and page links, the page, and a footer with the call to action and the synthetic-data note. */

@@ -3482,6 +3482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/recommendations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recommended next steps for a measure
+         * @description Phase 27 C5. Read-only. For a measure with a playbook family (the leasing pace measures LEA-010, LEA-011 and LEA-012), the observation, the evidence with a label on every line (KNOWN, INDICATED, POSSIBLE, UNKNOWN), and up to three steps chosen from playbooks held as data (the step in words, the owning role, the due date and the measure to re-measure). Evidence comes from the same scoped services as the dashboards. The expected outcome is null: no supported rule estimates an improvement. Nothing is stored; a person drafts an action from a step and saves it through the action endpoint. A measure with no playbook family is a 422; a property out of scope is a 404.
+         */
+        get: operations["getRecommendations"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mycroft/chart-markers": {
         parameters: {
             query?: never;
@@ -9101,6 +9121,26 @@ export interface components {
             reason: string;
             route?: string;
         };
+        AiEvidenceRow: {
+            /**
+             * @description KNOWN is a figure the API calculated. INDICATED is a measured relationship that fits an explanation and is not proof of cause.
+             * @enum {string}
+             */
+            label: "KNOWN" | "INDICATED";
+            item: string;
+            value: string;
+            /** @description What the value is set against, in words. */
+            against?: string | null;
+            note?: string | null;
+            /** @description An in-app route built from a public id. */
+            route?: string | null;
+        };
+        AiEvidenceTable: {
+            title: string;
+            /** @description The period, scope and rule the rows are on. */
+            basis?: string | null;
+            rows: components["schemas"]["AiEvidenceRow"][];
+        };
         AiLink: {
             label: string;
             /** @description An in-app path, with a section fragment (#sect-page-section) when it points into a page. */
@@ -9156,6 +9196,8 @@ export interface components {
             isFollowUp?: boolean;
             /** @description Places the answer points to, built by the server from the destination registry and filtered by the person's permissions. Never taken from model text. */
             links?: components["schemas"]["AiLink"][];
+            /** @description Tables of evidence rows the tools built from their own numbers (at most three). Labels and rows are set by code, never by model text. */
+            evidence?: components["schemas"]["AiEvidenceTable"][];
         };
         ActionCreateRequest: {
             title: string;
@@ -11405,6 +11447,63 @@ export interface components {
         MycroftChartMarkers: {
             metricCode: string;
             items: components["schemas"]["MycroftChartMarker"][];
+        };
+        RecommendationEvidence: {
+            /** @enum {string} */
+            label: "KNOWN" | "INDICATED" | "POSSIBLE" | "UNKNOWN";
+            text: string;
+            metricCode?: string | null;
+            /** @description An in-app route built from public ids. */
+            route?: string | null;
+        };
+        RecommendationHypothesis: {
+            /** @enum {string} */
+            label: "KNOWN" | "INDICATED" | "POSSIBLE" | "UNKNOWN";
+            text: string;
+        };
+        RecommendedStep: {
+            playbookCode: string;
+            title: string;
+            stepText: string;
+            /** @description A role, never a person. */
+            ownerRoleCode: string;
+            /** Format: date */
+            dueDate: string;
+            dueReason: string;
+            /** @description The measure to re-measure after the step. */
+            expectedMetricCode: string;
+            approvalRequired: boolean;
+            /** @description The text a drafted action opens with: what was seen, the step, what will be re-measured. The person edits it before saving. */
+            draftDetails: string;
+            /** @description The playbook's own words, set only when Winston reworded the step. */
+            playbookText?: string | null;
+        };
+        Recommendation: {
+            conditionKind: string;
+            metricCode: string;
+            observation: string;
+            significanceType: string;
+            significanceValue?: number | null;
+            significanceUnit: string;
+            /** Format: date */
+            asOfDate: string;
+            evidence: components["schemas"]["RecommendationEvidence"][];
+            hypotheses: components["schemas"]["RecommendationHypothesis"][];
+            steps: components["schemas"]["RecommendedStep"][];
+            /** @description Null unless a supported rule estimates an outcome. None does today. */
+            expectedOutcome?: string | null;
+            limitations: string[];
+            /** @enum {string} */
+            status: "READY_FOR_REVIEW" | "NEEDS_DATA";
+            /**
+             * @description MODEL when Winston reordered or reworded the steps the code chose and the check accepted it; PLAYBOOK for the playbook's own order and words.
+             * @enum {string}
+             */
+            wording?: "PLAYBOOK" | "MODEL";
+        };
+        RecommendationEnvelope: {
+            data: components["schemas"]["Recommendation"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         MycroftChartMarkersEnvelope: {
             data: components["schemas"]["MycroftChartMarkers"];
@@ -33238,6 +33337,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WinstonAdminOverviewEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getRecommendations: {
+        parameters: {
+            query: {
+                metricCode: string;
+                propertyId?: string;
+                asOfDate?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecommendationEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

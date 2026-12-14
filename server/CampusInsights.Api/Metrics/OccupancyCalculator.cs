@@ -2,7 +2,7 @@ namespace CampusInsights.Api.Metrics;
 
 /// <summary>One in-scope property's latest operating snapshot on or before the as-of date. Counts are null (not 0) when the property has no snapshot yet.</summary>
 public sealed record OccupancyInventoryRow(Guid PropertyId, string PropertyCode, string PropertyName, DateOnly? SnapshotDate,
-    int? TotalBedCapacity, int? RentableBeds, int? OfflineBeds, int? PhysicalOccupiedBeds, int? LeasedBeds, int? AvailableBeds)
+    int? TotalBedCapacity, int? RentableBeds, int? OfflineBeds, int? PhysicalOccupiedBeds, int? LeasedBeds, int? AvailableBeds, Guid RegionId = default, string? RegionName = null)
 {
     public bool HasSnapshot => SnapshotDate.HasValue;
 }

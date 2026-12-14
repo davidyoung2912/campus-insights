@@ -64,6 +64,9 @@
 .chart__title { margin: 0 0 var(--space-2); font-size: var(--fs-lead); }
 .chart__findings { margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .chart__findings-title { margin: 0 0 var(--space-1); font-size: var(--fs-caption); }
+.chart__recommend { margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.chart__recommend ol { padding-inline-start: var(--space-4); display: grid; gap: var(--space-3); }
+.chart__recommend p { margin: var(--space-1) 0; }
 .chart__findings-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: var(--space-1); }
 .chart__finding { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .chart__finding--attention .btn__icon { color: var(--danger); }

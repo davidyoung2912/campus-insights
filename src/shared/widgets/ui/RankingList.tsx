@@ -33,7 +33,7 @@ export function RankingList({ title, items, headingLevel = 3 }: { title: string;
         {canMap && (
           <div className="chart__views" role="group" aria-label={`Show ${title} as`}>
             <button type="button" className="chip" aria-pressed={view === 'list'} onClick={() => setView('list')}><List aria-hidden="true" focusable="false" className="btn__icon" />List</button>
-            <button type="button" className="chip" aria-pressed={view === 'map'} onClick={() => setView('map')}><LayoutGrid aria-hidden="true" focusable="false" className="btn__icon" />Tile map</button>
+            <button type="button" className="chip" aria-pressed={view === 'map'} onClick={() => setView('map')}><LayoutGrid aria-hidden="true" focusable="false" className="btn__icon" />Tile Map</button>
           </div>
         )}
       </div>
