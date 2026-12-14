@@ -222,5 +222,24 @@ SELECT N'TouchpointWithoutCreatedAndDelivered' CheckName,COUNT_BIG(*) ActualValu
 FROM app.ResidentTouchpoint t WHERE (SELECT COUNT(DISTINCT e.EventCode) FROM app.ResidentTouchpointEvent e WHERE e.ResidentTouchpointKey=t.ResidentTouchpointKey AND e.EventCode IN(N'CREATED',N'DELIVERED'))<>2;
 SELECT N'DisputeWithoutReason' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.ResidentTouchpoint WHERE StatusCode IN(N'DISPUTED',N'DECLINED') AND ResponseText IS NULL;
+/* Mycroft (M1): the registries are loaded, the allow-list is exactly the nine tables and names no free-text column, no Mycroft or resident table, and the seed state notifies nobody (no finding, event or
+   delivery yet). Every Result must read PASS. The capture itself is checked by db/fixtures/mycroft-capture-fixture.sql after db/mycroft-capture-sim.sql has run. */
+SELECT x.CheckName,x.ActualValue,CASE WHEN x.ActualValue=x.Expected THEN N'PASS' ELSE N'FAIL' END Result
+FROM(SELECT N'MycroftSources' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,9) Expected FROM mycroft.Source
+     UNION ALL SELECT N'MycroftCapturedColumns',COUNT_BIG(*),44 FROM mycroft.SourceColumn
+     UNION ALL SELECT N'MycroftMonitors',COUNT_BIG(*),28 FROM mycroft.MonitorRule
+     UNION ALL SELECT N'MycroftFirstVersions',COUNT_BIG(*),6 FROM mycroft.MonitorRuleVersion
+     UNION ALL SELECT N'MycroftMetrics',COUNT_BIG(*),10 FROM mycroft.Metric
+     UNION ALL SELECT N'MycroftPermissions',COUNT_BIG(*),4 FROM app.Permission WHERE PermissionCode IN(N'MYCROFT.READ',N'MYCROFT.ADMIN',N'MYCROFT.SIMULATE',N'ADMIN.DEMO')
+     UNION ALL SELECT N'MycroftSeedFindingsEventsDeliveries',(SELECT COUNT_BIG(*) FROM mycroft.Finding)+(SELECT COUNT_BIG(*) FROM mycroft.EventInbox)+(SELECT COUNT_BIG(*) FROM mycroft.NotificationDelivery),0
+     UNION ALL SELECT N'MycroftSourceOfItsOwn',COUNT_BIG(*),0 FROM mycroft.Source WHERE SchemaName IN(N'mycroft',N'cdcsim',N'audit') OR (SchemaName=N'app' AND TableName LIKE N'Resident%')
+     UNION ALL SELECT N'MycroftDemoPermissionsOutsidePlatformAdmin',COUNT_BIG(*),0 FROM app.AccessDomainPermission dp JOIN app.Permission pe ON pe.PermissionKey=dp.PermissionKey
+       WHERE pe.PermissionCode IN(N'MYCROFT.ADMIN',N'MYCROFT.SIMULATE',N'ADMIN.DEMO') AND dp.AccessDomainCode<>N'PLATFORM_ADMIN') x;
+/* The captured columns exist on their source tables and none can hold free text (a character column of more than 100 characters, or MAX). */
+SELECT N'MycroftCapturedColumnMissingOrFreeText' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM mycroft.SourceColumn sc JOIN mycroft.Source s ON s.SourceKey=sc.SourceKey
+LEFT JOIN sys.columns c ON c.object_id=OBJECT_ID(QUOTENAME(s.SchemaName)+N'.'+QUOTENAME(s.TableName)) AND c.name=sc.ColumnName
+LEFT JOIN sys.types ty ON ty.user_type_id=c.user_type_id
+WHERE c.column_id IS NULL OR ty.name IN(N'text',N'ntext',N'image',N'xml') OR (ty.name IN(N'nvarchar',N'varchar',N'nchar',N'char') AND (c.max_length=-1 OR (CASE WHEN ty.name IN(N'nvarchar',N'nchar') THEN c.max_length/2 ELSE c.max_length END)>100));
 SET NOEXEC OFF;
 GO

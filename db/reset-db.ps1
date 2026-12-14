@@ -8,7 +8,9 @@
     2. db/01-schema.sql               creates the schemas, tables, constraints, indexes and views
     3. db/seed/01-synthetic-seed.sql  loads the fictional portfolio (one atomic transaction; takes a little while)
     4. db/02-verify.sql               read-only checks; read the output: every Result column should say PASS
-    5. db/03-roles.sql                the ci_api, ci_etl and ci_migrator roles (skip with -SkipRoles)
+    5. db/mycroft-capture-sim.sql     Mycroft's simulated change capture (triggers on nine source tables), installed after the seed so the seed is not captured
+    6. db/03-roles.sql                the ci_api, ci_etl and ci_migrator roles (skip with -SkipRoles)
+  The steps are listed in db/reset-manifest.json (seeds 01 to 13 included); this script reads it, so it cannot drift from db/run-all.sql or the in-app reset.
 
   DESTRUCTIVE: all data in the Campus Insights objects is lost. Use on test databases only. The database must already exist and be empty or
   hold only Campus Insights objects. Windows authentication is used unless -User and -Password are given. Nothing is written to disk and no
@@ -62,11 +64,12 @@ if (-not (Get-Command sqlcmd -ErrorAction SilentlyContinue)) {
 
 # Absolute paths throughout: this works from any folder, including a \\wsl.localhost share, where a child process cannot use the folder as its working directory.
 $steps = [System.Collections.Generic.List[string]]::new()
-if (-not $SkipDrop) { $steps.Add((Join-Path $PSScriptRoot '00-drop-all.sql')) }
-$steps.Add((Join-Path $PSScriptRoot '01-schema.sql'))
-foreach ($seed in 'seed/01-synthetic-seed.sql', 'seed/02-collaboration.sql', 'seed/03-pricing-collections.sql', 'seed/04-turns-maintenance.sql', 'seed/05-supply-utilities.sql', 'seed/06-market-experience.sql', 'seed/07-capital-close.sql', 'seed/08-people-risk.sql', 'seed/09-living.sql', 'seed/10-touchpoints.sql', 'seed/11-resident-comms.sql', 'seed/12-move-in.sql') { $steps.Add((Join-Path $PSScriptRoot $seed)) }
-$steps.Add((Join-Path $PSScriptRoot '02-verify.sql'))
-if (-not $SkipRoles) { $steps.Add((Join-Path $PSScriptRoot '03-roles.sql')) }
+$manifest = Get-Content -Raw -Path (Join-Path $PSScriptRoot 'reset-manifest.json') | ConvertFrom-Json
+foreach ($entry in $manifest.steps) {
+  if ($entry.kind -eq 'drop' -and $SkipDrop) { continue }
+  if ($entry.kind -eq 'roles' -and $SkipRoles) { continue }
+  $steps.Add((Join-Path $PSScriptRoot $entry.file))
+}
 
 [string[]]$sqlArgs = @('-S', $Server, '-d', $Database)
 if ($User) { $sqlArgs += @('-U', $User, '-P', $Password) } else { $sqlArgs += '-E' }

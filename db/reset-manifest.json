@@ -1,0 +1,77 @@
+{
+  "$comment": "The one list of reset steps, in order. db/reset-db.ps1 runs it with sqlcmd; the in-app reset (Mycroft M7) reads it too; db/run-all.sql lists the same files; npm run db:check fails if they disagree. kind: drop (skipped with -SkipDrop), schema, seed, verify, capture (installs the simulated change capture after the seed so the seed does not fill the change tables), roles (skipped with -SkipRoles and on a remote host).",
+  "steps": [
+    {
+      "file": "00-drop-all.sql",
+      "kind": "drop"
+    },
+    {
+      "file": "01-schema.sql",
+      "kind": "schema"
+    },
+    {
+      "file": "seed/01-synthetic-seed.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/02-collaboration.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/03-pricing-collections.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/04-turns-maintenance.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/05-supply-utilities.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/06-market-experience.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/07-capital-close.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/08-people-risk.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/09-living.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/10-touchpoints.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/11-resident-comms.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/12-move-in.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/13-mycroft.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "02-verify.sql",
+      "kind": "verify"
+    },
+    {
+      "file": "mycroft-capture-sim.sql",
+      "kind": "capture"
+    },
+    {
+      "file": "03-roles.sql",
+      "kind": "roles"
+    }
+  ]
+}

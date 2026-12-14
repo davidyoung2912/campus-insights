@@ -45,7 +45,11 @@ GRANT UPDATE ON OBJECT::ops.Assumption TO ci_api;
 GRANT INSERT, UPDATE ON OBJECT::dw.PropertyLifecycleState TO ci_api;
 GRANT INSERT, UPDATE ON OBJECT::dw.PropertyAnnualTarget TO ci_api;
 GRANT INSERT, UPDATE ON OBJECT::dw.MappingEntry TO ci_api;
-/* ci_etl */
+/* Mycroft (M1): the API owns the mycroft schema's data, and reads the simulated capture and runs its procedures (the agent's tick, pause and resume, cleanup). cdcsim exists only on a demonstration
+   database (db/mycroft-capture-sim.sql), so its grant is conditional; the plain grant on mycroft is checked by src/gates/roles.test.ts like the rest. */
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::mycroft TO ci_api;
+IF SCHEMA_ID(N'cdcsim') IS NOT NULL EXEC(N'GRANT SELECT, EXECUTE ON SCHEMA::cdcsim TO ci_api');
+/* ci_etl: no access to mycroft or cdcsim. A write by ci_etl to a captured table is still captured, because the capture triggers belong to the schema owner and run with the owner's rights. */
 GRANT SELECT ON SCHEMA::ref TO ci_etl;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::stg TO ci_etl;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::dw TO ci_etl;

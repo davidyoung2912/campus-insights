@@ -68,6 +68,34 @@ DROP FUNCTION IF EXISTS app.fnResidentSelf;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS mycroft.DemoReset;
+DROP TABLE IF EXISTS mycroft.SimRun;
+DROP TABLE IF EXISTS mycroft.AdminAudit;
+DROP TABLE IF EXISTS mycroft.Setting;
+DROP TABLE IF EXISTS mycroft.ChangeFeed;
+DROP TABLE IF EXISTS mycroft.NotificationDelivery;
+DROP TABLE IF EXISTS mycroft.FindingNarrative;
+DROP TABLE IF EXISTS mycroft.AiRun;
+DROP TABLE IF EXISTS mycroft.FindingInteraction;
+DROP TABLE IF EXISTS mycroft.FindingAudience;
+DROP TABLE IF EXISTS mycroft.FindingHistory;
+DROP TABLE IF EXISTS mycroft.EvaluationRun;
+DROP TABLE IF EXISTS mycroft.FindingEvidence;
+DROP TABLE IF EXISTS mycroft.Finding;
+DROP TABLE IF EXISTS mycroft.EvaluationQueue;
+DROP TABLE IF EXISTS mycroft.MonitorRuleDependency;
+DROP TABLE IF EXISTS mycroft.MonitorRuleVersion;
+DROP TABLE IF EXISTS mycroft.MonitorRule;
+DROP TABLE IF EXISTS mycroft.MetricDataset;
+DROP TABLE IF EXISTS mycroft.Metric;
+DROP TABLE IF EXISTS mycroft.EventQuarantine;
+DROP TABLE IF EXISTS mycroft.EventProcessing;
+DROP TABLE IF EXISTS mycroft.EventInbox;
+DROP TABLE IF EXISTS mycroft.WorkerHeartbeat;
+DROP TABLE IF EXISTS mycroft.WorkerLease;
+DROP TABLE IF EXISTS mycroft.CaptureCheckpoint;
+DROP TABLE IF EXISTS mycroft.SourceColumn;
+DROP TABLE IF EXISTS mycroft.Source;
 DROP TABLE IF EXISTS app.ResidentInspection;
 DROP TABLE IF EXISTS app.MoveInBooking;
 DROP TABLE IF EXISTS app.MoveInSlot;
@@ -262,6 +290,7 @@ DROP TABLE IF EXISTS ref.Currency;
 GO
 
 /* Schemas (only after they are empty; dbo is never touched) */
+IF SCHEMA_ID(N'mycroft') IS NOT NULL EXEC(N'DROP SCHEMA mycroft');
 IF SCHEMA_ID(N'stg') IS NOT NULL EXEC(N'DROP SCHEMA stg');
 IF SCHEMA_ID(N'audit') IS NOT NULL EXEC(N'DROP SCHEMA audit');
 IF SCHEMA_ID(N'ops') IS NOT NULL EXEC(N'DROP SCHEMA ops');

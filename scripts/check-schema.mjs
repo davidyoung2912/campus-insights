@@ -23,6 +23,7 @@ const PUBLIC_ID = new Set([
   'app.Role', 'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification', 'app.ForecastVersion', 'app.ForecastScenario', 'ops.ServiceNotice', 'dw.MappingEntry', 'app.UserScopeGrant', 'app.AccessDelegation', 'app.PartnerPack', 'app.ProjectStageGate', 'app.PartnerIssue', 'dw.PropertyAnnualTarget', 'app.Annotation', 'app.ReportRecipient', 'app.MeetingPack',
   'app.ActionChecklistItem', 'app.RateChange', 'app.ConcessionProgram', 'dw.DimResidentAccount', 'app.WriteOffRequest', 'app.TurnBoardItem', 'dw.DimEquipment', 'app.PreventiveTask',
   'app.ActionHandoff', 'app.ActionRequest', 'app.PageSnapshot', 'app.ReviewRecord', 'app.ViewCollection', 'app.ViewCollectionItem', 'app.Follow', 'app.ResidentTouchpoint', 'app.ResidentBroadcast', 'app.MoveInSlot',
+  'mycroft.EventInbox', 'mycroft.EventQuarantine', 'mycroft.Finding', 'mycroft.SimRun',
 ])
 
 const schemaSql = read('db/01-schema.sql')
@@ -96,6 +97,27 @@ for (const i of parseIndexNames(schemaSql)) {
 let dropOnDisk = ''
 try { dropOnDisk = readFileSync(new URL('../db/00-drop-all.sql', import.meta.url), 'utf8') } catch { fail('db/00-drop-all.sql is missing: run npm run db:gen') }
 if (dropOnDisk && dropOnDisk !== buildDropAll()) fail('db/00-drop-all.sql is out of date: run npm run db:gen')
+
+// The reset manifest, the seed folder and run-all.sql list the same steps in the same order.
+try {
+  const manifest = JSON.parse(readFileSync(new URL('../db/reset-manifest.json', import.meta.url), 'utf8'))
+  const files = manifest.steps.map((s) => s.file)
+  for (const s of manifest.steps) {
+    try { readFileSync(new URL(`../db/${s.file}`, import.meta.url)) } catch { fail(`db/reset-manifest.json: ${s.file} does not exist`) }
+  }
+  const seedsInManifest = files.filter((f) => f.startsWith('seed/'))
+  const seedsOnDisk = SEEDS.map((f) => f.replace('db/', ''))
+  if (JSON.stringify(seedsInManifest) !== JSON.stringify(seedsOnDisk)) fail(`db/reset-manifest.json seeds (${seedsInManifest.length}) differ from the files in db/seed (${seedsOnDisk.length}), or are out of order`)
+  const runAll = read('db/run-all.sql').split('\n').filter((l) => l.startsWith(':r ')).map((l) => l.replace(':r $(DbFolder)/', ''))
+  if (JSON.stringify(runAll) !== JSON.stringify(files)) fail('db/run-all.sql lists different steps (or a different order) from db/reset-manifest.json')
+  const kinds = manifest.steps.map((s) => s.kind)
+  const order = ['drop', 'schema', 'seed', 'verify', 'capture', 'roles']
+  if (kinds.some((k, i) => i > 0 && order.indexOf(k) < order.indexOf(kinds[i - 1]))) fail('db/reset-manifest.json: steps must run drop, schema, seed, verify, capture, roles in that order')
+  const ps = read('db/reset-db.ps1')
+  if (!ps.includes('reset-manifest.json')) fail('db/reset-db.ps1 does not read db/reset-manifest.json')
+} catch (e) {
+  fail(`db/reset-manifest.json: ${e.message}`)
+}
 
 // Seed inserts.
 const seed = SEEDS.map((f) => stripComments(read(f))).join('\n')

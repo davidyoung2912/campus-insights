@@ -4,7 +4,7 @@ Database: CampusInsights on SQL Server 2022 (compatibility level 160). The datab
 db/00-drop-all.sql; this script never creates or drops the database. It is re-runnable: a table, index or view that exists is left alone.
 A schema change after this baseline is a new numbered script, not an edit here (see docs/adr/010-database-changes.md).
 
-Creates the schemas ref, stg, dw, sem, app, ops, audit, their tables, constraints, indexes and the sem views. It loads no data: run
+Creates the schemas ref, stg, dw, sem, app, ops, audit and mycroft (Mycroft, docs/mycroft-plan.md; the simulated capture schema cdcsim is created by db/mycroft-capture-sim.sql), their tables, constraints, indexes and the sem views. It loads no data: run
 db/seed/01-synthetic-seed.sql next, then db/02-verify.sql. All data in this product is fictional.
 
 NON-NEGOTIABLE ID CONTRACT (docs/adr/002-bigint-internal-guid-public.md)
@@ -36,6 +36,7 @@ IF SCHEMA_ID(N'app') IS NULL EXEC(N'CREATE SCHEMA app AUTHORIZATION dbo');
 IF SCHEMA_ID(N'ops') IS NULL EXEC(N'CREATE SCHEMA ops AUTHORIZATION dbo');
 IF SCHEMA_ID(N'audit') IS NULL EXEC(N'CREATE SCHEMA audit AUTHORIZATION dbo');
 IF SCHEMA_ID(N'stg') IS NULL EXEC(N'CREATE SCHEMA stg AUTHORIZATION dbo');
+IF SCHEMA_ID(N'mycroft') IS NULL EXEC(N'CREATE SCHEMA mycroft AUTHORIZATION dbo');
 GO
 
 /* REFERENCE TABLES */
@@ -2439,6 +2440,241 @@ IF OBJECT_ID(N'app.ResidentInspection',N'U') IS NULL CREATE TABLE app.ResidentIn
  CONSTRAINT FK_ResidentInspection_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
  CONSTRAINT CK_ResidentInspection_Condition CHECK(ConditionCode IN(N'OK',N'DEFECT')),
  CONSTRAINT CK_ResidentInspection_Defect CHECK(ConditionCode=N'OK' OR (NoteText IS NOT NULL AND LEN(NoteText)>=3)));
+GO
+/* MYCROFT (Phase M1, docs/mycroft-plan.md section 6.7). The always-on intelligence behind Winston: registered sources and their captured columns, a durable capture checkpoint, an immutable event
+   inbox, rules and their immutable versions, a deduplicated evaluation queue, findings with evidence and history, who may see a finding and what they did with it, delivery, a change feed
+   per person, runtime settings, administrator audit, simulator runs, model-use records (counts and hashes only, never prompt or answer text) and demonstration resets.
+   Nothing here is a source for itself: the capture allow-list never names a mycroft or cdcsim table (src/gates/mycroftCapture.test.ts). Resident and applicant personal data are never captured.
+   Rules are MonitorRule (RULE is a reserved word in T-SQL, so the plan's name Rule would need brackets everywhere). Severity, state and audience are decided by code, never by a model.
+   Every PK and FK is BIGINT; a row an API route can name has a PublicId (EventInbox, EventQuarantine, Finding, SimRun). Starting values in ParametersJson are untuned. */
+IF OBJECT_ID(N'mycroft.Source',N'U') IS NULL CREATE TABLE mycroft.Source(
+ SourceKey BIGINT IDENTITY PRIMARY KEY, SourceCode NVARCHAR(60) NOT NULL, SchemaName NVARCHAR(30) NOT NULL, TableName NVARCHAR(80) NOT NULL, CaptureInstance NVARCHAR(100) NOT NULL,
+ ProviderCode NVARCHAR(12) NOT NULL DEFAULT N'SIMULATED', EntityType NVARCHAR(40) NOT NULL, EntityCodeColumn NVARCHAR(80) NULL, PropertyColumn NVARCHAR(80) NULL,
+ SchemaVersion INT NOT NULL DEFAULT(1), StateCode NVARCHAR(24) NOT NULL DEFAULT N'ACTIVE', Purpose NVARCHAR(300) NOT NULL, RegisteredAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_MySource_Code UNIQUE(SourceCode), CONSTRAINT UQ_MySource_Instance UNIQUE(CaptureInstance), CONSTRAINT UQ_MySource_Table UNIQUE(SchemaName,TableName),
+ CONSTRAINT CK_MySource_Provider CHECK(ProviderCode IN(N'SIMULATED',N'SQL_CDC')),
+ CONSTRAINT CK_MySource_State CHECK(StateCode IN(N'ACTIVE',N'PAUSED',N'HISTORY_INCOMPLETE',N'SCHEMA_DRIFT',N'RETIRED')),
+ CONSTRAINT CK_MySource_NotOwn CHECK(SchemaName NOT IN(N'mycroft',N'cdcsim')));
+GO
+IF OBJECT_ID(N'mycroft.SourceColumn',N'U') IS NULL CREATE TABLE mycroft.SourceColumn(
+ SourceColumnKey BIGINT IDENTITY PRIMARY KEY, SourceKey BIGINT NOT NULL, ColumnName NVARCHAR(80) NOT NULL, OrdinalPosition SMALLINT NOT NULL, SensitivityCode NVARCHAR(20) NOT NULL,
+ PurposeText NVARCHAR(300) NOT NULL, DependentRules NVARCHAR(200) NULL,
+ CONSTRAINT UQ_MySourceColumn UNIQUE(SourceKey,ColumnName), CONSTRAINT UQ_MySourceColumn_Position UNIQUE(SourceKey,OrdinalPosition),
+ CONSTRAINT FK_MySourceColumn_Source FOREIGN KEY(SourceKey) REFERENCES mycroft.Source(SourceKey),
+ CONSTRAINT CK_MySourceColumn_Sensitivity CHECK(SensitivityCode IN(N'OPERATIONAL',N'FINANCIAL',N'IDENTIFIER',N'TIMING')));
+GO
+IF OBJECT_ID(N'mycroft.CaptureCheckpoint',N'U') IS NULL CREATE TABLE mycroft.CaptureCheckpoint(
+ CaptureCheckpointKey BIGINT IDENTITY PRIMARY KEY, SourceKey BIGINT NOT NULL, LastLsn BINARY(10) NOT NULL, LastLsnTimeUtc DATETIME2(3) NULL, EventsCaptured BIGINT NOT NULL DEFAULT(0),
+ StatusCode NVARCHAR(12) NOT NULL DEFAULT N'OK', GapDetectedAtUtc DATETIME2(3) NULL, CommittedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_MyCheckpoint_Source UNIQUE(SourceKey), CONSTRAINT FK_MyCheckpoint_Source FOREIGN KEY(SourceKey) REFERENCES mycroft.Source(SourceKey),
+ CONSTRAINT CK_MyCheckpoint_Status CHECK(StatusCode IN(N'OK',N'GAP')));
+GO
+IF OBJECT_ID(N'mycroft.WorkerLease',N'U') IS NULL CREATE TABLE mycroft.WorkerLease(
+ WorkerLeaseKey BIGINT IDENTITY PRIMARY KEY, LeaseCode NVARCHAR(100) NOT NULL, HolderCode NVARCHAR(100) NOT NULL, AcquiredAtUtc DATETIME2(3) NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_MyWorkerLease_Code UNIQUE(LeaseCode));
+GO
+IF OBJECT_ID(N'mycroft.WorkerHeartbeat',N'U') IS NULL CREATE TABLE mycroft.WorkerHeartbeat(
+ WorkerHeartbeatKey BIGINT IDENTITY PRIMARY KEY, WorkerCode NVARCHAR(100) NOT NULL, StageCode NVARCHAR(30) NOT NULL, HostCode NVARCHAR(100) NOT NULL, BuildCode NVARCHAR(40) NULL,
+ StartedAtUtc DATETIME2(3) NOT NULL, LastTickAtUtc DATETIME2(3) NOT NULL, TickCount BIGINT NOT NULL DEFAULT(0), LastErrorAtUtc DATETIME2(3) NULL, LastErrorText NVARCHAR(300) NULL,
+ CONSTRAINT UQ_MyWorkerHeartbeat_Code UNIQUE(WorkerCode));
+GO
+/* The inbox is immutable once an event is accepted; what happens to it afterwards is in EventProcessing. IdempotencyHash is a SHA-256 of instance, LSN, sequence, operation and row, so a re-read never
+   makes a second event. SourceRowKey is the internal row key and never leaves the server; the entity is addressed by EntityCode (a business code) or EntityPublicId. */
+IF OBJECT_ID(N'mycroft.EventInbox',N'U') IS NULL CREATE TABLE mycroft.EventInbox(
+ EventInboxKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), IdempotencyHash BINARY(32) NOT NULL, EventContractVersion NVARCHAR(10) NOT NULL DEFAULT N'1.0',
+ EventCategoryCode NVARCHAR(40) NOT NULL, EventTypeCode NVARCHAR(80) NOT NULL, SourceKey BIGINT NULL, StartLsn BINARY(10) NULL, SequenceValue BINARY(10) NULL, OperationCode NVARCHAR(10) NULL,
+ ChangedColumns NVARCHAR(400) NULL, EntityType NVARCHAR(40) NULL, EntityCode NVARCHAR(80) NULL, EntityPublicId UNIQUEIDENTIFIER NULL, PropertyKey BIGINT NULL, SourceRowKey BIGINT NULL,
+ OccurredAtUtc DATETIME2(3) NOT NULL, CapturedAtUtc DATETIME2(3) NULL, IngestedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), CorrelationId UNIQUEIDENTIFIER NULL,
+ SensitivityCode NVARCHAR(24) NOT NULL DEFAULT N'BUSINESS_OPERATIONAL',
+ CONSTRAINT UQ_MyEventInbox_PublicId UNIQUE(PublicId), CONSTRAINT UQ_MyEventInbox_Idempotency UNIQUE(IdempotencyHash),
+ CONSTRAINT FK_MyEventInbox_Source FOREIGN KEY(SourceKey) REFERENCES mycroft.Source(SourceKey), CONSTRAINT FK_MyEventInbox_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_MyEventInbox_Category CHECK(EventCategoryCode IN(N'SourceRowChanged',N'DomainOperationCompleted',N'SourceBatchCompleted',N'DataQualityEvaluated',N'MetricDefinitionChanged',N'AuthorizationChanged',N'ScheduledEvaluationDue',N'MycroftOperationalStateChanged')),
+ CONSTRAINT CK_MyEventInbox_Operation CHECK(OperationCode IS NULL OR OperationCode IN(N'INSERT',N'UPDATE',N'DELETE')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyEventInbox_Time' AND object_id=OBJECT_ID(N'mycroft.EventInbox')) CREATE INDEX IX_MyEventInbox_Time ON mycroft.EventInbox(IngestedAtUtc DESC) INCLUDE(EventCategoryCode,EventTypeCode,PropertyKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyEventInbox_Entity' AND object_id=OBJECT_ID(N'mycroft.EventInbox')) CREATE INDEX IX_MyEventInbox_Entity ON mycroft.EventInbox(EntityType,EntityCode) WHERE EntityCode IS NOT NULL;
+GO
+IF OBJECT_ID(N'mycroft.EventProcessing',N'U') IS NULL CREATE TABLE mycroft.EventProcessing(
+ EventProcessingKey BIGINT IDENTITY PRIMARY KEY, EventInboxKey BIGINT NOT NULL, StatusCode NVARCHAR(12) NOT NULL DEFAULT N'PENDING', AttemptCount INT NOT NULL DEFAULT(0),
+ ClaimedBy NVARCHAR(100) NULL, ClaimedAtUtc DATETIME2(3) NULL, ProcessedAtUtc DATETIME2(3) NULL, LastErrorText NVARCHAR(300) NULL,
+ CONSTRAINT UQ_MyEventProcessing_Event UNIQUE(EventInboxKey), CONSTRAINT FK_MyEventProcessing_Event FOREIGN KEY(EventInboxKey) REFERENCES mycroft.EventInbox(EventInboxKey),
+ CONSTRAINT CK_MyEventProcessing_Status CHECK(StatusCode IN(N'PENDING',N'CLAIMED',N'PLANNED',N'SKIPPED',N'FAILED',N'POISON')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyEventProcessing_Pending' AND object_id=OBJECT_ID(N'mycroft.EventProcessing')) CREATE INDEX IX_MyEventProcessing_Pending ON mycroft.EventProcessing(StatusCode,EventInboxKey) WHERE StatusCode IN(N'PENDING',N'CLAIMED');
+GO
+IF OBJECT_ID(N'mycroft.EventQuarantine',N'U') IS NULL CREATE TABLE mycroft.EventQuarantine(
+ EventQuarantineKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), SourceKey BIGINT NULL, CaptureInstance NVARCHAR(100) NULL, StartLsn BINARY(10) NULL,
+ ReasonCode NVARCHAR(40) NOT NULL, ReasonText NVARCHAR(300) NOT NULL, QuarantinedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ ReviewedByUserKey BIGINT NULL, ReviewedAtUtc DATETIME2(3) NULL, DispositionCode NVARCHAR(20) NULL,
+ CONSTRAINT UQ_MyEventQuarantine_PublicId UNIQUE(PublicId), CONSTRAINT FK_MyEventQuarantine_Source FOREIGN KEY(SourceKey) REFERENCES mycroft.Source(SourceKey),
+ CONSTRAINT FK_MyEventQuarantine_Reviewer FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MyEventQuarantine_Disposition CHECK(DispositionCode IS NULL OR DispositionCode IN(N'DISCARDED',N'REPLAYED',N'FIXED')));
+GO
+IF OBJECT_ID(N'mycroft.Metric',N'U') IS NULL CREATE TABLE mycroft.Metric(
+ MetricKey BIGINT IDENTITY PRIMARY KEY, MetricCode NVARCHAR(60) NOT NULL, MetricName NVARCHAR(160) NOT NULL, DomainCode NVARCHAR(30) NOT NULL, UnitCode NVARCHAR(20) NOT NULL,
+ OwnerRoleCode NVARCHAR(40) NULL, DefinitionText NVARCHAR(400) NOT NULL, GuardrailText NVARCHAR(300) NULL, VersionNumber INT NOT NULL DEFAULT(1), StateCode NVARCHAR(12) NOT NULL DEFAULT N'ACTIVE',
+ CONSTRAINT UQ_MyMetric_Code UNIQUE(MetricCode), CONSTRAINT CK_MyMetric_State CHECK(StateCode IN(N'ACTIVE',N'DRAFT',N'DEPRECATED')));
+GO
+IF OBJECT_ID(N'mycroft.MetricDataset',N'U') IS NULL CREATE TABLE mycroft.MetricDataset(
+ MetricDatasetKey BIGINT IDENTITY PRIMARY KEY, MetricKey BIGINT NOT NULL, DatasetCode NVARCHAR(80) NOT NULL,
+ CONSTRAINT UQ_MyMetricDataset UNIQUE(MetricKey,DatasetCode), CONSTRAINT FK_MyMetricDataset_Metric FOREIGN KEY(MetricKey) REFERENCES mycroft.Metric(MetricKey));
+GO
+IF OBJECT_ID(N'mycroft.MonitorRule',N'U') IS NULL CREATE TABLE mycroft.MonitorRule(
+ MonitorRuleKey BIGINT IDENTITY PRIMARY KEY, RuleCode NVARCHAR(20) NOT NULL, RuleName NVARCHAR(160) NOT NULL, FamilyCode NVARCHAR(20) NOT NULL, MonitorStatusCode NVARCHAR(16) NOT NULL,
+ StateCode NVARCHAR(12) NOT NULL DEFAULT N'DRAFT', OwnerRoleCode NVARCHAR(40) NULL, BuildPart NVARCHAR(8) NOT NULL, Limitation NVARCHAR(300) NULL, CurrentVersionNumber INT NULL,
+ CONSTRAINT UQ_MyMonitorRule_Code UNIQUE(RuleCode),
+ CONSTRAINT CK_MyMonitorRule_Support CHECK(MonitorStatusCode IN(N'SUPPORTED',N'PARTIAL',N'BLOCKED_BY_DATA',N'NOT_SUPPORTED',N'SHADOW_ONLY')),
+ CONSTRAINT CK_MyMonitorRule_State CHECK(StateCode IN(N'DRAFT',N'TESTING',N'SHADOW',N'APPROVED',N'ACTIVE',N'PAUSED',N'DEPRECATED')));
+GO
+/* A version is immutable once it is APPROVED or later (enforced by the rule lifecycle in M10); until then it is a draft. ParametersJson holds thresholds, windows, persistence counts, recovery
+   thresholds and the severity ladder; AudiencePolicyJson names roles, audience class, minimum severity and view template. Both are untuned starting values. */
+IF OBJECT_ID(N'mycroft.MonitorRuleVersion',N'U') IS NULL CREATE TABLE mycroft.MonitorRuleVersion(
+ MonitorRuleVersionKey BIGINT IDENTITY PRIMARY KEY, MonitorRuleKey BIGINT NOT NULL, VersionNumber INT NOT NULL, StateCode NVARCHAR(12) NOT NULL DEFAULT N'DRAFT', EvaluatorCode NVARCHAR(60) NOT NULL,
+ EvaluationModeCode NVARCHAR(16) NOT NULL, TrustPolicyCode NVARCHAR(8) NOT NULL DEFAULT N'QUALIFY', ParametersJson NVARCHAR(MAX) NOT NULL, AudiencePolicyJson NVARCHAR(MAX) NOT NULL,
+ CreatedByUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), ApprovedByUserKey BIGINT NULL, ApprovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_MyRuleVersion UNIQUE(MonitorRuleKey,VersionNumber), CONSTRAINT FK_MyRuleVersion_Rule FOREIGN KEY(MonitorRuleKey) REFERENCES mycroft.MonitorRule(MonitorRuleKey),
+ CONSTRAINT FK_MyRuleVersion_Creator FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey), CONSTRAINT FK_MyRuleVersion_Approver FOREIGN KEY(ApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MyRuleVersion_State CHECK(StateCode IN(N'DRAFT',N'TESTING',N'SHADOW',N'APPROVED',N'ACTIVE',N'PAUSED',N'DEPRECATED')),
+ CONSTRAINT CK_MyRuleVersion_Mode CHECK(EvaluationModeCode IN(N'IMMEDIATE',N'MICRO_BATCH',N'BATCH_COMPLETE',N'SCHEDULED',N'EXPECTED_EVENT')),
+ CONSTRAINT CK_MyRuleVersion_Trust CHECK(TrustPolicyCode IN(N'SUPPRESS',N'QUALIFY')),
+ CONSTRAINT CK_MyRuleVersion_Json CHECK(ISJSON(ParametersJson)=1 AND ISJSON(AudiencePolicyJson)=1),
+ CONSTRAINT CK_MyRuleVersion_Separation CHECK(ApprovedByUserKey IS NULL OR CreatedByUserKey IS NULL OR ApprovedByUserKey<>CreatedByUserKey));
+GO
+/* Which captured source (and which of its columns) can make a rule's answer change: the planner reads this, so an application-stage change queues the stage monitors and not the finance ones.
+   ColumnName NULL means any captured column of the source. */
+IF OBJECT_ID(N'mycroft.MonitorRuleDependency',N'U') IS NULL CREATE TABLE mycroft.MonitorRuleDependency(
+ MonitorRuleDependencyKey BIGINT IDENTITY PRIMARY KEY, MonitorRuleKey BIGINT NOT NULL, SourceKey BIGINT NOT NULL, ColumnName NVARCHAR(80) NULL, ModeCode NVARCHAR(16) NOT NULL,
+ CONSTRAINT UQ_MyRuleDependency UNIQUE(MonitorRuleKey,SourceKey,ColumnName),
+ CONSTRAINT FK_MyRuleDependency_Rule FOREIGN KEY(MonitorRuleKey) REFERENCES mycroft.MonitorRule(MonitorRuleKey), CONSTRAINT FK_MyRuleDependency_Source FOREIGN KEY(SourceKey) REFERENCES mycroft.Source(SourceKey),
+ CONSTRAINT CK_MyRuleDependency_Mode CHECK(ModeCode IN(N'IMMEDIATE',N'MICRO_BATCH',N'BATCH_COMPLETE',N'SCHEDULED',N'EXPECTED_EVENT')));
+GO
+IF OBJECT_ID(N'mycroft.EvaluationQueue',N'U') IS NULL CREATE TABLE mycroft.EvaluationQueue(
+ EvaluationQueueKey BIGINT IDENTITY PRIMARY KEY, MonitorRuleVersionKey BIGINT NOT NULL, EntityType NVARCHAR(40) NOT NULL, EntityCode NVARCHAR(80) NULL, PropertyKey BIGINT NULL,
+ GrainCode NVARCHAR(20) NOT NULL, WindowCode NVARCHAR(40) NULL, DedupeSignature NVARCHAR(300) NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'QUEUED',
+ NotBeforeUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), EnqueuedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), SourceEventCount INT NOT NULL DEFAULT(1), AttemptCount INT NOT NULL DEFAULT(0),
+ ClaimedBy NVARCHAR(100) NULL, ClaimedAtUtc DATETIME2(3) NULL, CompletedAtUtc DATETIME2(3) NULL, LastErrorText NVARCHAR(300) NULL,
+ CONSTRAINT FK_MyEvalQueue_Version FOREIGN KEY(MonitorRuleVersionKey) REFERENCES mycroft.MonitorRuleVersion(MonitorRuleVersionKey), CONSTRAINT FK_MyEvalQueue_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_MyEvalQueue_Status CHECK(StatusCode IN(N'QUEUED',N'CLAIMED',N'DONE',N'POISON')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_MyEvalQueue_Open' AND object_id=OBJECT_ID(N'mycroft.EvaluationQueue')) CREATE UNIQUE INDEX UX_MyEvalQueue_Open ON mycroft.EvaluationQueue(DedupeSignature) WHERE StatusCode=N'QUEUED';
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyEvalQueue_Due' AND object_id=OBJECT_ID(N'mycroft.EvaluationQueue')) CREATE INDEX IX_MyEvalQueue_Due ON mycroft.EvaluationQueue(NotBeforeUtc,EvaluationQueueKey) WHERE StatusCode=N'QUEUED';
+GO
+/* A finding is the durable business issue; a notification is one delivery about it. DedupeSignature is rule family, entity, scope, period and condition (never a time) so a worse reading updates the
+   same finding. At most one finding in a live state per signature (the filtered unique index). ParentFindingKey links a recurrence to the finding it follows. */
+IF OBJECT_ID(N'mycroft.Finding',N'U') IS NULL CREATE TABLE mycroft.Finding(
+ FindingKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), MonitorRuleVersionKey BIGINT NOT NULL, DedupeSignature NVARCHAR(300) NOT NULL,
+ StateCode NVARCHAR(24) NOT NULL, SeverityCode NVARCHAR(14) NOT NULL, PropertyKey BIGINT NULL, EntityType NVARCHAR(40) NULL, EntityCode NVARCHAR(80) NULL, EntityPublicId UNIQUEIDENTIFIER NULL,
+ TitleText NVARCHAR(200) NOT NULL, SummaryText NVARCHAR(600) NOT NULL, QualifiedReason NVARCHAR(200) NULL, OpenedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ LastEvaluatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), LastWorsenedAtUtc DATETIME2(3) NULL, RecoveredAtUtc DATETIME2(3) NULL, ResolvedAtUtc DATETIME2(3) NULL,
+ ClearObservations INT NOT NULL DEFAULT(0), OccurrenceCount INT NOT NULL DEFAULT(1), ParentFindingKey BIGINT NULL,
+ CONSTRAINT UQ_MyFinding_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_MyFinding_Version FOREIGN KEY(MonitorRuleVersionKey) REFERENCES mycroft.MonitorRuleVersion(MonitorRuleVersionKey), CONSTRAINT FK_MyFinding_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_MyFinding_Parent FOREIGN KEY(ParentFindingKey) REFERENCES mycroft.Finding(FindingKey),
+ CONSTRAINT CK_MyFinding_State CHECK(StateCode IN(N'CANDIDATE',N'ACTIVE',N'ACKNOWLEDGED',N'IN_PROGRESS',N'MONITORING_RECOVERY',N'RECOVERED',N'RESOLVED',N'QUALIFIED',N'BASELINED',N'SUPPRESSED',N'INSUFFICIENT_DATA',N'HISTORY_INCOMPLETE',N'ESCALATED',N'DISMISSED_WITH_REASON',N'REOPENED')),
+ CONSTRAINT CK_MyFinding_Severity CHECK(SeverityCode IN(N'INFORMATIONAL',N'LOW',N'MODERATE',N'HIGH',N'CRITICAL')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_MyFinding_Live' AND object_id=OBJECT_ID(N'mycroft.Finding')) CREATE UNIQUE INDEX UX_MyFinding_Live ON mycroft.Finding(DedupeSignature) WHERE StateCode IN(N'CANDIDATE',N'ACTIVE',N'ACKNOWLEDGED',N'IN_PROGRESS',N'MONITORING_RECOVERY',N'QUALIFIED',N'BASELINED',N'ESCALATED',N'REOPENED');
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyFinding_Property' AND object_id=OBJECT_ID(N'mycroft.Finding')) CREATE INDEX IX_MyFinding_Property ON mycroft.Finding(PropertyKey,StateCode,SeverityCode) INCLUDE(OpenedAtUtc);
+GO
+IF OBJECT_ID(N'mycroft.FindingEvidence',N'U') IS NULL CREATE TABLE mycroft.FindingEvidence(
+ FindingEvidenceKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, EvidenceSequence INT NOT NULL, MetricCode NVARCHAR(60) NULL, MetricVersionNumber INT NULL, LabelText NVARCHAR(160) NOT NULL,
+ ActualValue DECIMAL(19,4) NULL, ThresholdValue DECIMAL(19,4) NULL, BaselineValue DECIMAL(19,4) NULL, NumeratorValue DECIMAL(19,4) NULL, DenominatorValue DECIMAL(19,4) NULL, UnitCode NVARCHAR(20) NOT NULL,
+ PeriodText NVARCHAR(40) NULL, AsOfUtc DATETIME2(3) NOT NULL, FreshnessStatusCode NVARCHAR(30) NULL, CompletenessCode NVARCHAR(20) NULL, LimitationText NVARCHAR(300) NULL, SourceEventPublicId UNIQUEIDENTIFIER NULL,
+ RecordedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_MyEvidence UNIQUE(FindingKey,EvidenceSequence), CONSTRAINT FK_MyEvidence_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey));
+GO
+IF OBJECT_ID(N'mycroft.EvaluationRun',N'U') IS NULL CREATE TABLE mycroft.EvaluationRun(
+ EvaluationRunKey BIGINT IDENTITY PRIMARY KEY, EvaluationQueueKey BIGINT NULL, MonitorRuleVersionKey BIGINT NOT NULL, FindingKey BIGINT NULL, StartedAtUtc DATETIME2(3) NOT NULL, CompletedAtUtc DATETIME2(3) NULL,
+ OutcomeCode NVARCHAR(20) NOT NULL, DataStatusCode NVARCHAR(30) NULL, IsBaselineRun BIT NOT NULL DEFAULT(0), DurationMs INT NULL, ErrorText NVARCHAR(300) NULL,
+ CONSTRAINT FK_MyEvalRun_Queue FOREIGN KEY(EvaluationQueueKey) REFERENCES mycroft.EvaluationQueue(EvaluationQueueKey), CONSTRAINT FK_MyEvalRun_Version FOREIGN KEY(MonitorRuleVersionKey) REFERENCES mycroft.MonitorRuleVersion(MonitorRuleVersionKey),
+ CONSTRAINT FK_MyEvalRun_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey),
+ CONSTRAINT CK_MyEvalRun_Outcome CHECK(OutcomeCode IN(N'NO_CHANGE',N'OPENED',N'WORSENED',N'RECOVERING',N'RECOVERED',N'SUPPRESSED',N'QUALIFIED',N'INSUFFICIENT_DATA',N'BASELINED',N'ERROR')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyEvalRun_Time' AND object_id=OBJECT_ID(N'mycroft.EvaluationRun')) CREATE INDEX IX_MyEvalRun_Time ON mycroft.EvaluationRun(StartedAtUtc DESC);
+GO
+IF OBJECT_ID(N'mycroft.FindingHistory',N'U') IS NULL CREATE TABLE mycroft.FindingHistory(
+ FindingHistoryKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, FromStateCode NVARCHAR(24) NULL, ToStateCode NVARCHAR(24) NOT NULL, SeverityCode NVARCHAR(14) NOT NULL, ReasonCode NVARCHAR(40) NOT NULL,
+ ActorUserKey BIGINT NULL, EvaluationRunKey BIGINT NULL, OccurredAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_MyHistory_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey), CONSTRAINT FK_MyHistory_Actor FOREIGN KEY(ActorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_MyHistory_Run FOREIGN KEY(EvaluationRunKey) REFERENCES mycroft.EvaluationRun(EvaluationRunKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyHistory_Finding' AND object_id=OBJECT_ID(N'mycroft.FindingHistory')) CREATE INDEX IX_MyHistory_Finding ON mycroft.FindingHistory(FindingKey,OccurredAtUtc);
+GO
+/* Who may see a finding. Resolved at delivery (role, scope through app.fnAllowedProperty, the permission the evidence needs, not muted) and checked again on every read. */
+IF OBJECT_ID(N'mycroft.FindingAudience',N'U') IS NULL CREATE TABLE mycroft.FindingAudience(
+ FindingAudienceKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, AudienceClassCode NVARCHAR(10) NOT NULL, RoleCode NVARCHAR(40) NOT NULL, ViewTemplateCode NVARCHAR(40) NULL,
+ ResolvedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), FirstSeenAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_MyAudience UNIQUE(FindingKey,AppUserKey), CONSTRAINT FK_MyAudience_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey), CONSTRAINT FK_MyAudience_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MyAudience_Class CHECK(AudienceClassCode IN(N'OWNER',N'ACTION',N'INFORM',N'ESCALATE')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyAudience_User' AND object_id=OBJECT_ID(N'mycroft.FindingAudience')) CREATE INDEX IX_MyAudience_User ON mycroft.FindingAudience(AppUserKey,FindingKey);
+GO
+/* What a person did about a finding. Dismissing or snoozing is theirs alone and never changes the finding. */
+IF OBJECT_ID(N'mycroft.FindingInteraction',N'U') IS NULL CREATE TABLE mycroft.FindingInteraction(
+ FindingInteractionKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, InteractionCode NVARCHAR(24) NOT NULL, ReasonText NVARCHAR(300) NULL, SnoozeUntilUtc DATETIME2(3) NULL,
+ OccurredAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_MyInteraction_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey), CONSTRAINT FK_MyInteraction_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MyInteraction_Code CHECK(InteractionCode IN(N'SEEN',N'ACKNOWLEDGED',N'DISMISSED',N'SNOOZED',N'USEFUL',N'NOT_USEFUL')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyInteraction_FindingUser' AND object_id=OBJECT_ID(N'mycroft.FindingInteraction')) CREATE INDEX IX_MyInteraction_FindingUser ON mycroft.FindingInteraction(FindingKey,AppUserKey,OccurredAtUtc);
+GO
+/* A model-use record: capability, model, prompt version, input hash, token counts, latency and the validation outcome. Never the prompt and never the answer text. */
+IF OBJECT_ID(N'mycroft.AiRun',N'U') IS NULL CREATE TABLE mycroft.AiRun(
+ AiRunKey BIGINT IDENTITY PRIMARY KEY, CapabilityCode NVARCHAR(20) NOT NULL, ModelCode NVARCHAR(60) NOT NULL, PromptVersion NVARCHAR(20) NOT NULL, InputHash BINARY(32) NOT NULL, InputTokens INT NOT NULL DEFAULT(0),
+ OutputTokens INT NOT NULL DEFAULT(0), LatencyMs INT NULL, ValidationCode NVARCHAR(30) NOT NULL, OutcomeCode NVARCHAR(20) NOT NULL, FindingKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_MyAiRun_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey),
+ CONSTRAINT CK_MyAiRun_Capability CHECK(CapabilityCode IN(N'NARRATE',N'DIGEST',N'TRIAGE',N'ANALYST',N'RULE_DRAFT')));
+GO
+IF OBJECT_ID(N'mycroft.FindingNarrative',N'U') IS NULL CREATE TABLE mycroft.FindingNarrative(
+ FindingNarrativeKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, AudienceRoleCode NVARCHAR(40) NULL, SourceCode NVARCHAR(10) NOT NULL, HeadlineText NVARCHAR(200) NOT NULL, SummaryText NVARCHAR(1200) NOT NULL,
+ WhyNowText NVARCHAR(600) NULL, NextStepsJson NVARCHAR(MAX) NULL, AiRunKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_MyNarrative_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey), CONSTRAINT FK_MyNarrative_AiRun FOREIGN KEY(AiRunKey) REFERENCES mycroft.AiRun(AiRunKey),
+ CONSTRAINT CK_MyNarrative_Source CHECK(SourceCode IN(N'TEMPLATE',N'WINSTON')), CONSTRAINT CK_MyNarrative_Json CHECK(NextStepsJson IS NULL OR ISJSON(NextStepsJson)=1));
+GO
+IF OBJECT_ID(N'mycroft.NotificationDelivery',N'U') IS NULL CREATE TABLE mycroft.NotificationDelivery(
+ NotificationDeliveryKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, ChannelCode NVARCHAR(10) NOT NULL DEFAULT N'BELL', AppNotificationKey BIGINT NULL,
+ StatusCode NVARCHAR(12) NOT NULL DEFAULT N'PENDING', CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), DeliveredAtUtc DATETIME2(3) NULL, ReadAtUtc DATETIME2(3) NULL, FailureText NVARCHAR(300) NULL,
+ CONSTRAINT FK_MyDelivery_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey), CONSTRAINT FK_MyDelivery_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_MyDelivery_Notification FOREIGN KEY(AppNotificationKey) REFERENCES app.AppNotification(AppNotificationKey),
+ CONSTRAINT CK_MyDelivery_Channel CHECK(ChannelCode IN(N'BELL',N'BRIEFING')), CONSTRAINT CK_MyDelivery_Status CHECK(StatusCode IN(N'PENDING',N'DELIVERED',N'FAILED',N'SUPPRESSED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyDelivery_User' AND object_id=OBJECT_ID(N'mycroft.NotificationDelivery')) CREATE INDEX IX_MyDelivery_User ON mycroft.NotificationDelivery(AppUserKey,CreatedAtUtc DESC);
+GO
+/* The per-person change cursor (nothing is lost when a real-time hint is missed): GET /mycroft/changes?after=<ChangeFeedKey>. The key only ever grows; a row names the kind of change and the public id of the
+   entity, never a figure or a text. */
+IF OBJECT_ID(N'mycroft.ChangeFeed',N'U') IS NULL CREATE TABLE mycroft.ChangeFeed(
+ ChangeFeedKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, KindCode NVARCHAR(40) NOT NULL, EntityPublicId UNIQUEIDENTIFIER NULL, VersionNumber INT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_MyChangeFeed_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyChangeFeed_User' AND object_id=OBJECT_ID(N'mycroft.ChangeFeed')) CREATE INDEX IX_MyChangeFeed_User ON mycroft.ChangeFeed(AppUserKey,ChangeFeedKey);
+GO
+IF OBJECT_ID(N'mycroft.Setting',N'U') IS NULL CREATE TABLE mycroft.Setting(
+ SettingKey BIGINT IDENTITY PRIMARY KEY, SettingCode NVARCHAR(80) NOT NULL, ValueText NVARCHAR(400) NOT NULL, ValueTypeCode NVARCHAR(8) NOT NULL, DescriptionText NVARCHAR(300) NOT NULL,
+ UpdatedByUserKey BIGINT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_MySetting_Code UNIQUE(SettingCode), CONSTRAINT FK_MySetting_User FOREIGN KEY(UpdatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MySetting_Type CHECK(ValueTypeCode IN(N'INT',N'BOOL',N'TEXT',N'MS',N'MINUTES')));
+GO
+IF OBJECT_ID(N'mycroft.AdminAudit',N'U') IS NULL CREATE TABLE mycroft.AdminAudit(
+ AdminAuditKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NULL, ActionCode NVARCHAR(60) NOT NULL, TargetType NVARCHAR(40) NOT NULL, TargetCode NVARCHAR(100) NULL, DetailText NVARCHAR(500) NULL,
+ OccurredAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), CorrelationId UNIQUEIDENTIFIER NULL,
+ CONSTRAINT FK_MyAdminAudit_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyAdminAudit_Time' AND object_id=OBJECT_ID(N'mycroft.AdminAudit')) CREATE INDEX IX_MyAdminAudit_Time ON mycroft.AdminAudit(OccurredAtUtc DESC);
+GO
+IF OBJECT_ID(N'mycroft.SimRun',N'U') IS NULL CREATE TABLE mycroft.SimRun(
+ SimRunKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ScenarioCode NVARCHAR(40) NOT NULL, StatusCode NVARCHAR(12) NOT NULL, StartedByUserKey BIGINT NOT NULL,
+ StartedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), CompletedAtUtc DATETIME2(3) NULL, ParametersJson NVARCHAR(MAX) NULL, EffectText NVARCHAR(500) NULL,
+ CONSTRAINT UQ_MySimRun_PublicId UNIQUE(PublicId), CONSTRAINT FK_MySimRun_User FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MySimRun_Status CHECK(StatusCode IN(N'RUNNING',N'APPLIED',N'REVERTED',N'FAILED')), CONSTRAINT CK_MySimRun_Json CHECK(ParametersJson IS NULL OR ISJSON(ParametersJson)=1));
+GO
+IF OBJECT_ID(N'mycroft.DemoReset',N'U') IS NULL CREATE TABLE mycroft.DemoReset(
+ DemoResetKey BIGINT IDENTITY PRIMARY KEY, StartedByUserKey BIGINT NULL, StartedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), CompletedAtUtc DATETIME2(3) NULL, StatusCode NVARCHAR(12) NOT NULL,
+ StepCode NVARCHAR(60) NULL, StepsDone INT NOT NULL DEFAULT(0), StepsTotal INT NOT NULL DEFAULT(0), FailureText NVARCHAR(500) NULL,
+ CONSTRAINT FK_MyDemoReset_User FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_MyDemoReset_Status CHECK(StatusCode IN(N'RUNNING',N'DONE',N'FAILED')));
 GO
 SET NOEXEC OFF;
 GO
