@@ -1028,6 +1028,15 @@ IF OBJECT_ID(N'ops.WinstonProposalCount',N'U') IS NULL CREATE TABLE ops.WinstonP
  CONSTRAINT CK_WinstonProposalCount_Outcome CHECK(OutcomeCode IN ('OFFERED','CONFIRMED','DISMISSED')), CONSTRAINT CK_WinstonProposalCount_Total CHECK(Total>=0));
 GO
 
+/* WINSTON OUTCOMES (W5). What one person confirmed or dismissed, by proposal kind and day, so a declined or finished kind is not pressed again. No content; rows older than 30 days are deleted on write. */
+IF OBJECT_ID(N'app.WinstonOutcome',N'U') IS NULL CREATE TABLE app.WinstonOutcome(
+ WinstonOutcomeKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, KindCode VARCHAR(30) NOT NULL, OutcomeCode VARCHAR(12) NOT NULL, OutcomeDate DATE NOT NULL,
+ CONSTRAINT FK_WinstonOutcome_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_WinstonOutcome_Outcome CHECK(OutcomeCode IN ('CONFIRMED','DISMISSED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_WinstonOutcome_User' AND object_id=OBJECT_ID(N'app.WinstonOutcome')) CREATE INDEX IX_WinstonOutcome_User ON app.WinstonOutcome(AppUserKey, WinstonOutcomeKey DESC);
+GO
+
 /* GOVERNANCE (Phase 16 part C). Freshness classes and dataset ownership (OPS-002, GOV-001), service notices (OPS-003), the assumption register (GOV-003), the business
    glossary (GOV-005) and effective-dated mappings (DAT-008). Every class limit, review cycle and mapping is a starting value an administrator can change. */
 IF OBJECT_ID(N'ops.FreshnessClass',N'U') IS NULL CREATE TABLE ops.FreshnessClass(

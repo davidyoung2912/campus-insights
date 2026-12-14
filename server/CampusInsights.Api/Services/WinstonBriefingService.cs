@@ -17,7 +17,7 @@ public interface IWinstonBriefingService
 /// </summary>
 public sealed class WinstonBriefingService(IActionService actions, IAccessService access, IReportStore reports, IDataOpsService dataOps, IAccessAdminService accessAdmin, ILeasingService leasing, IFinanceService finance,
     IHomeScorecardService scorecards, IPartnershipService partnerships, ILegalService legal, IDevelopmentService development, IDevelopmentGateStore gates, IFacilitiesService facilities, IInvestorService investor,
-    IClock clock, ILogger<WinstonBriefingService> log) : IWinstonBriefingService
+    IClock clock, ILogger<WinstonBriefingService> log, IWinstonOutcomeStore? outcomes = null) : IWinstonBriefingService
 {
     /// <summary>Work orders past target are said to the roles that run them, not to everyone who may read operations.</summary>
     private static readonly IReadOnlySet<string> WorkOrderRoles = new HashSet<string>(StringComparer.Ordinal) { "FACILITIES", "PROPERTY_MANAGER", "REGIONAL_MANAGER" };
@@ -37,7 +37,10 @@ public sealed class WinstonBriefingService(IActionService actions, IAccessServic
             mine = (await actions.ListActionsAsync(user, new ActionFilter(null, null, null, AssignedToMe: true), null, ActionService.MaxPageSize, ct)).Items;
         }
         var canCreate = permissions.Contains(PermissionCodes.ActionsWrite);
-        var items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, await PersonaSignalsAsync(await SignalsAsync(user, permissions, today, ct), user, roleCode, permissions, today, ct));
+        IReadOnlyList<BriefingItem> items = WinstonBriefingRules.Build(critical, high, mine, today, canCreate, await PersonaSignalsAsync(await SignalsAsync(user, permissions, today, ct), user, roleCode, permissions, today, ct));
+        // W5: what this person already confirmed today or keeps dismissing. A failed read leaves the briefing as it was.
+        if (outcomes is not null)
+            await SourceAsync("outcomes", async () => items = WinstonOutcomeRules.Apply(items, await outcomes.RecentAsync(user.Id, today, ct), today));
         return new WinstonBriefingData(today, items.Select(i => new BriefingItemData(i.Code, i.Severity, i.Text, i.Rule, i.Route, i.Proposal, i.ExceptionId, i.PropertyId, i.Subject)).ToList());
     }
 

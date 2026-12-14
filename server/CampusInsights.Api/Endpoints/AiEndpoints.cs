@@ -94,14 +94,17 @@ public static class AiEndpoints
             return Results.Ok(Envelope.Of(http, clock, new ProposalPreviewData(preview.Kind, preview.Title, preview.Tier, preview.Effect, preview.Lines, preview.Editable, preview.WillNot, preview.Route), DataStatuses.Illustrative));
         }).RequirePermission().WithName("previewWinstonProposal").WithTags(Tag);
 
-        // Counts only (kind, outcome, page, day): what was offered, confirmed or dismissed. No content and no person is stored.
-        v1.MapPost("/winston/proposals/outcome", async (ProposalOutcomeRequest body, IWinstonProposalStore store, IClock clock, CancellationToken ct) =>
+        // Counts only (kind, outcome, page, day) with no person. Separately, a confirmed or dismissed outcome is kept for the signed-in person (kind and day, no content) and read back by the briefing.
+        v1.MapPost("/winston/proposals/outcome", async (ProposalOutcomeRequest body, IWinstonProposalStore store, IWinstonOutcomeStore outcomes, ICurrentUser current, IClock clock, CancellationToken ct) =>
         {
             if (!WinstonProposalCatalogue.TryGet(body.Kind, out var kind) || kind is null || body.Outcome is null || !ProposalOutcomes.All.Contains(body.Outcome))
                 throw ApiException.Invalid("That outcome is not one Winston counts.", new Dictionary<string, string[]> { ["kind"] = ["Use a known kind and OFFERED, CONFIRMED or DISMISSED."] });
             var page = string.IsNullOrWhiteSpace(body.PageCode) ? "none" : body.PageCode.Trim();
             if (page != "none" && !WinstonPageCatalogue.TryGet(page, out _)) throw ApiException.Invalid("That page is not one Winston knows.");
-            await store.CountAsync(DateOnly.FromDateTime(clock.UtcNow), kind.Code, body.Outcome, page, ct);
+            var day = DateOnly.FromDateTime(clock.UtcNow);
+            await store.CountAsync(day, kind.Code, body.Outcome, page, ct);
+            // W5: a confirmed or dismissed step is also remembered for this person (kind and day only), so the briefing stops pressing what was declined or done.
+            if (body.Outcome != ProposalOutcomes.Offered) await outcomes.RecordAsync((await current.LoadAsync(ct)).Id, kind.Code, body.Outcome, day, ct);
             return Results.NoContent();
         }).RequirePermission().WithName("countWinstonProposalOutcome").WithTags(Tag);
 
