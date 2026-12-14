@@ -37,7 +37,7 @@ export function Story({ page }: { page: SitePage }) {
           <Button icon={ArrowLeft} variant="secondary" disabled={at === 0} onClick={() => setAt(at - 1)}>Back</Button>
           {at < STORY_STEPS.length - 1
             ? <Button icon={ArrowRight} onClick={() => setAt(at + 1)}>Next step</Button>
-            : <LinkButton icon={LogIn} to="/">Try it in the demo</LinkButton>}
+            : <LinkButton icon={LogIn} to="/sign-in">Try it in the demo</LinkButton>}
         </div>
       </Band>
       <Band id="worth" tone="warm" title="What is a gap like that worth?" lead="Put your own beds and rent into the calculator.">

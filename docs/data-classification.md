@@ -29,6 +29,13 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 - Vendors, lenders, competitors and campaigns are fictional.
 - `app.ReviewRecord` holds short text typed by signed-in people (a title or a note). It is shown only to people whose own scope reaches the property or project.
 
+## Resident records (Campus Living)
+
+- A resident reads only their own record. The server resolves "me" from the token (`app.fnResidentSelf`); no Living route carries a resident, account or lease identifier, and none is returned.
+- A resident account is still a code and a unit. Residents have a fictional given name only: no surname, phone number, email beyond the demonstration sign-in name, or photograph.
+- Lease phase, tabs and dates are business data: in memory only, never in the service worker or device storage. The one thing kept on the device is which phase introduction was seen (from CL5).
+- The resident access domain holds `LIVING.*` and nothing else, and no other domain holds it; staff see resident-facing signals only through the touchpoint and request records (CL7), never the resident's own pages.
+
 ## Offline behaviour
 
 - The app shell opens offline (navigations fall back to `index.html`), shows a persistent "You are offline" note, and loads no figures. Figures load again when the connection returns.

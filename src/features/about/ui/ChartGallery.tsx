@@ -28,7 +28,7 @@ export default function ChartGallery({ page }: { page: SitePage }) {
   return (
     <SampleWorkspace>
       <Hero page={page} pose="graphs" kicker="Charts">
-        <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">See them on live pages</LinkButton></div>
+        <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">See them on live pages</LinkButton></div>
       </Hero>
       <Band id="try" title="Play with them" lead="These are the app’s own charts over made-up figures. Switch the view, point or tap to read a value, press Show me for what stands out, open the table, or use the ⋮ menu for full screen and a picture.">
         <ul className="mk-jumps">

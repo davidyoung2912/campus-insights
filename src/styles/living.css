@@ -1,0 +1,6 @@
+/* Campus Living screens (features/living). Imported only by Living chunks. Colour comes from the tokens; the Living palette is in themes.css under data-product='living'. */
+.living-signin__hello { display: flex; align-items: center; gap: var(--space-4); }
+.living-signin__hello p { margin: 0; }
+.living-signin__hello img { flex: none; }
+.living-about__title { margin: 0 0 var(--space-2); text-align: center; color: var(--primary); }
+.demo-accounts button:disabled { cursor: not-allowed; opacity: 0.75; }

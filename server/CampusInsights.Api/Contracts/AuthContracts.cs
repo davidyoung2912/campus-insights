@@ -7,7 +7,8 @@ public sealed record RefreshRequest(string? RefreshToken);
 
 public sealed record LogoutRequest(string? RefreshToken);
 
-public sealed record SessionUser(Guid UserId, string DisplayName, string Email, string[] Roles);
+/// <summary>AccessDomain says which product the account is for (RESIDENT is Campus Living), so a sign-in page can send someone to the right one.</summary>
+public sealed record SessionUser(Guid UserId, string DisplayName, string Email, string[] Roles, string AccessDomain);
 
 /// <summary>Both expiry times are UTC. When the client opts into the cookie (X-CI-Cookie header) the refresh token is in an httpOnly cookie and <c>RefreshToken</c> is empty.</summary>
 public sealed record SessionResponse(string AccessToken, DateTime AccessTokenExpiresAtUtc, string RefreshToken, DateTime RefreshTokenExpiresAtUtc, SessionUser User);

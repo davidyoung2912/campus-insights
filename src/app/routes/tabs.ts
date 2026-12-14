@@ -58,5 +58,5 @@ export const isLanding = (pathname: string, tabs: readonly Tab[]): boolean => ta
 
 export const APP_NAME = 'Campus Insights'
 
-/** The browser tab title for a screen. */
-export const pageTitle = (screen: string | undefined): string => (screen ? `${screen} · ${APP_NAME}` : APP_NAME)
+/** The browser tab title for a screen; `app` is the product's name (Campus Insights unless a Campus Living screen says otherwise). */
+export const pageTitle = (screen: string | undefined, app: string = APP_NAME): string => (screen ? `${screen} · ${app}` : app)

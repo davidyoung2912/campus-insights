@@ -37,6 +37,9 @@ public static class PermissionCodes
     public const string WorkforceApprove = "WORKFORCE.APPROVE";
     public const string RiskRead = "RISK.READ";
     public const string RiskWork = "RISK.WORK";
+    /// <summary>Campus Living: held only by the RESIDENT access domain.</summary>
+    public const string LivingUse = "LIVING.USE";
+    public const string LivingPrefix = "LIVING.";
 }
 
 /// <summary>Endpoint metadata: the permissions an endpoint needs (all of them). Empty means any signed-in user. A contract test requires every protected endpoint to carry this.</summary>
@@ -65,9 +68,14 @@ public sealed class PermissionFilter(string[] codes) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
+        var ct = context.HttpContext.RequestAborted;
+        var isResident = (await context.HttpContext.RequestServices.GetRequiredService<ICurrentUser>().LoadAsync(ct)).AccessDomainCode == AccessRules.Resident;
+        // The two products stay apart (Campus Living plan 4.4): a resident reaches only LIVING.* endpoints, and nobody else reaches them. An endpoint with no listed permission
+        // (any signed-in user) is for staff, so a resident is refused there too. The domain permission table says the same; this is the second lock.
+        if (isResident != (codes.Length > 0 && codes.All(c => c.StartsWith(PermissionCodes.LivingPrefix, StringComparison.Ordinal)))) throw ApiException.Forbidden();
         if (codes.Length > 0)
         {
-            var have = await context.HttpContext.RequestServices.GetRequiredService<IAccessService>().PermissionsAsync(context.HttpContext.RequestAborted);
+            var have = await context.HttpContext.RequestServices.GetRequiredService<IAccessService>().PermissionsAsync(ct);
             if (!codes.All(have.Contains)) throw ApiException.Forbidden();
         }
         return await next(context);

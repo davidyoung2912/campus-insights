@@ -193,3 +193,26 @@
   --header-plum-start: #000000;
   --header-plum-end: #000000;
 }
+
+/*
+ * Campus Living: navy and warm gold, from the logo and Hudson's bandana. Only the blue family and its tints change; the gold, teal, pink and plum tab colours are shared.
+ * Set on <html data-product='living'> (shared/product/useProductHead). High contrast already uses pure navy surfaces, so it is not overridden here.
+ * The contrast test reads these rules too (resolvePalette takes the product).
+ */
+:root[data-product='living'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #14284b;
+  --primary-dark: #0a1830;
+  --primary-bright: #2c4c8a;
+  --link: #14284b;
+  --brand-tint: #dde5f3;
+  --sky-tint: #e9eef8;
+  --header-start: #0a1830;
+  --header-end: #2c4c8a;
+}
+
+:root[data-product='living'][data-theme='dark']:not([data-contrast='high']) {
+  --brand-tint: #1d2a4d;
+  --sky-tint: #141f3d;
+  --header-start: #0b1530;
+  --header-end: #25396b;
+}

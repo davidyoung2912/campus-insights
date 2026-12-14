@@ -1661,6 +1661,15 @@ Request and response shapes are in the OpenAPI file. Every write returns the ref
 
 The demonstration date replaces "today" for business dates only. Sign-in, access expiry, audit and notification times always use the real clock.
 
+### Campus Living (CL2)
+
+| Routes | Permission |
+| --- | --- |
+| `GET /living/me`, `POST /living/me/phase-seen` | `LIVING.USE` (residents only) |
+| `POST /living/demo/next-phase` | `LIVING.USE`; 404 unless `Living:DemoControls`; demonstration residents only; audited |
+
+A resident token reaches only `LIVING.*` endpoints, and no other token reaches them. No route takes a resident identifier: the record is resolved from the token. `POST /auth/login` returns `user.accessDomain`.
+
 ### Expansion R8: working together and the export studio
 
 Shapes are in the OpenAPI file. Everything is built under the caller's own access.

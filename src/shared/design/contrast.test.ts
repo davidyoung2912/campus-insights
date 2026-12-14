@@ -73,3 +73,23 @@ describe('theme stylesheet', () => {
     }
   }
 })
+
+describe('Campus Living palette', () => {
+  it('overrides tokens that exist in the base palette and uses a #rrggbb value', () => {
+    for (const theme of THEME_NAMES) {
+      const base = resolvePalette(css, theme, 'standard')
+      const living = resolvePalette(css, theme, 'standard', 'living')
+      const changed = Object.keys(living).filter((k) => living[k] !== base[k])
+      expect(changed.length, theme).toBeGreaterThan(3)
+      for (const k of changed) expect(living[k], `${theme} ${k}`).toMatch(/^#[0-9a-f]{6}$/i)
+    }
+  })
+  for (const theme of THEME_NAMES) {
+    it(`${theme} theme: every pair meets its minimum with the Living overrides`, () => {
+      expect(contrastFailures(resolvePalette(css, theme, 'standard', 'living'), false, `living/${theme}`)).toEqual([])
+    })
+  }
+  it('leaves high contrast unchanged', () => {
+    for (const theme of THEME_NAMES) expect(resolvePalette(css, theme, 'high', 'living')).toEqual(resolvePalette(css, theme, 'high'))
+  })
+})

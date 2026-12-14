@@ -1,0 +1,24 @@
+import { describe, expect, it } from 'vitest'
+import { PRODUCTS, productForPath } from './product'
+
+describe('productForPath', () => {
+  it('treats /living and everything under it as Campus Living', () => {
+    for (const p of ['/living', '/living/', '/living/sign-in', '/living/about/privacy', '/living/pay']) expect(productForPath(p)).toBe('living')
+  })
+  it('treats every other address as Campus Insights, including look-alikes', () => {
+    for (const p of ['/', '/sign-in', '/about', '/performance', '/livingroom', '/me/living']) expect(productForPath(p)).toBe('insights')
+  })
+})
+
+describe('brand table', () => {
+  it('keeps each product inside its own address space', () => {
+    expect(PRODUCTS.living.aboutPath.startsWith('/living/')).toBe(true)
+    expect(PRODUCTS.living.signInPath.startsWith('/living/')).toBe(true)
+    expect(PRODUCTS.insights.aboutPath.startsWith('/living')).toBe(false)
+  })
+  it('names each product and its companion', () => {
+    expect(PRODUCTS.insights.name).toBe('Campus Insights')
+    expect(PRODUCTS.living.name).toBe('Campus Living')
+    expect(PRODUCTS.living.companion).toBe('hudson')
+  })
+})

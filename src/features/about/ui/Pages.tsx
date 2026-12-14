@@ -361,7 +361,7 @@ export function Demo({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="thumbs-up" kicker="Try it">
-        <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
+        <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">Sign in to the demo</LinkButton></div>
       </Hero>
       <Band id="tour" title={`${TOUR.length + MORE_TOUR.length} stops`} lead="Each account is a fictional persona. Pick one on the sign-in page and follow the step. Start with the first set, about five minutes, then follow what interests you.">
         <Tabs label="Tour tracks" initial={track ? TRACKS.indexOf(track) + 1 : 0} tabs={[

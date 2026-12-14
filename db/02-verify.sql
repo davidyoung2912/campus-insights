@@ -95,7 +95,7 @@ ORDER BY x.Subject;
 SELECT u.ExternalSubject DemoUser,a.Cnt ReachableProperties FROM app.AppUser u
 CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()))a ORDER BY u.ExternalSubject;
 SELECT N'DemoUsersWithPassword' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,16) ExpectedValue,CASE WHEN COUNT_BIG(*)=16 THEN N'PASS' ELSE N'FAIL' END Result
-FROM app.AppUser WHERE PasswordHash IS NOT NULL;
+FROM app.AppUser WHERE PasswordHash IS NOT NULL AND AccessDomainCode<>N'RESIDENT';
 /* FINANCE: every approved ledger account has a mapping in effect, and every month of 2024-2026 has a period status. */
 SELECT N'UnmappedLedgerAccounts' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM dw.DimAccount a WHERE NOT EXISTS(SELECT 1 FROM dw.AccountMapping m WHERE m.AccountKey=a.AccountKey AND m.ApprovalStatusCode=N'APPROVED' AND m.EffectiveEndDate IS NULL);
@@ -192,5 +192,17 @@ FROM(SELECT N'ReviewPermissions' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigi
 /* R8 (sharing and decisions): the tables people write to exist. They start empty. */
 SELECT N'TeamworkTables' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=7 THEN N'PASS' ELSE N'FAIL' END Result
 FROM sys.tables t WHERE SCHEMA_NAME(t.schema_id)=N'app' AND t.name IN(N'AnnotationReply',N'AnnotationResolution',N'SavedViewShare',N'ViewCollection',N'ViewCollectionItem',N'Decision',N'Follow');
+/* Campus Living (CL2): six demonstration residents, each in the RESIDENT domain and holding only LIVING.*; no other domain holds LIVING.*; every profile's timeline is in order
+   (a demonstration resident has offsets and no dates, so the check reads whichever is stored); each of the six lease phases has one resident. */
+SELECT N'LivingResidents' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ResidentProfile rp JOIN app.AppUser u ON u.AppUserKey=rp.AppUserKey WHERE u.AccessDomainCode=N'RESIDENT' AND rp.IsDemo=1 AND u.PasswordHash IS NOT NULL;
+SELECT N'LivingPermissionOutsideResidentDomain' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AccessDomainPermission dp JOIN app.Permission pe ON pe.PermissionKey=dp.PermissionKey WHERE pe.PermissionCode LIKE N'LIVING.%' AND dp.AccessDomainCode<>N'RESIDENT';
+SELECT N'ResidentDomainOtherPermissions' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.AccessDomainPermission dp JOIN app.Permission pe ON pe.PermissionKey=dp.PermissionKey WHERE dp.AccessDomainCode=N'RESIDENT' AND pe.PermissionCode NOT LIKE N'LIVING.%';
+SELECT N'ResidentTimelineOutOfOrder' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ResidentProfile WHERE COALESCE(LeaseEndOffsetDays,DATEDIFF(DAY,'20000101',LeaseEndDate))<=COALESCE(LeaseStartOffsetDays,DATEDIFF(DAY,'20000101',LeaseStartDate))
+   OR COALESCE(MoveInOffsetDays,DATEDIFF(DAY,'20000101',MoveInDate))<COALESCE(LeaseStartOffsetDays,DATEDIFF(DAY,'20000101',LeaseStartDate));
+SELECT N'ResidentStagesCovered' CheckName,COUNT_BIG(DISTINCT LastSeenStageCode) ActualValue,CASE WHEN COUNT_BIG(DISTINCT LastSeenStageCode)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentProfile WHERE IsDemo=1;
 SET NOEXEC OFF;
 GO

@@ -5,7 +5,8 @@ import { describe, expect, it } from 'vitest'
 const app = readFileSync('src/app/App.tsx', 'utf8')
 const catalogue = readFileSync('server/CampusInsights.Api/Domain/WinstonPageCatalogue.cs', 'utf8')
 
-const NOT_PAGES = new Set(['/about/*', '/*', '/dev/widgets'])
+// Not Insights pages: the two About sites, the catch-all, the dev gallery, and the redirects that send a signed-in person away from the sign-in pages and the Living app.
+const NOT_PAGES = new Set(['/about/*', '/living/about/*', '/living/*', '/sign-in', '/*', '/dev/widgets'])
 
 const appRoutes = [...app.matchAll(/<Route path="([^"]+)"(?! element=\{<KeepStateRedirect)/g)].map((m) => `/${m[1]}`).filter((r) => !NOT_PAGES.has(r))
 const catalogueRoutes = [...catalogue.matchAll(/P\("[\w-]+", "[^"]*", "([^"]+)"/g)].map((m) => m[1]!)

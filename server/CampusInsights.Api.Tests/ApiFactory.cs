@@ -44,6 +44,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FixtureLegalStore Legal { get; } = new();
     public InMemorySavedViewStore SavedViews { get; } = new();
     public InMemoryReportStore Reports { get; } = new();
+    public FakeLivingStore Living { get; } = new();
 
     public ApiFactory()
     {
@@ -60,6 +61,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Users.Add(Guid.Parse("88888888-8888-8888-8888-888888888888"), "demo.owner", "Demo Owner Reporter", "demo.owner@campusinsights.local", DemoHash, "OWNER_REPORTER");
         Users.Add(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "demo.partner", "Demo Partnership Manager", "demo.partner@campusinsights.local", DemoHash, "UNIVERSITY_PARTNERSHIP");
         Users.Add(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), "demo.investor", "Demo Investor Reporting", "demo.investor@campusinsights.local", DemoHash, "INVESTOR_REPORTING");
+        // Campus Living: a resident is in the RESIDENT access domain and holds only LIVING.USE.
+        Users.Add(Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"), "demo.living.daily", "Priya", "demo.living.daily@campusinsights.local", DemoHash, "RESIDENT");
+        Users.Get("demo.living.daily").AccessDomainCode = "RESIDENT";
+        Living.ResidentKey = Users.Get("demo.living.daily").Id;
         foreach (var store in new[] { Investor.Granted, Legal.Granted })
         {
             store[111L] = [InvestorFixtures.Fund];
@@ -128,6 +133,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITargetStore, NoTargets>();
             services.RemoveAll<IReportCollabStore>();
             services.AddSingleton<IReportCollabStore, EmptyReportCollabStore>();
+            services.RemoveAll<ILivingStore>();
+            services.AddSingleton<ILivingStore>(Living);
             services.RemoveAll<ISavedViewStore>();
             services.RemoveAll<IReportStore>();
             services.AddSingleton<ISavedViewStore>(SavedViews);

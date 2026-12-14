@@ -15,7 +15,7 @@ import { Band, CapabilityCard, Checklist, Chips, Hero, PointGrid, SiteIcon, Spot
 const POSES: Readonly<Record<string, MascotPose>> = { pricing: 'upward-trend', collections: 'calculating', turns: 'checklist', maintenance: 'analyzing' }
 
 function SignIn() {
-  return <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Try it in the demo</LinkButton></div>
+  return <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">Try it in the demo</LinkButton></div>
 }
 
 export function Product({ page }: { page: SitePage }) {

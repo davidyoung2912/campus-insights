@@ -9,8 +9,10 @@ public static class AccessRules
     public const string Investor = "INVESTOR";
     public const string UniversityPartner = "UNIVERSITY_PARTNER";
     public const string PlatformAdmin = "PLATFORM_ADMIN";
+    /// <summary>Campus Living residents (CL2): one permission family, LIVING.*, and nothing else.</summary>
+    public const string Resident = "RESIDENT";
 
-    public static readonly IReadOnlyList<string> Domains = [Employee, Investor, UniversityPartner, PlatformAdmin];
+    public static readonly IReadOnlyList<string> Domains = [Employee, Investor, UniversityPartner, PlatformAdmin, Resident];
 
     /// <summary>The longest a delegation may last, in days, and the shortest reason that explains one.</summary>
     public const int MaxDelegationDays = 30;

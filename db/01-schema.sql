@@ -551,7 +551,7 @@ IF OBJECT_ID(N'app.AppUser',N'U') IS NULL CREATE TABLE app.AppUser(
  SessionsValidFromUtc DATETIME2(3) NULL, AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppUser_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AppUser_Subject UNIQUE(ExternalSubject), CONSTRAINT UQ_AppUser_Email UNIQUE(EmailAddress),
  CONSTRAINT CK_AppUser_Status CHECK(UserStatusCode IN(N'ACTIVE',N'DISABLED',N'LOCKED')),
- CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN')));
+ CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT')));
 GO
 /* Sign-in sessions (ADR-003). One row per issued refresh token; only a SHA-256 hash is stored. A token is used once: refreshing marks it used and issues the next
    in the same family. A used or revoked token coming back ends the whole family. */
@@ -568,7 +568,7 @@ IF OBJECT_ID(N'app.Role',N'U') IS NULL CREATE TABLE app.Role(
  RoleName NVARCHAR(120) NOT NULL, PersonaCode NVARCHAR(20) NULL, IsSystemRole BIT NOT NULL DEFAULT(1), AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppRole_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_AppRole_Code UNIQUE(RoleCode),
- CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN')));
+ CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT')));
 GO
 IF OBJECT_ID(N'app.Permission',N'U') IS NULL CREATE TABLE app.Permission(
  PermissionKey BIGINT IDENTITY PRIMARY KEY, PermissionCode NVARCHAR(80) NOT NULL, PermissionName NVARCHAR(140) NOT NULL, Description NVARCHAR(300) NULL,
@@ -621,7 +621,7 @@ IF OBJECT_ID(N'app.AccessDomainPermission',N'U') IS NULL CREATE TABLE app.Access
  AccessDomainPermissionKey BIGINT IDENTITY PRIMARY KEY, AccessDomainCode NVARCHAR(30) NOT NULL, PermissionKey BIGINT NOT NULL,
  CONSTRAINT UQ_AccessDomainPermission UNIQUE(AccessDomainCode,PermissionKey),
  CONSTRAINT FK_AccessDomainPermission_Permission FOREIGN KEY(PermissionKey) REFERENCES app.Permission(PermissionKey),
- CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN')));
+ CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT')));
 GO
 CREATE OR ALTER TRIGGER app.trgUserRoleDomain ON app.UserRole AFTER INSERT, UPDATE AS
 BEGIN
@@ -631,6 +631,25 @@ BEGIN
   THROW 51001,N'A user can hold only roles from their own access domain.',1;
  END
 END;
+GO
+/* A database made before Campus Living (CL2) has the three domain checks without RESIDENT: widen them in place, so the schema script can be run again without a reset. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppUser_Domain' AND parent_object_id=OBJECT_ID(N'app.AppUser') AND definition NOT LIKE N'%RESIDENT%')
+BEGIN
+ ALTER TABLE app.AppUser DROP CONSTRAINT CK_AppUser_Domain;
+ ALTER TABLE app.AppUser ADD CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT'));
+END
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppRole_Domain' AND parent_object_id=OBJECT_ID(N'app.Role') AND definition NOT LIKE N'%RESIDENT%')
+BEGIN
+ ALTER TABLE app.Role DROP CONSTRAINT CK_AppRole_Domain;
+ ALTER TABLE app.Role ADD CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT'));
+END
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AccessDomainPermission_Domain' AND parent_object_id=OBJECT_ID(N'app.AccessDomainPermission') AND definition NOT LIKE N'%RESIDENT%')
+BEGIN
+ ALTER TABLE app.AccessDomainPermission DROP CONSTRAINT CK_AccessDomainPermission_Domain;
+ ALTER TABLE app.AccessDomainPermission ADD CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT'));
+END
 GO
 IF OBJECT_ID(N'app.AccessDelegation',N'U') IS NULL CREATE TABLE app.AccessDelegation(
  AccessDelegationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RequestedByUserKey BIGINT NOT NULL, DelegateUserKey BIGINT NOT NULL,
@@ -1958,6 +1977,40 @@ IF OBJECT_ID(N'dw.DimResidentAccount',N'U') IS NULL CREATE TABLE dw.DimResidentA
  CONSTRAINT FK_ResidentAccount_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_ResidentAccount_Unit FOREIGN KEY(UnitKey) REFERENCES dw.DimUnit(UnitKey),
  CONSTRAINT FK_ResidentAccount_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey));
+GO
+
+/* CAMPUS LIVING (CL2). A resident is an app user in the RESIDENT access domain (one permission family, LIVING.*) linked to one resident account, so the account's property,
+   unit and lease are the resident's own. A demonstration resident stores their lease dates and milestones as day offsets from today (IsDemo = 1), so the story stays in its
+   lease phase however long the database sits; a real resident stores dates. The lease phase is never stored: the API resolves it from these (Domain/LivingStageRules.cs).
+   LastSeenStageCode is the phase the resident last saw, so the API can flag a phase change. No living endpoint takes a resident id: app.fnResidentSelf is the only way in. */
+IF OBJECT_ID(N'app.ResidentProfile',N'U') IS NULL CREATE TABLE app.ResidentProfile(
+ ResidentProfileKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, ResidentAccountKey BIGINT NOT NULL,
+ IsDemo BIT NOT NULL DEFAULT(0), LeaseStartDate DATE NULL, LeaseEndDate DATE NULL, MoveInDate DATE NULL,
+ LeaseStartOffsetDays INT NULL, LeaseEndOffsetDays INT NULL, MoveInOffsetDays INT NULL, LastSeenStageCode NVARCHAR(20) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentProfile_User UNIQUE(AppUserKey), CONSTRAINT UQ_ResidentProfile_Account UNIQUE(ResidentAccountKey),
+ CONSTRAINT FK_ResidentProfile_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ResidentProfile_Account FOREIGN KEY(ResidentAccountKey) REFERENCES dw.DimResidentAccount(ResidentAccountKey),
+ CONSTRAINT CK_ResidentProfile_Timeline CHECK(
+   (IsDemo=1 AND LeaseStartOffsetDays IS NOT NULL AND LeaseEndOffsetDays IS NOT NULL AND MoveInOffsetDays IS NOT NULL AND LeaseStartDate IS NULL AND LeaseEndDate IS NULL AND MoveInDate IS NULL)
+   OR (IsDemo=0 AND LeaseStartDate IS NOT NULL AND LeaseEndDate IS NOT NULL AND MoveInDate IS NOT NULL AND LeaseStartOffsetDays IS NULL AND LeaseEndOffsetDays IS NULL AND MoveInOffsetDays IS NULL)),
+ CONSTRAINT CK_ResidentProfile_Stage CHECK(LastSeenStageCode IS NULL OR LastSeenStageCode IN(N'PRE_ARRIVAL',N'MOVE_IN',N'DAILY',N'COMMUNITY',N'RENEWAL',N'MOVE_OUT')));
+GO
+IF OBJECT_ID(N'app.ResidentMilestone',N'U') IS NULL CREATE TABLE app.ResidentMilestone(
+ ResidentMilestoneKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, MilestoneCode NVARCHAR(30) NOT NULL, MilestoneDate DATE NULL, OffsetDays INT NULL,
+ CONSTRAINT UQ_ResidentMilestone UNIQUE(ResidentProfileKey,MilestoneCode),
+ CONSTRAINT FK_ResidentMilestone_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentMilestone_Code CHECK(MilestoneCode IN(N'SIGNED',N'READINESS_COMPLETE',N'KEYS_ISSUED',N'INSPECTION_SUBMITTED',N'RENEWAL_OFFERED',N'RENEWAL_DECIDED',N'MOVE_OUT_NOTICE',N'KEYS_RETURNED',N'DEPOSIT_SETTLED')),
+ CONSTRAINT CK_ResidentMilestone_When CHECK((MilestoneDate IS NOT NULL AND OffsetDays IS NULL) OR (MilestoneDate IS NULL AND OffsetDays IS NOT NULL)));
+GO
+/* The one way to a resident's own record (the way app.fnAllowedProperty scopes staff): the active RESIDENT user's profile, resident account, property, unit and lease. */
+CREATE OR ALTER FUNCTION app.fnResidentSelf(@AppUserKey BIGINT)
+RETURNS TABLE AS RETURN
+SELECT rp.ResidentProfileKey,rp.ResidentAccountKey,a.PropertyKey,a.UnitKey,a.LeaseKey
+FROM app.ResidentProfile rp
+JOIN app.AppUser u ON u.AppUserKey=rp.AppUserKey AND u.AccessDomainCode=N'RESIDENT' AND u.UserStatusCode=N'ACTIVE'
+JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey
+WHERE rp.AppUserKey=@AppUserKey;
 GO
 IF OBJECT_ID(N'app.ResidentCharge',N'U') IS NULL CREATE TABLE app.ResidentCharge(
  ResidentChargeKey BIGINT IDENTITY PRIMARY KEY, ResidentAccountKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ChargeTypeCode NVARCHAR(20) NOT NULL,

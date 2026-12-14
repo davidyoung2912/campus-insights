@@ -9,8 +9,8 @@ Sources: `docs/campus-living-100-features-blueprint.md`, `docs/campus-living-stu
 | Phase | Scope | Status |
 | --- | --- | --- |
 | CL0 | This plan, decisions to confirm, art and asset list | Written, awaiting review |
-| CL1 | Product mode, launcher page, brand plumbing, Hudson artwork (front end only) | Not started |
-| CL2 | Resident identity, journey stage engine, six demo accounts (schema, seed, API) | Not started |
+| CL1 | Product mode, launcher page, brand plumbing, Hudson artwork (front end only) | Built, awaiting your check in a browser |
+| CL2 | Resident identity, journey stage engine, six demo accounts (schema, seed, API) | Built, awaiting your database step and `dotnet` run |
 | CL3 | Living shell, Living sign-in, Home and Me, one preview page per stage tab | Not started |
 | CL4 | Touchpoint framework: notices, status updates, requests, acknowledgements; Updates inbox | Not started |
 | CL5 | First-sign-in introductions for the six phases and the phase-change moment | Not started |
@@ -448,4 +448,29 @@ Delivered (WebP, in `src/assets/`): `campus-living-512.webp` and `campus-living-
 
 ## 10. What shipped
 
-Nothing yet. This section records what shipped and what changed from the plan as each phase lands.
+**CL2 (backend and database; nothing compiled or run by Claude; `npm run db:check`, `api:check` and `api:gen:check` pass).**
+- Schema (`db/01-schema.sql`): `RESIDENT` in the three domain checks (an existing database has them widened in place when the script is run again), `app.ResidentProfile` (one user, one resident account, demo offsets or real dates, last-seen phase), `app.ResidentMilestone`, `app.fnResidentSelf`. The profile has no `PublicId`: no route addresses it.
+- Seed `db/seed/09-living.sql` (also in `run-all.sql` and `reset-db.ps1`): `LIVING.USE`, the `RESIDENT` role, its domain permission (the only one the domain holds, and no other domain holds it), six residents (Maya, Jordan, Priya, Mateo, Chloe, Sam) on Harborstone accounts `RA-E-001-00001` to `00006`, timelines as day offsets from today. `02-verify.sql` checks six residents, no `LIVING.*` outside the domain, no other permission inside it, timelines in order and all six phases covered.
+- Server: `Domain/LivingStageRules.cs` (pure: `Resolve`, `PlanNext`, `Apply`; `LivingStageParameters` are untuned starting values), `Domain/LivingStageCatalog.cs` (tabs and pages per phase, catalogue version 1), `Data/LivingStore.cs`, `Services/LivingService.cs`, `Endpoints/LivingEndpoints.cs`, `Contracts/LivingContracts.cs`.
+- Endpoints (all `LIVING.USE`, none takes an identifier): `GET /living/me`, `POST /living/me/phase-seen`, `POST /living/demo/next-phase` (`Living:DemoControls`, audited as `LIVING_DEMO_NEXT_PHASE`; 404 when off, 403 for a non-demo resident, 409 in the last phase). Sign-in now returns `user.accessDomain` so a sign-in page can send someone to the right product.
+- The boundary: `PermissionFilter` now loads the caller and refuses a resident on every endpoint that is not all `LIVING.*` (including the "any signed-in person" ones) and refuses anyone else on a `LIVING.*` endpoint, on top of the domain permission table. When CL3 needs a shared endpoint for residents (for example `/me/preferences`) it is marked explicitly.
+- Tests: `LivingStageTests.cs` (rules, boundaries, every seeded timeline walked to move-out, catalogue shape), `LivingApiTests.cs` (sign-in domain, own record, phase change flag, a resident refused on eight Insights routes, staff refused on all three Living routes, route-table guards), `FakeLivingStore.cs`.
+
+Changed from the plan:
+- `POST /living/me/phase-seen` was added. "Phase changed" needs somewhere to remember what the resident last saw; CL5 calls it after the introduction.
+- Pages carry `availability` (PREVIEW or PLANNED) so the navigation contract is complete before the pages exist. Routes are `/living/<phase>/<tab>[/<page>]` (for example `/living/daily/pay`), because two phases each have a Roommates tab. Tab keys are `<phase>-<tab>`.
+- Move-out stays the phase after the deposit is settled (nothing follows it); the plan's "until the deposit is settled" is read as "no later phase". Move-out and renewal apply only once the resident has moved in. `Living:DemoControls` is on in `appsettings.json` because the shipped configuration is the demonstration; a real deployment sets it to false.
+- Documents: OpenAPI, API reference, `docs/demo-accounts.md` and a resident-records section in `docs/data-classification.md` are updated. No `docs/kpi-fixtures.md` entry is needed (no metric).
+
+**CL1 (front end only; verified with `npm run test`, `lint`, `npx tsc -b`, `npm run build`; not checked in a browser).**
+- `shared/product/`: the brand table (`product.ts`, `productForPath`), `productLogos.ts`, `useProduct`, `useProductHead` and `ProductHead` (sets `data-product`, theme colour and the manifest link from the address).
+- `Logo`, `Splash` and `pageTitle` take the product; Insights renders as before.
+- Hudson: `hudsonPoses.ts`, `hudsonUrls.ts`, `companionPoses.ts` (15 semantic poses mapped to Hudson and to the owl) and `Companion`; `hudsonPoses.test.ts` keeps the list in step with the folder. The round logo `campus-living.webp` is not a pose.
+- `features/launcher/` (`domain/launcher.ts` holds the specified words, a test keeps them exact; `ui/Launcher.tsx`; `styles/launcher.css`). The launcher is statically imported, not lazy, because it is the first page.
+- Route table: `app/routes/productRoutes.ts` (`signedOutRoute`, `signedInRedirect`, tested), `SignedOutPage`, `ProductRedirect`. Signed out: `/` launcher, `/sign-in` Insights sign-in, `/living/sign-in`, any unknown Living address to Living sign-in, any other to the launcher; both About sites stay open. The About site's sign-in buttons and Try as now lead to `/sign-in`. A signed-in person on a sign-in page or the other product's address is redirected.
+- Living placeholders: `features/living/ui/LivingSignIn.tsx` (six disabled demonstration residents from `domain/livingAccounts.ts`, Learn More, Reset Demonstration) and `LivingAbout.tsx` (a short stand-in until CL6).
+- Colour: navy overrides under `data-product='living'` in `themes.css`, standard contrast only (high contrast is already pure navy in both products); `resolvePalette` takes the product and `contrast.test.ts` checks every pair for Living in light and dark.
+- Install: `public/living.webmanifest` (scope and id `/living/`), icons `public/living-icon-192|512.webp`, precached through `pwa.config.ts`; `gates/pwa.test.ts` checks it.
+- Boot splash made brand-neutral (a ring and the bars), as D3 recommended.
+
+Changed from the plan: the Living manifest uses the WebP marks because the maskable PNG icon and the Apple touch icon are still not delivered (section 9). "Remember my choice" (D2) is not built; the launcher always asks. Two route-scanning tests (`winston.test.ts`, `tipRules.test.ts`) now skip the sign-in and Living redirect routes, which are not pages.

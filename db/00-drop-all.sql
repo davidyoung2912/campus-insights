@@ -64,6 +64,7 @@ DROP FUNCTION IF EXISTS sem.fnLeadToLease;
 DROP FUNCTION IF EXISTS sem.fnExceptionActivity;
 DROP FUNCTION IF EXISTS sem.fnVendorSpend;
 DROP FUNCTION IF EXISTS sem.fnExpenseControl;
+DROP FUNCTION IF EXISTS app.fnResidentSelf;
 GO
 
 /* Tables, children before the tables they reference */
@@ -115,6 +116,8 @@ DROP TABLE IF EXISTS app.WorkOrderTriage;
 DROP TABLE IF EXISTS app.WriteOffRequest;
 DROP TABLE IF EXISTS app.CollectionCase;
 DROP TABLE IF EXISTS app.ResidentCharge;
+DROP TABLE IF EXISTS app.ResidentMilestone;
+DROP TABLE IF EXISTS app.ResidentProfile;
 DROP TABLE IF EXISTS dw.DimResidentAccount;
 DROP TABLE IF EXISTS app.ConcessionProgram;
 DROP TABLE IF EXISTS app.RateChange;

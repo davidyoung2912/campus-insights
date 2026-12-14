@@ -29,3 +29,22 @@ describe('service worker policy', () => {
     expect(main).not.toMatch(/caches\.open|indexedDB/)
   })
 })
+
+describe('Campus Living install manifest', () => {
+  const living = JSON.parse(readFileSync('public/living.webmanifest', 'utf8')) as { id: string; scope: string; start_url: string; name: string; icons: { src: string }[] }
+  it('installs Campus Living on its own address space', () => {
+    expect(living.name).toBe('Campus Living')
+    expect(living.scope).toBe('/living/')
+    expect(living.start_url.startsWith(living.scope)).toBe(true)
+    expect(living.id).toBe('/living/')
+  })
+  it('does not reuse the Insights scope', () => {
+    expect(pwaOptions.manifest && 'scope' in pwaOptions.manifest ? pwaOptions.manifest.scope : '/').toBe('/')
+  })
+  it('points at icons that exist and are precached', () => {
+    for (const icon of living.icons) {
+      expect(() => readFileSync(`public${icon.src}`)).not.toThrow()
+      expect(pwaOptions.includeAssets).toContain(icon.src.slice(1))
+    }
+  })
+})

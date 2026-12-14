@@ -14,7 +14,7 @@ export function TryAs({ username }: { username: string }) {
   const name = DEMO_ACCOUNTS.find((a) => a.username === username)?.name
   if (!name) return null
   if (session) return <SwitchTo username={username} name={name} />
-  return <LinkButton icon={LogIn} to="/" state={chosenState(username)} variant="secondary" className="mk-try">Try as {name}</LinkButton>
+  return <LinkButton icon={LogIn} to="/sign-in" state={chosenState(username)} variant="secondary" className="mk-try">Try as {name}</LinkButton>
 }
 
 function SwitchTo({ username, name }: { username: string; name: string }) {
@@ -25,7 +25,7 @@ function SwitchTo({ username, name }: { username: string; name: string }) {
     setBusy(true)
     await authProvider.signOut()
     queryClient.clear()
-    void navigate('/', { state: chosenState(username) })
+    void navigate('/sign-in', { state: chosenState(username) })
   }
   return <Button icon={LogOut} variant="secondary" className="mk-try" disabled={busy} onClick={() => void go()}>Sign out and try as {name}</Button>
 }

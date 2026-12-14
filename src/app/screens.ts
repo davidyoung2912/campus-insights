@@ -38,6 +38,8 @@ export const Meetings = screen(() => import('../features/meetings/ui/MeetingsScr
 export const PersonaIntro = screen(() => import('../features/persona/ui/PersonaIntroScreen'))
 export const Kpi = screen(() => import('../features/kpi/ui/KpiScreen'))
 export const About = screen(() => import('../features/about/ui/AboutSite'))
+export const LivingSignIn = screen(() => import('../features/living/ui/LivingSignIn'))
+export const LivingAbout = screen(() => import('../features/living/ui/LivingAbout'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */
 export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null
 export const Me = screen(() => import('../features/me/ui/MeScreen'))

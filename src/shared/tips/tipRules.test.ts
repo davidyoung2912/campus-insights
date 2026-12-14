@@ -28,7 +28,7 @@ describe('catalogue', () => {
   it('covers every routed page that has a header, apart from the two without tips', () => {
     const app = readFileSync(new URL('../../app/App.tsx', import.meta.url), 'utf8')
     const paths = [...app.matchAll(/<Route path="([^"*]+)" element=(?!\{<KeepStateRedirect)/g)].map((m) => `/${m[1]}`.replace(/^\/\//, '/'))
-    const missing = paths.filter((p) => p !== '/' && !['/welcome', '/dev/widgets'].includes(p) && !TIP_ROUTES.includes(p))
+    const missing = paths.filter((p) => p !== '/' && !['/welcome', '/dev/widgets', '/sign-in'].includes(p) && !TIP_ROUTES.includes(p))
     expect(missing).toEqual([])
   })
 })

@@ -19,6 +19,8 @@ public sealed class UserRecord
     public DateTime? LockedUntilUtc { get; set; }
     public DateTime? LastLoginAtUtc { get; set; }
     public DateTime? SessionsValidFromUtc { get; set; }
+    /// <summary>EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN or RESIDENT (see <c>AccessRules</c>).</summary>
+    public string AccessDomainCode { get; set; } = "EMPLOYEE";
 }
 
 public interface IUserStore
@@ -37,7 +39,7 @@ public sealed class DapperUserStore(IDbConnectionFactory db) : IUserStore
 {
     private const string Columns = """
         u.AppUserKey AS Id, u.PublicId, u.ExternalSubject, u.DisplayName, u.EmailAddress, u.UserStatusCode, u.PasswordHash,
-        u.FailedLoginCount, u.LockedUntilUtc, u.LastLoginAtUtc, u.SessionsValidFromUtc
+        u.FailedLoginCount, u.LockedUntilUtc, u.LastLoginAtUtc, u.SessionsValidFromUtc, u.AccessDomainCode
         """;
 
     public async Task<UserRecord?> FindByIdentifierAsync(string identifier, CancellationToken ct)

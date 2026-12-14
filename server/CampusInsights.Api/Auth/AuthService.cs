@@ -112,7 +112,7 @@ public sealed class AuthService(
         var refresh = tokens.NewRefreshToken();
         var refreshExpires = now.AddDays(jwt.Value.RefreshTokenDays);
         await refreshTokens.AddAsync(user.Id, familyId, tokens.HashRefreshToken(refresh), now, refreshExpires, Truncate(deviceLabel, 120), ct);
-        return new SessionResponse(access.Token, access.ExpiresAtUtc, refresh, refreshExpires, new SessionUser(user.PublicId, user.DisplayName, user.EmailAddress, roles));
+        return new SessionResponse(access.Token, access.ExpiresAtUtc, refresh, refreshExpires, new SessionUser(user.PublicId, user.DisplayName, user.EmailAddress, roles, user.AccessDomainCode));
     }
 
     private static string? Truncate(string? s, int max) => s is null ? null : s.Length <= max ? s : s[..max];

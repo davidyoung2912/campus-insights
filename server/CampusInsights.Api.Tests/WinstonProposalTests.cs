@@ -36,7 +36,7 @@ public class WinstonProposalTests
     [InlineData("work-exception")]
     public void A_page_offers_only_what_the_person_may_do(string page)
     {
-        Assert.Empty(WinstonProposalCatalogue.Offered(page, None, None).Where(k => k != ProposalKinds.TableView));
+        Assert.All(WinstonProposalCatalogue.Offered(page, None, None), k => Assert.Equal(ProposalKinds.TableView, k));
         var offered = WinstonProposalCatalogue.Offered(page, Everything, None);
         Assert.NotEmpty(offered);
         Assert.All(offered, k => Assert.True(WinstonProposalCatalogue.TryGet(k, out _)));

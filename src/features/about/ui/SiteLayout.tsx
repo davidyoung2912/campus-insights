@@ -44,7 +44,7 @@ export function SiteLayout({ page, children }: { page: SitePage; children: React
     return () => { watch.disconnect(); document.documentElement.style.removeProperty('--sticky-top') }
   }, [])
   const next = nextPage(page.path)
-  const cta = session ? { to: '/', label: 'Open the app' } : { to: '/', label: 'Sign in to the demo' }
+  const cta = session ? { to: '/', label: 'Open the app' } : { to: '/sign-in', label: 'Sign in to the demo' }
   return (
     <div className="mk">
       <a className="skip-link" href="#main">Skip to main content</a>
