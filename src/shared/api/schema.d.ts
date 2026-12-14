@@ -3282,6 +3282,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mycroft/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the findings addressed to me
+         * @description The findings Mycroft has addressed to the signed-in person, worst first. A finding is listed only when the person is in its audience, its property is in their scope now, and they hold the permission its evidence needs. Baselined findings (present at go-live) are not listed until they worsen.
+         */
+        get: operations["listMycroftFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mycroft/findings/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a finding
+         * @description One finding with its evidence (newest first) and its history. 404 when the person is not in its audience, it is out of their scope, or they lack the permission its evidence needs.
+         */
+        get: operations["getMycroftFinding"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mycroft/findings/{id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List a finding's evidence
+         * @description Structured readings: metric and version, actual, threshold, numerator and denominator, as-of time, freshness and limitation. Never a copy of a source row.
+         */
+        get: operations["listMycroftFindingEvidence"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/mycroft/findings/{id}/acknowledgements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Acknowledge a finding
+         * @description Records that the person has seen it. An owner or action person also moves an active finding to Acknowledged. Repeating it changes nothing and says so. Audited.
+         */
+        post: operations["acknowledgeMycroftFinding"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mycroft/findings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List every finding (administrator)
+         * @description Every finding whatever its scope, with how many people it reached, was delivered to and were acknowledged. Includes baselined findings.
+         */
+        get: operations["listMycroftAdminFindings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mycroft/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the monitors
+         * @description The monitors with their current version, whether an evaluator is built and active, how many findings they hold and how their last evaluation ended.
+         */
+        get: operations["listMycroftRules"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ops/data-health": {
         parameters: {
             query?: never;
@@ -10411,6 +10531,159 @@ export interface components {
         };
         MycroftCaptureControlResultEnvelope: {
             data: components["schemas"]["MycroftCaptureControlResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description A finding as a person sees it. Addressed by public id; the property by public id and business code; the entity by business code. */
+        MycroftFindingSummary: {
+            /** Format: uuid */
+            id: string;
+            ruleCode: string;
+            ruleName: string;
+            title: string;
+            summary: string;
+            severity: string;
+            state: string;
+            qualifiedReason?: string | null;
+            /** Format: uuid */
+            propertyId?: string | null;
+            propertyCode?: string | null;
+            propertyName?: string | null;
+            entityType?: string | null;
+            entityCode?: string | null;
+            /** Format: date-time */
+            openedAtUtc: string;
+            /** Format: date-time */
+            lastEvaluatedAtUtc: string;
+            /** Format: int32 */
+            occurrenceCount: number;
+            audienceClass?: string | null;
+        };
+        /** @description The findings addressed to the person. */
+        MycroftFindingList: {
+            items: components["schemas"]["MycroftFindingSummary"][];
+            /** Format: int32 */
+            limit: number;
+        };
+        /** @description One structured reading behind a finding. */
+        MycroftEvidence: {
+            /** Format: int32 */
+            sequence: number;
+            metricCode?: string | null;
+            /** Format: int32 */
+            metricVersion?: number | null;
+            label: string;
+            /** Format: double */
+            actual?: number | null;
+            /** Format: double */
+            threshold?: number | null;
+            /** Format: double */
+            baseline?: number | null;
+            /** Format: double */
+            numerator?: number | null;
+            /** Format: double */
+            denominator?: number | null;
+            unit: string;
+            period?: string | null;
+            /** Format: date-time */
+            asOfUtc: string;
+            freshness?: string | null;
+            completeness?: string | null;
+            limitation?: string | null;
+        };
+        /** @description A finding's evidence, newest first. */
+        MycroftEvidenceList: {
+            items: components["schemas"]["MycroftEvidence"][];
+        };
+        /** @description One state change of a finding. */
+        MycroftFindingHistoryItem: {
+            fromState?: string | null;
+            toState: string;
+            severity: string;
+            reason: string;
+            /** Format: date-time */
+            occurredAtUtc: string;
+        };
+        /** @description A finding with its evidence and history. */
+        MycroftFindingDetail: {
+            finding: components["schemas"]["MycroftFindingSummary"];
+            evidence: components["schemas"]["MycroftEvidence"][];
+            history: components["schemas"]["MycroftFindingHistoryItem"][];
+        };
+        /** @description The result of acknowledging a finding. */
+        MycroftAcknowledgement: {
+            /** Format: uuid */
+            id: string;
+            state: string;
+            /** Format: date-time */
+            acknowledgedAtUtc: string;
+            alreadyAcknowledged: boolean;
+        };
+        /** @description A finding with how many people it reached. */
+        MycroftAdminFinding: {
+            finding: components["schemas"]["MycroftFindingSummary"];
+            /** Format: int32 */
+            audienceCount: number;
+            /** Format: int32 */
+            deliveredCount: number;
+            /** Format: int32 */
+            acknowledgedCount: number;
+        };
+        /** @description Every finding, for the data administrator. */
+        MycroftAdminFindingList: {
+            items: components["schemas"]["MycroftAdminFinding"][];
+            /** Format: int32 */
+            limit: number;
+        };
+        /** @description One monitor in the registry. */
+        MycroftRuleSummary: {
+            ruleCode: string;
+            ruleName: string;
+            familyCode: string;
+            supportCode: string;
+            stateCode: string;
+            ownerRoleCode?: string | null;
+            buildPart: string;
+            limitation?: string | null;
+            /** Format: int32 */
+            versionNumber?: number | null;
+            versionState?: string | null;
+            modeCode?: string | null;
+            trustPolicy?: string | null;
+            evaluating: boolean;
+            /** Format: int32 */
+            findingsOpen: number;
+            /** Format: int32 */
+            findingsTotal: number;
+            /** Format: date-time */
+            lastEvaluatedAtUtc?: string | null;
+            lastOutcome?: string | null;
+        };
+        /** @description The monitors. */
+        MycroftRuleList: {
+            items: components["schemas"]["MycroftRuleSummary"][];
+        };
+        MycroftFindingListEnvelope: {
+            data: components["schemas"]["MycroftFindingList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        MycroftFindingDetailEnvelope: {
+            data: components["schemas"]["MycroftFindingDetail"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        MycroftEvidenceListEnvelope: {
+            data: components["schemas"]["MycroftEvidenceList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        MycroftAcknowledgementEnvelope: {
+            data: components["schemas"]["MycroftAcknowledgement"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        MycroftAdminFindingListEnvelope: {
+            data: components["schemas"]["MycroftAdminFindingList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        MycroftRuleListEnvelope: {
+            data: components["schemas"]["MycroftRuleList"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** @description A metric's certification against the code that calculates it. */
@@ -31072,6 +31345,627 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MycroftCaptureControlResultEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMycroftFindings: {
+        parameters: {
+            query?: {
+                scope?: "open" | "recovered" | "all";
+                severity?: "INFORMATIONAL" | "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftFindingListEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getMycroftFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftFindingDetailEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMycroftFindingEvidence: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftEvidenceListEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    acknowledgeMycroftFinding: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftAcknowledgementEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMycroftAdminFindings: {
+        parameters: {
+            query?: {
+                scope?: "open" | "recovered" | "all";
+                severity?: "INFORMATIONAL" | "LOW" | "MODERATE" | "HIGH" | "CRITICAL";
+                ruleCode?: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftAdminFindingListEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMycroftRules: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftRuleListEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

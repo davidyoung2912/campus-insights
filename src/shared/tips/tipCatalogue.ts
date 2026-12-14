@@ -363,6 +363,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'The demonstration capture is simulated and says so. The same screens work unchanged with real change data capture.',
     'Events and quarantine are on the next page: use the button at the top.',
   ],
+  '/mycroft/findings': [
+    'A finding is a business condition Mycroft has found, kept with the evidence that shows it. A notification is only one delivery about it.',
+    'You see every finding as the data administrator. A person sees only the ones addressed to them, inside their own scope.',
+    'Findings that were already true when Mycroft was switched on are kept as "There at go-live" and nobody is told about them.',
+    'A qualified finding is built on data that is not current. It says why, and becomes active again when the data recovers.',
+    'A finding recovers only after the clear readings its monitor asks for, so one good reading does not close it.',
+    'Monitors with no evaluator yet say which part of the build adds them. Their thresholds are starting values and are not tuned.',
+  ],
   '/mycroft/events': [
     'Each event is one change to a watched table, with the columns that changed.',
     'Events are not findings: findings come from rules, which arrive in a later part.',

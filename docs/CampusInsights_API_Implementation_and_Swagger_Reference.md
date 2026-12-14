@@ -1748,4 +1748,15 @@ For the data administrator. Public ids and fixed codes only; the capture positio
 | `GET /admin/mycroft/quarantine` | `ADMIN.DATA` | Changes set aside (unregistered shape, no business code, no property, half an update, a gap), newest first. |
 | `POST /admin/mycroft/capture/pause`, `/resume` | `ADMIN.DATA` and `MYCROFT.ADMIN` | Simulated capture only: freezes or releases the capture agent's watermark. 409 with any other provider. Audited (`CAPTURE_AGENT_PAUSED`, `CAPTURE_AGENT_RESUMED`) in `audit.AuditEvent` and `mycroft.AdminAudit`. |
 
+Findings (M3). Public ids and business codes only; a finding is listed only when the person is in its audience, its property is in their scope now and they hold the permission its evidence needs.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /mycroft/findings` | `MYCROFT.READ` | Findings addressed to you. `scope` (open, recovered, all), `severity`, `limit` (1 to 200, default 50). Baselined findings are not listed. 400 for an unknown value. |
+| `GET /mycroft/findings/{id}` | `MYCROFT.READ` | One finding with evidence and history. 404 when not addressed to you, out of scope or without the evidence permission. |
+| `GET /mycroft/findings/{id}/evidence` | `MYCROFT.READ` | Structured readings only, newest first. |
+| `POST /mycroft/findings/{id}/acknowledgements` | `MYCROFT.READ` | Idempotent; an owner or action person also moves an active finding to Acknowledged. Audited. |
+| `GET /admin/mycroft/findings` | `ADMIN.DATA` | Every finding with audience, delivered and acknowledged counts; also `ruleCode`. |
+| `GET /admin/mycroft/rules` | `ADMIN.DATA` | The monitors, whether an evaluator is built, finding counts and the last outcome. |
+
 The workers run in the API process when `Mycroft:Enabled` is true. Configuration: `Mycroft:Capture:Provider` (`Simulated` or `Cdc`), `PollMs`, `BatchSize`, `MaxReadsPerCycle`, `AgentTickMs`, `LeaseSeconds`.

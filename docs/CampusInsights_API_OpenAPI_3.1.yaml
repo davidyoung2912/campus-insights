@@ -5794,6 +5794,235 @@ paths:
       x-required-permissions:
       - ADMIN.DATA
       - MYCROFT.ADMIN
+  /api/v1/mycroft/findings:
+    get:
+      summary: "List the findings addressed to me"
+      operationId: listMycroftFindings
+      tags:
+      - Mycroft Findings
+      description: "The findings Mycroft has addressed to the signed-in person, worst first. A finding is listed only when the person is in its audience, its property is in their scope now, and they hold the permission its evidence needs. Baselined findings (present at go-live) are not listed until they worsen."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftFindingListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - MYCROFT.READ
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - recovered
+          - all
+      - name: severity
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - INFORMATIONAL
+          - LOW
+          - MODERATE
+          - HIGH
+          - CRITICAL
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+  /api/v1/mycroft/findings/{id}:
+    get:
+      summary: "Get a finding"
+      operationId: getMycroftFinding
+      tags:
+      - Mycroft Findings
+      description: "One finding with its evidence (newest first) and its history. 404 when the person is not in its audience, it is out of their scope, or they lack the permission its evidence needs."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftFindingDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - MYCROFT.READ
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+  /api/v1/mycroft/findings/{id}/evidence:
+    get:
+      summary: "List a finding's evidence"
+      operationId: listMycroftFindingEvidence
+      tags:
+      - Mycroft Findings
+      description: "Structured readings: metric and version, actual, threshold, numerator and denominator, as-of time, freshness and limitation. Never a copy of a source row."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftEvidenceListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - MYCROFT.READ
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+  /api/v1/mycroft/findings/{id}/acknowledgements:
+    post:
+      summary: "Acknowledge a finding"
+      operationId: acknowledgeMycroftFinding
+      tags:
+      - Mycroft Findings
+      description: "Records that the person has seen it. An owner or action person also moves an active finding to Acknowledged. Repeating it changes nothing and says so. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftAcknowledgementEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - MYCROFT.READ
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+  /api/v1/admin/mycroft/findings:
+    get:
+      summary: "List every finding (administrator)"
+      operationId: listMycroftAdminFindings
+      tags:
+      - Mycroft Findings
+      description: "Every finding whatever its scope, with how many people it reached, was delivered to and were acknowledged. Includes baselined findings."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftAdminFindingListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: scope
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - open
+          - recovered
+          - all
+      - name: severity
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - INFORMATIONAL
+          - LOW
+          - MODERATE
+          - HIGH
+          - CRITICAL
+      - name: ruleCode
+        in: query
+        required: false
+        schema:
+          type: string
+          pattern: '^[A-Z]{2,6}-[0-9]{3}$'
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+  /api/v1/admin/mycroft/rules:
+    get:
+      summary: "List the monitors"
+      operationId: listMycroftRules
+      tags:
+      - Mycroft Findings
+      description: "The monitors with their current version, whether an evaluator is built and active, how many findings they hold and how their last evaluation ended."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftRuleListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
   /api/v1/ops/data-health:
     get:
       summary: "Enterprise data health"
@@ -21827,6 +22056,361 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/MycroftCaptureControlResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftFindingSummary:
+      type: object
+      description: "A finding as a person sees it. Addressed by public id; the property by public id and business code; the entity by business code."
+      properties:
+        id:
+          type: string
+          format: uuid
+        ruleCode:
+          type: string
+        ruleName:
+          type: string
+        title:
+          type: string
+        summary:
+          type: string
+        severity:
+          type: string
+        state:
+          type: string
+        qualifiedReason:
+          type: [string, 'null']
+        propertyId:
+          type: [string, 'null']
+          format: uuid
+        propertyCode:
+          type: [string, 'null']
+        propertyName:
+          type: [string, 'null']
+        entityType:
+          type: [string, 'null']
+        entityCode:
+          type: [string, 'null']
+        openedAtUtc:
+          type: string
+          format: date-time
+        lastEvaluatedAtUtc:
+          type: string
+          format: date-time
+        occurrenceCount:
+          type: integer
+          format: int32
+        audienceClass:
+          type: [string, 'null']
+      required:
+      - id
+      - ruleCode
+      - ruleName
+      - title
+      - summary
+      - severity
+      - state
+      - openedAtUtc
+      - lastEvaluatedAtUtc
+      - occurrenceCount
+      additionalProperties: false
+    MycroftFindingList:
+      type: object
+      description: "The findings addressed to the person."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftFindingSummary'
+        limit:
+          type: integer
+          format: int32
+      required:
+      - items
+      - limit
+      additionalProperties: false
+    MycroftEvidence:
+      type: object
+      description: "One structured reading behind a finding."
+      properties:
+        sequence:
+          type: integer
+          format: int32
+        metricCode:
+          type: [string, 'null']
+        metricVersion:
+          type: [integer, 'null']
+          format: int32
+        label:
+          type: string
+        actual:
+          type: [number, 'null']
+          format: double
+        threshold:
+          type: [number, 'null']
+          format: double
+        baseline:
+          type: [number, 'null']
+          format: double
+        numerator:
+          type: [number, 'null']
+          format: double
+        denominator:
+          type: [number, 'null']
+          format: double
+        unit:
+          type: string
+        period:
+          type: [string, 'null']
+        asOfUtc:
+          type: string
+          format: date-time
+        freshness:
+          type: [string, 'null']
+        completeness:
+          type: [string, 'null']
+        limitation:
+          type: [string, 'null']
+      required:
+      - sequence
+      - label
+      - unit
+      - asOfUtc
+      additionalProperties: false
+    MycroftEvidenceList:
+      type: object
+      description: "A finding's evidence, newest first."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftEvidence'
+      required:
+      - items
+      additionalProperties: false
+    MycroftFindingHistoryItem:
+      type: object
+      description: "One state change of a finding."
+      properties:
+        fromState:
+          type: [string, 'null']
+        toState:
+          type: string
+        severity:
+          type: string
+        reason:
+          type: string
+        occurredAtUtc:
+          type: string
+          format: date-time
+      required:
+      - toState
+      - severity
+      - reason
+      - occurredAtUtc
+      additionalProperties: false
+    MycroftFindingDetail:
+      type: object
+      description: "A finding with its evidence and history."
+      properties:
+        finding:
+          $ref: '#/components/schemas/MycroftFindingSummary'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftEvidence'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftFindingHistoryItem'
+      required:
+      - finding
+      - evidence
+      - history
+      additionalProperties: false
+    MycroftAcknowledgement:
+      type: object
+      description: "The result of acknowledging a finding."
+      properties:
+        id:
+          type: string
+          format: uuid
+        state:
+          type: string
+        acknowledgedAtUtc:
+          type: string
+          format: date-time
+        alreadyAcknowledged:
+          type: boolean
+      required:
+      - id
+      - state
+      - acknowledgedAtUtc
+      - alreadyAcknowledged
+      additionalProperties: false
+    MycroftAdminFinding:
+      type: object
+      description: "A finding with how many people it reached."
+      properties:
+        finding:
+          $ref: '#/components/schemas/MycroftFindingSummary'
+        audienceCount:
+          type: integer
+          format: int32
+        deliveredCount:
+          type: integer
+          format: int32
+        acknowledgedCount:
+          type: integer
+          format: int32
+      required:
+      - finding
+      - audienceCount
+      - deliveredCount
+      - acknowledgedCount
+      additionalProperties: false
+    MycroftAdminFindingList:
+      type: object
+      description: "Every finding, for the data administrator."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftAdminFinding'
+        limit:
+          type: integer
+          format: int32
+      required:
+      - items
+      - limit
+      additionalProperties: false
+    MycroftRuleSummary:
+      type: object
+      description: "One monitor in the registry."
+      properties:
+        ruleCode:
+          type: string
+        ruleName:
+          type: string
+        familyCode:
+          type: string
+        supportCode:
+          type: string
+        stateCode:
+          type: string
+        ownerRoleCode:
+          type: [string, 'null']
+        buildPart:
+          type: string
+        limitation:
+          type: [string, 'null']
+        versionNumber:
+          type: [integer, 'null']
+          format: int32
+        versionState:
+          type: [string, 'null']
+        modeCode:
+          type: [string, 'null']
+        trustPolicy:
+          type: [string, 'null']
+        evaluating:
+          type: boolean
+        findingsOpen:
+          type: integer
+          format: int32
+        findingsTotal:
+          type: integer
+          format: int32
+        lastEvaluatedAtUtc:
+          type: [string, 'null']
+          format: date-time
+        lastOutcome:
+          type: [string, 'null']
+      required:
+      - ruleCode
+      - ruleName
+      - familyCode
+      - supportCode
+      - stateCode
+      - buildPart
+      - evaluating
+      - findingsOpen
+      - findingsTotal
+      additionalProperties: false
+    MycroftRuleList:
+      type: object
+      description: "The monitors."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftRuleSummary'
+      required:
+      - items
+      additionalProperties: false
+    MycroftFindingListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftFindingList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftFindingDetailEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftFindingDetail'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftEvidenceListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftEvidenceList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftAcknowledgementEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftAcknowledgement'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftAdminFindingListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftAdminFindingList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftRuleListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftRuleList'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

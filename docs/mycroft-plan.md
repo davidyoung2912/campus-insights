@@ -9,7 +9,7 @@ Mycroft is the always-on backend intelligence behind Winston: it watches selecte
 | M0 | Decisions (ADRs), spikes, Claude key plumbing, Mycroft art component | Built, awaiting your `dotnet` and spike runs (spike results then go in D1, D3, D5, D8; ADR-014 to 018 stay Proposed until you confirm the D-numbers) |
 | M1 | Database: `mycroft` schema, simulated capture (`cdcsim`), registries, fixtures | Built; you ran the reset, verify and fixture and they pass (see "Shipped (M1)" under M1) |
 | M2 | Capture engine, worker host, event inbox, first admin screens (Sources, Events) | Built, awaiting your `dotnet` run (see "Shipped (M2)" under M2) |
-| M3 | Rule engine, findings, audience, first two rules, in-app delivery (polling) | Planned |
+| M3 | Rule engine, findings, audience, first two rules, in-app delivery (polling) | Built, awaiting your `dotnet` run and database step (see "Shipped (M3)" under M3) |
 | M4 | Admin workspace for the data administrator (Mycroft and Winston tabs), Simulator, Activity; scenarios 1 and 2 | Planned |
 | M5 | SignalR, persona finding screens, Winston briefing and tool, acknowledge, assign, action | Planned |
 | M6 | Scenarios 3 to 6, data-trust gate, baseline, Mycroft self-monitoring | Planned |
@@ -406,6 +406,10 @@ Conventions for every part: one commit "Phase M<n>: …"; hand-written parameter
 - **Run this:** `dotnet test`; SQL-only check that two findings exist after the manual change from M2 (a query is provided).
 - **Exit:** an SSMS change that breaches LEAS-001 produces one finding, one bell item per authorised person and a recovery when reversed.
 
+- **Shipped (M3):** `Mycroft/Rules/` (`RuleModels` with `IRuleEvaluator`, `EvaluatorRegistry`, the signature and parameter helpers; `StageAging` and `WorkOrderAging` pure; `Evaluators`; pure `PlannerRules`; `MycroftRuleStore` Dapper claims with `UPDLOCK, READPAST`; `PlannerWorker` and `EvaluatorWorker` on the M2 `StageWorker`), `Mycroft/Findings/` (`FindingRules` lifecycle and `TrustGate`, `AudienceRules`, `FindingEngine`, `MycroftFindingStore` one transaction per change: finding, evidence, history, audience, bell item, delivery, change feed), `Data/MycroftFindingReadStore.cs`, `Services/MycroftFindingService.cs`, `Endpoints/MycroftFindingEndpoints.cs`: `GET /mycroft/findings`, `/{id}`, `/{id}/evidence`, `POST /{id}/acknowledgements` (`MYCROFT.READ`; scope re-checked in SQL and the evaluator permission on every read, 404 otherwise) and `GET /admin/mycroft/findings`, `/rules` (`ADMIN.DATA`). Seed 13 activates LEAS-001 and OPS-001. Client: Findings and monitors screen at `/mycroft/findings`, `MYCROFT_FINDING` bell link to `/alerts`, tips and Winston page entry. Check: `db/fixtures/mycroft-findings-check.sql`. Fixture: `docs/kpi-fixtures.md` section 47.
+- **Changed from the plan (M3):** (1) LEAS-001 is per application only: the property roll-up and `minimumAgedApplications` are not built. (2) Recovery sends no new bell item; only people newly added to the audience are notified, on opening or worsening. (3) Muting by person is not built (no mute table yet). (4) A recovered dataset re-evaluates through the scheduled scan, not a dataset event. (5) There is no separate baseline procedure: each monitor's first full-scan run is the baseline. (6) The finding screen lands in M5, so the bell item opens `/alerts`. (7) Rules are activated in seed 13 instead of a new script. (8) OPS-001's condition is constant (`OPEN`), so a priority change updates the same finding.
+- **Run this (M3):** `dotnet build server/CampusInsights.sln` then `dotnet test server/CampusInsights.sln` (new: `MycroftRuleTests`, `MycroftEngineTests`, `MycroftFindingApiTests`; nothing in this part has been compiled by Claude, so expect to fix compile errors first). Database: `./db/reset-db.ps1` (seed 13 now activates the two rules), or on an existing database run `UPDATE mycroft.MonitorRule SET StateCode=N'ACTIVE' WHERE RuleCode IN(N'LEAS-001',N'OPS-001');` and `UPDATE v SET StateCode=N'ACTIVE' FROM mycroft.MonitorRuleVersion v JOIN mycroft.MonitorRule r ON r.MonitorRuleKey=v.MonitorRuleKey WHERE r.RuleCode IN(N'LEAS-001',N'OPS-001') AND v.VersionNumber=1;`. Then start the API (`Mycroft:Enabled` true), wait a minute for the baseline, make a breaching change in SSMS (set an open work order to CRITICAL with an old opened date), wait a minute, and run `db/fixtures/mycroft-findings-check.sql`: expect one OPENED finding and a bell item per authorised person; reverse the change and expect RECOVERED. Sign in as an operations person and open the bell, and as the data administrator open Mycroft, Findings and monitors.
+
 ### M4: the administrator's workspace, Simulator, Activity (first end-to-end demo)
 
 - **Navigation:** the Mycroft and Winston tabs for `DATA_ADMIN` with Overview (Mycroft) and a first Winston Overview and Capabilities (read-only, from the registries that exist), Activity, Findings, Rules lists, Simulator.
@@ -517,7 +521,7 @@ Conventions for every part: one commit "Phase M<n>: …"; hand-written parameter
 
 ---
 
-## Appendix A: the 28 monitors in this schema
+## Appendix A: the monitors in this schema (28 in the Blueprint, 29 in the seed)
 
 Status: **S** supported now, **P** partly (stated), **B** blocked by data (kept NotSupported until the schema grows), * table to confirm in M1.
 

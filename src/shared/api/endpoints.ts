@@ -1,4 +1,5 @@
 import { http } from '../auth/instance'
+import type { MycroftAdminFinding, MycroftRuleSummary } from './types'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
@@ -129,6 +130,10 @@ export const getMycroftOverview = (signal?: AbortSignal) => http.get<Envelope<My
 export const listMycroftSources = (signal?: AbortSignal) => http.get<Envelope<{ items: MycroftSource[] }>>('/admin/mycroft/sources', { signal })
 export const listMycroftEvents = (query: { sourceCode?: string; categoryCode?: string; limit?: number }, signal?: AbortSignal) =>
   http.get<Envelope<{ items: MycroftEvent[]; limit: number }>>('/admin/mycroft/events', { query, signal })
+/** Mycroft findings and the rule registry (M3, ADMIN.DATA): every finding whatever its scope, and the monitors. */
+export const listMycroftAdminFindings = (query: { scope?: string; severity?: string; ruleCode?: string; limit?: number }, signal?: AbortSignal) =>
+  http.get<Envelope<{ items: MycroftAdminFinding[]; limit: number }>>('/admin/mycroft/findings', { query, signal })
+export const listMycroftRules = (signal?: AbortSignal) => http.get<Envelope<{ items: MycroftRuleSummary[] }>>('/admin/mycroft/rules', { signal })
 export const listMycroftQuarantine = (signal?: AbortSignal) => http.get<Envelope<{ items: MycroftQuarantineItem[] }>>('/admin/mycroft/quarantine', { signal })
 export const setMycroftCapturePaused = (paused: boolean) => http.post<Envelope<{ agentState: string }>>(`/admin/mycroft/capture/${paused ? 'pause' : 'resume'}`)
 export const recoverDataset = (datasetCode: string) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/recover`)

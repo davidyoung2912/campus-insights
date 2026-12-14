@@ -1,4 +1,4 @@
-import type { MycroftWorkerState } from '../../../shared/api/types'
+import type { MycroftAdminFinding, MycroftRuleSummary, MycroftWorkerState } from '../../../shared/api/types'
 
 export type Tone = 'good' | 'watch' | 'bad' | 'info' | 'neutral'
 interface View { label: string; tone: Tone }
@@ -81,6 +81,70 @@ export function durationText(seconds: number | null | undefined): string {
 export const shortLsn = (lsn: string): string => (lsn.length > 10 ? `0x…${lsn.slice(-8)}` : lsn)
 
 export const changedText = (columns: readonly string[]): string => (columns.length === 0 ? '' : columns.join(', '))
+
+// ---- Findings and rules (M3) ----
+
+const FINDING_STATE: Record<string, View> = {
+  ACTIVE: { label: 'Active', tone: 'bad' },
+  REOPENED: { label: 'Came back', tone: 'bad' },
+  ACKNOWLEDGED: { label: 'Acknowledged', tone: 'watch' },
+  IN_PROGRESS: { label: 'In progress', tone: 'watch' },
+  ESCALATED: { label: 'Escalated', tone: 'bad' },
+  MONITORING_RECOVERY: { label: 'Checking recovery', tone: 'info' },
+  RECOVERED: { label: 'Recovered', tone: 'good' },
+  RESOLVED: { label: 'Resolved', tone: 'good' },
+  QUALIFIED: { label: 'Qualified: data not current', tone: 'watch' },
+  BASELINED: { label: 'There at go-live', tone: 'neutral' },
+  SUPPRESSED: { label: 'Held back', tone: 'neutral' },
+  INSUFFICIENT_DATA: { label: 'Not enough data', tone: 'neutral' },
+}
+export const findingStateView = (code: string): View => FINDING_STATE[code] ?? { label: code, tone: 'neutral' }
+
+const SEVERITY: Record<string, View> = {
+  CRITICAL: { label: 'Critical', tone: 'bad' },
+  HIGH: { label: 'High', tone: 'bad' },
+  MODERATE: { label: 'Moderate', tone: 'watch' },
+  LOW: { label: 'Low', tone: 'info' },
+  INFORMATIONAL: { label: 'Informational', tone: 'neutral' },
+}
+export const severityView = (code: string): View => SEVERITY[code] ?? { label: code, tone: 'neutral' }
+
+export const FINDING_SCOPES: readonly { value: string; label: string }[] = [
+  { value: 'open', label: 'Open now' },
+  { value: 'recovered', label: 'Recovered' },
+  { value: 'all', label: 'All' },
+]
+
+export const SEVERITIES: readonly { value: string; label: string }[] = ['CRITICAL', 'HIGH', 'MODERATE', 'LOW', 'INFORMATIONAL'].map((value) => ({ value, label: severityView(value).label }))
+
+const OUTCOME: Record<string, string> = {
+  NO_CHANGE: 'Nothing changed',
+  OPENED: 'Opened a finding',
+  WORSENED: 'A finding got worse',
+  RECOVERING: 'Checking recovery',
+  RECOVERED: 'A finding recovered',
+  SUPPRESSED: 'Held back: data not current',
+  QUALIFIED: 'Opened, qualified',
+  INSUFFICIENT_DATA: 'Waiting for current data',
+  BASELINED: 'Baseline taken',
+  ERROR: 'Failed',
+}
+export const outcomeText = (code: string | null | undefined): string => (code ? (OUTCOME[code] ?? code) : 'Not evaluated yet')
+
+/** Whether a monitor is doing anything today, in words. A monitor with no evaluator built is on the plan, not running. */
+export function ruleStateText(r: Pick<MycroftRuleSummary, 'evaluating' | 'buildPart' | 'stateCode'>): { text: string; tone: Tone } {
+  if (r.evaluating) return { text: 'Evaluating', tone: 'good' }
+  if (r.stateCode === 'PAUSED') return { text: 'Paused', tone: 'watch' }
+  return { text: `Planned for ${r.buildPart}`, tone: 'neutral' }
+}
+
+/** How many findings are waiting on a person and how many reached nobody: the two things an administrator checks first. */
+export function findingSentence(items: readonly MycroftAdminFinding[]): string {
+  if (items.length === 0) return 'No findings in this view.'
+  const unreached = items.filter((f) => f.audienceCount === 0 && f.finding.state !== 'BASELINED').length
+  const base = `${items.length} finding${items.length === 1 ? '' : 's'}`
+  return unreached > 0 ? `${base}, ${unreached} of them reached nobody (no one in scope holds the role and permission).` : `${base}.`
+}
 
 /** The workers worth a second look first: failing, then stopped, then running. */
 export function sortWorkers(workers: readonly MycroftWorkerState[]): MycroftWorkerState[] {

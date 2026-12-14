@@ -7,7 +7,9 @@ using CampusInsights.Api.Endpoints;
 using CampusInsights.Api.Metrics;
 using CampusInsights.Api.Mycroft;
 using CampusInsights.Api.Mycroft.Capture;
+using CampusInsights.Api.Mycroft.Findings;
 using CampusInsights.Api.Mycroft.Hosting;
+using CampusInsights.Api.Mycroft.Rules;
 using CampusInsights.Api.Services;
 using CampusInsights.Api.Services.Ai;
 using CampusInsights.Api.Services.Probe;
@@ -165,6 +167,17 @@ services.AddScoped<IMycroftHostStore, DapperMycroftHostStore>();
 services.AddScoped<IMycroftAdminStore, DapperMycroftAdminStore>();
 services.AddScoped<IMycroftAdminService, MycroftAdminService>();
 services.AddScoped<CaptureCycle>();
+// Mycroft (M3): the rule engine. Evaluators are scoped (they read through scoped stores); a new rule is an evaluator class registered here, a rule version in the seed and a fixture.
+services.AddScoped<DapperMycroftRuleStore>();
+services.AddScoped<IMycroftRuleStore>(sp => sp.GetRequiredService<DapperMycroftRuleStore>());
+services.AddScoped<IRuleSourceReader>(sp => sp.GetRequiredService<DapperMycroftRuleStore>());
+services.AddScoped<IMycroftFindingStore, DapperMycroftFindingStore>();
+services.AddScoped<IMycroftFindingReader, DapperMycroftFindingReader>();
+services.AddScoped<IRuleEvaluator, StageAgingEvaluator>();
+services.AddScoped<IRuleEvaluator, WorkOrderAgingEvaluator>();
+services.AddScoped<EvaluatorRegistry>();
+services.AddScoped<FindingEngine>();
+services.AddScoped<IMycroftFindingService, MycroftFindingService>();
 if (mycroftOptions.Capture.IsSimulated)
 {
     services.AddScoped<SimulatedCaptureProvider>();
@@ -175,6 +188,8 @@ else services.AddScoped<IChangeCaptureProvider, SqlServerCdcProvider>();
 if (mycroftOptions.Enabled)
 {
     services.AddHostedService<CaptureWorker>();
+    services.AddHostedService<PlannerWorker>();
+    services.AddHostedService<EvaluatorWorker>();
     if (mycroftOptions.Capture.IsSimulated) services.AddHostedService<SimulatedCaptureAgentWorker>();
 }
 services.AddScoped<IActionStore, DapperActionStore>();
@@ -318,6 +333,7 @@ v1.MapAiEndpoints();
 v1.MapOpsEndpoints();
 v1.MapDataOpsEndpoints();
 v1.MapMycroftAdminEndpoints();
+v1.MapMycroftFindingEndpoints();
 v1.MapExceptionRuleEndpoints();
 v1.MapGovernanceEndpoints();
 v1.MapAccessEndpoints();

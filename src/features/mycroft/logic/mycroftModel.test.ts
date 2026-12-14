@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { MycroftWorkerState } from '../../../shared/api/types'
-import { agentView, changedText, durationText, eventTypeLabel, healthSentence, processingView, quarantineReason, shortLsn, sortWorkers, sourceStateView, workerView } from './mycroftModel'
+import type { MycroftAdminFinding, MycroftWorkerState } from '../../../shared/api/types'
+import { agentView, changedText, durationText, eventTypeLabel, healthSentence, processingView, quarantineReason, shortLsn, sortWorkers, sourceStateView, workerView, findingSentence, findingStateView, outcomeText, ruleStateText, severityView, SEVERITIES, FINDING_SCOPES } from './mycroftModel'
 
 const worker = (stageCode: string, stateCode: string): MycroftWorkerState => ({ workerCode: stageCode + '@x', stageCode, stateCode, lastTickAtUtc: '2026-12-14T12:00:00Z', ageSeconds: 3, tickCount: 9 })
 const base = { enabled: true, capture: { agentState: 'RUNNING' }, sourcesNeedingAttention: 0, quarantined: 0, workers: [worker('Capture', 'RUNNING'), worker('CaptureAgent', 'RUNNING')] }
@@ -57,5 +57,47 @@ describe('mycroftModel', () => {
     expect(healthSentence({ ...base, capture: { agentState: 'PAUSED' } }).text).toContain('paused')
     expect(healthSentence({ ...base, sourcesNeedingAttention: 2 }).text).toBe('2 sources need attention.')
     expect(healthSentence({ ...base, quarantined: 1 }).text).toBe('1 change is set aside for review.')
+  })
+})
+
+const finding = (state: string, audienceCount: number): MycroftAdminFinding => ({
+  finding: { id: 'f', ruleCode: 'OPS-001', ruleName: 'Critical work order aging', title: 't', summary: 's', severity: 'HIGH', state, openedAtUtc: '2026-12-14T08:00:00Z', lastEvaluatedAtUtc: '2026-12-14T09:00:00Z', occurrenceCount: 1 },
+  audienceCount,
+  deliveredCount: audienceCount,
+  acknowledgedCount: 0,
+})
+
+describe('findings and monitors (M3)', () => {
+  it('says what a finding state and a severity mean, and shows an unknown code as it came', () => {
+    expect(findingStateView('QUALIFIED').label).toContain('data not current')
+    expect(findingStateView('BASELINED').label).toBe('There at go-live')
+    expect(findingStateView('MONITORING_RECOVERY').tone).toBe('info')
+    expect(findingStateView('ODD')).toEqual({ label: 'ODD', tone: 'neutral' })
+    expect(severityView('CRITICAL')).toEqual({ label: 'Critical', tone: 'bad' })
+    expect(severityView('MODERATE').tone).toBe('watch')
+  })
+
+  it('offers the severities worst first and the three views of findings', () => {
+    expect(SEVERITIES.map((s) => s.value)).toEqual(['CRITICAL', 'HIGH', 'MODERATE', 'LOW', 'INFORMATIONAL'])
+    expect(FINDING_SCOPES.map((s) => s.value)).toEqual(['open', 'recovered', 'all'])
+  })
+
+  it('names the last result of a monitor, and says so when it has not run', () => {
+    expect(outcomeText('OPENED')).toBe('Opened a finding')
+    expect(outcomeText('BASELINED')).toBe('Baseline taken')
+    expect(outcomeText(null)).toBe('Not evaluated yet')
+    expect(outcomeText('SOMETHING')).toBe('SOMETHING')
+  })
+
+  it('says whether a monitor is running or still on the plan', () => {
+    expect(ruleStateText({ evaluating: true, buildPart: 'M3', stateCode: 'ACTIVE' })).toEqual({ text: 'Evaluating', tone: 'good' })
+    expect(ruleStateText({ evaluating: false, buildPart: 'M6', stateCode: 'DRAFT' })).toEqual({ text: 'Planned for M6', tone: 'neutral' })
+    expect(ruleStateText({ evaluating: false, buildPart: 'M3', stateCode: 'PAUSED' }).tone).toBe('watch')
+  })
+
+  it('summarises a list and warns about findings that reached nobody, but not baselined ones', () => {
+    expect(findingSentence([])).toBe('No findings in this view.')
+    expect(findingSentence([finding('ACTIVE', 2)])).toBe('1 finding.')
+    expect(findingSentence([finding('ACTIVE', 0), finding('BASELINED', 0), finding('ACTIVE', 1)])).toContain('1 of them reached nobody')
   })
 })

@@ -44,6 +44,8 @@ BEGIN
  SELECT @drop += N'DROP VIEW ' + QUOTENAME(s.name) + N'.' + QUOTENAME(o.name) + N';' + CHAR(10) FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE s.name=N'cdcsim' AND o.type=N'V';
  SELECT @drop += N'DROP FUNCTION ' + QUOTENAME(s.name) + N'.' + QUOTENAME(o.name) + N';' + CHAR(10) FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE s.name=N'cdcsim' AND o.type IN(N'FN',N'IF',N'TF');
  SELECT @drop += N'DROP PROCEDURE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(o.name) + N';' + CHAR(10) FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE s.name=N'cdcsim' AND o.type=N'P';
+ /* Foreign keys first: a table another one references cannot be dropped, and the drop order below is arbitrary. */
+ SELECT @drop += N'ALTER TABLE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(o.name) + N' DROP CONSTRAINT ' + QUOTENAME(fk.name) + N';' + CHAR(10) FROM sys.foreign_keys fk JOIN sys.objects o ON o.object_id=fk.parent_object_id JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE s.name=N'cdcsim';
  SELECT @drop += N'DROP TABLE ' + QUOTENAME(s.name) + N'.' + QUOTENAME(o.name) + N';' + CHAR(10) FROM sys.objects o JOIN sys.schemas s ON s.schema_id=o.schema_id WHERE s.name=N'cdcsim' AND o.type=N'U';
  IF LEN(@drop) > 0 EXEC(@drop);
  DROP SCHEMA cdcsim;

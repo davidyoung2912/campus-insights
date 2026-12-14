@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getMycroftOverview, listMycroftEvents, listMycroftQuarantine, listMycroftSources, setMycroftCapturePaused } from '../../../shared/api/endpoints'
+import { getMycroftOverview, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, setMycroftCapturePaused } from '../../../shared/api/endpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 
@@ -23,6 +23,20 @@ export function useMycroftEvents(sourceCode: string, categoryCode: string) {
     queryFn: ({ signal }) => listMycroftEvents({ sourceCode: sourceCode || undefined, categoryCode: categoryCode || undefined, limit: 100 }, signal),
     refetchInterval: POLL_MS,
   })
+}
+
+export function useMycroftFindings(scope: string, severity: string) {
+  const { owner } = useWorkspace()
+  return useQuery({
+    queryKey: queryKeys.analytics(owner, 'mycroft-findings', { scope, severity }),
+    queryFn: ({ signal }) => listMycroftAdminFindings({ scope, severity: severity || undefined, limit: 200 }, signal),
+    refetchInterval: POLL_MS,
+  })
+}
+
+export function useMycroftRules() {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-rules'), queryFn: ({ signal }) => listMycroftRules(signal), refetchInterval: POLL_MS * 2 })
 }
 
 export function useMycroftQuarantine() {

@@ -33,6 +33,8 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   NOTE_MENTION: page('/me/team', 'Open the team page'),
   FOLLOW_PROPERTY: page('/me/following', 'Open what you follow'),
   FOLLOW_ACTION: record('/work/actions', 'Open the action'),
+  // A Mycroft finding (M3). Its own screen arrives in M5; until then the alerts page is where the notice is read.
+  MYCROFT_FINDING: page('/alerts', 'Open alerts'),
 }
 
 export const notificationLink = (n: { typeCode: string; relatedEntityId?: string; targetRoute?: string }): NotificationLink | null => {

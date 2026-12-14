@@ -11,6 +11,14 @@ public sealed class MycroftOptions
     public const string Section = "Mycroft";
     public bool Enabled { get; set; } = true;
     public CaptureOptions Capture { get; set; } = new();
+    public RuleOptions Rules { get; set; } = new();
+}
+
+/// <summary>How often the planner and evaluator stages look for work (M3). Starting values for the demonstration, untuned.</summary>
+public sealed class RuleOptions
+{
+    public int PlannerPollMs { get; set; } = 1000;
+    public int EvaluatorPollMs { get; set; } = 1000;
 }
 
 public sealed class CaptureOptions

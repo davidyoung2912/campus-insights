@@ -31,6 +31,7 @@ export const Assistant = screen(() => import('../features/assistant/ui/Assistant
 export const DataHealth = screen(() => import('../features/dataops/ui/DataHealthScreen'))
 export const Mycroft = screen(() => import('../features/mycroft/ui/MycroftScreen'))
 export const MycroftEvents = screen(() => import('../features/mycroft/ui/MycroftEventsScreen'))
+export const MycroftFindings = screen(() => import('../features/mycroft/ui/MycroftFindingsScreen'))
 export const Governance = screen(() => import('../features/governance/ui/GovernanceScreen'))
 export const Reference = screen(() => import('../features/governance/ui/ReferenceScreen'))
 export const Access = screen(() => import('../features/access/ui/AccessScreen'))
