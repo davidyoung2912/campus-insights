@@ -58,19 +58,19 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public async Task A_guarantor_reaches_money_documents_and_move_in_and_an_emergency_contact_only_the_notices()
     {
         var g = await Data(await (await As("demo.family.guarantor")).GetAsync("/api/v1/family/me"));
-        Assert.Equal(["money", "documents", "move-in"], g.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()).ToArray());
+        Assert.Equal(["money", "documents", "move-in"], g.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()!).ToArray());
         Assert.Equal("Harborstone", g.GetProperty("relationship").GetProperty("propertyName").GetString());
         var e = await Data(await (await As("demo.family.emergency")).GetAsync("/api/v1/family/me"));
-        Assert.Equal(["move-in"], e.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()).ToArray());
-        Assert.Equal(["notices"], e.GetProperty("pageAccess").GetProperty("move-in").EnumerateArray().Select(t => t.GetString()).ToArray());
+        Assert.Equal(["move-in"], e.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()!).ToArray());
+        Assert.Equal(["notices"], e.GetProperty("pageAccess").GetProperty("move-in").EnumerateArray().Select(t => t.GetString()!).ToArray());
     }
 
     [Fact]
     public async Task A_technician_sees_only_their_own_jobs_pages_and_names_the_company()
     {
         var t = await Data(await (await As("demo.crew.technician")).GetAsync("/api/v1/crew/me"));
-        Assert.Equal(["jobs"], t.GetProperty("tabs").EnumerateArray().Select(x => x.GetString()).ToArray());
-        Assert.Equal(["queue", "detail", "evidence"], t.GetProperty("pageAccess").GetProperty("jobs").EnumerateArray().Select(x => x.GetString()).ToArray());
+        Assert.Equal(["jobs"], t.GetProperty("tabs").EnumerateArray().Select(x => x.GetString()!).ToArray());
+        Assert.Equal(["queue", "detail", "evidence"], t.GetProperty("pageAccess").GetProperty("jobs").EnumerateArray().Select(x => x.GetString()!).ToArray());
         Assert.Equal("Brightwork Field Services", t.GetProperty("relationship").GetProperty("organizationName").GetString());
     }
 
