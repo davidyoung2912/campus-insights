@@ -11,7 +11,7 @@ Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md`
 | C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | built, awaiting your `dotnet build` and `dotnet test`; the similar-properties cohort and evidence tables came in C5b |
 | C4 | Findings on charts: the pace gap monitor (LEAS-004, already built), finding and resolution marks, Follow this | built, awaiting your database step and `dotnet build` and `dotnet test` (action marks not built) |
 | C5 | Recommendations: playbooks as data, the recommendation contract, a drafted action carrying evidence and the KPI to re-measure | built for the pace gap, awaiting your database step and `dotnet build` and `dotnet test` |
-| C6 | Outcome verification: baseline at action creation, observation window, recovery owned by Mycroft, feedback | planned (database + API) |
+| C6 | Outcome verification: baseline at action creation, observation window, verdict, feedback | built, awaiting your database step and `dotnet build` and `dotnet test` |
 | C7 | Measuring the loop: counts and reason codes for the section 15 measures | planned |
 | C8 | Reuse: funnel, turn-readiness heat map, maintenance age distribution, NOI waterfall | planned |
 | C9 | Predictive and specialist agents | deferred, not planned in detail |
@@ -134,3 +134,11 @@ Next: C5.
 **Not built.** The cohort comparison is not on a chart handoff template (the question is asked from a property page or typed); stage-rate evidence is for the pace gap only; a recommendation is still computed on request and not stored.
 
 Next: C6 (needs your run of C4, C5 and C5b first).
+
+**C6** (built, awaiting your database step and `dotnet build` and `dotnet test`; front end checked with test, lint, tsc, build, api and db checks): `app.ActionTarget` (one row per watched action: measure code, playbook, baseline value and date, window, observation date, verdict, feedback reason code; a separate table, so the action's own status is untouched), `Domain/OutcomeRules.cs` (pure verdicts RECOVERED, IMPROVING, NO_CHANGE, WORSE, UNKNOWN; untuned `OutcomeParameters`), `Data/OutcomeStore.cs`, `Services/OutcomeService.cs`, `Endpoints/OutcomeEndpoints.cs` (`GET|POST /actions/{id}/outcome`, `POST /actions/{id}/outcome/feedback`; the baseline is read by the server and never sent; starting needs `ACTIONS.WRITE` and `LEASING.READ`; 404 outside scope). `ExceptionRuleRunner` calls `RunDueAsync` hourly. Client: a drafted step carries `draftMetric` and `draftPlaybook` in router state, the New action dialog offers a ticked "Re-measure" box and calls the watch after the action is saved, and `features/work/ui/ActionOutcomeCard.tsx` on the action page shows the baseline, the verdict and the six feedback buttons (`features/work/logic/outcome.ts`). Tests: `OutcomeRulesTests.cs`, `outcome.test.ts`. Fixture: `docs/kpi-fixtures.md` section 28e.
+
+**Changed from the plan.** The check runs on the existing hourly runner, not as a Mycroft stage: Mycroft's stages are built around findings from captured change events, and a dated re-read of one measure needs none of that. It reads under the action creator's scope, as report jobs do, so a creator who has lost access gets UNKNOWN, not a guess. The watch is a second call after the action is saved (not in the same transaction), so a failed watch leaves a normal action whose page shows no outcome check. Only the leasing pace gap (LEA-010 to LEA-012) has a measure.
+
+**Not built.** A notification when the verdict lands (the action page shows it), a finding-resolution link (an action's completion never closes a finding and a verdict does not either), watching other condition kinds, and the C7 counts (feedback reason codes are stored, nothing reads them yet).
+
+Next: C7 (needs your run of C6 first).

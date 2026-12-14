@@ -38,10 +38,13 @@ export interface ActionDraftState {
   draftAction: string
   draftDetails: string
   draftDue: string
+  /** The measure to re-measure and the playbook it came from. The server reads the baseline itself when the action is saved with the watch on. */
+  draftMetric: string
+  draftPlaybook: string
 }
 
 export function draftOf(step: RecommendedStep): ActionDraftState {
-  return { draftAction: step.title.slice(0, 200), draftDetails: step.draftDetails.slice(0, 2000), draftDue: step.dueDate }
+  return { draftAction: step.title.slice(0, 200), draftDetails: step.draftDetails.slice(0, 2000), draftDue: step.dueDate, draftMetric: step.expectedMetricCode, draftPlaybook: step.playbookCode }
 }
 
 /** Says who worded the steps, so a person knows what they are reading. The steps themselves always come from the playbooks; Winston may only reorder and reword them. */

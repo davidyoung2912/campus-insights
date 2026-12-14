@@ -2282,6 +2282,50 @@ export interface paths {
         patch: operations["updateAction"];
         trace?: never;
     };
+    "/api/v1/actions/{actionId}/outcome": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The outcome watch on an action
+         * @description Phase 27 C6. Whether the measure behind an action is being watched, its baseline, the observation date and, once the date has passed and the measure was read, the verdict (RECOVERED, IMPROVING, NO_CHANGE, WORSE, or UNKNOWN when it could not be read). The verdict describes the measure and is kept apart from the action's own status. A null outcome means not watched. An action outside the caller's scope is 404.
+         */
+        get: operations["getActionOutcome"];
+        put?: never;
+        /**
+         * Start watching the measure behind an action
+         * @description Phase 27 C6. Stores the baseline of the leasing pace gap (LEA-010 to LEA-012) for the action's property, read by the server now, and the observation date (the playbook's review days, else 14). A hourly check records the verdict once the date has passed. 409 when the action is closed, already watched, has no readable baseline, or has no gap to close. Needs LEASING.READ as well.
+         */
+        post: operations["startActionOutcomeWatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/actions/{actionId}/outcome/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Say whether the recommendation was useful
+         * @description Phase 27 C6. A reason code from a fixed list (HELPFUL, ALREADY_KNEW, NOT_RELEVANT, WRONG_STEP, TOO_VAGUE, OTHER), accepted once and only after a verdict exists (409 otherwise). No free text is stored.
+         */
+        post: operations["giveActionOutcomeFeedback"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/actions/{actionId}/comments": {
         parameters: {
             query?: never;
@@ -9742,6 +9786,42 @@ export interface components {
         };
         ActionCommentListEnvelope: {
             data: components["schemas"]["ActionComment"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        OutcomeWatchRequest: {
+            metricCode: string;
+            playbookCode?: string;
+        };
+        OutcomeFeedbackRequest: {
+            /** @enum {string} */
+            reasonCode: "HELPFUL" | "ALREADY_KNEW" | "NOT_RELEVANT" | "WRONG_STEP" | "TOO_VAGUE" | "OTHER";
+        };
+        ActionOutcome: {
+            /** Format: uuid */
+            actionId: string;
+            metricCode: string;
+            playbookCode?: string | null;
+            /** @description The gap to last year's pace in percentage points when the watch started (negative is behind). */
+            baselineValue: number;
+            baselineUnit: string;
+            /** Format: date */
+            baselineDate: string;
+            windowDays: number;
+            /** Format: date */
+            observeOnDate: string;
+            /** @enum {string|null} */
+            verdictCode?: "RECOVERED" | "IMPROVING" | "NO_CHANGE" | "WORSE" | "UNKNOWN" | null;
+            verdictValue?: number | null;
+            /** Format: date */
+            verdictDate?: string | null;
+            verdictText?: string | null;
+            feedbackReasonCode?: string | null;
+        };
+        ActionOutcomeResult: {
+            outcome?: components["schemas"]["ActionOutcome"];
+        };
+        ActionOutcomeEnvelope: {
+            data: components["schemas"]["ActionOutcomeResult"];
             meta: components["schemas"]["ResponseMeta"];
         };
         ActionCommentEnvelope: {
@@ -26608,6 +26688,326 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ActionEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getActionOutcome: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description actionId public GUID reference. */
+                actionId: components["parameters"]["actionId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOutcomeEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    startActionOutcomeWatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description actionId public GUID reference. */
+                actionId: components["parameters"]["actionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeWatchRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOutcomeEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    giveActionOutcomeFeedback: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description actionId public GUID reference. */
+                actionId: components["parameters"]["actionId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutcomeFeedbackRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ActionOutcomeEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

@@ -20,6 +20,7 @@ import { problemText } from '../logic/problemText'
 import { moveIcon } from './moveIcon'
 import { ActionCollaboration } from './ActionCollaboration'
 import { FollowThrough } from './FollowThrough'
+import { ActionOutcomeCard } from './ActionOutcomeCard'
 import { ShareButton } from '../../../shared/share/ShareButton'
 
 /** One action: its facts, the moves the lifecycle allows, and a note box. Notes are listed oldest first. */
@@ -92,6 +93,7 @@ function ActionBody({ id }: { id: string }) {
           </div>
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
+        <ActionOutcomeCard actionId={id} />
         <ActionCollaboration actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <FollowThrough actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <Card>

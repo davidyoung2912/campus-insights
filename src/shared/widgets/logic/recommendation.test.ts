@@ -36,6 +36,6 @@ describe('chart recommendations', () => {
     const d = draftOf({ ...step, title: 'x'.repeat(300), draftDetails: 'y'.repeat(3000) })
     expect(d.draftAction).toHaveLength(200)
     expect(d.draftDetails).toHaveLength(2000)
-    expect(draftOf(step)).toEqual({ draftAction: step.title, draftDetails: step.draftDetails, draftDue: '2026-12-28' })
+    expect(draftOf(step)).toEqual({ draftAction: step.title, draftDetails: step.draftDetails, draftDue: '2026-12-28', draftMetric: step.expectedMetricCode, draftPlaybook: step.playbookCode })
   })
 })

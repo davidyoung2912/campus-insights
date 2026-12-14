@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { createAction } from '../../../shared/api/endpoints'
+import { createAction, watchActionOutcome } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import type { ActionCreateRequest, ActionItem, Level } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
@@ -29,10 +29,12 @@ interface Props {
   /** Text and a due date that come with a recommended step. Also only a draft; the due date is used only if it is not in the past. */
   draftDetails?: string
   draftDue?: string
+  /** The measure this step re-measures. When present the person can leave the watch on; the server reads the baseline itself. */
+  watch?: { metricCode: string; playbookCode?: string }
 }
 
 /** Create an action. The title, priority and property are required; the owner can be you, nobody, or anyone who can see the property. */
-export function NewActionDialog({ onClose, onCreated, fromException, draftTitle, draftDetails, draftDue }: Props) {
+export function NewActionDialog({ onClose, onCreated, fromException, draftTitle, draftDetails, draftDue, watch }: Props) {
   const { filters, selection, user } = useWorkspace()
   const properties = filters?.properties ?? []
   const [title, setTitle] = useState(fromException ? `Follow up: ${fromException.title}`.slice(0, 200) : (draftTitle ?? '').slice(0, 200))
@@ -44,6 +46,7 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle,
   const [initiative, setInitiative] = useState('')
   const [planGoal, setPlanGoal] = useState('')
   const [expected, setExpected] = useState('')
+  const [watching, setWatching] = useState(true)
   const assignees = useAssignees(propertyId)
   // One key per open dialog: pressing Create again after a lost response returns the first action instead of making a second.
   const idempotencyKey = useRef(newId())
@@ -63,7 +66,13 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle,
     if (Object.keys(found).length || !amount.ok) return
     create.mutate(
       { initiativeCode: initiative.trim() || undefined, planGoal: planGoal.trim() || undefined, expectedOutcomeAmount: amount.value, title: title.trim(), description: description.trim() || undefined, priorityCode: priority, dueDate: dueDate || undefined, propertyId, exceptionId: fromException?.exceptionId, assignedToUserId: assignee === ME ? user?.userId : assignee === NOBODY ? undefined : assignee },
-      { onSuccess: (r) => onCreated(r.data) },
+      {
+        onSuccess: async (r) => {
+          // The watch is a second, separate write. If it fails the action still exists and its page says it is not being watched.
+          if (watch && watching) await watchActionOutcome(r.data.actionId, watch).catch(() => undefined)
+          onCreated(r.data)
+        },
+      },
     )
   }
 
@@ -95,6 +104,11 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle,
           ]}
           onChange={setAssignee}
         />
+        {watch && (
+          <label className="field__check">
+            <input type="checkbox" checked={watching} onChange={(e) => setWatching(e.target.checked)} /> Re-measure {watch.metricCode} when the review period ends and record whether the gap closed
+          </label>
+        )}
         {create.isError && (
           <Banner kind="danger" title="The action was not created">
             <p>{problemText(create.error, 'creating the action')}</p>

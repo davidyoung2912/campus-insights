@@ -30,13 +30,20 @@ const TABS: readonly { key: Tab; label: string }[] = [
   { key: 'notifications', label: 'Notifications' },
 ]
 
+/** The measure a drafted step re-measures (Phase 27 C6). Only well-formed codes are kept; anything else means no watch is offered. */
+const readWatch = (metric: unknown, playbook: unknown) =>
+  typeof metric === 'string' && /^[A-Z]{2,4}-\d{3}$/.test(metric)
+    ? { metricCode: metric, playbookCode: typeof playbook === 'string' && /^[A-Z0-9_]{1,40}$/.test(playbook) ? playbook : undefined }
+    : undefined
+
 const readDraft = ({ key, state }: { key: string; state: unknown }) => {
-  const { draftAction: title, newAction, draftDetails, draftDue } = (state ?? {}) as { draftAction?: unknown; newAction?: unknown; draftDetails?: unknown; draftDue?: unknown }
+  const { draftAction: title, newAction, draftDetails, draftDue, draftMetric, draftPlaybook } = (state ?? {}) as { draftAction?: unknown; newAction?: unknown; draftDetails?: unknown; draftDue?: unknown; draftMetric?: unknown; draftPlaybook?: unknown }
   // A recommended step (Phase 27 C5) also brings the evidence text and a due date. Both are only a starting point for the form.
   return {
     key, title: typeof title === 'string' && title.trim() ? title.slice(0, 200) : undefined, exception: readDraftException(state), blank: newAction === true,
     details: typeof draftDetails === 'string' && draftDetails.trim() ? draftDetails.slice(0, 2000) : undefined,
     due: typeof draftDue === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(draftDue) ? draftDue : undefined,
+    watch: readWatch(draftMetric, draftPlaybook),
   }
 }
 
@@ -97,7 +104,7 @@ export default function WorkScreen() {
         {tab === 'notifications' && <NotificationList />}
         {raising && <NewExceptionDialog onClose={() => setRaising(false)} onCreated={(x) => { setRaising(false); void navigate(`/work/exceptions/${x.exceptionId}`) }} />}
         {playbook && <PlaybookDialog onClose={() => setPlaybook(false)} />}
-        {creating && <NewActionDialog draftTitle={draftTitle} draftDetails={draft.details} draftDue={draft.due} fromException={draftException} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
+        {creating && <NewActionDialog draftTitle={draftTitle} draftDetails={draft.details} draftDue={draft.due} watch={draft.watch} fromException={draftException} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>
   )

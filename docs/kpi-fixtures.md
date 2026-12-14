@@ -813,6 +813,23 @@ C's peers are A and B: (540 + 585) / (600 + 650) = 90.0%, so C is **-10.0 points
 
 **Winston's wording of recommended steps.** `RecommendationWording.Problems` refuses a proposal whole when it adds, drops or repeats a step, adds a cause phrase (because, due to, driven by, and so on) or a promise (will improve, and so on) the playbook text did not have, adds a figure, has fewer than 50% of its longer words in the playbook step or title, is under 60 characters, or is longer than the playbook step by more than 25% plus 20 characters (and never over 600). The share and the growth limit are **untuned** starting values (`RecommendationWording.MinSharedWords`, `MaxGrowth`). Titles, owners, due dates, labels, evidence and hypotheses are never part of a proposal.
 
+## 28e. Outcome verification of recommended actions (Phase 27 C6)
+
+`Domain/OutcomeRules.cs` (pure). An action drafted from a recommendation can be watched: when it is saved the server reads the property's leasing pace gap to last year (this year's pace less last year's at the same days before term start, in percentage points, negative is behind) and stores it as the baseline in `app.ActionTarget`. The observation date is the baseline date plus the playbook's review days (14 when there is no playbook). The hourly runner then re-reads the gap **under the action creator's own scope** and records one verdict, apart from the action's status. A watch is refused when there is no readable baseline or no gap to close.
+
+Starting values, **untuned** (`OutcomeParameters`): recovered within 0.5 points of zero, a move of 1.0 point either way is improving or worse, 14 days default window, 14 days of grace for an unreadable measure, 50 checks per run.
+
+| Baseline | Now | Verdict |
+|---|---|---|
+| -4.0 | -0.4 | RECOVERED (within 0.5 of last year) |
+| -4.0 | +1.2 | RECOVERED (ahead) |
+| -4.0 | -3.0 | IMPROVING (narrowed by exactly 1.0) |
+| -4.0 | -3.1 | NO_CHANGE (narrowed by 0.9) |
+| -4.0 | -5.0 | WORSE (widened by exactly 1.0) |
+| -4.0 | not readable | waits; UNKNOWN once 14 days past the date, never NO_CHANGE |
+
+Asserted in `OutcomeRulesTests`. Feedback is one of six codes (HELPFUL, ALREADY_KNEW, NOT_RELEVANT, WRONG_STEP, TOO_VAGUE, OTHER), once, and only after a verdict; no free text is stored. The verdict text says what moved and never why. Run check: save an action from "Suggest next steps" on the pace chart with the watch ticked, set the demonstration date past the observation date (the time machine, `PUT /demo/date`) and wait for the hourly runner (or restart the API; it runs 30 seconds after start-up); the action's Outcome check card then shows the verdict.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.

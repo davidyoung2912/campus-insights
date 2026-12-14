@@ -4050,6 +4050,98 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ActionUpdateRequest'
+  /api/v1/actions/{actionId}/outcome:
+    get:
+      summary: The outcome watch on an action
+      operationId: getActionOutcome
+      tags:
+      - Exceptions & Actions
+      description: "Phase 27 C6. Whether the measure behind an action is being watched, its baseline, the observation date and, once the date has passed and the measure was read, the verdict (RECOVERED, IMPROVING, NO_CHANGE, WORSE, or UNKNOWN when it could not be read). The verdict describes the measure and is kept apart from the action's own status. A null outcome means not watched. An action outside the caller's scope is 404."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionOutcomeEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/actionId'
+    post:
+      summary: Start watching the measure behind an action
+      operationId: startActionOutcomeWatch
+      tags:
+      - Exceptions & Actions
+      description: "Phase 27 C6. Stores the baseline of the leasing pace gap (LEA-010 to LEA-012) for the action's property, read by the server now, and the observation date (the playbook's review days, else 14). A hourly check records the verdict once the date has passed. 409 when the action is closed, already watched, has no readable baseline, or has no gap to close. Needs LEASING.READ as well."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeWatchRequest'
+      responses:
+        '201':
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionOutcomeEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      parameters:
+      - $ref: '#/components/parameters/actionId'
+  /api/v1/actions/{actionId}/outcome/feedback:
+    post:
+      summary: Say whether the recommendation was useful
+      operationId: giveActionOutcomeFeedback
+      tags:
+      - Exceptions & Actions
+      description: "Phase 27 C6. A reason code from a fixed list (HELPFUL, ALREADY_KNEW, NOT_RELEVANT, WRONG_STEP, TOO_VAGUE, OTHER), accepted once and only after a verdict exists (409 otherwise). No free text is stored."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/OutcomeFeedbackRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ActionOutcomeEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ACTIONS.WRITE
+      parameters:
+      - $ref: '#/components/parameters/actionId'
   /api/v1/actions/{actionId}/comments:
     get:
       summary: List an action's notes, oldest first
@@ -19866,6 +19958,106 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ActionComment'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    OutcomeWatchRequest:
+      type: object
+      properties:
+        metricCode:
+          type: string
+          pattern: '^[A-Z]{2,4}-[0-9]{3}$'
+        playbookCode:
+          type: string
+          maxLength: 40
+      required:
+      - metricCode
+      additionalProperties: false
+    OutcomeFeedbackRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+          enum:
+          - HELPFUL
+          - ALREADY_KNEW
+          - NOT_RELEVANT
+          - WRONG_STEP
+          - TOO_VAGUE
+          - OTHER
+      required:
+      - reasonCode
+      additionalProperties: false
+    ActionOutcome:
+      type: object
+      properties:
+        actionId:
+          type: string
+          format: uuid
+        metricCode:
+          type: string
+        playbookCode:
+          type: string
+          nullable: true
+        baselineValue:
+          type: number
+          description: The gap to last year's pace in percentage points when the watch started (negative is behind).
+        baselineUnit:
+          type: string
+        baselineDate:
+          type: string
+          format: date
+        windowDays:
+          type: integer
+        observeOnDate:
+          type: string
+          format: date
+        verdictCode:
+          type: string
+          nullable: true
+          enum:
+          - RECOVERED
+          - IMPROVING
+          - NO_CHANGE
+          - WORSE
+          - UNKNOWN
+        verdictValue:
+          type: number
+          nullable: true
+        verdictDate:
+          type: string
+          format: date
+          nullable: true
+        verdictText:
+          type: string
+          nullable: true
+        feedbackReasonCode:
+          type: string
+          nullable: true
+      required:
+      - actionId
+      - metricCode
+      - baselineValue
+      - baselineUnit
+      - baselineDate
+      - windowDays
+      - observeOnDate
+      additionalProperties: false
+    ActionOutcomeResult:
+      type: object
+      properties:
+        outcome:
+          $ref: '#/components/schemas/ActionOutcome'
+          nullable: true
+      additionalProperties: false
+    ActionOutcomeEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ActionOutcomeResult'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

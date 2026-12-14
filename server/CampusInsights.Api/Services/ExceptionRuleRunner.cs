@@ -32,6 +32,9 @@ public sealed class ExceptionRuleRunner(IServiceScopeFactory scopes, ILogger<Exc
                 // And tells people what changed in the things they follow.
                 var told = await scope.ServiceProvider.GetRequiredService<ITeamworkService>().RunFollowsAsync(stoppingToken);
                 if (told > 0) log.LogInformation("Sent {Count} follow notices", told);
+                // And closes the loop on recommended actions: re-measures the watches whose window has passed (Phase 27 C6).
+                var verdicts = await scope.ServiceProvider.GetRequiredService<IOutcomeService>().RunDueAsync(stoppingToken);
+                if (verdicts > 0) log.LogInformation("Recorded {Count} outcome verdicts", verdicts);
             }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Scheduled exception rule run failed"); }
         }

@@ -2745,5 +2745,21 @@ IF OBJECT_ID(N'app.Playbook',N'U') IS NULL CREATE TABLE app.Playbook(
  CONSTRAINT UQ_Playbook_Code UNIQUE(PlaybookCode), CONSTRAINT CK_Playbook_Review CHECK(ReviewDays BETWEEN 1 AND 90),
  CONSTRAINT CK_Playbook_Trigger CHECK(TriggerCode IN(N'ALWAYS',N'NOT_LIKE_FOR_LIKE',N'HAS_EXCLUDED')));
 GO
+/* Phase 27 C6: outcome verification. An action drafted from a recommendation can be watched: the baseline of the measure is stored (by the server, at creation), the observation date is the playbook's
+   review days later, and the verdict is recorded apart from the action's own status. Counts, codes and measure values only; no free text, no names. */
+IF OBJECT_ID(N'app.ActionTarget',N'U') IS NULL CREATE TABLE app.ActionTarget(
+ ActionTargetKey BIGINT IDENTITY PRIMARY KEY, ActionItemKey BIGINT NOT NULL, MetricCode NVARCHAR(20) NOT NULL, PlaybookCode NVARCHAR(40) NULL,
+ BaselineValue DECIMAL(19,6) NOT NULL, BaselineUnit NVARCHAR(20) NOT NULL, BaselineDate DATE NOT NULL, WindowDays INT NOT NULL, ObserveOnDate DATE NOT NULL,
+ VerdictCode NVARCHAR(20) NULL, VerdictValue DECIMAL(19,6) NULL, VerdictDate DATE NULL, VerdictAtUtc DATETIME2(3) NULL,
+ FeedbackReasonCode NVARCHAR(30) NULL, FeedbackAtUtc DATETIME2(3) NULL, FeedbackUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ActionTarget_Action UNIQUE(ActionItemKey),
+ CONSTRAINT FK_ActionTarget_Action FOREIGN KEY(ActionItemKey) REFERENCES app.ActionItem(ActionItemKey),
+ CONSTRAINT FK_ActionTarget_Feedback FOREIGN KEY(FeedbackUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ActionTarget_Window CHECK(WindowDays BETWEEN 1 AND 90),
+ CONSTRAINT CK_ActionTarget_Verdict CHECK(VerdictCode IS NULL OR VerdictCode IN(N'RECOVERED',N'IMPROVING',N'NO_CHANGE',N'WORSE',N'UNKNOWN')),
+ CONSTRAINT CK_ActionTarget_Reason CHECK(FeedbackReasonCode IS NULL OR FeedbackReasonCode IN(N'HELPFUL',N'ALREADY_KNEW',N'NOT_RELEVANT',N'WRONG_STEP',N'TOO_VAGUE',N'OTHER')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionTarget_Due' AND object_id=OBJECT_ID(N'app.ActionTarget')) CREATE INDEX IX_ActionTarget_Due ON app.ActionTarget(ObserveOnDate) WHERE VerdictCode IS NULL;
+GO
 SET NOEXEC OFF;
 GO
