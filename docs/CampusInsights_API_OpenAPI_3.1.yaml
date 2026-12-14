@@ -9666,6 +9666,202 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewActionRequest'
+  /api/v1/resident-comms:
+    get:
+      summary: "Resident communications"
+      description: "How residents are being told things and asked to do things, for the properties in scope: counts by status, open and overdue items, the acknowledgement rate (acknowledged over acknowledgements issued; no value when none were issued) and answer time (days from delivery to the first answer, over items answered) by property and lease phase as ratios of sums, the oldest open items, and recent sends. Residents appear only as an account code and a unit code, never by name. Templates are listed (and canSend is true) only for someone who may send. Optional propertyId narrows to one property; one out of scope is a 404."
+      operationId: getResidentComms
+      tags:
+      - "Resident communications"
+      parameters:
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentCommsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RESIDENTCOMMS.READ
+  /api/v1/resident-comms/preview:
+    post:
+      summary: "Preview a send"
+      description: "What a send would do, with nothing written: how many residents it reaches, how many were left out because the template does not apply to their lease phase, and whether it needs a second person (more residents than approvalThreshold)."
+      operationId: previewResidentCommsSend
+      tags:
+      - "Resident communications"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommsSendRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommsSendResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RESIDENTCOMMS.SEND
+  /api/v1/resident-comms/send:
+    post:
+      summary: "Send a templated notice, request or acknowledgement"
+      description: "Staff pick a template and an audience inside one property: one account, a unit, a building, a lease phase or the whole property. They never write what a resident reads; a notice may carry one day. A resident whose lease phase the template does not apply to is left out and counted. A send to more residents than approvalThreshold is recorded as PENDING and waits for a second person; a smaller one is delivered at once (SENT). 409 when nobody in the audience can receive it. Audited with codes and counts only."
+      operationId: sendResidentComms
+      tags:
+      - "Resident communications"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommsSendRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommsSendResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RESIDENTCOMMS.SEND
+  /api/v1/resident-comms/broadcasts/{broadcastId}/decision:
+    post:
+      summary: "Approve or reject a large send"
+      description: "A second person decides a send that waits (PENDING). The person who asked for it cannot decide it (403). On approval the audience is worked out again under the approver's own scope, because residents may have changed phase since it was asked for, and the items are delivered. A send already decided is a 409."
+      operationId: decideResidentCommsSend
+      tags:
+      - "Resident communications"
+      parameters:
+      - name: broadcastId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommsDecisionRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommsSendResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RESIDENTCOMMS.SEND
+  /api/v1/resident-comms/touchpoints/{touchpointId}/withdraw:
+    post:
+      summary: "Withdraw an open item"
+      description: "Withdraws a notice, request or acknowledgement that is still open (including a disputed one). The resident sees it as withdrawn and it is never treated as agreed. A finished item is a 409; an item in a property out of scope is a 404. Audited."
+      operationId: withdrawResidentCommsTouchpoint
+      tags:
+      - "Resident communications"
+      parameters:
+      - name: touchpointId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Withdrawn.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RESIDENTCOMMS.SEND
+  /api/v1/dashboards/resident-comms:
+    get:
+      summary: Get Resident communications dashboard
+      operationId: getResidentCommsDashboard
+      tags:
+      - Dashboards
+      description: Open, overdue and disputed resident items and the acknowledgement rate by property in scope, and the oldest open items. Units only, no resident is named. Region, property and asOfDate apply.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RESIDENTCOMMS.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: regionId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
 components:
   securitySchemes:
     bearerAuth:
@@ -23197,6 +23393,356 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/CollectionsForecastData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CommsLineData:
+      type: object
+      properties:
+        propertyName:
+          type: string
+        stageCode:
+          type: string
+        issued:
+          type: integer
+          format: int32
+        open:
+          type: integer
+          format: int32
+        overdue:
+          type: integer
+          format: int32
+        disputed:
+          type: integer
+          format: int32
+        acknowledgementsIssued:
+          type: integer
+          format: int32
+        acknowledged:
+          type: integer
+          format: int32
+        acknowledgementRatePercent:
+          type: number
+          format: double
+          description: Acknowledged over acknowledgements issued, in percent. Absent when none were issued, never 0.
+        answered:
+          type: integer
+          format: int32
+        answerDays:
+          type: number
+          format: double
+          description: Days from delivery to the first answer, over the items answered. Absent when none were answered.
+      required:
+      - issued
+      - open
+      - overdue
+      - disputed
+      - acknowledgementsIssued
+      - acknowledged
+      - answered
+      additionalProperties: false
+    CommsStatusData:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+          format: int32
+      required:
+      - status
+      - count
+      additionalProperties: false
+    CommsOpenItemData:
+      type: object
+      properties:
+        touchpointId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        accountCode:
+          type: string
+        unitCode:
+          type: string
+        templateCode:
+          type: string
+        kind:
+          type: string
+        category:
+          type: string
+        status:
+          type: string
+        title:
+          type: string
+        issuedOn:
+          type: string
+          format: date
+        dueOn:
+          type: string
+          format: date
+        daysOpen:
+          type: integer
+          format: int32
+        daysOverdue:
+          type: integer
+          format: int32
+        canWithdraw:
+          type: boolean
+      required:
+      - touchpointId
+      - propertyId
+      - propertyName
+      - accountCode
+      - unitCode
+      - templateCode
+      - kind
+      - category
+      - status
+      - title
+      - issuedOn
+      - daysOpen
+      - canWithdraw
+      additionalProperties: false
+    CommsTemplateData:
+      type: object
+      properties:
+        code:
+          type: string
+        kind:
+          type: string
+        category:
+          type: string
+        title:
+          type: string
+        phases:
+          type: array
+          items:
+            type: string
+        dueDays:
+          type: integer
+          format: int32
+        takesDate:
+          type: boolean
+        body:
+          type: string
+          description: The fixed sentence a resident reads. Staff never edit it.
+      required:
+      - code
+      - kind
+      - category
+      - title
+      - phases
+      - takesDate
+      - body
+      additionalProperties: false
+    CommsBroadcastData:
+      type: object
+      properties:
+        broadcastId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        templateCode:
+          type: string
+        templateTitle:
+          type: string
+        audienceKind:
+          type: string
+          enum:
+          - ACCOUNT
+          - UNIT
+          - BUILDING
+          - PHASE
+          - PROPERTY
+        audienceCode:
+          type: string
+        audienceSize:
+          type: integer
+          format: int32
+        status:
+          type: string
+          enum:
+          - PENDING
+          - SENT
+          - APPROVED
+          - REJECTED
+        requestedByName:
+          type: string
+        requestedAtUtc:
+          type: string
+          format: date-time
+        onDate:
+          type: string
+          format: date
+        sentCount:
+          type: integer
+          format: int32
+        canDecide:
+          type: boolean
+      required:
+      - broadcastId
+      - propertyId
+      - propertyName
+      - templateCode
+      - templateTitle
+      - audienceKind
+      - audienceSize
+      - status
+      - requestedByName
+      - requestedAtUtc
+      - canDecide
+      additionalProperties: false
+    ResidentCommsData:
+      type: object
+      properties:
+        total:
+          $ref: '#/components/schemas/CommsLineData'
+        byProperty:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommsLineData'
+        byPhase:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommsLineData'
+        statuses:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommsStatusData'
+        oldestOpen:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommsOpenItemData'
+        broadcasts:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommsBroadcastData'
+        templates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommsTemplateData'
+        approvalThreshold:
+          type: integer
+          format: int32
+        canSend:
+          type: boolean
+        basis:
+          type: string
+      required:
+      - total
+      - byProperty
+      - byPhase
+      - statuses
+      - oldestOpen
+      - broadcasts
+      - templates
+      - approvalThreshold
+      - canSend
+      - basis
+      additionalProperties: false
+    CommsSendRequest:
+      type: object
+      properties:
+        templateCode:
+          type: string
+        propertyId:
+          type: string
+          format: uuid
+        audienceKind:
+          type: string
+          enum:
+          - ACCOUNT
+          - UNIT
+          - BUILDING
+          - PHASE
+          - PROPERTY
+        audienceCode:
+          type: string
+          description: An account code, a unit code, a building code or a lease phase code. Absent for PROPERTY.
+        onDate:
+          type: string
+          format: date
+          description: Only for a notice that takes a day, from today to 60 days ahead.
+      required:
+      - templateCode
+      - propertyId
+      - audienceKind
+      additionalProperties: false
+    CommsSendResult:
+      type: object
+      properties:
+        status:
+          type: string
+          enum:
+          - WOULD_SEND
+          - WOULD_WAIT
+          - SENT
+          - PENDING
+          - APPROVED
+          - REJECTED
+        audience:
+          type: integer
+          format: int32
+        notInPhase:
+          type: integer
+          format: int32
+        needsApproval:
+          type: boolean
+        approvalThreshold:
+          type: integer
+          format: int32
+        broadcastId:
+          type: string
+          format: uuid
+        sent:
+          type: integer
+          format: int32
+      required:
+      - status
+      - audience
+      - notInPhase
+      - needsApproval
+      - approvalThreshold
+      - sent
+      additionalProperties: false
+    CommsDecisionRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum:
+          - APPROVE
+          - REJECT
+      required:
+      - decision
+      additionalProperties: false
+    ResidentCommsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ResidentCommsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CommsSendResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CommsSendResult'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

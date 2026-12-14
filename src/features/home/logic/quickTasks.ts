@@ -46,6 +46,7 @@ export const PAGE_TASKS: readonly PageTask[] = [
   page('legal', 'Obligation register', 'legal', '/legal', ['LEGAL.READ']),
   page('pricing', 'Pricing', 'pricing', '/pricing', ['LEASING.READ']),
   page('collections', 'Resident collections', 'collections', '/collections', ['COLLECTIONS.WORK']),
+  page('resident-comms', 'Resident communications', 'marketing', '/resident-comms', ['RESIDENTCOMMS.READ']),
   page('turns', 'Turn board', 'turns', '/turns', ['OPERATIONS.READ']),
   page('maintenance', 'Maintenance', 'facilities', '/maintenance', ['OPERATIONS.READ']),
   page('reviews', 'Reviews', 'reviews', '/reviews'),

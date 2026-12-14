@@ -79,6 +79,10 @@ export const RULE_GROUPS: readonly { title: string; rules: readonly { kind: stri
     { kind: 'OVERDUE_WORK_ORDERS_ABOVE', text: 'Work orders past their target days' }, { kind: 'URGENT_ELECTRICAL_ABOVE', text: 'Urgent electrical work past target' }, { kind: 'REPEAT_FAILURES_ABOVE', text: 'Units with repeat failures' },
     { kind: 'PREVENTIVE_OVERDUE_ABOVE', text: 'Preventive visits overdue' }, { kind: 'TURNS_AT_RISK_ABOVE', text: 'Turns at risk of missing move-in' }, { kind: 'TURNS_STUCK_ABOVE', text: 'A turn stuck in one stage' }, { kind: 'TURN_FAILURES_ABOVE', text: 'Too many turns failing inspection' },
   ] },
+  { title: 'Residents', rules: [
+    { kind: 'RESIDENT_REQUESTS_OVERDUE_ABOVE', text: 'A request to a resident past its due date' }, { kind: 'RESIDENT_DISPUTES_ABOVE', text: 'A resident disputing what they were asked to confirm' },
+    { kind: 'RESIDENT_LOW_PULSES_ABOVE', text: 'A low rating after an interaction' }, { kind: 'RESIDENT_URGENT_UNANSWERED_ABOVE', text: 'An urgent resident item with no answer' },
+  ] },
   { title: 'Safety, suppliers, people and data', rules: [
     { kind: 'INSPECTIONS_OVERDUE_ABOVE', text: 'A safety inspection past its due date' }, { kind: 'VENDOR_UNINSURED_ABOVE', text: 'A vendor contract without current insurance' }, { kind: 'CONTRACTS_UNREVIEWED_ABOVE', text: 'A contract ending with no renewal started' },
     { kind: 'VACANT_POSITIONS_ABOVE', text: 'Two or more positions vacant' }, { kind: 'DATASET_STATUS_AT_LEAST', text: 'A data feed partial, stale or unavailable' },

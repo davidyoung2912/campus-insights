@@ -18,6 +18,7 @@ export const Pricing = screen(() => import('../features/pricing/ui/PricingScreen
 export const Collections = screen(() => import('../features/collections/ui/CollectionsScreen'))
 export const Turns = screen(() => import('../features/turns/ui/TurnBoardScreen'))
 export const Maintenance = screen(() => import('../features/turns/ui/MaintenanceScreen'))
+export const ResidentComms = screen(() => import('../features/residentcomms/ui/ResidentCommsScreen'))
 export const Reviews = screen(() => import('../features/reviews/ui/ReviewsScreen'))
 export const Review = screen(() => import('../features/reviews/ui/ReviewScreen'))
 export const Approvals = screen(() => import('../features/work/ui/ApprovalsScreen'))

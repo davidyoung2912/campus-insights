@@ -257,6 +257,32 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db) : IExcepti
                       AND (d.DateValue IS NULL OR d.DateValue > @asOfDate) AND DATEDIFF(DAY, o.DateValue, @asOfDate) > CASE w.PriorityCode WHEN N'CRITICAL' THEN @critical ELSE @high END
                     GROUP BY w.PropertyKey
                     """, args, ct);
+            case ExceptionRules.ResidentRequestsOverdueAbove:
+                return await Observed(c, $"""
+                    SELECT x.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM ({ResidentItems}) x
+                    WHERE x.KindCode IN (N'REQUEST', N'ACKNOWLEDGEMENT') AND x.StatusCode IN (N'CREATED', N'DELIVERED', N'SEEN') AND x.DueOn < @asOfDate
+                    GROUP BY x.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ResidentDisputesAbove:
+                return await Observed(c, $"""
+                    SELECT x.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM ({ResidentItems}) x
+                    WHERE x.StatusCode = N'DISPUTED' GROUP BY x.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ResidentLowPulsesAbove:
+                return await Observed(c, $"""
+                    SELECT x.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM ({ResidentItems}) x
+                    WHERE x.KindCode = N'PULSE' AND x.StatusCode = N'ANSWERED' AND x.Rating <= @lowPulse
+                      AND x.IssuedOn > DATEADD(DAY, -@lowWindow, @asOfDate) AND x.IssuedOn <= @asOfDate
+                    GROUP BY x.PropertyKey
+                    """, new { asOfDate, lowPulse = ResidentCommsParameters.LowPulseRating, lowWindow = ResidentCommsParameters.LowPulseWindowDays }, ct);
+            case ExceptionRules.ResidentUrgentUnansweredAbove:
+                // An urgent notice only needs reading, so it counts while it is unopened; an urgent request or acknowledgement counts while it has no answer.
+                return await Observed(c, $"""
+                    SELECT x.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM ({ResidentItems}) x
+                    WHERE x.CategoryCode = N'URGENT' AND x.StatusCode IN (N'CREATED', N'DELIVERED', N'SEEN') AND (x.KindCode <> N'NOTICE' OR x.StatusCode IN (N'CREATED', N'DELIVERED'))
+                      AND x.IssuedOn <= DATEADD(DAY, -@urgentDays, @asOfDate)
+                    GROUP BY x.PropertyKey
+                    """, new { asOfDate, urgentDays = ResidentCommsParameters.UrgentUnansweredDays }, ct);
             case ExceptionRules.PlansNotSellingAbove:
             case ExceptionRules.PlansSoldEarlyAbove:
                 return await FloorPlansAsync(c, kind, asOf, ct);
@@ -264,6 +290,13 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db) : IExcepti
                 return [];
         }
     }
+
+    /// <summary>Every touchpoint with its property and its dates worked out (a demonstration resident's dates are the as-of date plus the stored offsets).</summary>
+    private const string ResidentItems = """
+        SELECT a.PropertyKey, t.KindCode, t.CategoryCode, t.StatusCode, CAST(t.ResponseRating AS INT) AS Rating,
+               COALESCE(t.IssuedDate, DATEADD(DAY, t.IssuedOffsetDays, @asOfDate)) AS IssuedOn, COALESCE(t.DueDate, DATEADD(DAY, t.DueOffsetDays, @asOfDate)) AS DueOn
+        FROM app.ResidentTouchpoint t JOIN app.ResidentProfile rp ON rp.ResidentProfileKey = t.ResidentProfileKey JOIN dw.DimResidentAccount a ON a.ResidentAccountKey = rp.ResidentAccountKey
+        """;
 
     /// <summary>Runs a query of one row a property (PropertyKey, Numerator, Denominator, Exposure) and puts the property's name, public id and currency on it.</summary>
     private static async Task<IReadOnlyList<RuleObservation>> Observed(System.Data.Common.DbConnection c, string perProperty, object args, CancellationToken ct) =>

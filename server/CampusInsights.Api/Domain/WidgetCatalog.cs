@@ -45,6 +45,7 @@ public static class WidgetCatalog
         ["pricing"] = ("Pricing", [PermissionCodes.LeasingRead]),
         ["collections"] = ("Resident collections", [PermissionCodes.CollectionsWork]),
         ["turns"] = ("Unit turns", [PermissionCodes.OperationsRead]),
+        ["resident-comms"] = ("Resident communications", [PermissionCodes.ResidentCommsRead]),
         ["contracts"] = ("Contracts and purchasing", [PermissionCodes.FinanceRead]),
         ["utilities"] = ("Utilities", [PermissionCodes.OperationsRead]),
         ["market"] = ("Market and demand", [PermissionCodes.PortfolioRead]),
@@ -65,6 +66,9 @@ public static class WidgetCatalog
         W("collections", "collections-follow-up", "Collections follow-up", "Accounts behind, broken promises and write-offs waiting."),
         W("turns", "turn-readiness", "Turn readiness by property", "Ready, at-risk and late turns.", wide: true),
         W("turns", "turns-in-trouble", "Turns late or at risk", "One bar for each property in trouble."),
+
+        W("resident-comms", "comms-by-property", "Resident communications by property", "Open, overdue and disputed items and the acknowledgement rate.", wide: true),
+        W("resident-comms", "comms-oldest-open", "Oldest open resident items", "The requests and acknowledgements that have waited longest.", wide: true),
 
         W("contracts", "contracts-figures", "Contracts and purchasing: figures", "The headline figures of the review."),
         W("contracts", "contracts-chart", "Contracts and purchasing: chart", "The first chart of the review.", wide: true),

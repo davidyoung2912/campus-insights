@@ -14,7 +14,7 @@ import { WorkspaceProvider } from '../shared/workspace/WorkspaceProvider'
 import { NotFound } from '../shared/ui/NotFound'
 import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
-import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, Kpi, Alerts, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare } from './screens'
+import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare } from './screens'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -74,6 +74,7 @@ export default function App() {
                 <Route path="turns" element={<Turns />} />
                 <Route path="maintenance" element={<Maintenance />} />
                 <Route path="work/approvals" element={<Approvals />} />
+                <Route path="resident-comms" element={<ResidentComms />} />
                 <Route path="reviews" element={<Reviews />} />
                 <Route path="reviews/:reviewCode" element={<Review />} />
                 <Route path="work" element={<Work />} />

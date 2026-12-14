@@ -40,6 +40,9 @@ public static class PermissionCodes
     /// <summary>Campus Living: held only by the RESIDENT access domain.</summary>
     public const string LivingUse = "LIVING.USE";
     public const string LivingPrefix = "LIVING.";
+    /// <summary>Campus Living, the staff side (CL7): read how residents are being talked to, and send a templated notice or request. Held by employee roles only.</summary>
+    public const string ResidentCommsRead = "RESIDENTCOMMS.READ";
+    public const string ResidentCommsSend = "RESIDENTCOMMS.SEND";
 }
 
 /// <summary>Endpoint metadata: the permissions an endpoint needs (all of them). Empty means any signed-in user. A contract test requires every protected endpoint to carry this.</summary>

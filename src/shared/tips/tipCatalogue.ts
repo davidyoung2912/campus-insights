@@ -83,6 +83,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'A write-off is asked for by one person and decided by another.',
     'Work opens an account to record the next step.',
   ],
+  '/resident-comms': [
+    'This page shows how residents are being told things and asked to do things, in the properties you can see.',
+    'Residents are an account code and a unit code, never a name.',
+    'Acknowledged is acknowledged over issued. A property with none issued shows no rate, not zero.',
+    'Send picks a template. You never write what a resident reads.',
+    'A send to more than three residents waits for a second person. The person who asked cannot approve it.',
+    'Withdrawing an item tells the resident it was withdrawn. It is never treated as agreed.',
+  ],
   '/reviews': [
     'Each review looks into one area and lets you act on what you find.',
     'Only the reviews your role may open are listed.',

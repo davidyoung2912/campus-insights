@@ -18,6 +18,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/legal',
   '/pricing',
   '/collections',
+  '/resident-comms',
   '/turns',
   '/maintenance',
   '/work',

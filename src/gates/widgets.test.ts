@@ -14,7 +14,7 @@ const builders = readdirSync(`${api}/Services`).filter((f) => f.endsWith('Dashbo
 const HEADLINE = new Set(['regional:regional-kpis', 'leasing:leasing-kpis', 'property:property-kpis'])
 
 const names = (list: string) => [...list.matchAll(/PermissionCodes\.(\w+)/g)].map((m) => m[1]!).sort()
-const pagePermissions = new Map([...catalogue.matchAll(/\["(\w+)"\] = \("[^"]*", \[([^\]]*)\]\)/g)].map((m) => [m[1]!, names(m[2]!)]))
+const pagePermissions = new Map([...catalogue.matchAll(/\["([\w-]+)"\] = \("[^"]*", \[([^\]]*)\]\)/g)].map((m) => [m[1]!, names(m[2]!)]))
 const endpoints = readdirSync(`${api}/Endpoints`).map((f) => read(`${api}/Endpoints/${f}`))
 function endpointPermissions(page: string): string[] {
   for (const source of endpoints) {
@@ -40,7 +40,7 @@ describe('widget library', () => {
     expect(configs.flatMap((c) => [...c[2]!.matchAll(/"([\w-]+)"/g)].map((k) => `${c[1]}:${k[1]}`)).filter((code) => !codes.has(code))).toEqual([])
   })
   it('asks for what each dashboard endpoint asks for', () => {
-    expect(pagePermissions.size).toBe(26)
+    expect(pagePermissions.size).toBe(27)
     for (const [page, needed] of pagePermissions) expect({ page, needed }).toEqual({ page, needed: endpointPermissions(page) })
   })
 })

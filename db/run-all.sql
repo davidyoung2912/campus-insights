@@ -18,4 +18,5 @@
 :r $(DbFolder)/seed/08-people-risk.sql
 :r $(DbFolder)/seed/09-living.sql
 :r $(DbFolder)/seed/10-touchpoints.sql
+:r $(DbFolder)/seed/11-resident-comms.sql
 :r $(DbFolder)/02-verify.sql

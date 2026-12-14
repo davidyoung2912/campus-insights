@@ -46,6 +46,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryReportStore Reports { get; } = new();
     public FakeLivingStore Living { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
+    public FakeResidentCommsStore ResidentComms { get; } = new();
 
     public ApiFactory()
     {
@@ -62,6 +63,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Users.Add(Guid.Parse("88888888-8888-8888-8888-888888888888"), "demo.owner", "Demo Owner Reporter", "demo.owner@campusinsights.local", DemoHash, "OWNER_REPORTER");
         Users.Add(Guid.Parse("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), "demo.partner", "Demo Partnership Manager", "demo.partner@campusinsights.local", DemoHash, "UNIVERSITY_PARTNERSHIP");
         Users.Add(Guid.Parse("cccccccc-cccc-cccc-cccc-cccccccccccc"), "demo.investor", "Demo Investor Reporting", "demo.investor@campusinsights.local", DemoHash, "INVESTOR_REPORTING");
+        // Campus Living, the staff side (CL7): two people who may send (a second person is needed to approve a large send) and one who may only read.
+        Users.Add(Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeee"), "demo.comms1", "Demo Comms One", "demo.comms1@campusinsights.local", DemoHash, "COMMS_SENDER");
+        Users.Add(Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeeef"), "demo.comms2", "Demo Comms Two", "demo.comms2@campusinsights.local", DemoHash, "COMMS_SENDER");
+        Users.Add(Guid.Parse("eeeeeeee-eeee-eeee-eeee-eeeeeeeeeee0"), "demo.commsread", "Demo Comms Reader", "demo.commsread@campusinsights.local", DemoHash, "COMMS_READER");
         // Campus Living: a resident is in the RESIDENT access domain and holds only LIVING.USE.
         Users.Add(Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"), "demo.living.daily", "Priya", "demo.living.daily@campusinsights.local", DemoHash, "RESIDENT");
         Users.Get("demo.living.daily").AccessDomainCode = "RESIDENT";
@@ -141,6 +146,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ILivingStore>(Living);
             services.RemoveAll<ITouchpointStore>();
             services.AddSingleton<ITouchpointStore>(Touchpoints);
+            services.RemoveAll<IResidentCommsStore>();
+            services.AddSingleton<IResidentCommsStore>(ResidentComms);
             services.RemoveAll<ISavedViewStore>();
             services.RemoveAll<IReportStore>();
             services.AddSingleton<ISavedViewStore>(SavedViews);

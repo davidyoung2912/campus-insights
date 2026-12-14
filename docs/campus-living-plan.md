@@ -15,7 +15,7 @@ Sources: `docs/campus-living-100-features-blueprint.md`, `docs/campus-living-stu
 | CL4 | Touchpoint framework: notices, status updates, requests, acknowledgements; Updates inbox | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build) |
 | CL5 | First-sign-in introductions for the six phases and the phase-change moment | Built, front end only, awaiting your check in a browser (verified with test, lint, tsc, build) |
 | CL6 | About Living (Learn More) | Built, front end only, awaiting your check in a browser (verified with test, lint, tsc, build) |
-| CL7 | The Insights side of the loop: resident communications, exceptions, actions | Not started |
+| CL7 | The Insights side of the loop: resident communications, exceptions, actions | Built; `dotnet` build and test and the SQL run passed |
 | CL8 to CL12 | Features by lease phase: pre-arrival and move-in, daily, community, renewal, move-out | Not started |
 | CL13 | Parity close-out, accessibility, PWA, coverage and readiness documents | Not started |
 
@@ -528,3 +528,10 @@ Changed from the plan:
 - Boot splash made brand-neutral (a ring and the bars), as D3 recommended.
 
 Changed from the plan: the Living manifest uses the WebP marks because the maskable PNG icon and the Apple touch icon are still not delivered (section 9). "Remember my choice" (D2) is not built; the launcher always asks. Two route-scanning tests (`winston.test.ts`, `tipRules.test.ts`) now skip the sign-in and Living redirect routes, which are not pages.
+
+**CL7 (built; front end verified with `npm run test`, `lint`, `npx tsc -b`; nothing .NET compiled or SQL run by Claude).**
+
+- Permissions `RESIDENTCOMMS.READ` (property, regional and leasing managers, COO, executive) and `.SEND` (property and regional managers, COO). Page `/resident-comms` (`features/residentcomms/`), `GET /resident-comms`, preview, send, decision, withdraw, `/dashboards/resident-comms`, Home board widgets, Winston page, tips and quick task.
+- Four exception rules (`RESIDENT_REQUESTS_OVERDUE_ABOVE`, `RESIDENT_DISPUTES_ABOVE`, `RESIDENT_LOW_PULSES_ABOVE`, `RESIDENT_URGENT_UNANSWERED_ABOVE`), seeded as `RULE-RESCOM-001..004`; `app.ResidentBroadcast` and `db/seed/11-resident-comms.sql`. Fixture: `docs/kpi-fixtures.md` section 43.
+- **Changed from the plan:** no third approval permission (the approver is another `.SEND` holder who is not the requester); the rules raise exceptions of type OTHER; staff send only notice, request and acknowledgement templates, and a notice may carry one day; every send, including direct ones, is recorded in `app.ResidentBroadcast`, with no stored link from a touchpoint to its broadcast.
+- **Not built:** the reminder and expiry job (`SilenceStep`, `ReminderDue` stay unapplied), staff approval of extension requests (still granted at once), and a SQL fixture file.

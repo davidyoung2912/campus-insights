@@ -64,3 +64,5 @@ A snapshot stores the rows of one dashboard table as they were (property names a
 - A page collection and a shared saved view hold links and filters, never figures. Opening one applies the reader's own access.
 - Exports (action register, built reports, minutes, calendar) are built by the server for the caller and sent with `no-store`.
 - On the device only, per user: the time of the last visit, the pinned compare properties (public ids) and kept report-builder choices. Pack commentary is typed into the page for printing and is not stored.
+
+- Resident communications (`app.ResidentBroadcast`, CL7) record who on staff sent which catalogue template to which audience (kind and code, a property and a size), who approved it and when. They hold no resident name and no free text; audit entries carry codes and counts only. Not cached by the service worker.

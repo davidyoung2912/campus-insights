@@ -1706,3 +1706,16 @@ Shapes are in the OpenAPI file. Everything is built under the caller's own acces
 A built report can be saved with `POST /reports` (definition `{"dashboard":"builder","widget":"table","filters":{"measures","groupBy","compare"}}`), and is then run, scheduled and delivered like any other report.
 
 Also added in this run: `GET /partnerships/{id}/outcomes` (`PARTNER.READ`; money only with `FINANCE.READ`), and `GET /dashboards/contracts|utilities|market|experience|capital|close|people|risk` (the review's own permission) for the Home board.
+
+### Resident communications (CL7)
+
+Staff side of Campus Living. Scope is applied in SQL through `app.fnAllowedProperty`; residents appear as account and unit codes only.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /resident-comms` | `RESIDENTCOMMS.READ` | Totals, by property and lease phase, status counts, oldest open items, recent sends and the templates. `canSend` says whether the caller holds `.SEND`. |
+| `POST /resident-comms/preview` | `RESIDENTCOMMS.SEND` | Who a send would reach; writes nothing. 422 for a template or audience that does not apply. |
+| `POST /resident-comms/send` | `RESIDENTCOMMS.SEND` | Staff pick a catalogue template (notice, request or acknowledgement), never write text. More than 3 residents is PENDING until a second person decides. Audited (`RESIDENT_COMMS_SENT`). |
+| `POST /resident-comms/broadcasts/{broadcastId}/decision` | `RESIDENTCOMMS.SEND` | APPROVE or REJECT by someone other than the requester; the audience is re-resolved under the approver's scope. |
+| `POST /resident-comms/touchpoints/{touchpointId}/withdraw` | `RESIDENTCOMMS.SEND` | 204; the resident sees it as withdrawn. |
+| `GET /dashboards/resident-comms` | `RESIDENTCOMMS.READ` | Home board widgets `comms-by-property`, `comms-oldest-open`. |
