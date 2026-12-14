@@ -76,6 +76,8 @@ public static class AiMapper
 
 public sealed record BriefingItemData(string Code, string Severity, string Text, string Rule, string? Route, string? Proposal, Guid? ExceptionId, Guid? PropertyId, string? Subject);
 
+public sealed record WinstonStarterData(string Text, Guid? PropertyId, string Rule);
+public sealed record WinstonStartersData(string PageCode, IReadOnlyList<WinstonStarterData> Starters);
 public sealed record WinstonBriefingData(DateOnly AsOf, IReadOnlyList<BriefingItemData> Items);
 
 /// <summary>A proposal to check: a kind from the catalogue and the fixed parameters it may carry. Nothing here is a query, a route outside the app or an internal key.</summary>

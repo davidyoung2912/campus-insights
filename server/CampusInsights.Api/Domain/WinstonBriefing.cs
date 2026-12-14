@@ -111,7 +111,7 @@ public static class WinstonBriefingRules
         if (s.Behind is { Count: > 0 } b)
             items.Add(new BriefingItem($"MEASURES_BEHIND:{b.Count}:{b.MetricCode}", "MEDIUM",
                 b.Count == 1 ? $"{Short(b.Title)} is behind: {b.Words}." : $"{b.Count} measures on your scorecard are behind; the first is {Short(b.Title)}: {b.Words}.",
-                "A measure on your role's scorecard that stands behind its yardstick today, across your whole scope.", $"/kpi/{b.MetricCode}"));
+                "A measure on your role's scorecard that stands behind its yardstick today, across your whole scope.", $"/kpi/{b.MetricCode}", Subject: Short(b.Title)));
         Count(items, s.PartnerOverdue, "PARTNER_OVERDUE", "HIGH", "One partnership obligation is overdue.", "partnership obligations are overdue.", "An obligation in your agreements past its due date and not complete with its evidence.", "/partnerships");
         Count(items, s.LegalOverdue, "LEGAL_OVERDUE", "HIGH", "One legal obligation is overdue.", "legal obligations are overdue.", "An obligation in your register past its due date and not complete.", "/legal");
         Count(items, s.PartnerDueSoon, "PARTNER_DUE", "MEDIUM", "One partnership obligation is due soon.", "partnership obligations are due soon.", "An open obligation in your agreements inside the due-soon window.", "/partnerships");

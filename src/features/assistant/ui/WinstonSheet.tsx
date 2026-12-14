@@ -15,10 +15,11 @@ import { typedDetails, typedStep } from '../../../shared/winston/typedStep'
 import { dashboardQuery } from '../../../shared/widgets/logic/dashboardQuery'
 import { useTrendWindow } from '../../../shared/widgets/trendWindowState'
 import { describeView, viewContext } from '../../../shared/winston/viewContext'
+import { starterChips } from '../../../shared/winston/starters'
 import { before, describeTrail, trailContext, useTrail } from '../../../shared/winston/trail'
 import { describeTableContext, tableContext, tableToTell } from '../../../shared/winston/tableContext'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useAsk } from '../hooks/useAssistant'
+import { useAsk, useWinstonStarters } from '../hooks/useAssistant'
 import { MAX_QUESTION_CHARS, askErrorMessage, pushTurn, questionProblem, replaceTurn, type Turn } from '../logic/assistantModel'
 import { previousFor, propertyNamed, subjectAfter, type Subject } from '../logic/followUp'
 import { starterQuestion } from '../logic/winstonPages'
@@ -81,6 +82,9 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
   const scope = selection ? dashboardQuery(selection) : {}
   const routeProperty = matchPath(page.route, location.pathname)?.params.propertyId
   const propertyId = routeProperty && GUID.test(routeProperty) ? routeProperty : scope.propertyId
+  // Starters built from the person's own situation; a one-property page asks only about its property.
+  const built = useWinstonStarters(page.key, routeProperty && GUID.test(routeProperty) ? routeProperty : undefined, canAsk)
+  const chips = starterChips(page.starters, built.data?.data.starters)
 
   const submit = (question: string, about?: string, chart?: AskRequest['chart']) => {
     const p = questionProblem(question)
@@ -138,7 +142,7 @@ export default function WinstonSheet({ page, canAsk, jobs, destinations, request
   const turnCard = (t: Turn) => <TurnCard key={t.id} turn={t} compact busy={ask.isPending} onAsk={(q) => submit(q)} onGo={onClose} onDraft={(title) => { onClose(); void navigate('/work', { state: { draftAction: title } }) }} />
   const starters = (
     <ul className="winston-chips">
-      {page.starters.map((s) => <li key={s}><Button icon={MessageCircleQuestion} variant="secondary" className="btn--small" disabled={ask.isPending} onClick={() => submit(starterQuestion(s))}>{s}</Button></li>)}
+      {chips.map((s) => <li key={s.text}><Button icon={MessageCircleQuestion} variant="secondary" className="btn--small" title={s.reason} disabled={ask.isPending} onClick={() => submit(starterQuestion(s.text), s.propertyId)}>{s.text}</Button></li>)}
     </ul>
   )
 

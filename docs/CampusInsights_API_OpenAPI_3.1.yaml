@@ -5447,6 +5447,50 @@ paths:
         '500': *id001
         '503': *id002
       x-required-permissions: []
+  /api/v1/winston/starters:
+    get:
+      summary: "Concrete starter questions for a Winston page"
+      operationId: getWinstonStarters
+      tags:
+      - AI Business Intelligence
+      description: "At most three questions built by rules over the person's own briefing (an open exception in their scope, leasing pace or NOI behind, a measure behind its yardstick, data that needs attention), each only on the pages that show that situation and each with the rule that raised it. An exception question carries its property's public id. An empty list means no rule fired and the page's fixed starters stand. A page the person may not use is a 422. No model is used and nothing is written."
+      parameters:
+      - name: pageCode
+        in: query
+        required: true
+        description: "A page key from /winston/pages."
+        schema:
+          type: string
+      - name: propertyId
+        in: query
+        required: false
+        description: "The property a one-property page is about; only that property's exceptions are offered there. It never widens scope."
+        schema:
+          type: string
+          format: uuid
+      - name: personaCode
+        in: query
+        required: false
+        description: "The role the person is working as; a role they do not hold falls back to their default."
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WinstonStartersDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
   /api/v1/winston/proposals/preview:
     post:
       summary: "Check a Winston proposal and say what confirming would do"
@@ -19268,6 +19312,45 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/WinstonBriefingData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    WinstonStarterData:
+      type: object
+      properties:
+        text:
+          type: string
+        propertyId:
+          type: string
+          format: uuid
+        rule:
+          type: string
+          description: Why this question is offered.
+      required:
+      - text
+      - rule
+      additionalProperties: false
+    WinstonStartersData:
+      type: object
+      properties:
+        pageCode:
+          type: string
+        starters:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinstonStarterData'
+      required:
+      - pageCode
+      - starters
+      additionalProperties: false
+    WinstonStartersDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WinstonStartersData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

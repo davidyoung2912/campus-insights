@@ -71,6 +71,19 @@ public static class AiEndpoints
             .RequirePermission().WithName("getWinstonBriefing").WithTags(Tag);
 
         // A proposal is checked here and nothing else: it says what confirming would do. The client then calls the existing endpoint with the person's own token, so this route writes nothing.
+        // Concrete starters for a page: questions built by rules over the person's own briefing, offered only when the situation is real. Fixed page starters stay when none fires.
+        v1.MapGet("/winston/starters", async (string? pageCode, Guid? propertyId, string? personaCode, HttpContext http, ICurrentUser current, IAccessService access, IWorkspaceService workspace, IWinstonStarterService starters, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        {
+            var (page, problem) = WinstonPageRules.Check(pageCode, await access.PermissionsAsync(ct));
+            if (problem is not null || page is null) throw ApiException.Invalid(problem ?? "Say which page the starters are for.");
+            if (!winston.Value.Enabled) return Results.Ok(Envelope.Of(http, clock, new WinstonStartersData(page.Key, []), DataStatuses.Illustrative));
+            var role = (await workspace.UserContextAsync(personaCode, ct)).ActiveRoleCode;
+            var today = DateOnly.FromDateTime(clock.UtcNow);
+            var built = await starters.StartersAsync(await current.LoadAsync(ct), role, page.Key, propertyId, today, ct);
+            return Results.Ok(Envelope.Of(http, clock, new WinstonStartersData(page.Key, built.Select(s => new WinstonStarterData(s.Text, s.PropertyId, s.Rule)).ToList()), DataStatuses.Illustrative));
+        })
+            .RequirePermission().WithName("getWinstonStarters").WithTags(Tag);
+
         v1.MapPost("/winston/proposals/preview", async (WinstonProposalRequest body, HttpContext http, ICurrentUser current, IAccessService access, IWinstonProposalCheck check, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
         {
             var parameters = body.Params ?? new ProposalParams();

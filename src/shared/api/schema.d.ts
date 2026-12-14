@@ -3062,6 +3062,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/winston/starters": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Concrete starter questions for a Winston page
+         * @description At most three questions built by rules over the person's own briefing (an open exception in their scope, leasing pace or NOI behind, a measure behind its yardstick, data that needs attention), each only on the pages that show that situation and each with the rule that raised it. An exception question carries its property's public id. An empty list means no rule fired and the page's fixed starters stand. A page the person may not use is a 422. No model is used and nothing is written.
+         */
+        get: operations["getWinstonStarters"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/winston/proposals/preview": {
         parameters: {
             query?: never;
@@ -9214,6 +9234,21 @@ export interface components {
         };
         WinstonBriefingDataEnvelope: {
             data: components["schemas"]["WinstonBriefingData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        WinstonStarterData: {
+            text: string;
+            /** Format: uuid */
+            propertyId?: string;
+            /** @description Why this question is offered. */
+            rule: string;
+        };
+        WinstonStartersData: {
+            pageCode: string;
+            starters: components["schemas"]["WinstonStarterData"][];
+        };
+        WinstonStartersDataEnvelope: {
+            data: components["schemas"]["WinstonStartersData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         AiUsageDataEnvelope: {
@@ -28694,6 +28729,114 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WinstonBriefingDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getWinstonStarters: {
+        parameters: {
+            query: {
+                /** @description A page key from /winston/pages. */
+                pageCode: string;
+                /** @description The property a one-property page is about; only that property's exceptions are offered there. It never widens scope. */
+                propertyId?: string;
+                /** @description The role the person is working as; a role they do not hold falls back to their default. */
+                personaCode?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WinstonStartersDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

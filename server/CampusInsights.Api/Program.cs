@@ -136,6 +136,7 @@ services.AddScoped<IProjectGateReader>(sp => sp.GetRequiredService<IDevelopmentG
 services.AddScoped<ICollectionsForecastService, CollectionsForecastService>();
 services.AddScoped<IAiOrchestrator, AiOrchestrator>();
 services.AddScoped<IWinstonBriefingService, WinstonBriefingService>();
+services.AddScoped<IWinstonStarterService, WinstonStarterService>();
 services.AddScoped<IHomeScorecardService, HomeScorecardService>();
 services.AddScoped<IWinstonProposalCheck, WinstonProposalCheck>();
 services.AddScoped<ISavedViewStore, DapperSavedViewStore>();
