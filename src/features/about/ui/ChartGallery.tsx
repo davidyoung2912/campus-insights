@@ -12,6 +12,8 @@ import type { SitePage } from '../domain/content'
 import { CHART_POINTS } from '../domain/latest'
 import { FAN_SAMPLE, MAP_SAMPLE, SAMPLE_GROUPS, SUNBURST_SAMPLE, type Sample } from '../domain/samples'
 import { Band, Hero, PointGrid } from './Blocks'
+import { DetailsView, NextView, SubPages } from './EnginePages'
+import { CHARTS_FUTURE, CHARTS_NEXT, CHART_DETAILS, CHART_OVERVIEW } from '../domain/engines'
 import { HERO_LOGOS } from './heroLogos'
 import { SampleWorkspace } from './SampleWorkspace'
 
@@ -22,15 +24,12 @@ const widget = (s: Sample): ChartWidgetData => ({ widgetType: s.kind as ChartWid
 
 const regions = new Map(MAP_SAMPLE.map((m) => [m.label, m.region]))
 
-export default function ChartGallery({ page }: { page: SitePage }) {
+function Examples() {
   const [presenting, setPresenting] = useState<string | null>(null)
   const shown = SAMPLE_GROUPS.find((g) => g.id === presenting)
   const jumps = [...SAMPLE_GROUPS.map((g) => ({ id: g.id, title: g.title })), { id: 'more', title: 'More views' }]
   return (
     <SampleWorkspace>
-      <Hero page={page} pose="graphs" kicker="Charts" logo={HERO_LOGOS.charts}>
-        <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">See them on live pages</LinkButton></div>
-      </Hero>
       <Band id="try" title="Play with them" lead="These are the app’s own charts over made-up figures. Switch the view, point or tap to read a value, press Show me for what stands out, open the table, or use the ⋮ menu for full screen and a picture.">
         <ul className="mk-jumps">
           {jumps.map((j) => <li key={j.id}><a className="chip" href={`#${j.id}`}>{createElement(GROUP_ICONS[j.id] ?? LayoutGrid, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{j.title}</a></li>)}
@@ -65,10 +64,27 @@ export default function ChartGallery({ page }: { page: SitePage }) {
           </section>
         </div>
       </Band>
-      <Band id="explore" tone="warm" title="What you can do with any of them">
-        <PointGrid points={CHART_POINTS} />
-      </Band>
       {shown && <PresentationMode slides={shown.samples.map((s) => ({ key: s.kind, title: s.title, node: <ChartWidget chart={widget(s)} headingLevel={3} expanded /> }))} onClose={() => setPresenting(null)} />}
     </SampleWorkspace>
+  )
+}
+
+export default function ChartGallery({ page }: { page: SitePage }) {
+  const overview = (
+    <>
+      <Band id="ch-over" title="Charts that lead somewhere" lead="Every chart answers a question, says how sure it is and offers what to do next."><PointGrid points={CHART_OVERVIEW} /></Band>
+      <Band id="explore" tone="warm" title="What you can do with any of them"><PointGrid points={CHART_POINTS} /></Band>
+    </>
+  )
+  return (
+    <>
+      <Hero page={page} pose="graphs" kicker="Charts" logo={HERO_LOGOS.charts}>
+        <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">See them on live pages</LinkButton></div>
+      </Hero>
+      <SubPages label="Chart sections" overview={overview}
+        details={<DetailsView name="Charts" blocks={CHART_DETAILS} intro="What the charts can accomplish, including how Mycroft and Winston work through them." />}
+        next={<NextView name="Charts" planned={CHARTS_NEXT} plannedLead="What the charts plan still has to deliver." future={CHARTS_FUTURE} futureLead="Where the charts could go once the plan is done." />}
+        examples={<Examples />} />
+    </>
   )
 }

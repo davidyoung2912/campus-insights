@@ -25,13 +25,13 @@ const BUILD_CLASS: Record<Build, string> = { Built: 'built', 'Partly built': 'pa
 const conceptPath = (slug: string) => sitePath(INSIGHTS_SITE, `next/${slug}`)
 
 /** A label that says how much of something exists: icon and words, never colour alone. */
-function BuildBadge({ status }: { status: Build }) {
+export function BuildBadge({ status }: { status: Build }) {
   const Icon = BUILD_ICON[status]
   return <span className={`mk-build mk-build--${BUILD_CLASS[status]}`}><Icon aria-hidden="true" className="mk-build__icon" />{status}</span>
 }
 
 /** What the three labels mean, so a reader never has to guess. */
-function BuildKey() {
+export function BuildKey() {
   return (
     <dl className="mk-key">
       <div><dt><BuildBadge status="Built" /></dt><dd>You can open it in the demonstration today, on synthetic data.</dd></div>
@@ -52,9 +52,9 @@ function CountChips({ concept }: { concept: Concept }) {
 
 const Logo = ({ src, size = 64 }: { src: string; size?: number }) => <img src={src} alt="" width={size} height={size} className="mk-logo" />
 
-/** Where each engine's logo leads: Insight Charts and Winston have their own About pages; Mycroft is described by Agentic Operations, the concept that builds on it. */
+/** Where each engine's logo leads: Insight Charts and Winston have their own About pages; Mycroft, Insight Charts and Winston each have an About page. */
 const ENGINE_PAGES = [
-  { name: 'Mycroft', path: 'next/agentic' },
+  { name: 'Mycroft', path: 'mycroft' },
   { name: 'Insight Charts', path: 'charts' },
   { name: 'Winston', path: 'assistant' },
 ] as const
@@ -193,7 +193,7 @@ function Rules() {
   )
 }
 
-function CapabilityCard({ cap }: { cap: Capability }) {
+export function RoadmapCard({ cap }: { cap: Capability }) {
   return (
     <article className="mk-cap" aria-labelledby={`cap-${cap.key}-${cap.title.length}`}>
       <header className="mk-cap__head">
@@ -265,7 +265,7 @@ export function ConceptPage() {
           { label: 'Capabilities', icon: Target, content: (
             <>
               <p>{c.capabilities.length} capabilities, each labelled with how much of it exists today.</p>
-              <div className="mk-caps">{c.capabilities.map((k) => <CapabilityCard key={k.key} cap={k} />)}</div>
+              <div className="mk-caps">{c.capabilities.map((k) => <RoadmapCard key={k.key} cap={k} />)}</div>
               {c.autonomy && (
                 <>
                   <h3 className="mk-h3">How much freedom an agent has</h3>

@@ -13,6 +13,8 @@ import { Ban, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Columns2, Comp
 import { SITE_PAGES } from '../domain/content'
 import { TRACK_OF, TRACKS, type Track } from '../domain/path'
 import { Tabs } from './Tabs'
+import { DetailsView, NextView, SubPages } from './EnginePages'
+import { WINSTON_DETAILS, WINSTON_FUTURE, WINSTON_NEXT } from '../domain/engines'
 import { NextTeaser } from './NextPages'
 import { HERO_LOGOS } from './heroLogos'
 import { TryAs } from './TryAs'
@@ -238,10 +240,9 @@ export function Trust({ page }: { page: SitePage }) {
   )
 }
 
-export function Assistant({ page }: { page: SitePage }) {
+function WinstonOverview() {
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Winston" logo={HERO_LOGOS.assistant} />
       <Band id="live" title="Try an exchange" lead="Ask, read the labelled answer, then see what happens before anything is done.">
         <WinstonPreview />
       </Band>
@@ -294,6 +295,17 @@ export function Assistant({ page }: { page: SitePage }) {
       <Band id="faq" title="Questions about Winston">
         <FaqList items={ASSISTANT_FAQ} />
       </Band>
+    </>
+  )
+}
+
+export function Assistant({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="idea" kicker="Winston" logo={HERO_LOGOS.assistant} />
+      <SubPages label="Winston sections" overview={<WinstonOverview />}
+        details={<DetailsView name="Winston" blocks={WINSTON_DETAILS} intro="A full account of what Winston does, how he is kept safe and how far the plan takes him. Where a part is not finished it is labelled in What’s Next." />}
+        next={<NextView name="Winston" planned={WINSTON_NEXT} plannedLead="What the Winston plan still has to deliver." future={WINSTON_FUTURE} futureLead="Where Winston could go once the plan is done." />} />
     </>
   )
 }
