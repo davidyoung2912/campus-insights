@@ -32,6 +32,8 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'value', label: 'Value', title: 'What is it worth to you?', summary: 'Your beds, your rent, your assumptions. See the arithmetic.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
   { path: 'architecture', label: 'Architecture', title: 'How it is built', summary: 'The database, the API and the screens, from a one-page picture down to the tables, the routes and the breakpoints.', group: 'technical' },
+  { path: 'intelligence', label: 'Intelligence', title: 'Intelligence that works for you', summary: 'Software intelligence that notices, explains and prepares, so people spend their time deciding. Every step is checked, explained and yours to approve.', group: 'technical' },
+  { path: 'entrata', label: 'Entrata', title: 'Better with Entrata', summary: 'How Campus Insights is planned to work alongside Entrata: every data route, a considerate connection, and Entrata staying the system of record.', group: 'technical' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.', group: 'technical' },
   { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.', group: 'technical' },
   { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What is built, what is a recorded decision, and what a production system still needs.', group: 'technical' },

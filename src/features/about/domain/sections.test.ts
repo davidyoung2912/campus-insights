@@ -7,7 +7,7 @@ describe('About site sections', () => {
   it('puts the technical pages after the tour', () => {
     expect(SITE_PAGES.map((p) => p.path)).toContain('status')
     const technical = SITE_PAGES.filter((p) => p.group === 'technical')
-    expect(technical.map((p) => p.path)).toEqual(['architecture', 'trust', 'security', 'status'])
+    expect(technical.map((p) => p.path)).toEqual(['architecture', 'intelligence', 'entrata', 'trust', 'security', 'status'])
     expect(SITE_PAGES.slice(-technical.length)).toEqual(technical)
     expect(SITE_PAGES.at(-technical.length - 1)?.path).toBe('demo')
   })

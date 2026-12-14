@@ -5,6 +5,8 @@ import { SITE_PAGES, pageFor, type SitePage } from '../domain/content'
 import { Assistant, Demo, Overview, Roles, Security, Status, Trust } from './Pages'
 import { Mycroft } from './EnginePages'
 import { Architecture } from './ArchitecturePages'
+import { Intelligence } from './IntelligencePages'
+import { Entrata } from './EntrataPages'
 import { Product, Teamwork, Tools } from './FeaturePages'
 import { Story, Value } from './ValuePages'
 import { SiteLayout } from './SiteLayout'
@@ -15,7 +17,7 @@ const ChartGallery = lazy(() => import('./ChartGallery'))
 const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, roles: Roles, architecture: Architecture, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
+  '': Overview, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, roles: Roles, architecture: Architecture, intelligence: Intelligence, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
 }
 
 /**
