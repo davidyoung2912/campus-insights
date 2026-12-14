@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { Banner } from '../../../shared/ui/Banner'
 import { Card } from '../../../shared/ui/Card'
 import { SelectField } from '../../../shared/ui/Field'
@@ -76,6 +77,7 @@ export default function MycroftFindingsScreen() {
               renderCell={(c, r) => {
                 if (c.key === 'severity') return <Badge view={severityView(String(r.severityCode))} />
                 if (c.key === 'state') return <Badge view={findingStateView(String(r.code))} />
+                if (c.key === 'title') return <Link to={'/mycroft/findings/' + String(r.id)}>{String(r.title)}</Link>
                 return undefined
               }}
             />
@@ -113,7 +115,11 @@ export default function MycroftFindingsScreen() {
                 limit: r.limitation ?? '',
               }))}
               rowKey={(r) => String(r.id)}
-              renderCell={(c, r) => (c.key === 'status' ? <Badge view={{ label: String(r.status), tone: String(r.code) }} /> : undefined)}
+              renderCell={(c, r) => {
+                if (c.key === 'status') return <Badge view={{ label: String(r.status), tone: String(r.code) }} />
+                if (c.key === 'ruleCode') return <Link to={'/mycroft/rules/' + String(r.ruleCode)}>{String(r.ruleCode)}</Link>
+                return undefined
+              }}
             />
           )}
         </section>

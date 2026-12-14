@@ -53,6 +53,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeMycroftAdminStore MycroftAdmin { get; } = new();
     public FakeSimulatorStore Simulator { get; } = new();
     public FakeCaptureControl MycroftControl { get; } = new();
+    public FakeRuntimeSettingStore RuntimeSettingsStore { get; } = new();
+    public FakeMycroftConsoleStore MycroftConsole { get; } = new();
     public FakeFindingReader MycroftFindings { get; } = new();
     public FakeChangeStore MycroftChanges { get; } = new();
 
@@ -162,6 +164,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IResidentCommsStore>(ResidentComms);
             services.RemoveAll<IMycroftAdminStore>();
             services.AddSingleton<IMycroftAdminStore>(MycroftAdmin);
+            services.RemoveAll<IRuntimeSettingStore>();
+            services.AddSingleton<IRuntimeSettingStore>(RuntimeSettingsStore);
+            services.RemoveAll<IMycroftConsoleStore>();
+            services.AddSingleton<IMycroftConsoleStore>(MycroftConsole);
             services.RemoveAll<ISimulatorStore>();
             services.AddSingleton<ISimulatorStore>(Simulator);
             services.RemoveAll<IMycroftActivityStore>();

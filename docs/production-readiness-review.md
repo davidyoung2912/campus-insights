@@ -54,6 +54,28 @@ Honest caveat: no C# in this branch has been compiled or tested by me; the owner
 4. Do the manual accessibility passes.
 5. Decide identity, hosting and retention; only then is a real-data review meaningful.
 
+## Mycroft (added 2026-12-14, after M8)
+
+Not production ready; this is a review of the slice, not of real data. Nothing in M1 to M8 has been compiled by Claude: the owner runs `dotnet build`, `dotnet test` and the database steps.
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Change capture | PARTLY | The simulated capture (`cdcsim`) is the demonstration's; `SqlServerCdcProvider` has never run against a live CDC instance (plan M15) |
+| Capture columns are an allow-list with no free text or personal data | MET | `seed/13-mycroft.sql`, `src/gates/mycroftCapture.test.ts` |
+| Workers are idempotent, leased and report heartbeats | MET (owner runs) | `MycroftCaptureTests`, `MycroftEngineTests`; heartbeat on Mycroft, Overview |
+| A finding reaches only people in its audience, inside their scope | MET (owner runs) | `MycroftFindingApiTests`; scope joined in SQL |
+| Hints carry no data and a missed hint loses nothing | MET (owner runs) | `MycroftLiveTests`; change cursor |
+| Administrator can see how Mycroft and Winston are configured and what Mycroft did | MET (owner runs) | Mycroft tab (Configuration, Delivery, Activity, Findings, monitor and finding detail) and Winston tab; `MycroftConsoleTests` |
+| Settings can be changed without a deployment, audited, and a failing store never switches a stage off | MET (owner runs) | `mycroft.Setting`, `RuntimeSettings`, `MycroftAdminRulesTests` |
+| Kill switches for each stage and for Winston | MET (owner runs) | Configuration and Winston, Switches |
+| Event replay is audited and sends nothing itself | MET (owner runs) | `MycroftConsoleApiTests` |
+| Runbooks for capture stopped, backlog, hub unavailable, reset failed, model over budget | MET | `docs/runbooks/mycroft-*.md`; not drilled |
+| Rule thresholds tuned against real data | OPEN | every value is an untuned starting point |
+| Rule lifecycle, shadow mode and 4-eyes threshold edits | OPEN | plan M10; thresholds are read-only today |
+| Mycroft language-model use | N/A | not built (M9); no payload leaves the server today |
+| Load, soak and retention sizing with real CDC | OPEN | plan M15 |
+| Accessibility and browser checks of the Mycroft screens | OPEN | not browser-tested by rule; listed in `docs/accessibility-audit.md` for the manual pass |
+
 ## Winston (added 2026-12-07)
 
 Not production ready. In place: a fixed tool list with no write path, prepared steps that use the existing endpoints under the person's own permission, per-kind and overall switches (`Winston:Enabled`, `Winston:DisabledKinds`), and counts-only measurement. Outstanding: the `dotnet` build and tests for the latest changes, the schema run for `ops.WinstonProposalCount`, any browser or screen reader check, an evaluation with a model key, and a decision on whether a model may read ownership and legal data.

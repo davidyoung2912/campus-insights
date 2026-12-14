@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { DemoResetStatusData, MycroftResetResult, MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftRebaselineResult, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
+import type { MycroftConfiguration, MycroftDeliveryData, MycroftReplayResult, MycroftAdminFindingDetail, MycroftRuleDetail, WinstonBriefingAdmin, WinstonEvaluationData, DemoResetStatusData, MycroftResetResult, MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftRebaselineResult, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
@@ -151,6 +151,16 @@ export const listMycroftActivity = (query: { kind?: string; windowHours?: number
   http.get<Envelope<MycroftActivityList>>('/admin/mycroft/activity', { query, signal })
 export const getMycroftActivitySummary = (signal?: AbortSignal) => http.get<Envelope<MycroftActivitySummary>>('/admin/mycroft/activity/summary', { signal })
 export const getWinstonAdminOverview = (signal?: AbortSignal) => http.get<Envelope<WinstonAdminOverview>>('/admin/winston/overview', { signal })
+/** The administrator's console (M8): settings with their source, delivery, event replay, finding and monitor detail, Winston's briefing outcomes and evaluation set. Changing needs MYCROFT.ADMIN. */
+export const getMycroftConfiguration = (signal?: AbortSignal) => http.get<Envelope<MycroftConfiguration>>('/admin/mycroft/configuration', { signal })
+export const setMycroftSetting = (code: string, value: string) => http.put<Envelope<MycroftConfiguration>>(`/admin/mycroft/configuration/${encodeURIComponent(code)}`, { value })
+export const clearMycroftSetting = (code: string) => http.delete<Envelope<MycroftConfiguration>>(`/admin/mycroft/configuration/${encodeURIComponent(code)}`)
+export const getMycroftDelivery = (windowHours: number, signal?: AbortSignal) => http.get<Envelope<MycroftDeliveryData>>('/admin/mycroft/delivery', { query: { windowHours }, signal })
+export const replayMycroftEvent = (eventId: string) => http.post<Envelope<MycroftReplayResult>>(`/admin/mycroft/events/${encodeURIComponent(eventId)}/replay`)
+export const getMycroftAdminFinding = (findingId: string, signal?: AbortSignal) => http.get<Envelope<MycroftAdminFindingDetail>>(`/admin/mycroft/findings/${encodeURIComponent(findingId)}`, { signal })
+export const getMycroftRule = (ruleCode: string, signal?: AbortSignal) => http.get<Envelope<MycroftRuleDetail>>(`/admin/mycroft/rules/${encodeURIComponent(ruleCode)}`, { signal })
+export const getWinstonAdminBriefing = (signal?: AbortSignal) => http.get<Envelope<WinstonBriefingAdmin>>('/admin/winston/briefing', { signal })
+export const getWinstonAdminEvaluation = (signal?: AbortSignal) => http.get<Envelope<WinstonEvaluationData>>('/admin/winston/evaluation', { signal })
 /** Reset the demonstration data (Mycroft M7). The status is anonymous; the full reset needs ADMIN.DEMO, the Mycroft-only one MYCROFT.SIMULATE. */
 export const getDemoStatus = (signal?: AbortSignal) => http.get<Envelope<DemoResetStatusData>>('/demo/status', { anonymous: true, signal })
 export const startDemoReset = (confirm: string) => http.post<Envelope<DemoResetStatusData>>('/admin/demo/reset', { confirm })

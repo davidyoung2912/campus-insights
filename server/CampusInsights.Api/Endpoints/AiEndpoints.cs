@@ -18,8 +18,9 @@ public static class AiEndpoints
 
     public static RouteGroupBuilder MapAiEndpoints(this RouteGroupBuilder v1)
     {
-        v1.MapPost("/ai/ask", async (AiAskRequest body, HttpContext http, ICurrentUser current, IAiOrchestrator ai, IAccessService access, IWorkspaceService workspace, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/ai/ask", async (AiAskRequest body, HttpContext http, ICurrentUser current, IAiOrchestrator ai, IAccessService access, IWorkspaceService workspace, IRuntimeSettings live, IClock clock, CancellationToken ct) =>
         {
+            var winston = Options.Create(await live.WinstonAsync(ct));
             if (!winston.Value.Enabled) throw new ApiException("unavailable", "Winston is switched off.", StatusCodes.Status503ServiceUnavailable);
             var user = await current.LoadAsync(ct);
             var permissions = await access.PermissionsAsync(ct);
@@ -52,8 +53,9 @@ public static class AiEndpoints
 
         // The pages Winston can help on for this person: the catalogue entries whose permissions they all hold. Product text only; nothing here reads data.
         // Any signed-in person: page help and prepared steps need no model, so a role without AI.USE gets them too (canAsk says whether questions are open to them).
-        v1.MapGet("/winston/pages", async (string? personaCode, HttpContext http, IAccessService access, IWorkspaceService workspace, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapGet("/winston/pages", async (string? personaCode, HttpContext http, IAccessService access, IWorkspaceService workspace, IRuntimeSettings live, IClock clock, CancellationToken ct) =>
         {
+            var winston = Options.Create(await live.WinstonAsync(ct));
             // The role is one the person actually holds: an unknown code falls back to their default.
             var role = (await workspace.UserContextAsync(personaCode, ct)).ActiveRoleCode;
             return Results.Ok(Envelope.Of(http, clock, WinstonMapper.Pages(await access.PermissionsAsync(ct), winston.Value, role)));
@@ -61,8 +63,9 @@ public static class AiEndpoints
             .RequirePermission().WithName("getWinstonPages").WithTags(Tag);
 
         // Winston's briefing: rules over what the person may already see. No model, no key, nothing written. Open to any signed-in person: each source inside checks the permission its own screen needs.
-        v1.MapGet("/winston/briefing", async (string? personaCode, HttpContext http, ICurrentUser current, IWorkspaceService workspace, IWinstonBriefingService briefing, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapGet("/winston/briefing", async (string? personaCode, HttpContext http, ICurrentUser current, IWorkspaceService workspace, IWinstonBriefingService briefing, IRuntimeSettings live, IClock clock, CancellationToken ct) =>
         {
+            var winston = Options.Create(await live.WinstonAsync(ct));
             var today = DateOnly.FromDateTime(clock.UtcNow);
             if (!winston.Value.Enabled) return Results.Ok(Envelope.Of(http, clock, new WinstonBriefingData(today, []), DataStatuses.Illustrative));
             // As for page help: a role the person does not hold falls back to their default.
@@ -73,8 +76,9 @@ public static class AiEndpoints
 
         // A proposal is checked here and nothing else: it says what confirming would do. The client then calls the existing endpoint with the person's own token, so this route writes nothing.
         // Concrete starters for a page: questions built by rules over the person's own briefing, offered only when the situation is real. Fixed page starters stay when none fires.
-        v1.MapGet("/winston/starters", async (string? pageCode, Guid? propertyId, string? personaCode, HttpContext http, ICurrentUser current, IAccessService access, IWorkspaceService workspace, IWinstonStarterService starters, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapGet("/winston/starters", async (string? pageCode, Guid? propertyId, string? personaCode, HttpContext http, ICurrentUser current, IAccessService access, IWorkspaceService workspace, IWinstonStarterService starters, IRuntimeSettings live, IClock clock, CancellationToken ct) =>
         {
+            var winston = Options.Create(await live.WinstonAsync(ct));
             var (page, problem) = WinstonPageRules.Check(pageCode, await access.PermissionsAsync(ct));
             if (problem is not null || page is null) throw ApiException.Invalid(problem ?? "Say which page the starters are for.");
             if (!winston.Value.Enabled) return Results.Ok(Envelope.Of(http, clock, new WinstonStartersData(page.Key, []), DataStatuses.Illustrative));
@@ -85,8 +89,9 @@ public static class AiEndpoints
         })
             .RequirePermission().WithName("getWinstonStarters").WithTags(Tag);
 
-        v1.MapPost("/winston/proposals/preview", async (WinstonProposalRequest body, HttpContext http, ICurrentUser current, IAccessService access, IWinstonProposalCheck check, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/winston/proposals/preview", async (WinstonProposalRequest body, HttpContext http, ICurrentUser current, IAccessService access, IWinstonProposalCheck check, IRuntimeSettings live, IClock clock, CancellationToken ct) =>
         {
+            var winston = Options.Create(await live.WinstonAsync(ct));
             var parameters = body.Params ?? new ProposalParams();
             var (preview, problem) = WinstonProposalRules.Preview(body.Kind, parameters, await access.PermissionsAsync(ct), winston.Value.DisabledSet());
             // Only once the fields and the permission pass: can this person reach the record, and is it in the right state.
@@ -109,8 +114,9 @@ public static class AiEndpoints
             return Results.NoContent();
         }).RequirePermission().WithName("countWinstonProposalOutcome").WithTags(Tag);
 
-        v1.MapGet("/ops/winston-use", async (int? days, HttpContext http, IWinstonProposalStore store, IOptions<WinstonOptions> winston, IClock clock, CancellationToken ct) =>
+        v1.MapGet("/ops/winston-use", async (int? days, HttpContext http, IWinstonProposalStore store, IRuntimeSettings live, IClock clock, CancellationToken ct) =>
         {
+            var winston = Options.Create(await live.WinstonAsync(ct));
             var span = Math.Clamp(days ?? WinstonUseReport.DefaultDays, 1, 365);
             var since = DateOnly.FromDateTime(clock.UtcNow).AddDays(-span);
             var rows = WinstonUseReport.ByKind(await store.CountsAsync(since, ct));

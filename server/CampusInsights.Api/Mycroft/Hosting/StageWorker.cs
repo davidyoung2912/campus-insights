@@ -1,4 +1,5 @@
 using CampusInsights.Api.Domain;
+using CampusInsights.Api.Services;
 using Microsoft.Extensions.Options;
 
 namespace CampusInsights.Api.Mycroft.Hosting;
@@ -45,7 +46,9 @@ public abstract class StageWorker(string stage, IServiceScopeFactory scopes, IOp
             {
                 await using var scope = scopes.CreateAsyncScope();
                 using var tick = await scope.ServiceProvider.GetRequiredService<IDemoResetGate>().EnterAsync(stoppingToken);
-                await TickAsync(scope.ServiceProvider, stoppingToken);
+                // A paused stage (M8, an administrator's switch) skips its work but still reports in, so the overview shows it alive and the Configuration page shows it paused.
+                var paused = scope.ServiceProvider.GetService<IRuntimeSettings>() is { } live && await live.StagePausedAsync(stage, stoppingToken);
+                if (!paused) await TickAsync(scope.ServiceProvider, stoppingToken);
                 failures = 0;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }

@@ -55,6 +55,16 @@ The worker uses `registerType: 'prompt'`: a new version downloads in the backgro
 - `deviceStorage.ts` is the only way to reach browser storage (checked by the architecture gate).
 - The CSP allows only the app's own origin plus the configured API origin (`vite.config.ts`).
 
+## Mycroft (M1 to M8)
+
+- **Captured columns.** Mycroft copies only the columns listed on Mycroft, Sources: codes, dates, counts and amounts. Free text, personal data, resident records and Mycroft's own tables are never captured (`src/gates/mycroftCapture.test.ts` keeps the allow-list so).
+- **Findings and evidence.** A finding holds a title and summary written from fixed templates and structured readings (metric, actual, threshold, numerator, denominator). It never copies a source row. A person sees it only through their audience row, inside their scope, with the permission its evidence needs.
+- **Hint payload class.** A live hint is a finding's public id and a fixed kind code, nothing else: no figure, no text, no name. The browser reads the authorised view over REST after a hint, so a missed or forged hint reveals nothing.
+- **Change feed.** `mycroft.ChangeFeed` rows name a person, a fixed kind and an entity's public id. The cursor a client holds is opaque; the console shows only counts and the age of the oldest row.
+- **Administrator's console.** Settings hold fixed codes and booleans. Audit rows (`mycroft.AdminAudit`) name the person, an action code and a target code, never a value that is personal. Delivery lists show display names of staff the administrator already sees on findings; never an email address or an internal key.
+- **AI payload class.** Mycroft sends nothing to a language model today. When narrative arrives (M9) the payload will be a finding's structured evidence, codes and numbers only: never source rows, comments, names or resident data. Winston's own tools are governed as above.
+- **Offline.** No Mycroft response is cached by the service worker.
+
 ## Frozen snapshots
 
 A snapshot stores the rows of one dashboard table as they were (property names and figures, never resident records or internal keys) in `app.PageSnapshot`. It is readable only by someone who may see every property it covers and holds the page's permission, and is immutable once kept.

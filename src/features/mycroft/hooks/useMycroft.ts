@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getMycroftActivitySummary, resetMycroftState, startDemoReset, getMycroftOverview, getMycroftSimulator, getWinstonAdminOverview, listMycroftActivity, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, rebaselineMycroft, recoverMycroftScenario, runMycroftScenario, setMycroftCapturePaused } from '../../../shared/api/endpoints'
+import { clearMycroftSetting, getMycroftAdminFinding, getMycroftConfiguration, getMycroftDelivery, getMycroftRule, getWinstonAdminBriefing, getWinstonAdminEvaluation, replayMycroftEvent, setMycroftSetting, getMycroftActivitySummary, resetMycroftState, startDemoReset, getMycroftOverview, getMycroftSimulator, getWinstonAdminOverview, listMycroftActivity, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, rebaselineMycroft, recoverMycroftScenario, runMycroftScenario, setMycroftCapturePaused } from '../../../shared/api/endpoints'
 import type { SimulatorRunRequest } from '../../../shared/api/types'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { pollInterval, useLiveStatus } from '../../../shared/mycroft/liveState'
@@ -116,4 +116,58 @@ export const useRecoverScenario = () => useSimulatorChange((runId: string) => re
 export function useWinstonAdmin() {
   const { owner } = useWorkspace()
   return useQuery({ queryKey: queryKeys.analytics(owner, 'winston-admin'), queryFn: ({ signal }) => getWinstonAdminOverview(signal) })
+}
+
+/** The administrator's console (M8). Settings change rarely, so they poll slowly; delivery polls like the other live screens. */
+export function useMycroftConfiguration() {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-configuration'), queryFn: ({ signal }) => getMycroftConfiguration(signal), refetchInterval: usePoll() * 3 })
+}
+
+/** Change one setting, or (value null) return it to the configuration. The answer is the whole list, so the screen updates without a second read; Winston's setup is read again too. */
+export function useSettingChange() {
+  const qc = useQueryClient()
+  const { owner } = useWorkspace()
+  return useMutation({
+    mutationFn: ({ code, value }: { code: string; value: string | null }) => (value === null ? clearMycroftSetting(code) : setMycroftSetting(code, value)),
+    onSuccess: (res) => {
+      qc.setQueryData(queryKeys.analytics(owner, 'mycroft-configuration'), res)
+      void qc.invalidateQueries({ queryKey: queryKeys.analytics(owner, 'winston-admin') })
+      void qc.invalidateQueries({ queryKey: queryKeys.analytics(owner, 'winston-use') })
+      void qc.invalidateQueries({ queryKey: queryKeys.analytics(owner, 'mycroft-overview') })
+    },
+  })
+}
+
+export function useMycroftDelivery(windowHours: number) {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-delivery', { windowHours: String(windowHours) }), queryFn: ({ signal }) => getMycroftDelivery(windowHours, signal), refetchInterval: usePoll() })
+}
+
+export function useReplayEvent() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (eventId: string) => replayMycroftEvent(eventId),
+    onSuccess: () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[5] ?? '').startsWith('mycroft') }),
+  })
+}
+
+export function useMycroftAdminFinding(findingId: string) {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-admin-finding', { findingId }), queryFn: ({ signal }) => getMycroftAdminFinding(findingId, signal), refetchInterval: usePoll() * 2 })
+}
+
+export function useMycroftRule(ruleCode: string) {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'mycroft-rule', { ruleCode }), queryFn: ({ signal }) => getMycroftRule(ruleCode, signal), refetchInterval: usePoll() * 2 })
+}
+
+export function useWinstonAdminBriefing() {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'winston-admin-briefing'), queryFn: ({ signal }) => getWinstonAdminBriefing(signal), staleTime: 60_000 })
+}
+
+export function useWinstonAdminEvaluation() {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.analytics(owner, 'winston-admin-evaluation'), queryFn: ({ signal }) => getWinstonAdminEvaluation(signal), staleTime: 300_000 })
 }

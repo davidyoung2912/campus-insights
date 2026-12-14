@@ -39,8 +39,9 @@ public static class SimulatorEndpoints
             Results.Ok(Envelope.Of(http, clock, await svc.SummaryAsync(ct))))
             .RequirePermission(PermissionCodes.AdminData).WithName("getMycroftActivitySummary").WithTags(Tag);
 
-        v1.MapGet("/admin/winston/overview", (HttpContext http, IClaudeClientFactory claude, IOptions<AiOptions> ai, IOptions<WinstonOptions> winston, IClock clock) =>
+        v1.MapGet("/admin/winston/overview", async (HttpContext http, IClaudeClientFactory claude, IOptions<AiOptions> ai, IRuntimeSettings live, IClock clock, CancellationToken ct) =>
         {
+            var winston = Options.Create(await live.WinstonAsync(ct));
             var source = claude.Source;
             var keyLabel = source switch
             {

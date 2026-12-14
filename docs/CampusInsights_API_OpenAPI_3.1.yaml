@@ -6415,6 +6415,278 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.DATA
+  /api/v1/admin/mycroft/configuration:
+    get:
+      summary: "Effective Mycroft and Winston settings"
+      operationId: getMycroftConfiguration
+      tags:
+      - Mycroft Administration
+      description: "Every setting with its effective value and its source (the administrator's change, the server configuration or the default). The editable subset is Winston's switches and a pause for each Mycroft stage; the rest needs a restart. canEdit says whether the caller holds MYCROFT.ADMIN."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftConfigurationEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/admin/mycroft/configuration/{code}:
+    put:
+      summary: "Change a setting"
+      operationId: setMycroftSetting
+      tags:
+      - Mycroft Administration
+      description: "Stores the change in mycroft.Setting, audited, effective within seconds with no deployment. 400 for a value that is not valid (a boolean must be true or false; a prepared-step kind must exist). 404 for a setting that is not editable."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MycroftSettingRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftConfigurationEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.ADMIN
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      summary: "Return a setting to the configuration"
+      operationId: clearMycroftSetting
+      tags:
+      - Mycroft Administration
+      description: "Removes the administrator's change, so the setting takes the server configuration's value again. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftConfigurationEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.ADMIN
+      parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/admin/mycroft/delivery:
+    get:
+      summary: "Delivery of findings"
+      operationId: getMycroftDelivery
+      tags:
+      - Mycroft Administration
+      description: "Deliveries by channel and state over the window (default 24 hours, at most 168), the oldest waiting one, recent failures, what each person was sent, how many live connections exist (a count) and the change feed's depth (counts and the age of the oldest row, never a cursor)."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftDeliveryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: windowHours
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+  /api/v1/admin/mycroft/events/{eventId}/replay:
+    post:
+      summary: "Replay an event"
+      operationId: replayMycroftEvent
+      tags:
+      - Mycroft Administration
+      description: "Puts an event that was planned, skipped, failed or poisoned back to pending so the planner reads it again. It re-plans the checks the event can change and sends nothing itself: a notification is written only for a person newly added to a finding's audience, so a replay that reaches the same result tells no one. 409 for an event not yet processed. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftReplayResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.ADMIN
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/admin/mycroft/findings/{id}:
+    get:
+      summary: "A finding as the data administrator sees it"
+      operationId: getMycroftAdminFinding
+      tags:
+      - Mycroft Administration
+      description: "The finding with its evidence and history, everyone it was addressed to (with whether they have acknowledged it) and every delivery. Ignores scope; for the data administrator only."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftAdminFindingDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/admin/mycroft/rules/{ruleCode}:
+    get:
+      summary: "A monitor in detail"
+      operationId: getMycroftRule
+      tags:
+      - Mycroft Administration
+      description: "The monitor with its versions (thresholds and audience policy as stored), the captured sources that can change its answer, its latest evaluations and its findings by state. A malformed code is 404."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftRuleDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: ruleCode
+        in: path
+        required: true
+        schema:
+          type: string
+  /api/v1/admin/winston/briefing:
+    get:
+      summary: "Winston briefing outcomes"
+      operationId: getWinstonAdminBriefing
+      tags:
+      - Administration & Data Operations
+      description: "Resolved outcomes of Winston's prepared steps over the last 30 days, as counts by kind (no person), and the starting values that shape the briefing."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WinstonBriefingAdminEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/admin/winston/evaluation:
+    get:
+      summary: "Winston evaluation set"
+      operationId: getWinstonAdminEvaluation
+      tags:
+      - Administration & Data Operations
+      description: "What the evaluation set checks, how to run it and where it is described. The application does not record a run."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WinstonEvaluationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
   /api/v1/ops/data-health:
     get:
       summary: "Enterprise data health"
@@ -23448,6 +23720,594 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/MycroftRuleList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftSettingItem:
+      type: object
+      description: "One setting with its effective value and where that comes from. A setting that is not editable needs a configuration change and a restart."
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        description:
+          type: string
+        group:
+          type: string
+        type:
+          type: string
+        editable:
+          type: boolean
+        killSwitch:
+          type: boolean
+        value:
+          type: string
+        source:
+          type: string
+        fileValue:
+          type: [string, 'null']
+        defaultValue:
+          type: string
+        changedAtUtc:
+          type: [string, 'null']
+          format: date-time
+      required:
+      - code
+      - title
+      - description
+      - group
+      - type
+      - editable
+      - killSwitch
+      - value
+      - source
+      - fileValue
+      - defaultValue
+      - changedAtUtc
+      additionalProperties: false
+    MycroftProposalKind:
+      type: object
+      description: "A kind of Winston prepared step."
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+      required:
+      - code
+      - title
+      additionalProperties: false
+    MycroftConfiguration:
+      type: object
+      description: "Effective settings, the kinds of prepared step, and whether the caller may change settings."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftSettingItem'
+        proposalKinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftProposalKind'
+        canEdit:
+          type: boolean
+      required:
+      - items
+      - proposalKinds
+      - canEdit
+      additionalProperties: false
+    MycroftConfigurationEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftConfiguration'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftSettingRequest:
+      type: object
+      description: "The new value of a setting. A boolean is true or false; the prepared-steps list is comma-separated kind codes."
+      properties:
+        value:
+          type: [string, 'null']
+      required:
+      - value
+      additionalProperties: false
+    MycroftDeliveryCount:
+      type: object
+      description: "Deliveries in a channel and state over the window."
+      properties:
+        channelCode:
+          type: string
+        statusCode:
+          type: string
+        total:
+          type: integer
+          format: int32
+      required:
+      - channelCode
+      - statusCode
+      - total
+      additionalProperties: false
+    MycroftDeliveryFailure:
+      type: object
+      description: "A failed delivery."
+      properties:
+        findingId:
+          type: string
+          format: uuid
+        ruleCode:
+          type: string
+        channelCode:
+          type: string
+        personName:
+          type: string
+        failureText:
+          type: [string, 'null']
+        createdAtUtc:
+          type: string
+          format: date-time
+      required:
+      - findingId
+      - ruleCode
+      - channelCode
+      - personName
+      - failureText
+      - createdAtUtc
+      additionalProperties: false
+    MycroftDeliveryPerson:
+      type: object
+      description: "What one person was sent over the window."
+      properties:
+        personName:
+          type: string
+        roleCode:
+          type: [string, 'null']
+        bell:
+          type: integer
+          format: int32
+        briefing:
+          type: integer
+          format: int32
+        failed:
+          type: integer
+          format: int32
+        unread:
+          type: integer
+          format: int32
+      required:
+      - personName
+      - roleCode
+      - bell
+      - briefing
+      - failed
+      - unread
+      additionalProperties: false
+    MycroftChangeFeedDepth:
+      type: object
+      description: "How many change-feed rows exist, how many were added in the last day and the age of the oldest. Counts only; no cursor value."
+      properties:
+        total:
+          type: integer
+          format: int32
+        lastDay:
+          type: integer
+          format: int32
+        oldestAtUtc:
+          type: [string, 'null']
+          format: date-time
+      required:
+      - total
+      - lastDay
+      - oldestAtUtc
+      additionalProperties: false
+    MycroftDeliveryData:
+      type: object
+      description: "Delivery as it stands."
+      properties:
+        windowHours:
+          type: integer
+          format: int32
+        counts:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftDeliveryCount'
+        oldestPendingAtUtc:
+          type: [string, 'null']
+          format: date-time
+        failures:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftDeliveryFailure'
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftDeliveryPerson'
+        hubConnections:
+          type: integer
+          format: int32
+        feed:
+          $ref: '#/components/schemas/MycroftChangeFeedDepth'
+      required:
+      - windowHours
+      - counts
+      - oldestPendingAtUtc
+      - failures
+      - people
+      - hubConnections
+      - feed
+      additionalProperties: false
+    MycroftDeliveryDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftDeliveryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftReplayResult:
+      type: object
+      description: "An event put back for another pass."
+      properties:
+        eventId:
+          type: string
+          format: uuid
+        previousStatus:
+          type: string
+        status:
+          type: string
+      required:
+      - eventId
+      - previousStatus
+      - status
+      additionalProperties: false
+    MycroftReplayResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftReplayResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftAudienceMember:
+      type: object
+      description: "One person a finding was addressed to."
+      properties:
+        personName:
+          type: string
+        roleCode:
+          type: string
+        audienceClass:
+          type: string
+        resolvedAtUtc:
+          type: string
+          format: date-time
+        firstSeenAtUtc:
+          type: [string, 'null']
+          format: date-time
+        acknowledged:
+          type: boolean
+      required:
+      - personName
+      - roleCode
+      - audienceClass
+      - resolvedAtUtc
+      - firstSeenAtUtc
+      - acknowledged
+      additionalProperties: false
+    MycroftDeliveryRow:
+      type: object
+      description: "One delivery about a finding."
+      properties:
+        personName:
+          type: string
+        channelCode:
+          type: string
+        statusCode:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        deliveredAtUtc:
+          type: [string, 'null']
+          format: date-time
+        readAtUtc:
+          type: [string, 'null']
+          format: date-time
+        failureText:
+          type: [string, 'null']
+      required:
+      - personName
+      - channelCode
+      - statusCode
+      - createdAtUtc
+      - deliveredAtUtc
+      - readAtUtc
+      - failureText
+      additionalProperties: false
+    MycroftAdminFindingDetail:
+      type: object
+      description: "A finding as the data administrator sees it: evidence, history, who it was addressed to and every delivery."
+      properties:
+        finding:
+          $ref: '#/components/schemas/MycroftFindingSummary'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftEvidence'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftFindingHistoryItem'
+        audience:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftAudienceMember'
+        deliveries:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftDeliveryRow'
+      required:
+      - finding
+      - evidence
+      - history
+      - audience
+      - deliveries
+      additionalProperties: false
+    MycroftAdminFindingDetailEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftAdminFindingDetail'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftRuleVersionInfo:
+      type: object
+      description: "One version of a monitor with its thresholds and audience policy (starting values, untuned)."
+      properties:
+        versionNumber:
+          type: integer
+          format: int32
+        stateCode:
+          type: string
+        evaluatorCode:
+          type: string
+        modeCode:
+          type: string
+        trustPolicy:
+          type: string
+        parametersJson:
+          type: string
+        audiencePolicyJson:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        approvedAtUtc:
+          type: [string, 'null']
+          format: date-time
+      required:
+      - versionNumber
+      - stateCode
+      - evaluatorCode
+      - modeCode
+      - trustPolicy
+      - parametersJson
+      - audiencePolicyJson
+      - createdAtUtc
+      - approvedAtUtc
+      additionalProperties: false
+    MycroftRuleDependencyInfo:
+      type: object
+      description: "A captured source (and column) that can change a monitor's answer."
+      properties:
+        sourceCode:
+          type: string
+        columnName:
+          type: [string, 'null']
+        modeCode:
+          type: string
+      required:
+      - sourceCode
+      - columnName
+      - modeCode
+      additionalProperties: false
+    MycroftRuleRunInfo:
+      type: object
+      description: "One finished evaluation."
+      properties:
+        completedAtUtc:
+          type: string
+          format: date-time
+        outcomeCode:
+          type: string
+      required:
+      - completedAtUtc
+      - outcomeCode
+      additionalProperties: false
+    MycroftRuleStateCount:
+      type: object
+      description: "Findings of a monitor in one state."
+      properties:
+        stateCode:
+          type: string
+        total:
+          type: integer
+          format: int32
+      required:
+      - stateCode
+      - total
+      additionalProperties: false
+    MycroftRuleDetail:
+      type: object
+      description: "A monitor with its versions, dependencies, recent evaluations and findings by state."
+      properties:
+        rule:
+          $ref: '#/components/schemas/MycroftRuleSummary'
+        versions:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftRuleVersionInfo'
+        dependencies:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftRuleDependencyInfo'
+        recentRuns:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftRuleRunInfo'
+        findingsByState:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftRuleStateCount'
+      required:
+      - rule
+      - versions
+      - dependencies
+      - recentRuns
+      - findingsByState
+      additionalProperties: false
+    MycroftRuleDetailEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftRuleDetail'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    WinstonOutcomeRow:
+      type: object
+      description: "Resolved outcomes of one kind of prepared step over the window (counts only, no person)."
+      properties:
+        kindCode:
+          type: string
+        title:
+          type: string
+        outcomeCode:
+          type: string
+        total:
+          type: integer
+          format: int32
+      required:
+      - kindCode
+      - title
+      - outcomeCode
+      - total
+      additionalProperties: false
+    WinstonBriefingTuning:
+      type: object
+      description: "A starting value that shapes the briefing (untuned)."
+      properties:
+        name:
+          type: string
+        meaning:
+          type: string
+        value:
+          type: string
+      required:
+      - name
+      - meaning
+      - value
+      additionalProperties: false
+    WinstonBriefingAdmin:
+      type: object
+      description: "The briefing's outcomes and tuning values."
+      properties:
+        windowDays:
+          type: integer
+          format: int32
+        outcomes:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinstonOutcomeRow'
+        tuning:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinstonBriefingTuning'
+      required:
+      - windowDays
+      - outcomes
+      - tuning
+      additionalProperties: false
+    WinstonBriefingAdminEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WinstonBriefingAdmin'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    WinstonEvaluationCheck:
+      type: object
+      description: "What one part of the evaluation set proves."
+      properties:
+        name:
+          type: string
+        proves:
+          type: string
+        testClass:
+          type: string
+      required:
+      - name
+      - proves
+      - testClass
+      additionalProperties: false
+    WinstonEvaluationData:
+      type: object
+      description: "The Winston evaluation set. A run is not recorded by the application."
+      properties:
+        checks:
+          type: array
+          items:
+            $ref: '#/components/schemas/WinstonEvaluationCheck'
+        toolCount:
+          type: integer
+          format: int32
+        useCaseCount:
+          type: integer
+          format: int32
+        howToRun:
+          type: string
+        docPath:
+          type: string
+        lastRunNote:
+          type: string
+      required:
+      - checks
+      - toolCount
+      - useCaseCount
+      - howToRun
+      - docPath
+      - lastRunNote
+      additionalProperties: false
+    WinstonEvaluationDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/WinstonEvaluationData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

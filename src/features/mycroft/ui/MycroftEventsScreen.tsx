@@ -1,14 +1,17 @@
 import { useState } from 'react'
+import { isApiError } from '../../../shared/api/errors'
 import { Banner } from '../../../shared/ui/Banner'
 import { Card } from '../../../shared/ui/Card'
 import { SelectField } from '../../../shared/ui/Field'
-import { Radar } from '../../../shared/ui/icons'
+import { Button } from '../../../shared/ui/Button'
+import { Radar, RefreshCw } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useMycroftEvents, useMycroftQuarantine, useMycroftSources } from '../hooks/useMycroft'
+import { useMycroftEvents, useMycroftQuarantine, useMycroftSources, useReplayEvent } from '../hooks/useMycroft'
+import { canReplay } from '../logic/consoleModel'
 import { EVENT_CATEGORIES, changedText, eventTypeLabel, processingView, quarantineReason, shortLsn } from '../logic/mycroftModel'
 
 /** The newest events Mycroft has accepted, and the changes it set aside instead of guessing at them. */
@@ -20,6 +23,7 @@ export default function MycroftEventsScreen() {
   const events = useMycroftEvents(source, category)
   const quarantine = useMycroftQuarantine()
   const sources = useMycroftSources()
+  const replay = useReplayEvent()
   if (!allowed) {
     return (
       <>
@@ -39,6 +43,8 @@ export default function MycroftEventsScreen() {
           <SelectField label="Source" value={source} options={sourceOptions} emptyLabel="Every source" onChange={setSource} />
           <SelectField label="Kind of event" value={category} options={EVENT_CATEGORIES.map((c) => ({ value: c.value, label: c.label }))} emptyLabel="Every kind" onChange={setCategory} />
           {events.isError && <Banner kind="danger" title="Events could not be loaded">Try again shortly.</Banner>}
+          {replay.isSuccess && <Banner kind="success" title="Put back for another pass">The planner will read that event again. Replay sends no notification itself: a notification is written only for a person newly added to a finding's audience, so a replay that reaches the same result tells no one.</Banner>}
+          {replay.isError && <Banner kind="danger" title="That event could not be replayed">{isApiError(replay.error) ? replay.error.message : 'Try again shortly.'}</Banner>}
           {events.data && events.data.data.items.length === 0 && (
             <Card><MycroftArt pose="searching-together" size={160} /><p>No events yet. Change a row in a watched table, such as a work order's status, and it appears here within a few seconds.</p></Card>
           )}
@@ -54,6 +60,7 @@ export default function MycroftEventsScreen() {
                 { key: 'property', label: 'Property', dataType: 'TEXT' },
                 { key: 'changed', label: 'Changed columns', dataType: 'TEXT' },
                 { key: 'status', label: 'Processing', dataType: 'TEXT' },
+                { key: 'replay', label: 'Replay', dataType: 'TEXT' },
               ]}
               rows={events.data.data.items.map((e) => ({
                 id: e.id,
@@ -64,9 +71,14 @@ export default function MycroftEventsScreen() {
                 property: e.propertyCode ?? '',
                 changed: changedText(e.changedColumns),
                 status: processingView(e.processingStatus).label,
+                replay: canReplay(e.processingStatus) ? 'yes' : '',
               }))}
               rowKey={(r) => String(r.id)}
-              renderCell={(c, r) => (c.key === 'status' ? <span className={`badge badge--${processingView(String(r.code)).tone}`}>{String(r.status)}</span> : undefined)}
+              renderCell={(c, r) => {
+                if (c.key === 'status') return <span className={`badge badge--${processingView(String(r.code)).tone}`}>{String(r.status)}</span>
+                if (c.key === 'replay') return r.replay ? <Button variant="tertiary" icon={RefreshCw} disabled={replay.isPending} onClick={() => replay.mutate(String(r.id))}>Replay</Button> : undefined
+                return undefined
+              }}
             />
           )}
         </section>

@@ -177,6 +177,12 @@ services.AddScoped<IMycroftCaptureStore, DapperMycroftCaptureStore>();
 services.AddScoped<IMycroftHostStore, DapperMycroftHostStore>();
 services.AddScoped<IMycroftAdminStore, DapperMycroftAdminStore>();
 services.AddScoped<IMycroftAdminService, MycroftAdminService>();
+// Mycroft (M8): live settings (the administrator's changes over the configuration), the console reads and event replay.
+services.AddScoped<IRuntimeSettingStore, DapperRuntimeSettingStore>();
+services.AddSingleton<IRuntimeSettings, RuntimeSettings>();
+services.AddScoped<IMycroftConfigService, MycroftConfigService>();
+services.AddScoped<IMycroftConsoleStore, DapperMycroftConsoleStore>();
+services.AddScoped<IMycroftConsoleService, MycroftConsoleService>();
 // Mycroft (M4): the Simulator (four fixed procedures change demonstration facts) and the activity timeline.
 services.AddScoped<ISimulatorStore, DapperSimulatorStore>();
 services.AddScoped<ISimulatorService, SimulatorService>();
@@ -357,6 +363,7 @@ v1.MapOpsEndpoints();
 v1.MapDataOpsEndpoints();
 v1.MapMycroftAdminEndpoints();
 v1.MapMycroftFindingEndpoints();
+v1.MapMycroftConsoleEndpoints();
 v1.MapSimulatorEndpoints();
 v1.MapDemoResetEndpoints();
 v1.MapExceptionRuleEndpoints();

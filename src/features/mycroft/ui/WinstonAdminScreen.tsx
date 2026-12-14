@@ -1,12 +1,16 @@
+import { Link } from 'react-router'
 import { Banner } from '../../../shared/ui/Banner'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Bot, ChartColumn, ShieldCheck, Sparkles } from '../../../shared/ui/icons'
+import { Bot, ChartColumn, ClipboardCheck, ShieldCheck, SlidersHorizontal, Sparkles } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useWinstonAdmin } from '../hooks/useMycroft'
+import { WinstonUsePanel } from '../../../shared/winston/WinstonUsePanel'
+import { useMycroftConfiguration, useWinstonAdmin, useWinstonAdminBriefing, useWinstonAdminEvaluation } from '../hooks/useMycroft'
+import { byGroup, outcomesByKind } from '../logic/consoleModel'
+import { SettingControl } from './SettingControl'
 
 const number = (n: number): string => n.toLocaleString('en-US')
 
@@ -15,6 +19,9 @@ export default function WinstonAdminScreen() {
   const { user } = useWorkspace()
   const allowed = canAdministerData(user?.permissions ?? [])
   const overview = useWinstonAdmin()
+  const config = useMycroftConfiguration()
+  const briefing = useWinstonAdminBriefing()
+  const evaluation = useWinstonAdminEvaluation()
   if (!allowed) {
     return (
       <>
@@ -33,8 +40,51 @@ export default function WinstonAdminScreen() {
         {d && (
           <>
             <Banner kind={d.enabled ? (d.modeCode === 'MODEL' ? 'success' : 'info') : 'warning'} title={d.enabled ? d.modeLabel : 'Winston is switched off'}>
-              {d.enabled ? 'Changing these settings needs a configuration change on the server; this page only shows them.' : 'Every Winston proposal is off. Switch it on in the server configuration.'}
+              {d.enabled ? 'The switches below take effect within seconds and are audited. Everything else here is set in the server configuration.' : 'Every Winston proposal is off. Switch it on under Switches.'}
             </Banner>
+            <nav aria-label="Winston sections" className="page__section">
+              <a href="#w-switches">Switches</a> · <a href="#w-usage">Usage and budget</a> · <a href="#w-briefing">Briefing and outcomes</a> · <a href="#w-eval">Evaluation</a> · <a href="#w-overview">Overview</a> · <a href="#w-tools">Tools</a> · <a href="#w-limits">Limits</a>
+            </nav>
+            <section aria-labelledby="w-switches" className="page__section">
+              <h3 id="w-switches"><SlidersHorizontal className="btn__icon" aria-hidden="true" /> Switches</h3>
+              <p className="muted">The master switch and the prepared steps Winston may offer. Winston never writes anything: a prepared step only opens a form for the person to review and confirm.</p>
+              {config.isError && <Banner kind="danger" title="The switches could not be loaded">Try again shortly.</Banner>}
+              {config.data && byGroup(config.data.data.items, 'WINSTON').map((i) => <SettingControl key={i.code} item={i} canEdit={config.data.data.canEdit} kinds={config.data.data.proposalKinds} />)}
+            </section>
+            <section aria-labelledby="w-usage" className="page__section">
+              <h3 id="w-usage"><ChartColumn className="btn__icon" aria-hidden="true" /> Usage and budget</h3>
+              <WinstonUsePanel />
+              <p className="muted">Token use against the limits below is on <Link to="/me/data-health">Data health</Link>. When a limit is reached Winston answers offline instead of failing.</p>
+            </section>
+            <section aria-labelledby="w-briefing" className="page__section">
+              <h3 id="w-briefing">Briefing and outcomes</h3>
+              <p className="muted">What people did with the prepared steps in the briefing over the last {briefing.data?.data.windowDays ?? 30} days. Counts only; no person is named.</p>
+              {briefing.data && outcomesByKind(briefing.data.data.outcomes).length === 0 && <p>No step has been confirmed or dismissed yet.</p>}
+              {briefing.data && outcomesByKind(briefing.data.data.outcomes).length > 0 && (
+                <Card>
+                  <table>
+                    <thead><tr><th scope="col">Step</th><th scope="col">Confirmed</th><th scope="col">Dismissed</th></tr></thead>
+                    <tbody>{outcomesByKind(briefing.data.data.outcomes).map((o) => <tr key={o.kind}><th scope="row">{o.title}</th><td>{o.confirmed}</td><td>{o.dismissed}</td></tr>)}</tbody>
+                  </table>
+                </Card>
+              )}
+              {briefing.data && (
+                <details>
+                  <summary>Starting values that shape the briefing (untuned)</summary>
+                  <ul className="list">{briefing.data.data.tuning.map((t) => <li key={t.name} className="list__row"><strong>{t.name}</strong>: {t.value}<p className="muted">{t.meaning}</p></li>)}</ul>
+                </details>
+              )}
+            </section>
+            <section aria-labelledby="w-eval" className="page__section">
+              <h3 id="w-eval"><ClipboardCheck className="btn__icon" aria-hidden="true" /> Evaluation</h3>
+              {evaluation.data && (
+                <>
+                  <p className="muted">{evaluation.data.data.lastRunNote} Described in <code>{evaluation.data.data.docPath}</code>; {evaluation.data.data.toolCount} tools and {evaluation.data.data.useCaseCount} approved uses are covered.</p>
+                  <ul className="list">{evaluation.data.data.checks.map((c) => <li key={c.name} className="list__row"><strong>{c.name}</strong><p className="muted">{c.proves} <code>{c.testClass}</code></p></li>)}</ul>
+                  <p className="muted">To run it: <code>{evaluation.data.data.howToRun}</code></p>
+                </>
+              )}
+            </section>
             <section aria-labelledby="w-overview" className="page__section">
               <h3 id="w-overview">Overview</h3>
               <Card>

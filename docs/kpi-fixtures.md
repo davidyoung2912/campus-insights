@@ -1023,6 +1023,18 @@ Not a KPI: the Simulator's scenario sizes, its requests and the activity timelin
 - Tests: `MycroftLiveTests.cs`, `MycroftWinstonTests.cs`, `src/shared/mycroft/liveModel.test.ts`, `chipModel.test.ts`, `src/features/mycroft/logic/findingModel.test.ts`.
 - By hand: two browsers (data administrator and leasing manager); run scenario 1 in the Simulator; the bell, the briefing and the finding page change within about five seconds without a refresh. Block `/hubs/mycroft` and the same happens within a minute through the cursor.
 
+## 52. The administrator's console (Mycroft M8)
+
+Not a KPI; the rules are pure. Tests: `MycroftAdminRulesTests` and `MycroftConsoleApiTests` (`MycroftConsoleTests.cs`), `src/features/mycroft/logic/consoleModel.test.ts`.
+
+- **Effective value.** An administrator's change (`DATABASE`) wins over the server configuration (`CONFIGURATION`), which wins over the built-in default (`DEFAULT`). Removing the change returns to the configuration. Hand check: `winston.enabled` false in `mycroft.Setting` and true in `appsettings` reads false, source DATABASE.
+- **Editable subset.** `winston.enabled`, `winston.disabledKinds`, and `mycroft.pause.capture|planner|evaluator|delivery`. A boolean is `true` or `false`; a kinds list is comma-separated known proposal kinds, stored sorted without repeats. Any other code is 404.
+- **Safety.** If `mycroft.Setting` cannot be read the last known values stay in force, and with none the configuration alone applies: a database problem never switches Winston or a stage off. The cache is 3 seconds (`RuntimeSettings.CacheMs`, untuned) and is dropped on a change.
+- **Pause.** A paused stage skips its tick but still writes its heartbeat. `Mycroft:Pause:<Stage>` in configuration pauses it at start-up; a database change wins.
+- **Replay.** Only an event whose processing status is PLANNED, SKIPPED, FAILED or POISON goes back to PENDING (attempts 0, claim cleared). PENDING or CLAIMED is 409; unknown is 404. It never writes a delivery itself: the finding engine tells only people newly added to a finding's audience.
+- **Delivery.** Counts by channel and status over 24, 72 or 168 hours; the oldest PENDING; up to 25 failures; up to 20 people by volume; the live connection count; change-feed rows kept, added in the last day and the age of the oldest. No cursor value or internal key.
+- **By hand (needs your database).** Switch Winston off on the Winston tab and ask a question from another account (503, "Winston is switched off"); switch it on. Pause Planner, run Simulator scenario 1, see events wait, resume, see the finding. Replay a FAILED event if you can make one; check `EVENT_REPLAYED` and `SETTING_CHANGED` in Activity.
+
 ## 51. Demonstration reset (Mycroft M7)
 
 Not a KPI; the rules are pure and the real run is by hand. Tests: `MycroftResetTests.cs` (splitter, plan, guards, gate, runner and Mycroft reset over fakes, routes), `src/shared/demo/resetStatus.test.ts`.

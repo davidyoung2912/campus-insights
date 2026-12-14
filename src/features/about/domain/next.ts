@@ -1543,8 +1543,8 @@ export const NEXT_HUB = {
     {
       "title": "Mycroft: Intelligence & Detection",
       "text": "Monitors data and conditions, creates evidence-backed findings and tracks them to recovery.",
-      "status": "Proposed",
-      "today": "Designed, not built. Today the watching is done by exception rules and Winston's briefing."
+      "status": "Partly built",
+      "today": "A change-capture simulation feeds a small set of monitors. They raise findings that keep their evidence, say who was told and track recovery, and a data administrator can review and configure it. The monitors are starting values, and real change capture has not yet run against a live database."
     },
     {
       "title": "Insight Charts: Analytics & Decisions",

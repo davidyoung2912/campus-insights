@@ -1,9 +1,9 @@
 import { useQuery } from '@tanstack/react-query'
 import { useId } from 'react'
-import { getWinstonUse } from '../../../shared/api/endpoints'
-import { queryKeys } from '../../../shared/api/queryKeys'
-import { Card } from '../../../shared/ui/Card'
-import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { getWinstonUse } from '../api/endpoints'
+import { queryKeys } from '../api/queryKeys'
+import { Card } from '../ui/Card'
+import { useWorkspace } from '../workspace/useWorkspace'
 
 /** The Winston use report (X7), for data administrators: what was offered, confirmed and dismissed. Counts only; the time saved is an untuned estimate the server computes. */
 export function WinstonUsePanel() {
