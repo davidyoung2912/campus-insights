@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
+import type { MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftRebaselineResult, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
@@ -151,6 +151,7 @@ export const listMycroftActivity = (query: { kind?: string; windowHours?: number
   http.get<Envelope<MycroftActivityList>>('/admin/mycroft/activity', { query, signal })
 export const getMycroftActivitySummary = (signal?: AbortSignal) => http.get<Envelope<MycroftActivitySummary>>('/admin/mycroft/activity/summary', { signal })
 export const getWinstonAdminOverview = (signal?: AbortSignal) => http.get<Envelope<WinstonAdminOverview>>('/admin/winston/overview', { signal })
+export const rebaselineMycroft = (confirm: string) => http.post<Envelope<MycroftRebaselineResult>>('/admin/mycroft/rebaseline', { confirm })
 export const setMycroftCapturePaused = (paused: boolean) => http.post<Envelope<{ agentState: string }>>(`/admin/mycroft/capture/${paused ? 'pause' : 'resume'}`)
 export const recoverDataset = (datasetCode: string) => http.post<Envelope<DataOpsChangeData>>(`/ops/dataset-refreshes/${encodeURIComponent(datasetCode)}/recover`)
 

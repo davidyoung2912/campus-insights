@@ -22,6 +22,8 @@ public interface IMycroftRuleStore
     Task<IReadOnlyList<QueueItem>> ClaimDueAsync(string holder, DateTime nowUtc, int max, CancellationToken ct);
     Task CompleteQueueAsync(long queueKey, DateTime nowUtc, CancellationToken ct);
     Task FailQueueAsync(long queueKey, string error, int maxAttempts, DateTime nowUtc, CancellationToken ct);
+    /// <summary>Records that every rule is to be baselined afresh: a baseline run counts only if it completed after this time (plan 6.6, the Re-baseline button).</summary>
+    Task SetRebaselineAtAsync(DateTime nowUtc, CancellationToken ct);
 }
 
 public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRuleStore, IRuleSourceReader
@@ -162,6 +164,19 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
         await c.ExecuteAsync(new CommandDefinition("UPDATE mycroft.EvaluationQueue SET StatusCode = N'DONE', CompletedAtUtc = @nowUtc, LastErrorText = NULL WHERE EvaluationQueueKey = @queueKey", new { queueKey, nowUtc }, cancellationToken: ct));
     }
 
+    public const string RebaselineSetting = "Baseline.ResetAtUtc";
+
+    public async Task SetRebaselineAtAsync(DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition("""
+            MERGE mycroft.Setting AS t USING (SELECT @code AS SettingCode) s ON t.SettingCode = s.SettingCode
+            WHEN MATCHED THEN UPDATE SET ValueText = @value, UpdatedAtUtc = @nowUtc
+            WHEN NOT MATCHED THEN INSERT(SettingCode, ValueText, ValueTypeCode, DescriptionText, UpdatedAtUtc)
+                VALUES(@code, @value, N'TEXT', N'When the administrator last asked for a fresh baseline: a baseline run counts only if it finished after this time.', @nowUtc);
+            """, new { code = RebaselineSetting, value = nowUtc.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture), nowUtc }, cancellationToken: ct));
+    }
+
     public async Task FailQueueAsync(long queueKey, string error, int maxAttempts, DateTime nowUtc, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
@@ -190,6 +205,70 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
             WHERE a.CurrentStageCode IN @stages AND a.ApplicationStatusCode NOT IN @excludedStatuses AND (@applicationCode IS NULL OR a.ApplicationCode = @applicationCode)
             """, new { applicationCode, stages, excludedStatuses }, cancellationToken: ct)))
             .Select(r => r with { StageEnteredUtc = r.StageEnteredUtc is { } t ? DateTime.SpecifyKind(t, DateTimeKind.Utc) : null }).ToList();
+    }
+
+    private sealed class PaceRow
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public string TermCode { get; set; } = "";
+        public DateTime SnapshotDate { get; set; }
+        public int DaysBeforeTermStart { get; set; }
+        public int TargetBeds { get; set; }
+        public int NetLeasedBeds { get; set; }
+        public int? PriorNetLeasedBeds { get; set; }
+        public int? PriorTargetBeds { get; set; }
+        public int Rank { get; set; }
+    }
+
+    public async Task<IReadOnlyList<PaceSnapshotRow>> PaceSnapshotsAsync(DateOnly today, int maxRank, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<PaceRow>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, r.PropertyKey, r.TermCode, r.SnapshotDate, r.DaysBeforeTermStart, r.TargetBeds, r.NetLeasedBeds,
+                   r.PriorNetLeasedBeds, r.PriorTargetBeds, CAST(r.SnapshotRank AS INT) AS Rank
+            FROM sem.fnPaceRecent(@asOf) r JOIN dw.DimProperty p ON p.PropertyKey = r.PropertyKey
+            WHERE p.IsActive = 1 AND r.SnapshotRank <= @maxRank
+            ORDER BY p.PropertyCode, r.SnapshotRank
+            """, new { asOf = today.ToDateTime(TimeOnly.MinValue), maxRank }, cancellationToken: ct));
+        return rows.Select(r => new PaceSnapshotRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.TermCode, DateOnly.FromDateTime(r.SnapshotDate), r.DaysBeforeTermStart, r.TargetBeds,
+            r.NetLeasedBeds, r.PriorNetLeasedBeds, r.PriorTargetBeds, r.Rank)).ToList();
+    }
+
+    private sealed class ExpenseRow
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public string CurrencyCode { get; set; } = "";
+        public decimal BudgetAmount { get; set; }
+        public decimal ActualToDate { get; set; }
+        public int UnmappedLines { get; set; }
+        public string? PeriodStatus { get; set; }
+    }
+
+    public async Task<IReadOnlyList<ExpenseMonthRow>> ExpenseMonthAsync(DateOnly monthStart, DateOnly today, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<ExpenseRow>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, x.PropertyKey, x.CurrencyCode, x.BudgetAmount, x.ActualToDate, x.UnmappedLines,
+                   (SELECT TOP (1) s.PeriodStatusCode FROM dw.FinancialPeriodStatus s WHERE s.PeriodMonthStartDate = @monthStart) AS PeriodStatus
+            FROM sem.fnExpenseMonthToDate(@monthStart, @asOf) x JOIN dw.DimProperty p ON p.PropertyKey = x.PropertyKey
+            WHERE p.IsActive = 1 ORDER BY p.PropertyCode
+            """, new { monthStart = monthStart.ToDateTime(TimeOnly.MinValue), asOf = today.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct));
+        return rows.Select(r => new ExpenseMonthRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.CurrencyCode, r.BudgetAmount, r.ActualToDate, r.UnmappedLines, r.PeriodStatus)).ToList();
+    }
+
+    public async Task<IReadOnlyList<DatasetFreshnessRow>> DatasetStatesAsync(CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<(string DatasetCode, string StatusCode, DateTime LastRefreshAtUtc, DateTime? NextExpectedAtUtc)>(new CommandDefinition(
+            "SELECT DatasetCode, DataStatusCode AS StatusCode, LastRefreshAtUtc, NextExpectedAtUtc FROM ops.DatasetRefresh ORDER BY DatasetCode", cancellationToken: ct));
+        return rows.Select(r => new DatasetFreshnessRow(r.DatasetCode, r.StatusCode, DateTime.SpecifyKind(r.LastRefreshAtUtc, DateTimeKind.Utc),
+            r.NextExpectedAtUtc is { } n ? DateTime.SpecifyKind(n, DateTimeKind.Utc) : null)).ToList();
     }
 
     private sealed class WorkOrderRow

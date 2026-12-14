@@ -4,13 +4,18 @@ Run it inside the CampusInsights database AFTER db/mycroft-capture-sim.sql (db/r
 dw.FactApplicationStageEvent, dw.FactWorkOrder and dw.FactWorkOrderEvent so that an effect can be watched end to end; never run it against a database that holds anything but synthetic data.
 Re-runnable (CREATE OR ALTER). The reset (00-drop-all.sql) drops these procedures by name before the schema.
 
-Why procedures: the API's login reads dw and never writes it (db/03-roles.sql). These four procedures run WITH EXECUTE AS OWNER, take a property code and a count from a list (never free text), write inside
+Why procedures: the API's login reads dw and never writes it (db/03-roles.sql). These eight procedures run WITH EXECUTE AS OWNER, take a property code and a count from a list (never free text), write inside
 one transaction and record what they touched in mycroft.SimRunItem, and they are the only way the API can change those tables. The API checks the permission MYCROFT.SIMULATE and writes an audit event for
 each run. Because capture is made of triggers, a change made here is seen exactly as one typed in SSMS would be.
   mycroft.usp_Sim_StallApplications   scenario 1: open applications at a property are put in a stage and dated beyond its service level (LEAS-001)
   mycroft.usp_Sim_RecoverApplications recovery for 1: the same applications move to the next stage, entered now
   mycroft.usp_Sim_CriticalWorkOrder   scenario 2: a new CRITICAL work order, open for several days (OPS-001)
   mycroft.usp_Sim_RecoverWorkOrder    recovery for 2: the work order is completed
+  mycroft.usp_Sim_SlipPace            scenario 3: the newest three pace snapshots of a property fall a fixed number of beds behind last year's pace (LEAS-004)
+  mycroft.usp_Sim_RecoverPace         recovery for 3: the snapshots return to the values they had
+  mycroft.usp_Sim_ExpenseOverrun      scenario 4: one utilities line pushes the month's operating expense a fixed percent over budget (FIN-001)
+  mycroft.usp_Sim_RecoverExpense      recovery for 4: an equal and opposite line is posted
+  Scenarios 5 and 6 (a stale dataset, a paused capture agent) change no fact table: they use the existing data operations and capture controls.
 */
 SET NOCOUNT ON;
 GO
@@ -124,6 +129,107 @@ BEGIN
   UPDATE s SET RecoveredAtUtc = @NowUtc FROM mycroft.SimRunItem s JOIN @Items i ON i.SimRunItemKey = s.SimRunItemKey;
  COMMIT TRANSACTION;
  SELECT i.EntityCode FROM @Items i;
+END
+GO
+CREATE OR ALTER PROCEDURE mycroft.usp_Sim_SlipPace @SimRunKey BIGINT, @PropertyCode NVARCHAR(30), @AsOfDate DATE, @GapBeds INT
+WITH EXECUTE AS OWNER AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ IF @GapBeds < 1 OR @GapBeds > 200 THROW 51001, N'The gap must be between 1 and 200 beds.', 1;
+ DECLARE @PropertyKey BIGINT = (SELECT PropertyKey FROM dw.DimProperty WHERE PropertyCode = @PropertyCode AND IsActive = 1);
+ IF @PropertyKey IS NULL THROW 51002, N'That property is not known.', 1;
+
+ /* The three newest pace snapshots of the property's current term, each set so that net leased beds sit exactly @GapBeds below what the previous year's pace at the same point, scaled to this
+    year's target, would give (LEAS-004; the same expectation as Mycroft/Rules/PaceShortfall.cs). The beds taken off net leased are added to cancelled, so net stays gross less cancelled. A snapshot
+    already at or below that level, one with no previous-year match, a small target (under 20 beds) or one already changed by a run that is not recovered makes the property unusable. */
+ DECLARE @Picked TABLE(SnapKey BIGINT PRIMARY KEY, TermCode NVARCHAR(30) NOT NULL, SnapDate DATE NOT NULL, Net INT NOT NULL, Cancelled INT NOT NULL, NewNet INT NOT NULL);
+ INSERT @Picked(SnapKey, TermCode, SnapDate, Net, Cancelled, NewNet)
+ SELECT r.LeasingPaceSnapshotKey, r.TermCode, r.SnapshotDate, r.NetLeasedBeds, r.CancelledBeds, x.Expected - @GapBeds
+ FROM sem.fnPaceRecent(@AsOfDate) r
+ CROSS APPLY(SELECT CAST(ROUND(r.PriorNetLeasedBeds * 1.0 * r.TargetBeds / NULLIF(r.PriorTargetBeds, 0), 0) AS INT) AS Expected) x
+ WHERE r.PropertyKey = @PropertyKey AND r.SnapshotRank <= 3 AND r.PriorTargetBeds > 0 AND r.TargetBeds >= 20
+   AND x.Expected - @GapBeds >= 0 AND x.Expected - @GapBeds < r.NetLeasedBeds
+   AND NOT EXISTS(SELECT 1 FROM mycroft.SimRunItem i WHERE i.EntityType = N'PACE_SNAPSHOT' AND i.EntityKey = r.LeasingPaceSnapshotKey AND i.RecoveredAtUtc IS NULL);
+ IF (SELECT COUNT(*) FROM @Picked) <> 3 THROW 51005, N'The latest three pace snapshots at that property cannot be used for this scenario.', 1;
+
+ BEGIN TRANSACTION;
+  INSERT mycroft.SimRunItem(SimRunKey, EntityType, EntityKey, EntityCode, BeforeNumberA, BeforeNumberB)
+  SELECT @SimRunKey, N'PACE_SNAPSHOT', p.SnapKey, LEFT(@PropertyCode + N' ' + p.TermCode + N' ' + CONVERT(NVARCHAR(10), p.SnapDate, 23), 80), p.Net, p.Cancelled FROM @Picked p;
+  UPDATE s SET NetLeasedBeds = p.NewNet, CancelledBeds = s.CancelledBeds + (p.Net - p.NewNet)
+  FROM dw.FactLeasingPaceSnapshot s JOIN @Picked p ON p.SnapKey = s.LeasingPaceSnapshotKey;
+ COMMIT TRANSACTION;
+ SELECT i.EntityCode FROM mycroft.SimRunItem i WHERE i.SimRunKey = @SimRunKey AND i.EntityType = N'PACE_SNAPSHOT' ORDER BY i.EntityCode;
+END
+GO
+CREATE OR ALTER PROCEDURE mycroft.usp_Sim_RecoverPace @SimRunKey BIGINT
+WITH EXECUTE AS OWNER AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @Items TABLE(SimRunItemKey BIGINT PRIMARY KEY, EntityKey BIGINT NOT NULL, EntityCode NVARCHAR(80) NOT NULL, Net INT NOT NULL, Cancelled INT NOT NULL);
+ INSERT @Items(SimRunItemKey, EntityKey, EntityCode, Net, Cancelled)
+ SELECT SimRunItemKey, EntityKey, EntityCode, CAST(BeforeNumberA AS INT), CAST(BeforeNumberB AS INT) FROM mycroft.SimRunItem WHERE SimRunKey = @SimRunKey AND EntityType = N'PACE_SNAPSHOT' AND RecoveredAtUtc IS NULL;
+ IF NOT EXISTS(SELECT 1 FROM @Items) THROW 51006, N'Nothing is left to recover for this run.', 1;
+ BEGIN TRANSACTION;
+  UPDATE s SET NetLeasedBeds = i.Net, CancelledBeds = i.Cancelled FROM dw.FactLeasingPaceSnapshot s JOIN @Items i ON i.EntityKey = s.LeasingPaceSnapshotKey;
+  UPDATE s SET RecoveredAtUtc = SYSUTCDATETIME() FROM mycroft.SimRunItem s JOIN @Items i ON i.SimRunItemKey = s.SimRunItemKey;
+ COMMIT TRANSACTION;
+ SELECT i.EntityCode FROM @Items i ORDER BY i.EntityCode;
+END
+GO
+CREATE OR ALTER PROCEDURE mycroft.usp_Sim_ExpenseOverrun @SimRunKey BIGINT, @PropertyCode NVARCHAR(30), @MonthStart DATE, @AsOfDate DATE, @OverPercent INT, @MinVariance DECIMAL(19,4)
+WITH EXECUTE AS OWNER AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ IF @OverPercent < 1 OR @OverPercent > 100 THROW 51001, N'The overrun must be between 1 and 100 percent.', 1;
+ DECLARE @PropertyKey BIGINT = (SELECT PropertyKey FROM dw.DimProperty WHERE PropertyCode = @PropertyCode AND IsActive = 1);
+ IF @PropertyKey IS NULL THROW 51002, N'That property is not known.', 1;
+ IF @MonthStart <> DATEFROMPARTS(YEAR(@AsOfDate), MONTH(@AsOfDate), 1) THROW 51001, N'The month must be the month of the as-of date.', 1;
+
+ DECLARE @Budget DECIMAL(19,4), @Actual DECIMAL(19,4), @CurrencyCode NVARCHAR(10);
+ SELECT @Budget = BudgetAmount, @Actual = ActualToDate, @CurrencyCode = CurrencyCode FROM sem.fnExpenseMonthToDate(@MonthStart, @AsOfDate) WHERE PropertyKey = @PropertyKey;
+ IF @Budget IS NULL THROW 51005, N'That property has no operating expense budget for the month.', 1;
+ /* One utilities line sized so that expense to date ends exactly @OverPercent over the month's budget, whatever has been posted so far (FIN-001; Mycroft/Rules/BudgetVariance.cs). */
+ DECLARE @Amount DECIMAL(19,4) = ROUND(@Budget * (1 + @OverPercent / 100.0) - @Actual, 0);
+ IF @Amount <= 0 OR @Budget * @OverPercent / 100.0 < @MinVariance THROW 51005, N'That property cannot take this scenario: it is already over its budget or its budget is too small for the change to be material.', 1;
+ IF EXISTS(SELECT 1 FROM mycroft.SimRunItem i JOIN dw.FactFinancialTransaction t ON t.FinancialTransactionKey = i.EntityKey
+           WHERE i.EntityType = N'LEDGER_LINE' AND i.RecoveredAtUtc IS NULL AND t.PropertyKey = @PropertyKey) THROW 51005, N'An earlier run at that property has not been recovered.', 1;
+
+ DECLARE @AccountKey BIGINT = (SELECT TOP (1) AccountKey FROM dw.DimAccount WHERE AccountCategoryCode = N'UTILITIES' AND IsOperatingExpense = 1 ORDER BY AccountCode);
+ IF @AccountKey IS NULL THROW 51003, N'The account list holds no utilities account.', 1;
+ DECLARE @DateKey BIGINT = (SELECT DateKey FROM dw.DimDate WHERE DateValue = @AsOfDate);
+ IF @DateKey IS NULL THROW 51004, N'The date dimension does not cover that day.', 1;
+ DECLARE @CurrencyId BIGINT = (SELECT CurrencyId FROM ref.Currency WHERE CurrencyCode = @CurrencyCode);
+ DECLARE @EntityKey BIGINT = (SELECT TOP (1) LegalEntityKey FROM dw.BridgePropertyOwnership WHERE PropertyKey = @PropertyKey AND EffectiveEndDate IS NULL ORDER BY OwnershipPercent DESC, PropertyOwnershipKey);
+ IF @EntityKey IS NULL THROW 51003, N'The property has no current legal entity.', 1;
+ DECLARE @SourceId BIGINT = (SELECT SourceSystemId FROM ref.SourceSystem WHERE SourceCode = N'SYN-GL');
+ DECLARE @Code NVARCHAR(70) = N'SIM-' + RIGHT(N'000000' + CAST(@SimRunKey AS NVARCHAR(20)), 6) + N'-' + @PropertyCode;
+ DECLARE @Key BIGINT;
+ BEGIN TRANSACTION;
+  INSERT dw.FactFinancialTransaction(TransactionCode, PropertyKey, LegalEntityKey, AccountKey, PostingDateKey, AccountingDateKey, CurrencyId, Amount, Description, SourceSystemId, SourceRecordCode)
+  VALUES(@Code, @PropertyKey, @EntityKey, @AccountKey, @DateKey, @DateKey, @CurrencyId, @Amount, N'Demonstration: utility invoices posted by the simulator', @SourceId, @Code);
+  SET @Key = SCOPE_IDENTITY();
+  INSERT mycroft.SimRunItem(SimRunKey, EntityType, EntityKey, EntityCode, BeforeNumberA) VALUES(@SimRunKey, N'LEDGER_LINE', @Key, @Code, @Amount);
+ COMMIT TRANSACTION;
+ SELECT @Code AS EntityCode;
+END
+GO
+CREATE OR ALTER PROCEDURE mycroft.usp_Sim_RecoverExpense @SimRunKey BIGINT, @AsOfDate DATE
+WITH EXECUTE AS OWNER AS
+BEGIN
+ SET NOCOUNT ON; SET XACT_ABORT ON;
+ DECLARE @PostKey BIGINT = (SELECT DateKey FROM dw.DimDate WHERE DateValue = @AsOfDate);
+ IF @PostKey IS NULL THROW 51004, N'The date dimension does not cover that day.', 1;
+ DECLARE @Items TABLE(SimRunItemKey BIGINT PRIMARY KEY, EntityKey BIGINT NOT NULL, EntityCode NVARCHAR(80) NOT NULL);
+ INSERT @Items(SimRunItemKey, EntityKey, EntityCode) SELECT SimRunItemKey, EntityKey, EntityCode FROM mycroft.SimRunItem WHERE SimRunKey = @SimRunKey AND EntityType = N'LEDGER_LINE' AND RecoveredAtUtc IS NULL;
+ IF NOT EXISTS(SELECT 1 FROM @Items) THROW 51006, N'Nothing is left to recover for this run.', 1;
+ BEGIN TRANSACTION;
+  /* A reversal, not a delete: the original line stays and an equal and opposite line is posted to the same accounting day, so the month nets to what it was. */
+  INSERT dw.FactFinancialTransaction(TransactionCode, PropertyKey, LegalEntityKey, AccountKey, PostingDateKey, AccountingDateKey, CurrencyId, Amount, Description, SourceSystemId, SourceRecordCode)
+  SELECT LEFT(t.TransactionCode, 68) + N'-R', t.PropertyKey, t.LegalEntityKey, t.AccountKey, @PostKey, t.AccountingDateKey, t.CurrencyId, -t.Amount, N'Demonstration: reversal posted by the simulator', t.SourceSystemId, LEFT(t.SourceRecordCode, 68) + N'-R'
+  FROM dw.FactFinancialTransaction t JOIN @Items i ON i.EntityKey = t.FinancialTransactionKey;
+  UPDATE s SET RecoveredAtUtc = SYSUTCDATETIME() FROM mycroft.SimRunItem s JOIN @Items i ON i.SimRunItemKey = s.SimRunItemKey;
+ COMMIT TRANSACTION;
+ SELECT i.EntityCode FROM @Items i ORDER BY i.EntityCode;
 END
 GO
 SET NOEXEC OFF;

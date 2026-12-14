@@ -12,7 +12,7 @@ Mycroft is the always-on backend intelligence behind Winston: it watches selecte
 | M3 | Rule engine, findings, audience, first two rules, in-app delivery (polling) | Built, awaiting your `dotnet` run and database step (see "Shipped (M3)" under M3) |
 | M4 | Admin workspace for the data administrator (Mycroft and Winston tabs), Simulator, Activity; scenarios 1 and 2 | Built, awaiting your database step and `dotnet` run (see "Shipped (M4)" under M4) |
 | M5 | SignalR, persona finding screens, Winston briefing and tool, acknowledge, assign, action | Built, awaiting your run |
-| M6 | Scenarios 3 to 6, data-trust gate, baseline, Mycroft self-monitoring | Planned |
+| M6 | Scenarios 3 to 6, data-trust gate, baseline, Mycroft self-monitoring | Built, awaiting your database step and `dotnet` run (see "Shipped (M6)" under M6) |
 | M7 | Reset the demonstration data from the UX | Planned |
 | M8 | Admin completion: rules, configuration, delivery, the Winston section | Planned |
 | M9 to M15 | Claude narrative, rule lifecycle and shadow mode, rule waves, AI analyst, opportunities, outbox and replay, production path | Planned (outline) |
@@ -444,6 +444,10 @@ Conventions for every part: one commit "Phase M<n>: …"; hand-written parameter
 - **Tests:** fixtures for each rule; a test that scenario 4 followed by 5 yields a Qualified finding and recovery reverses it; baseline test (seed state notifies nobody); pause and resume DATA-003.
 - **Run this:** `./db/reset-db.ps1`, `dotnet test`, then the walk-through `docs/mycroft-demo-script.md` (written in this part).
 - **Exit (Demo 2):** all six scenarios and their recoveries demonstrated; no notification from the seed at start-up.
+
+- **Shipped (M6):** `Mycroft/Rules/PaceShortfall.cs`, `BudgetVariance.cs`, `DatasetFreshness.cs`, `CaptureLag.cs` (pure, untuned `*Parameters`) and four evaluators in `Evaluators.cs` (all scheduled scans; `PropertyScoped` false for DATA-001 and DATA-003, whose findings have no property and are told by role plus permission), `sem.fnPaceRecent` and `sem.fnExpenseMonthToDate`, four simulator procedures (`SlipPace`, `RecoverPace`, `ExpenseOverrun`, `RecoverExpense`; `SimRunItem` widened), the trust gate's live Active to Qualified branch in `FindingRules`, Re-baseline (`Services/RebaselineService.cs`, `POST /admin/mycroft/rebaseline`, typed word REBASELINE, setting `Baseline.ResetAtUtc`), simulator cards 3 to 6 (scenario 5 calls `DataOpsService.ChangeAsync`, scenario 6 the capture pause), client Simulator and Re-baseline card, seed 13 activates the four rules. Tests: `MycroftM6Tests.cs`. Fixtures: `docs/kpi-fixtures.md` section 50, `db/fixtures/mycroft-m6-check.sql`. Walk-through: `docs/mycroft-demo-script.md`.
+- **Changed from the plan (M6):** (1) The parent finding for persona views is cut (not built). (2) LEAS-004 compares with last year's pace rather than rolling up by region; each property and term is one finding. (3) DATA-001 trusts the recorded dataset status: a dataset marked CURRENT is never raised for being overdue. (4) DATA-003 uses the provider's pending count and lag, not database activity. (5) Re-baseline is a timestamp setting, nothing is deleted. (6) The existing database needs a reset (`SimRunItem` changed). (7) The connection-cap semaphore from M2 is still not built.
+- **Run this (M6):** `./db/reset-db.ps1`; `sqlcmd` `db/fixtures/mycroft-m6-check.sql` and `mycroft-simulator-check.sql`; `dotnet build server/CampusInsights.sln`; `dotnet test server/CampusInsights.sln`; then `docs/mycroft-demo-script.md`.
 
 ### M7: reset the demonstration data from the UX
 

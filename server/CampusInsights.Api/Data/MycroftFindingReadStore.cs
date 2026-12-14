@@ -113,7 +113,7 @@ public sealed class DapperMycroftFindingReader(IDbConnectionFactory db) : IMycro
             {{Select}}, a.AudienceClassCode AS AudienceClass
             {{From}}
             JOIN mycroft.FindingAudience a ON a.FindingKey = f.FindingKey AND a.AppUserKey = @userKey
-            WHERE EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) ap WHERE ap.PropertyKey = f.PropertyKey)
+            WHERE (f.PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) ap WHERE ap.PropertyKey = f.PropertyKey))
               AND {{ScopeFilter(scope)}} AND (@severity IS NULL OR f.SeverityCode = @severity)
             ORDER BY {{SeverityOrder}}
             OFFSET 0 ROWS FETCH NEXT @limit ROWS ONLY
@@ -127,7 +127,7 @@ public sealed class DapperMycroftFindingReader(IDbConnectionFactory db) : IMycro
             {{Select}}, a.AudienceClassCode AS AudienceClass
             {{From}}
             JOIN mycroft.FindingAudience a ON a.FindingKey = f.FindingKey AND a.AppUserKey = @userKey
-            WHERE f.PublicId = @findingId AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) ap WHERE ap.PropertyKey = f.PropertyKey)
+            WHERE f.PublicId = @findingId AND (f.PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) ap WHERE ap.PropertyKey = f.PropertyKey))
             """, new { userKey, nowUtc, findingId }, cancellationToken: ct));
     }
 

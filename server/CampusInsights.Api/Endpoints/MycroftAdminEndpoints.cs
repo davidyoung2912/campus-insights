@@ -50,6 +50,10 @@ public static partial class MycroftAdminEndpoints
         v1.MapPost("/admin/mycroft/capture/resume", async (HttpContext http, ICurrentUser current, IMycroftAdminService svc, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await svc.SetCapturePausedAsync(await current.LoadAsync(ct), false, Correlation.Of(http), ct))))
             .RequirePermission(PermissionCodes.AdminData, PermissionCodes.MycroftAdmin).WithName("resumeMycroftCapture").WithTags(Tag);
+
+        v1.MapPost("/admin/mycroft/rebaseline", async (MycroftRebaselineRequest body, HttpContext http, ICurrentUser current, IRebaselineService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.RebaselineAsync(await current.LoadAsync(ct), body.Confirm, Correlation.Of(http), ct))))
+            .RequirePermission(PermissionCodes.AdminData, PermissionCodes.MycroftAdmin).WithName("rebaselineMycroft").WithTags(Tag);
         return v1;
     }
 }

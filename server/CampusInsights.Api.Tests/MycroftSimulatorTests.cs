@@ -134,7 +134,7 @@ public class MycroftSimulatorApiTests(ApiFactory factory) : IClassFixture<ApiFac
         var data = await Data(await (await As("demo.dataadmin")).GetAsync($"{Root}/simulator"));
         Assert.True(data.GetProperty("enabled").GetBoolean());
         var cards = data.GetProperty("scenarios");
-        Assert.Equal(2, cards.GetArrayLength());
+        Assert.Equal(6, cards.GetArrayLength());
         var stall = cards[0];
         Assert.Equal("STALL_APPLICATIONS", stall.GetProperty("code").GetString());
         Assert.Equal("HIGH", stall.GetProperty("expectedSeverity").GetString());

@@ -3,7 +3,7 @@ Campus Insights - Mycroft registries seed (Phase M1) (db/seed/13-mycroft.sql)
 Run after db/01-schema.sql and seeds 01 to 12, before db/mycroft-capture-sim.sql (which reads the capture allow-list from here). All names and figures are fictional or untuned starting values.
 Adds: the four Mycroft permissions and who holds them; the capture allow-list (nine source tables and every captured column, with its sensitivity and purpose, docs/mycroft-plan.md section 4.4); the metric
 registry and the datasets each metric depends on (the data-trust gate reads these); the 28 monitors of the plan's Appendix A with their support status and the build part that delivers them;
-the first version of the six monitors built first (LEAS-001, OPS-001, LEAS-004, FIN-001, DATA-001, DATA-003): LEAS-001 and OPS-001 are ACTIVE (M3 evaluates them), the other four stay DRAFT until their part; what each depends on; and the runtime settings.
+the first version of the six monitors built first (LEAS-001, OPS-001, LEAS-004, FIN-001, DATA-001, DATA-003): all six are ACTIVE (M3 evaluates LEAS-001 and OPS-001, M6 the other four); what each depends on; and the runtime settings.
 No finding, event or notification is created here: the seed state is the baseline (docs/mycroft-plan.md section 6.6).
 One atomic transaction. It skips itself when already loaded, so it can be added to an existing database without a reset (a database made before M1 needs the new db/01-schema.sql first).
 */
@@ -171,9 +171,9 @@ BEGIN TRY
   )v(RuleCode,EvaluatorCode,EvaluationModeCode,TrustPolicyCode,ParametersJson,AudiencePolicyJson)
   JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
   UPDATE mycroft.MonitorRule SET CurrentVersionNumber=1 WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'FIN-001',N'DATA-001',N'DATA-003');
-  /* M3: the two rules the engine evaluates are active. A rule is evaluated only when the rule and its current version are both ACTIVE (DapperMycroftRuleStore.ActiveVersionsAsync). */
-  UPDATE mycroft.MonitorRule SET StateCode=N'ACTIVE' WHERE RuleCode IN(N'LEAS-001',N'OPS-001');
-  UPDATE v SET StateCode=N'ACTIVE' FROM mycroft.MonitorRuleVersion v JOIN mycroft.MonitorRule r ON r.MonitorRuleKey=v.MonitorRuleKey WHERE r.RuleCode IN(N'LEAS-001',N'OPS-001') AND v.VersionNumber=1;
+  /* M3 and M6: the six rules the engine evaluates are active (LEAS-001, OPS-001 in M3; LEAS-004, FIN-001, DATA-001, DATA-003 in M6). A rule is evaluated only when the rule and its current version are both ACTIVE (DapperMycroftRuleStore.ActiveVersionsAsync). */
+  UPDATE mycroft.MonitorRule SET StateCode=N'ACTIVE' WHERE RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'FIN-001',N'DATA-001',N'DATA-003');
+  UPDATE v SET StateCode=N'ACTIVE' FROM mycroft.MonitorRuleVersion v JOIN mycroft.MonitorRule r ON r.MonitorRuleKey=v.MonitorRuleKey WHERE r.RuleCode IN(N'LEAS-001',N'OPS-001',N'LEAS-004',N'FIN-001',N'DATA-001',N'DATA-003') AND v.VersionNumber=1;
   INSERT INTO mycroft.MonitorRuleDependency(MonitorRuleKey,SourceKey,ColumnName,ModeCode)
   SELECT r.MonitorRuleKey,s.SourceKey,v.ColumnName,v.ModeCode FROM(VALUES
   (N'LEAS-001',N'FactApplication',N'CurrentStageCode',N'IMMEDIATE'),

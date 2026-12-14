@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getMycroftActivitySummary, getMycroftOverview, getMycroftSimulator, getWinstonAdminOverview, listMycroftActivity, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, recoverMycroftScenario, runMycroftScenario, setMycroftCapturePaused } from '../../../shared/api/endpoints'
+import { getMycroftActivitySummary, getMycroftOverview, getMycroftSimulator, getWinstonAdminOverview, listMycroftActivity, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, rebaselineMycroft, recoverMycroftScenario, runMycroftScenario, setMycroftCapturePaused } from '../../../shared/api/endpoints'
 import type { SimulatorRunRequest } from '../../../shared/api/types'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { pollInterval, useLiveStatus } from '../../../shared/mycroft/liveState'
@@ -52,6 +52,14 @@ export function useCapturePause() {
   return useMutation({
     mutationFn: (paused: boolean) => setMycroftCapturePaused(paused),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.analytics(owner, 'mycroft-overview') }),
+  })
+}
+
+export function useRebaseline() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (confirm: string) => rebaselineMycroft(confirm),
+    onSuccess: () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[5] ?? '').startsWith('mycroft') }),
   })
 }
 

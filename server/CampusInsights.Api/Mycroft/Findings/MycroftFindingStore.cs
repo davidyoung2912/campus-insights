@@ -58,7 +58,8 @@ public sealed class DapperMycroftFindingStore(IDbConnectionFactory db) : IMycrof
     {
         await using var c = await db.OpenAsync(ct);
         return await c.ExecuteScalarAsync<int>(new CommandDefinition("""
-            SELECT CASE WHEN EXISTS(SELECT 1 FROM mycroft.EvaluationRun WHERE MonitorRuleVersionKey = @versionKey AND IsBaselineRun = 1 AND CompletedAtUtc IS NOT NULL AND OutcomeCode = N'BASELINED') THEN 1 ELSE 0 END
+            SELECT CASE WHEN EXISTS(SELECT 1 FROM mycroft.EvaluationRun WHERE MonitorRuleVersionKey = @versionKey AND IsBaselineRun = 1 AND CompletedAtUtc IS NOT NULL AND OutcomeCode = N'BASELINED'
+                              AND CompletedAtUtc > COALESCE((SELECT TRY_CONVERT(DATETIME2(3), ValueText) FROM mycroft.Setting WHERE SettingCode = N'Baseline.ResetAtUtc'), CONVERT(DATETIME2(3), '0001-01-01'))) THEN 1 ELSE 0 END
             """, new { versionKey }, cancellationToken: ct)) == 1;
     }
 
@@ -81,7 +82,7 @@ public sealed class DapperMycroftFindingStore(IDbConnectionFactory db) : IMycrof
             """, new { runKey, outcome, dataStatus, findingKey, completedUtc, durationMs, error }, cancellationToken: ct));
     }
 
-    public async Task<IReadOnlyList<AudienceCandidate>> AudienceCandidatesAsync(long propertyKey, IReadOnlyList<string> roles, IReadOnlyList<string> permissions, DateTime nowUtc, CancellationToken ct)
+    public async Task<IReadOnlyList<AudienceCandidate>> AudienceCandidatesAsync(long? propertyKey, IReadOnlyList<string> roles, IReadOnlyList<string> permissions, DateTime nowUtc, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
         // Role, then scope through the one scope function, then every permission the evidence needs. A person who fails any of the three is not in the audience (plan 6.4).
@@ -91,7 +92,7 @@ public sealed class DapperMycroftFindingStore(IDbConnectionFactory db) : IMycrof
             JOIN app.UserRole ur ON ur.AppUserKey = u.AppUserKey AND ur.EffectiveStartUtc <= @nowUtc AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc > @nowUtc)
             JOIN app.Role r ON r.RoleKey = ur.RoleKey
             WHERE u.UserStatusCode = N'ACTIVE' AND u.AccessDomainCode = N'EMPLOYEE' AND r.RoleCode IN @roles
-              AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @nowUtc) a WHERE a.PropertyKey = @propertyKey)
+              AND (@propertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @nowUtc) a WHERE a.PropertyKey = @propertyKey))
               AND (SELECT COUNT(DISTINCT p.PermissionCode)
                    FROM app.UserRole ur2 JOIN app.RolePermission rp ON rp.RoleKey = ur2.RoleKey JOIN app.Permission p ON p.PermissionKey = rp.PermissionKey
                    WHERE ur2.AppUserKey = u.AppUserKey AND ur2.EffectiveStartUtc <= @nowUtc AND (ur2.EffectiveEndUtc IS NULL OR ur2.EffectiveEndUtc > @nowUtc) AND p.PermissionCode IN @permissions) = @permissionCount

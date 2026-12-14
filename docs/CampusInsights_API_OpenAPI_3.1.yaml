@@ -5794,6 +5794,38 @@ paths:
       x-required-permissions:
       - ADMIN.DATA
       - MYCROFT.ADMIN
+  /api/v1/admin/mycroft/rebaseline:
+    post:
+      summary: "Ask every active Mycroft rule for a fresh baseline"
+      operationId: rebaselineMycroft
+      tags:
+      - Mycroft Administration
+      description: "Needs the typed confirmation REBASELINE (400 otherwise). Each active rule's next full scan is queued and treated as a baseline: a condition that already exists with no live finding is stored as Baselined and nobody is told; a finding that is already live carries on. Moving the demonstration date never does this by itself. Audited."
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MycroftRebaselineRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftRebaselineResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.ADMIN
   /api/v1/admin/mycroft/simulator:
     get:
       summary: "The Simulator scenarios and recent runs"
@@ -5825,7 +5857,7 @@ paths:
       operationId: runMycroftScenario
       tags:
       - Mycroft Administration
-      description: "Changes demonstration data through a fixed stored procedure, in one transaction. The scenario, property code and count come from the lists the Simulator returns (400 otherwise); a property with nothing usable is 409. Audited."
+      description: "Changes demonstration data through a fixed stored procedure, in one transaction (scenarios 1 to 4), or marks a dataset stale through the data operations (scenario 5) or pauses the simulated capture agent (scenario 6). The scenario, property code and count come from the lists the Simulator returns (400 otherwise); a property or dataset with nothing usable is 409. Audited."
       requestBody:
         required: true
         content:
@@ -22296,6 +22328,24 @@ components:
       required:
       - agentState
       additionalProperties: false
+    MycroftRebaselineRequest:
+      type: object
+      description: "The typed word that confirms a re-baseline."
+      properties:
+        confirm:
+          type: string
+      required:
+      - confirm
+      additionalProperties: false
+    MycroftRebaselineResult:
+      type: object
+      description: "How many active rules were queued for a fresh baseline."
+      properties:
+        rulesQueued:
+          type: integer
+      required:
+      - rulesQueued
+      additionalProperties: false
     SimulatorProperty:
       type: object
       description: "A property a scenario can run at, with how many records it can use."
@@ -22362,6 +22412,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SimulatorProperty'
+        takesProperty:
+          type: boolean
+          description: "False for the scenarios that act on a dataset or the capture agent: no property is chosen."
       required:
       - number
       - code
@@ -22376,6 +22429,7 @@ components:
       - watchRoute
       - watchLabel
       - properties
+      - takesProperty
       additionalProperties: false
     SimulatorRunData:
       type: object
@@ -22440,18 +22494,18 @@ components:
       additionalProperties: false
     SimulatorRunRequest:
       type: object
-      description: "Run a scenario. Values come from the lists the Simulator returns."
+      description: "Run a scenario. Values come from the lists the Simulator returns. A scenario that takes no property (a dataset, the capture agent) ignores propertyCode."
       properties:
         scenarioCode:
           type: string
         propertyCode:
           type: string
+          nullable: true
         count:
           type: integer
           nullable: true
       required:
       - scenarioCode
-      - propertyCode
       additionalProperties: false
     MycroftActivityItem:
       type: object
@@ -22757,6 +22811,17 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/MycroftCaptureControlResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftRebaselineResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftRebaselineResult'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

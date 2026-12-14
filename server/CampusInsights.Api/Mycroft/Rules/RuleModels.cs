@@ -60,6 +60,8 @@ public interface IRuleEvaluator
     string RequiredPermission { get; }
     /// <summary>True for a rule whose answer changes with time alone (ageing), so the scheduler scans it without waiting for a change.</summary>
     bool ScansOnSchedule { get; }
+    /// <summary>True (the default) when every finding belongs to a property, so its audience is limited to people whose scope includes it. A rule about the platform itself (a dataset, the capture agent) says false: its audience is the people who hold the role and the permission, in no property.</summary>
+    bool PropertyScoped => true;
     Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct);
 }
 

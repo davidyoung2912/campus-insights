@@ -3282,6 +3282,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/mycroft/rebaseline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask every active Mycroft rule for a fresh baseline
+         * @description Needs the typed confirmation REBASELINE (400 otherwise). Each active rule's next full scan is queued and treated as a baseline: a condition that already exists with no live finding is stored as Baselined and nobody is told; a finding that is already live carries on. Moving the demonstration date never does this by itself. Audited.
+         */
+        post: operations["rebaselineMycroft"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/mycroft/simulator": {
         parameters: {
             query?: never;
@@ -3313,7 +3333,7 @@ export interface paths {
         put?: never;
         /**
          * Run a Simulator scenario
-         * @description Changes demonstration data through a fixed stored procedure, in one transaction. The scenario, property code and count come from the lists the Simulator returns (400 otherwise); a property with nothing usable is 409. Audited.
+         * @description Changes demonstration data through a fixed stored procedure, in one transaction (scenarios 1 to 4), or marks a dataset stale through the data operations (scenario 5) or pauses the simulated capture agent (scenario 6). The scenario, property code and count come from the lists the Simulator returns (400 otherwise); a property or dataset with nothing usable is 409. Audited.
          */
         post: operations["runMycroftScenario"];
         delete?: never;
@@ -10698,6 +10718,14 @@ export interface components {
         MycroftCaptureControlResult: {
             agentState: string;
         };
+        /** @description The typed word that confirms a re-baseline. */
+        MycroftRebaselineRequest: {
+            confirm: string;
+        };
+        /** @description How many active rules were queued for a fresh baseline. */
+        MycroftRebaselineResult: {
+            rulesQueued: number;
+        };
         /** @description A property a scenario can run at, with how many records it can use. */
         SimulatorProperty: {
             propertyCode: string;
@@ -10725,6 +10753,8 @@ export interface components {
             watchRoute: string;
             watchLabel: string;
             properties: components["schemas"]["SimulatorProperty"][];
+            /** @description False for the scenarios that act on a dataset or the capture agent: no property is chosen. */
+            takesProperty: boolean;
         };
         /** @description A Simulator run. */
         SimulatorRunData: {
@@ -10749,10 +10779,10 @@ export interface components {
             runs: components["schemas"]["SimulatorRunData"][];
             notice: string;
         };
-        /** @description Run a scenario. Values come from the lists the Simulator returns. */
+        /** @description Run a scenario. Values come from the lists the Simulator returns. A scenario that takes no property (a dataset, the capture agent) ignores propertyCode. */
         SimulatorRunRequest: {
             scenarioCode: string;
-            propertyCode: string;
+            propertyCode?: string | null;
             count?: number | null;
         };
         /** @description One line of what Mycroft has done. */
@@ -10863,6 +10893,10 @@ export interface components {
         };
         MycroftCaptureControlResultEnvelope: {
             data: components["schemas"]["MycroftCaptureControlResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        MycroftRebaselineResultEnvelope: {
+            data: components["schemas"]["MycroftRebaselineResult"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** @description A finding as a person sees it. Addressed by public id; the property by public id and business code; the entity by business code. */
@@ -31746,6 +31780,111 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MycroftCaptureControlResultEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    rebaselineMycroft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MycroftRebaselineRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftRebaselineResultEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

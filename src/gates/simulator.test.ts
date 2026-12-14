@@ -1,4 +1,4 @@
-// Guard: the Mycroft Simulator (docs/mycroft-plan.md section 9) changes demonstration facts only through four fixed procedures, installed only on a demonstration database, and the API's list of what
+// Guard: the Mycroft Simulator (docs/mycroft-plan.md section 9) changes demonstration facts only through eight fixed procedures, installed only on a demonstration database, and the API's list of what
 // a scenario can use is the same rule as the procedure's. A free-text parameter, a write from C# to a fact table or a drifted list fails here.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
@@ -11,17 +11,17 @@ const manifest = JSON.parse(read('db/reset-manifest.json')) as { steps: { file: 
 const runAll = read('db/run-all.sql')
 const roles = read('db/03-roles.sql')
 
-const PROCS = ['usp_Sim_StallApplications', 'usp_Sim_RecoverApplications', 'usp_Sim_CriticalWorkOrder', 'usp_Sim_RecoverWorkOrder']
+const PROCS = ['usp_Sim_StallApplications', 'usp_Sim_RecoverApplications', 'usp_Sim_CriticalWorkOrder', 'usp_Sim_RecoverWorkOrder', 'usp_Sim_SlipPace', 'usp_Sim_RecoverPace', 'usp_Sim_ExpenseOverrun', 'usp_Sim_RecoverExpense']
 const inList = (sql: string, column: string): string[] | undefined => {
   const m = new RegExp(column + ' (?:NOT )?IN \\(([^)]*)\\)').exec(sql)
   return m ? [...m[1]!.matchAll(/N'([A-Z_]+)'/g)].map((x) => x[1]!).sort() : undefined
 }
 
 describe('Mycroft simulator procedures', () => {
-  it('are exactly the four fixed procedures, each running as its owner', () => {
+  it('are exactly the eight fixed procedures, each running as its owner', () => {
     const found = [...proc.matchAll(/CREATE OR ALTER PROCEDURE mycroft\.(\w+)/g)].map((m) => m[1])
     expect(found).toEqual(PROCS)
-    expect([...proc.matchAll(/^WITH EXECUTE AS OWNER AS$/gm)]).toHaveLength(4)
+    expect([...proc.matchAll(/^WITH EXECUTE AS OWNER AS$/gm)]).toHaveLength(8)
   })
 
   it('take codes, counts and times only, never free text or a statement', () => {

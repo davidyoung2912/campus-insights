@@ -42,8 +42,8 @@ public interface IMycroftFindingStore
     Task<bool> IsBaselinedAsync(long versionKey, CancellationToken ct);
     Task<long> BeginRunAsync(long versionKey, long? queueKey, DateTime startedUtc, bool isBaselineRun, CancellationToken ct);
     Task CompleteRunAsync(long runKey, string outcome, string? dataStatus, long? findingKey, DateTime completedUtc, int durationMs, string? error, CancellationToken ct);
-    /// <summary>People who hold one of the roles today, are in scope for the property and hold every permission, one row per person and role.</summary>
-    Task<IReadOnlyList<AudienceCandidate>> AudienceCandidatesAsync(long propertyKey, IReadOnlyList<string> roles, IReadOnlyList<string> permissions, DateTime nowUtc, CancellationToken ct);
+    /// <summary>People who hold one of the roles today, are in scope for the property and hold every permission, one row per person and role. A null property (a platform finding) skips the scope check and nothing else.</summary>
+    Task<IReadOnlyList<AudienceCandidate>> AudienceCandidatesAsync(long? propertyKey, IReadOnlyList<string> roles, IReadOnlyList<string> permissions, DateTime nowUtc, CancellationToken ct);
     Task<FindingApplied> ApplyAsync(FindingChange change, CancellationToken ct);
 }
 
@@ -89,7 +89,7 @@ public sealed class FindingEngine(IMycroftFindingStore store, EvaluatorRegistry 
                 outcomes.Add(decision.Outcome);
                 if (decision.Step is FindingStep.None) continue;
 
-                IReadOnlyList<AudienceMember> audience = decision.Notify ? await ResolveAudienceAsync(policy, decision.SeverityCode, obs.PropertyKey, evaluator.RequiredPermission, started, ct) : [];
+                IReadOnlyList<AudienceMember> audience = decision.Notify ? await ResolveAudienceAsync(policy, decision.SeverityCode, obs.PropertyKey, evaluator, started, ct) : [];
                 var change = new FindingChange(decision.Step, existing?.FindingKey, recent?.Key, rule.VersionKey, obs.Signature, existing?.StateCode, decision.StateCode, decision.SeverityCode, obs.PropertyKey,
                     obs.EntityType, obs.EntityCode, obs.EntityPublicId, obs.Title, obs.Summary, decision.QualifiedReason, decision.ClearObservations,
                     existing?.OccurrenceCount ?? (recent is null ? 1 : recent.Value.OccurrenceCount + 1), decision.ReasonCode, decision.Outcome == "WORSENED",
@@ -126,12 +126,13 @@ public sealed class FindingEngine(IMycroftFindingStore store, EvaluatorRegistry 
         }
     }
 
-    private async Task<IReadOnlyList<AudienceMember>> ResolveAudienceAsync(IReadOnlyList<AudienceEntry> policy, string severity, long? propertyKey, string permission, DateTime now, CancellationToken ct)
+    private async Task<IReadOnlyList<AudienceMember>> ResolveAudienceAsync(IReadOnlyList<AudienceEntry> policy, string severity, long? propertyKey, IRuleEvaluator evaluator, DateTime now, CancellationToken ct)
     {
-        if (propertyKey is not { } property) return []; // a finding with no property reaches nobody: scope cannot be checked
+        // A property rule's finding with no property reaches nobody (scope cannot be checked); a platform rule's finding has none by design and reaches the role holders with the permission.
+        if (propertyKey is null && evaluator.PropertyScoped) return [];
         var roles = AudienceRules.RolesFor(policy, severity);
         if (roles.Count == 0) return [];
-        var candidates = await store.AudienceCandidatesAsync(property, roles, [permission, PermissionCodes.MycroftRead], now, ct);
+        var candidates = await store.AudienceCandidatesAsync(propertyKey, roles, [evaluator.RequiredPermission, PermissionCodes.MycroftRead], now, ct);
         return AudienceRules.Resolve(policy, severity, candidates);
     }
 

@@ -66,14 +66,16 @@ export default function MycroftSimulatorScreen() {
 }
 
 function ScenarioCard({ scenario: s, canRun, runs }: { scenario: SimulatorScenarioData; canRun: boolean; runs: SimulatorRunData[] }) {
-  const needsRecords = s.code === 'STALL_APPLICATIONS'
+  const needsRecords = s.code === 'STALL_APPLICATIONS' || s.code === 'SLIP_PACE' || s.code === 'EXPENSE_OVERRUN'
+  const takesProperty = s.takesProperty
   const choices = propertyOptions(s.properties, needsRecords)
   const usable = choices.filter((c) => !c.disabled)
   const [property, setProperty] = useState('')
   const [count, setCount] = useState(String(s.counts[0] ?? 1))
   const run = useRunScenario()
   const recover = useRecoverScenario()
-  const chosen = property || usable[0]?.value || ''
+  const chosen = takesProperty ? property || usable[0]?.value || '' : ''
+  const ready = takesProperty ? chosen !== '' : true
   const open = runs.filter((r) => r.canRecover)
   const severity = severityView(s.expectedSeverity)
   const error = run.error ?? recover.error
@@ -88,17 +90,17 @@ function ScenarioCard({ scenario: s, canRun, runs }: { scenario: SimulatorScenar
           <div><dt>Recovery</dt><dd>{s.recoverText}</dd></div>
         </dl>
         {canRun && (
-          <form onSubmit={(e) => { e.preventDefault(); if (chosen) run.mutate({ scenarioCode: s.code, propertyCode: chosen, count: s.counts.length > 1 ? Number(count) : undefined }) }}>
-            <SelectField label="Property" value={chosen} options={usable} onChange={setProperty} disabled={usable.length === 0} />
-            {usable.length === 0 && <p className="muted">No property has records this scenario can use.</p>}
-            {choices.length > usable.length && <p className="muted">{choices.length - usable.length} propert{choices.length - usable.length === 1 ? 'y has' : 'ies have'} nothing usable and {choices.length - usable.length === 1 ? 'is' : 'are'} not listed.</p>}
+          <form onSubmit={(e) => { e.preventDefault(); if (ready) run.mutate({ scenarioCode: s.code, propertyCode: takesProperty ? chosen : null, count: s.counts.length > 1 ? Number(count) : undefined }) }}>
+            {takesProperty && <SelectField label="Property" value={chosen} options={usable} onChange={setProperty} disabled={usable.length === 0} />}
+            {takesProperty && usable.length === 0 && <p className="muted">No property has records this scenario can use.</p>}
+            {takesProperty && choices.length > usable.length && <p className="muted">{choices.length - usable.length} propert{choices.length - usable.length === 1 ? 'y has' : 'ies have'} nothing usable and {choices.length - usable.length === 1 ? 'is' : 'are'} not listed.</p>}
             {s.counts.length > 1 && <SelectField label="How many applications" value={count} options={s.counts.map((n) => ({ value: String(n), label: String(n) }))} onChange={setCount} />}
-            <Button type="submit" icon={Play} disabled={!chosen || run.isPending}>{run.isPending ? 'Running…' : 'Run this scenario'}</Button>
+            <Button type="submit" icon={Play} disabled={!ready || run.isPending}>{run.isPending ? 'Running…' : 'Run this scenario'}</Button>
           </form>
         )}
         {open.map((r) => (
           <p key={r.id}>
-            <Button icon={RotateCcw} variant="secondary" disabled={recover.isPending} onClick={() => recover.mutate(r.id)}>Recover {r.propertyCode ?? 'the run'} ({when(r.startedAtUtc)})</Button>
+            <Button icon={RotateCcw} variant="secondary" disabled={recover.isPending} onClick={() => recover.mutate(r.id)}>Recover {r.propertyCode ?? 'this run'} ({when(r.startedAtUtc)})</Button>
           </p>
         ))}
         {error && <p role="alert">{isApiError(error) ? error.message : 'The scenario could not be run.'}</p>}

@@ -1,4 +1,5 @@
 using CampusInsights.Api.Auth;
+using CampusInsights.Api.Mycroft.Capture;
 
 namespace CampusInsights.Api.Mycroft.Rules;
 
@@ -9,6 +10,12 @@ public interface IRuleSourceReader
     Task<IReadOnlyList<ApplicationStageRow>> OpenApplicationsAsync(string? applicationCode, IReadOnlyList<string> stages, IReadOnlyList<string> excludedStatuses, CancellationToken ct);
     /// <summary>Work orders of the given priorities and statuses with the day each opened; one work order when a public id is given.</summary>
     Task<IReadOnlyList<OpenWorkOrderRow>> OpenWorkOrdersAsync(Guid? publicId, IReadOnlyList<string> priorities, IReadOnlyList<string> statuses, CancellationToken ct);
+    /// <summary>Each property's newest pace snapshots (up to <paramref name="maxRank"/>) of its current term on or before the date, with last year's snapshot at the same point (M6, LEAS-004).</summary>
+    Task<IReadOnlyList<PaceSnapshotRow>> PaceSnapshotsAsync(DateOnly today, int maxRank, CancellationToken ct);
+    /// <summary>Operating expense posted so far in the month against its approved budget, by property (M6, FIN-001); the period status is the month's status when the period table has one.</summary>
+    Task<IReadOnlyList<ExpenseMonthRow>> ExpenseMonthAsync(DateOnly monthStart, DateOnly today, CancellationToken ct);
+    /// <summary>Every dataset's recorded state (M6, DATA-001).</summary>
+    Task<IReadOnlyList<DatasetFreshnessRow>> DatasetStatesAsync(CancellationToken ct);
 }
 
 /// <summary>LEAS-001 (see <see cref="StageAging"/>).</summary>
@@ -46,5 +53,83 @@ public sealed class WorkOrderAgingEvaluator(IRuleSourceReader reader) : IRuleEva
         if (request.EntityKey is not null && id is null) return []; // a key that is not a public id names no work order
         var rows = await reader.OpenWorkOrdersAsync(id, p.Priorities, p.OpenStatuses, ct);
         return WorkOrderAging.Observe(rows, p, request.Today);
+    }
+}
+
+/// <summary>LEAS-004 (see <see cref="PaceShortfall"/>). Its answer changes with the date as well as with a snapshot, so it also scans on a schedule: a second clear reading is what recovers a finding.</summary>
+public sealed class PaceShortfallEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "LEAS004_PACE_SHORTFALL";
+    public string EvaluatorCode => Code;
+    public string EntityType => PaceShortfallParameters.EntityType;
+    public string MetricCode => PaceShortfallParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.LeasingRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = PaceShortfallParameters.Parse(request.Rule.ParametersJson);
+        var rows = await reader.PaceSnapshotsAsync(request.Today, p.Persistence, ct);
+        return PaceShortfall.Observe(rows, p);
+    }
+}
+
+/// <summary>FIN-001 (see <see cref="BudgetVariance"/>). The month is the as-of date's month. Scans on a schedule so a finding qualified by stale data returns to active when the data is current again.</summary>
+public sealed class BudgetVarianceEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "FIN001_BUDGET_VARIANCE";
+    public string EvaluatorCode => Code;
+    public string EntityType => BudgetVarianceParameters.EntityType;
+    public string MetricCode => BudgetVarianceParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.FinanceRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = BudgetVarianceParameters.Parse(request.Rule.ParametersJson);
+        var month = new DateOnly(request.Today.Year, request.Today.Month, 1);
+        var rows = await reader.ExpenseMonthAsync(month, request.Today, ct);
+        return BudgetVariance.Observe(rows, p, month);
+    }
+}
+
+/// <summary>DATA-001 (see <see cref="DatasetFreshness"/>). A platform rule: its finding has no property. Anyone who can read Mycroft may be told it; the audience policy picks the roles.</summary>
+public sealed class DatasetFreshnessEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "DATA001_FRESHNESS";
+    public string EvaluatorCode => Code;
+    public string EntityType => DatasetFreshnessParameters.EntityType;
+    public string MetricCode => DatasetFreshnessParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.MycroftRead;
+    public bool ScansOnSchedule => true;
+    public bool PropertyScoped => false;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = DatasetFreshnessParameters.Parse(request.Rule.ParametersJson);
+        var rows = await reader.DatasetStatesAsync(ct);
+        if (request.EntityKey is { } one) rows = rows.Where(r => r.DatasetCode == one).ToList();
+        return DatasetFreshness.Observe(rows, p, request.NowUtc);
+    }
+}
+
+/// <summary>DATA-003 (see <see cref="CaptureLag"/>). Reads the capture provider's own health. A provider whose objects are not installed gives no reading, so no finding (the Mycroft overview already says so).</summary>
+public sealed class CaptureLagEvaluator(IChangeCaptureProvider provider) : IRuleEvaluator
+{
+    public const string Code = "DATA003_CAPTURE_LAG";
+    public string EvaluatorCode => Code;
+    public string EntityType => CaptureLagParameters.EntityType;
+    public string MetricCode => CaptureLagParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.AdminData;
+    public bool ScansOnSchedule => true;
+    public bool PropertyScoped => false;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = CaptureLagParameters.Parse(request.Rule.ParametersJson);
+        CaptureHealth h;
+        try { h = await provider.HealthAsync(ct); }
+        catch (Exception e) when (e is not OperationCanceledException) { return []; }
+        return CaptureLag.Observe(new CaptureHealthRow(h.ProviderCode, h.AgentState, h.PendingChanges, h.LagSeconds, h.Verified), p);
     }
 }

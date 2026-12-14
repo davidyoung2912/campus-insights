@@ -172,6 +172,7 @@ services.AddScoped<IMycroftAdminService, MycroftAdminService>();
 // Mycroft (M4): the Simulator (four fixed procedures change demonstration facts) and the activity timeline.
 services.AddScoped<ISimulatorStore, DapperSimulatorStore>();
 services.AddScoped<ISimulatorService, SimulatorService>();
+services.AddScoped<IRebaselineService, RebaselineService>();
 services.AddScoped<IMycroftActivityStore, DapperMycroftActivityStore>();
 services.AddScoped<IMycroftActivityService, MycroftActivityService>();
 services.AddScoped<CaptureCycle>();
@@ -183,6 +184,10 @@ services.AddScoped<IMycroftFindingStore, DapperMycroftFindingStore>();
 services.AddScoped<IMycroftFindingReader, DapperMycroftFindingReader>();
 services.AddScoped<IRuleEvaluator, StageAgingEvaluator>();
 services.AddScoped<IRuleEvaluator, WorkOrderAgingEvaluator>();
+services.AddScoped<IRuleEvaluator, PaceShortfallEvaluator>();
+services.AddScoped<IRuleEvaluator, BudgetVarianceEvaluator>();
+services.AddScoped<IRuleEvaluator, DatasetFreshnessEvaluator>();
+services.AddScoped<IRuleEvaluator, CaptureLagEvaluator>();
 services.AddScoped<EvaluatorRegistry>();
 services.AddScoped<FindingEngine>();
 services.AddScoped<IMycroftFindingService, MycroftFindingService>();

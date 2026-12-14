@@ -1283,6 +1283,27 @@ JOIN dw.FactLeasingPaceSnapshot s ON s.PropertyKey=p.PropertyKey AND s.AcademicT
 JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey
 WHERE p.IsActive=1;
 GO
+/* Mycroft LEAS-004 and its simulator (M6): for each property, the term with the latest pace snapshot on or before the as-of date and that term's latest snapshots, newest first (SnapshotRank 1 is the
+   newest), each with the previous year's snapshot of the same term type at the same days before term start. The expected net leased beds are worked out in C# and in the simulator procedure from
+   these two figures, so a missing previous-year snapshot gives no expectation (never 0). Internal keys stay inside the server. */
+CREATE OR ALTER FUNCTION sem.fnPaceRecent(@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+WITH L AS(SELECT s.PropertyKey,s.AcademicTermKey,MAX(d.DateValue) LastDate
+          FROM dw.FactLeasingPaceSnapshot s JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey WHERE d.DateValue<=@AsOfDate GROUP BY s.PropertyKey,s.AcademicTermKey),
+T AS(SELECT l.PropertyKey,l.AcademicTermKey,ROW_NUMBER() OVER(PARTITION BY l.PropertyKey ORDER BY l.LastDate DESC) rn FROM L l)
+SELECT s.PropertyKey,s.LeasingPaceSnapshotKey,tm.AcademicTermCode TermCode,d.DateValue SnapshotDate,s.DaysBeforeTermStart,s.TargetBeds,s.GrossLeasedBeds,s.CancelledBeds,s.NetLeasedBeds,
+       pr.NetLeasedBeds PriorNetLeasedBeds,pr.TargetBeds PriorTargetBeds,
+       ROW_NUMBER() OVER(PARTITION BY s.PropertyKey ORDER BY d.DateValue DESC) SnapshotRank
+FROM T JOIN dw.FactLeasingPaceSnapshot s ON s.PropertyKey=T.PropertyKey AND s.AcademicTermKey=T.AcademicTermKey
+JOIN dw.DimDate d ON d.DateKey=s.SnapshotDateKey AND d.DateValue<=@AsOfDate
+JOIN dw.DimAcademicTerm tm ON tm.AcademicTermKey=s.AcademicTermKey
+JOIN dw.DimAcademicYear cy ON cy.AcademicYearKey=tm.AcademicYearKey
+OUTER APPLY(SELECT TOP(1) ps.NetLeasedBeds,ps.TargetBeds
+            FROM dw.FactLeasingPaceSnapshot ps JOIN dw.DimAcademicTerm pt ON pt.AcademicTermKey=ps.AcademicTermKey JOIN dw.DimAcademicYear py ON py.AcademicYearKey=pt.AcademicYearKey
+            WHERE ps.PropertyKey=s.PropertyKey AND pt.CampusKey=tm.CampusKey AND pt.TermTypeCode=tm.TermTypeCode AND py.StartDate<cy.StartDate AND ps.DaysBeforeTermStart=s.DaysBeforeTermStart
+            ORDER BY py.StartDate DESC)pr
+WHERE T.rn=1;
+GO
 /* Every operating snapshot (not the term-specific ones) in a date range, one row per property and snapshot date, for the occupancy trend. */
 CREATE OR ALTER FUNCTION sem.fnOccupancyTrend(@FromDate DATE,@ToDate DATE)
 RETURNS TABLE AS RETURN
@@ -1397,6 +1418,22 @@ OUTER APPLY(SELECT TOP(1) am.NoiClassCode,am.ReportingCategoryCode,am.IsControll
 WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
 GROUP BY b.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
          COALESCE(m.IsControllable,a.IsControllable),cur.CurrencyCode,pv.PlanVersionCode;
+GO
+/* Mycroft FIN-001 and its simulator (M6): operating expense posted so far in one month (accounting dates up to the as-of date) against that month's approved budget, by property and currency.
+   Both sides use the approved account mapping in effect on the first of the month (the same rule as sem.fnFinanceActuals and sem.fnFinanceBudget); a ledger line whose account has no approved
+   mapping is counted in UnmappedLines and left out of the actual, never dropped silently. A property with no operating-expense budget for the month has no row (unknown, not 0). */
+CREATE OR ALTER FUNCTION sem.fnExpenseMonthToDate(@MonthStart DATE,@AsOfDate DATE)
+RETURNS TABLE AS RETURN
+SELECT b.PropertyKey,b.CurrencyCode,b.Amount BudgetAmount,COALESCE(x.Amount,0) ActualToDate,COALESCE(x.UnmappedLines,0) UnmappedLines
+FROM(SELECT PropertyKey,CurrencyCode,SUM(Amount) Amount FROM sem.fnFinanceBudget(@MonthStart,@MonthStart) WHERE NoiClassCode=N'OPERATING_EXPENSE' GROUP BY PropertyKey,CurrencyCode)b
+OUTER APPLY(SELECT SUM(CASE WHEN m.NoiClassCode=N'OPERATING_EXPENSE' THEN ft.Amount END) Amount,SUM(CASE WHEN m.NoiClassCode IS NULL THEN 1 ELSE 0 END) UnmappedLines
+            FROM dw.FactFinancialTransaction ft
+            JOIN dw.DimDate d ON d.DateKey=ft.AccountingDateKey AND d.MonthStartDate=@MonthStart AND d.DateValue<=@AsOfDate
+            JOIN ref.Currency cur ON cur.CurrencyId=ft.CurrencyId AND cur.CurrencyCode=b.CurrencyCode
+            OUTER APPLY(SELECT TOP(1) am.NoiClassCode FROM dw.AccountMapping am
+                        WHERE am.AccountKey=ft.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=@MonthStart
+                          AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=@MonthStart) ORDER BY am.EffectiveStartDate DESC)m
+            WHERE ft.PropertyKey=b.PropertyKey)x;
 GO
 /* The latest forecast: for each fiscal year the forecast version with status CURRENT, else WORKING (highest version number), base case only (no scenario, or BASE). */
 CREATE OR ALTER FUNCTION sem.fnFinanceForecast(@FromMonth DATE,@ToMonth DATE)
@@ -2680,11 +2717,11 @@ IF OBJECT_ID(N'mycroft.SimRun',N'U') IS NULL CREATE TABLE mycroft.SimRun(
  CONSTRAINT UQ_MySimRun_PublicId UNIQUE(PublicId), CONSTRAINT FK_MySimRun_User FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_MySimRun_Status CHECK(StatusCode IN(N'RUNNING',N'APPLIED',N'REVERTED',N'FAILED')), CONSTRAINT CK_MySimRun_Json CHECK(ParametersJson IS NULL OR ISJSON(ParametersJson)=1));
 GO
-/* What a simulator run changed, so it can be recovered or reverted: one row per application or work order, with the stage and status it had before and the stage event the run added. Codes only. */
+/* What a simulator run changed, so it can be recovered or reverted: one row per application, work order, pace snapshot, ledger line, dataset or capture agent, with what it was before (stage and status, or the two numbers) and the stage event the run added. Codes only. */
 IF OBJECT_ID(N'mycroft.SimRunItem',N'U') IS NULL CREATE TABLE mycroft.SimRunItem(
  SimRunItemKey BIGINT IDENTITY PRIMARY KEY, SimRunKey BIGINT NOT NULL, EntityType NVARCHAR(20) NOT NULL, EntityKey BIGINT NOT NULL, EntityCode NVARCHAR(80) NOT NULL, AddedEventKey BIGINT NULL,
- BeforeStageCode NVARCHAR(30) NULL, BeforeStatusCode NVARCHAR(30) NULL, RecoveredAtUtc DATETIME2(3) NULL,
- CONSTRAINT FK_MySimItem_Run FOREIGN KEY(SimRunKey) REFERENCES mycroft.SimRun(SimRunKey), CONSTRAINT CK_MySimItem_Type CHECK(EntityType IN(N'APPLICATION',N'WORK_ORDER')));
+ BeforeStageCode NVARCHAR(30) NULL, BeforeStatusCode NVARCHAR(30) NULL, BeforeNumberA DECIMAL(19,4) NULL, BeforeNumberB DECIMAL(19,4) NULL, RecoveredAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_MySimItem_Run FOREIGN KEY(SimRunKey) REFERENCES mycroft.SimRun(SimRunKey), CONSTRAINT CK_MySimItem_Type CHECK(EntityType IN(N'APPLICATION',N'WORK_ORDER',N'PACE_SNAPSHOT',N'LEDGER_LINE',N'DATASET',N'CAPTURE')));
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MySimItem_Run' AND object_id=OBJECT_ID(N'mycroft.SimRunItem')) CREATE INDEX IX_MySimItem_Run ON mycroft.SimRunItem(SimRunKey,EntityType);
 GO

@@ -90,7 +90,7 @@ public sealed class FakeFindingStore : IMycroftFindingStore
         return Task.CompletedTask;
     }
 
-    public Task<IReadOnlyList<AudienceCandidate>> AudienceCandidatesAsync(long propertyKey, IReadOnlyList<string> roles, IReadOnlyList<string> permissions, DateTime nowUtc, CancellationToken ct)
+    public Task<IReadOnlyList<AudienceCandidate>> AudienceCandidatesAsync(long? propertyKey, IReadOnlyList<string> roles, IReadOnlyList<string> permissions, DateTime nowUtc, CancellationToken ct)
     {
         CandidateLookups++; LastProperty = propertyKey; LastPermissions = permissions.ToList();
         return Task.FromResult<IReadOnlyList<AudienceCandidate>>(Candidates.Where(c => roles.Contains(c.RoleCode)).ToList());

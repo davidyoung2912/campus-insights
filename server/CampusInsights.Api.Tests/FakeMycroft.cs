@@ -116,9 +116,11 @@ public sealed class FakeSimulatorStore : ISimulatorStore
     public List<string> Calls { get; } = [];
     public bool Refuse { get; set; }
 
-    public Task<IReadOnlyList<SimulatorPropertyRow>> PropertiesAsync(string scenarioCode, DateTime nowUtc, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<SimulatorPropertyRow>>([new SimulatorPropertyRow("P-001", "Maple Court", 6), new SimulatorPropertyRow("P-002", "Oak Hall", 0)]);
-    public Task<string?> AudiencePolicyAsync(string ruleCode, CancellationToken ct) => Task.FromResult<string?>(ruleCode == "OPS-001" ? WorkOrderPolicy : LeasingPolicy);
+    public Task<IReadOnlyList<SimulatorPropertyRow>> PropertiesAsync(string scenarioCode, DateTime nowUtc, DateOnly today, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<SimulatorPropertyRow>>(scenarioCode is "STALE_FEED" or "CAPTURE_STALL" ? [] : [new SimulatorPropertyRow("P-001", "Maple Court", 6), new SimulatorPropertyRow("P-002", "Oak Hall", 0)]);
+    public Task<string?> AudiencePolicyAsync(string ruleCode, CancellationToken ct) => Task.FromResult<string?>(ruleCode switch { "OPS-001" => WorkOrderPolicy, "DATA-001" or "DATA-003" => DataPolicy, _ => LeasingPolicy });
+    public const string DataPolicy = """{"policies":[{"roles":["DATA_ADMIN"],"class":"OWNER","minimumSeverity":"LOW","view":"DATA_OWNER"},{"roles":["ANALYST","FINANCE"],"class":"INFORM","minimumSeverity":"MODERATE","view":"DATA_TRUST"}]}""";
+    public List<(Guid Run, string Type, string Code)> Items { get; } = [];
     public Task<IReadOnlyList<SimulatorRunRow>> RunsAsync(int limit, CancellationToken ct) => Task.FromResult<IReadOnlyList<SimulatorRunRow>>(Runs.OrderByDescending(r => r.StartedAtUtc).Take(limit).ToList());
     public Task<SimulatorRunRow?> FindRunAsync(Guid runId, CancellationToken ct) => Task.FromResult(Runs.FirstOrDefault(r => r.Id == runId));
     public Task<Guid> BeginAsync(string scenarioCode, Guid actorPublicId, string parametersJson, DateTime nowUtc, CancellationToken ct)
@@ -141,6 +143,19 @@ public sealed class FakeSimulatorStore : ISimulatorStore
         var n = run.Remaining;
         run.Remaining = 0;
         return Task.FromResult<IReadOnlyList<string>>(Enumerable.Range(1, n).Select(i => $"APP-{i:000}").ToList());
+    }
+    public Task AddItemAsync(Guid runId, string entityType, string entityCode, CancellationToken ct)
+    {
+        Calls.Add($"item {entityType} {entityCode}");
+        Items.Add((runId, entityType, entityCode));
+        Runs.Single(r => r.Id == runId).Remaining++;
+        return Task.CompletedTask;
+    }
+    public Task MarkRecoveredAsync(Guid runId, DateTime nowUtc, CancellationToken ct)
+    {
+        Calls.Add("marked recovered");
+        Runs.Single(r => r.Id == runId).Remaining = 0;
+        return Task.CompletedTask;
     }
     public Task FinishAsync(Guid runId, string statusCode, string? effectText, DateTime nowUtc, CancellationToken ct)
     {

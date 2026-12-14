@@ -92,6 +92,7 @@ public sealed record FindingDecision(FindingStep Step, string StateCode, string 
 /// <list type="bullet">
 /// <item>A breach with no live finding opens one: Baselined in baseline mode (never notified), Qualified when the data is not trusted and the rule qualifies, Reopened when a recovered one is inside the recurrence window, otherwise Active. A suppressing rule on untrusted data opens nothing.</item>
 /// <item>A worse breach raises the severity and notifies the people it newly reaches; a baselined finding that worsens becomes Active (only what begins or worsens after the baseline notifies); a lower or equal reading changes nothing a person would be told.</item>
+/// <item>A live finding whose data stops being trusted becomes Qualified (a qualifying rule) with the reason, and is not announced again; it returns to Active when the data is trusted again.</item>
 /// <item>A breach during recovery monitoring ends the monitoring; a Qualified finding whose data is trusted again becomes Active.</item>
 /// <item>A clear reading counts towards recovery (hysteresis: the rule says how many) and is not counted on untrusted data, so stale data never recovers a finding.</item>
 /// </list>
@@ -116,6 +117,10 @@ public static class FindingRules
 
         var worse = SeverityLadder.Rank(observedSeverity) > SeverityLadder.Rank(live.SeverityCode);
         var lower = SeverityLadder.Rank(observedSeverity) < SeverityLadder.Rank(live.SeverityCode);
+
+        // The data under a live finding stopped being trusted (scenario 5): a rule that qualifies says so on the finding, without telling anyone again; it returns to Active when the data does.
+        if (!trust.Passes && p.TrustPolicy == TrustGate.Qualify && !baselineRun && live.StateCode is FindingStates.Active or FindingStates.Reopened)
+            return new(FindingStep.Change, FindingStates.Qualified, worse ? observedSeverity : live.SeverityCode, 0, "TRUST_QUALIFIED", worse, "QUALIFIED", trust.Reason);
 
         if (worse)
         {

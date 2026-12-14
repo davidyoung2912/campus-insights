@@ -1,16 +1,18 @@
+import { useState } from 'react'
 import { Link } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { MycroftOverview, MycroftSource } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { FlaskConical, History, ListChecks, Pause, Play, Radar, TriangleAlert } from '../../../shared/ui/icons'
+import { Field } from '../../../shared/ui/Field'
+import { FlaskConical, History, ListChecks, Pause, Play, Radar, RotateCcw, TriangleAlert } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
-import { useCapturePause, useMycroftActivitySummary, useMycroftOverview, useMycroftSources } from '../hooks/useMycroft'
+import { useCapturePause, useRebaseline, useMycroftActivitySummary, useMycroftOverview, useMycroftSources } from '../hooks/useMycroft'
 import { agentView, attentionItems, barHeights, changedText, durationText, findingTotals, healthSentence, shortLsn, sortWorkers, sourceStateView, workerView } from '../logic/mycroftModel'
 
 const Badge = ({ view }: { view: { label: string; tone: string } }) => <span className={`badge badge--${view.tone}`}>{view.label}</span>
@@ -110,6 +112,24 @@ function Strip({ label, buckets }: { label: string; buckets: readonly number[] }
   )
 }
 
+/** Re-baseline: the next scan of every rule stores what already exists as a baseline and tells nobody. The typed word keeps it from being pressed by accident. */
+function RebaselineCard() {
+  const [typed, setTyped] = useState('')
+  const rebaseline = useRebaseline()
+  return (
+    <Card>
+      <h4>Re-baseline</h4>
+      <p className="muted">After a big change to the demonstration data, existing conditions would all look new. Re-baselining stores them as the starting point, so only what changes afterwards raises a finding. Findings that are already live carry on.</p>
+      <form onSubmit={(e) => { e.preventDefault(); if (typed === 'REBASELINE') rebaseline.mutate(typed, { onSuccess: () => setTyped('') }) }}>
+        <Field label="Type REBASELINE to confirm" value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" autoCapitalize="characters" spellCheck={false} />
+        <Button type="submit" icon={RotateCcw} variant="secondary" disabled={typed !== 'REBASELINE' || rebaseline.isPending}>{rebaseline.isPending ? 'Queuing…' : 'Re-baseline every rule'}</Button>
+      </form>
+      {rebaseline.isError && <p role="alert">{isApiError(rebaseline.error) ? rebaseline.error.message : 'The re-baseline could not be queued.'}</p>}
+      {rebaseline.data && <Banner kind="success" title="Queued">{rebaseline.data.data.rulesQueued} rule{rebaseline.data.data.rulesQueued === 1 ? '' : 's'} will take a fresh baseline on their next scan.</Banner>}
+    </Card>
+  )
+}
+
 function Overview({ data }: { data: MycroftOverview }) {
   const pause = useCapturePause()
   const health = healthSentence(data)
@@ -142,6 +162,12 @@ function Overview({ data }: { data: MycroftOverview }) {
           )}
         </Card>
       </section>
+      {c.canPause && (
+        <section aria-labelledby="baseline-heading" className="page__section">
+          <h3 id="baseline-heading">Baseline</h3>
+          <RebaselineCard />
+        </section>
+      )}
       <section aria-labelledby="workers-heading" className="page__section">
         <h3 id="workers-heading">Workers</h3>
         {data.workers.length === 0 ? (
