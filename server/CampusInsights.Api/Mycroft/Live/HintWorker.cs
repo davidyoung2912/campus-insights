@@ -35,6 +35,7 @@ public sealed class HintWorker(IServiceScopeFactory scopes, IOptions<MycroftOpti
 {
     public const int BatchSize = 200;
     private long? last;
+    private int generation;
 
     protected override TimeSpan PollInterval => TimeSpan.FromMilliseconds(Math.Max(200, Options.Value.Live.PollMs));
 
@@ -42,6 +43,8 @@ public sealed class HintWorker(IServiceScopeFactory scopes, IOptions<MycroftOpti
     {
         connections.AbortExpired(services.GetRequiredService<IClock>().UtcNow);
         var store = services.GetRequiredService<IMycroftChangeStore>();
+        // A demonstration reset rebuilds the change feed from key 1, so a position remembered from before it points past the end.
+        if (services.GetService<DemoResetGate>() is { } gate && gate.Generation != generation) { generation = gate.Generation; last = null; }
         last ??= await store.HeadAsync(ct);
         while (!ct.IsCancellationRequested)
         {

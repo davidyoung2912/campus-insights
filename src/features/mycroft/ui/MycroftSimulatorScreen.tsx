@@ -12,6 +12,7 @@ import { canAdministerData } from '../../../shared/workspace/access'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useRecoverScenario, useRunScenario, useSimulator } from '../hooks/useMycroft'
 import { propertyOptions, runStatusView, severityView, whoSentence } from '../logic/mycroftModel'
+import { DemoResetCard } from './DemoResetCard'
 
 const when = (iso: string): string => new Date(iso).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
 
@@ -58,6 +59,7 @@ export default function MycroftSimulatorScreen() {
                 </ul>
               )}
             </section>
+            <DemoResetCard canFull={permissions.includes('ADMIN.DEMO')} canMycroft={canRun} />
           </>
         )}
       </div>

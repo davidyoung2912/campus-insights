@@ -9,6 +9,7 @@ import { AuthError } from '../auth/provider'
 import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../auth/demoAccounts'
 import { signInErrorMessage, signInSchema, type SignInValues } from '../auth/signIn'
 import { clearDeviceData, sessionStore } from '../data/deviceStorage'
+import { DemoResetBanner } from '../demo/DemoResetBanner'
 import { resetSettings } from '../settings/store'
 import { Banner } from './Banner'
 import { Button, LinkButton } from './Button'
@@ -85,6 +86,7 @@ export function SignInScreen() {
         <p className="signin__tagline">The Insights Engine<span className="signin__slogan">See More. Understand More. Do More.</span></p>
         <h1 className="visually-hidden">Campus Insights</h1>
         {ended && <Banner kind="info" title="Your session ended"><p>You were signed out. Sign in again to continue.</p></Banner>}
+        <DemoResetBanner />
         <ErrorSummary title="Please fix the following" errors={problems} />
         {wrongProduct && <p><LinkButton icon={LogIn} to="/living/sign-in" variant="secondary">Open the Campus Living sign-in</LinkButton></p>}
         {chosen && (

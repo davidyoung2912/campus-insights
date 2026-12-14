@@ -1023,6 +1023,17 @@ Not a KPI: the Simulator's scenario sizes, its requests and the activity timelin
 - Tests: `MycroftLiveTests.cs`, `MycroftWinstonTests.cs`, `src/shared/mycroft/liveModel.test.ts`, `chipModel.test.ts`, `src/features/mycroft/logic/findingModel.test.ts`.
 - By hand: two browsers (data administrator and leasing manager); run scenario 1 in the Simulator; the bell, the briefing and the finding page change within about five seconds without a refresh. Block `/hubs/mycroft` and the same happens within a minute through the cursor.
 
+## 51. Demonstration reset (Mycroft M7)
+
+Not a KPI; the rules are pure and the real run is by hand. Tests: `MycroftResetTests.cs` (splitter, plan, guards, gate, runner and Mycroft reset over fakes, routes), `src/shared/demo/resetStatus.test.ts`.
+
+- **Batches.** A line that is only `GO`, case-insensitive, with an optional count (`GO 3` runs the batch three times) and an optional trailing `-- comment`, ends a batch. `SELECT 'GO'`, `-- GO`, `GOTO x` and `/* ... GO */` on a line with other text do not. A byte-order mark and Windows line endings are dropped; empty batches are skipped. A line starting `:r`, `:setvar`, `:on error` and the other sqlcmd directives stops the reset before the first script runs.
+- **Plan.** The manifest's order, without the `verify` step, and without `roles` unless `Demo:ResetIncludeRoles`. With the real manifest that is 00-drop-all, 01-schema, seeds 01 to 13, mycroft-capture-sim and mycroft-simulator: 17 steps.
+- **Guards, first unmet reported.** Flag off, then not a Campus Insights database (neither named CampusInsights, any case, nor marked), then the phrase (exact case, spaces trimmed). Then one reset at a time (409) and a 60-second cooldown after one ends (429, untuned).
+- **Gate.** Closing waits for ticks in progress up to 15 seconds (untuned) and then goes on; entering waits while closed; the generation goes up by one at each end, which is how the live hint stage notices the change feed restarted from key 1.
+- **Mycroft reset.** Open Simulator runs are recovered first; the clearing runs with the gate closed and in one transaction (deliveries, Mycroft bell items, narratives, AI runs, notes, interactions, audience, evidence, history, evaluation runs, findings, queue, event processing, events, quarantine, change feed); then every active rule is asked for a fresh baseline. Simulator history, registries, rules, settings, checkpoints and sign-ins stay.
+- **By hand (needs your database).** The drill under "Run this (M7)" in `docs/mycroft-plan.md`: time the full rebuild, check the sign-in banner during it, sign in again after, then the failure drill on a disposable database.
+
 ## 50. Mycroft scenarios 3 to 6 and the trust gate (Mycroft M6)
 
 Not KPIs: four rules over a pace snapshot, a month's expense, a dataset's status and the capture agent's health. Every threshold is an **untuned starting value** (`PaceShortfallParameters`, `BudgetVarianceParameters`, `DatasetFreshnessParameters`, `CaptureLagParameters`; a rule version's `ParametersJson` overrides them). Tests: `MycroftM6Tests.cs` (pure rules, engine over fakes, simulator service, API), `db/fixtures/mycroft-m6-check.sql` (read only).

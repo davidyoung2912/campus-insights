@@ -164,7 +164,15 @@ if (builder.Configuration.GetValue("Jobs:ExceptionRulesEnabled", true)) services
 // Mycroft (M2): the capture stage. The provider is the simulation unless Mycroft:Capture:Provider is Cdc; the workers start only when Mycroft:Enabled is true (the tests turn it off).
 services.AddOptions<MycroftOptions>().BindConfiguration(MycroftOptions.Section);
 var mycroftOptions = builder.Configuration.GetSection(MycroftOptions.Section).Get<MycroftOptions>() ?? new MycroftOptions();
-services.AddSingleton<IDemoResetGate, NoOpDemoResetGate>();
+// Mycroft (M7): the in-app demonstration reset. One gate is the workers' pause and the maintenance switch; the scripts are embedded from db/ at build time (see the csproj).
+services.AddOptions<DemoOptions>().BindConfiguration(DemoOptions.Section);
+services.AddSingleton<DemoResetGate>();
+services.AddSingleton<IDemoResetGate>(sp => sp.GetRequiredService<DemoResetGate>());
+services.AddSingleton<IResetScripts, EmbeddedResetScripts>();
+services.AddSingleton<IResetExecutor>(_ => new SqlResetExecutor(builder.Configuration["Demo:ResetConnectionString"] is { Length: > 0 } resetCs ? resetCs : connectionString));
+services.AddScoped<IDemoResetStore, DapperDemoResetStore>();
+services.AddSingleton<IDemoResetService, DemoResetService>();
+services.AddScoped<IMycroftResetService, MycroftResetService>();
 services.AddScoped<IMycroftCaptureStore, DapperMycroftCaptureStore>();
 services.AddScoped<IMycroftHostStore, DapperMycroftHostStore>();
 services.AddScoped<IMycroftAdminStore, DapperMycroftAdminStore>();
@@ -317,6 +325,7 @@ app.UseStatusCodePages();
 app.UseSwagger();
 app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Campus Insights API v1"));
 app.UseCors();
+app.UseMiddleware<DemoMaintenanceMiddleware>();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
@@ -349,6 +358,7 @@ v1.MapDataOpsEndpoints();
 v1.MapMycroftAdminEndpoints();
 v1.MapMycroftFindingEndpoints();
 v1.MapSimulatorEndpoints();
+v1.MapDemoResetEndpoints();
 v1.MapExceptionRuleEndpoints();
 v1.MapGovernanceEndpoints();
 v1.MapAccessEndpoints();

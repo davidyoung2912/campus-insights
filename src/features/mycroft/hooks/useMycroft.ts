@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getMycroftActivitySummary, getMycroftOverview, getMycroftSimulator, getWinstonAdminOverview, listMycroftActivity, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, rebaselineMycroft, recoverMycroftScenario, runMycroftScenario, setMycroftCapturePaused } from '../../../shared/api/endpoints'
+import { getMycroftActivitySummary, resetMycroftState, startDemoReset, getMycroftOverview, getMycroftSimulator, getWinstonAdminOverview, listMycroftActivity, listMycroftAdminFindings, listMycroftEvents, listMycroftQuarantine, listMycroftRules, listMycroftSources, rebaselineMycroft, recoverMycroftScenario, runMycroftScenario, setMycroftCapturePaused } from '../../../shared/api/endpoints'
 import type { SimulatorRunRequest } from '../../../shared/api/types'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { pollInterval, useLiveStatus } from '../../../shared/mycroft/liveState'
@@ -60,6 +60,24 @@ export function useRebaseline() {
   return useMutation({
     mutationFn: (confirm: string) => rebaselineMycroft(confirm),
     onSuccess: () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[5] ?? '').startsWith('mycroft') }),
+  })
+}
+
+/** Reset Mycroft state: runs undone, findings and events cleared, a fresh baseline. Everything Mycroft shows is stale afterwards, so every Mycroft query is asked again. */
+export function useResetMycroft() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (confirm: string) => resetMycroftState(confirm),
+    onSuccess: () => qc.invalidateQueries({ predicate: (q) => String(q.queryKey[5] ?? '').startsWith('mycroft') }),
+  })
+}
+
+/** Start the full rebuild. The answer is only "accepted"; the status poll says how far it is. */
+export function useStartDemoReset() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (confirm: string) => startDemoReset(confirm),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['demo', 'status'] }),
   })
 }
 

@@ -3302,6 +3302,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/demo/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Where a demonstration reset stands
+         * @description Anonymous, so the sign-in page can say a reset is running. It holds state and counts only: IDLE, RUNNING, DONE or FAILED, the script step being run (and the failed one after a failure), whether this server allows a reset (enabled) and whether the API is answering 503 to everything else (maintenance). Read from memory; it never touches the database, so it answers while the database is being rebuilt.
+         */
+        get: operations["getDemoResetStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/demo/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Rebuild all demonstration data
+         * @description Runs the steps of db/reset-manifest.json (drop, schema, every seed, the simulated change capture and its procedures) in the API, in the background, and answers 202 with the status. Refused with 409 unless Demo:ResetEnabled is true on the server and the database is named CampusInsights or carries the CampusInsightsDatabase extended property, with 400 unless the confirmation is RESET DEMONSTRATION, with 409 while a reset is running and 429 for a minute after one ends. While it runs every other route except /health and GET /demo/status answers 503 with Retry-After, and Mycroft's workers wait. Every session ends (the refresh tokens are in the rebuilt data). A failure is named by its script and is recovered with db/reset-db.ps1. Audited in the new audit trail.
+         */
+        post: operations["resetDemonstrationData"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/mycroft/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Mycroft state only
+         * @description Undoes the Simulator runs that are still applied (each fact is put back from what the run recorded), stops Mycroft's workers, clears captured events, evaluation queue and runs, findings with their evidence, history, audience, notes and deliveries, and the Mycroft bell items, then asks every active rule for a fresh baseline. Registries, rules, settings, capture checkpoints, the Simulator's history, the demonstration data and every sign-in are untouched. Needs the confirmation RESET MYCROFT (400 otherwise), the Simulator switched on (409 otherwise) and no full reset running (409). Audited.
+         */
+        post: operations["resetMycroftState"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/mycroft/simulator": {
         parameters: {
             query?: never;
@@ -10721,6 +10781,41 @@ export interface components {
         /** @description The typed word that confirms a re-baseline. */
         MycroftRebaselineRequest: {
             confirm: string;
+        };
+        /** @description The typed phrase that confirms a reset: RESET DEMONSTRATION for the full reset, RESET MYCROFT for the Mycroft-only one. */
+        DemoResetRequest: {
+            confirm?: string | null;
+        };
+        /** @description Where a demonstration reset stands. State and counts only (the status is anonymous). currentStep is a script file name while one runs, and the failed one after a failure. */
+        DemoResetStatusData: {
+            /** @enum {string} */
+            state: "IDLE" | "RUNNING" | "DONE" | "FAILED";
+            enabled: boolean;
+            maintenance: boolean;
+            stepsDone: number;
+            stepsTotal: number;
+            currentStep?: string | null;
+            /** Format: date-time */
+            startedAtUtc?: string | null;
+            /** Format: date-time */
+            completedAtUtc?: string | null;
+            failureText?: string | null;
+        };
+        /** @description What the Mycroft-only reset did. */
+        MycroftResetResult: {
+            runsRecovered: number;
+            runsNotRecovered: number;
+            findingsCleared: number;
+            eventsCleared: number;
+            rulesQueued: number;
+        };
+        DemoResetStatusDataEnvelope: {
+            data: components["schemas"]["DemoResetStatusData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        MycroftResetResultEnvelope: {
+            data: components["schemas"]["MycroftResetResult"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         /** @description How many active rules were queued for a fresh baseline. */
         MycroftRebaselineResult: {
@@ -31943,6 +32038,200 @@ export interface operations {
             };
             /** @description Rate or budget limit reached. */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getDemoResetStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoResetStatusDataEnvelope"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    resetDemonstrationData: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoResetRequest"];
+            };
+        };
+        responses: {
+            /** @description The reset was accepted and is running. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DemoResetStatusDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    resetMycroftState: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DemoResetRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftResetResultEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

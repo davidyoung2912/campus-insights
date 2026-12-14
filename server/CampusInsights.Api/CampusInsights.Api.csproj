@@ -9,6 +9,13 @@
     <UserSecretsId>campus-insights-api</UserSecretsId>
   </PropertyGroup>
 
+  <!-- The in-app demonstration reset (Mycroft M7) runs the same files as db/reset-db.ps1, so they are embedded from db/ rather than copied. Fixtures, spikes and run-all.sql are not part of it. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\db\*.sql" Exclude="..\..\db\run-all.sql" LogicalName="demo-reset/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\db\seed\*.sql" LogicalName="demo-reset/seed/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\db\reset-manifest.json" LogicalName="demo-reset/reset-manifest.json" />
+  </ItemGroup>
+
   <ItemGroup>
     <PackageReference Include="Anthropic" Version="13.17.0" />
     <PackageReference Include="Dapper" Version="2.1.89" />

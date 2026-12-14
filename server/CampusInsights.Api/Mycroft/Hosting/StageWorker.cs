@@ -44,7 +44,7 @@ public abstract class StageWorker(string stage, IServiceScopeFactory scopes, IOp
             try
             {
                 await using var scope = scopes.CreateAsyncScope();
-                await scope.ServiceProvider.GetRequiredService<IDemoResetGate>().WaitWhileResettingAsync(stoppingToken);
+                using var tick = await scope.ServiceProvider.GetRequiredService<IDemoResetGate>().EnterAsync(stoppingToken);
                 await TickAsync(scope.ServiceProvider, stoppingToken);
                 failures = 0;
             }
@@ -65,6 +65,7 @@ public abstract class StageWorker(string stage, IServiceScopeFactory scopes, IOp
         try
         {
             await using var scope = scopes.CreateAsyncScope();
+            using var tick = await scope.ServiceProvider.GetRequiredService<IDemoResetGate>().EnterAsync(ct);
             var clock = scope.ServiceProvider.GetRequiredService<IClock>();
             await scope.ServiceProvider.GetRequiredService<IMycroftHostStore>().HeartbeatAsync(WorkerCode, stage, HostCode, BuildCode, _started, clock.UtcNow, error is null, error, ct);
         }
