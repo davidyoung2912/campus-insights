@@ -17,7 +17,7 @@ public interface IRecommendationService
 /// Phase 27 C5. Builds the evidence for a condition from the same scoped services the dashboards use, lets <see cref="RecommendationRules"/> pick the playbooks, then lets Winston reorder and reword the chosen steps (<see cref="RecommendationWording"/>). Reads only; nothing is stored,
 /// and the person who drafts an action from a step saves it through the normal action endpoint.
 /// </summary>
-public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IFacilitiesStore facilities, IFinanceService finance, IClock clock) : IRecommendationService
+public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IFacilitiesStore facilities, IFinanceService finance, IMarketingService marketing, IExpenseService expenses, IClock clock) : IRecommendationService
 {
     public async Task<RecommendationData?> ForMetricAsync(long userKey, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, DateOnly asOf, CancellationToken ct)
     {
@@ -30,6 +30,8 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             ConditionKinds.TurnReadiness => await TurnFactsAsync(userKey, kind, asOf, propertyId, ct),
             ConditionKinds.BacklogAge => await BacklogFactsAsync(userKey, kind, asOf, propertyId, ct),
             ConditionKinds.NoiBehind => await NoiFactsAsync(userKey, kind, asOf, propertyId, ct),
+            ConditionKinds.MarketingChannel => await MarketingFactsAsync(userKey, kind, asOf, propertyId, ct),
+            ConditionKinds.VendorValue => await VendorFactsAsync(userKey, kind, asOf, propertyId, ct),
             _ => await StageFactsAsync(userKey, kind, metricCode, asOf, propertyId, ct),
         };
         var rec = RecommendationRules.Build(facts, await playbooks.ActiveAsync(kind, ct));
@@ -203,6 +205,86 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             : $"{worst.PropertyName}'s NOI for {label} is {AiFormat.Percent(worst.Percent)} behind its budget.";
         return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : worst.Shortfall, "CURRENCY", asOf, evidence, triggers,
             [NoiVarianceDefaults.Basis, "The comparison is with each property's own approved budget for the last complete month."]);
+    }
+
+    private static string Amount(string currency, decimal v) => v.ToString("N2", System.Globalization.CultureInfo.InvariantCulture) + " " + currency;
+
+    /// <summary>
+    /// Phase 27 C8e: where a marketing channel costs more per lead than the scope and converts fewer prospects to executed leases. The scope is every channel over the person's properties in the last 90
+    /// days; with a property the channels are that property's alone. Ratios of sums, a channel with few prospects left out and said so, first-source attribution stated. Totals only: no prospect,
+    /// applicant or property is named, and nothing says why a channel converts less.
+    /// </summary>
+    private async Task<ConditionFacts> MarketingFactsAsync(long userKey, string kind, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var (start, end) = marketing.ResolvePeriod(asOf, null, null);
+        var res = await marketing.ChannelsAsync(userKey, asOf, start, end, new OccupancyFilter(PropertyId: propertyId), ct);
+        if (propertyId is not null && res.PropertiesInScope == 0) throw ApiException.NotFound();
+        var r = MarketingChannelCalculator.Calculate(res.Channels.Select(c => new ChannelCase(c.LeadSourceCode, c.LeadSourceName, c.ChannelGroupCode, c.Metrics.Spend.Value ?? 0m, c.Metrics.Prospects, c.Metrics.Applications, c.Metrics.Leases)));
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (r.ScopeCostPerLead is not { } scopeCost || r.ScopeConversion is not { } scopeConversion)
+            return new ConditionFacts(kind, "Marketing channels cannot be compared: no channel has enough prospects and spend in the period.", "COMPARISON_GAP", null, "POINTS", asOf, [], none,
+                ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+
+        var cur = res.CurrencyCode;
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"Across {r.Counted} channels the cost per lead is {Amount(cur, scopeCost)} and {AiFormat.Percent(scopeConversion)} of prospects reach an executed lease ({r.Leases} of {r.Prospects}), {start:d MMM yyyy} to {end:d MMM yyyy}.", MetricRegistry.CostPerLead, "/marketing"),
+        };
+        var top = r.Contributors.Take(MarketingChannelDefaults.MaxContributors).ToList();
+        foreach (var c in top)
+            evidence.Add(new(EvidenceLabels.Known, $"{c.Name} costs {Amount(cur, c.CostPerLead)} per lead against {Amount(cur, scopeCost)} and {AiFormat.Percent(c.Conversion)} of its {c.Prospects} prospects reach a lease against {AiFormat.Percent(scopeConversion)}: about {Amount(cur, c.ExcessSpend)} more spent than the scope's cost per lead would give, and about {Math.Round(c.LeaseShortfall, 1)} fewer leases than the scope's rate would give.",
+                MetricRegistry.CostPerLead, "/marketing"));
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        if (r.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{r.Excluded.Count} channels have fewer than {MarketingChannelDefaults.MinimumProspects} prospects, or no spend, and are left out of the comparison. That is unknown, not zero.", null, null));
+        }
+        var worst = top.Count > 0 ? top[0] : null;
+        var observation = worst is null
+            ? $"No counted channel costs more per lead and converts fewer prospects than the scope's {Amount(cur, scopeCost)} and {AiFormat.Percent(scopeConversion)}."
+            : $"{worst.Name} costs {Amount(cur, worst.CostPerLead)} per lead against {Amount(cur, scopeCost)} for the scope, and converts {AiFormat.Points(worst.Conversion - scopeConversion)} against it.";
+        return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Conversion - scopeConversion) * 100m, "POINTS", asOf, evidence, triggers,
+            [MarketingChannelDefaults.Basis, MarketingParameters.AttributionBasis, "The comparison is with the other channels in the same scope, not with an approved range."]);
+    }
+
+    /// <summary>
+    /// Phase 27 C8f: where a vendor costs more per completed work order than the vendors as a whole and finishes fewer within target. The scope is the vendors over the person's properties in the last
+    /// 90 days; with a property they are that property's alone. Ratios of sums, a vendor with few completed work orders left out and said so. Totals only: no work order, unit or person is named, and
+    /// nothing says why a vendor costs more.
+    /// </summary>
+    private async Task<ConditionFacts> VendorFactsAsync(long userKey, string kind, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var (start, end) = expenses.ResolvePeriod(asOf, null, null);
+        var res = await expenses.AnalyseAsync(userKey, asOf, start, end, new OccupancyFilter(PropertyId: propertyId), ct);
+        if (propertyId is not null && res.PropertiesInScope == 0) throw ApiException.NotFound();
+        var r = VendorValueCalculator.Calculate(res.Vendors.Select(v => new VendorCase(v.VendorCode, v.VendorName, v.VendorCategoryCode, v.Spend, v.Completed, (int)Math.Round(v.SlaCompliance.Numerator ?? 0m))));
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (r.ScopeCostPerWorkOrder is not { } scopeCost || r.ScopeOnTime is not { } scopeOnTime)
+            return new ConditionFacts(kind, "Vendors cannot be compared: no vendor has enough completed work orders with a cost in the period.", "COMPARISON_GAP", null, "POINTS", asOf, [], none,
+                ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+
+        var cur = res.CurrencyCode;
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"Across {r.Counted} vendors the cost per completed work order is {Amount(cur, scopeCost)} and {AiFormat.Percent(scopeOnTime)} finish within target, {start:d MMM yyyy} to {end:d MMM yyyy}.", MetricRegistry.VendorSlaCompliance, "/procurement"),
+        };
+        var top = r.Contributors.Take(VendorValueDefaults.MaxContributors).ToList();
+        foreach (var v in top)
+            evidence.Add(new(EvidenceLabels.Known, $"{v.Name} costs {Amount(cur, v.CostPerWorkOrder)} per completed work order against {Amount(cur, scopeCost)} and {AiFormat.Percent(v.OnTimeRate)} of its {v.Completed} finish within target against {AiFormat.Percent(scopeOnTime)}: about {Amount(cur, v.ExcessSpend)} more than the scope's cost would give, and about {Math.Round(v.MissedOnTime, 1)} fewer on-time completions than the scope's rate would give.",
+                MetricRegistry.VendorSlaCompliance, "/procurement"));
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        if (r.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{r.Excluded.Count} vendors have fewer than {VendorValueDefaults.MinimumCompleted} completed work orders and are left out of the comparison. That is unknown, not zero.", null, null));
+        }
+        var worst = top.Count > 0 ? top[0] : null;
+        var observation = worst is null
+            ? $"No counted vendor costs more per work order and finishes fewer within target than the scope's {Amount(cur, scopeCost)} and {AiFormat.Percent(scopeOnTime)}."
+            : $"{worst.Name} costs {Amount(cur, worst.CostPerWorkOrder)} per completed work order against {Amount(cur, scopeCost)} for the scope, and finishes {AiFormat.Points(worst.OnTimeRate - scopeOnTime)} within target against it.";
+        return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.OnTimeRate - scopeOnTime) * 100m, "POINTS", asOf, evidence, triggers,
+            [VendorValueDefaults.Basis, ExpenseParameters.VendorBasis, "The comparison is with the other vendors in the same scope, not with an approved range."]);
     }
 
     private async Task<ConditionFacts> PaceGapFactsAsync(long userKey, DateOnly asOf, Guid? propertyId, CancellationToken ct)

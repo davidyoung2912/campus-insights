@@ -18,6 +18,8 @@ public interface IRuleSourceReader
     Task<IReadOnlyList<TurnSourceRow>> TurnBoardAsync(CancellationToken ct);
     /// <summary>Open work orders by property and priority at the date, with the oldest age band (Phase 27 C8c, OPS-005), from the dashboards' own function; active properties only.</summary>
     Task<IReadOnlyList<BacklogSourceRow>> BacklogAsync(DateOnly today, CancellationToken ct);
+    /// <summary>Each active property's rentable and leased beds on the latest snapshot on or before the date, with its region (Phase 27 C8g, OCC-006); a property with no snapshot has null beds.</summary>
+    Task<IReadOnlyList<PeerSourceRow>> PeerOccupancyAsync(DateOnly today, CancellationToken ct);
     /// <summary>Operating expense posted so far in the month against its approved budget, by property (M6, FIN-001); the period status is the month's status when the period table has one.</summary>
     Task<IReadOnlyList<ExpenseMonthRow>> ExpenseMonthAsync(DateOnly monthStart, DateOnly today, CancellationToken ct);
     /// <summary>Each active property's actual and approved-budget ledger lines for one month, with the month's period status (Phase 27 C8d, FIN-003); a property with no lines on either side is left out.</summary>
@@ -152,6 +154,24 @@ public sealed class NoiBehindBudgetEvaluator(IRuleSourceReader reader) : IRuleEv
         var p = NoiBehindBudgetParameters.Parse(request.Rule.ParametersJson);
         var month = new DateOnly(request.Today.Year, request.Today.Month, 1).AddMonths(-1);
         var all = NoiBehindBudget.Observe(await reader.NoiMonthAsync(month, ct), p, month);
+        return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
+    }
+}
+
+/// <summary>OCC-006 (see <see cref="PeerOutlierRule"/>). Scans on a schedule because a snapshot arrives with the data, not with a captured change.</summary>
+public sealed class PeerOutlierEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "OCC006_PEER_OUTLIER";
+    public string EvaluatorCode => Code;
+    public string EntityType => PeerOutlierParameters.EntityType;
+    public string MetricCode => PeerOutlierParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.PortfolioRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = PeerOutlierParameters.Parse(request.Rule.ParametersJson);
+        var all = PeerOutlierRule.Observe(await reader.PeerOccupancyAsync(request.Today, ct), p);
         return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
     }
 }

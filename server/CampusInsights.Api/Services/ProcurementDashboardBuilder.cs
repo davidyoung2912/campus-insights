@@ -75,6 +75,23 @@ public static class ProcurementDashboardBuilder
         return new Widget("vendor-spend-chart", "BAR", "Work-order spend by vendor", 25, true, chart.Description, Chart: chart);
     }
 
+    /// <summary>
+    /// Phase 27 C8f: each vendor as one dot, cost per completed work order across and the share finished within target up. A vendor with too few completed work orders has no dot. It carries
+    /// EXP-010 so the measure page, Winston, findings and next steps attach to it. Work orders differ in size and trade, and the description says so.
+    /// </summary>
+    public static Widget? VendorScatter(ProcurementResult r)
+    {
+        var shown = r.Vendors.Where(v => v.Completed >= VendorValueDefaults.MinimumCompleted && v.Spend > 0m && v.SlaCompliance.HasValue).ToList();
+        if (shown.Count < 3) return null;
+        var left = r.Vendors.Count(v => v.Completed > 0) - shown.Count;
+        var small = left > 0 ? $" {left} {(left == 1 ? "vendor with" : "vendors with")} fewer than {VendorValueDefaults.MinimumCompleted} completed work orders {(left == 1 ? "is" : "are")} not drawn." : "";
+        var points = shown.Select(v => new ChartPoint((double)(v.Spend / v.Completed), (double)v.SlaCompliance.Value!.Value, v.VendorName)).ToList();
+        var title = "Cost per work order against on time, by vendor";
+        var chart = new ChartWidget("SCATTER", title, [new ChartSeries("vendor-value", "Vendors", "PERCENT", points, "CURRENCY")],
+            "Each dot is a vendor: actual cost per completed work order across, share finished within target up. " + VendorValueDefaults.Basis + small, "Cost per work order", "Within target", null, null, MetricRegistry.VendorSlaCompliance);
+        return new Widget("vendor-scatter", "SCATTER", title, 27, true, chart.Description, Chart: chart);
+    }
+
     public static Widget PropertyTable(ProcurementResult r)
     {
         var rows = r.Properties.OrderBy(p => p.Property.PropertyName, StringComparer.Ordinal).Select(p => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
@@ -100,6 +117,7 @@ public static class ProcurementDashboardBuilder
             VendorTable(r), PropertyTable(r),
         };
         if (VendorSpendChart(r) is { } spendChart) widgets.Add(spendChart);
+        if (VendorScatter(r) is { } vendorScatter) widgets.Add(vendorScatter);
         var title = scope.PropertyName ?? "Procurement";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with vendor work or closed-month expense, {Date(r.From)} to {Date(r.To)}";
         return new DashboardData("PROCUREMENT", "P12", title, scope, cards, widgets.OrderBy(w => w.Priority ?? int.MaxValue).ToList(), subtitle,

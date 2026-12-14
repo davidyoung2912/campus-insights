@@ -17,7 +17,13 @@ Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md`
 | C8b | Reuse, turn-readiness heat map: late and at-risk turns by property and stage, monitor OPS-003, playbooks, recommendations | built, awaiting your database step and `dotnet build` and `dotnet test` |
 | C8c | Reuse, maintenance age distribution: open work orders by age and property, monitor OPS-005, playbooks, recommendations | built, awaiting your database step and `dotnet build` and `dotnet test` |
 | C8d | Reuse, NOI waterfall: the bridge by property and category, monitor FIN-003, playbooks, recommendations | done (built, run and checked) |
-| C9 | Predictive and specialist agents | deferred, not planned in detail |
+| C9 | The shared insight card: the same nine answers under every chart that offers next steps (design 2.2) | built, front end only; checked with test, lint, tsc and build |
+| C8e | Reuse, marketing scatter: cost per lead against lead to lease by channel, recommendations; no monitor | built, awaiting your database step and `dotnet build` and `dotnet test` |
+| C8f | Reuse, vendor scatter: cost per work order against on time by vendor, recommendations; no monitor | built, awaiting your database step and `dotnet build` and `dotnet test` |
+| C8g | The peer-outlier monitor OCC-006 on `PeerCohort` (leased occupancy below similar properties) | built, awaiting your database step and `dotnet build` and `dotnet test` |
+| C10 | Predictive and specialist agents (was C9) | deferred, not planned in detail |
+| C11 | A visible mark on decision charts: an icon in the chart header with a three-line note (watched by Mycroft, next steps from playbooks, outcome check) | built, front end only; checked with test, lint, tsc and build |
+| G | Gap review of the general recommendations against the code (section below) | written December 14, 2026; closes with the open gaps listed there |
 
 Rules for every part: read-only first; no identifiers in client state (display text and a registry code only); scope comes from the signed-in user on the server; a suggestion is never a finding about cause; completion of an action never closes a finding. After a part that touches the API or database, finish with a run list and wait.
 
@@ -184,3 +190,73 @@ The four things the plan requires for a chart, for turn readiness:
 4. **Playbook.** Three rows in `db/seed/14-playbooks.sql` (which category holds the shortfall, the accounts behind it, small budgets), condition kind `NOI_BEHIND`. `RecommendationService.NoiFactsAsync` builds the evidence from `IFinanceService` for the last complete month, all KNOWN.
 
 **Changed from the plan.** `GET /recommendations` checks FINANCE.READ for this kind (`ConditionKinds.PermissionFor`), and the client now asks for the permission of the measure's kind (`recommendationPermission`); before this it asked for LEASING.READ for every measure, which hid the steps on the turn and backlog charts from people without it. A monitor has no outcome check yet (`CanWatch`). **Not built:** a property-level waterfall in the chart itself (the bridge is the scope's), an outcome check, a simulator scenario for FIN-003. Monitors stay 32, first versions 11, Mycroft metrics 14 in `02-verify.sql`. Fixture: `docs/kpi-fixtures.md` section 28j. Tests: `NoiVarianceTests.cs`, `playbooks.test.ts`, `recommendation.test.ts`, `chartFindings.test.ts`. This closes C8; C9 stays deferred.
+
+### C9: the shared insight card (built, front end only; checked with test, lint, tsc and build)
+
+`shared/widgets/logic/insightCard.ts` (pure `buildInsightCard`) and `ui/InsightCard.tsx`: every chart that offers next steps now shows the same nine rows in the same order, whatever the measure: observation (with its as-of date), significance (size with unit and sign, no verdict), evidence (count by label, the lines under a fold), interpretation (fact only, indicated, possible, or unknown; a confirmed cause is never offered), next step, ownership (a role, with a note that whoever drafts the action can assign a person), expected outcome (always "no improvement is estimated", with the measure to re-measure and the date), confidence and caveats (the limitations), and action state (Mycroft's latest mark on the measure, or that none watches it, and "Action: not started"). `ui/useChartMarks.ts` is the one query for Mycroft's marks, shared with `ChartFindings`. `ChartRecommendations` draws the card. Tests: `insightCard.test.ts`.
+
+**Changed from the design.** Section 2.2 also lists "confidence". The server has no confidence score, and inventing one would be the number the design warns against, so the row states the caveats the server recorded. The design's "action state" has more stages (assigned, in progress, blocked, completed, outcome verified); a recommendation is not stored and an action has no link to a chart yet, so the card can say only that no action is started. **Not built:** a recommendation identity (`recommendationId`) and the link from an action back to the card, which would let the action state reach "drafted" and "verified" (C6 already records the verdict apart from the action, but only for the pace gap).
+
+### C8e: the marketing scatter (built, awaiting your database step and `dotnet build` and `dotnet test`; front end checked with test, lint, tsc, build, api and db checks)
+
+1. **Observation basis.** `FacilitiesDashboardBuilder.ChannelScatter` (widget `channel-scatter`, Channels section): each channel with at least 30 prospects and a cost is one dot, cost per lead across and lead to lease up. A scatter had one unit for both axes, so `ChartSeries` gains an optional `XUnit` (OpenAPI, `api:gen`, `adapt.ts`, `ScatterChart`, the scatter insight text); a channel left out is counted in the description. It carries MKT-002.
+2. **Contributor read.** `Metrics/MarketingChannelContributors.cs` (pure `MarketingChannelCalculator`): channels that cost more per lead and convert fewer prospects than the scope, with the excess spend and the lease shortfall against the scope's ratios of sums; they reconcile to zero. Fixture: `docs/kpi-fixtures.md` section 28k.
+3. **Monitor.** None. A channel's lease rate is first-source attributed and recent applications have not had time to decide, so a persistence rule would fire on immaturity. Recorded as a gap, not hidden.
+4. **Playbook.** Three rows in `db/seed/14-playbooks.sql` (where the prospects stop, how much of the period has had time to lease, small channels), condition kind `MARKETING_CHANNEL`; `RecommendationService.MarketingFactsAsync` builds the evidence from `IMarketingService` over the last 90 days, all KNOWN. `GET /recommendations` checks LEASING.READ for it. No outcome check.
+
+### C8f: the vendor scatter (built, same status)
+
+1. **Observation basis.** `ProcurementDashboardBuilder.VendorScatter` (widget `vendor-scatter`, Vendors section): each vendor with at least 10 completed work orders is a dot, actual cost per completed work order across and the share within target up. It carries EXP-010.
+2. **Contributor read.** `Metrics/VendorValueContributors.cs` (pure `VendorValueCalculator`), the same shape as the channel read. Fixture: section 28l.
+3. **Monitor.** None, for the same reason of scope as C8e: this pass was asked for one new monitor, and it went to the peer-outlier type. A vendor monitor needs a decision about what a "dearer vendor" means across trades first.
+4. **Playbook.** Three rows (what the work orders were, which missed their target and why with the property team, small vendors), condition kind `VENDOR_VALUE`, `RecommendationService.VendorFactsAsync` from `IExpenseService`. `GET /recommendations` checks FINANCE.READ. No outcome check.
+
+**Deviation from the C8 rule.** The plan said no chart ships without all four parts. C8e and C8f ship with three: both lack a monitor. The status table says so.
+
+### C8g: the peer-outlier monitor (built, same status)
+
+OCC-006 (`Mycroft/Rules/PeerOutlier.cs`, evaluator `OCC006_PEER_OUTLIER`, Mycroft metric `PEER_LEASED_GAP_POINTS` on the INVENTORY dataset so the trust gate applies): reads each active property's leased and rentable beds (`IRuleSourceReader.PeerOccupancyAsync`, `sem.fnOccupancyInventoryAsOf`) and applies `PeerCohortRules.Compare`, the same rule Winston uses. 5, 10 and 15 points below the peer rate are MODERATE, HIGH and CRITICAL (untuned); a property with no snapshot or fewer than two peers is not read; one finding per property; the owner is the property manager and regional manager, the asset manager is informed at HIGH and the COO at CRITICAL. The leased occupancy chart (OCC-004) lists its findings for people already in the audience (`mycroft.ChartFindingLink`, `FINDING_METRICS`). It exercises the peer-outlier monitor type from design 5.1, the first of the missing types. Fixture: section 28m. Seed counts in `db/02-verify.sql` are now 33 monitors, 12 first versions and 15 metrics.
+
+**Not built.** A playbook and a recommendation for the peer outlier (OCC-004 has no step family; the finding is the output), a simulator scenario, an outcome check.
+
+## Gap review (December 14, 2026): the general recommendations against the code
+
+Written after C8d, from the design document's sections 1 to 16 and a read of the code. It is a map, not a promise; each gap is a candidate for a part.
+
+### Where the code meets the design
+
+| Design principle | Status |
+|---|---|
+| Division of responsibility (1.1, rules 1, 11, 12) | Met and enforced structurally. Tools are fixed, read-only, enum-argument; scope comes from the signed-in user; the model may reorder and reword playbook steps but not add one; proposals write nothing until Confirm. |
+| Observation, finding and action as three objects (2.3) | Mostly met. Findings, actions and outcomes exist and `ActionTarget` links an action to a metric baseline. Observations stay ephemeral and chart-local by decision. |
+| Observation wording (7.1) | Met (C1): the gap and the change since the previous point are stated apart, with the basis in words. |
+| Typed chart context (6.1, 11.1) | Met and tighter than the design: display text and a registry code only, 422 otherwise. |
+| Term-relative alignment (4.3) | Met for pace (days before term start, prior year at the same milestones). Not general: other charts use calendar axes and there is no basis switcher (4.4). |
+| Completion apart from recovery (10.5, rule 9) | Met: `OutcomeService` records a verdict apart from the action's status. |
+| Expected outcome stays empty (B.2 #5) | Met: always null. |
+| Labelled evidence (6.3) | Met: KNOWN, INDICATED, POSSIBLE, UNKNOWN, set by code. |
+| Alert fatigue (5.3, rule 5) | Partly met: baseline pass, hysteresis, audience filtering, parent findings; chart marks only for audiences already reached. |
+
+### Open gaps
+
+1. **Chart families (section 3).** Covered: KPI bullets, line, area, bars and stacked bars, heat maps, small multiples, funnel and Sankey, waterfall, scatter, the Pareto, range, control, timeline, grid and status forms, calendar, a region tile map. Missing or weak: cohort and retention curves (renewals exist as measures and cards, not as censored cohort curves), real geography (the data has no coordinates), and a histogram or box plot beyond the `RANGE` form. Only six charts are action engines (pace, stage conversion, turn heat map, backlog heat map, NOI waterfall, and now the two scatters with three of four parts); the rest draw and explain but have no monitor, contributor read or playbook.
+2. **Monitor types (5.1).** Of twelve: aging and deadline (LEAS-001, OPS-001), target gap (LEAS-004, FIN-001, FIN-003), funnel conversion (LEAS-008, 009), composition and threshold share (OPS-003, OPS-005), data trust (DATA-001, 003), persistence (inside the finding engine, not a rule) and now peer outlier (OCC-006). Not built: trend or slope, change point, cohort drift, cross-metric consistency. The marketing and vendor scatters have no monitor.
+3. **Recommendation coverage (6.4).** Playbooks exist for PACE_GAP, STAGE_L2A, STAGE_A2L, TURN_READINESS, BACKLOG_AGE, NOI_BEHIND, MARKETING_CHANNEL and VENDOR_VALUE. A chart outside those gets the older generic steps from `chartNextSteps.ts`.
+4. **The nine-field card (2.2).** Closed by C9 for charts with a playbook family; the generic Show me drill-down (`InsightDetail`) and the Winston sheet use their own shapes.
+5. **Benchmark bands (4.2).** Targets, bullet bands, the fan chart and the range and control forms exist. A matched-peer median and interquartile band drawn as an overlay and labelled by source is not built.
+6. **Controls (4.4).** Trend window and comparison controls exist (W1). A custom date range, cohort choice from the chart, and a data-as-of line on every chart are uneven.
+7. **Monitor this (10.4).** Follow this only, for an existing monitor within the person's audience. A decision (B.2 #2), not a gap.
+8. **Chart markers (5.4).** Finding and resolution marks are a list under the chart, not points on the axis (the pace axis counts days before term and a finding has a date). Action markers are not built; the C6 link makes them possible for the pace gap.
+9. **Winston's tools (6.2).** Nine fixed tools against the design's twelve. `GetRecommendedPlaybooks` is `GET /recommendations` and `AssessOutcome` is `OutcomeService`; neither is an AI tool, so Winston cannot call them on its own initiative. Probably safer, but a divergence.
+10. **Measurement (15).** C7 counts shown, watched, verdicts and feedback and lists what it cannot count. The unsupported-cause rate is zero by construction, tested only by the seeded evaluation set.
+11. **Recommendation identity (11.2).** A recommendation is computed on request and has no `recommendationId`, so acceptance, edits and dismissals cannot be counted and the card cannot link to its action.
+
+### Risks to weigh beyond the design
+
+- **The seed has no real cause.** Each property's story is written into `#Prof`, so a contributor read looks right by construction; "indicated" against "confirmed" cannot be validated against reality.
+- **Untuned thresholds are stacking up.** The floors (20 work orders, 50,000 budget, 30 prospects, 10 work orders) and ladders on seven monitors are starting values. Several now share one alert surface and none has run against real volumes.
+- **Which charts are action engines was invisible.** Closed by C11: a chart with a monitor or playbooks shows a small radar icon in its header (`ui/ChartDepth.tsx`, pure `logic/chartDepth.ts`) that opens a three-line note: watched by Mycroft, next steps from playbooks, outcome check, each as a tick or a dash. A chart that follows nothing shows no icon. The rows are read from `FINDING_METRICS`, `RECOMMENDATION_METRICS` and `OUTCOME_METRICS`, the lists the chart's own panels use, so the icon cannot claim more than the chart does. The NOI bridge (a waterfall drawn by `WidgetBoard`, not `ChartWidget`) has no header to carry it yet.
+
+### Suggested order for what remains
+
+Recommendation identity and the action link (gap 11, then action markers), then a monitor for the two scatters (marketing needs a maturity rule first), then trend and change-point monitors, then cohort curves when the renewal data supports censoring.

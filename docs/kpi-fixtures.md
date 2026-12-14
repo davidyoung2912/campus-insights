@@ -1183,3 +1183,41 @@ Not KPIs: four rules over a pace snapshot, a month's expense, a dataset's status
 - **Trust gate.** A live ACTIVE or REOPENED finding whose data stops being CURRENT under the QUALIFY policy becomes QUALIFIED (nobody is told again); it returns to ACTIVE at the next scheduled scan once the data is CURRENT. An acknowledged finding is not moved. Scenario 4 then 5 gives a Qualified finding, and Recover on 5 restores it.
 - **Baseline.** A rule's first full scan (or the first after Re-baseline, which needs the typed word REBASELINE) stores existing breaches as BASELINED and tells nobody; a live finding carries on.
 - **Scenario sizes.** Scenario 3: the newest three snapshots are set 30 beds behind expected (HIGH). Scenario 4: one utilities line takes month-to-date expense to 12% over budget (HIGH). Scenario 5 marks FINANCIAL_ACTUALS stale through the data operations; scenario 6 pauses the capture agent (LOW).
+
+## 28k. Marketing channels: cost per lead against lead to lease (Phase 27 C8e)
+
+`MarketingChannelCalculator` (pure) finds the channels that cost more per lead than the scope **and** convert fewer prospects to executed leases. The scope's cost per lead and lead-to-lease rate are ratios of sums over the channels counted (never averages of rates). A channel with fewer than 30 prospects, or no spend, is left out and listed (30 is an untuned starting value, `MarketingChannelDefaults.MinimumProspects`). Attribution is first source and recent applications have had little time to become leases; the chart and the recommendation say so. The chart is `channel-scatter` on Marketing (cost per lead across in currency, lead to lease up in percent, `ChartSeries.XUnit` carries the across unit), it carries MKT-002, and a recommendation (`MARKETING_CHANNEL`, `LEASING.READ`, no outcome check) is read from `IMarketingService` for the last 90 days.
+
+| Case | Inputs (spend / prospects / leases) | Result |
+|---|---|---|
+| Scope | Paid listings 8,000 / 100 / 6, Referral 1,000 / 50 / 9, Search 3,000 / 50 / 5 | 12,000 / 200 = 60 a lead; 20 / 200 = 10.0% |
+| Contributor | same | Paid listings (80 a lead, 6.0%): excess spend 8,000 - 100 x 60 = 2,000; lease shortfall 100 x 10.0% - 6 = 4 |
+| Not contributors | same | Referral (20 a lead) is cheaper; Search (60 a lead) equals the scope's cost, which is not above it |
+| Reconciles | same | excess spend over all counted channels: 2,000 - 2,000 + 0 = 0 |
+| Small sample | the above and Tiny test 500 / 10 / 0 | Tiny test excluded and listed; scope unchanged |
+
+## 28l. Vendors: cost per work order against on time (Phase 27 C8f)
+
+`VendorValueCalculator` (pure) finds the vendors whose cost per completed work order is above the vendors' as a whole and whose on-time share is below it. Both scope figures are ratios of sums over the vendors counted. A vendor with fewer than 10 completed work orders is left out and listed (untuned, `VendorValueDefaults.MinimumCompleted`). Cost is the actual cost of completed work orders, so a dearer vendor may be doing larger or harder work, and the chart and the steps say so. The chart is `vendor-scatter` on Procurement, it carries EXP-010, and a recommendation (`VENDOR_VALUE`, `FINANCE.READ`, no outcome check) is read from `IExpenseService` for the last 90 days.
+
+| Case | Inputs (spend / completed / on time) | Result |
+|---|---|---|
+| Scope | Alpha 10,000 / 20 / 12, Beta 3,000 / 20 / 19, Gamma 5,000 / 20 / 17 | 18,000 / 60 = 300 each; 48 / 60 = 80.0% |
+| Contributor | same | Alpha (500 each, 60.0%): excess spend 10,000 - 20 x 300 = 4,000; on-time shortfall 20 x 80.0% - 12 = 4 |
+| Not contributors | same | Beta (150) and Gamma (250) cost less than the scope |
+| Reconciles | same | excess spend: 4,000 - 3,000 - 1,000 = 0 |
+| Small sample | the above and Small Shop 400 / 4 / 4 | Small Shop excluded and listed; scope unchanged |
+
+## 28m. Leased occupancy below similar properties, and the OCC-006 monitor (Phase 27 C8g)
+
+OCC-006 is the peer-outlier monitor type. It reads each active property's rentable and leased beds on the latest snapshot on or before the date (`sem.fnOccupancyInventoryAsOf`) and applies `PeerCohortRules.Compare`, the same cohort rule Winston uses for similar properties: the same region and rentable-bed band (under 500, 500 to 799, 800 to 1,199, 1,200 or more; untuned), at least two peers with a snapshot. The peer rate is leased beds over rentable beds summed across the peers (never an average of rates). A property with no snapshot, or with fewer than two peers, is not read (unknown, never zero). It raises one finding per property when leased occupancy is at least 5 (MODERATE), 10 (HIGH) or 15 (CRITICAL) points below the peer rate; a rung is reached at its value. All three are untuned. The finding says the property is below similar properties and nothing about why. The leased occupancy chart (OCC-004) lists these findings for people already in the audience.
+
+| Case | Inputs (rentable / leased, all 500 to 799 band, one region) | Result |
+|---|---|---|
+| Peer rate | P2, P3, P4 each 600 / 540 | 1,620 / 1,800 = 90.0% |
+| Below peers | P1 600 / 450 (75.0%) | 15.0 points below: CRITICAL, reached at its value |
+| Above peers | P2 against P1, P3, P4: 1,530 / 1,800 = 85.0% | P2 is 90.0%: no finding |
+| Five points | P1 540 / 600 against peers 570 / 600 each (95.0%) | 5.0 points: MODERATE |
+| Four points | P1 546 / 600 (91.0%) against 95.0% | below the lowest rung: no finding |
+| Not read | P5 alone in another region; P6 with no snapshot; a property with one peer | no finding for any of them |
+| Not an average | peers 520 / 520 and 790 / 395 and 600 / 600 | 1,515 / 1,910 = 79.3%, not the mean of 100%, 50% and 100% |

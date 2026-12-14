@@ -3555,7 +3555,7 @@ export interface paths {
         };
         /**
          * Recommended next steps for a measure
-         * @description Phase 27 C5. Read-only. For a measure with a playbook family (the leasing pace measures LEA-010, LEA-011 and LEA-012, the stage conversions LEA-004 and LEA-005, turn readiness OCC-010, the maintenance backlog MNT-002, and NOI against budget FIN-007), the observation, the evidence with a label on every line (KNOWN, INDICATED, POSSIBLE, UNKNOWN), and up to three steps chosen from playbooks held as data (the step in words, the owning role, the due date and the measure to re-measure). Evidence comes from the same scoped services as the dashboards. The expected outcome is null: no supported rule estimates an improvement. Nothing is stored; a person drafts an action from a step and saves it through the action endpoint. A measure with no playbook family is a 422; a property out of scope is a 404. The permission depends on the measure and is checked in the service: LEASING.READ for the leasing measures, OPERATIONS.READ for turn readiness and the maintenance backlog, FINANCE.READ for NOI against budget; without it the answer is a 403.
+         * @description Phase 27 C5. Read-only. For a measure with a playbook family (the leasing pace measures LEA-010, LEA-011 and LEA-012, the stage conversions LEA-004 and LEA-005, turn readiness OCC-010, the maintenance backlog MNT-002, NOI against budget FIN-007, cost per lead by channel MKT-002 and vendor SLA compliance EXP-010), the observation, the evidence with a label on every line (KNOWN, INDICATED, POSSIBLE, UNKNOWN), and up to three steps chosen from playbooks held as data (the step in words, the owning role, the due date and the measure to re-measure). Evidence comes from the same scoped services as the dashboards. The expected outcome is null: no supported rule estimates an improvement. Nothing is stored; a person drafts an action from a step and saves it through the action endpoint. A measure with no playbook family is a 422; a property out of scope is a 404. The permission depends on the measure and is checked in the service: LEASING.READ for the leasing measures, OPERATIONS.READ for turn readiness and the maintenance backlog, FINANCE.READ for NOI against budget; without it the answer is a 403.
          */
         get: operations["getRecommendations"];
         put?: never;
@@ -7677,6 +7677,8 @@ export interface components {
             seriesId: string;
             name: string;
             unit?: string;
+            /** @description The unit of the across axis on a scatter, when it differs from unit (the up axis). Absent otherwise. */
+            xUnit?: string;
             points: components["schemas"]["ChartPoint"][];
         };
         ChartWidget: {

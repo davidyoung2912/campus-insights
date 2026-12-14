@@ -26,6 +26,10 @@ public static class ConditionKinds
     public const string BacklogAge = "BACKLOG_AGE";
     /// <summary>Phase 27 C8d: a month's NOI is behind its approved budget. Read from the finance service; no outcome check yet.</summary>
     public const string NoiBehind = "NOI_BEHIND";
+    /// <summary>Phase 27 C8e: a marketing channel costs more per lead than the scope and converts fewer prospects to leases. Read from the marketing service; no outcome check yet.</summary>
+    public const string MarketingChannel = "MARKETING_CHANNEL";
+    /// <summary>Phase 27 C8f: a vendor costs more per completed work order than the vendors as a whole and finishes fewer on time. Read from the procurement service; no outcome check yet.</summary>
+    public const string VendorValue = "VENDOR_VALUE";
 
     public static string? ForMetric(string? metricCode) => metricCode switch
     {
@@ -35,6 +39,8 @@ public static class ConditionKinds
         "OCC-010" => TurnReadiness,
         "MNT-002" => BacklogAge,
         "FIN-007" => NoiBehind,
+        "MKT-002" => MarketingChannel,
+        "EXP-010" => VendorValue,
         _ => null,
     };
 
@@ -42,7 +48,7 @@ public static class ConditionKinds
     public static string PermissionFor(string kind) => kind switch
     {
         TurnReadiness or BacklogAge => CampusInsights.Api.Auth.PermissionCodes.OperationsRead,
-        NoiBehind => CampusInsights.Api.Auth.PermissionCodes.FinanceRead,
+        NoiBehind or VendorValue => CampusInsights.Api.Auth.PermissionCodes.FinanceRead,
         _ => CampusInsights.Api.Auth.PermissionCodes.LeasingRead,
     };
 

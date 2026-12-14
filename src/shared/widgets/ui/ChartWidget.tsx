@@ -7,6 +7,7 @@ import { endLabels, extremes } from '../logic/chartAnnotate'
 import { linkedIndex, sameLabel } from '../logic/chartLink'
 import { useChartLink } from './ChartLinkContext'
 import { ChartMenu } from './ChartMenu'
+import { ChartDepth } from './ChartDepth'
 import { ChartFindings } from './ChartFindings'
 import { ChartRecommendations } from './ChartRecommendations'
 import { Dialog } from '../../ui/Dialog'
@@ -124,6 +125,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
     <figure ref={figureRef} className={`chart${expanded ? ' chart--expanded' : ''}`} data-spot={marks.length > 0 ? 'true' : 'false'} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
       <div className="chart__head">
         <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
+        <ChartDepth metricCode={chart.metricCode} />
         {!empty && <ChartMenu title={chart.title} figure={figureRef} series={series} table={table} onExpand={expanded ? undefined : () => setFull(true)} />}
       </div>
       {full && <Dialog title={chart.title} subtext="The same chart, larger. Press Escape to close." icon={ChartColumn} onClose={() => setFull(false)}><ChartWidget chart={chart} headingLevel={3} asOfUtc={asOfUtc} expanded /></Dialog>}

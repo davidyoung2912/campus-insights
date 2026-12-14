@@ -204,13 +204,14 @@ function funnelInsights(s: ChartSeriesInput): Insight[] {
 
 function scatterInsights(s: ChartSeriesInput): Insight[] {
   const unit = s.unit ?? 'COUNT'
+  const xUnit = s.xUnit ?? unit
   const pts = s.points.flatMap((p) => { const x = typeof p.x === 'number' ? p.x : Number(p.x); return isNumber(p.y) && Number.isFinite(x) ? [{ label: p.label ?? String(p.x), x, y: p.y }] : [] })
   const out: Insight[] = []
   if (pts.length < 3) return out
   const topY = pts.reduce((p, q) => (q.y > p.y ? q : p)), lowY = pts.reduce((p, q) => (q.y < p.y ? q : p))
   const topX = pts.reduce((p, q) => (q.x > p.x ? q : p))
   if (topY !== lowY) out.push({ text: `${topY.label} is highest up at ${formatValue(topY.y, unit)}; ${lowY.label} is lowest at ${formatValue(lowY.y, unit)}.`, marks: [{ label: topY.label }, { label: lowY.label }] })
-  if (topX !== topY) out.push({ text: `${topX.label} is furthest across at ${formatValue(topX.x, unit)}.`, marks: [{ label: topX.label }] })
+  if (topX !== topY) out.push({ text: `${topX.label} is furthest across at ${formatValue(topX.x, xUnit)}.`, marks: [{ label: topX.label }] })
   if (pts.length >= 5) {
     const mx = mean(pts.map((p) => p.x)), my = mean(pts.map((p) => p.y))
     const sx = sd(pts.map((p) => p.x)), sy = sd(pts.map((p) => p.y))

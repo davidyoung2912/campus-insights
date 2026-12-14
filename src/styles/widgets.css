@@ -67,6 +67,14 @@
 .chart__recommend { margin-top: var(--space-3); padding-top: var(--space-2); border-top: 1px solid var(--border); }
 .chart__recommend ol { padding-inline-start: var(--space-4); display: grid; gap: var(--space-3); }
 .chart__recommend p { margin: var(--space-1) 0; }
+.insight-card { display: grid; gap: var(--space-2); }
+.insight-card__rows { margin: 0; display: grid; gap: var(--space-1); }
+.insight-card__row { display: grid; grid-template-columns: minmax(8rem, 11rem) 1fr; gap: var(--space-2); padding-block: var(--space-1); border-bottom: 1px solid var(--border); }
+.insight-card__row dt { font-size: var(--fs-caption); font-weight: 600; color: var(--text-muted); }
+.insight-card__row dd { margin: 0; }
+.insight-card__row--attention dd { font-weight: 600; }
+@container (max-width: 30rem) { .insight-card__row { grid-template-columns: 1fr; gap: 0; } }
+@media (max-width: 30rem) { .insight-card__row { grid-template-columns: 1fr; gap: 0; } }
 .chart__findings-list { list-style: none; margin: 0 0 var(--space-2); padding: 0; display: grid; gap: var(--space-1); }
 .chart__finding { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .chart__finding--attention .btn__icon { color: var(--danger); }
@@ -444,6 +452,9 @@ li.is-spot, .heat__cell.is-spot { outline: 2px solid var(--primary); outline-off
 /* Chart header and actions menu */
 .chart__head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
 .chart__head .chart__title { flex: 1; min-width: 0; }
+.chart-depth { position: relative; flex: none; }
+.chart-depth__note { position: absolute; inset-inline-end: 0; top: calc(100% + var(--space-1)); z-index: 5; display: grid; gap: var(--space-1); inline-size: min(16rem, 80vw); padding: var(--space-2) var(--space-3); background: var(--sky-tint); border-left: 0.25rem solid var(--primary); border-radius: var(--radius-card); box-shadow: var(--shadow-sheet); font-size: var(--fs-caption); }
+.chart-depth__note ul { margin: 0; display: grid; gap: var(--space-1); }
 .chart-menu { position: relative; flex: none; }
 .chart-menu__list[data-flip] { inset-inline-end: auto; inset-inline-start: 0; }
 .chart-menu__button { display: grid; place-items: center; min-width: var(--target-min); min-height: var(--target-min); padding: 0; background: transparent; color: var(--text-muted); border: 1px solid transparent; border-radius: var(--radius-card); cursor: pointer; }

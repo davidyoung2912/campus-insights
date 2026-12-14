@@ -13,7 +13,7 @@ const rows = [...block.matchAll(/\(N'([A-Z0-9-]+)',N'([A-Z0-9_]+)',N'([A-Z_]+)',
   .map((m) => ({ code: m[1], kind: m[2], trigger: m[3], title: m[4], step: m[5], role: m[6], metric: m[7], days: Number(m[8]) }))
 
 describe('playbook seed', () => {
-  it('has rows', () => expect(rows.length).toBe(19))
+  it('has rows', () => expect(rows.length).toBe(25))
   it('uses unique codes', () => expect(new Set(rows.map((r) => r.code)).size).toBe(rows.length))
   it('keeps every step specific', () => {
     const vague = [...rules.matchAll(/"(look into this|improve leasing|review the property|consider contacting the vendor|start with the biggest mover)"/g)].map((m) => m[1])
@@ -32,8 +32,8 @@ describe('playbook seed', () => {
       expect(r.days, r.code).toBeLessThanOrEqual(90)
       expect(r.role, r.code).toMatch(/^[A-Z_]+$/)
       expect(RECOMMENDATION_METRICS, r.code).toContain(r.metric)
-      expect(['PACE_GAP', 'STAGE_L2A', 'STAGE_A2L', 'TURN_READINESS', 'BACKLOG_AGE', 'NOI_BEHIND'], r.code).toContain(r.kind)
-      expect(r.kind === 'PACE_GAP' ? ['LEA-010', 'LEA-011', 'LEA-012'] : r.kind === 'STAGE_L2A' ? ['LEA-004'] : r.kind === 'STAGE_A2L' ? ['LEA-005'] : r.kind === 'BACKLOG_AGE' ? ['MNT-002'] : r.kind === 'NOI_BEHIND' ? ['FIN-007'] : ['OCC-010'], r.code).toContain(r.metric)
+      expect(['PACE_GAP', 'STAGE_L2A', 'STAGE_A2L', 'TURN_READINESS', 'BACKLOG_AGE', 'NOI_BEHIND', 'MARKETING_CHANNEL', 'VENDOR_VALUE'], r.code).toContain(r.kind)
+      expect(r.kind === 'PACE_GAP' ? ['LEA-010', 'LEA-011', 'LEA-012'] : r.kind === 'STAGE_L2A' ? ['LEA-004'] : r.kind === 'STAGE_A2L' ? ['LEA-005'] : r.kind === 'BACKLOG_AGE' ? ['MNT-002'] : r.kind === 'NOI_BEHIND' ? ['FIN-007'] : r.kind === 'MARKETING_CHANNEL' ? ['MKT-002'] : r.kind === 'VENDOR_VALUE' ? ['EXP-010'] : ['OCC-010'], r.code).toContain(r.metric)
     }
   })
   it('names a role, never a person, and promises no result', () => {

@@ -21,7 +21,8 @@ public sealed record KpiCard(string Key, string Title, KpiMetric Metric, string?
 /// <summary><c>Low</c> and <c>High</c> are the ends of an expected band, a spread or a timeline bar (whole days since 1970-01-01).</summary>
 public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null, string? Route = null, double? Low = null, double? High = null);
 
-public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IReadOnlyList<ChartPoint> Points);
+/// <summary><c>XUnit</c> is the unit of the across axis on a scatter, when it differs from <c>Unit</c> (the up axis); absent otherwise.</summary>
+public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IReadOnlyList<ChartPoint> Points, string? XUnit = null);
 
 public sealed record ChartWidget(string WidgetType, string Title, IReadOnlyList<ChartSeries> Series, string? Description = null, string? XAxisLabel = null, string? YAxisLabel = null,
     string? EmptyMessage = null, string? Route = null, string? MetricCode = null);

@@ -4,7 +4,7 @@ import type { Recommendation, RecommendationEvidence, RecommendedStep } from '..
  * Recommended next steps on a chart (Phase 27 C5), framework-free. The server chooses the steps from playbooks held as data; this module only decides which charts ask, how a label reads and what
  * a drafted action opens with. A step is an investigation to confirm or rule out, never a finding about cause, and no improvement is promised.
  */
-export const RECOMMENDATION_METRICS: readonly string[] = ['LEA-004', 'LEA-005', 'LEA-010', 'LEA-011', 'LEA-012', 'FIN-007', 'MNT-002', 'OCC-010']
+export const RECOMMENDATION_METRICS: readonly string[] = ['LEA-004', 'LEA-005', 'LEA-010', 'LEA-011', 'LEA-012', 'FIN-007', 'MNT-002', 'OCC-010', 'MKT-002', 'EXP-010']
 
 /** Measures whose drafted action can be re-measured after its review period (Phase 27 C6). A stage conversion has no outcome check yet, so its steps offer no watch. */
 export const OUTCOME_METRICS: readonly string[] = ['LEA-010', 'LEA-011', 'LEA-012']
@@ -12,7 +12,7 @@ export const hasOutcomeCheck = (metricCode: string | undefined | null): boolean 
 
 /** The permission the server checks for a measure's steps (`ConditionKinds.PermissionFor`); the chart asks only when the person holds it. */
 export const recommendationPermission = (metricCode: string): string =>
-  metricCode === 'FIN-007' ? 'FINANCE.READ' : metricCode === 'MNT-002' || metricCode === 'OCC-010' ? 'OPERATIONS.READ' : 'LEASING.READ'
+  metricCode === 'FIN-007' || metricCode === 'EXP-010' ? 'FINANCE.READ' : metricCode === 'MNT-002' || metricCode === 'OCC-010' ? 'OPERATIONS.READ' : 'LEASING.READ'
 
 export const hasRecommendations = (metricCode: string | undefined | null): boolean => !!metricCode && RECOMMENDATION_METRICS.includes(metricCode)
 

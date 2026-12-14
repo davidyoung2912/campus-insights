@@ -1,28 +1,15 @@
 import { Link } from 'react-router'
-import { useQuery } from '@tanstack/react-query'
-import { listChartMarkers } from '../../api/endpoints'
-import { queryKeys } from '../../api/queryKeys'
-import { canReadFindings } from '../../mycroft/liveModel'
 import { FollowButton } from '../../follow/FollowButton'
 import { CircleAlert, CircleCheck } from '../../ui/icons'
-import { useWorkspace } from '../../workspace/useWorkspace'
-import { followProperty, hasFindingMarks, markLines } from '../logic/chartFindings'
+import { followProperty, markLines } from '../logic/chartFindings'
+import { useChartMarks } from './useChartMarks'
 
 /**
  * What Mycroft has recorded about this chart's measure (Phase 27 C4): findings opened and recovered, newest first, each opening the finding. It lists only findings the person already
  * hears about, so it appears for a few people on a few charts. A list beside the chart, not marks on its axis: the pace curve counts days before term start and a finding has a date.
  */
 export function ChartFindings({ metricCode }: { metricCode?: string | null }) {
-  const { owner, user, selection } = useWorkspace()
-  const propertyId = selection?.propertyId ?? undefined
-  const code = hasFindingMarks(metricCode) ? metricCode! : ''
-  const q = useQuery({
-    queryKey: queryKeys.mycroft(owner, 'chart-markers', { metricCode: code, propertyId: propertyId ?? '' }),
-    queryFn: ({ signal }) => listChartMarkers({ metricCode: code, propertyId }, signal),
-    enabled: code !== '' && canReadFindings(user?.permissions),
-    staleTime: 30_000,
-  })
-  const marks = q.data?.data.items ?? []
+  const { marks } = useChartMarks(metricCode)
   if (marks.length === 0) return null
   const lines = markLines(marks)
   const follow = followProperty(marks)

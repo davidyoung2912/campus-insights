@@ -150,11 +150,13 @@ public static class WidgetCatalog
         W("marketing", "marketing-basis", "Marketing briefing", "How channels are credited."),
         W("marketing", "channels-by-cost", "Channels by cost per lead", "Cheapest first."),
         W("marketing", "channel-spend-chart", "Marketing spend by channel", "Where the money goes."),
+        W("marketing", "channel-scatter", "Cost per lead against lead to lease", "Each channel placed on both measures."),
         W("marketing", "marketing-channels", "Marketing channels", "Cost per lead, application and lease.", wide: true),
 
         W("procurement", "procurement-kpis", "Procurement scorecard", "Vendor concentration, SLA and utilities."),
         W("procurement", "procurement-basis", "Procurement briefing", "What the figures rest on."),
         W("procurement", "vendor-spend-chart", "Work-order spend by vendor", "Spend as bars."),
+        W("procurement", "vendor-scatter", "Cost per work order against on time", "Each vendor placed on both measures."),
         W("procurement", "vendor-spend", "Vendors by work-order spend", "Spend, share and SLA.", wide: true),
         W("procurement", "property-expenses", "Property expenses", "Utility and controllable expense by property.", wide: true),
 

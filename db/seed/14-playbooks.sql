@@ -101,6 +101,33 @@ BEGIN TRY
     N'List the properties left out because their budget NOI for the month is under 50,000, and read their NOI against budget again over a longer period.',
     N'ANALYST',N'FIN-007',7,NULL,30);
  END
+ /* Phase 27 C8e and C8f: marketing channel value and vendor value. Added on their own so a database that already holds the earlier playbooks gets these without a reset. */
+ IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind=N'MARKETING_CHANNEL')
+ BEGIN
+  INSERT INTO app.Playbook(PlaybookCode,ConditionKind,TriggerCode,Title,StepText,OwnerRoleCode,ExpectedMetricCode,ReviewDays,HypothesisText,SortOrder) VALUES
+   (N'MKT-WHERE-SPENT',N'MARKETING_CHANNEL',N'ALWAYS',N'Compare the costliest channel''s leads with its leases',
+    N'For each of the channels that cost more per lead and convert fewer prospects to leases than the scope, list its spend, prospects, applications and executed leases for the period and note where its prospects stop.',
+    N'ANALYST',N'MKT-002',14,N'The extra spend may sit in a channel whose prospects mostly stop before an application, which the counts by stage can confirm or rule out.',10),
+   (N'MKT-ATTRIBUTION',N'MARKETING_CHANNEL',N'ALWAYS',N'Check how much of each channel''s period has had time to lease',
+    N'For the same channels, note how many of the period''s applications are still open and how recent they are, and read the lease share again once those applications have had time to decide.',
+    N'LEASING_MANAGER',N'MKT-002',14,N'A channel that looks weak may have recent applications that have not yet become leases, which the application dates can confirm or rule out.',20),
+   (N'MKT-SAMPLE',N'MARKETING_CHANNEL',N'HAS_EXCLUDED',N'List the channels with too few prospects to compare',
+    N'List the channels left out because they have fewer than 30 prospects or no spend, and read their cost per lead and lease share again over a longer period.',
+    N'ANALYST',N'MKT-002',14,NULL,30);
+ END
+ IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind=N'VENDOR_VALUE')
+ BEGIN
+  INSERT INTO app.Playbook(PlaybookCode,ConditionKind,TriggerCode,Title,StepText,OwnerRoleCode,ExpectedMetricCode,ReviewDays,HypothesisText,SortOrder) VALUES
+   (N'VEND-WHAT-DONE',N'VENDOR_VALUE',N'ALWAYS',N'Compare the vendor''s work orders with the others',
+    N'For each of the vendors that cost more per completed work order and finish fewer within target than the scope, list its completed work orders for the period by priority and category with the cost and whether each met its target.',
+    N'FACILITIES',N'EXP-010',14,N'The extra cost may sit in a few large or high-priority jobs rather than in every job, which a list by priority and category can confirm or rule out.',10),
+   (N'VEND-MISSED',N'VENDOR_VALUE',N'ALWAYS',N'List the vendor''s work orders that missed their target',
+    N'For the same vendors, list the completed work orders that missed their target with the days late, and confirm with the property team whether the delay was waiting on access, parts or approval before raising it with the vendor.',
+    N'PROPERTY_MANAGER',N'EXP-010',14,N'Some late completions may have waited on access or approval rather than on the vendor, which the property team can confirm or rule out.',20),
+   (N'VEND-SAMPLE',N'VENDOR_VALUE',N'HAS_EXCLUDED',N'List the vendors with too few work orders to compare',
+    N'List the vendors left out because they completed fewer than 10 work orders, and read their cost per work order and on-time share again over a longer period.',
+    N'ANALYST',N'EXP-010',14,NULL,30);
+ END
  COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH

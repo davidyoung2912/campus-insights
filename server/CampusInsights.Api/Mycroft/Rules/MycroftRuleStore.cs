@@ -298,6 +298,31 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
         public int OnHoldCount { get; set; }
     }
 
+    private sealed class PeerRowDto
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public Guid RegionPublicId { get; set; }
+        public string RegionName { get; set; } = "";
+        public int? RentableBeds { get; set; }
+        public int? LeasedBeds { get; set; }
+    }
+
+    public async Task<IReadOnlyList<PeerSourceRow>> PeerOccupancyAsync(DateOnly today, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<PeerRowDto>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, p.PropertyKey, r.PublicId AS RegionPublicId, r.RegionName,
+                   CAST(i.RentableBeds AS INT) AS RentableBeds, CAST(i.LeasedBeds AS INT) AS LeasedBeds
+            FROM dw.DimProperty p JOIN dw.DimRegion r ON r.RegionKey = p.RegionKey
+            LEFT JOIN sem.fnOccupancyInventoryAsOf(@today) i ON i.PropertyKey = p.PropertyKey
+            WHERE p.IsActive = 1 ORDER BY p.PropertyCode
+            """, new { today }, cancellationToken: ct));
+        return rows.Select(r => new PeerSourceRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.RegionPublicId, r.RegionName, r.RentableBeds, r.LeasedBeds)).ToList();
+    }
+
     public async Task<IReadOnlyList<BacklogSourceRow>> BacklogAsync(DateOnly today, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);

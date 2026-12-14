@@ -219,6 +219,23 @@ public static class FacilitiesDashboardBuilder
         return new Widget("channel-flow", "SANKEY", chart.Title, 36, true, chart.Description, Chart: chart);
     }
 
+    /// <summary>
+    /// Phase 27 C8e: each channel as one dot, cost per lead across and the share of its prospects that reached an executed lease up, so a channel that costs more and converts less stands apart.
+    /// A channel with too few prospects has no dot (it is counted in the description, never drawn at zero). It carries MKT-002 so the measure page, Winston, findings and next steps attach to it.
+    /// </summary>
+    public static Widget? ChannelScatter(MarketingResult r)
+    {
+        var shown = r.Channels.Where(c => c.Metrics.CostPerLead.HasValue && c.Metrics.LeadToLease.HasValue && c.Metrics.Prospects >= MarketingChannelDefaults.MinimumProspects).ToList();
+        if (shown.Count < 3) return null;
+        var left = r.Channels.Count(c => c.Metrics.Prospects > 0) - shown.Count;
+        var small = left > 0 ? $" {left} {(left == 1 ? "channel with" : "channels with")} fewer than {MarketingChannelDefaults.MinimumProspects} prospects, or no cost, {(left == 1 ? "is" : "are")} not drawn." : "";
+        var points = shown.Select(c => new ChartPoint((double)c.Metrics.CostPerLead.Value!.Value, (double)c.Metrics.LeadToLease.Value!.Value, c.LeadSourceName)).ToList();
+        var title = "Cost per lead against lead to lease, by channel";
+        var chart = new ChartWidget("SCATTER", title, [new ChartSeries("channel-value", "Channels", "PERCENT", points, "CURRENCY")],
+            "Each dot is a channel: cost per lead across, share of its prospects that reached an executed lease up. " + MarketingChannelDefaults.Basis + small, "Cost per lead", "Lead to lease", null, null, MetricRegistry.CostPerLead);
+        return new Widget("channel-scatter", "SCATTER", title, 37, true, chart.Description, Chart: chart);
+    }
+
     public static Widget? ChannelRanking(MarketingResult r)
     {
         var items = r.Channels.Where(c => c.Metrics.CostPerLead.HasValue).OrderBy(c => c.Metrics.CostPerLead.Value).ThenBy(c => c.LeadSourceCode, StringComparer.Ordinal)
@@ -241,6 +258,7 @@ public static class FacilitiesDashboardBuilder
         if (ChannelRanking(r) is { } ranking) widgets.Add(ranking);
         if (ChannelSpendChart(r) is { } spendChart) widgets.Add(spendChart);
         if (ChannelFlow(r) is { } flow) widgets.Add(flow);
+        if (ChannelScatter(r) is { } scatter) widgets.Add(scatter);
         widgets.Add(ChannelTable(r));
         var title = scope.PropertyName ?? "Marketing";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with spend or prospects, {Date(r.From)} to {Date(r.To)}";

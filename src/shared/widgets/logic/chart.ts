@@ -6,7 +6,8 @@ export type PlotKind = 'LINE' | 'AREA' | 'BAR' | 'STACKED_BAR' | 'STACKED_AREA'
 export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER' | 'BULLET' | 'SLOPE' | 'MULTIPLES' | 'RADAR' | 'CALENDAR' | 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL'
 
 export interface ChartPointInput { x: string | number; y: number | null | undefined; label?: string; target?: number | null; route?: string; low?: number | null; high?: number | null }
-export interface ChartSeriesInput { id: string; name: string; unit?: string; points: readonly ChartPointInput[] }
+/** `xUnit` is the unit of the across axis on a scatter when it differs from `unit` (the up axis). */
+export interface ChartSeriesInput { id: string; name: string; unit?: string; xUnit?: string; points: readonly ChartPointInput[] }
 
 export interface Box { width: number; height: number; left: number; right: number; top: number; bottom: number }
 

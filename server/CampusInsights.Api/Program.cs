@@ -210,6 +210,7 @@ services.AddScoped<IRuleEvaluator, PaceShortfallEvaluator>();
 services.AddScoped<IRuleEvaluator, StageConversionEvaluator>();
 services.AddScoped<IRuleEvaluator, TurnReadinessEvaluator>();
 services.AddScoped<IRuleEvaluator, BacklogAgeEvaluator>();
+services.AddScoped<IRuleEvaluator, PeerOutlierEvaluator>();
 services.AddScoped<IRuleEvaluator, NoiBehindBudgetEvaluator>();
 services.AddScoped<IRuleEvaluator, BudgetVarianceEvaluator>();
 services.AddScoped<IRuleEvaluator, DatasetFreshnessEvaluator>();
