@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
-import { approveReport, createReportExport, createSavedView, deleteSavedView, downloadJob, rejectReport, renameReport, saveSchedule, submitReport, type ExportFormat } from '../../../shared/api/endpoints'
+import { approveReport, createReport, createReportExport, createSavedView, deleteSavedView, downloadJob, rejectReport, renameReport, saveSchedule, submitReport, type ExportFormat } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import type { ExportJob, ReportDefinition, SavedView } from '../../../shared/api/types'
 import { filterFromSelection, MODULES, moduleLabel, moduleRoute, selectionFromFilter } from '../../../shared/context/savedViewModel'
@@ -9,13 +9,15 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { saveBlob } from '../../../shared/ui/download'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { FileText, Check, Trash2, Save, X, Pencil, Play, Send, CalendarClock, CircleStop, Download } from '../../../shared/ui/icons'
+import { FilePlus, FileText, Check, Trash2, Save, X, Pencil, Play, Send, CalendarClock, CircleStop, Download } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { ReportSharing } from './ReportSharing'
 import { useApprovals, useJobs, useReportMutation, useReports, useSavedViews, useSchedule } from '../hooks/useReports'
 import { audienceWord, exportBlocker, failureWord, FORMATS, FREQUENCIES, jobFileName, canEdit, canSubmit, statusWord } from '../logic/reportsModel'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
+import { reportModule } from '../../../shared/widgets/logic/exportModel'
+import { SCREEN_TABLES } from '../logic/screenTables'
 
 const problem = (e: unknown): string =>
   isApiError(e) ? (e.code === 'forbidden' ? 'Your role cannot do that.' : e.code === 'conflict' ? 'That is not possible in the report\'s current state.' : e.code === 'offline' ? 'You are offline.' : 'That did not work. Try again.') : 'That did not work. Try again.'
@@ -87,11 +89,31 @@ function MyReports() {
   return (
     <Card labelledBy="reports-h">
       <h3 id="reports-h">My reports</h3>
-      <p className="muted">Save a report from the Download bar on Finance, Facilities or Marketing.</p>
+      <p className="muted">Save a report from the Download bar on Finance, Facilities or Marketing, or from a screen table below.</p>
+      <NewTableReport />
       {reports.isError && <Banner kind="danger" title="Reports could not be loaded" />}
       {reports.isSuccess && items.length === 0 && <p>No reports yet.</p>}
       <ul className="plain-list">{items.map((r) => <li key={r.reportId}><ReportRow report={r} /></li>)}</ul>
     </Card>
+  )
+}
+
+/** A report over one of the screen tables that have a server export entry. The server builds it under the person's own scope each time; only the choice is saved. */
+function NewTableReport() {
+  const { user } = useWorkspace()
+  const choices = SCREEN_TABLES.filter((t) => t.needs.every((p) => user?.permissions.includes(p)))
+  const [pick, setPick] = useState('')
+  const [name, setName] = useState('')
+  const create = useReportMutation(createReport)
+  if (choices.length === 0) return null
+  const chosen = choices.find((t) => t.id === pick)
+  return (
+    <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (chosen && name.trim()) create.mutate({ reportName: name.trim(), moduleCode: reportModule(chosen.dashboard), definition: { dashboard: chosen.dashboard, widget: chosen.widget, filters: {} } }, { onSuccess: () => setName('') }) }}>
+      <SelectField label="New report from a table" value={pick} options={[{ value: '', label: 'Choose a table' }, ...choices.map((t) => ({ value: t.id, label: t.label }))]} onChange={setPick} />
+      <Field label="Report name" value={name} maxLength={120} onChange={(e) => setName(e.target.value)} />
+      <Button icon={FilePlus} type="submit" disabled={!chosen || !name.trim() || create.isPending}>Save report</Button>
+      {create.isError && <Banner kind="danger" title={problem(create.error)} />}
+    </form>
   )
 }
 

@@ -2,7 +2,8 @@
 import { formatDate, formatPlain, formatValue, isNumber, NOT_AVAILABLE } from './format'
 
 export type ColumnType = 'TEXT' | 'NUMBER' | 'CURRENCY' | 'PERCENT' | 'RATIO' | 'DATE' | 'STATUS' | 'LINK'
-export interface ColumnInput { key: string; label: string; dataType: ColumnType; align?: 'LEFT' | 'CENTER' | 'RIGHT'; sortable?: boolean }
+/** `metricCode`, when the server names one, gives the column header a link to that measure's page. */
+export interface ColumnInput { key: string; label: string; dataType: ColumnType; align?: 'LEFT' | 'CENTER' | 'RIGHT'; sortable?: boolean; metricCode?: string }
 export type Row = Readonly<Record<string, unknown>>
 
 export type SortDir = 'asc' | 'desc'

@@ -49,3 +49,7 @@ On an action, an exception, a property and a dashboard page, open Winston and tr
 ## Tables, by hand (table experience P1b)
 
 Press Ask Winston on a dashboard table (for example Backlog and SLA by priority) with and without a model key. Confirm that: the answer names the table and quotes its totals; a blank cell is reported as no value, never zero; sorting or filtering the table first does not change the answer (it reads the whole table); a table key the server does not know is refused with a plain message; and a role without the page's permission gets the usual refusal.
+
+### Set up a table, by hand (table experience P8 and P9)
+
+On a dashboard table type in Winston: "sort by <a numeric column>, highest first, only <a status value>, show 10 rows". Confirm that: the sheet lists what it understood and anything it could not use; Review shows the server's description and the line that nothing but the display changes; Apply changes the table and reports "N of M rows match"; Undo restores it. Add ", save as Test": a named view appears under Views (signed in only). Try "late first" (it must say it cannot put a value first and suggest "only late"), a column that does not exist (reported, not guessed) and a table of access or notices (no "Set up with Winston" chip, and the step says there is no table it can set up). Check that the network request carries column keys and chosen values and none of the words you typed.

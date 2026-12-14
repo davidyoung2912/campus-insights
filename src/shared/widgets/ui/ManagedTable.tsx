@@ -18,6 +18,8 @@ import { sortChoices, tableCopyText } from '../logic/tableCopy'
 import { applyNamed, removeNamed, saveNamed, setOpening } from '../logic/tableNamed'
 import { hasTotals, totalCells } from '../logic/tableTotals'
 import { registerTable, type TableHandle } from '../logic/tableBridge'
+import { statusTone } from '../logic/statusTone'
+import { CircleHelp } from '../../ui/icons'
 import { tableInsights, tableSteps, type TableInsight } from '../logic/tableInsight'
 import { buildTableHandoff, chartContext, questionFor } from '../logic/winstonHandoff'
 import { applyLayout, filterRows, fullOrder, isDefaultLayout, moveColumn, moveColumnTo, nextSorts, sortRowsMulti, sortState, toggleColumn, DEFAULT_LAYOUT } from '../logic/tableLayout'
@@ -67,7 +69,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
   const { user } = useWorkspace()
   const canExport = user?.permissions.includes('REPORTS.EXPORT') ?? false
   const [busy, setBusy] = useState(false)
-  const all: ColumnInput[] = columns.map((c) => ({ key: c.key, label: c.label, dataType: c.dataType, align: c.align, sortable: c.sortable }))
+  const all: ColumnInput[] = columns.map((c) => ({ key: c.key, label: c.label, dataType: c.dataType, align: c.align, sortable: c.sortable, ...(c.metricCode ? { metricCode: c.metricCode } : {}) }))
   const [view, setView, { canKeep }] = useTableView(title, all, tableId ?? exportKey)
   const layout = view
   const sorts = view.sorts
@@ -104,6 +106,13 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
   const active: TableInsight | null = showMe && picked !== null ? (insights[picked] ?? null) : null
   const spot = new Set(active?.rows ?? [])
   const nameOfRow = (id: number) => cellText(all[0], allRows[id] ?? {})
+  // A status is drawn with emphasis by its words (never by colour alone); a custom cell keeps its own content.
+  const statusCell = (c: ColumnInput, r: Row): ReactNode | undefined => {
+    if (c.dataType !== 'STATUS') return undefined
+    const text = cellText(c, r)
+    const tone = statusTone(text)
+    return tone === 'neutral' ? undefined : <span className={`status-word status-word--${tone}`}>{text}</span>
+  }
   const askAbout = (insight: TableInsight | null) => {
     if (!ask) return
     const seen = guideOnly ? null : insight
@@ -176,6 +185,11 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
         {insights.length > 0 && (
           <button type="button" className="chip" aria-expanded={showMe} aria-controls={`${id}-show`} onClick={() => { setShowMe((o) => !o); setPicked(null) }}>
             <Lightbulb aria-hidden="true" className="btn__icon" /> Show me
+          </button>
+        )}
+        {ask && arrangeable && (
+          <button type="button" className="chip ask-winston no-print" onClick={() => ask({ question: 'Arrange ' + title })}>
+            <SlidersHorizontal aria-hidden="true" className="btn__icon" /> Set up with Winston<span className="visually-hidden"> {title}</span>
           </button>
         )}
         {ask && (
@@ -359,6 +373,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
                         {st.place && <sup aria-hidden="true">{st.place}</sup>}
                       </button>
                     ) : c.label}
+                    {c.metricCode && <Link to={`/kpi/${c.metricCode}`} className="table__about" aria-label={`About the measure behind ${c.label}`}><CircleHelp aria-hidden="true" /></Link>}
                   </th>
                 )
               })}
@@ -369,7 +384,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
             {rows.map((r, i) => (
               <tr key={rowKey ? rowKey(r, sourceId.get(r) ?? i) : i} className={`data-table__row${spot.has(sourceId.get(r) ?? -1) ? ' is-spot-row' : ''}`}>
                 {cols.map((c, ci) => {
-                  const custom = renderCell?.(c, r)
+                  const custom = renderCell?.(c, r) ?? statusCell(c, r)
                   const content = custom ?? (ci === 0 && routeOf(r) ? <Link to={routeOf(r) as string}>{cellText(c, r)}</Link> : cellText(c, r))
                   return ci === 0 ? <th key={c.key} scope="row">{content}</th> : <td key={c.key} className={`align-${alignOf(c)}`}>{content}</td>
                 })}
@@ -391,7 +406,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
         {cards.map((c, i) => (
           <li key={rowKey ? rowKey(rows[i] as Row, sourceId.get(rows[i] as Row) ?? i) : i} className={`table-card data-table__row${spot.has(sourceId.get(rows[i]) ?? -1) ? ' is-spot-row' : ''}`}>
             <p className="table-card__title">{renderCell?.(cols[0] as ColumnInput, rows[i] as Row) ?? (routeOf(rows[i] as Row) ? <Link to={routeOf(rows[i] as Row) as string}>{c.title}</Link> : c.title)}</p>
-            <dl>{c.lines.map((l, li) => <div key={l.label}><dt>{l.label}</dt><dd>{renderCell?.(cols[li + 1] as ColumnInput, rows[i] as Row) ?? l.text}</dd></div>)}</dl>
+            <dl>{c.lines.map((l, li) => <div key={l.label}><dt>{l.label}</dt><dd>{renderCell?.(cols[li + 1] as ColumnInput, rows[i] as Row) ?? statusCell(cols[li + 1] as ColumnInput, rows[i] as Row) ?? l.text}</dd></div>)}</dl>
             {rowActions && <div className="data-table__actions">{rowActions.render(rows[i] as Row)}</div>}
           </li>
         ))}

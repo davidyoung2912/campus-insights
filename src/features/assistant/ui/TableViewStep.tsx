@@ -21,8 +21,10 @@ const EXAMPLE = 'sort by cost, highest first, only late, show 10 rows'
  */
 export function TableViewStep({ typed, pageCode, onDone }: { typed: string; pageCode: string; onDone: () => void }) {
   const entries = useSyncExternalStore(subscribeTables, tableEntries)
-  const [text, setText] = useState(typed)
-  const [picked, setPicked] = useState<string | null>(null)
+  // "Arrange <table title>" comes from the chip on a table: it names the table and carries no arrangement yet.
+  const named = (() => { const t = /^arrange\s+(.+)$/i.exec(typed.trim())?.[1]?.toLowerCase(); return t ? entries.find((e) => e.title.toLowerCase() === t) ?? null : null })()
+  const [text, setText] = useState(named ? '' : typed)
+  const [picked, setPicked] = useState<string | null>(named?.id ?? null)
   const [preview, setPreview] = useState<ProposalPreviewData | null>(null)
   const [problem, setProblem] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
