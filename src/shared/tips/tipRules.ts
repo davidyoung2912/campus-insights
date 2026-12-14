@@ -37,6 +37,8 @@ export const TIP_ROUTES: readonly string[] = [
   '/me/snapshots',
   '/me/winston',
   '/me/data-health',
+  '/mycroft',
+  '/mycroft/events',
   '/me/meetings',
   '/me/access',
   '/me/governance',

@@ -5,6 +5,9 @@ using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Endpoints;
 using CampusInsights.Api.Metrics;
+using CampusInsights.Api.Mycroft;
+using CampusInsights.Api.Mycroft.Capture;
+using CampusInsights.Api.Mycroft.Hosting;
 using CampusInsights.Api.Services;
 using CampusInsights.Api.Services.Ai;
 using CampusInsights.Api.Services.Probe;
@@ -152,6 +155,28 @@ services.AddScoped<IScreenTables, ScreenTables>();
 services.AddScoped<IExportService, ExportService>();
 if (builder.Configuration.GetValue("Jobs:RunnerEnabled", true)) services.AddHostedService<ExportJobRunner>();
 if (builder.Configuration.GetValue("Jobs:ExceptionRulesEnabled", true)) services.AddHostedService<ExceptionRuleRunner>();
+
+// Mycroft (M2): the capture stage. The provider is the simulation unless Mycroft:Capture:Provider is Cdc; the workers start only when Mycroft:Enabled is true (the tests turn it off).
+services.AddOptions<MycroftOptions>().BindConfiguration(MycroftOptions.Section);
+var mycroftOptions = builder.Configuration.GetSection(MycroftOptions.Section).Get<MycroftOptions>() ?? new MycroftOptions();
+services.AddSingleton<IDemoResetGate, NoOpDemoResetGate>();
+services.AddScoped<IMycroftCaptureStore, DapperMycroftCaptureStore>();
+services.AddScoped<IMycroftHostStore, DapperMycroftHostStore>();
+services.AddScoped<IMycroftAdminStore, DapperMycroftAdminStore>();
+services.AddScoped<IMycroftAdminService, MycroftAdminService>();
+services.AddScoped<CaptureCycle>();
+if (mycroftOptions.Capture.IsSimulated)
+{
+    services.AddScoped<SimulatedCaptureProvider>();
+    services.AddScoped<IChangeCaptureProvider>(sp => sp.GetRequiredService<SimulatedCaptureProvider>());
+    services.AddScoped<ISimulatedCaptureControl>(sp => sp.GetRequiredService<SimulatedCaptureProvider>());
+}
+else services.AddScoped<IChangeCaptureProvider, SqlServerCdcProvider>();
+if (mycroftOptions.Enabled)
+{
+    services.AddHostedService<CaptureWorker>();
+    if (mycroftOptions.Capture.IsSimulated) services.AddHostedService<SimulatedCaptureAgentWorker>();
+}
 services.AddScoped<IActionStore, DapperActionStore>();
 services.AddScoped<IActionService, ActionService>();
 services.AddScoped<IWorkReader>(sp => sp.GetRequiredService<IActionService>());
@@ -292,6 +317,7 @@ v1.MapKpiEndpoints();
 v1.MapAiEndpoints();
 v1.MapOpsEndpoints();
 v1.MapDataOpsEndpoints();
+v1.MapMycroftAdminEndpoints();
 v1.MapExceptionRuleEndpoints();
 v1.MapGovernanceEndpoints();
 v1.MapAccessEndpoints();

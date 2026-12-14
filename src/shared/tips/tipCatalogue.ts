@@ -355,6 +355,22 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'The demonstration controls can simulate a failure and recover from it. Every change is audited.',
     'Exception rules turn data problems into exceptions that land in Work.',
   ],
+  '/mycroft': [
+    'Mycroft watches changes to a fixed list of tables and turns them into events.',
+    'Capture shows whether changes are being read. A paused agent means changes are made but not yet seen.',
+    'Each source lists the columns it copies. Free text and personal data are never copied.',
+    'Every Mycroft worker reports a heartbeat, so a stopped one shows here.',
+    'The demonstration capture is simulated and says so. The same screens work unchanged with real change data capture.',
+    'Events and quarantine are on the next page: use the button at the top.',
+  ],
+  '/mycroft/events': [
+    'Each event is one change to a watched table, with the columns that changed.',
+    'Events are not findings: findings come from rules, which arrive in a later part.',
+    'A change that does not match the registry is set aside for review, not guessed at.',
+    'Filter by source or by kind of event to follow one table.',
+    'The screen refreshes every few seconds; real-time delivery arrives in a later part.',
+    'Positions are shown shortened. They only order changes and are never keys.',
+  ],
   '/me/meetings': [
     'Meeting packs are recurring agendas made of live views.',
     'Each agenda item opens the real page, so a meeting always uses current figures.',

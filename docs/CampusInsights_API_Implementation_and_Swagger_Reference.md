@@ -1735,3 +1735,17 @@ All `LIVING.USE` (residents only); none names a resident. Items and areas are ad
 | `POST /living/inspection/submit` | Needs every area answered (400 otherwise); records `INSPECTION_SUBMITTED`, which can move the lease phase on. Audited. |
 
 `GET /living/me` page `availability` is now `LIVE`, `PREVIEW` or `PLANNED`.
+
+### Mycroft administration (M2)
+
+For the data administrator. Public ids and fixed codes only; the capture position is a hex LSN (it orders, it is not a key) and a property is its business code.
+
+| Endpoint | Permission | Notes |
+|---|---|---|
+| `GET /admin/mycroft/overview` | `ADMIN.DATA` | Capture provider and label, agent state, changes waiting and the age of the oldest, source, event and quarantine counts, and each worker's heartbeat (RUNNING, FAILING or STALE). `capture.verified` is false for the real CDC provider until it has run against a live instance; `capture.canPause` is true only for the simulation. A capture that is not installed reports `NOT_INSTALLED` instead of failing. |
+| `GET /admin/mycroft/sources` | `ADMIN.DATA` | Registered sources with state, event count, checkpoint and each captured column with its sensitivity and purpose. |
+| `GET /admin/mycroft/events` | `ADMIN.DATA` | Newest accepted events, optional `sourceCode`, `categoryCode` (one of the eight event categories) and `limit` (1 to 200, default 50). 400 for an unknown code. |
+| `GET /admin/mycroft/quarantine` | `ADMIN.DATA` | Changes set aside (unregistered shape, no business code, no property, half an update, a gap), newest first. |
+| `POST /admin/mycroft/capture/pause`, `/resume` | `ADMIN.DATA` and `MYCROFT.ADMIN` | Simulated capture only: freezes or releases the capture agent's watermark. 409 with any other provider. Audited (`CAPTURE_AGENT_PAUSED`, `CAPTURE_AGENT_RESUMED`) in `audit.AuditEvent` and `mycroft.AdminAudit`. |
+
+The workers run in the API process when `Mycroft:Enabled` is true. Configuration: `Mycroft:Capture:Provider` (`Simulated` or `Cdc`), `PollMs`, `BatchSize`, `MaxReadsPerCycle`, `AgentTickMs`, `LeaseSeconds`.

@@ -1,0 +1,31 @@
+using CampusInsights.Api.Mycroft.Capture;
+
+namespace CampusInsights.Api.Mycroft;
+
+/// <summary>
+/// Configuration under <c>Mycroft</c>. <see cref="Enabled"/> is the master switch (the tests turn it off, like <c>Jobs:*</c>). Starting values are the demonstration's and untuned
+/// (production polls every 5 to 15 seconds, plan section 5.1).
+/// </summary>
+public sealed class MycroftOptions
+{
+    public const string Section = "Mycroft";
+    public bool Enabled { get; set; } = true;
+    public CaptureOptions Capture { get; set; } = new();
+}
+
+public sealed class CaptureOptions
+{
+    /// <summary><c>Simulated</c> (the demonstration) or <c>Cdc</c> (real SQL Server change data capture; not yet verified against a live instance).</summary>
+    public string Provider { get; set; } = "Simulated";
+    public int PollMs { get; set; } = 2000;
+    /// <summary>Most change rows read from one instance in one read.</summary>
+    public int BatchSize { get; set; } = 500;
+    /// <summary>Most reads for one instance in one cycle, so a large backlog does not starve the other instances.</summary>
+    public int MaxReadsPerCycle { get; set; } = 20;
+    /// <summary>How often the simulated capture agent advances its watermark.</summary>
+    public int AgentTickMs { get; set; } = 1500;
+    public int LeaseSeconds { get; set; } = 30;
+
+    public bool IsSimulated => !string.Equals(Provider, "Cdc", StringComparison.OrdinalIgnoreCase);
+    public string ProviderCode => IsSimulated ? CaptureProviders.Simulated : CaptureProviders.SqlCdc;
+}

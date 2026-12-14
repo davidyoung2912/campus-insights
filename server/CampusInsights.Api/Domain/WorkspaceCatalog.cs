@@ -35,6 +35,7 @@ public static class WorkspaceCatalog
         ["development"] = ("Projects", "/development", "development", PermissionCodes.FinanceRead),
         ["investor"] = ("Ownership", "/investor", "investor", PermissionCodes.InvestorRead),
         ["legal"] = ("Legal", "/legal", "legal", PermissionCodes.LegalRead),
+        ["mycroft"] = ("Mycroft", "/mycroft", "mycroft", PermissionCodes.AdminData),
         ["me"] = ("Me", "/me", "user", null),
     };
 
@@ -104,7 +105,10 @@ public static class WorkspaceCatalog
     public static readonly WorkspaceConfig Analyst = new("ANALYST", 1, "Analyst workspace", "/", "leasing", AllTabs,
         ["leasing-kpis", "pace-curve", "funnel", "occupancy-trend", "pace-ranking"], PriorYear, WorkActions);
 
-    public static readonly WorkspaceConfig DataAdmin = new("DATA_ADMIN", 1, "Platform workspace", "/", "platform", AllTabs,
+    /// <summary>The data administrator also gets the Mycroft tab (M2): capture, sources and workers. Version 2.</summary>
+    private static readonly string[] DataAdminTabs = ["home", "performance", "work", "analysis", "mycroft", "me"];
+
+    public static readonly WorkspaceConfig DataAdmin = new("DATA_ADMIN", 2, "Platform workspace", "/", "platform", DataAdminTabs,
         ["platform-basis", "platform-datasets", "platform-quality", "platform-access"], new Dictionary<string, string>(), WorkActions);
 
     public static readonly WorkspaceConfig Default = new("DEFAULT", 1, "Campus Insights", "/", null, AllTabs, [], new Dictionary<string, string>(), WorkActions);

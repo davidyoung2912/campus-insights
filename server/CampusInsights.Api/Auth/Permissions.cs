@@ -43,6 +43,11 @@ public static class PermissionCodes
     /// <summary>Campus Living, the staff side (CL7): read how residents are being talked to, and send a templated notice or request. Held by employee roles only.</summary>
     public const string ResidentCommsRead = "RESIDENTCOMMS.READ";
     public const string ResidentCommsSend = "RESIDENTCOMMS.SEND";
+    /// <summary>Mycroft (M2): findings addressed to you; administer what Mycroft watches (pause the simulated capture); apply a simulator change; reset the demonstration data. The last three are platform administrators only.</summary>
+    public const string MycroftRead = "MYCROFT.READ";
+    public const string MycroftAdmin = "MYCROFT.ADMIN";
+    public const string MycroftSimulate = "MYCROFT.SIMULATE";
+    public const string AdminDemo = "ADMIN.DEMO";
 }
 
 /// <summary>Endpoint metadata: the permissions an endpoint needs (all of them). Empty means any signed-in user. A contract test requires every protected endpoint to carry this.</summary>

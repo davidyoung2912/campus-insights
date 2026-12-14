@@ -29,6 +29,8 @@ export const WorkException = screen(() => import('../features/work/ui/ExceptionS
 export const Analysis = screen(() => import('../features/forecast/ui/ForecastScreen'))
 export const Assistant = screen(() => import('../features/assistant/ui/AssistantScreen'))
 export const DataHealth = screen(() => import('../features/dataops/ui/DataHealthScreen'))
+export const Mycroft = screen(() => import('../features/mycroft/ui/MycroftScreen'))
+export const MycroftEvents = screen(() => import('../features/mycroft/ui/MycroftEventsScreen'))
 export const Governance = screen(() => import('../features/governance/ui/GovernanceScreen'))
 export const Reference = screen(() => import('../features/governance/ui/ReferenceScreen'))
 export const Access = screen(() => import('../features/access/ui/AccessScreen'))

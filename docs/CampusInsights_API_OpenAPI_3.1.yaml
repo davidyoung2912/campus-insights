@@ -5605,6 +5605,195 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.DATA
+  /api/v1/admin/mycroft/overview:
+    get:
+      summary: "Mycroft overview"
+      operationId: getMycroftOverview
+      tags:
+      - Mycroft Administration
+      description: "The capture provider and agent state, source, event and quarantine counts, and the heartbeat of each Mycroft worker."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftOverviewEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/admin/mycroft/sources:
+    get:
+      summary: "List capture sources"
+      operationId: listMycroftSources
+      tags:
+      - Mycroft Administration
+      description: "Every registered source with its capture instance, state, checkpoint and captured columns (each with sensitivity and purpose)."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftSourceListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+  /api/v1/admin/mycroft/events:
+    get:
+      summary: "List accepted events"
+      operationId: listMycroftEvents
+      tags:
+      - Mycroft Administration
+      description: "The newest accepted events, optionally for one source or category. Public ids and business codes only."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftEventListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: sourceCode
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: categoryCode
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - SourceRowChanged
+          - DomainOperationCompleted
+          - SourceBatchCompleted
+          - DataQualityEvaluated
+          - MetricDefinitionChanged
+          - AuthorizationChanged
+          - ScheduledEvaluationDue
+          - MycroftOperationalStateChanged
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+  /api/v1/admin/mycroft/quarantine:
+    get:
+      summary: "List quarantined changes"
+      operationId: listMycroftQuarantine
+      tags:
+      - Mycroft Administration
+      description: "Changes that could not be normalised or whose source no longer matches the registry, newest first."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftQuarantineListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      parameters:
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 200
+  /api/v1/admin/mycroft/capture/pause:
+    post:
+      summary: "Pause the simulated capture agent"
+      operationId: pauseMycroftCapture
+      tags:
+      - Mycroft Administration
+      description: "Simulated capture only (409 otherwise): the watermark freezes while writes continue, as when the capture job of a real instance is stopped. Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftCaptureControlResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.ADMIN
+  /api/v1/admin/mycroft/capture/resume:
+    post:
+      summary: "Resume the simulated capture agent"
+      operationId: resumeMycroftCapture
+      tags:
+      - Mycroft Administration
+      description: "Simulated capture only (409 otherwise). Audited."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MycroftCaptureControlResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.DATA
+      - MYCROFT.ADMIN
   /api/v1/ops/data-health:
     get:
       summary: "Enterprise data health"
@@ -21258,6 +21447,391 @@ components:
       - datasetCode
       - statusCode
       - message
+      additionalProperties: false
+    MycroftWorkerState:
+      type: object
+      description: "A Mycroft stage worker and its heartbeat."
+      properties:
+        workerCode:
+          type: string
+        stageCode:
+          type: string
+        lastTickAtUtc:
+          type: string
+          format: date-time
+        ageSeconds:
+          type: integer
+          format: int32
+        tickCount:
+          type: integer
+          format: int64
+        stateCode:
+          type: string
+        lastErrorAtUtc:
+          type: string
+          format: date-time
+          nullable: true
+        lastErrorText:
+          type: string
+          nullable: true
+      required:
+      - workerCode
+      - stageCode
+      - lastTickAtUtc
+      - ageSeconds
+      - tickCount
+      - stateCode
+      additionalProperties: false
+    MycroftCaptureState:
+      type: object
+      description: "The capture provider and its agent. verified is false for real CDC until it has run against a live instance; canPause is true only for the simulation."
+      properties:
+        providerCode:
+          type: string
+        providerLabel:
+          type: string
+        verified:
+          type: boolean
+        agentState:
+          type: string
+        agentLastTickUtc:
+          type: string
+          format: date-time
+          nullable: true
+        pendingChanges:
+          type: integer
+          format: int64
+        lagSeconds:
+          type: number
+          format: double
+          nullable: true
+        canPause:
+          type: boolean
+      required:
+      - providerCode
+      - providerLabel
+      - verified
+      - agentState
+      - pendingChanges
+      - canPause
+      additionalProperties: false
+    MycroftOverview:
+      type: object
+      description: "Mycroft capture and inbox at a glance."
+      properties:
+        enabled:
+          type: boolean
+        capture:
+          $ref: '#/components/schemas/MycroftCaptureState'
+        sourcesTotal:
+          type: integer
+          format: int32
+        sourcesActive:
+          type: integer
+          format: int32
+        sourcesNeedingAttention:
+          type: integer
+          format: int32
+        eventsTotal:
+          type: integer
+          format: int64
+        eventsLastHour:
+          type: integer
+          format: int32
+        eventsAwaiting:
+          type: integer
+          format: int32
+        quarantined:
+          type: integer
+          format: int32
+        gaps:
+          type: integer
+          format: int32
+        workers:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftWorkerState'
+      required:
+      - enabled
+      - capture
+      - sourcesTotal
+      - sourcesActive
+      - sourcesNeedingAttention
+      - eventsTotal
+      - eventsLastHour
+      - eventsAwaiting
+      - quarantined
+      - gaps
+      - workers
+      additionalProperties: false
+    MycroftColumn:
+      type: object
+      description: "A captured column with its sensitivity class and purpose."
+      properties:
+        columnName:
+          type: string
+        sensitivityCode:
+          type: string
+        purposeText:
+          type: string
+        dependentRules:
+          type: string
+          nullable: true
+      required:
+      - columnName
+      - sensitivityCode
+      - purposeText
+      additionalProperties: false
+    MycroftCheckpoint:
+      type: object
+      description: "Where capture has read to for a source. lsn is hex and only orders."
+      properties:
+        lsn:
+          type: string
+        lsnTimeUtc:
+          type: string
+          format: date-time
+          nullable: true
+        eventsCaptured:
+          type: integer
+          format: int64
+        statusCode:
+          type: string
+        committedAtUtc:
+          type: string
+          format: date-time
+        gapDetectedAtUtc:
+          type: string
+          format: date-time
+          nullable: true
+      required:
+      - lsn
+      - eventsCaptured
+      - statusCode
+      - committedAtUtc
+      additionalProperties: false
+    MycroftSource:
+      type: object
+      description: "A registered capture source."
+      properties:
+        sourceCode:
+          type: string
+        tableName:
+          type: string
+        captureInstance:
+          type: string
+        entityType:
+          type: string
+        stateCode:
+          type: string
+        purpose:
+          type: string
+        eventCount:
+          type: integer
+          format: int64
+        lastEventAtUtc:
+          type: string
+          format: date-time
+          nullable: true
+        checkpoint:
+          $ref: '#/components/schemas/MycroftCheckpoint'
+        columns:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftColumn'
+      required:
+      - sourceCode
+      - tableName
+      - captureInstance
+      - entityType
+      - stateCode
+      - purpose
+      - eventCount
+      - columns
+      additionalProperties: false
+    MycroftSourceList:
+      type: object
+      description: "Registered capture sources."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftSource'
+      required:
+      - items
+      additionalProperties: false
+    MycroftEvent:
+      type: object
+      description: "An accepted event. The entity is a business code or a public id, the property a business code."
+      properties:
+        id:
+          type: string
+          format: uuid
+        categoryCode:
+          type: string
+        typeCode:
+          type: string
+        sourceCode:
+          type: string
+          nullable: true
+        operationCode:
+          type: string
+          nullable: true
+        changedColumns:
+          type: array
+          items:
+            type: string
+        entityType:
+          type: string
+          nullable: true
+        entityCode:
+          type: string
+          nullable: true
+        entityId:
+          type: string
+          format: uuid
+          nullable: true
+        propertyCode:
+          type: string
+          nullable: true
+        occurredAtUtc:
+          type: string
+          format: date-time
+        ingestedAtUtc:
+          type: string
+          format: date-time
+        processingStatus:
+          type: string
+      required:
+      - id
+      - categoryCode
+      - typeCode
+      - changedColumns
+      - occurredAtUtc
+      - ingestedAtUtc
+      - processingStatus
+      additionalProperties: false
+    MycroftEventList:
+      type: object
+      description: "The newest accepted events."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftEvent'
+        limit:
+          type: integer
+          format: int32
+      required:
+      - items
+      - limit
+      additionalProperties: false
+    MycroftQuarantineItem:
+      type: object
+      description: "A change held for a person to look at."
+      properties:
+        id:
+          type: string
+          format: uuid
+        sourceCode:
+          type: string
+          nullable: true
+        captureInstance:
+          type: string
+          nullable: true
+        lsn:
+          type: string
+          nullable: true
+        reasonCode:
+          type: string
+        reasonText:
+          type: string
+        quarantinedAtUtc:
+          type: string
+          format: date-time
+        dispositionCode:
+          type: string
+          nullable: true
+      required:
+      - id
+      - reasonCode
+      - reasonText
+      - quarantinedAtUtc
+      additionalProperties: false
+    MycroftQuarantineList:
+      type: object
+      description: "Quarantined changes, newest first."
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MycroftQuarantineItem'
+      required:
+      - items
+      additionalProperties: false
+    MycroftCaptureControlResult:
+      type: object
+      description: "The capture agent state after pausing or resuming."
+      properties:
+        agentState:
+          type: string
+      required:
+      - agentState
+      additionalProperties: false
+    MycroftOverviewEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftOverview'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftSourceListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftSourceList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftEventListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftEventList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftQuarantineListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftQuarantineList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MycroftCaptureControlResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MycroftCaptureControlResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     MetricCertificationData:
       type: object

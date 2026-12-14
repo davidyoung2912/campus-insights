@@ -2,6 +2,8 @@ using System.Data.Common;
 using CampusInsights.Api.Auth;
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Metrics;
+using CampusInsights.Api.Mycroft.Capture;
+using CampusInsights.Api.Mycroft.Hosting;
 using CampusInsights.Api.Services.Ai;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -48,6 +50,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeTouchpointStore Touchpoints { get; } = new();
     public FakeMoveInStore MoveIn { get; } = new();
     public FakeResidentCommsStore ResidentComms { get; } = new();
+    public FakeMycroftAdminStore MycroftAdmin { get; } = new();
+    public FakeCaptureControl MycroftControl { get; } = new();
 
     public ApiFactory()
     {
@@ -91,6 +95,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Auth:LoginAttemptsPerMinute", "1000");
         builder.UseSetting("Jobs:RunnerEnabled", "false");
         builder.UseSetting("Jobs:ExceptionRulesEnabled", "false");
+        builder.UseSetting("Mycroft:Enabled", "false"); // no capture workers in tests
         builder.UseSetting("Ai:Enabled", "false"); // the offline assistant answers; no test reaches the paid model
         builder.UseSetting("RateLimit:RequestsPerMinute", "100000");
         builder.ConfigureServices(services =>
@@ -152,6 +157,15 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IMoveInStore>(MoveIn);
             services.RemoveAll<IResidentCommsStore>();
             services.AddSingleton<IResidentCommsStore>(ResidentComms);
+            services.RemoveAll<IMycroftAdminStore>();
+            services.AddSingleton<IMycroftAdminStore>(MycroftAdmin);
+            services.RemoveAll<IMycroftHostStore>();
+            services.AddSingleton<IMycroftHostStore, FakeHostStore>();
+            services.RemoveAll<IChangeCaptureProvider>();
+            services.AddSingleton<IChangeCaptureProvider>(new FakeCaptureProvider("mycroft_FactWorkOrder", ["PublicId"]));
+            services.RemoveAll<SimulatedCaptureProvider>();
+            services.RemoveAll<ISimulatedCaptureControl>();
+            services.AddSingleton<ISimulatedCaptureControl>(MycroftControl);
             services.RemoveAll<ISavedViewStore>();
             services.RemoveAll<IReportStore>();
             services.AddSingleton<ISavedViewStore>(SavedViews);

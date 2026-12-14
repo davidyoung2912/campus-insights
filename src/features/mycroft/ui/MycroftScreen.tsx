@@ -1,0 +1,139 @@
+import { isApiError } from '../../../shared/api/errors'
+import type { MycroftOverview, MycroftSource } from '../../../shared/api/types'
+import { Banner } from '../../../shared/ui/Banner'
+import { Button, LinkButton } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { ListChecks, Pause, Play, Radar } from '../../../shared/ui/icons'
+import { MycroftArt } from '../../../shared/ui/MycroftArt'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
+import { canAdministerData } from '../../../shared/workspace/access'
+import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { useCapturePause, useMycroftOverview, useMycroftSources } from '../hooks/useMycroft'
+import { agentView, changedText, durationText, healthSentence, shortLsn, sortWorkers, sourceStateView, workerView } from '../logic/mycroftModel'
+
+const Badge = ({ view }: { view: { label: string; tone: string } }) => <span className={`badge badge--${view.tone}`}>{view.label}</span>
+
+const BANNER_KIND = { good: 'success', watch: 'warning', bad: 'danger', info: 'info', neutral: 'info' } as const
+
+/** Mycroft for the data administrator: is capture running, which sources are watched and how far each has been read, and whether every worker is alive. */
+export default function MycroftScreen() {
+  const { user } = useWorkspace()
+  const allowed = canAdministerData(user?.permissions ?? [])
+  const overview = useMycroftOverview()
+  const sources = useMycroftSources()
+  if (!allowed) {
+    return (
+      <>
+        <PageHeader title="Mycroft" subtext="Capture, sources and workers" icon={Radar} />
+        <div className="page"><Card><MycroftArt pose="mycroft" size={96} /><p>Mycroft is for data administrators. Your role does not include it.</p></Card></div>
+      </>
+    )
+  }
+  return (
+    <>
+      <PageHeader title="Mycroft" subtext="What Mycroft watches, and whether it is working" icon={Radar} />
+      <div className="page">
+        <nav aria-label="Mycroft sections" className="page__section">
+          <LinkButton to="/mycroft/events" variant="secondary" icon={ListChecks}>Events and quarantine</LinkButton>
+        </nav>
+        {overview.isPending && <p role="status">Loading Mycroft&hellip;</p>}
+        {overview.isError && <Banner kind="danger" title="Mycroft could not be loaded">Try again shortly.</Banner>}
+        {overview.data && <Overview data={overview.data.data} />}
+        <section aria-labelledby="sources-heading" className="page__section">
+          <h3 id="sources-heading">Sources</h3>
+          <p className="muted">Each source is a table whose changes are captured. Only the columns listed here are copied; free text and personal data never are.</p>
+          {sources.isError && <p role="alert">Sources could not be loaded.</p>}
+          {sources.data && <SourcesTable items={sources.data.data.items} />}
+        </section>
+      </div>
+    </>
+  )
+}
+
+function Overview({ data }: { data: MycroftOverview }) {
+  const pause = useCapturePause()
+  const health = healthSentence(data)
+  const c = data.capture
+  const paused = c.agentState === 'PAUSED'
+  return (
+    <>
+      <Banner kind={BANNER_KIND[health.tone]} title={health.text} />
+      <section aria-labelledby="capture-heading" className="page__section">
+        <h3 id="capture-heading">Capture</h3>
+        <Card>
+          <p><strong>{c.providerLabel}</strong></p>
+          {!c.verified && c.agentState !== 'NOT_INSTALLED' && <p className="muted">This provider has not been checked against a live instance yet.</p>}
+          <dl className="facts">
+            <div><dt>Agent</dt><dd><Badge view={agentView(c.agentState)} /></dd></div>
+            <div><dt>Changes waiting to be read</dt><dd>{c.pendingChanges.toLocaleString('en-US')}</dd></div>
+            <div><dt>Oldest waiting change</dt><dd>{durationText(c.lagSeconds)}</dd></div>
+            <div><dt>Events accepted</dt><dd>{data.eventsTotal.toLocaleString('en-US')} ({data.eventsLastHour.toLocaleString('en-US')} in the last hour)</dd></div>
+            <div><dt>Waiting to be processed</dt><dd>{data.eventsAwaiting.toLocaleString('en-US')}</dd></div>
+            <div><dt>Set aside for review</dt><dd>{data.quarantined.toLocaleString('en-US')}</dd></div>
+          </dl>
+          {c.canPause && (
+            <>
+              <Button icon={paused ? Play : Pause} variant="secondary" disabled={pause.isPending} onClick={() => pause.mutate(!paused)}>
+                {paused ? 'Resume capture agent' : 'Pause capture agent'}
+              </Button>
+              <p className="muted">Pausing freezes what Mycroft can see while data changes continue, as when a real capture job is stopped.</p>
+              {pause.isError && <p role="alert">{isApiError(pause.error) ? pause.error.message : 'The capture agent could not be changed.'}</p>}
+            </>
+          )}
+        </Card>
+      </section>
+      <section aria-labelledby="workers-heading" className="page__section">
+        <h3 id="workers-heading">Workers</h3>
+        {data.workers.length === 0 ? (
+          <p className="muted">No worker has reported yet.</p>
+        ) : (
+          <ul className="list">
+            {sortWorkers(data.workers).map((w) => (
+              <li key={w.workerCode} className="list__row">
+                <strong>{w.stageCode}</strong> <Badge view={workerView(w.stateCode)} />
+                <span className="muted"> last ran {durationText(w.ageSeconds)} ago, {w.tickCount.toLocaleString('en-US')} runs</span>
+                {w.lastErrorText && <p className="muted">Last error: {w.lastErrorText}</p>}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
+  )
+}
+
+function SourcesTable({ items }: { items: MycroftSource[] }) {
+  return (
+    <ManagedTable
+      tableId="mycroft-sources"
+      title="Registered sources"
+      guideOnly
+      columns={[
+        { key: 'source', label: 'Source', dataType: 'TEXT' },
+        { key: 'table', label: 'Table', dataType: 'TEXT' },
+        { key: 'state', label: 'State', dataType: 'TEXT' },
+        { key: 'events', label: 'Events', dataType: 'NUMBER' },
+        { key: 'position', label: 'Read up to', dataType: 'TEXT' },
+        { key: 'columns', label: 'Captured columns', dataType: 'TEXT' },
+      ]}
+      rows={items.map((s) => ({
+        id: s.sourceCode,
+        code: s.stateCode,
+        source: s.sourceCode,
+        table: s.tableName,
+        state: sourceStateView(s.stateCode).label,
+        events: s.eventCount,
+        position: s.checkpoint ? shortLsn(s.checkpoint.lsn) : 'Not started',
+        columns: changedText(s.columns.map((c) => c.columnName)),
+      }))}
+      rowKey={(r) => String(r.id)}
+      renderCell={(c, r) => {
+        if (c.key === 'state') return <Badge view={sourceStateView(String(r.code))} />
+        if (c.key === 'events') return (r.events as number).toLocaleString('en-US')
+        if (c.key === 'source') return <><strong>{String(r.source)}</strong><br /><span className="muted">{items.find((s) => s.sourceCode === r.source)?.purpose}</span></>
+        return undefined
+      }}
+    />
+  )
+}
