@@ -136,7 +136,7 @@ public static class DashboardBuilder
         var current = new ChartSeries("pace-current", i.Pace.Year.AcademicYearCode, "PERCENT", points.Select(p => new ChartPoint(p.DaysBeforeTermStart.ToString(CultureInfo.InvariantCulture), D(p.CurrentPace.Value), Label(p))).ToList());
         var prior = new ChartSeries("pace-prior", "Prior year", "PERCENT", points.Select(p => new ChartPoint(p.DaysBeforeTermStart.ToString(CultureInfo.InvariantCulture), D(p.PriorYear.PriorYearPace.Value), Label(p))).ToList());
         return new ChartWidget("LINE", "Leasing pace through the cycle", [current, prior], $"Net leased beds over target rentable beds, by days before the {i.TermTypeCode.ToLowerInvariant()} term starts.",
-            "Days before term start", "Leasing pace", "No pace snapshots for this scope and term.");
+            "Days before term start", "Leasing pace", "No pace snapshots for this scope and term.", MetricCode: MetricRegistry.PriorYearPaceDelta);
     }
 
     public static ChartWidget? OccupancyTrend(DashboardInputs i)

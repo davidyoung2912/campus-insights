@@ -770,6 +770,19 @@ Starting values, untuned (`YardstickParameters`):
 
 Debt service coverage uses the existing covenant constant (1.25).
 
+## 28b. Leasing pace gap by property (Phase 27, C3)
+
+`Metrics/PaceGapContributors.cs` splits the LEA-012 gap by property. Contribution of a property = (its net leased beds less its prior-year net at the matched day) over the matched cohort's total rentable basis, so the contributions add up exactly to the gap (a ratio of sums, never an average of ratios). Starting value, **untuned**: `PaceGapParameters.LikeForLikeTargetShift` = 15% (a property whose target beds moved more than that since last year is flagged "not like for like"); `MaxStageProperties` = 3.
+
+| Property | Basis beds | Net now | Net last year, same day | Contribution |
+|---|---|---|---|---|
+| A | 200 | 80 | 90 | -10/600 = -1.7 points |
+| B | 300 | 150 | 140 | +10/600 = +1.7 points |
+| C | 100 | 50 | 80 | -30/600 = -5.0 points |
+| Portfolio | 600 | 280 | 310 | -30/600 = **-5.0 points** (pace 46.7% against 51.7%) |
+
+Ranked toward the gap's direction (most behind first when negative): C, A, B. A property with no snapshot at the matched day last year is left out and listed, never counted as zero. A hand-calculated fixture is `PaceGapTests.Contributions_add_up_to_the_pace_gap_as_a_ratio_of_sums`. The `variance_contributors` tool (measure `leasing_pace_gap`, `LEASING.READ`) also reads lead-to-application and application-to-lease rates over the last 90 days (matured cohorts only, LEA-004 and LEA-005) for the three properties furthest in the gap's direction, beside the scope's own rates, as observations only.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.

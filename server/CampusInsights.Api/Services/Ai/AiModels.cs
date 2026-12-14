@@ -198,6 +198,7 @@ public sealed class OfflineAiModel : IAiModel
     {
         IReadOnlyList<(string Tool, Dictionary<string, object> Args)> plan = context.PreviousQuestion is { } previous ? AiFollowUp.Plan(question, previous, context.Page, context.PropertyId is not null)
             : context.Chart is { Source: "TABLE", WidgetKey: { } tk } && AiTableWidgets.PageOf(tk) is { } tp ? [(AiToolNames.PageSnapshot, new Dictionary<string, object> { ["page"] = tp, ["widget"] = tk })]
+            : PlanChart(question, context.Chart) is { Count: > 0 } onChart ? onChart
             : PlanFinding(question, context.Page, context.FindingId) is { Count: > 0 } onFinding ? onFinding
             : PlanPage(question, context.Page);
         if (plan.Count == 0) return new AiModelOutput("FACT: " + OutOfScope, 0, 0);
@@ -208,6 +209,20 @@ public sealed class OfflineAiModel : IAiModel
             lines.AddRange(result.Facts.Select(f => "FACT: " + f));
         }
         return new AiModelOutput(string.Join("\n", lines), 0, 0);
+    }
+
+    /// <summary>
+    /// A question asked from a leasing pace chart (the metric is a pace code) about why, where or which: read the gap by property. Any other chart, or a question with none of those words, plans nothing here.
+    /// The chart context only picks the measure; it never adds a free argument.
+    /// </summary>
+    public static IReadOnlyList<(string Tool, Dictionary<string, object> Args)> PlanChart(string question, AiChartContext? chart)
+    {
+        if (chart is not { MetricCode: { } code } || chart.Source == "TABLE") return [];
+        if (code is not (MetricRegistry.LeasingPace or MetricRegistry.TargetAttainment or MetricRegistry.PriorYearPaceDelta)) return [];
+        var q = Normalise(question);
+        bool Has(params string[] words) => words.Any(w => q.Contains(" " + w));
+        if (Has(Refused) || !Has("why", "which", "where", "drove", "driver", "behind", "gap", "shortfall", "contribut", "behind", "properties", "stand")) return [];
+        return [(AiToolNames.VarianceContributors, new Dictionary<string, object> { ["measure"] = "leasing_pace_gap" })];
     }
 
     /// <summary>Whether the question is something Winston never serves.</summary>

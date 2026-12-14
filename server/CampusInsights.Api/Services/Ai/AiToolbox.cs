@@ -53,8 +53,8 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
     [
         new(AiToolNames.MetricLookup, "Look up one approved metric for the person's scope, by the short names below or by any registry code: the value, what is behind it, its status and the as-of date. Finance metrics need finance access. leased_occupancy_forecast reads the baseline forecast: the next months' range and how far its past predictions missed.",
             "{\"type\":\"object\",\"properties\":{\"metric\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"physical_occupancy\",\"available_beds\",\"rentable_beds\",\"offline_beds\",\"total_inventory\",\"operating_revenue\",\"operating_expenses\",\"noi\",\"noi_margin\",\"leased_occupancy_forecast\"]},\"code\":{\"type\":\"string\",\"enum\":" + EnumJson(MetricRegistry.All.Select(m => m.Code).ToList()) + ",\"description\":\"Any registry metric code; used instead of metric\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
-        new(AiToolNames.VarianceContributors, "Rank what moved a measure most. For leased_occupancy: the properties that moved it between an earlier date and the as-of date. For noi_vs_budget: the NOI bridge categories that explain actual NOI against budget (finance access needed). The ranking is computed by the API.",
-            "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
+        new(AiToolNames.VarianceContributors, "Rank what moved a measure most. For leased_occupancy: the properties that moved it between an earlier date and the as-of date. For noi_vs_budget: the NOI bridge categories that explain actual NOI against budget (finance access needed). For leasing_pace_gap: leasing pace against the same point last year split by property (leasing access needed), with the funnel stage rates of the properties furthest from the gap's direction. The ranking is computed by the API.",
+            "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\",\"leasing_pace_gap\"]},\"days\":{\"type\":\"integer\",\"minimum\":7,\"maximum\":90,\"description\":\"Days back to compare with; default 30\"},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"}," + ScopeProps + "},\"additionalProperties\":false}"),
         new(AiToolNames.PropertyComparison, "List properties by leased occupancy, or by how far NOI is from budget (measure noi_vs_budget, finance access needed), highest or lowest first.",
             "{\"type\":\"object\",\"properties\":{\"measure\":{\"type\":\"string\",\"enum\":[\"leased_occupancy\",\"noi_vs_budget\"]},\"order\":{\"type\":\"string\",\"enum\":[\"highest\",\"lowest\"]},\"asOfDate\":{\"type\":\"string\",\"format\":\"date\"},\"regionId\":{\"type\":\"string\",\"format\":\"uuid\"}},\"additionalProperties\":false}"),
         new(AiToolNames.ExceptionSummary, "Summarise the person's open exceptions (up to a fixed number), as the exceptions list returns them.",
@@ -95,6 +95,7 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
             AiToolNames.MetricLookup when FinanceMetrics.Contains((StrArg(input, "metric") ?? "").ToLowerInvariant()) => await FinanceMetricAsync(user.Id, StrArg(input, "metric")!, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.MetricLookup => await MetricAsync(user.Id, StrArg(input, "metric"), date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.VarianceContributors when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiBridgeAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
+            AiToolNames.VarianceContributors when string.Equals(StrArg(input, "measure"), "leasing_pace_gap", StringComparison.OrdinalIgnoreCase) => await PaceGapAsync(user.Id, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.VarianceContributors => await VarianceAsync(user.Id, IntArg(input, "days") ?? 30, date, new OccupancyFilter(RegionId: region, PropertyId: property), ct),
             AiToolNames.PropertyComparison when string.Equals(StrArg(input, "measure"), "noi_vs_budget", StringComparison.OrdinalIgnoreCase) => await NoiGapByPropertyAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
             AiToolNames.PropertyComparison => await ComparisonAsync(user.Id, StrArg(input, "order"), date, new OccupancyFilter(RegionId: region), ct),
@@ -229,6 +230,52 @@ public sealed class AiToolbox(IOccupancyService occupancy, IFinanceService finan
         facts.Add("This is a baseline from past patterns, not a published forecast.");
         var json = JsonSerializer.Serialize(new { latestMonth = f.LatestMonth, latestRate = f.LatestRate, status = r.Status.ToString(), isBaseline = true, backtestWape = f.Backtest.Wape, backtestBias = f.Backtest.Bias, backtestMonths = f.Backtest.Count,
             months = months.Select(m => new { month = m.Month, rate = m.Rate, low = m.Low, high = m.High }) }, Json);
+        return new AiToolOutput(json, facts, source);
+    }
+
+    /// <summary>
+    /// Leasing pace against the same point last year, split by property, so "where is the gap" has a governed answer. The split is exact (the contributions add up to LEA-012). For the properties that most explain
+    /// the gap it adds the funnel stage rates over the default cohort window beside the scope's own, as observations only: the tool never says what caused a gap. Read only.
+    /// </summary>
+    private async Task<AiToolOutput> PaceGapAsync(long userKey, DateOnly date, OccupancyFilter filter, CancellationToken ct)
+    {
+        if (!(await access.PermissionsAsync(ct)).Contains(PermissionCodes.LeasingRead)) return Fail("Your role does not include leasing figures.");
+        var year = await leasing.ResolveYearAsync(null, "FALL", date, ct);
+        if (year is null) return Fail("No academic year covers that date.");
+        var s = await leasing.SummaryAsync(userKey, date, year, "FALL", filter, ct);
+        if (filter.PropertyId is not null && s.PropertiesInScope == 0) return Fail("That property was not found in your scope.");
+        Note(s.AsOf, s.Quality.Status);
+        var g = PaceGapCalculator.Calculate(s.Properties.Select(p => p.Row));
+        var source = new AiSource("METRIC", "Leasing pace against the same point last year", MetricRegistry.PriorYearPaceDelta, OccupancyRoute, $"as of {s.AsOf:yyyy-MM-dd}");
+        if (g.Gap is not { } gap || g.CurrentPace is not { } cur || g.PriorPace is not { } prior) return new AiToolOutput(JsonSerializer.Serialize(new { available = false, reason = "No property in scope has a pace snapshot now and one at the matched day last year.", excluded = g.Excluded }, Json),
+            ["Leasing pace cannot be compared with last year for this scope: no property has a snapshot both now and at the matched day last year."], null);
+
+        var top = g.Contributors.Take(AiLimits.ListLimit).ToList();
+        var facts = new List<string> { $"Leasing pace is {AiFormat.Percent(cur)} against {AiFormat.Percent(prior)} at the same point last year, {AiFormat.Points(gap)}, across {g.Matched} properties with a comparison (net leased beds over target rentable beds; status {s.Quality.Status})." };
+        foreach (var c in top.Take(3))
+            facts.Add($"{c.PropertyName} contributed {AiFormat.Points(c.Contribution)} ({c.NetLeasedBeds} net leased beds against {c.PriorNetLeasedBeds} last year)."
+                + (c.LikeForLike ? "" : $" Its target changed from {(c.PriorTargetBeds?.ToString() ?? "an unknown number")} to {c.TargetBeds} beds, so this comparison is not like for like."));
+        if (g.Excluded.Count > 0) facts.Add($"{g.Excluded.Count} properties have no snapshot at the matched day last year (or none now) and are left out of the gap; that is unknown, not zero.");
+
+        var stageRows = new List<object>();
+        if (filter.PropertyId is null && top.Count > 0)
+        {
+            var since = date.AddDays(-LeasingParameters.DefaultCohortDays);
+            var scope = await leasing.FunnelAsync(userKey, date, since, date, filter, ct);
+            foreach (var c in top.Take(PaceGapParameters.MaxStageProperties))
+            {
+                var f = await leasing.FunnelAsync(userKey, date, since, date, new OccupancyFilter(PropertyId: c.PropertyId), ct);
+                var (l2a, a2l) = (f.Metrics.LeadToApplication.Value, f.Metrics.ApplicationToLease.Value);
+                var (sl2a, sa2l) = (scope.Metrics.LeadToApplication.Value, scope.Metrics.ApplicationToLease.Value);
+                stageRows.Add(new { propertyId = c.PropertyId, c.PropertyCode, leadToApplication = l2a, applicationToLease = a2l, scopeLeadToApplication = sl2a, scopeApplicationToLease = sa2l });
+                string Rate(decimal? v) => v is { } x ? AiFormat.Percent(x) : "no value";
+                facts.Add($"{c.PropertyName}: lead to application {Rate(l2a)} and application to lease {Rate(a2l)}, against {Rate(sl2a)} and {Rate(sa2l)} across the same scope (last {LeasingParameters.DefaultCohortDays} days, matured cohorts only).");
+            }
+        }
+        facts.Add("These are measured contributions to the gap and observed stage rates, not causes.");
+        var json = JsonSerializer.Serialize(new { asOf = s.AsOf, basis = "TARGET_RENTABLE_BEDS", status = s.Quality.Status.ToString(), currentPace = cur, priorYearPace = prior, gapPoints = gap * 100m, matched = g.Matched, unexplainedPoints = g.Unexplained * 100m,
+            contributors = top.Select(c => new { propertyId = c.PropertyId, c.PropertyCode, c.PropertyName, c.NetLeasedBeds, c.PriorNetLeasedBeds, c.BasisBeds, contributionPoints = c.Contribution * 100m, likeForLike = c.LikeForLike }),
+            excluded = g.Excluded, stages = stageRows }, Json);
         return new AiToolOutput(json, facts, source);
     }
 

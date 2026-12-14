@@ -8,7 +8,7 @@ Source: `docs/CampusInsights_Charts_as_Action_Engines_Mycroft_Winston_Design.md`
 |---|---|---|
 | C1 | Contextual observations: comparison basis in words (gap against a comparator, change since the previous checkpoint), never a bare "Change" | built (front end only; not checked in a browser) |
 | C2 | Chart context grows by the selection: selected point, comparison basis, series roles, term-relative alignment check | built, awaiting your `dotnet build` and `dotnet test` |
-| C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | planned (API + client) |
+| C3 | Guided investigation: contribution of a gap by property, then by funnel stage; evidence rows | built, awaiting your `dotnet build` and `dotnet test` (cohort comparison not built) |
 | C4 | Findings on charts: a target-gap and persistence monitor for the pace gap, finding, action and resolution markers, Follow this | planned (database + API + client) |
 | C5 | Recommendations: playbooks as data, the recommendation contract, a drafted action carrying evidence and the KPI to re-measure | planned (database + API + client) |
 | C6 | Outcome verification: baseline at action creation, observation window, recovery owned by Mycroft, feedback | planned (database + API) |
@@ -106,3 +106,11 @@ Decided on December 14, 2026 (all my recommendations accepted):
 **Term-relative alignment: answer.** `dw.FactLeasingPaceSnapshot` carries `DaysBeforeTermStart` and an `AcademicTermKey` per snapshot (`db/01-schema.sql:368`), so a "same number of days before term start" comparison is possible from the data with no schema change. What is not yet confirmed is that the seed holds a prior-term series at the same days-before points for every property; check this at the start of C3 before the contributor read relies on it.
 
 Next: C3.
+
+**C3** (built, awaiting your `dotnet build` and `dotnet test`; no database step): `Metrics/PaceGapContributors.cs` (pure `PaceGapCalculator`: the LEA-012 gap split by property over the cohort's total basis, exact, ranked toward the gap's direction, a changed target flagged not like for like, no matched day left out and listed). The `variance_contributors` tool takes a new enum value `leasing_pace_gap` (`LEASING.READ`; the funnel stage rates of the top three contributors, 90 days, matured cohorts only, beside the scope's own). `OfflineAiModel.PlanChart` picks it when a question about why, where or which is asked from a chart whose metric is LEA-010, 011 or 012 (and never for a table, a refused request or another chart). The pace-curve chart now carries `MetricCode` LEA-012 so the handoff reaches it. Fixture: `docs/kpi-fixtures.md` section 28b; evaluation: `docs/ai-evaluation.md`.
+
+**Found on the way.** The pace curve is already on a term-relative axis (days before term start) with the prior year at the same milestones, and the seed holds weekly snapshots at identical milestones in every year from Fall 2023, so the term-alignment open question from C2 is answered: no gap in the data. The comparator series is named "Prior year", so the C2 client sends PRIOR_YEAR; the "prior term" wording in the plan's decisions applies where a term-type comparator exists.
+
+**Not built (carried to later parts).** The "compare with similar properties" cohort rule (same region and bed-count band) and a table of evidence rows in the Winston sheet: the answer shows the tool's facts and source today. Both fit C5, where the recommendation record needs evidence rows anyway.
+
+Next: C4.
