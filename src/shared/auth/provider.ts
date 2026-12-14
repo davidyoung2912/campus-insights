@@ -5,6 +5,8 @@ export interface SessionUser {
   displayName: string
   email: string
   roles: readonly string[]
+  /** EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN or RESIDENT. RESIDENT means the person belongs to Campus Living. Convenience for the client; the server decides access. */
+  accessDomain: string
 }
 
 export interface Session {
@@ -20,9 +22,11 @@ export interface Credentials {
   remember?: boolean
   /** Hold the session back (and so the move off the sign-in page) until at least this many milliseconds have passed since the call began. */
   minMs?: number
+  /** The product whose sign-in page this is. An account that belongs to the other product is signed out again at once and refused with `wrongProduct`. */
+  product?: 'insights' | 'living'
 }
 
-export type AuthErrorCode = 'badCredentials' | 'invalid' | 'rateLimited' | 'unavailable' | 'offline'
+export type AuthErrorCode = 'badCredentials' | 'invalid' | 'rateLimited' | 'unavailable' | 'offline' | 'wrongProduct'
 
 export class AuthError extends Error {
   readonly code: AuthErrorCode

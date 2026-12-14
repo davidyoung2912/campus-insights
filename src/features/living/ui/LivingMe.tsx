@@ -1,0 +1,79 @@
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { advanceDemoPhase } from '../../../shared/api/livingEndpoints'
+import { authProvider } from '../../../shared/auth/instance'
+import { clearDeviceData } from '../../../shared/data/deviceStorage'
+import { resetSettings } from '../../../shared/settings/store'
+import { Banner } from '../../../shared/ui/Banner'
+import { Button, LinkButton } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { ArrowRight, CircleUser, ListChecks, LogOut, RotateCcw, Settings } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { longDate, whenPhrase } from '../domain/livingNav'
+import { STAGE_LABELS } from '../domain/livingCopy'
+import { useLiving } from '../hooks/livingContext'
+
+/** Me: the resident's details and lease dates, display settings, all sections, the demonstration controls and sign-out. */
+export default function LivingMe() {
+  const { me, apply } = useLiving()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const [busy, setBusy] = useState(false)
+  const [problem, setProblem] = useState('')
+  const [wasReset, setWasReset] = useState(false)
+  if (!me) return null
+  const { profile, stage } = me
+  const next = stage.nextStageCode ? STAGE_LABELS[stage.nextStageCode] : undefined
+
+  const signOut = async () => { await authProvider.signOut(); queryClient.clear() }
+  const moveOn = async () => {
+    setBusy(true)
+    setProblem('')
+    try {
+      apply(await advanceDemoPhase())
+      void navigate('/living')
+    } catch {
+      setProblem('The demonstration could not move you on. It may be switched off, or you may already be in the last phase. Nothing was changed.')
+    } finally {
+      setBusy(false)
+    }
+  }
+  const resetDemo = () => { clearDeviceData(); resetSettings(); setWasReset(true) }
+
+  return (
+    <>
+      <PageHeader title="Me" subtext="Your details and settings" icon={CircleUser} />
+      <div className="page">
+        <Card labelledBy="lv-me-h">
+          <h2 id="lv-me-h">{profile.firstName}</h2>
+          <p>{profile.propertyName}, unit {profile.unitCode}</p>
+          <dl className="living-facts">
+            <div><dt>Phase</dt><dd>{stage.label}</dd></div>
+            <div><dt>Move-in</dt><dd>{longDate(profile.moveInDate)} ({whenPhrase(profile.daysToMoveIn)})</dd></div>
+            <div><dt>Lease starts</dt><dd>{longDate(profile.leaseStart)}</dd></div>
+            <div><dt>Lease ends</dt><dd>{longDate(profile.leaseEnd)} ({whenPhrase(profile.daysToLeaseEnd)})</dd></div>
+          </dl>
+        </Card>
+        {me.isDemo && (
+          <Card labelledBy="lv-demo-h">
+            <h2 id="lv-demo-h">Demonstration</h2>
+            <p>This is a demonstration resident. You can move to the next lease phase to see how the tabs and pages change.</p>
+            {me.demoControls && next && <Button icon={ArrowRight} disabled={busy} onClick={() => void moveOn()}>{busy ? 'Moving on…' : `Move to ${next}`}</Button>}
+            {me.demoControls && !next && <p className="muted">You are in the last phase.</p>}
+            {!me.demoControls && <p className="muted">Moving between phases is switched off on this server.</p>}
+            {problem && <Banner kind="warning" title="Not moved"><p>{problem}</p></Banner>}
+            <Button icon={RotateCcw} variant="secondary" onClick={resetDemo}>Reset Demonstration</Button>
+            <div role="status" aria-live="polite">{wasReset && <p>This device is back to its defaults. Your lease on the server is unchanged.</p>}</div>
+          </Card>
+        )}
+        <div className="button-stack">
+          <Button variant="primary" icon={LogOut} onClick={() => void signOut()}>Sign out</Button>
+          <hr className="button-stack__rule" />
+          <LinkButton to="/living/me/sections" variant="secondary" icon={ListChecks}>All sections</LinkButton>
+          <LinkButton to="/living/me/settings" variant="secondary" icon={Settings}>Display settings</LinkButton>
+        </div>
+      </div>
+    </>
+  )
+}

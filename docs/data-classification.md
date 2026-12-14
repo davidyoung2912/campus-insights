@@ -34,6 +34,7 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 - A resident reads only their own record. The server resolves "me" from the token (`app.fnResidentSelf`); no Living route carries a resident, account or lease identifier, and none is returned.
 - A resident account is still a code and a unit. Residents have a fictional given name only: no surname, phone number, email beyond the demonstration sign-in name, or photograph.
 - Lease phase, tabs and dates are business data: in memory only, never in the service worker or device storage. The one thing kept on the device is which phase introduction was seen (from CL5).
+- Touchpoints (`app.ResidentTouchpoint` and its events) are resident records: the title and body as sent, the wording version of an acknowledgement, and a reason the resident typed when they disputed or declined (up to 500 characters, shown only to that resident; audit entries record its length, never its text). A pulse keeps a rating from 1 to 5. Notification choices and quiet hours are per resident. Nothing here is cached by the service worker or kept on the device; only the signed-in resident can read it.
 - The resident access domain holds `LIVING.*` and nothing else, and no other domain holds it; staff see resident-facing signals only through the touchpoint and request records (CL7), never the resident's own pages.
 
 ## Offline behaviour

@@ -45,6 +45,7 @@ export function SignInScreen() {
   }, [navType])
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState('')
+  const [wrongProduct, setWrongProduct] = useState(false)
   const [wasReset, setWasReset] = useState(false)
   const [accountsOpen, setAccountsOpen] = useState(true)
   const chosen = chosenAccount(useLocation().state)
@@ -53,14 +54,16 @@ export function SignInScreen() {
   const run = async (identifier: string, password: string, remember: boolean) => {
     setBusy(true)
     setServerError('')
+    setWrongProduct(false)
     const started = Date.now()
     try {
-      await authProvider.signIn({ identifier, password, remember, minMs: MIN_WAIT_MS })
+      await authProvider.signIn({ identifier, password, remember, minMs: MIN_WAIT_MS, product: 'insights' })
     } catch (e) {
       // A failure also waits out the minimum, so the dialog never just flashes.
       const left = MIN_WAIT_MS - (Date.now() - started)
       if (left > 0) await new Promise<void>((done) => { window.setTimeout(done, left) })
-      setServerError(e instanceof AuthError ? signInErrorMessage(e.code) : signInErrorMessage('unavailable'))
+      setServerError(e instanceof AuthError ? signInErrorMessage(e.code, 'insights') : signInErrorMessage('unavailable'))
+      setWrongProduct(e instanceof AuthError && e.code === 'wrongProduct')
     } finally {
       setBusy(false)
     }
@@ -83,6 +86,7 @@ export function SignInScreen() {
         <h1 className="visually-hidden">Campus Insights</h1>
         {ended && <Banner kind="info" title="Your session ended"><p>You were signed out. Sign in again to continue.</p></Banner>}
         <ErrorSummary title="Please fix the following" errors={problems} />
+        {wrongProduct && <p><LinkButton icon={LogIn} to="/living/sign-in" variant="secondary">Open the Campus Living sign-in</LinkButton></p>}
         {chosen && (
           <Card>
             <h2>Try as {chosen.name}</h2>

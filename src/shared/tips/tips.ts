@@ -31,8 +31,8 @@ export function subscribeTips(listener: () => void): () => void {
 }
 
 /** Got It!: remembers the tip now showing on a page as read, so its next one (if any) shows. */
-export function dismissTip(id: string): void {
-  save(dismissIn(loadTipProgress(), id, TIP_CATALOGUE[id]?.length ?? 0))
+export function dismissTip(id: string, total: number = TIP_CATALOGUE[id]?.length ?? 0): void {
+  save(dismissIn(loadTipProgress(), id, total))
 }
 
 /** Brings every tip back. */

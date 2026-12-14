@@ -5272,6 +5272,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/living/touchpoints": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List my touchpoints
+         * @description The notices, status updates, requests, acknowledgements and pulses the signed-in resident has received, with what waits on them first (soonest due first). Each item carries the actions the lifecycle allows now. Counts cover every item whatever the filter. There is no resident identifier: the list is resolved from the token.
+         */
+        get: operations["listLivingTouchpoints"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/living/touchpoints/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count what needs me
+         * @description How many things wait on the resident, how many are unopened, and the three soonest. The bell and Home read it.
+         */
+        get: operations["getLivingTouchpointSummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/living/touchpoints/{touchpointId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a touchpoint
+         * @description One touchpoint with its events and, for an acknowledgement, the exact wording and version it was sent with. Another resident's id answers 404, as an unknown one does.
+         */
+        get: operations["getLivingTouchpoint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/living/touchpoints/{touchpointId}/respond": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer a touchpoint
+         * @description One resident action: SEE, ACKNOWLEDGE (needs confirmed=true and the ackVersion that was shown; 400 without confirmation, 409 when the text has changed), DISPUTE or DECLINE (need a reason of 3 to 500 characters; a dispute keeps the item open), COMPLETE, EXTEND (once, 7 days), ANSWER (rating 1 to 5), SKIP or DISMISS. An action the lifecycle does not allow now is a 409. Writes an event and an audit entry.
+         */
+        post: operations["respondToLivingTouchpoint"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/living/notification-preferences": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my notification choices
+         * @description How the resident wants to be told, per category and channel, and their quiet hours (minutes after midnight). Urgent on every channel, and in-app for everything but offers, are locked on. Push, text message and email are simulated.
+         */
+        get: operations["getLivingNotificationPreferences"];
+        /**
+         * Save my notification choices
+         * @description Replaces the resident's choices. Locked settings are forced on whatever is sent. 400 for an unknown category or channel, or a quiet-hours minute outside 0 to 1439.
+         */
+        put: operations["saveLivingNotificationPreferences"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/living/delivery-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * See what would have been sent
+         * @description For each touchpoint and channel, what would have gone out under the resident's current choices: sent, held for quiet hours, muted or capped. Nothing is sent anywhere in the demonstration.
+         */
+        get: operations["getLivingDeliveryLog"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews": {
         parameters: {
             query?: never;
@@ -5480,6 +5604,168 @@ export interface components {
         };
         LivingMeDataEnvelope: {
             data: components["schemas"]["LivingMeData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        /** @description One touchpoint. id is the public id; no internal key is carried. allowed is what the resident may do now. */
+        TouchpointItemData: {
+            /** Format: uuid */
+            id: string;
+            templateCode: string;
+            /** @enum {string} */
+            kind: "NOTICE" | "STATUS_UPDATE" | "REQUEST" | "ACKNOWLEDGEMENT" | "PULSE";
+            /** @enum {string} */
+            category: "URGENT" | "SERVICE" | "ACTION" | "COMMUNITY" | "PROMOTION";
+            stageCode: string;
+            title: string;
+            body: string;
+            /** @enum {string} */
+            status: "CREATED" | "DELIVERED" | "SEEN" | "ACTIONED" | "ACKNOWLEDGED" | "DISPUTED" | "DECLINED" | "ANSWERED" | "SKIPPED" | "CLOSED" | "EXPIRED" | "WITHDRAWN";
+            /** Format: date */
+            issuedOn: string;
+            /** Format: date */
+            dueOn?: string;
+            /** Format: int32 */
+            daysToDue?: number;
+            needsYou: boolean;
+            unseen: boolean;
+            allowed: string[];
+        };
+        TouchpointCountsData: {
+            /** Format: int32 */
+            all: number;
+            /** Format: int32 */
+            needsYou: number;
+            /** Format: int32 */
+            unseen: number;
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            done: number;
+        };
+        TouchpointListData: {
+            items: components["schemas"]["TouchpointItemData"][];
+            counts: components["schemas"]["TouchpointCountsData"];
+        };
+        TouchpointSummaryData: {
+            /** Format: int32 */
+            needsYou: number;
+            /** Format: int32 */
+            unseen: number;
+            top: components["schemas"]["TouchpointItemData"][];
+        };
+        TouchpointAckData: {
+            code: string;
+            version: string;
+            title: string;
+            text: string;
+        };
+        TouchpointEventData: {
+            code: string;
+            /** Format: date-time */
+            occurredAtUtc: string;
+            /** @enum {string} */
+            channel: "IN_APP" | "PUSH" | "SMS" | "EMAIL";
+            /** @enum {string} */
+            actor: "RESIDENT" | "STAFF" | "SYSTEM";
+        };
+        TouchpointDetailData: {
+            item: components["schemas"]["TouchpointItemData"];
+            ack?: components["schemas"]["TouchpointAckData"];
+            responseText?: string;
+            /** Format: int32 */
+            rating?: number;
+            events: components["schemas"]["TouchpointEventData"][];
+        };
+        TouchpointRespondRequest: {
+            /** @enum {string} */
+            action: "SEE" | "ACKNOWLEDGE" | "DISPUTE" | "COMPLETE" | "DECLINE" | "EXTEND" | "ANSWER" | "SKIP" | "DISMISS";
+            ackVersion?: string;
+            confirmed?: boolean;
+            reason?: string;
+            /** Format: int32 */
+            rating?: number;
+        };
+        NotificationPrefItemData: {
+            /** @enum {string} */
+            category: "URGENT" | "SERVICE" | "ACTION" | "COMMUNITY" | "PROMOTION";
+            /** @enum {string} */
+            channel: "IN_APP" | "PUSH" | "SMS" | "EMAIL";
+            on: boolean;
+            locked: boolean;
+        };
+        NotificationCategoryData: {
+            code: string;
+            label: string;
+            description: string;
+            /** Format: int32 */
+            weeklyCap?: number;
+        };
+        NotificationChannelData: {
+            code: string;
+            label: string;
+            simulated: boolean;
+        };
+        NotificationPrefsData: {
+            preferences: components["schemas"]["NotificationPrefItemData"][];
+            /** Format: int32 */
+            quietStartMinute: number;
+            /** Format: int32 */
+            quietEndMinute: number;
+            categories: components["schemas"]["NotificationCategoryData"][];
+            channels: components["schemas"]["NotificationChannelData"][];
+        };
+        NotificationPrefItemRequest: {
+            /** @enum {string} */
+            category: "URGENT" | "SERVICE" | "ACTION" | "COMMUNITY" | "PROMOTION";
+            /** @enum {string} */
+            channel: "IN_APP" | "PUSH" | "SMS" | "EMAIL";
+            on: boolean;
+        };
+        NotificationPrefsRequest: {
+            preferences: components["schemas"]["NotificationPrefItemRequest"][];
+            /** Format: int32 */
+            quietStartMinute: number;
+            /** Format: int32 */
+            quietEndMinute: number;
+        };
+        DeliveryEntryData: {
+            /** Format: uuid */
+            touchpointId: string;
+            title: string;
+            /** @enum {string} */
+            category: "URGENT" | "SERVICE" | "ACTION" | "COMMUNITY" | "PROMOTION";
+            /** @enum {string} */
+            channel: "IN_APP" | "PUSH" | "SMS" | "EMAIL";
+            /** @enum {string} */
+            outcome: "SENT" | "HELD_QUIET_HOURS" | "MUTED" | "CAPPED";
+            simulated: boolean;
+            /** Format: date */
+            on: string;
+            /** Format: int32 */
+            hour: number;
+        };
+        DeliveryLogData: {
+            entries: components["schemas"]["DeliveryEntryData"][];
+            note: string;
+        };
+        TouchpointListDataEnvelope: {
+            data: components["schemas"]["TouchpointListData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        TouchpointSummaryDataEnvelope: {
+            data: components["schemas"]["TouchpointSummaryData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        TouchpointDetailDataEnvelope: {
+            data: components["schemas"]["TouchpointDetailData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        NotificationPrefsDataEnvelope: {
+            data: components["schemas"]["NotificationPrefsData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        DeliveryLogDataEnvelope: {
+            data: components["schemas"]["DeliveryLogData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         MeasurePoint: {
@@ -42123,6 +42409,730 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LivingMeDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listLivingTouchpoints: {
+        parameters: {
+            query?: {
+                /** @description Only one kind. */
+                kind?: "NOTICE" | "STATUS_UPDATE" | "REQUEST" | "ACKNOWLEDGEMENT" | "PULSE";
+                /** @description all (default), needs-you, open or done. */
+                view?: "all" | "needs-you" | "open" | "done";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TouchpointListDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLivingTouchpointSummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TouchpointSummaryDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLivingTouchpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                touchpointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TouchpointDetailDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    respondToLivingTouchpoint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                touchpointId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TouchpointRespondRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TouchpointDetailDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLivingNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPrefsDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    saveLivingNotificationPreferences: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationPrefsRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NotificationPrefsDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLivingDeliveryLog: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryLogDataEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

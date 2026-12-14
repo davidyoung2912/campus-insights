@@ -1,5 +1,6 @@
 import { useRef, useState, type ComponentType } from 'react'
 import { useLocation, useNavigate } from 'react-router'
+import { useProduct } from '../product/useProduct'
 import { ArrowLeft } from './icons'
 import { TipCard } from './TipCard'
 import { titleCase } from './titleCase'
@@ -19,6 +20,7 @@ interface PageHeaderProps {
 /** The coloured bar at the top of every screen. Its colour is the shell's `data-area`. */
 export function PageHeader({ title, subtext, back, icon: Icon }: PageHeaderProps) {
   const navigate = useNavigate()
+  const home = useProduct().homePath
   // The wiggle plays once per visit to a screen: the first time the pointer enters the header after arriving.
   const { key } = useLocation()
   const wiggled = useRef<string | null>(null)
@@ -37,7 +39,7 @@ export function PageHeader({ title, subtext, back, icon: Icon }: PageHeaderProps
         </div>
         {subtext && <p className="page-header__subtext">{subtext}</p>}
         {back && (
-          <button type="button" className="page-header__back" onClick={() => { if (canGoBack()) void navigate(-1); else void navigate('/') }}>
+          <button type="button" className="page-header__back" onClick={() => { if (canGoBack()) void navigate(-1); else void navigate(home) }}>
             <ArrowLeft aria-hidden="true" />
             <span>Back</span>
           </button>

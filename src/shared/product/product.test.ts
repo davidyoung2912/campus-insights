@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRODUCTS, productForPath } from './product'
+import { PRODUCTS, productForDomain, productForPath } from './product'
 
 describe('productForPath', () => {
   it('treats /living and everything under it as Campus Living', () => {
@@ -20,5 +20,12 @@ describe('brand table', () => {
     expect(PRODUCTS.insights.name).toBe('Campus Insights')
     expect(PRODUCTS.living.name).toBe('Campus Living')
     expect(PRODUCTS.living.companion).toBe('hudson')
+  })
+})
+
+describe('productForDomain', () => {
+  it('sends residents to Campus Living and everyone else to Campus Insights', () => {
+    expect(productForDomain('RESIDENT')).toBe('living')
+    for (const d of ['EMPLOYEE', 'INVESTOR', 'UNIVERSITY_PARTNER', 'PLATFORM_ADMIN', '']) expect(productForDomain(d)).toBe('insights')
   })
 })

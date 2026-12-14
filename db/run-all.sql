@@ -17,4 +17,5 @@
 :r $(DbFolder)/seed/07-capital-close.sql
 :r $(DbFolder)/seed/08-people-risk.sql
 :r $(DbFolder)/seed/09-living.sql
+:r $(DbFolder)/seed/10-touchpoints.sql
 :r $(DbFolder)/02-verify.sql

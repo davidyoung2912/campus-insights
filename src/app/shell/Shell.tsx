@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useMemo } from 'react'
-import { Link, NavLink, Outlet, useLocation, useNavigationType } from 'react-router'
+import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { useLatest } from '../../shared/hooks/useLatest'
 import { useWinstonPages } from '../../features/assistant/hooks/useAssistant'
@@ -9,7 +9,7 @@ import { useWide } from '../../shared/hooks/useWide'
 import { createToolMemory } from '../../shared/tools/toolMemory'
 import { OpenToolContext } from '../../shared/tools/openToolContext'
 import { isToolsShortcut, visiblePanel, type RightPanel } from '../routes/rightPanel'
-import { sessionStore } from '../../shared/data/deviceStorage'
+import { useRouteFocus } from '../../shared/hooks/useRouteFocus'
 import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
@@ -22,8 +22,7 @@ import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
 import { DemoDateNote } from '../../shared/demo/DemoDateNote'
 import { UpdateBanner } from '../../shared/ui/UpdateBanner'
-import { APP_NAME, FALLBACK_TABS, areaAttribute, pageTitle, tabFor, tabsFromNavigation } from '../routes/tabs'
-import { canReach, rememberScroll, scrollTarget, staysOnPage } from '../routes/scrollMemory'
+import { APP_NAME, FALLBACK_TABS, areaAttribute, tabFor, tabsFromNavigation } from '../routes/tabs'
 import { TAB_ICONS } from './icons'
 import { CommandBar } from './CommandBar'
 import { isCommandShortcut } from '../routes/commandBar'
@@ -41,10 +40,7 @@ export function Shell() {
   const { workspace, roles, activePersona, setPersona, status, refetch, user } = useWorkspace()
   const location = useLocation()
   const unread = useUnreadCount()
-  const navType = useNavigationType()
   const main = useRef<HTMLElement>(null)
-  const shownPath = useRef<string | null>(null)
-  const [announce, setAnnounce] = useState('')
   const [help, setHelp] = useState(false)
   const [commands, setCommands] = useState(false)
   useEffect(() => {
@@ -107,33 +103,8 @@ export function Shell() {
   const tabs = workspace ? tabsFromNavigation(workspace.navigation) : FALLBACK_TABS
   const area = areaAttribute(tabFor(location.pathname, tabs))
 
-  // On each route change: move focus to the page, name it for screen readers and the browser tab, and restore or reset the scroll position.
-  useEffect(() => {
-    const store = sessionStore()
-    if (staysOnPage(shownPath.current, location.pathname, navType)) {
-      rememberScroll(store, location.key, window.scrollY)
-      return
-    }
-    const y = scrollTarget(store, location.key, navType)
-    const frame = requestAnimationFrame(() => {
-      shownPath.current = location.pathname
-      main.current?.focus({ preventScroll: true })
-      const heading = main.current?.querySelector('h1')?.textContent?.trim()
-      document.title = pageTitle(heading)
-      setAnnounce(heading ? `${heading} page` : '')
-      // A list that is still loading may not be tall enough yet; Back then opens as far down as it can.
-      window.scrollTo(0, canReach(y, document.documentElement.scrollHeight, window.innerHeight) ? y : Math.max(0, document.documentElement.scrollHeight - window.innerHeight))
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [location.key, location.pathname, navType])
-
-  useEffect(() => {
-    const store = sessionStore()
-    let timer = 0
-    const onScroll = () => { window.clearTimeout(timer); timer = window.setTimeout(() => rememberScroll(store, location.key, window.scrollY), 150) }
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => { window.removeEventListener('scroll', onScroll); window.clearTimeout(timer); rememberScroll(store, location.key, window.scrollY) }
-  }, [location.key])
+  // On each route change: move focus to the page, name it, and restore or reset the scroll position (shared with the Campus Living frame).
+  const announce = useRouteFocus(main, APP_NAME)
 
   return (
     <AskWinstonContext value={askWinston}>

@@ -11,8 +11,12 @@ export const signInSchema = z.object({
 export type SignInValues = z.infer<typeof signInSchema>
 
 /** What to tell the person when sign-in fails: what happened, what is safe, what next. */
-export function signInErrorMessage(code: AuthErrorCode): string {
+export function signInErrorMessage(code: AuthErrorCode, product: 'insights' | 'living' = 'insights'): string {
   switch (code) {
+    case 'wrongProduct':
+      return product === 'living'
+        ? 'This account is for Campus Insights. Use the Campus Insights sign-in. You are not signed in here.'
+        : 'This account is for Campus Living. Use the Campus Living sign-in. You are not signed in here.'
     case 'badCredentials':
       return 'That email address, user name or password is not right. Check them and try again. Nothing was changed.'
     case 'rateLimited':

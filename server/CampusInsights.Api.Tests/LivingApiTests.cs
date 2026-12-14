@@ -124,11 +124,13 @@ public class LivingApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     }
 
     [Fact]
-    public void No_living_route_names_a_resident_or_takes_any_identifier()
+    public void No_living_route_names_a_resident_or_takes_any_identifier_but_a_touchpoint()
     {
         var living = Endpoints().Where(e => e.RoutePattern.RawText!.StartsWith("/api/v1/living/", StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(living);
-        Assert.All(living, e => Assert.Empty(e.RoutePattern.Parameters));
+        // The one identifier a Living route may carry is a touchpoint's public id (a guid), resolved against the resident's own items.
+        Assert.All(living, e => Assert.All(e.RoutePattern.Parameters, p => Assert.Equal("touchpointId", p.Name)));
+        Assert.All(living.Where(e => e.RoutePattern.Parameters.Count > 0), e => Assert.Contains("{touchpointId:guid}", e.RoutePattern.RawText));
     }
 
     [Fact]

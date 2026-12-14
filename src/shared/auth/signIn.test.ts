@@ -29,7 +29,11 @@ describe('signInErrorMessage', () => {
     expect(signInErrorMessage('badCredentials')).toMatch(/email address, user name or password/)
   })
   it('says something distinct for every code', () => {
-    const codes = ['badCredentials', 'rateLimited', 'offline', 'invalid', 'unavailable'] as const
-    expect(new Set(codes.map(signInErrorMessage)).size).toBe(codes.length)
+    const codes = ['badCredentials', 'rateLimited', 'offline', 'invalid', 'unavailable', 'wrongProduct'] as const
+    expect(new Set(codes.map((c) => signInErrorMessage(c))).size).toBe(codes.length)
+  })
+  it('names the other product when an account belongs to it', () => {
+    expect(signInErrorMessage('wrongProduct', 'insights')).toMatch(/Campus Living/)
+    expect(signInErrorMessage('wrongProduct', 'living')).toMatch(/Campus Insights/)
   })
 })

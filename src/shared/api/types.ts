@@ -18,6 +18,22 @@ export type PropertySummary = S['PropertySummary']
 export type AcademicYear = S['AcademicYear']
 export type AcademicTerm = S['AcademicTerm']
 
+export type LivingMeData = S['LivingMeData']
+export type LivingTabData = S['LivingTabData']
+export type LivingPageData = S['LivingPageData']
+export type LivingStageData = S['LivingStageData']
+export type LivingProfileData = S['LivingProfileData']
+export type TouchpointItemData = S['TouchpointItemData']
+export type TouchpointListData = S['TouchpointListData']
+export type TouchpointSummaryData = S['TouchpointSummaryData']
+export type TouchpointDetailData = S['TouchpointDetailData']
+export type TouchpointEventData = S['TouchpointEventData']
+export type TouchpointRespondRequest = S['TouchpointRespondRequest']
+export type NotificationPrefsData = S['NotificationPrefsData']
+export type NotificationPrefsRequest = S['NotificationPrefsRequest']
+export type DeliveryLogData = S['DeliveryLogData']
+export type DeliveryEntryData = S['DeliveryEntryData']
+
 /** Every successful response is `{ data, meta }`. */
 export interface Envelope<T> {
   data: T

@@ -66,7 +66,7 @@ export function createHttpAuthProvider(opts: HttpAuthOptions): AuthProvider & { 
     const lifetime = lifetimeMs(access)
     renewAt = lifetime === null ? null : now() + lifetime - RENEW_BEFORE_MS
     mark(true)
-    current = { signedInAt: now(), user: { userId: r.user.userId, displayName: r.user.displayName, email: r.user.email, roles: r.user.roles } }
+    current = { signedInAt: now(), user: { userId: r.user.userId, displayName: r.user.displayName, email: r.user.email, roles: r.user.roles, accessDomain: r.user.accessDomain } }
     return current
   }
   const clear = () => { remember = false; access = null; renewAt = null; current = null; mark(false) }
@@ -100,6 +100,13 @@ export function createHttpAuthProvider(opts: HttpAuthOptions): AuthProvider & { 
         remember = c.remember === true
         const started = Date.now()
         const r = await raw.post<{ data: SessionResponse }>('/auth/login', { identifier: c.identifier.trim(), password: c.password }, { anonymous: true, headers: cookieHeaders() })
+        // An account for the other product is signed out again before anything hears of it, so the page can say so without the app switching under it.
+        if (c.product && (r.data.user.accessDomain === 'RESIDENT') !== (c.product === 'living')) {
+          access = r.data.accessToken
+          try { await raw.post('/auth/logout', {}, { headers: cookieHeaders() }) } catch { /* the server forgets it at expiry */ }
+          clear()
+          throw new AuthError('wrongProduct')
+        }
         const wait = (c.minMs ?? 0) - (Date.now() - started)
         if (wait > 0) await new Promise<void>((done) => { setTimeout(done, wait) })
         const session = take(r.data)

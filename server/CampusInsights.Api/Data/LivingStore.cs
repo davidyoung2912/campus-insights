@@ -97,6 +97,7 @@ public sealed class DapperLivingStore(IDbConnectionFactory db) : ILivingStore
             UPDATE app.ResidentProfile SET LeaseStartOffsetDays = LeaseStartOffsetDays - @shiftDays, LeaseEndOffsetDays = LeaseEndOffsetDays - @shiftDays, MoveInOffsetDays = MoveInOffsetDays - @shiftDays
             WHERE ResidentProfileKey = @key;
             UPDATE app.ResidentMilestone SET OffsetDays = OffsetDays - @shiftDays WHERE ResidentProfileKey = @key;
+            UPDATE app.ResidentTouchpoint SET IssuedOffsetDays = IssuedOffsetDays - @shiftDays, DueOffsetDays = DueOffsetDays - @shiftDays WHERE ResidentProfileKey = @key AND IssuedOffsetDays IS NOT NULL;
             """, new { key, shiftDays }, tx, cancellationToken: ct));
         foreach (var code in clear)
             await c.ExecuteAsync(new CommandDefinition("DELETE FROM app.ResidentMilestone WHERE ResidentProfileKey = @key AND MilestoneCode = @code", new { key, code }, tx, cancellationToken: ct));

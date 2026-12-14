@@ -1670,6 +1670,21 @@ The demonstration date replaces "today" for business dates only. Sign-in, access
 
 A resident token reaches only `LIVING.*` endpoints, and no other token reaches them. No route takes a resident identifier: the record is resolved from the token. `POST /auth/login` returns `user.accessDomain`.
 
+### Campus Living touchpoints (CL4)
+
+All `LIVING.USE`. The only identifier is a touchpoint's public id (`{touchpointId:guid}`), resolved against the signed-in resident's own items: another resident's id answers 404, exactly as an unknown one does.
+
+| Route | What it does |
+| --- | --- |
+| `GET /living/touchpoints?kind=&view=` | The resident's touchpoints (`view`: all, needs-you, open, done), what waits on them first and soonest due first. Each item carries `allowed`, the actions the lifecycle permits now. `counts` ignore the filter. 400 for an unknown kind or view |
+| `GET /living/touchpoints/summary` | Needs-you and unopened counts and the three soonest (the bell and Home) |
+| `GET /living/touchpoints/{touchpointId}` | One item with its events and, for an acknowledgement, the exact wording and version it was sent with |
+| `POST /living/touchpoints/{touchpointId}/respond` | One action: SEE, ACKNOWLEDGE, DISPUTE, COMPLETE, DECLINE, EXTEND, ANSWER, SKIP or DISMISS. Writes an event row and an audit event (`LIVING_TOUCHPOINT_<ACTION>`, no free text) |
+| `GET`, `PUT /living/notification-preferences` | Choices per category (URGENT, SERVICE, ACTION, COMMUNITY, PROMOTION) and channel (IN_APP, PUSH, SMS, EMAIL) and quiet hours in minutes after midnight. Locked settings are forced on |
+| `GET /living/delivery-log` | What would have been sent under the current choices (SENT, HELD_QUIET_HOURS, MUTED, CAPPED). Nothing is sent anywhere |
+
+Respond rules (`Domain/TouchpointLifecycle.cs`): opening (SEE) only marks an item seen; ACKNOWLEDGE needs `confirmed: true` (400 without) and the `ackVersion` that was shown (409 when the wording has changed); DISPUTE and DECLINE need a reason of 3 to 500 characters, and a dispute keeps the item open; EXTEND is given once, for 7 days, to an item with a due date; ANSWER needs a rating from 1 to 5. Any action the lifecycle does not allow now is 409. Silence is never agreement: a template's silence outcome is a reminder, an escalation or expiry (EXPIRED). The catalogue is `Domain/TouchpointCatalog.cs` and the acknowledgement wording `Domain/AckCatalog.cs` (versioned, never edited). Discipline (`Domain/NotificationRules.cs`): urgent cannot be muted and ignores quiet hours; in-app is always on except for offers; offers are off by default and capped at one a week; community at three a week on outward channels; quiet hours default 22:00 to 07:00.
+
 ### Expansion R8: working together and the export studio
 
 Shapes are in the OpenAPI file. Everything is built under the caller's own access.

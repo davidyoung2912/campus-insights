@@ -930,3 +930,12 @@ Starting values, untuned (`TurnParameters.RepairMonths`, `RepairMonthChoices`): 
 ## 40. Table totals
 
 A table total is the server's sum of a column it marks `SUM` (a count or one currency amount), over every row of the table. Example, Backlog and SLA by priority with open 3, 5, 2 and 0 and past target 1, 2, 0 and 0: totals open 10, past target 3; the within-target rate column has no total. If one row has no value for a column, that column's total is blank (not available), never the sum of the others. A table with more rows than it carries has no totals row. Tests: `TableTotalsTests`.
+
+## 42. Resident touchpoints: acknowledgement rate and answer time (definitions, Campus Living CL4)
+
+Definitions only: CL7 reads them on the Insights side, and no code computes them yet. Starting values, untuned.
+
+- **Acknowledgement rate** = acknowledged ÷ acknowledgements issued, a ratio of sums over `app.ResidentTouchpoint` where `KindCode = ACKNOWLEDGEMENT`. A disputed, expired, withdrawn or still-open item counts in the denominator and never in the numerator; a rate with no acknowledgements issued is UNAVAILABLE, never 0.
+- **Answer time** = the sum of days from the DELIVERED event to the first resident event (SEEN does not count) ÷ the number of items the resident answered. An item with no answer is not in either sum.
+- **Hand calculation on the seed (`db/seed/10-touchpoints.sql`).** Acknowledgements issued: Jordan's inspection report (opened, not confirmed), Mateo's fire-alarm test (new), Mateo's freeze checklist (ACKNOWLEDGED), Mateo's earlier fire-alarm test (EXPIRED), Sam's kitchen charge (new) and Sam's carpet charge (DISPUTED): 6 issued, 1 acknowledged, so the rate is 1 ÷ 6 = 16.7 percent.
+- The lifecycle, the five acknowledgement rules, the catalogue and the notification discipline are tested in `TouchpointTests.cs`; the seed and the catalogue are kept in step by `src/gates/touchpoints.test.ts`.

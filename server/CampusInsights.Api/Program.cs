@@ -172,6 +172,8 @@ services.AddSingleton<IIdempotencyGuard, IdempotencyGuard>();
 services.AddSingleton(new LivingOptions(builder.Configuration.GetValue<bool>("Living:DemoControls")));
 services.AddScoped<ILivingStore, DapperLivingStore>();
 services.AddScoped<ILivingService, LivingService>();
+services.AddScoped<ITouchpointStore, DapperTouchpointStore>();
+services.AddScoped<ITouchpointService, TouchpointService>();
 services.AddScoped<IAccessService, AccessService>();
 services.AddScoped<IWorkspaceService, WorkspaceService>();
 
@@ -298,6 +300,7 @@ v1.MapTeamworkEndpoints();
 v1.MapFollowThroughEndpoints();
 v1.MapDemoDateEndpoints();
 v1.MapLivingEndpoints();
+v1.MapTouchpointEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).
 app.Lifetime.ApplicationStarted.Register(() =>

@@ -1,0 +1,30 @@
+import { Route, Routes } from 'react-router'
+import { NotFound } from '../shared/ui/NotFound'
+import { ProductRedirect } from './ProductRedirect'
+import { About, LivingAbout, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates } from './screens'
+
+/**
+ * The routes for a signed-in resident: the Campus Living frame at /living and the two About sites, which stay open to everyone. Every other address leads back to /living
+ * (the Campus Insights addresses are not theirs, and the server refuses them in any case). The tab pages are one route pair because the server's navigation names them; Updates (the bell) and notification choices are not tabs.
+ */
+export function LivingApp() {
+  return (
+    <Routes>
+      <Route path="about/*" element={<About />} />
+      <Route path="living/about/*" element={<LivingAbout />} />
+      <Route path="living" element={<LivingRoot />}>
+        <Route index element={<LivingHome />} />
+        <Route path="me" element={<LivingMe />} />
+        <Route path="me/settings" element={<LivingSettings />} />
+        <Route path="me/sections" element={<LivingSections />} />
+        <Route path="me/notifications" element={<LivingNotifications />} />
+        <Route path="updates" element={<LivingUpdates />} />
+        <Route path="updates/:touchpointId" element={<LivingTouchpoint />} />
+        <Route path=":phase/:tab" element={<LivingTabPage />} />
+        <Route path=":phase/:tab/:page" element={<LivingTabPage />} />
+        <Route path="*" element={<NotFound />} />
+      </Route>
+      <Route path="*" element={<ProductRedirect product="living" />} />
+    </Routes>
+  )
+}

@@ -36,3 +36,6 @@ export const PRODUCTS: Readonly<Record<ProductId, Product>> = {
 export function productForPath(pathname: string): ProductId {
   return pathname === '/living' || pathname.startsWith('/living/') ? 'living' : 'insights'
 }
+
+/** The product an account belongs to, from the access domain the server reports at sign-in. Residents use Campus Living; every other domain uses Campus Insights. */
+export const productForDomain = (accessDomain: string): ProductId => (accessDomain === 'RESIDENT' ? 'living' : 'insights')

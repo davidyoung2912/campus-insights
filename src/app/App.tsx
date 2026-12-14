@@ -18,6 +18,7 @@ import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Governance, Ref
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
+import { LivingApp } from './LivingApp'
 
 const queryClient = createQueryClient()
 
@@ -39,7 +40,10 @@ export default function App() {
       <BrowserRouter>
         <ProductHead />
         <HomeAfterSignIn signedIn={!!session} />
-        {session ? (
+        {session?.user.accessDomain === 'RESIDENT' ? (
+          // A resident has their own routes and record; no Campus Insights workspace is loaded for them (the server would refuse it).
+          <LivingApp />
+        ) : session ? (
         <WorkspaceProvider key={session.user.userId} userId={session.user.userId}>
             <Routes>
               {/* The About site is a marketing site with its own frame, so it sits beside the app frame, not inside it. */}

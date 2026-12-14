@@ -204,5 +204,16 @@ SELECT N'ResidentTimelineOutOfOrder' CheckName,COUNT_BIG(*) ActualValue,CASE WHE
 FROM app.ResidentProfile WHERE COALESCE(LeaseEndOffsetDays,DATEDIFF(DAY,'20000101',LeaseEndDate))<=COALESCE(LeaseStartOffsetDays,DATEDIFF(DAY,'20000101',LeaseStartDate))
    OR COALESCE(MoveInOffsetDays,DATEDIFF(DAY,'20000101',MoveInDate))<COALESCE(LeaseStartOffsetDays,DATEDIFF(DAY,'20000101',LeaseStartDate));
 SELECT N'ResidentStagesCovered' CheckName,COUNT_BIG(DISTINCT LastSeenStageCode) ActualValue,CASE WHEN COUNT_BIG(DISTINCT LastSeenStageCode)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentProfile WHERE IsDemo=1;
+/* Campus Living (CL4): every demonstration resident has touchpoints; all five kinds and the statuses a resident can reach appear; every acknowledgement carries the version of its wording;
+   every touchpoint has the created and delivered events; a pulse rating only on a pulse. */
+SELECT N'TouchpointResidentsCovered' CheckName,COUNT_BIG(DISTINCT ResidentProfileKey) ActualValue,CASE WHEN COUNT_BIG(DISTINCT ResidentProfileKey)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentTouchpoint;
+SELECT N'TouchpointKindsCovered' CheckName,COUNT_BIG(DISTINCT KindCode) ActualValue,CASE WHEN COUNT_BIG(DISTINCT KindCode)=5 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentTouchpoint;
+SELECT N'TouchpointStatusesCovered' CheckName,COUNT_BIG(DISTINCT StatusCode) ActualValue,CASE WHEN COUNT_BIG(DISTINCT StatusCode)>=11 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentTouchpoint;
+SELECT N'AcknowledgementWithoutVersion' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ResidentTouchpoint WHERE KindCode=N'ACKNOWLEDGEMENT' AND (AckCode IS NULL OR AckVersion IS NULL);
+SELECT N'TouchpointWithoutCreatedAndDelivered' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ResidentTouchpoint t WHERE (SELECT COUNT(DISTINCT e.EventCode) FROM app.ResidentTouchpointEvent e WHERE e.ResidentTouchpointKey=t.ResidentTouchpointKey AND e.EventCode IN(N'CREATED',N'DELIVERED'))<>2;
+SELECT N'DisputeWithoutReason' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
+FROM app.ResidentTouchpoint WHERE StatusCode IN(N'DISPUTED',N'DECLINED') AND ResponseText IS NULL;
 SET NOEXEC OFF;
 GO

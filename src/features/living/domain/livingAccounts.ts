@@ -1,6 +1,6 @@
 /**
  * The six demonstration residents (plan: docs/campus-living-plan.md section 4.7). All fictional; each stands at a different point of the lease, so each sees a different navigation.
- * The accounts are seeded by db/seed/09-living.sql (Phase CL2); the Living sign-in page enables them in CL3.
+ * The accounts are seeded by db/seed/09-living.sql (Phase CL2); the Living sign-in page signs them in (Phase CL3).
  */
 export interface LivingAccount {
   username: string

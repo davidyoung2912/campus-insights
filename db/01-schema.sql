@@ -2012,6 +2012,59 @@ JOIN app.AppUser u ON u.AppUserKey=rp.AppUserKey AND u.AccessDomainCode=N'RESIDE
 JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey
 WHERE rp.AppUserKey=@AppUserKey;
 GO
+
+/* CAMPUS LIVING (CL4): touchpoints, the one model for everything the product says to a resident or asks of them (docs/campus-living-plan.md section 4.6). A touchpoint belongs to one
+   resident profile and is reached only through app.fnResidentSelf. KindCode is NOTICE, STATUS_UPDATE, REQUEST, ACKNOWLEDGEMENT or PULSE; StatusCode follows Domain/TouchpointLifecycle.cs.
+   TitleText and BodyText are what was sent, kept as sent. An acknowledgement stores the code and version of its wording (Domain/AckCatalog.cs) so what was confirmed can be shown later
+   exactly. A demonstration resident's issue and due dates are day offsets from today (like their lease), so the story stays current; a real resident's are dates. ResponseText is the
+   resident's own reason when they dispute or decline; ResponseRating is a pulse answer (1 to 5). Every change is an event row with its time, channel and actor. */
+IF OBJECT_ID(N'app.ResidentTouchpoint',N'U') IS NULL CREATE TABLE app.ResidentTouchpoint(
+ ResidentTouchpointKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL,
+ TemplateCode NVARCHAR(40) NOT NULL, KindCode NVARCHAR(20) NOT NULL, CategoryCode NVARCHAR(12) NOT NULL, StageCode NVARCHAR(20) NOT NULL,
+ TitleText NVARCHAR(200) NOT NULL, BodyText NVARCHAR(1000) NOT NULL, AckCode NVARCHAR(40) NULL, AckVersion NVARCHAR(10) NULL, StatusCode NVARCHAR(16) NOT NULL,
+ IssuedDate DATE NULL, IssuedOffsetDays INT NULL, DueDate DATE NULL, DueOffsetDays INT NULL, ExtensionCount INT NOT NULL DEFAULT(0),
+ ResponseText NVARCHAR(500) NULL, ResponseRating TINYINT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentTouchpoint_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ResidentTouchpoint_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentTouchpoint_Kind CHECK(KindCode IN(N'NOTICE',N'STATUS_UPDATE',N'REQUEST',N'ACKNOWLEDGEMENT',N'PULSE')),
+ CONSTRAINT CK_ResidentTouchpoint_Category CHECK(CategoryCode IN(N'URGENT',N'SERVICE',N'ACTION',N'COMMUNITY',N'PROMOTION')),
+ CONSTRAINT CK_ResidentTouchpoint_Stage CHECK(StageCode IN(N'PRE_ARRIVAL',N'MOVE_IN',N'DAILY',N'COMMUNITY',N'RENEWAL',N'MOVE_OUT')),
+ CONSTRAINT CK_ResidentTouchpoint_Status CHECK(StatusCode IN(N'CREATED',N'DELIVERED',N'SEEN',N'ACTIONED',N'ACKNOWLEDGED',N'DISPUTED',N'DECLINED',N'ANSWERED',N'SKIPPED',N'CLOSED',N'EXPIRED',N'WITHDRAWN')),
+ CONSTRAINT CK_ResidentTouchpoint_Issued CHECK((IssuedDate IS NOT NULL AND IssuedOffsetDays IS NULL) OR (IssuedDate IS NULL AND IssuedOffsetDays IS NOT NULL)),
+ CONSTRAINT CK_ResidentTouchpoint_Due CHECK(DueDate IS NULL OR DueOffsetDays IS NULL),
+ CONSTRAINT CK_ResidentTouchpoint_Ack CHECK((KindCode=N'ACKNOWLEDGEMENT' AND AckCode IS NOT NULL AND AckVersion IS NOT NULL) OR (KindCode<>N'ACKNOWLEDGEMENT' AND AckCode IS NULL AND AckVersion IS NULL)),
+ CONSTRAINT CK_ResidentTouchpoint_Kind_Status CHECK(
+   (StatusCode IN(N'ACKNOWLEDGED',N'DISPUTED') AND KindCode=N'ACKNOWLEDGEMENT') OR (StatusCode IN(N'ACTIONED',N'DECLINED') AND KindCode=N'REQUEST')
+   OR (StatusCode IN(N'ANSWERED',N'SKIPPED') AND KindCode=N'PULSE') OR (StatusCode=N'CLOSED' AND KindCode IN(N'NOTICE',N'STATUS_UPDATE'))
+   OR StatusCode IN(N'CREATED',N'DELIVERED',N'SEEN',N'EXPIRED',N'WITHDRAWN')),
+ CONSTRAINT CK_ResidentTouchpoint_Rating CHECK(ResponseRating IS NULL OR (KindCode=N'PULSE' AND ResponseRating BETWEEN 1 AND 5)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentTouchpoint_Profile' AND object_id=OBJECT_ID(N'app.ResidentTouchpoint')) CREATE INDEX IX_ResidentTouchpoint_Profile ON app.ResidentTouchpoint(ResidentProfileKey,StatusCode);
+GO
+IF OBJECT_ID(N'app.ResidentTouchpointEvent',N'U') IS NULL CREATE TABLE app.ResidentTouchpointEvent(
+ ResidentTouchpointEventKey BIGINT IDENTITY PRIMARY KEY, ResidentTouchpointKey BIGINT NOT NULL, EventCode NVARCHAR(24) NOT NULL, ChannelCode NVARCHAR(10) NOT NULL,
+ ActorKindCode NVARCHAR(10) NOT NULL, OccurredAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_ResidentTouchpointEvent_Touchpoint FOREIGN KEY(ResidentTouchpointKey) REFERENCES app.ResidentTouchpoint(ResidentTouchpointKey),
+ CONSTRAINT CK_ResidentTouchpointEvent_Code CHECK(EventCode IN(N'CREATED',N'DELIVERED',N'SEEN',N'ACTIONED',N'ACKNOWLEDGED',N'DISPUTED',N'DECLINED',N'EXTENSION_REQUESTED',N'ANSWERED',N'SKIPPED',N'DISMISSED',N'EXPIRED',N'WITHDRAWN')),
+ CONSTRAINT CK_ResidentTouchpointEvent_Channel CHECK(ChannelCode IN(N'IN_APP',N'PUSH',N'SMS',N'EMAIL')),
+ CONSTRAINT CK_ResidentTouchpointEvent_Actor CHECK(ActorKindCode IN(N'RESIDENT',N'STAFF',N'SYSTEM')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentTouchpointEvent_Touchpoint' AND object_id=OBJECT_ID(N'app.ResidentTouchpointEvent')) CREATE INDEX IX_ResidentTouchpointEvent_Touchpoint ON app.ResidentTouchpointEvent(ResidentTouchpointKey,OccurredAtUtc);
+GO
+/* How a resident wants to be told (Domain/NotificationRules.cs): one row for each category and channel they have chosen (a missing row takes the default), and one row of quiet hours
+   as minutes after midnight. The locked settings (urgent, and in-app for all but promotion) are forced on by the API whatever is stored. */
+IF OBJECT_ID(N'app.ResidentNotificationPref',N'U') IS NULL CREATE TABLE app.ResidentNotificationPref(
+ ResidentNotificationPrefKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, CategoryCode NVARCHAR(12) NOT NULL, ChannelCode NVARCHAR(10) NOT NULL, IsOn BIT NOT NULL,
+ CONSTRAINT UQ_ResidentNotificationPref UNIQUE(ResidentProfileKey,CategoryCode,ChannelCode),
+ CONSTRAINT FK_ResidentNotificationPref_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentNotificationPref_Category CHECK(CategoryCode IN(N'URGENT',N'SERVICE',N'ACTION',N'COMMUNITY',N'PROMOTION')),
+ CONSTRAINT CK_ResidentNotificationPref_Channel CHECK(ChannelCode IN(N'IN_APP',N'PUSH',N'SMS',N'EMAIL')));
+GO
+IF OBJECT_ID(N'app.ResidentNotificationSetting',N'U') IS NULL CREATE TABLE app.ResidentNotificationSetting(
+ ResidentProfileKey BIGINT NOT NULL PRIMARY KEY, QuietStartMinute SMALLINT NOT NULL, QuietEndMinute SMALLINT NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_ResidentNotificationSetting_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentNotificationSetting_Minutes CHECK(QuietStartMinute BETWEEN 0 AND 1439 AND QuietEndMinute BETWEEN 0 AND 1439));
+GO
 IF OBJECT_ID(N'app.ResidentCharge',N'U') IS NULL CREATE TABLE app.ResidentCharge(
  ResidentChargeKey BIGINT IDENTITY PRIMARY KEY, ResidentAccountKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ChargeTypeCode NVARCHAR(20) NOT NULL,
  DueDate DATE NOT NULL, Amount DECIMAL(19,4) NOT NULL, PaidAmount DECIMAL(19,4) NOT NULL DEFAULT(0), PaidDate DATE NULL, WrittenOffAmount DECIMAL(19,4) NOT NULL DEFAULT(0),

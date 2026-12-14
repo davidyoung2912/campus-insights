@@ -3,4 +3,59 @@
 .living-signin__hello p { margin: 0; }
 .living-signin__hello img { flex: none; }
 .living-about__title { margin: 0 0 var(--space-2); text-align: center; color: var(--primary); }
-.demo-accounts button:disabled { cursor: not-allowed; opacity: 0.75; }
+
+/* The frame: the tab groups sit in the rail or bar as if their items were direct children. */
+.tabs__group { display: contents; }
+.tabs__sub { display: none; }
+@media (min-width: 1024px) {
+  .tabs__sub { display: flex; flex-direction: column; gap: var(--space-1); margin: 0 0 var(--space-2); padding: 0 0 0 calc(var(--space-4) + 1.5rem + var(--space-3)); list-style: none; }
+  .tabs__sub-link { display: block; padding: var(--space-1) var(--space-3); border-radius: var(--radius-button); color: var(--text); text-decoration: none; font-size: var(--fs-caption); }
+  .tabs__sub-link:hover { background: var(--sky-tint); }
+  .tabs__sub-link[aria-current='page'] { font-weight: 700; background: var(--sky-tint); }
+  /* The rail lists a tab's pages, so the chip row under the header is only for the phone and tablet. */
+  .living-subnav { display: none; }
+}
+
+/* Home, phase card and tiles. */
+.living-phase { display: flex; align-items: center; gap: var(--space-4); }
+.living-phase h2, .living-phase p { margin: 0 0 var(--space-1); }
+.living-phase img { flex: none; }
+.living-tiles { display: grid; gap: var(--space-3); margin: 0 0 var(--space-4); padding: 0; list-style: none; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.living-tile { display: flex; align-items: center; gap: var(--space-3); height: 100%; color: var(--text); text-decoration: none; }
+.living-tile__icon { flex: none; width: 2rem; height: 2rem; color: var(--primary); }
+.living-tile__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.living-tile .badge { flex: none; }
+
+/* Preview and planned pages. */
+.living-hello { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
+.living-hello h2, .living-hello p { margin: 0 0 var(--space-1); }
+.living-hello img { flex: none; }
+.living-facts { margin: 0; }
+.living-facts > div { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--border); }
+.living-facts > div:last-child { border-bottom: 0; }
+.living-facts dt { flex: 0 0 9rem; font-weight: 600; color: var(--text-muted); }
+.living-facts dd { margin: 0; }
+.living-sections { margin: 0; padding: 0; list-style: none; }
+.living-sections li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); min-height: var(--target-min); border-bottom: var(--border-width) solid var(--border); }
+.living-sections li:last-child { border-bottom: 0; }
+
+/* Updates (CL4): the list, a row, the acknowledgement quotation, the timeline and the notification tables. */
+.living-updates { display: grid; gap: var(--space-2); margin: 0 0 var(--space-3); padding: 0; list-style: none; }
+.living-update { display: flex; align-items: center; gap: var(--space-3); color: var(--text); text-decoration: none; }
+.living-update[data-unseen='true'] { border-inline-start: 0.35rem solid var(--primary); }
+.living-update__icon { flex: none; width: 1.75rem; height: 1.75rem; color: var(--primary); }
+.living-update__text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.living-update__go { flex: none; color: var(--text-muted); }
+.living-update .badge { flex: none; }
+.living-ack { margin: var(--space-3) 0; padding: var(--space-3) var(--space-4); border-inline-start: 0.35rem solid var(--primary); background: var(--sky-tint); border-radius: var(--radius-button); }
+.living-reason { margin-top: var(--space-3); }
+.living-events { margin: 0; padding: 0; list-style: none; }
+.living-events li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--border); }
+.living-events li:last-child { border-bottom: 0; }
+.chip[role='radio'][aria-checked='true'] { background: var(--primary); color: var(--on-primary); border-color: var(--primary); font-weight: 700; }
+.living-prefs, .living-log { width: 100%; border-collapse: collapse; }
+.living-prefs th, .living-prefs td, .living-log th, .living-log td { padding: var(--space-2); text-align: start; border-bottom: var(--border-width) solid var(--border); vertical-align: top; }
+.living-prefs td { text-align: center; white-space: nowrap; }
+.living-prefs input[type='checkbox'] { width: 1.5rem; height: 1.5rem; }
+.living-prefs__note { display: block; font-weight: 400; font-size: var(--fs-caption); }
+.living-prefs__lock { width: 1rem; height: 1rem; margin-inline-start: var(--space-1); vertical-align: middle; color: var(--text-muted); }

@@ -9349,6 +9349,228 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/touchpoints:
+    get:
+      summary: "List my touchpoints"
+      description: "The notices, status updates, requests, acknowledgements and pulses the signed-in resident has received, with what waits on them first (soonest due first). Each item carries the actions the lifecycle allows now. Counts cover every item whatever the filter. There is no resident identifier: the list is resolved from the token."
+      operationId: listLivingTouchpoints
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: kind
+        in: query
+        description: "Only one kind."
+        schema:
+          type: string
+          enum:
+          - NOTICE
+          - STATUS_UPDATE
+          - REQUEST
+          - ACKNOWLEDGEMENT
+          - PULSE
+      - name: view
+        in: query
+        description: "all (default), needs-you, open or done."
+        schema:
+          type: string
+          enum:
+          - all
+          - needs-you
+          - open
+          - done
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TouchpointListDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/touchpoints/summary:
+    get:
+      summary: "Count what needs me"
+      description: "How many things wait on the resident, how many are unopened, and the three soonest. The bell and Home read it."
+      operationId: getLivingTouchpointSummary
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TouchpointSummaryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/touchpoints/{touchpointId}:
+    get:
+      summary: "Get a touchpoint"
+      description: "One touchpoint with its events and, for an acknowledgement, the exact wording and version it was sent with. Another resident's id answers 404, as an unknown one does."
+      operationId: getLivingTouchpoint
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: touchpointId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TouchpointDetailDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/touchpoints/{touchpointId}/respond:
+    post:
+      summary: "Answer a touchpoint"
+      description: "One resident action: SEE, ACKNOWLEDGE (needs confirmed=true and the ackVersion that was shown; 400 without confirmation, 409 when the text has changed), DISPUTE or DECLINE (need a reason of 3 to 500 characters; a dispute keeps the item open), COMPLETE, EXTEND (once, 7 days), ANSWER (rating 1 to 5), SKIP or DISMISS. An action the lifecycle does not allow now is a 409. Writes an event and an audit entry."
+      operationId: respondToLivingTouchpoint
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: touchpointId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TouchpointRespondRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TouchpointDetailDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/notification-preferences:
+    get:
+      summary: "Get my notification choices"
+      description: "How the resident wants to be told, per category and channel, and their quiet hours (minutes after midnight). Urgent on every channel, and in-app for everything but offers, are locked on. Push, text message and email are simulated."
+      operationId: getLivingNotificationPreferences
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPrefsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    put:
+      summary: "Save my notification choices"
+      description: "Replaces the resident's choices. Locked settings are forced on whatever is sent. 400 for an unknown category or channel, or a quiet-hours minute outside 0 to 1439."
+      operationId: saveLivingNotificationPreferences
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationPrefsRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NotificationPrefsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/delivery-log:
+    get:
+      summary: "See what would have been sent"
+      description: "For each touchpoint and channel, what would have gone out under the resident's current choices: sent, held for quiet hours, muted or capped. Nothing is sent anywhere in the demonstration."
+      operationId: getLivingDeliveryLog
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryLogDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
   /api/v1/reviews:
     get:
       summary: "List reviews you can open"
@@ -10326,6 +10548,476 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/LivingMeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TouchpointItemData:
+      type: object
+      description: "One touchpoint. id is the public id; no internal key is carried. allowed is what the resident may do now."
+      properties:
+        id:
+          type: string
+          format: uuid
+        templateCode:
+          type: string
+        kind:
+          type: string
+          enum:
+          - NOTICE
+          - STATUS_UPDATE
+          - REQUEST
+          - ACKNOWLEDGEMENT
+          - PULSE
+        category:
+          type: string
+          enum:
+          - URGENT
+          - SERVICE
+          - ACTION
+          - COMMUNITY
+          - PROMOTION
+        stageCode:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        status:
+          type: string
+          enum:
+          - CREATED
+          - DELIVERED
+          - SEEN
+          - ACTIONED
+          - ACKNOWLEDGED
+          - DISPUTED
+          - DECLINED
+          - ANSWERED
+          - SKIPPED
+          - CLOSED
+          - EXPIRED
+          - WITHDRAWN
+        issuedOn:
+          type: string
+          format: date
+        dueOn:
+          type: string
+          format: date
+        daysToDue:
+          type: integer
+          format: int32
+        needsYou:
+          type: boolean
+        unseen:
+          type: boolean
+        allowed:
+          type: array
+          items:
+            type: string
+      required:
+      - id
+      - templateCode
+      - kind
+      - category
+      - stageCode
+      - title
+      - body
+      - status
+      - issuedOn
+      - needsYou
+      - unseen
+      - allowed
+      additionalProperties: false
+    TouchpointCountsData:
+      type: object
+      properties:
+        all:
+          type: integer
+          format: int32
+        needsYou:
+          type: integer
+          format: int32
+        unseen:
+          type: integer
+          format: int32
+        open:
+          type: integer
+          format: int32
+        done:
+          type: integer
+          format: int32
+      required:
+      - all
+      - needsYou
+      - unseen
+      - open
+      - done
+      additionalProperties: false
+    TouchpointListData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TouchpointItemData'
+        counts:
+          $ref: '#/components/schemas/TouchpointCountsData'
+      required:
+      - items
+      - counts
+      additionalProperties: false
+    TouchpointSummaryData:
+      type: object
+      properties:
+        needsYou:
+          type: integer
+          format: int32
+        unseen:
+          type: integer
+          format: int32
+        top:
+          type: array
+          items:
+            $ref: '#/components/schemas/TouchpointItemData'
+      required:
+      - needsYou
+      - unseen
+      - top
+      additionalProperties: false
+    TouchpointAckData:
+      type: object
+      properties:
+        code:
+          type: string
+        version:
+          type: string
+        title:
+          type: string
+        text:
+          type: string
+      required:
+      - code
+      - version
+      - title
+      - text
+      additionalProperties: false
+    TouchpointEventData:
+      type: object
+      properties:
+        code:
+          type: string
+        occurredAtUtc:
+          type: string
+          format: date-time
+        channel:
+          type: string
+          enum:
+          - IN_APP
+          - PUSH
+          - SMS
+          - EMAIL
+        actor:
+          type: string
+          enum:
+          - RESIDENT
+          - STAFF
+          - SYSTEM
+      required:
+      - code
+      - occurredAtUtc
+      - channel
+      - actor
+      additionalProperties: false
+    TouchpointDetailData:
+      type: object
+      properties:
+        item:
+          $ref: '#/components/schemas/TouchpointItemData'
+        ack:
+          $ref: '#/components/schemas/TouchpointAckData'
+        responseText:
+          type: string
+        rating:
+          type: integer
+          format: int32
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/TouchpointEventData'
+      required:
+      - item
+      - events
+      additionalProperties: false
+    TouchpointRespondRequest:
+      type: object
+      properties:
+        action:
+          type: string
+          enum:
+          - SEE
+          - ACKNOWLEDGE
+          - DISPUTE
+          - COMPLETE
+          - DECLINE
+          - EXTEND
+          - ANSWER
+          - SKIP
+          - DISMISS
+        ackVersion:
+          type: string
+        confirmed:
+          type: boolean
+        reason:
+          type: string
+        rating:
+          type: integer
+          format: int32
+      required:
+      - action
+      additionalProperties: false
+    NotificationPrefItemData:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+          - URGENT
+          - SERVICE
+          - ACTION
+          - COMMUNITY
+          - PROMOTION
+        channel:
+          type: string
+          enum:
+          - IN_APP
+          - PUSH
+          - SMS
+          - EMAIL
+        on:
+          type: boolean
+        locked:
+          type: boolean
+      required:
+      - category
+      - channel
+      - on
+      - locked
+      additionalProperties: false
+    NotificationCategoryData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        weeklyCap:
+          type: integer
+          format: int32
+      required:
+      - code
+      - label
+      - description
+      additionalProperties: false
+    NotificationChannelData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        simulated:
+          type: boolean
+      required:
+      - code
+      - label
+      - simulated
+      additionalProperties: false
+    NotificationPrefsData:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationPrefItemData'
+        quietStartMinute:
+          type: integer
+          format: int32
+        quietEndMinute:
+          type: integer
+          format: int32
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationCategoryData'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationChannelData'
+      required:
+      - preferences
+      - quietStartMinute
+      - quietEndMinute
+      - categories
+      - channels
+      additionalProperties: false
+    NotificationPrefItemRequest:
+      type: object
+      properties:
+        category:
+          type: string
+          enum:
+          - URGENT
+          - SERVICE
+          - ACTION
+          - COMMUNITY
+          - PROMOTION
+        channel:
+          type: string
+          enum:
+          - IN_APP
+          - PUSH
+          - SMS
+          - EMAIL
+        on:
+          type: boolean
+      required:
+      - category
+      - channel
+      - on
+      additionalProperties: false
+    NotificationPrefsRequest:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/NotificationPrefItemRequest'
+        quietStartMinute:
+          type: integer
+          format: int32
+        quietEndMinute:
+          type: integer
+          format: int32
+      required:
+      - preferences
+      - quietStartMinute
+      - quietEndMinute
+      additionalProperties: false
+    DeliveryEntryData:
+      type: object
+      properties:
+        touchpointId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        category:
+          type: string
+          enum:
+          - URGENT
+          - SERVICE
+          - ACTION
+          - COMMUNITY
+          - PROMOTION
+        channel:
+          type: string
+          enum:
+          - IN_APP
+          - PUSH
+          - SMS
+          - EMAIL
+        outcome:
+          type: string
+          enum:
+          - SENT
+          - HELD_QUIET_HOURS
+          - MUTED
+          - CAPPED
+        simulated:
+          type: boolean
+        on:
+          type: string
+          format: date
+        hour:
+          type: integer
+          format: int32
+      required:
+      - touchpointId
+      - title
+      - category
+      - channel
+      - outcome
+      - simulated
+      - on
+      - hour
+      additionalProperties: false
+    DeliveryLogData:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryEntryData'
+        note:
+          type: string
+      required:
+      - entries
+      - note
+      additionalProperties: false
+    TouchpointListDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TouchpointListData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TouchpointSummaryDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TouchpointSummaryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TouchpointDetailDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TouchpointDetailData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    NotificationPrefsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/NotificationPrefsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DeliveryLogDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DeliveryLogData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

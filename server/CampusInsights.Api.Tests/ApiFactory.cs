@@ -45,6 +45,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemorySavedViewStore SavedViews { get; } = new();
     public InMemoryReportStore Reports { get; } = new();
     public FakeLivingStore Living { get; } = new();
+    public FakeTouchpointStore Touchpoints { get; } = new();
 
     public ApiFactory()
     {
@@ -65,6 +66,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Users.Add(Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"), "demo.living.daily", "Priya", "demo.living.daily@campusinsights.local", DemoHash, "RESIDENT");
         Users.Get("demo.living.daily").AccessDomainCode = "RESIDENT";
         Living.ResidentKey = Users.Get("demo.living.daily").Id;
+        Touchpoints.OwnerKey = Living.ResidentKey;
+        Touchpoints.OtherKey = 90_001; // another resident, who has no sign-in in the fixture: only their items matter
+        Touchpoints.Reset();
         foreach (var store in new[] { Investor.Granted, Legal.Granted })
         {
             store[111L] = [InvestorFixtures.Fund];
@@ -135,6 +139,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IReportCollabStore, EmptyReportCollabStore>();
             services.RemoveAll<ILivingStore>();
             services.AddSingleton<ILivingStore>(Living);
+            services.RemoveAll<ITouchpointStore>();
+            services.AddSingleton<ITouchpointStore>(Touchpoints);
             services.RemoveAll<ISavedViewStore>();
             services.RemoveAll<IReportStore>();
             services.AddSingleton<ISavedViewStore>(SavedViews);
