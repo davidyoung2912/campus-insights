@@ -148,7 +148,10 @@
 .data-table__filter { display: inline-flex; align-items: center; gap: var(--space-2); flex: 1 1 12rem; min-height: var(--target-min); padding: 0 var(--space-3); background: var(--bg); border: 2px solid var(--border-strong); border-radius: var(--radius-pill); }
 .data-table__filters { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-start; }
 .data-table__filters fieldset { display: flex; flex-direction: column; gap: var(--space-1); min-width: 9rem; border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-2) var(--space-3); }
-.data-table__filters input[type='number'], .data-table__filters input[type='date'] { max-width: 9rem; min-height: var(--target-min); }
+.data-table__filters input[type='number'], .data-table__filters input[type='date'] { width: 100%; max-width: none; min-height: var(--target-min); box-sizing: border-box; }
+.data-table__filters fieldset:not(.check-list) { min-width: 13rem; gap: var(--space-2); }
+.data-table__filters fieldset:not(.check-list) label { display: grid; grid-template-columns: 3rem minmax(0, 1fr); align-items: center; gap: var(--space-2); }
+.data-table__filters input[type='number']::-webkit-inner-spin-button { margin: 0; }
 .chart-filters { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; margin-block: var(--space-2); }
 .data-table__rows { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; }
 .data-table__filter svg { width: 1rem; height: 1rem; flex: none; }
@@ -719,7 +722,10 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 }
 .donut__parts { flex-basis: 100%; }
 .check-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr)); gap: var(--space-1) var(--space-3); border: 0; margin: 0 0 var(--space-3); padding: 0; }
-.check-list label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); }
+.check-list label { display: flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); min-width: 0; overflow-wrap: anywhere; }
+.check-list--one { grid-template-columns: minmax(0, 1fr); }
+/* A mouse needs less room than a thumb: keep the full tap size on touch, and a compact row (still above the 24px WCAG 2.2 minimum) for a fine pointer. */
+@media (pointer: fine) { .check-list--one { gap: 0; } .check-list--one label { min-height: 2rem; } }
 .win { display: flex; align-items: center; gap: var(--space-3); }
 .pre-wrap { white-space: pre-wrap; }
 .print-only { display: none; }

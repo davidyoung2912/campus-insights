@@ -268,7 +268,7 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
             if (kind === 'values') {
               const picked = f?.kind === 'values' ? f.values : []
               return (
-                <fieldset key={c.key}>
+                <fieldset key={c.key} className="check-list check-list--one">
                   <legend>{c.label}</legend>
                   {distinctValues(allRows, c).map((v) => (
                     <label key={v}>
