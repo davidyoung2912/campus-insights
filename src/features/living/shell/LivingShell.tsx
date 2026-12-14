@@ -67,7 +67,7 @@ export function LivingShell() {
                 <span>{t.label}</span>
               </NavLink>
               {tab?.key === t.key && t.pages.length > 1 && (
-                <ul className="tabs__sub" aria-label={`${t.label} pages`}>
+                <ul className="tabs__sub" aria-label={`${t.label} pages`} data-area={area === 'blue' ? undefined : area}>
                   {t.pages.map((p) => <li key={p.key}><NavLink to={p.route} end className="tabs__sub-link">{p.label}</NavLink></li>)}
                 </ul>
               )}

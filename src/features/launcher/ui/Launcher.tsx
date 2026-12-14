@@ -3,11 +3,12 @@ import { Link } from 'react-router'
 import mycroft from '../../../assets/logos/mycroft-logo.webp'
 import insightCharts from '../../../assets/logos/insight-charts-logo.webp'
 import winston from '../../../assets/logos/winston-logo.webp'
+import hudson from '../../../assets/logos/hudson-logo.webp'
 import { Logo } from '../../../shared/ui/Logo'
-import { LAUNCHER_CARDS, LAUNCHER_FOOTER, LAUNCHER_HIDDEN_HEADING, LAUNCHER_PROMPT } from '../domain/launcher'
+import { LAUNCHER_CARDS, LAUNCHER_HIDDEN_HEADING, LAUNCHER_PROMPT } from '../domain/launcher'
 import '../../../styles/launcher.css'
 
-const MARKS = { mycroft, 'insight-charts': insightCharts, winston } as const
+const MARKS = { mycroft, 'insight-charts': insightCharts, winston, hudson } as const
 
 /**
  * The first page a signed-out person sees: two cards, one for each product. Each card is one link (the whole card is the target), named by its heading.
@@ -33,7 +34,7 @@ export default function Launcher() {
                 <span className="launch-card__lines">
                   {card.lines.map((l) => (
                     <span className="launch-card__line" key={l.key}>
-                      <img src={MARKS[l.key]} alt="" width={40} height={40} loading="lazy" />
+                      <img src={MARKS[l.key]} alt="" width={96} height={96} loading="lazy" />
                       <span><strong>{l.name}</strong> <span className="launch-card__line-text">{l.text}</span></span>
                     </span>
                   ))}
@@ -44,7 +45,6 @@ export default function Launcher() {
           </li>
         ))}
       </ul>
-      <p className="launcher__footer muted">{LAUNCHER_FOOTER}</p>
     </main>
   )
 }

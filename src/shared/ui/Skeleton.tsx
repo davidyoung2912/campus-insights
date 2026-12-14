@@ -1,3 +1,5 @@
+import { useProduct } from '../product/useProduct'
+import { Companion } from './Companion'
 import { Mascot } from './Mascot'
 import { WaitBars } from './WaitBars'
 
@@ -7,15 +9,16 @@ export function Skeleton({ height = '1rem', width = '100%' }: { height?: string;
 }
 
 /**
- * A page-sized loading state: the owl, what is loading and the sign-in wave of bars, over a few skeleton lines. The visible words are hidden from screen readers
+ * A page-sized loading state: the product's companion (the owl, or Hudson in Campus Living), what is loading and the sign-in wave of bars, over a few skeleton lines. The visible words are hidden from screen readers
  * (the status line says it once), and it stays up for at least the minimum loading time (useMinimumDuration) so a fast load never flashes it.
  */
 export function PageLoading({ label = 'Loading' }: { label?: string }) {
+  const living = useProduct().id === 'living'
   return (
     <div className="page" role="status" aria-live="polite">
       <span className="visually-hidden">{label}</span>
       <div className="loading-card" aria-hidden="true">
-        <Mascot pose="analyzing" size={96} className="loading-card__art" />
+        {living ? <Companion pose="thinking" size={96} className="loading-card__art" /> : <Mascot pose="analyzing" size={96} className="loading-card__art" />}
         <div className="loading-card__text">
           <p className="loading-card__title">{label}…</p>
           <WaitBars small />

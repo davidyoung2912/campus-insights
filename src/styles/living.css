@@ -1,7 +1,4 @@
 /* Campus Living screens (features/living). Imported only by Living chunks. Colour comes from the tokens; the Living palette is in themes.css under data-product='living'. */
-.living-signin__hello { display: flex; align-items: center; gap: var(--space-4); }
-.living-signin__hello p { margin: 0; }
-.living-signin__hello img { flex: none; }
 .living-about__title { margin: 0 0 var(--space-2); text-align: center; color: var(--primary); }
 
 /* The frame: the tab groups sit in the rail or bar as if their items were direct children. */
@@ -9,9 +6,17 @@
 .tabs__sub { display: none; }
 @media (min-width: 1024px) {
   .tabs__sub { display: flex; flex-direction: column; gap: var(--space-1); margin: 0 0 var(--space-2); padding: 0 0 0 calc(var(--space-4) + 1.5rem + var(--space-3)); list-style: none; }
-  .tabs__sub-link { display: block; padding: var(--space-1) var(--space-3); border-radius: var(--radius-button); color: var(--text); text-decoration: none; font-size: var(--fs-caption); }
-  .tabs__sub-link:hover { background: var(--sky-tint); }
-  .tabs__sub-link[aria-current='page'] { font-weight: 700; background: var(--sky-tint); }
+  .tabs__sub { gap: var(--space-2); --tab: var(--primary); padding-left: var(--space-5); }
+  .tabs__sub[data-area='teal'] { --tab: var(--teal); }
+  .tabs__sub[data-area='pink'] { --tab: var(--pink); }
+  .tabs__sub[data-area='gold'] { --tab: var(--gold-text); }
+  .tabs__sub[data-area='plum'] { --tab: var(--plum); }
+  .tabs__sub-link { display: flex; align-items: center; min-height: 2.5rem; padding: var(--space-2) var(--space-4); border: 2px solid transparent; border-radius: var(--radius-button); color: var(--text); text-decoration: none; font-size: var(--fs-body, 1rem); font-weight: 500; transition: transform var(--t-fast, 120ms) var(--ease, ease), background-color var(--t-fast, 120ms) var(--ease, ease), border-color var(--t-fast, 120ms) var(--ease, ease); }
+  .tabs__sub-link:hover, .tabs__sub-link:focus-visible { background: color-mix(in srgb, var(--tab) 18%, transparent); border-color: var(--tab); color: var(--text); transform: translateX(4px); box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--tab) 55%, transparent); }
+  .tabs__sub-link[aria-current='page'], .tabs__sub-link[aria-current='page']:hover, .tabs__sub-link[aria-current='page']:focus-visible { font-weight: 600; border-color: transparent; background: linear-gradient(135deg, color-mix(in srgb, var(--tab) 84%, var(--on-primary)), color-mix(in srgb, var(--tab) 63%, var(--text))); color: var(--on-primary); box-shadow: var(--elev-2); }
+  @media (prefers-reduced-motion: reduce) { .tabs__sub-link { transition: none; } .tabs__sub-link:hover, .tabs__sub-link:focus-visible { transform: none; } }
+  :root[data-motion='reduced'] .tabs__sub-link { transition: none; }
+  :root[data-motion='reduced'] .tabs__sub-link:hover, :root[data-motion='reduced'] .tabs__sub-link:focus-visible { transform: none; }
   /* The rail lists a tab's pages, so the chip row under the header is only for the phone and tablet. */
   .living-subnav { display: none; }
 }

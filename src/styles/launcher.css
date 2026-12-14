@@ -10,17 +10,17 @@
   box-shadow: 0 2px 6px rgba(2, 2, 21, 0.12); transition: transform var(--t-mid, 200ms) var(--ease, ease), box-shadow var(--t-mid, 200ms) var(--ease, ease);
 }
 .launch-card--living { border-top-color: var(--gold); }
-.launch-card:hover, .launch-card:focus-visible { transform: translateY(-4px); box-shadow: 0 12px 24px rgba(2, 2, 21, 0.22); }
+/* Hover lift and glow come from the shared card rule in widgets.css, as on the sign-in persona buttons. */
+.launch-card:hover, .launch-card:focus-visible { border-color: var(--primary); background: var(--sky-tint); }
 .launch-card__logo { width: min(60vw, 11rem); height: auto; filter: drop-shadow(0 4px 6px rgba(10, 20, 60, 0.3)); }
 .launch-card__name { font-size: var(--fs-display); font-weight: 800; letter-spacing: 0.06em; line-height: 1.1; color: var(--primary); }
 .launch-card__tagline { font-size: var(--fs-body); font-weight: 700; letter-spacing: 0.14em; }
 .launch-card__slogan { font-weight: 600; color: var(--text-muted); }
 .launch-card__lines { display: grid; gap: var(--space-2); margin: var(--space-3) 0; text-align: left; }
 .launch-card__line { display: flex; align-items: center; gap: var(--space-3); }
-.launch-card__line img { flex: none; width: 2.5rem; height: 2.5rem; object-fit: contain; }
+.launch-card__line img { flex: none; width: 6rem; height: 6rem; object-fit: contain; }
 .launch-card__line-text { color: var(--text-muted); }
 .launch-card__closing { margin-top: auto; padding-top: var(--space-3); font-weight: 600; font-style: italic; }
 .launcher__footer { margin: var(--space-5) 0 0; text-align: center; }
-@media (prefers-reduced-motion: reduce) { .launch-card { transition: none; } .launch-card:hover, .launch-card:focus-visible { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .launch-card { transition: none; } }
 :root[data-motion='reduced'] .launch-card { transition: none; }
-:root[data-motion='reduced'] .launch-card:hover, :root[data-motion='reduced'] .launch-card:focus-visible { transform: none; }

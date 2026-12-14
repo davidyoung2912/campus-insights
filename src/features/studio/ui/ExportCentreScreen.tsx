@@ -6,7 +6,8 @@ import { downloadActionRegister, downloadDatesCalendar } from '../../../shared/a
 import type { ExportJob } from '../../../shared/api/types'
 import { saveProblem } from '../../../shared/property/saveProblem'
 import { Banner } from '../../../shared/ui/Banner'
-import { Button, LinkButton } from '../../../shared/ui/Button'
+import { Button } from '../../../shared/ui/Button'
+import { LinkList } from '../../../shared/ui/LinkList'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileDownload } from '../../../shared/ui/FileDownload'
@@ -26,10 +27,12 @@ export default function ExportCentreScreen() {
     <>
       <PageHeader title="Export centre" subtext="Files, packs and calendars" icon={Download} back />
       <div className="page">
+        <LinkList listKey="export-centre" label="Where to build and find files" items={[
+          can('PORTFOLIO.READ') && { code: 'builder', to: '/me/report-builder', label: 'Report builder', icon: ChartColumn, text: 'Put together a report from the figures you choose.' },
+          { code: 'packs', to: '/me/packs', label: 'Printable packs', icon: Printer, text: 'Pages laid out to print or save as a pack.' },
+          { code: 'reports', to: '/me/reports', label: 'Reports and schedules', icon: FileText, text: 'Saved views, exports, schedules and report approvals.' },
+        ]} />
         <div className="work-actions">
-          {can('PORTFOLIO.READ') && <LinkButton to="/me/report-builder" variant="secondary" icon={ChartColumn}>Report builder</LinkButton>}
-          <LinkButton to="/me/packs" variant="secondary" icon={Printer}>Printable packs</LinkButton>
-          <LinkButton to="/me/reports" variant="secondary" icon={FileText}>Reports and schedules</LinkButton>
           <FileDownload icon={CalendarDays} label="Calendar of dates" fileName="campus-insights-dates.ics" fetchFile={downloadDatesCalendar} />
         </div>
         {can('REPORTS.EXPORT') && can('PORTFOLIO.READ') && (

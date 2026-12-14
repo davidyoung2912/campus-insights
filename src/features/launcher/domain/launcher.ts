@@ -1,6 +1,6 @@
 /**
  * The launcher's two cards, as data: the words are specified and a test keeps them exact. Names are written as they are shown. The product marks beside each
- * line (Mycroft, Insight Charts, Winston) are chosen by `key` in the screen.
+ * line (Mycroft, Insight Charts, Winston, Hudson) are chosen by `key` in the screen.
  */
 export interface LauncherCard {
   id: 'insights' | 'living'
@@ -9,8 +9,8 @@ export interface LauncherCard {
   name: string
   tagline: string
   slogan: string
-  /** Lines with a mark beside them; empty for Campus Living. */
-  lines: readonly { key: 'mycroft' | 'insight-charts' | 'winston'; name: string; text: string }[]
+  /** Lines with a mark beside them. */
+  lines: readonly { key: 'mycroft' | 'insight-charts' | 'winston' | 'hudson'; name: string; text: string }[]
   closing: string
 }
 
@@ -26,11 +26,12 @@ export const LAUNCHER_CARDS: readonly LauncherCard[] = [
   },
   {
     id: 'living', to: '/living/sign-in', name: 'CAMPUS LIVING', tagline: 'YOUR PLACE, SIMPLIFIED', slogan: 'Tap. Solve. Relax.',
-    lines: [],
+    lines: [
+      { key: 'hudson', name: 'HUDSON', text: 'Service & Support' },
+    ],
     closing: 'From keys to comfort. From comfort to community. From community to home.',
   },
 ]
 
 export const LAUNCHER_PROMPT = 'Choose where you are headed.'
 export const LAUNCHER_HIDDEN_HEADING = 'Choose Campus Insights or Campus Living'
-export const LAUNCHER_FOOTER = 'Every person, property and figure here is fictional.'

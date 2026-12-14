@@ -283,3 +283,26 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 @keyframes wait-wave { 0%, 100% { transform: scaleY(0.25); opacity: 0.5; } 50% { transform: scaleY(1); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .wait__bars span { animation: none; transform: scaleY(0.6); } }
 :root[data-motion='reduced'] .wait__bars span { animation: none; transform: scaleY(0.6); }
+
+/* Lists of page links (shared/ui/LinkList.tsx): icon and underlined title, a pin at the right, the description beneath (a hover card on a wide screen with a pointer). */
+.page-links { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
+.page-links__row { position: relative; border-bottom: var(--border-width) solid var(--border); padding-bottom: var(--space-3); }
+.page-links__row:hover, .page-links__row:focus-within { background: var(--sky-tint); }
+.page-links__row a { display: flex; align-items: center; gap: var(--space-3); min-height: var(--target-min); padding-inline: var(--space-2) var(--target-min); font-weight: 600; text-decoration: underline; }
+.page-links__icon { flex: none; color: var(--primary); }
+.page-links__text { display: block; padding-inline: calc(var(--space-2) + 20px + var(--space-3)) var(--target-min); color: var(--text-muted); font-size: var(--fs-caption); }
+.page-links__pin { position: absolute; inset-block-start: 0; inset-inline-end: 0; display: grid; place-items: center; min-width: var(--target-min); min-height: var(--target-min); background: none; border: 0; color: var(--text-muted); cursor: pointer; }
+.page-links__pin:hover { color: var(--primary); }
+.page-links__pin[aria-pressed='true'] { color: var(--primary); }
+.page-links__pin[aria-pressed='true'] svg { fill: currentColor; }
+.page-links__card { display: none; }
+@media (min-width: 1024px) and (hover: hover) {
+  .page-links__text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; padding: 0; }
+  .page-links__card { pointer-events: none; position: absolute; z-index: 5; inset-inline: 0; top: 100%; display: grid; gap: var(--space-1); padding: var(--space-3); border: 1px solid var(--border-strong); border-radius: var(--radius-card); background: color-mix(in srgb, #ffe66d 28%, var(--bg)); box-shadow: var(--elev-2, 0 4px 12px rgba(0, 0, 0, 0.2)); font-size: 1.05rem; }
+  .page-links__card-icon { color: var(--primary); }
+  .page-links__card--above { top: auto; bottom: 100%; }
+}
+
+/* Buttons that sit side by side in a plain block (a card, a list item, a table cell) get a gap; groups in a flex wrapper (.row, .button-row, .work-actions) already have one. */
+:is(.card, li, .data-table__actions) > .btn + .btn { margin-inline-start: var(--space-3); }
+.data-table__actions > .btn { margin-block: var(--space-1); }

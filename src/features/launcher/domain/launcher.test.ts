@@ -11,7 +11,7 @@ describe('launcher cards', () => {
   })
   it('has the specified Campus Living words', () => {
     expect(living).toMatchObject({ name: 'CAMPUS LIVING', tagline: 'YOUR PLACE, SIMPLIFIED', slogan: 'Tap. Solve. Relax.', to: '/living/sign-in' })
-    expect(living!.lines).toEqual([])
+    expect(living!.lines.map((l) => `${l.name}: ${l.text}`)).toEqual(['HUDSON: Service & Support'])
     expect(living!.closing).toBe('From keys to comfort. From comfort to community. From community to home.')
   })
   it('leads each card to its product sign-in and agrees with the brand table', () => {

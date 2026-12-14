@@ -14,7 +14,7 @@ import { Banner } from './Banner'
 import { Button, LinkButton } from './Button'
 import { Card } from './Card'
 import { ErrorSummary, Field } from './Field'
-import { ChevronDown, ChevronUp, LogIn, KeyRound, BookOpen, CircleUser, RotateCcw } from './icons'
+import { ArrowLeft, ChevronDown, ChevronUp, LogIn, KeyRound, BookOpen, CircleUser, RotateCcw } from './icons'
 import { Logo } from './Logo'
 import { WaitDialog } from './WaitDialog'
 
@@ -105,7 +105,10 @@ export function SignInScreen() {
             <Button icon={LogIn} type="submit" block disabled={busy} variant={chosen ? 'secondary' : 'primary'}>{busy ? 'Signing in…' : 'Sign in'}</Button>
           </form>
         </Card>
-        <p className="signin__learn"><LinkButton icon={BookOpen} to="/about" variant="secondary">Learn More</LinkButton></p>
+        <p className="signin__learn row">
+          <LinkButton icon={BookOpen} to="/about" variant="secondary">Learn More</LinkButton>
+          <LinkButton icon={ArrowLeft} to="/" variant="secondary">Choose another app</LinkButton>
+        </p>
         <section className="signin__divided" aria-labelledby="demo-accounts-h">
           <div className="demo-accounts__head">
             <h2 id="demo-accounts-h">Demonstration Accounts</h2>

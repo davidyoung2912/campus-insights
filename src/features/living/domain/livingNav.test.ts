@@ -67,7 +67,7 @@ describe('allSections', () => {
   it('lists Home, each phase tab with its pages and Me, with each page status', () => {
     const groups = allSections({ tabs } as Pick<LivingMeData, 'tabs'>)
     expect(groups.map((g) => g.label)).toEqual(['Home', 'daily-pay', 'daily-fix', 'Me'])
-    expect(groups[1].items[0]).toEqual({ label: 'Balance', route: '/living/daily/pay', status: 'PREVIEW' })
+    expect(groups[1].items[0]).toEqual({ key: expect.any(String), label: 'Balance', route: '/living/daily/pay', status: 'PREVIEW' })
     expect(groups[2].items.map((i) => i.status)).toEqual(['PLANNED', 'PLANNED'])
     expect(groups[3].items.map((i) => i.route)).toContain('/living/me/settings')
     expect(groups[3].items.map((i) => i.route)).toContain('/living/me/notifications')

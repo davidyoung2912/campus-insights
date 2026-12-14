@@ -13,7 +13,6 @@ import { resetSettings } from '../../../shared/settings/store'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { Companion } from '../../../shared/ui/Companion'
 import { ErrorSummary, Field } from '../../../shared/ui/Field'
 import { ArrowLeft, BookOpen, CircleUser, KeyRound, LogIn, RotateCcw } from '../../../shared/ui/icons'
 import { Logo } from '../../../shared/ui/Logo'
@@ -94,10 +93,6 @@ export default function LivingSignIn() {
         <ErrorSummary title="Please fix the following" errors={problems} />
         {wrongProduct && <p><LinkButton icon={LogIn} to="/sign-in" variant="secondary">Open the Campus Insights sign-in</LinkButton></p>}
         <Card>
-          <div className="living-signin__hello">
-            <Companion pose="wave" size={96} product="living" />
-            <p>Hi, I am Hudson. Sign in, or pick a demonstration resident below to see the app at that point in the lease.</p>
-          </div>
           <form onSubmit={(e) => void handleSubmit((v) => run(v.identifier, v.password, v.remember))(e)} noValidate>
             <Field label="Email address or user name" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} error={errors.identifier?.message} {...register('identifier')} />
             <Field label="Password" reveal autoComplete="current-password" error={errors.password?.message} {...register('password')} />

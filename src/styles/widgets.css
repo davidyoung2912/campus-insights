@@ -236,12 +236,12 @@
 
 /* Card hover: every card-like surface thickens its outline (a ring, so nothing reflows), lifts and deepens its shadow on hover or when focus is inside. The ring uses
    the card's own accent, else the section colour (--sec), else the primary. Off for reduced motion (no lift; the ring and shadow remain). */
-:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button) { transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease); }
-:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { box-shadow: 0 0 0 2px var(--accent, var(--sec, var(--primary))), 0 14px 28px -8px color-mix(in srgb, var(--accent, var(--sec, var(--primary))) 55%, transparent); transform: translateY(-6px); }
-@media (prefers-reduced-motion: reduce) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { transform: none; } }
-:root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { transform: none; }
+:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card) { transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease); }
+:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { box-shadow: 0 0 0 2px var(--accent, var(--sec, var(--primary))), 0 14px 28px -8px color-mix(in srgb, var(--accent, var(--sec, var(--primary))) 55%, transparent); transform: translateY(-6px); }
+@media (prefers-reduced-motion: reduce) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; } }
+:root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; }
 /* Touch has no real hover: a tap would lift the card and leave it lifted, or flicker at its edge. */
-@media (hover: none) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button):is(:hover, :focus-within) { transform: none; } }
+@media (hover: none) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; } }
 
 /* Print and CSV export bar above a dashboard's widgets. */
 .export-bar { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }

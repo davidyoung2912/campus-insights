@@ -79,7 +79,10 @@ export function phaseLine(stageCode: string, p: Pick<LivingProfileData, 'daysToM
 
 export interface SectionGroup {
   label: string
-  items: { label: string; route: string; status: 'LIVE' | 'PREVIEW' | 'PLANNED' }[]
+  /** The tab this group is (its icon), when it is one. */
+  tabKey?: string
+  /** `key` is the page's key where it is a tab page (its description is in livingCopy `PAGE_BLURBS`). */
+  items: { key?: string; label: string; route: string; status: 'LIVE' | 'PREVIEW' | 'PLANNED' }[]
 }
 
 /**
@@ -87,7 +90,7 @@ export interface SectionGroup {
  */
 export function allSections(me: Pick<LivingMeData, 'tabs'>): SectionGroup[] {
   const groups: SectionGroup[] = [{ label: 'Home', items: [{ label: 'Home', route: HOME_ROUTE, status: 'LIVE' }, { label: 'Updates', route: UPDATES_ROUTE, status: 'LIVE' }] }]
-  for (const t of phaseTabs(me.tabs)) groups.push({ label: t.label, items: t.pages.map((p) => ({ label: p.label, route: p.route, status: p.availability })) })
+  for (const t of phaseTabs(me.tabs)) groups.push({ label: t.label, tabKey: t.key, items: t.pages.map((p) => ({ key: p.key, label: p.label, route: p.route, status: p.availability })) })
   groups.push({ label: 'Me', items: [{ label: 'Me', route: ME_ROUTE, status: 'LIVE' }, { label: 'Display settings', route: `${ME_ROUTE}/settings`, status: 'LIVE' }, { label: 'How you are told', route: `${ME_ROUTE}/notifications`, status: 'LIVE' }, { label: 'All sections', route: `${ME_ROUTE}/sections`, status: 'LIVE' }] })
   return groups
 }
