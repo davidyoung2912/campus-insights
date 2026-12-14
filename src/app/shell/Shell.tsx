@@ -11,6 +11,7 @@ import { createToolMemory } from '../../shared/tools/toolMemory'
 import { OpenToolContext } from '../../shared/tools/openToolContext'
 import { isToolsShortcut, visiblePanel, type RightPanel } from '../routes/rightPanel'
 import { useRouteFocus } from '../../shared/hooks/useRouteFocus'
+import { useCardTilt } from '../../shared/hooks/useCardTilt'
 import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
@@ -105,6 +106,7 @@ export function Shell() {
   const area = areaAttribute(tabFor(location.pathname, tabs))
 
   // On each route change: move focus to the page, name it, and restore or reset the scroll position (shared with the Campus Living frame).
+  useCardTilt()
   const announce = useRouteFocus(main, APP_NAME)
 
   return (

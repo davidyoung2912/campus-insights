@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router'
-import { personaIntroFor } from '../features/persona/domain/personaIntros'
+import { personaIntroFor } from '../shared/persona/personaIntros'
 import { personaIntroSeen } from '../shared/welcome/personaIntro'
 import { useWorkspace } from '../shared/workspace/useWorkspace'
 

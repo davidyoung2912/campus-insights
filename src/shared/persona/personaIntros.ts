@@ -1,4 +1,4 @@
-import type { MascotPose } from '../../../shared/ui/mascotPoses'
+import type { MascotPose } from '../ui/mascotPoses'
 
 /**
  * The first-sign-in introduction for each persona, as data. Every claim describes something that is built for that role (see CLAUDE.md and
@@ -605,3 +605,11 @@ export const toolsFor = (code: string): readonly string[] => [
 
 export const personaIntroFor = (code: string | null | undefined): PersonaIntro | undefined =>
   code ? PERSONA_INTROS.find((p) => p.code === code) : undefined
+
+/** Which introduction goes with each demonstration account (kept in step with the seeded roles by a test). */
+export const INTRO_FOR_ACCOUNT: Readonly<Record<string, string>> = {
+  'demo.ceo': 'EXECUTIVE', 'demo.coo': 'COO', 'demo.cfo': 'FINANCE', 'demo.asset.east': 'ASSET_MANAGER', 'demo.regional.east': 'REGIONAL_MANAGER',
+  'demo.pm.e001': 'PROPERTY_MANAGER', 'demo.leasing': 'LEASING_MANAGER', 'demo.analyst': 'ANALYST', 'demo.marketing': 'MARKETING',
+  'demo.partner': 'UNIVERSITY_PARTNERSHIP', 'demo.facilities': 'FACILITIES', 'demo.procurement': 'PROCUREMENT', 'demo.development': 'DEVELOPMENT',
+  'demo.investor': 'INVESTOR_REPORTING', 'demo.dataadmin': 'DATA_ADMIN', 'demo.legal': 'LEGAL_RISK',
+}

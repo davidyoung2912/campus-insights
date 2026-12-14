@@ -143,6 +143,46 @@ export const ROOM_POINTS: readonly Point[] = [
   { icon: 'lock', title: 'Send a link, never the data', text: 'Send a page to a colleague. They see it under their own access.' },
 ]
 
+/** A made-up Monday: one problem followed from the signal to the proof. Every step is something the demonstration does today. */
+export const TEAM_STORY: readonly { who: string; title: string; text: string }[] = [
+  { who: 'The system', title: 'A rule raises an exception', text: 'Leasing pace at one property falls behind its target. The rules engine raises an exception and tells the people whose scope and permissions cover it.' },
+  { who: 'Regional manager', title: 'Turns it into an action', text: 'They open the exception, draft an action with an owner and a due date, and tick Watch so the measure is followed afterwards.' },
+  { who: 'Property manager', title: 'Takes it, asks, hands part on', text: 'They accept it, ask the leasing manager a question on the action, and pass a piece of the work to a colleague who has to accept it.' },
+  { who: 'Leasing manager', title: 'Answers in the same place', text: 'The reply sits on the action beside the history, so nobody has to search a message thread to learn what was decided.' },
+  { who: 'Everyone in the meeting', title: 'Reviews it together', text: 'The item is on a meeting pack. Meeting mode shows the live view, captures the decision and the next action, and writes the minutes.' },
+  { who: 'The system', title: 'Looks again later', text: 'At 30 and 90 days the watched measure is read again and a verdict is recorded apart from the action’s status. Finishing the task never closes the finding by itself.' },
+]
+
+/** Where a second person is required. Each is enforced by the server, not by the screen. */
+export const TWO_PEOPLE: readonly Point[] = [
+  { icon: 'badge', title: 'Reports to partners and investors', text: 'The author cannot approve their own report, and the check repeats when it runs and when it is downloaded.' },
+  { icon: 'chart', title: 'Forecast versions', text: 'Reviewing and publishing are done by someone other than the author, and a published version is then locked.' },
+  { icon: 'key', title: 'Snapshots, targets and gates', text: 'Frozen snapshots, annual targets and development stage gates each need an approver who is not the requester.' },
+  { icon: 'users', title: 'Delegated access', text: 'Temporary access lasts at most 30 days and is decided by someone who is neither the person lending it nor the person receiving it.' },
+  { icon: 'lock', title: 'Report recipients', text: 'The report owner asks for a recipient; an access administrator who is neither of them approves. Each run then goes out under the recipient’s own access.' },
+  { icon: 'actions', title: 'Messages to residents', text: 'A broadcast to more than three residents needs a second person, and only from approved templates.' },
+]
+
+/** Boundaries that make sharing safe. */
+export const SHARING_LIMITS: readonly string[] = [
+  'A shared page is a route, not a copy: the person who opens it sees it under their own access',
+  'A note on a report is visible to its owner and approved recipients only',
+  'Only people who can already see a property are offered as helpers, watchers or mentions',
+  'Delivery happens inside the app: no email, no public links',
+  'Every state change on an action, report or approval writes an audit entry',
+  'Swiping to complete an action sends nothing until the Undo window has passed',
+]
+
+/** Which role usually hands what to whom. A pattern, not a rule: the permissions decide. */
+export const HANDOFFS: readonly { from: string; to: string; what: string }[] = [
+  { from: 'Executive', to: 'Regional manager', what: 'A portfolio worry becomes an action for the region, with a due date and a watched measure.' },
+  { from: 'Regional manager', to: 'Property manager', what: 'A shared action or a team queue item the property claims and works.' },
+  { from: 'Analyst', to: 'Leasing manager', what: 'A finding with the evidence table attached, as a note or a draft action.' },
+  { from: 'Finance', to: 'Investor reporting', what: 'A drafted report, approved by someone else before it can be exported.' },
+  { from: 'University partnerships', to: 'Legal and risk', what: 'An obligation or issue with its evidence reference, so that complete means evidenced.' },
+  { from: 'Facilities', to: 'Procurement', what: 'A vendor question from the backlog, with the work orders counted, not listed.' },
+]
+
 export const TAKE_AWAY: readonly string[] = [
   'CSV, Excel and PDF built by the server, never showing more than you can see',
   'A whole review as one workbook, one sheet per table',

@@ -18,6 +18,7 @@ import { DetailsView, NextView, SubPages } from './EnginePages'
 import { WINSTON_DETAILS, WINSTON_FUTURE, WINSTON_NEXT } from '../domain/engines'
 import { NextTeaser } from './NextPages'
 import { HERO_LOGOS } from './heroLogos'
+import { RoleIntro } from './RoleIntro'
 import { TryAs } from './TryAs'
 import { InterestPicker } from './Interactive'
 import { deviceStore } from '../../../shared/data/deviceStorage'
@@ -147,7 +148,7 @@ export function Roles({ page }: { page: SitePage }) {
                   <h3>{byName.get(u)?.name ?? u}</h3>
                   <p className="mk-tag">{byName.get(u)?.role}</p>
                   <p>{ROLE_BLURBS[u]}</p>
-                  <TryAs username={u} />
+                  <div className="mk-actions"><RoleIntro username={u} /><TryAs username={u} /></div>
                 </li>
               ))}
             </ul>

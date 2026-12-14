@@ -231,6 +231,13 @@
 
 /* "Try as" sits at the foot of its tile. The threshold preview: a bar per property with the rule drawn across it; the word carries the state, not colour alone. */
 .mk-try { margin-top: auto; }
+.mk-actions { margin-top: auto; display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.mk-actions .mk-try { margin-top: 0; }
+.mk-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); counter-reset: step; }
+.mk-steps li { counter-increment: step; position: relative; padding: var(--space-3) var(--space-4) var(--space-3) var(--space-8, 3.5rem); background: var(--bg); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); box-shadow: var(--elev-1); }
+.mk-steps li::before { content: counter(step); position: absolute; inset-inline-start: var(--space-3); top: var(--space-3); width: 2rem; height: 2rem; display: grid; place-items: center; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-weight: 700; }
+.mk-steps h3 { margin: 0 0 var(--space-1); }
+.mk-steps p { margin: 0; }
 .mk-rule { display: grid; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
 .mk-rule li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px var(--space-3); padding: var(--space-1) var(--space-2); border-radius: var(--radius-button); }
 .mk-rule li.is-raised { background: var(--surface-warm); font-weight: 700; }

@@ -1,0 +1,89 @@
+import type { ReactNode } from 'react'
+import { Card } from '../ui/Card'
+import { Mascot } from '../ui/Mascot'
+import { personaFitFor, toolsFor, winstonFor, type PersonaIntro } from './personaIntros'
+
+/** The introduction's content for one role, drawn the same on the first-sign-in screen and in the About site's Roles dialog. `action` is the button under the opening text. */
+export function PersonaIntroBody({ intro, action }: { intro: PersonaIntro; action?: ReactNode }) {
+  const fit = personaFitFor(intro.code)
+  return (
+    <>
+      <Card hero>
+        <div className="persona__hero">
+          <div>
+            <h2 id="pi-intro">Welcome to Campus Insights</h2>
+            {intro.intro.map((p) => <p key={p}>{p}</p>)}
+            <p className="muted">Everything you will see is fictional and synthetic: the properties, universities, people and figures. Nothing describes a real company.</p>
+            {action}
+          </div>
+          <Mascot pose={intro.pose} size={200} className="persona__art" />
+        </div>
+      </Card>
+
+      <div className="persona__pair">
+        <Card labelledBy="pi-resp">
+          <h2 id="pi-resp">Your key responsibilities</h2>
+          <ul>{intro.responsibilities.map((r) => <li key={r}>{r}</li>)}</ul>
+        </Card>
+        <Card labelledBy="pi-goals">
+          <h2 id="pi-goals">Your goals</h2>
+          <ul>{intro.goals.map((g) => <li key={g}>{g}</li>)}</ul>
+        </Card>
+      </div>
+
+      <Card info labelledBy="pi-needs">
+        <h2 id="pi-needs">What you need from Campus Insights</h2>
+        <ul className="persona__needs">{intro.needs.map((n) => <li key={n}>{n}</li>)}</ul>
+      </Card>
+
+      <section aria-labelledby="pi-features">
+        <h2 id="pi-features">How Campus Insights meets those needs</h2>
+        <ul className="persona__features">
+          {intro.features.map((f) => (
+            <li key={f.title} className="persona__feature">
+              <h3>{f.title}</h3>
+              <p>{f.text}</p>
+              <p className="persona__where">Find it in: <strong>{f.where}</strong></p>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      {fit && (
+        <>
+          <Card info labelledBy="pi-fit">
+            <h2 id="pi-fit">Why it fits the way you work</h2>
+            {fit.messages.map((m) => <blockquote key={m} className="persona__quote">{m}</blockquote>)}
+            <ul>{fit.offers.map((o) => <li key={o}>{o}</li>)}</ul>
+          </Card>
+          <div className="persona__pair">
+            <Card labelledBy="pi-commit">
+              <h2 id="pi-commit">What it will not do</h2>
+              <ul>{fit.commitments.map((c) => <li key={c}>{c}</li>)}</ul>
+            </Card>
+            <Card labelledBy="pi-start">
+              <h2 id="pi-start">A good way to begin</h2>
+              <ul>{fit.start.map((c) => <li key={c}>{c}</li>)}</ul>
+              {fit.questions.length > 0 && (
+                <>
+                  <h3>{fit.questions.length > 1 ? 'Questions worth exploring together' : 'A question worth exploring together'}</h3>
+                  <ul>{fit.questions.map((q) => <li key={q}>{q}</li>)}</ul>
+                </>
+              )}
+            </Card>
+          </div>
+        </>
+      )}
+
+      <Card labelledBy="pi-winston">
+        <h2 id="pi-winston">Winston, your guide</h2>
+        <ul>{winstonFor(intro.code).map((w) => <li key={w}>{w}</li>)}</ul>
+      </Card>
+
+      <Card labelledBy="pi-tools">
+        <h2 id="pi-tools">Tools beside the page</h2>
+        <ul>{toolsFor(intro.code).map((t) => <li key={t}>{t}</li>)}</ul>
+      </Card>
+    </>
+  )
+}

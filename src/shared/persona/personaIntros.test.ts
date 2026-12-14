@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { MASCOT_POSES } from '../../../shared/ui/mascotPoses'
+import { MASCOT_POSES } from '../ui/mascotPoses'
 import { readFileSync } from 'node:fs'
-import { PERSONA_FIT, PERSONA_INTROS, personaIntroFor, WINSTON_ASKING_ROLES, winstonFor, ROLE_TOOLS, toolsFor } from './personaIntros'
+import { PERSONA_FIT, PERSONA_INTROS, personaIntroFor, INTRO_FOR_ACCOUNT, WINSTON_ASKING_ROLES, winstonFor, ROLE_TOOLS, toolsFor } from './personaIntros'
 
 /** The sixteen role codes seeded in db/seed/01-synthetic-seed.sql (app.Role). */
 const ROLE_CODES = ['EXECUTIVE', 'COO', 'FINANCE', 'ASSET_MANAGER', 'REGIONAL_MANAGER', 'PROPERTY_MANAGER', 'LEASING_MANAGER', 'ANALYST', 'MARKETING', 'UNIVERSITY_PARTNERSHIP', 'FACILITIES', 'PROCUREMENT', 'DEVELOPMENT', 'INVESTOR_REPORTING', 'DATA_ADMIN', 'LEGAL_RISK']
@@ -60,5 +60,13 @@ describe('Tools in the introductions', () => {
   })
   it('says nothing about role tools a role does not have', () => {
     expect(toolsFor('NOPE').join(' ')).not.toContain('For your role')
+  })
+})
+
+describe('account introductions', () => {
+  it('gives every demonstration account an introduction', async () => {
+    const { DEMO_ACCOUNTS } = await import('../auth/demoAccounts')
+    expect(Object.keys(INTRO_FOR_ACCOUNT).sort()).toEqual(DEMO_ACCOUNTS.map((a) => a.username).sort())
+    for (const code of Object.values(INTRO_FOR_ACCOUNT)) expect(personaIntroFor(code), code).toBeDefined()
   })
 })

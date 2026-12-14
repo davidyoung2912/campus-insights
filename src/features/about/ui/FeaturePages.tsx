@@ -7,7 +7,7 @@ import { FORECAST_POINTS, RULE_GROUPS, YARDSTICK_ORDER } from '../domain/preview
 import { EVERYDAY } from '../domain/sections'
 import { ApprovalPreview, ForecastPreview, ScorecardPreview, ThresholdPreview } from './Previews'
 import {
-  ACTION_POINTS, EVERYDAY_TOOLS, KEEPING_UP, REVIEW_CARDS, ROOM_POINTS, SPOTLIGHTS, TAKE_AWAY, TOOL_POINTS, TOOL_SHELVES,
+  ACTION_POINTS, EVERYDAY_TOOLS, HANDOFFS, KEEPING_UP, REVIEW_CARDS, ROOM_POINTS, SHARING_LIMITS, SPOTLIGHTS, TAKE_AWAY, TEAM_STORY, TOOL_POINTS, TOOL_SHELVES, TWO_PEOPLE,
 } from '../domain/latest'
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
 import { Band, CapabilityCard, Checklist, Chips, Hero, PointGrid, SiteIcon, SpotlightRow } from './Blocks'
@@ -131,6 +131,11 @@ export function Teamwork({ page }: { page: SitePage }) {
       <Band id="two" title="Two people, enforced" lead="Play either person and try to approve.">
         <ApprovalPreview />
       </Band>
+      <Band id="story" title="One problem, followed through" lead="A made-up Monday, from the signal to the proof. Each step is something the demonstration does today.">
+        <ol className="mk-steps">
+          {TEAM_STORY.map((s) => <li key={s.title}><p className="mk-tag">{s.who}</p><h3>{s.title}</h3><p>{s.text}</p></li>)}
+        </ol>
+      </Band>
       <Band id="together" tone="warm" title="Working together" lead="Actions, meetings, alerts and exports, all tied to the records they are about.">
         <Tabs label="Working together" tabs={[
           { label: 'Actions', icon: ListChecks, content: (
@@ -158,6 +163,17 @@ export function Teamwork({ page }: { page: SitePage }) {
             </>
           ) },
         ]} />
+      </Band>
+      <Band id="second" title="Where a second person is required" lead="Self-approval is closed off in the server, in each of these places.">
+        <PointGrid points={TWO_PEOPLE} />
+      </Band>
+      <Band id="handoffs" tone="warm" title="Who hands what to whom" lead="Typical routes between roles. Permissions decide what anyone can actually pick up.">
+        <ul className="mk-grid mk-grid--3">
+          {HANDOFFS.map((h) => <li key={h.from + h.to} className="mk-tile"><h3>{h.from} to {h.to}</h3><p>{h.what}</p></li>)}
+        </ul>
+      </Band>
+      <Band id="limits" title="Sharing without leaking" lead="The limits that let people hand work around freely.">
+        <Checklist items={SHARING_LIMITS} />
       </Band>
     </>
   )
