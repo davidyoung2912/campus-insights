@@ -302,7 +302,7 @@ public sealed class DapperAccessStore(IDbConnectionFactory db) : IAccessStore
                    COALESCE((SELECT STRING_AGG(pe.PermissionCode, N';') WITHIN GROUP (ORDER BY pe.PermissionCode) FROM app.AccessDomainPermission dp JOIN app.Permission pe ON pe.PermissionKey = dp.PermissionKey WHERE dp.AccessDomainCode = d.DomainCode), N'') AS Permissions,
                    COALESCE((SELECT STRING_AGG(r.RoleCode, N';') WITHIN GROUP (ORDER BY r.RoleCode) FROM app.Role r WHERE r.AccessDomainCode = d.DomainCode), N'') AS Roles,
                    (SELECT COUNT(*) FROM app.AppUser u WHERE u.AccessDomainCode = d.DomainCode) AS Users
-            FROM(VALUES (N'EMPLOYEE'), (N'INVESTOR'), (N'UNIVERSITY_PARTNER'), (N'PLATFORM_ADMIN'), (N'RESIDENT')) d(DomainCode)
+            FROM(VALUES (N'EMPLOYEE'), (N'INVESTOR'), (N'UNIVERSITY_PARTNER'), (N'PLATFORM_ADMIN'), (N'RESIDENT'), (N'FAMILY'), (N'VENDOR'), (N'PROSPECT'), (N'CONNECT')) d(DomainCode)
             ORDER BY d.DomainCode
             """, cancellationToken: ct))).ToList();
     }

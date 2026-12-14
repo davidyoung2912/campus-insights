@@ -6,6 +6,7 @@ import { MYCROFT_AUTONOMY } from '../domain/engines'
 import { INSIGHTS_SITE, sitePath } from '../domain/siteConfig'
 import { DetailsView, NextView, SubPages } from './EnginePages'
 import { Band, Checklist, Hero, PointGrid, SiteTable, StepList } from './Blocks'
+import { HERO_LOGOS } from './heroLogos'
 
 const SignIn = () => <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">Try it in the demo</LinkButton></div>
 
@@ -58,7 +59,7 @@ export function Intelligence({ page }: { page: SitePage }) {
   )
   return (
     <>
-      <Hero page={page} pose="idea" kicker="Intelligence"><SignIn /></Hero>
+      <Hero page={page} pose="idea" kicker="Intelligence" logo={HERO_LOGOS.intelligence}><SignIn /></Hero>
       <SubPages label="Intelligence sections" overview={<Overview />} details={details} next={next} />
     </>
   )

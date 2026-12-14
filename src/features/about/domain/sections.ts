@@ -275,6 +275,10 @@ export const DOMAINS: readonly Point[] = [
   { icon: 'layers', title: 'University partner', text: 'Partnership views, reached only through agreement grants.' },
   { icon: 'lock', title: 'Platform administrator', text: 'Data operations and access governance, and nothing else.' },
   { icon: 'phone', title: 'Resident', text: 'Campus Living residents reach only their own resident endpoints, and no staff account can reach those. The permission filter and the database each enforce it.' },
+  { icon: 'users', title: 'Family', text: 'Campus Family accounts: a guarantor, an authorized payer or an emergency contact, each reaching only what their relationship to one resident allows.' },
+  { icon: 'key', title: 'Vendor', text: 'Campus Crew accounts: a vendor’s administrator, dispatcher or field technician, each reaching only their own company’s work.' },
+  { icon: 'users', title: 'Prospect', text: 'Campus Leasing accounts: a verified prospect’s own saved choices and handoff. A visitor needs no account and sees only public pages.' },
+  { icon: 'layers', title: 'Connect', text: 'Campus Connect accounts: a university housing office’s own agreed aggregate measures, kept apart from the Partnerships screens of the staff app.' },
 ]
 
 export const GUARDS: readonly string[] = [

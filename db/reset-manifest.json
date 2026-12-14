@@ -66,6 +66,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/15-constituents.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

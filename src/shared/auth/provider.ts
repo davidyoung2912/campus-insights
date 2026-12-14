@@ -1,3 +1,4 @@
+import type { ProductId } from '../product/product'
 /** The person the server says is signed in. Tokens are never part of a `Session`. */
 export interface SessionUser {
   /** The user's public id (a GUID). */
@@ -5,7 +6,7 @@ export interface SessionUser {
   displayName: string
   email: string
   roles: readonly string[]
-  /** EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN or RESIDENT. RESIDENT means the person belongs to Campus Living. Convenience for the client; the server decides access. */
+  /** EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN, RESIDENT (Campus Living), FAMILY, VENDOR (Crew), PROSPECT (Leasing) or CONNECT. Convenience for the client; the server decides access. */
   accessDomain: string
 }
 
@@ -23,7 +24,7 @@ export interface Credentials {
   /** Hold the session back (and so the move off the sign-in page) until at least this many milliseconds have passed since the call began. */
   minMs?: number
   /** The product whose sign-in page this is. An account that belongs to the other product is signed out again at once and refused with `wrongProduct`. */
-  product?: 'insights' | 'living'
+  product?: ProductId
 }
 
 export type AuthErrorCode = 'badCredentials' | 'invalid' | 'rateLimited' | 'unavailable' | 'offline' | 'wrongProduct'

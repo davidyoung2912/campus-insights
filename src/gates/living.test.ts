@@ -53,6 +53,6 @@ describe('the products stay apart', () => {
   })
   it('mounts the Living routes only for a resident session', () => {
     const app = readFileSync('src/app/App.tsx', 'utf8')
-    expect(app).toMatch(/accessDomain === 'RESIDENT'[\s\S]*<LivingApp \/>/)
+    expect(app).toMatch(/own === 'living'[\s\S]*<LivingApp \/>/)
   })
 })

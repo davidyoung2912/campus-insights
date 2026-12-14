@@ -1,5 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../shared/ui/NotFound'
+import { PreviewProductRoutes } from './PreviewProductRoutes'
 import { ProductRedirect } from './ProductRedirect'
 import { About, LivingAbout, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates, LivingWelcome } from './screens'
 
@@ -12,6 +13,7 @@ export function LivingApp() {
     <Routes>
       <Route path="about/*" element={<About />} />
       <Route path="living/about/*" element={<LivingAbout />} />
+      {PreviewProductRoutes}
       <Route path="living" element={<LivingRoot />}>
         <Route index element={<LivingHome />} />
         <Route path="welcome" element={<LivingWelcome />} />

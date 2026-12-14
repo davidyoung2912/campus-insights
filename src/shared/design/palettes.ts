@@ -1,3 +1,4 @@
+import type { ProductId } from '../product/product.ts'
 import type { Palette } from './contrast.ts'
 
 export type ThemeName = 'light' | 'dark'
@@ -23,11 +24,11 @@ export function parseRules(css: string): Map<string, Palette> {
  * The effective palette for a theme and contrast level, merging the base rule and any high-contrast overrides. With `product: 'living'` the Campus Living
  * overrides apply on top (standard contrast only: high contrast is the same pure palette in both products).
  */
-export function resolvePalette(css: string, theme: ThemeName, contrast: ContrastName, product: 'insights' | 'living' = 'insights'): Palette {
+export function resolvePalette(css: string, theme: ThemeName, contrast: ContrastName, product: ProductId = 'insights'): Palette {
   const rules = parseRules(css)
   const base = rules.get(`:root[data-theme='${theme}']`) ?? {}
   const high = contrast === 'high' ? rules.get(`:root[data-theme='${theme}'][data-contrast='high']`) ?? {} : {}
-  const living = product === 'living' && contrast === 'standard' ? rules.get(`:root[data-product='living'][data-theme='${theme}']:not([data-contrast='high'])`) ?? {} : {}
+  const living = product !== 'insights' && contrast === 'standard' ? rules.get(`:root[data-product='${product}'][data-theme='${theme}']:not([data-contrast='high'])`) ?? {} : {}
   return { ...base, ...high, ...living }
 }
 

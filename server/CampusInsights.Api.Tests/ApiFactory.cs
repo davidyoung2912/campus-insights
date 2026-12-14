@@ -47,6 +47,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemorySavedViewStore SavedViews { get; } = new();
     public InMemoryReportStore Reports { get; } = new();
     public FakeLivingStore Living { get; } = new();
+    public FakeConstituentStore Constituents { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
     public FakeMoveInStore MoveIn { get; } = new();
     public FakeResidentCommsStore ResidentComms { get; } = new();
@@ -80,6 +81,20 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         // Campus Living: a resident is in the RESIDENT access domain and holds only LIVING.USE.
         Users.Add(Guid.Parse("dddddddd-dddd-dddd-dddd-dddddddddddd"), "demo.living.daily", "Priya", "demo.living.daily@campusinsights.local", DemoHash, "RESIDENT");
         Users.Get("demo.living.daily").AccessDomainCode = "RESIDENT";
+        // The Campus apps (CE4): one account for each audience, each in its own access domain and role. The guarantor also gets a second family relationship so switching can be tested.
+        foreach (var (guid, name, role, domain, product, code, org, property) in new (string, string, string, string, string, string, string?, string?)[]
+        {
+            ("f1111111-1111-1111-1111-111111111111", "demo.family.guarantor", "FAMILY_MEMBER", "FAMILY", "family", "GUARANTOR", null, "Harborstone"),
+            ("f2222222-2222-2222-2222-222222222222", "demo.family.emergency", "FAMILY_MEMBER", "FAMILY", "family", "EMERGENCY", null, "Harborstone"),
+            ("c1111111-1111-1111-1111-111111111111", "demo.crew.technician", "CREW_MEMBER", "VENDOR", "crew", "TECHNICIAN", "Brightwork Field Services", null),
+            ("a1111111-1111-1111-1111-111111111111", "demo.leasing.verified", "PROSPECT", "PROSPECT", "leasing", "VERIFIED", null, null),
+            ("d1111111-1111-1111-1111-111111111111", "demo.connect.director", "CONNECT_PARTNER", "CONNECT", "connect", "DIRECTOR", "Valley University Housing Office", null),
+        })
+        {
+            Users.Add(Guid.Parse(guid), name, name, name + "@campusinsights.local", DemoHash, role);
+            Users.Get(name).AccessDomainCode = domain;
+            Constituents.Add(Users.Get(name).Id, product, code, Guid.NewGuid(), org, property);
+        }
         Living.ResidentKey = Users.Get("demo.living.daily").Id;
         Touchpoints.OwnerKey = Living.ResidentKey;
         Touchpoints.OtherKey = 90_001; // another resident, who has no sign-in in the fixture: only their items matter
@@ -154,6 +169,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITargetStore, NoTargets>();
             services.RemoveAll<IReportCollabStore>();
             services.AddSingleton<IReportCollabStore, EmptyReportCollabStore>();
+            services.RemoveAll<IConstituentStore>();
+            services.AddSingleton<IConstituentStore>(Constituents);
             services.RemoveAll<ILivingStore>();
             services.AddSingleton<ILivingStore>(Living);
             services.RemoveAll<ITouchpointStore>();

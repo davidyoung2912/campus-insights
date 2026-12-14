@@ -5,6 +5,7 @@ import { BENEFITS, CONDUCT, DIVISION, DOORS, ENTRATA_DETAILS, ENTRATA_FUTURE, EN
 import { INSIGHTS_SITE, sitePath } from '../domain/siteConfig'
 import { DetailsView, NextView, SubPages } from './EnginePages'
 import { Band, Checklist, Hero, PointGrid, SiteTable } from './Blocks'
+import { HERO_LOGOS } from './heroLogos'
 
 const SignIn = () => <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">Try it in the demo</LinkButton></div>
 
@@ -89,7 +90,7 @@ export function Entrata({ page }: { page: SitePage }) {
   )
   return (
     <>
-      <Hero page={page} pose="thumbs-up" kicker="Entrata"><SignIn /></Hero>
+      <Hero page={page} pose="thumbs-up" kicker="Entrata" logo={HERO_LOGOS.entrata}><SignIn /></Hero>
       <SubPages label="Entrata sections" overview={<Overview />} details={details} next={next} />
     </>
   )

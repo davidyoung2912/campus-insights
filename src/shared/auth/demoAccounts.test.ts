@@ -8,7 +8,7 @@ const doc = readFileSync(join(__dirname, '..', '..', '..', 'docs', 'demo-account
 
 describe('demo accounts', () => {
   it('lists the same sixteen users, and the same password, as docs/demo-accounts.md', () => {
-    const documented = [...doc.matchAll(/^\| `(demo\.[a-z0-9.]+)` \|/gm)].map((m) => m[1]).filter((u) => !u.startsWith('demo.living.'))
+    const documented = [...doc.matchAll(/^\| `(demo\.[a-z0-9.]+)` \|/gm)].map((m) => m[1]).filter((u) => !/^demo\.(living|family|crew|leasing|connect)\./.test(u))
     expect(DEMO_ACCOUNTS.map((a) => a.username)).toEqual(documented)
     expect(DEMO_ACCOUNTS).toHaveLength(16)
     expect(doc).toContain(`\`${DEMO_PASSWORD}\``)

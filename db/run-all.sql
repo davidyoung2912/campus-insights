@@ -2,7 +2,7 @@
   Campus Insights - run everything from SSMS or Azure Data Studio (db/run-all.sql).
   Needs SQLCMD mode (SSMS: Query > SQLCMD Mode) and a query window connected to the CampusInsights database. The :r lines are paths relative to
   this file's folder; if your tool resolves them elsewhere, set the folder with :setvar below, or just run the files one at a time in this order:
-      00-drop-all.sql (test databases only: destroys all data), 01-schema.sql, seed/01 to 14 in order, 02-verify.sql, mycroft-capture-sim.sql, mycroft-simulator.sql, then 03-roles.sql (optional). The list is db/reset-manifest.json.
+      00-drop-all.sql (test databases only: destroys all data), 01-schema.sql, seed/01 to 15 in order, 02-verify.sql, mycroft-capture-sim.sql, mycroft-simulator.sql, then 03-roles.sql (optional). The list is db/reset-manifest.json.
   From a command line, prefer reset-db.ps1.
 */
 :setvar DbFolder "."
@@ -22,6 +22,7 @@
 :r $(DbFolder)/seed/12-move-in.sql
 :r $(DbFolder)/seed/13-mycroft.sql
 :r $(DbFolder)/seed/14-playbooks.sql
+:r $(DbFolder)/seed/15-constituents.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

@@ -109,7 +109,7 @@ describe('the Architecture page matches the code', () => {
     expect(tests).toBeGreaterThanOrEqual(1200)
     expect(count(/= screen\(/g, read('src/app/screens.ts'))).toBeGreaterThanOrEqual(fig('screens'))
     expect(readdirSync('src/features', { withFileTypes: true }).filter((e) => e.isDirectory()).length).toBeGreaterThanOrEqual(fig('feature areas'))
-    expect(readdirSync('src/styles').filter((n) => n.endsWith('.css')).length).toBe(12)
+    expect(readdirSync('src/styles').filter((n) => n.endsWith('.css')).length).toBe(13)
     expect(readdirSync('src/assets/mascot').length).toBe(18)
     expect(files('src', /\.test\.tsx?$/).length).toBeGreaterThanOrEqual(190)
     expect(readdirSync('src/gates').length).toBeGreaterThanOrEqual(23)

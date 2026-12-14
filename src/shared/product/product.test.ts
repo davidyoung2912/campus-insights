@@ -5,6 +5,13 @@ describe('productForPath', () => {
   it('treats /living and everything under it as Campus Living', () => {
     for (const p of ['/living', '/living/', '/living/sign-in', '/living/about/privacy', '/living/pay']) expect(productForPath(p)).toBe('living')
   })
+  it('gives each new product its own address space, matched on a whole path segment', () => {
+    for (const id of ['family', 'crew', 'leasing', 'connect'] as const) {
+      expect(productForPath(`/${id}`)).toBe(id)
+      expect(productForPath(`/${id}/sign-in`)).toBe(id)
+      expect(productForPath(`/${id}x`)).toBe('insights')
+    }
+  })
   it('treats every other address as Campus Insights, including look-alikes', () => {
     for (const p of ['/', '/sign-in', '/about', '/performance', '/livingroom', '/me/living']) expect(productForPath(p)).toBe('insights')
   })
@@ -26,6 +33,9 @@ describe('brand table', () => {
 describe('productForDomain', () => {
   it('sends residents to Campus Living and everyone else to Campus Insights', () => {
     expect(productForDomain('RESIDENT')).toBe('living')
+    expect(productForDomain('FAMILY')).toBe('family')
+    expect(productForDomain('VENDOR')).toBe('crew')
+    expect(productForDomain('PROSPECT')).toBe('leasing')
     for (const d of ['EMPLOYEE', 'INVESTOR', 'UNIVERSITY_PARTNER', 'PLATFORM_ADMIN', '']) expect(productForDomain(d)).toBe('insights')
   })
 })

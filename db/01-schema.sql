@@ -552,7 +552,7 @@ IF OBJECT_ID(N'app.AppUser',N'U') IS NULL CREATE TABLE app.AppUser(
  SessionsValidFromUtc DATETIME2(3) NULL, AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppUser_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AppUser_Subject UNIQUE(ExternalSubject), CONSTRAINT UQ_AppUser_Email UNIQUE(EmailAddress),
  CONSTRAINT CK_AppUser_Status CHECK(UserStatusCode IN(N'ACTIVE',N'DISABLED',N'LOCKED')),
- CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT')));
+ CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT')));
 GO
 /* Sign-in sessions (ADR-003). One row per issued refresh token; only a SHA-256 hash is stored. A token is used once: refreshing marks it used and issues the next
    in the same family. A used or revoked token coming back ends the whole family. */
@@ -569,7 +569,7 @@ IF OBJECT_ID(N'app.Role',N'U') IS NULL CREATE TABLE app.Role(
  RoleName NVARCHAR(120) NOT NULL, PersonaCode NVARCHAR(20) NULL, IsSystemRole BIT NOT NULL DEFAULT(1), AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppRole_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_AppRole_Code UNIQUE(RoleCode),
- CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT')));
+ CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT')));
 GO
 IF OBJECT_ID(N'app.Permission',N'U') IS NULL CREATE TABLE app.Permission(
  PermissionKey BIGINT IDENTITY PRIMARY KEY, PermissionCode NVARCHAR(80) NOT NULL, PermissionName NVARCHAR(140) NOT NULL, Description NVARCHAR(300) NULL,
@@ -622,7 +622,7 @@ IF OBJECT_ID(N'app.AccessDomainPermission',N'U') IS NULL CREATE TABLE app.Access
  AccessDomainPermissionKey BIGINT IDENTITY PRIMARY KEY, AccessDomainCode NVARCHAR(30) NOT NULL, PermissionKey BIGINT NOT NULL,
  CONSTRAINT UQ_AccessDomainPermission UNIQUE(AccessDomainCode,PermissionKey),
  CONSTRAINT FK_AccessDomainPermission_Permission FOREIGN KEY(PermissionKey) REFERENCES app.Permission(PermissionKey),
- CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT')));
+ CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT')));
 GO
 CREATE OR ALTER TRIGGER app.trgUserRoleDomain ON app.UserRole AFTER INSERT, UPDATE AS
 BEGIN
@@ -633,23 +633,23 @@ BEGIN
  END
 END;
 GO
-/* A database made before Campus Living (CL2) has the three domain checks without RESIDENT: widen them in place, so the schema script can be run again without a reset. */
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppUser_Domain' AND parent_object_id=OBJECT_ID(N'app.AppUser') AND definition NOT LIKE N'%RESIDENT%')
+/* A database made before the Campus apps (CE4) has the three domain checks without FAMILY, VENDOR, PROSPECT and CONNECT (and before Campus Living, RESIDENT): widen them in place, so the schema script can be run again without a reset. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppUser_Domain' AND parent_object_id=OBJECT_ID(N'app.AppUser') AND definition NOT LIKE N'%CONNECT%')
 BEGIN
  ALTER TABLE app.AppUser DROP CONSTRAINT CK_AppUser_Domain;
- ALTER TABLE app.AppUser ADD CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT'));
+ ALTER TABLE app.AppUser ADD CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT'));
 END
 GO
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppRole_Domain' AND parent_object_id=OBJECT_ID(N'app.Role') AND definition NOT LIKE N'%RESIDENT%')
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppRole_Domain' AND parent_object_id=OBJECT_ID(N'app.Role') AND definition NOT LIKE N'%CONNECT%')
 BEGIN
  ALTER TABLE app.Role DROP CONSTRAINT CK_AppRole_Domain;
- ALTER TABLE app.Role ADD CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT'));
+ ALTER TABLE app.Role ADD CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT'));
 END
 GO
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AccessDomainPermission_Domain' AND parent_object_id=OBJECT_ID(N'app.AccessDomainPermission') AND definition NOT LIKE N'%RESIDENT%')
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AccessDomainPermission_Domain' AND parent_object_id=OBJECT_ID(N'app.AccessDomainPermission') AND definition NOT LIKE N'%CONNECT%')
 BEGIN
  ALTER TABLE app.AccessDomainPermission DROP CONSTRAINT CK_AccessDomainPermission_Domain;
- ALTER TABLE app.AccessDomainPermission ADD CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT'));
+ ALTER TABLE app.AccessDomainPermission ADD CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT'));
 END
 GO
 IF OBJECT_ID(N'app.AccessDelegation',N'U') IS NULL CREATE TABLE app.AccessDelegation(
@@ -2033,6 +2033,62 @@ IF OBJECT_ID(N'app.ResidentProfile',N'U') IS NULL CREATE TABLE app.ResidentProfi
    (IsDemo=1 AND LeaseStartOffsetDays IS NOT NULL AND LeaseEndOffsetDays IS NOT NULL AND MoveInOffsetDays IS NOT NULL AND LeaseStartDate IS NULL AND LeaseEndDate IS NULL AND MoveInDate IS NULL)
    OR (IsDemo=0 AND LeaseStartDate IS NOT NULL AND LeaseEndDate IS NOT NULL AND MoveInDate IS NOT NULL AND LeaseStartOffsetDays IS NULL AND LeaseEndOffsetDays IS NULL AND MoveInOffsetDays IS NULL)),
  CONSTRAINT CK_ResidentProfile_Stage CHECK(LastSeenStageCode IS NULL OR LastSeenStageCode IN(N'PRE_ARRIVAL',N'MOVE_IN',N'DAILY',N'COMMUNITY',N'RENEWAL',N'MOVE_OUT')));
+GO
+
+/* THE CAMPUS APPS (CE4, docs/campus-ecosystem-plan.md). A person's base identity (app.AppUser) grants nothing by itself: what they may see in Campus Family, Crew, Leasing or Connect
+   comes from an explicit, time-bound relationship (app.Relationship), each with its source and who granted it. An organization is a vendor company or a university partner.
+   An invitation is how a relationship is offered before the person has an account, and a consent grant is a resident's own choice to share a topic with one person; both are
+   used by the Campus Family steps (FAM1, FAM4), and nothing is sent anywhere. No internal key leaves the API; the public ids are the PublicId columns. */
+IF OBJECT_ID(N'app.Organization',N'U') IS NULL CREATE TABLE app.Organization(
+ OrganizationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OrganizationTypeCode NVARCHAR(20) NOT NULL,
+ OrganizationName NVARCHAR(160) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'ACTIVE', CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_Organization_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Organization_Name UNIQUE(OrganizationName),
+ CONSTRAINT CK_Organization_Type CHECK(OrganizationTypeCode IN(N'VENDOR',N'UNIVERSITY')),
+ CONSTRAINT CK_Organization_Status CHECK(StatusCode IN(N'ACTIVE',N'SUSPENDED',N'EXPIRED')));
+GO
+IF OBJECT_ID(N'app.Relationship',N'U') IS NULL CREATE TABLE app.Relationship(
+ RelationshipKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL, ProductCode NVARCHAR(20) NOT NULL,
+ RelationshipCode NVARCHAR(40) NOT NULL, OrganizationKey BIGINT NULL, ResidentProfileKey BIGINT NULL,
+ StartUtc DATETIME2(3) NOT NULL, EndUtc DATETIME2(3) NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'ACTIVE', SourceCode NVARCHAR(40) NOT NULL,
+ GrantedByUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_Relationship_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Relationship_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Relationship_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_Relationship_Resident FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_Relationship_GrantedBy FOREIGN KEY(GrantedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Relationship_Product CHECK(ProductCode IN(N'family',N'crew',N'leasing',N'connect')),
+ CONSTRAINT CK_Relationship_Status CHECK(StatusCode IN(N'ACTIVE',N'REVOKED',N'EXPIRED')),
+ CONSTRAINT CK_Relationship_Dates CHECK(EndUtc IS NULL OR EndUtc>StartUtc),
+ /* A family relationship is about one resident, a crew or connect relationship about one organization, and a prospect's about neither. */
+ CONSTRAINT CK_Relationship_Scope CHECK((ProductCode=N'family' AND ResidentProfileKey IS NOT NULL AND OrganizationKey IS NULL)
+   OR (ProductCode IN(N'crew',N'connect') AND OrganizationKey IS NOT NULL AND ResidentProfileKey IS NULL)
+   OR (ProductCode=N'leasing' AND OrganizationKey IS NULL AND ResidentProfileKey IS NULL)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Relationship_User' AND object_id=OBJECT_ID(N'app.Relationship'))
+ CREATE INDEX IX_Relationship_User ON app.Relationship(AppUserKey,ProductCode,StatusCode);
+GO
+IF OBJECT_ID(N'app.Invitation',N'U') IS NULL CREATE TABLE app.Invitation(
+ InvitationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ProductCode NVARCHAR(20) NOT NULL, RelationshipCode NVARCHAR(40) NOT NULL,
+ InviteeEmail NVARCHAR(200) NOT NULL, OrganizationKey BIGINT NULL, ResidentProfileKey BIGINT NULL, TokenHash VARBINARY(32) NOT NULL,
+ ExpiresAtUtc DATETIME2(3) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'PENDING', CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ AcceptedAtUtc DATETIME2(3) NULL, AcceptedByUserKey BIGINT NULL,
+ CONSTRAINT UQ_Invitation_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Invitation_TokenHash UNIQUE(TokenHash),
+ CONSTRAINT FK_Invitation_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_Invitation_Resident FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_Invitation_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Invitation_AcceptedBy FOREIGN KEY(AcceptedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Invitation_Product CHECK(ProductCode IN(N'family',N'crew',N'leasing',N'connect')),
+ CONSTRAINT CK_Invitation_Status CHECK(StatusCode IN(N'PENDING',N'ACCEPTED',N'EXPIRED',N'REVOKED')));
+GO
+IF OBJECT_ID(N'app.ConsentGrant',N'U') IS NULL CREATE TABLE app.ConsentGrant(
+ ConsentGrantKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), GrantorUserKey BIGINT NOT NULL, GranteeUserKey BIGINT NOT NULL,
+ TopicCode NVARCHAR(40) NOT NULL, StartUtc DATETIME2(3) NOT NULL, EndUtc DATETIME2(3) NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'ACTIVE',
+ CONSTRAINT UQ_ConsentGrant_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConsentGrant_Grantor FOREIGN KEY(GrantorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ConsentGrant_Grantee FOREIGN KEY(GranteeUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConsentGrant_Topic CHECK(TopicCode IN(N'MOVE_IN_STATUS',N'MOVE_IN_LOGISTICS')),
+ CONSTRAINT CK_ConsentGrant_Status CHECK(StatusCode IN(N'ACTIVE',N'REVOKED')),
+ CONSTRAINT CK_ConsentGrant_NotSelf CHECK(GrantorUserKey<>GranteeUserKey));
 GO
 IF OBJECT_ID(N'app.ResidentMilestone',N'U') IS NULL CREATE TABLE app.ResidentMilestone(
  ResidentMilestoneKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, MilestoneCode NVARCHAR(30) NOT NULL, MilestoneDate DATE NULL, OffsetDays INT NULL,

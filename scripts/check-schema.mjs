@@ -23,7 +23,7 @@ const PUBLIC_ID = new Set([
   'app.Role', 'app.AppUser', 'app.Exception', 'app.ActionItem', 'app.ActionComment', 'app.SavedView', 'app.ReportDefinition', 'app.ExportJob', 'app.AppNotification', 'app.ForecastVersion', 'app.ForecastScenario', 'ops.ServiceNotice', 'dw.MappingEntry', 'app.UserScopeGrant', 'app.AccessDelegation', 'app.PartnerPack', 'app.ProjectStageGate', 'app.PartnerIssue', 'dw.PropertyAnnualTarget', 'app.Annotation', 'app.ReportRecipient', 'app.MeetingPack',
   'app.ActionChecklistItem', 'app.RateChange', 'app.ConcessionProgram', 'dw.DimResidentAccount', 'app.WriteOffRequest', 'app.TurnBoardItem', 'dw.DimEquipment', 'app.PreventiveTask',
   'app.ActionHandoff', 'app.ActionRequest', 'app.PageSnapshot', 'app.ReviewRecord', 'app.ViewCollection', 'app.ViewCollectionItem', 'app.Follow', 'app.ResidentTouchpoint', 'app.ResidentBroadcast', 'app.MoveInSlot',
-  'mycroft.EventInbox', 'mycroft.EventQuarantine', 'mycroft.Finding', 'mycroft.SimRun',
+  'app.Organization', 'app.Relationship', 'app.Invitation', 'app.ConsentGrant', 'mycroft.EventInbox', 'mycroft.EventQuarantine', 'mycroft.Finding', 'mycroft.SimRun',
 ])
 
 const schemaSql = read('db/01-schema.sql')

@@ -60,6 +60,7 @@ export const LivingTabPage = screen(() => import('../features/living/ui/LivingTa
 export const LivingUpdates = screen(() => import('../features/living/ui/LivingUpdates'))
 export const LivingTouchpoint = screen(() => import('../features/living/ui/LivingTouchpoint'))
 export const LivingNotifications = screen(() => import('../features/living/ui/LivingNotifications'))
+export const ConstituentApp = screen(() => import('../features/constituent/ui/ConstituentApp'))
 export const LivingSignIn = screen(() => import('../features/living/ui/LivingSignIn'))
 export const LivingAbout = screen(() => import('../features/about/living/ui/LivingAboutSite'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */

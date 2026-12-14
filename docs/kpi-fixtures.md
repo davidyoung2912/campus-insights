@@ -1221,3 +1221,15 @@ OCC-006 is the peer-outlier monitor type. It reads each active property's rentab
 | Four points | P1 546 / 600 (91.0%) against 95.0% | below the lowest rung: no finding |
 | Not read | P5 alone in another region; P6 with no snapshot; a property with one peer | no finding for any of them |
 | Not an average | peers 520 / 520 and 790 / 395 and 600 / 600 | 1,515 / 1,910 = 79.3%, not the mean of 100%, 50% and 100% |
+
+## 53. Campus apps identity (CE4)
+
+Not a metric: a check that the seed made what the API expects. After `seed/15-constituents.sql`:
+
+```sql
+SELECT ProductCode, RelationshipCode, COUNT(*) AS N FROM app.Relationship GROUP BY ProductCode, RelationshipCode ORDER BY 1,2;  -- nine rows, one each
+SELECT AccessDomainCode, COUNT(*) AS Users FROM app.AppUser WHERE AccessDomainCode IN (N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT') GROUP BY AccessDomainCode;  -- FAMILY 3, VENDOR 3, PROSPECT 1, CONNECT 2
+SELECT p.PermissionCode, dp.AccessDomainCode FROM app.AccessDomainPermission dp JOIN app.Permission p ON p.PermissionKey=dp.PermissionKey WHERE p.PermissionCode LIKE N'%.USE' AND p.PermissionCode NOT LIKE N'LIVING.%';  -- each USE permission in exactly its own domain
+```
+
+The trigger `app.trgUserRoleDomain` refuses a role of another domain: assigning `CREW_MEMBER` to a `FAMILY` user must fail. The API side is `ConstituentApiTests.cs` and `AudienceRulesTests.cs`.

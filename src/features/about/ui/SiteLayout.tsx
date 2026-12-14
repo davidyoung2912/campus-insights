@@ -9,7 +9,7 @@ import { nextPage } from '../domain/path'
 import { INSIGHTS_SITE, sitePath, type SiteConfig } from '../domain/siteConfig'
 import { ArrowRight, LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, Rocket, Radar, Sparkles, ArrowLeftRight, Layers as Stack, type LucideIcon } from '../../../shared/ui/icons'
 
-const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, mycroft: Radar, charts: ChartColumn, together: MessageSquare, roles: Users, next: Rocket, architecture: Stack, intelligence: Sparkles, entrata: ArrowLeftRight, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
+const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, mycroft: Radar, charts: ChartColumn, together: MessageSquare, roles: Users, ecosystem: Layers, next: Rocket, architecture: Stack, intelligence: Sparkles, entrata: ArrowLeftRight, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
 
 const navItem = (site: SiteConfig, icons: Readonly<Record<string, LucideIcon>>) => (p: SitePage) => (
   <li key={p.path}><NavLink to={sitePath(site, p.path)} end={p.path !== 'next'} className={p.path === 'next' ? 'mk-nav__link mk-nav__link--next' : 'mk-nav__link'}>{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{titleCase(p.label)}</NavLink></li>

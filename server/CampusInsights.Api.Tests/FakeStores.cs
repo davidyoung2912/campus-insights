@@ -23,6 +23,11 @@ public sealed class FakeIdentityStore(InMemoryUserStore users) : IIdentityStore
         ["INVESTOR_REPORTING"] = ["INVESTOR.READ", "REPORTS.EXPORT"],
         // Test-only: the seeded roles keep the outside-audience grants apart from dashboard access, so no seeded role can author an investor report; this one can.
         ["RESIDENT"] = ["LIVING.USE"],
+        // The Campus apps (CE4): one permission each, in the role of the same audience.
+        ["FAMILY_MEMBER"] = ["FAMILY.USE"],
+        ["CREW_MEMBER"] = ["CREW.USE"],
+        ["PROSPECT"] = ["LEASING.USE"],
+        ["CONNECT_PARTNER"] = ["CONNECT.USE"],
         // Test-only: the staff side of Campus Living (the seed grants these to property, regional and executive roles). One can send, one only read.
         ["COMMS_SENDER"] = ["PORTFOLIO.READ", "RESIDENTCOMMS.READ", "RESIDENTCOMMS.SEND"],
         ["COMMS_READER"] = ["PORTFOLIO.READ", "RESIDENTCOMMS.READ"],

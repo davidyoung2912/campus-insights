@@ -195,11 +195,15 @@
 }
 
 /*
- * Campus Living: navy and warm gold, from the logo and Hudson's bandana. Only the blue family and its tints change; the gold, teal, pink and plum tab colours are shared.
+ * Campus Living: navy and warm gold, from the logo and Hudson's bandana. Family, Crew, Leasing and Connect share these tokens until each has its own accent (plan decision D5). Only the blue family and its tints change; the gold, teal, pink and plum tab colours are shared.
  * Set on <html data-product='living'> (shared/product/useProductHead). High contrast already uses pure navy surfaces, so it is not overridden here.
  * The contrast test reads these rules too (resolvePalette takes the product).
  */
-:root[data-product='living'][data-theme='light']:not([data-contrast='high']) {
+:root[data-product='living'][data-theme='light']:not([data-contrast='high']),
+:root[data-product='family'][data-theme='light']:not([data-contrast='high']),
+:root[data-product='crew'][data-theme='light']:not([data-contrast='high']),
+:root[data-product='leasing'][data-theme='light']:not([data-contrast='high']),
+:root[data-product='connect'][data-theme='light']:not([data-contrast='high']) {
   --primary: #14284b;
   --primary-dark: #0a1830;
   --primary-bright: #2c4c8a;
@@ -210,7 +214,11 @@
   --header-end: #2c4c8a;
 }
 
-:root[data-product='living'][data-theme='dark']:not([data-contrast='high']) {
+:root[data-product='living'][data-theme='dark']:not([data-contrast='high']),
+:root[data-product='family'][data-theme='dark']:not([data-contrast='high']),
+:root[data-product='crew'][data-theme='dark']:not([data-contrast='high']),
+:root[data-product='leasing'][data-theme='dark']:not([data-contrast='high']),
+:root[data-product='connect'][data-theme='dark']:not([data-contrast='high']) {
   --brand-tint: #1d2a4d;
   --sky-tint: #141f3d;
   --header-start: #0b1530;

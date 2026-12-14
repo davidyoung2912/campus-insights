@@ -1,15 +1,18 @@
-/* The launcher (features/launcher): two product cards, each one link. Loaded only with the launcher chunk. */
-.page.launcher, main.launcher { max-width: 64rem; margin-inline: auto; }
+/* The launcher (features/launcher): six product cards, each one link. Loaded only with the launcher chunk. */
+.page.launcher, main.launcher { max-width: 80rem; margin-inline: auto; }
 .launcher__prompt { margin: var(--space-4) 0; text-align: center; font-size: var(--fs-title); font-weight: 700; color: var(--text); }
 .launcher__cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); grid-template-columns: 1fr; }
 @media (min-width: 720px) { .launcher__cards { grid-template-columns: 1fr 1fr; align-items: stretch; } }
+@media (min-width: 1100px) { .launcher__cards { grid-template-columns: repeat(3, 1fr); } }
 .launcher__cards > li { display: flex; }
 .launch-card {
   display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; box-sizing: border-box; padding: var(--space-5); text-align: center;
   color: var(--text); text-decoration: none; background: var(--bg); border: 2px solid var(--border); border-top: 0.5rem solid var(--primary); border-radius: var(--radius-card);
   box-shadow: 0 2px 6px rgba(2, 2, 21, 0.12); transition: transform var(--t-mid, 200ms) var(--ease, ease), box-shadow var(--t-mid, 200ms) var(--ease, ease);
 }
-.launch-card--living { border-top-color: var(--gold); }
+.launch-card--living, .launch-card--family, .launch-card--crew, .launch-card--leasing, .launch-card--connect { border-top-color: var(--gold); }
+.launch-card__audience { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.launch-card__badge { padding: 0 var(--space-2); border: 1px solid var(--primary); border-radius: 999px; color: var(--primary); letter-spacing: 0.04em; }
 /* Hover lift and glow come from the shared card rule in widgets.css, as on the sign-in persona buttons. */
 .launch-card:hover, .launch-card:focus-visible { border-color: var(--primary); background: var(--sky-tint); }
 .launch-card__logo { width: min(60vw, 11rem); height: auto; filter: drop-shadow(0 4px 6px rgba(10, 20, 60, 0.3)); }

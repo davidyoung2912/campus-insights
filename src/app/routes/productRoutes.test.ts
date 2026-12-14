@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { signedInRedirect, signedOutRoute } from './productRoutes'
+import { isPreviewAddress, signedInRedirect, signedOutRoute } from './productRoutes'
 
 describe('signed-out route table', () => {
   it('shows the launcher at the root, with or without a trailing slash', () => {
@@ -16,6 +16,13 @@ describe('signed-out route table', () => {
   })
 })
 
+describe('preview addresses', () => {
+  it('recognises the four preview products on a whole path segment', () => {
+    for (const p of ['/family', '/family/', '/crew/jobs', '/leasing/sign-in', '/connect/about/x']) expect(isPreviewAddress(p)).toBe(true)
+    for (const p of ['/', '/living', '/leasingx', '/crewing', '/performance']) expect(isPreviewAddress(p)).toBe(false)
+  })
+})
+
 describe('signed-in redirects', () => {
   it('leads both sign-in pages into the app', () => {
     expect(signedInRedirect('/sign-in', 'insights')).toBe('/')
@@ -27,6 +34,13 @@ describe('signed-in redirects', () => {
     expect(signedInRedirect('/living', 'insights')).toBe('/')
     expect(signedInRedirect('/living/about/privacy', 'insights')).toBeNull()
     expect(signedInRedirect('/performance', 'insights')).toBeNull()
+  })
+  it('leaves the preview products open to everyone', () => {
+    for (const p of ['/family', '/crew/sign-in', '/leasing/explore', '/connect/about']) {
+      expect(signedInRedirect(p, 'insights')).toBeNull()
+      expect(signedInRedirect(p, 'living')).toBeNull()
+    }
+    expect(signedInRedirect('/leasingx', 'living')).toBe('/living')
   })
   it('keeps a resident out of the Insights app but lets them read its About site', () => {
     expect(signedInRedirect('/performance', 'living')).toBe('/living')

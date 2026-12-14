@@ -41,6 +41,8 @@ export const queryKeys = {
   recommendation: (o: KeyOwner, metricCode: string, propertyId: string) => [...root(o), 'recommendation', metricCode, propertyId] as const,
   mycroft: (o: KeyOwner, ...rest: readonly (string | Record<string, string>)[]) => [...root(o), 'mycroft', ...rest] as const,
   /** Campus Living: the resident's own record (`/living/me`). */
+  /** Campus Family, Crew, Leasing or Connect: the person's own relationship (`/<app>/me`). */
+  constituent: (o: KeyOwner, product: string) => [...root(o), 'constituent', product] as const,
   living: (o: KeyOwner) => [...root(o), 'living'] as const,
   /** Campus Living touchpoints and notification choices. `livingUpdates(o)` alone is the prefix to invalidate after an answer. */
   livingUpdates: (o: KeyOwner, ...rest: readonly string[]) => [...root(o), 'living-updates', ...rest] as const,

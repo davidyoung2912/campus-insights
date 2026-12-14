@@ -35,5 +35,6 @@ describe('signInErrorMessage', () => {
   it('names the other product when an account belongs to it', () => {
     expect(signInErrorMessage('wrongProduct', 'insights')).toMatch(/Campus Living/)
     expect(signInErrorMessage('wrongProduct', 'living')).toMatch(/Campus Insights/)
+    expect(signInErrorMessage('wrongProduct', 'crew')).toMatch(/different Campus app/)
   })
 })

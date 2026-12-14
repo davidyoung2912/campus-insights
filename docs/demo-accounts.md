@@ -37,4 +37,20 @@ Six fictional residents, one in each lease phase, share the same password. They 
 | `demo.living.renewal` | Chloe | Renewal |
 | `demo.living.moveout` | Sam | Move-Out |
 
+## Campus apps (Family, Crew, Leasing, Connect)
+
+Nine fictional accounts, one relationship each, share the same password (`db/seed/15-constituents.sql`). Each is in its own access domain, signs in on its own app's page and reaches only that app. Campus Leasing's visitor needs no account.
+
+| User name | App | Relationship |
+| --- | --- | --- |
+| `demo.family.guarantor` | Campus Family | Guarantor |
+| `demo.family.payer` | Campus Family | Authorized payer |
+| `demo.family.emergency` | Campus Family | Emergency contact |
+| `demo.crew.admin` | Campus Crew | Vendor administrator |
+| `demo.crew.dispatcher` | Campus Crew | Dispatcher |
+| `demo.crew.technician` | Campus Crew | Field technician |
+| `demo.leasing.verified` | Campus Leasing | Verified prospect |
+| `demo.connect.director` | Campus Connect | Housing director |
+| `demo.connect.facilities` | Campus Connect | Facilities representative |
+
 The hash in the seed is PBKDF2-HMAC-SHA512 with 600,000 iterations in the API's `pbkdf2$iterations$salt$hash` format; a unit test checks that it verifies against this password.

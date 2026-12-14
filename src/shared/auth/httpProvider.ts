@@ -1,6 +1,7 @@
 import { createHttp, type Http } from '../api/http'
 import { isApiError } from '../api/errors'
 import type { SessionResponse } from '../api/types'
+import { productForDomain } from '../product/product'
 import { AuthError, type AuthProvider, type Credentials, type Session } from './provider'
 
 /**
@@ -101,7 +102,7 @@ export function createHttpAuthProvider(opts: HttpAuthOptions): AuthProvider & { 
         const started = Date.now()
         const r = await raw.post<{ data: SessionResponse }>('/auth/login', { identifier: c.identifier.trim(), password: c.password }, { anonymous: true, headers: cookieHeaders() })
         // An account for the other product is signed out again before anything hears of it, so the page can say so without the app switching under it.
-        if (c.product && (r.data.user.accessDomain === 'RESIDENT') !== (c.product === 'living')) {
+        if (c.product && productForDomain(r.data.user.accessDomain) !== c.product) {
           access = r.data.accessToken
           try { await raw.post('/auth/logout', {}, { headers: cookieHeaders() }) } catch { /* the server forgets it at expiry */ }
           clear()

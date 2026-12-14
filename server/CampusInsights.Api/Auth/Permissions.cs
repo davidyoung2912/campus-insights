@@ -40,6 +40,11 @@ public static class PermissionCodes
     /// <summary>Campus Living: held only by the RESIDENT access domain.</summary>
     public const string LivingUse = "LIVING.USE";
     public const string LivingPrefix = "LIVING.";
+    /// <summary>The Campus apps (CE4): one permission each, held only by that app's access domain. Never reuse one of these for a staff endpoint.</summary>
+    public const string FamilyUse = "FAMILY.USE";
+    public const string CrewUse = "CREW.USE";
+    public const string LeasingUse = "LEASING.USE";
+    public const string ConnectUse = "CONNECT.USE";
     /// <summary>Campus Living, the staff side (CL7): read how residents are being talked to, and send a templated notice or request. Held by employee roles only.</summary>
     public const string ResidentCommsRead = "RESIDENTCOMMS.READ";
     public const string ResidentCommsSend = "RESIDENTCOMMS.SEND";
@@ -77,10 +82,11 @@ public sealed class PermissionFilter(string[] codes) : IEndpointFilter
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
         var ct = context.HttpContext.RequestAborted;
-        var isResident = (await context.HttpContext.RequestServices.GetRequiredService<ICurrentUser>().LoadAsync(ct)).AccessDomainCode == AccessRules.Resident;
-        // The two products stay apart (Campus Living plan 4.4): a resident reaches only LIVING.* endpoints, and nobody else reaches them. An endpoint with no listed permission
-        // (any signed-in user) is for staff, so a resident is refused there too. The domain permission table says the same; this is the second lock.
-        if (isResident != (codes.Length > 0 && codes.All(c => c.StartsWith(PermissionCodes.LivingPrefix, StringComparison.Ordinal)))) throw ApiException.Forbidden();
+        var domain = (await context.HttpContext.RequestServices.GetRequiredService<ICurrentUser>().LoadAsync(ct)).AccessDomainCode;
+        // The products stay apart (Campus Living plan 4.4, Campus ecosystem plan CE4): a resident reaches only LIVING.* endpoints, a family, vendor, prospect or partner-portal account
+        // only its own app's, and nobody else reaches any of them. An endpoint with no listed permission (any signed-in user) is for staff, so an outside account is refused there too.
+        // The domain permission table says the same; this is the second lock.
+        if (!AccessRules.AudienceAllows(domain, codes)) throw ApiException.Forbidden();
         if (codes.Length > 0)
         {
             var have = await context.HttpContext.RequestServices.GetRequiredService<IAccessService>().PermissionsAsync(ct);

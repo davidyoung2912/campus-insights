@@ -1,0 +1,52 @@
+import { useNavigate } from 'react-router'
+import { markConstituentIntroSeen } from '../../../shared/welcome/constituentIntro'
+import { Button } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { Companion } from '../../../shared/ui/Companion'
+import { House } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { PRODUCTS } from '../../../shared/product/product'
+import { tabsFor } from '../domain/apps'
+import { useConstituent } from '../hooks/constituentContext'
+import { constituentTabIcon } from '../shell/constituentIcons'
+
+/**
+ * The first-visit introduction for one app as one relationship: what the app is, who the person is in it, what that includes and leaves out, and where to go. Continuing
+ * records it as seen on this device (never on a server) and opens Home. A preview, like everything else here, and it says so.
+ */
+export default function ConstituentWelcome() {
+  const { app, profile } = useConstituent()
+  const navigate = useNavigate()
+  const product = PRODUCTS[app.id]
+  const go = () => { markConstituentIntroSeen(app.id, profile.code); void navigate(product.homePath, { replace: true }) }
+  const tabs = tabsFor(app, profile).filter((t) => t.key !== 'home' && t.key !== 'me')
+  return (
+    <>
+      <PageHeader title="Welcome" subtext={product.tagline.toLowerCase().replace(/^./, (c) => c.toUpperCase())} icon={House} />
+      <div className="page persona">
+        <Card hero>
+          <div className="persona__hero">
+            <div>
+              <h2 id="cs-welcome-h">Welcome to {product.name}</h2>
+              <p>{product.slogan} {product.closing}</p>
+              <p>You are looking at it as <strong>{profile.name}</strong>: {profile.story.toLowerCase()}.</p>
+              <p className="muted">This is a preview. The pages are placeholders, nothing is saved or sent, and every person and figure is fictional.</p>
+              <Button icon={House} onClick={go}>Go to my Home</Button>
+            </div>
+            <Companion pose="wave" size={200} className="persona__art" />
+          </div>
+        </Card>
+        <div className="persona__pair">
+          <Card labelledBy="cs-w-in"><h2 id="cs-w-in">What you can do</h2><ul>{profile.includes.map((x) => <li key={x}>{x}</li>)}</ul></Card>
+          <Card labelledBy="cs-w-out"><h2 id="cs-w-out">What is kept out</h2><ul>{profile.excludes.map((x) => <li key={x}>{x}</li>)}</ul></Card>
+        </div>
+        {tabs.length > 0 && (
+          <Card labelledBy="cs-w-where">
+            <h2 id="cs-w-where">Where to look</h2>
+            <ul>{tabs.map((t) => { const Icon = constituentTabIcon(app.id, t.key); return <li key={t.key}><Icon aria-hidden="true" className="btn__icon" /> <strong>{t.label}.</strong> {t.blurb}</li> })}</ul>
+          </Card>
+        )}
+      </div>
+    </>
+  )
+}

@@ -10563,6 +10563,134 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/DemoDateRequest'
+  /api/v1/family/me:
+    get:
+      summary: "Get my Campus Family relationship"
+      description: "The signed-in person's own relationship in Campus Family, the tabs and pages it reaches, and every relationship they hold here. There is no person identifier: the record is resolved on the server from the token. The optional relationshipId (a public id) picks one of several; one the person does not hold answers 404."
+      operationId: getFamilyMe
+      tags:
+      - "Campus apps"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstituentMeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/crew/me:
+    get:
+      summary: "Get my Campus Crew relationship"
+      description: "The signed-in person's own relationship in Campus Crew, the tabs and pages it reaches, and every relationship they hold here. There is no person identifier: the record is resolved on the server from the token. The optional relationshipId (a public id) picks one of several; one the person does not hold answers 404."
+      operationId: getCrewMe
+      tags:
+      - "Campus apps"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstituentMeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/leasing/me:
+    get:
+      summary: "Get my Campus Leasing relationship"
+      description: "The signed-in person's own relationship in Campus Leasing, the tabs and pages it reaches, and every relationship they hold here. There is no person identifier: the record is resolved on the server from the token. The optional relationshipId (a public id) picks one of several; one the person does not hold answers 404."
+      operationId: getLeasingMe
+      tags:
+      - "Campus apps"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstituentMeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+  /api/v1/connect/me:
+    get:
+      summary: "Get my Campus Connect relationship"
+      description: "The signed-in person's own relationship in Campus Connect, the tabs and pages it reaches, and every relationship they hold here. There is no person identifier: the record is resolved on the server from the token. The optional relationshipId (a public id) picks one of several; one the person does not hold answers 404."
+      operationId: getConnectMe
+      tags:
+      - "Campus apps"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConstituentMeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
   /api/v1/living/me:
     get:
       summary: "Get my Campus Living record"
@@ -12258,6 +12386,75 @@ components:
       - demoControls
       - catalogVersion
       - today
+      additionalProperties: false
+    ConstituentRelationshipData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        organizationName:
+          type:
+          - string
+          - 'null'
+        propertyName:
+          type:
+          - string
+          - 'null'
+      required:
+      - id
+      - code
+      - name
+      additionalProperties: false
+    ConstituentMeData:
+      type: object
+      properties:
+        product:
+          type: string
+        displayName:
+          type: string
+        relationship:
+          $ref: '#/components/schemas/ConstituentRelationshipData'
+        tabs:
+          type: array
+          items:
+            type: string
+        pageAccess:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+        relationships:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConstituentRelationshipData'
+        catalogVersion:
+          type: integer
+          format: int32
+      required:
+      - product
+      - displayName
+      - relationship
+      - tabs
+      - pageAccess
+      - relationships
+      - catalogVersion
+      additionalProperties: false
+    ConstituentMeDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConstituentMeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     LivingMeDataEnvelope:
       type: object
@@ -20715,7 +20912,7 @@ components:
             type: string
         accessDomain:
           type: string
-          description: EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN or RESIDENT (Campus Living).
+          description: EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN, RESIDENT (Campus Living), FAMILY, VENDOR (Campus Crew), PROSPECT (Campus Leasing) or CONNECT (Campus Connect).
       required:
       - userId
       - displayName

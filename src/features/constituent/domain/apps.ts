@@ -1,0 +1,305 @@
+import type { ConstituentId } from '../../../shared/product/product'
+import type { CompanionPose } from '../../../shared/ui/companionPoses'
+
+/**
+ * The four new products as data (docs/campus-ecosystem-plan.md, CE2): tabs, pages, demonstration profiles and the words of every placeholder page. Framework-free, so
+ * it is tested in node. A new app, tab or page is an entry here; the shell, the sign-in page and the placeholder page draw from it. Every page is a plan: nothing here
+ * is data about a real person, company or university, and every integration it mentions is simulated.
+ */
+
+/** Preview: the page shape is shown but nothing behind it works. Planned: not in the first version at all. */
+export type PageStatus = 'Preview' | 'Planned'
+
+/** The colour area of a tab (the same set Campus Living uses). */
+export type TabArea = 'blue' | 'gold' | 'teal' | 'pink' | 'plum'
+
+export interface PageDef {
+  key: string
+  label: string
+  /** One sentence on what the page is for. */
+  intro: string
+  /** What the page will let a person do, from the proposal. */
+  willDo: readonly string[]
+  status: PageStatus
+  /** The build phase of the plan that delivers it, for example FAM2. */
+  phase: string
+  /** The section of docs/Campus_Ecosystem_Constituent_Audience_Expansion_Proposal.md it comes from. */
+  source: string
+  pose: CompanionPose
+}
+
+export interface TabDef {
+  key: string
+  label: string
+  area: TabArea
+  /** The first page is the tab's landing page (at the tab's own address). */
+  pages: readonly PageDef[]
+  /** One sentence for the tab card on Home. */
+  blurb: string
+}
+
+export interface ProfileDef {
+  code: string
+  name: string
+  /** One line on who this is, shown on the sign-in button. */
+  story: string
+  /** The tab keys this relationship reaches. Home and Me are always reachable. */
+  tabs: readonly string[]
+  /** Where a tab shows only some of its pages: tab key to page keys. */
+  pageAccess?: Readonly<Record<string, readonly string[]>>
+  includes: readonly string[]
+  excludes: readonly string[]
+  /** What a tab this profile cannot reach says. */
+  lockedNote: string
+}
+
+export interface AppDef {
+  id: ConstituentId
+  /** What Home says under the heading. */
+  homeIntro: string
+  /** What the Me page calls the relationship card. */
+  relationshipHeading: string
+  /** True for an app that opens without signing in (Campus Leasing): its first profile is the default. */
+  publicEntry: boolean
+  /** Words for the Learn More page: what the app will do, in a few lines. */
+  summary: readonly string[]
+  /** What is true of the app today. */
+  today: string
+  tabs: readonly TabDef[]
+  profiles: readonly ProfileDef[]
+}
+
+const page = (key: string, label: string, intro: string, willDo: readonly string[], phase: string, source: string, pose: CompanionPose, status: PageStatus = 'Preview'): PageDef =>
+  ({ key, label, intro, willDo, status, phase, source, pose })
+
+const TODAY = 'Every page is a placeholder that shows where it will sit. Nothing is saved, sent or connected to a real system, and every person and figure in the demonstration is fictional.'
+
+const FAMILY: AppDef = {
+  id: 'family',
+  homeIntro: 'What you are asked to do, and what you can see, depends on your relationship to the resident. Each task below is yours only because of that relationship.',
+  relationshipHeading: 'Your relationship',
+  publicEntry: false,
+  summary: [
+    'Complete the guarantor and payment tasks you are actually responsible for.',
+    'See the status of a document or charge without seeing the resident’s private day-to-day.',
+    'Get move-in instructions and building notices for the property.',
+    'Choose your own notifications, separate from the resident’s.',
+  ],
+  today: TODAY,
+  tabs: [
+    { key: 'home', label: 'Home', area: 'blue', blurb: 'Your relationship and what is waiting for you.', pages: [
+      page('home', 'Home', 'Your relationship to the resident and the tasks that come with it.', ['Show the exact relationship and what it allows', 'List the tasks and deadlines that are yours', 'Point to the property team when you need a person'], 'FAM1', '5.4, 5.6', 'wave'),
+    ] },
+    { key: 'money', label: 'Money', area: 'gold', blurb: 'Charges you may see and how to pay them.', pages: [
+      page('charges', 'Charges and balance', 'The specific charges your relationship allows you to see, with their status.', ['Show only the charges you are responsible for', 'Explain statement lines in plain words', 'Show payment confirmation from the system that owns it'], 'FAM3', '5.4 A', 'calendar'),
+      page('pay', 'Pay', 'A hand-off to the approved payment page. No card or bank details are ever entered in this app.', ['Open a simulated hosted payment page for an authorized charge', 'Show the confirmation reference afterwards', 'Set up autopay only where the payment mandate allows it'], 'FAM3', '5.4 A', 'thumbs-up'),
+    ] },
+    { key: 'documents', label: 'Documents', area: 'teal', blurb: 'Guaranty, insurance and what still needs you.', pages: [
+      page('guaranty', 'Guaranty and signing', 'Your guarantor obligations and the document you are a party to.', ['Show what is outstanding and by when', 'Hand off to a simulated e-signature page, only for a named signer', 'Show completion once the signing system confirms it'], 'FAM2', '5.4 B', 'checklist'),
+      page('insurance', 'Proof of insurance', 'Upload and track proof of insurance where the lease allows you to provide it.', ['Take a reference for the document (never the document itself in this demonstration)', 'Show review status and expiry', 'Remind you before it lapses'], 'FAM2', '5.4 B', 'idea'),
+    ] },
+    { key: 'move-in', label: 'Move-in', area: 'pink', blurb: 'Arrival, parking and building notices.', pages: [
+      page('arrival', 'Arrival and parking', 'Where to go, where to park and when, on move-in day.', ['Show the property’s arrival instructions', 'Show loading and parking details', 'Show the appointment, only if the resident has shared it'], 'FAM4', '5.4 C', 'keys'),
+      page('checklist', 'Your checklist', 'The move-in items that are yours as a guarantor, not the resident’s.', ['List what you are responsible for', 'Mark items done', 'Show who to contact if something is blocked'], 'FAM4', '5.4 C', 'checklist'),
+      page('notices', 'Building notices', 'Emergency and service notices for the property, kept apart from marketing.', ['Show official notices with source and time', 'Never mix a notice with an offer', 'Let you choose how you hear about them'], 'FAM4', '5.4 C, 5.4 E', 'notify'),
+    ] },
+    { key: 'me', label: 'Me', area: 'plum', blurb: 'Your relationship, notifications and settings.', pages: [
+      page('me', 'Me', 'Your relationship, your notification choices and your display settings.', ['Explain each permission in plain words', 'Keep your notification choices separate from the resident’s', 'Let you leave a relationship'], 'FAM1', '5.4 E', 'wave'),
+    ] },
+  ],
+  profiles: [
+    { code: 'guarantor', name: 'Guarantor', story: 'Guarantor on one lease', tabs: ['money', 'documents', 'move-in'],
+      includes: ['Guaranty status and the documents you are a party to', 'Your guarantor obligations and deadlines', 'Payment tasks the lease allows you to do', 'Move-in logistics and building notices'],
+      excludes: ['The resident’s full account history', 'Service requests, messages or community activity', 'Anything the resident has not chosen to share'], lockedNote: '' },
+    { code: 'payer', name: 'Authorized payer', story: 'Pays specific charges only', tabs: ['money'],
+      includes: ['The specific charges you are authorized to pay', 'Payment status and confirmations'],
+      excludes: ['Signing a lease or guaranty', 'Documents and resident details', 'Maintenance or move-in information'],
+      lockedNote: 'An authorized payer pays specific charges. This part belongs to a guarantor, so it is not part of your relationship.' },
+    { code: 'emergency', name: 'Emergency contact', story: 'Hears about emergencies only', tabs: ['move-in'], pageAccess: { 'move-in': ['notices'] },
+      includes: ['Emergency building notices, when the resident has said you may be told'],
+      excludes: ['Any financial or lease information', 'Documents, charges or move-in tasks'],
+      lockedNote: 'An emergency contact is told about emergencies. Money, documents and move-in tasks are not part of that relationship.' },
+  ],
+}
+
+const CREW: AppDef = {
+  id: 'crew',
+  homeIntro: 'Your jobs for today and what needs attention before you arrive. You see only the work assigned to you and the windows you are cleared for.',
+  relationshipHeading: 'Your role',
+  publicEntry: false,
+  summary: [
+    'See assigned jobs, accept or decline, and ask a question before you go.',
+    'Work through a checklist and record what you found, with evidence.',
+    'Run a turn as a crew: batches, a day schedule and a rework list.',
+    'Invoices and door credentials come later, only when the first steps are proven.',
+  ],
+  today: TODAY,
+  tabs: [
+    { key: 'home', label: 'Home', area: 'blue', blurb: 'Today’s jobs and anything blocking them.', pages: [
+      page('home', 'Home', 'Your day: jobs, windows and what needs attention.', ['Show today’s jobs in order', 'Flag a compliance document about to expire', 'Show anything the property team has asked you'], 'CRW1', '6.4 B', 'wave'),
+    ] },
+    { key: 'jobs', label: 'Jobs', area: 'teal', blurb: 'Assigned work, checklists and evidence.', pages: [
+      page('queue', 'Assigned jobs', 'The jobs sent to you or your company, with scope, place and window.', ['Accept or decline with a reason', 'Ask the property team a question', 'Show only what you need to know about the place'], 'CRW2', '6.4 B', 'checklist'),
+      page('detail', 'Job detail and checklist', 'One job: what to do, how it should look when done, and your checklist.', ['Record arrival and completion', 'Work through the checklist', 'Add materials and labour'], 'CRW3', '6.4 C', 'maintenance'),
+      page('evidence', 'Evidence and exceptions', 'Proof the work is done, or why it could not be.', ['Attach before and after evidence (a sample picker in this demonstration)', 'Record an exception: no access, wrong scope, parts delay, unsafe', 'Send it for the property to review'], 'CRW3', '6.4 C, 6.4 E', 'thumbs-up'),
+    ] },
+    { key: 'turns', label: 'Turns', area: 'pink', blurb: 'Crew batches, the day schedule and rework.', pages: [
+      page('batches', 'Crew batches', 'The units assigned to your crew for a turn, by building and floor.', ['Show your batch and the crew lead', 'Show unit readiness', 'Show progress against the turn target'], 'CRW5', '6.4 G', 'box'),
+      page('schedule', 'Day schedule and rework', 'What your crew does today and what came back for rework.', ['Show the day’s schedule', 'Show units sent back, with the reason', 'Record sign-off'], 'CRW5', '6.4 G', 'calendar'),
+    ] },
+    { key: 'invoices', label: 'Invoices', area: 'gold', blurb: 'Planned: submit an invoice against approved work.', pages: [
+      page('invoices', 'Invoices', 'Submitting an invoice is not approving it. This is not in the first version.', ['Submit lines against approved work', 'Show where the invoice is in review', 'Never approve or pay anything on its own'], 'CRW7', '6.4 F', 'sorry', 'Planned'),
+    ] },
+    { key: 'me', label: 'Me', area: 'plum', blurb: 'Your role, company and settings.', pages: [
+      page('me', 'Me', 'Your role, your company’s documents and your display settings.', ['Show your role and what it allows', 'Show your company’s compliance documents and expiry dates', 'Show the properties you are cleared for'], 'CRW1', '6.4 A', 'wave'),
+    ] },
+  ],
+  profiles: [
+    { code: 'admin', name: 'Vendor administrator', story: 'Runs the company account', tabs: ['jobs', 'turns', 'invoices'],
+      includes: ['Your company’s workers, documents and approved properties', 'All of your company’s jobs and turn batches', 'Invoices for your company’s approved work (planned)'],
+      excludes: ['Resident names or contact details', 'Any property dashboard, rent or finance figure', 'Door access you have not been assigned a job for'], lockedNote: '' },
+    { code: 'dispatcher', name: 'Dispatcher', story: 'Accepts and assigns work', tabs: ['jobs', 'turns'],
+      includes: ['Your company’s assigned jobs and batches', 'Assigning a worker to a job'],
+      excludes: ['Invoices and company documents', 'Resident names or contact details'],
+      lockedNote: 'A dispatcher assigns work. Invoices belong to the company administrator, so they are not part of your role.' },
+    { code: 'technician', name: 'Field technician', story: 'Does the work on site', tabs: ['jobs'], pageAccess: { jobs: ['queue', 'detail', 'evidence'] },
+      includes: ['The jobs assigned to you, in your window', 'Your checklist and evidence for each job'],
+      excludes: ['Other workers’ jobs', 'Crew batches, invoices and company documents'],
+      lockedNote: 'A technician sees their own jobs. Crew planning and invoices belong to other roles.' },
+  ],
+}
+
+const LEASING: AppDef = {
+  id: 'leasing',
+  homeIntro: 'Look around without signing in. Availability and pricing carry an “as of” time, and a person can always take over.',
+  relationshipHeading: 'Your visit',
+  publicEntry: true,
+  summary: [
+    'Browse live availability by university, property and move-in date, with the price and when it was last checked.',
+    'Book a tour with a person, and later a self-guided tour where a property supports it.',
+    'Ask a question and reach a person whenever you want one.',
+    'Save your choices and hand off to the application. A resident account comes only after a lease exists.',
+  ],
+  today: TODAY,
+  tabs: [
+    { key: 'home', label: 'Browse', area: 'blue', blurb: 'Find a place and see what is available.', pages: [
+      page('search', 'Find a place', 'Search by university, property and move-in date.', ['Search properties and floor plans', 'Show amenities and what is nearby', 'Offer a waitlist when availability is not known'], 'LSG1', '8.3 A', 'idea'),
+      page('property', 'Property and floor plans', 'One property: floor plans, amenities and photos.', ['Show floor plans and room types', 'Show what is included', 'Save a favourite'], 'LSG1', '8.3 A', 'keys'),
+      page('pricing', 'Availability and pricing', 'What is open and what it costs, with when it was last checked.', ['Show rent and the known recurring charges', 'State what is included and what is not', 'Say plainly that a price is an estimate until the lease'], 'LSG2', '8.3 A, 8.3 B', 'calendar'),
+    ] },
+    { key: 'tour', label: 'Tour', area: 'teal', blurb: 'Book a tour with a person.', pages: [
+      page('book', 'Book a tour', 'Choose a time for a staffed tour.', ['Show open tour times', 'Confirm and remind you', 'Let you reschedule'], 'LSG4', '8.3 D', 'calendar'),
+      page('self', 'Self-guided tour', 'Planned for properties that can support it safely, with a person as the fallback.', ['Check you in at the property', 'Give time-limited access, only where the property supports it', 'Always offer a staffed tour instead'], 'LSG4', '8.3 D', 'keys', 'Planned'),
+    ] },
+    { key: 'ask', label: 'Ask', area: 'pink', blurb: 'Questions answered, and a person when you want one.', pages: [
+      page('questions', 'Ask a question', 'Approved answers about floor plans, amenities, policies and tours.', ['Answer from approved information only', 'Never promise a price, discount or lease term', 'Offer a person at any point'], 'LSG3', '8.3 C', 'thinking'),
+      page('person', 'Talk to a person', 'Leave your details and how you would like to be reached.', ['Ask for a call or an email', 'Say when you are free', 'Show who will reply'], 'LSG3', '8.3 C', 'wave'),
+    ] },
+    { key: 'apply', label: 'Apply', area: 'gold', blurb: 'Your saved choices and the application.', pages: [
+      page('saved', 'Saved choices', 'The property and floor plan you saved, kept for you once you verify.', ['Keep your saved places', 'Keep where you first heard of us', 'Move them into your application'], 'LSG5', '8.3 F', 'checklist'),
+      page('apply', 'Apply', 'A hand-off to the application. Screening, the lease and payment stay with their own systems.', ['Hand off to a simulated application page', 'Show status only when that system reports it', 'Offer a Campus Living invitation once a lease exists'], 'LSG5', '8.3 F, 8.4', 'thumbs-up'),
+    ] },
+    { key: 'me', label: 'Me', area: 'plum', blurb: 'Verify, and your contact choices.', pages: [
+      page('me', 'Me', 'Verify who you are to save choices, book a tour or apply, and say how we may contact you.', ['Verify with an email address or phone', 'Choose how and when we contact you', 'Delete your saved details'], 'LSG1', '4.7, 8.3 F', 'wave'),
+    ] },
+  ],
+  profiles: [
+    { code: 'visitor', name: 'Visitor', story: 'Just looking, not signed in', tabs: ['tour', 'ask'],
+      includes: ['Searching, pricing and approved answers', 'Booking a staffed tour (asks you to verify first)'],
+      excludes: ['Saved choices and applying', 'Anything that needs to know who you are'],
+      lockedNote: 'This needs to know who you are. Verify an email address or phone first; until then you are a visitor.' },
+    { code: 'verified', name: 'Verified prospect', story: 'Verified, with saved choices', tabs: ['tour', 'ask', 'apply'],
+      includes: ['Everything a visitor can do', 'Saved choices and tour bookings', 'The hand-off to the application'],
+      excludes: ['Any resident or lease information (you are not a resident)'], lockedNote: '' },
+  ],
+}
+
+const CONNECT: AppDef = {
+  id: 'connect',
+  homeIntro: 'The partnership at the level the agreement allows: agreed measures, obligations and milestones. Nothing here is resident-level.',
+  relationshipHeading: 'Your access',
+  publicEntry: false,
+  summary: [
+    'See the agreed scorecard for the properties your agreement covers, with definitions and dates.',
+    'Track obligations, milestones and evidence on both sides.',
+    'Receive reports only after a second person at Campus has approved them.',
+    'Never see resident-level records. Small groups are hidden so nobody can be identified.',
+  ],
+  today: TODAY,
+  tabs: [
+    { key: 'home', label: 'Overview', area: 'blue', blurb: 'The partnership at a glance.', pages: [
+      page('summary', 'Partnership summary', 'The agreement, the properties it covers and the agreed headline measures.', ['Show the agreement and its scope', 'Show agreed measures at the agreed level of detail', 'Show open actions and decisions'], 'CON2', '7.4 A', 'wave'),
+      page('scorecard', 'Scorecard', 'Agreed measures with their definitions, sources and last refresh.', ['Show each measure with its definition', 'Show when the data was last updated', 'Hide any group too small to be anonymous'], 'CON3', '7.4 A, 7.4 F', 'idea'),
+    ] },
+    { key: 'obligations', label: 'Obligations', area: 'teal', blurb: 'What each side owes, by when, with evidence.', pages: [
+      page('register', 'Obligation register', 'The commitments in the agreement, who owns each and where it stands.', ['List obligations with owner and due date', 'Show the evidence behind each', 'Show what is late'], 'CON4', '7.4 B', 'checklist'),
+      page('calendar', 'Reporting calendar', 'When each report and deliverable is due.', ['Show upcoming dates', 'Remind the owner', 'Record that it was delivered'], 'CON4', '7.4 B', 'calendar'),
+      page('evidence', 'Submit evidence', 'Hand over a deliverable with a reference code, never a link or a file in this demonstration.', ['Record the evidence reference', 'Show who has seen it', 'Ask a question about it'], 'CON4', '7.4 B', 'idea'),
+    ] },
+    { key: 'projects', label: 'Projects', area: 'pink', blurb: 'Milestones and decisions on a project.', pages: [
+      page('milestones', 'Milestones', 'The schedule of an approved project and where it stands.', ['Show milestones and dates', 'Show the stage of the project', 'Show handover and stabilization steps'], 'CON4', '7.4 C', 'maintenance'),
+      page('decisions', 'Decision log', 'Decisions and changes, at the level the agreement allows.', ['Show what was decided and when', 'Show who agreed', 'Link a decision to a milestone'], 'CON4', '7.4 C', 'thinking'),
+    ] },
+    { key: 'reports', label: 'Reports', area: 'gold', blurb: 'Published packs and the evidence room.', pages: [
+      page('packs', 'Published packs', 'Reports that Campus approved before they reached you.', ['List approved packs by date', 'Show what each pack contains and its sources', 'Show who approved it'], 'CON3', '7.4 F', 'checklist'),
+      page('room', 'Evidence room', 'Evidence for the agreement, with who opened what.', ['Show approved evidence', 'Record comments and replies', 'Show the access trail'], 'CON6', '7.4 F', 'thumbs-up'),
+    ] },
+    { key: 'me', label: 'Me', area: 'plum', blurb: 'Your organization, access and settings.', pages: [
+      page('me', 'Me', 'Your organization, what your access covers, and when it is next reviewed.', ['Show the agreement and properties you can see', 'Show your access review date', 'Show your display settings'], 'CON1', '7.6', 'wave'),
+    ] },
+  ],
+  profiles: [
+    { code: 'director', name: 'Housing director', story: 'Agreed aggregate measures and reports', tabs: ['obligations', 'reports'],
+      includes: ['Agreed aggregate occupancy and service measures', 'Obligations, the reporting calendar and approved reports'],
+      excludes: ['Resident-level records of any kind', 'Campus’s internal finance or commentary', 'Project milestone detail (a facilities matter)'],
+      lockedNote: 'A housing director sees agreed measures and reports. Project detail belongs to the facilities role.' },
+    { code: 'facilities', name: 'Facilities representative', story: 'Project milestones and building conditions', tabs: ['projects'],
+      includes: ['Project milestones and the decision log', 'Building condition issues at the level the agreement allows'],
+      excludes: ['Resident-level records of any kind', 'Occupancy and service scorecards', 'Reports and the evidence room'],
+      lockedNote: 'A facilities representative sees projects. Reports and obligations belong to the housing role.' },
+  ],
+}
+
+export const APPS: Readonly<Record<ConstituentId, AppDef>> = { family: FAMILY, crew: CREW, leasing: LEASING, connect: CONNECT }
+
+/** The profile a person gets without choosing one: the visitor of an app that opens to everyone, otherwise none. */
+export const defaultProfile = (app: AppDef): ProfileDef | undefined => (app.publicEntry ? app.profiles[0] : undefined)
+
+export const findProfile = (app: AppDef, code: string | null | undefined): ProfileDef | undefined => app.profiles.find((p) => p.code === code)
+
+/**
+ * The profile for a relationship the server reports: the app's words for that relationship, with the tabs and pages the server says it reaches (the server decides access; the client
+ * only draws). Undefined when the app has no words for the code, so a relationship the client does not know shows nothing rather than a guess.
+ */
+export function profileFromServer(app: AppDef, relationshipCode: string, tabs: readonly string[], pageAccess: Readonly<Record<string, readonly string[]>>): ProfileDef | undefined {
+  const words = findProfile(app, relationshipCode.toLowerCase())
+  if (!words) return undefined
+  const { pageAccess: _own, ...rest } = words
+  return { ...rest, tabs, ...(Object.keys(pageAccess).length > 0 ? { pageAccess } : {}) }
+}
+
+/** Home and Me are always reachable; every other tab only when the profile lists it. */
+export const canReachTab = (profile: ProfileDef, tabKey: string): boolean => tabKey === 'home' || tabKey === 'me' || profile.tabs.includes(tabKey)
+
+/** The pages of a tab the profile may open (all of them unless the profile narrows the tab). */
+export function pagesFor(profile: ProfileDef, tab: TabDef): readonly PageDef[] {
+  const only = profile.pageAccess?.[tab.key]
+  return only ? tab.pages.filter((p) => only.includes(p.key)) : tab.pages
+}
+
+/** The address of a tab landing page or one of its other pages. Home is the app's own address. */
+export function tabRoute(app: AppDef, tab: TabDef, pageKey?: string): string {
+  const base = tab.key === 'home' ? `/${app.id}` : `/${app.id}/${tab.key}`
+  return pageKey && pageKey !== tab.pages[0]?.key ? `${base}/${pageKey}` : base
+}
+
+export const findTab = (app: AppDef, key: string | undefined): TabDef | undefined => app.tabs.find((t) => t.key === key)
+
+/** Which tab an address belongs to (Home at the app's own address, Me at /me). */
+export function tabForPath(app: AppDef, pathname: string): TabDef | undefined {
+  const rest = pathname.replace(new RegExp(`^/${app.id}/?`), '').split('/')[0] ?? ''
+  return findTab(app, rest === '' ? 'home' : rest)
+}
+
+/** The tabs a profile sees in its navigation: the app's order, only those the profile reaches (Home and Me always). */
+export const tabsFor = (app: AppDef, profile: ProfileDef): readonly TabDef[] => app.tabs.filter((t) => canReachTab(profile, t.key))

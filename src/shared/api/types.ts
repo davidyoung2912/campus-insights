@@ -19,6 +19,8 @@ export type AcademicYear = S['AcademicYear']
 export type AcademicTerm = S['AcademicTerm']
 
 export type LivingMeData = S['LivingMeData']
+export type ConstituentMeData = S['ConstituentMeData']
+export type ConstituentRelationshipData = S['ConstituentRelationshipData']
 export type LivingTabData = S['LivingTabData']
 export type LivingPageData = S['LivingPageData']
 export type LivingStageData = S['LivingStageData']

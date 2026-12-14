@@ -12,7 +12,7 @@ export function useProductHead(product: Product): void {
     else root.dataset.product = product.id
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', product.themeColor)
     let link = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
-    if (!link && product.id === 'living') {
+    if (!link && product.id !== 'insights') {
       link = document.createElement('link')
       link.rel = 'manifest'
       document.head.append(link)
@@ -21,7 +21,7 @@ export function useProductHead(product: Product): void {
       // Remember the Insights manifest address the build wrote, so going back restores it.
       link.dataset.insightsHref ??= link.getAttribute('href') ?? ''
       const insights = link.dataset.insightsHref
-      if (product.id === 'living') link.setAttribute('href', product.manifest)
+      if (product.id !== 'insights') link.setAttribute('href', product.manifest)
       else if (insights) link.setAttribute('href', insights)
     }
   }, [product])

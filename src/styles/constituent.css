@@ -1,0 +1,30 @@
+/* The four constituent products (features/constituent): Family, Crew, Leasing, Connect. Loaded only with their chunk. */
+.page.constituent-start { max-width: 40rem; margin-inline: auto; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); text-align: center; }
+.constituent-start__logo { width: min(60vw, 11rem); height: auto; filter: drop-shadow(0 4px 6px rgba(10, 20, 60, 0.3)); }
+.constituent-start__name { margin: 0; font-size: var(--fs-display); font-weight: 800; letter-spacing: 0.06em; line-height: 1.1; color: var(--primary); }
+.constituent-start__tagline { margin: 0; font-weight: 700; letter-spacing: 0.14em; }
+.constituent-start__slogan { margin: 0; font-weight: 600; color: var(--text-muted); }
+.constituent-start__closing { margin: var(--space-3) 0; font-style: italic; font-weight: 600; }
+.constituent-start .banner { text-align: left; width: 100%; }
+.constituent-about { align-items: flex-start; text-align: left; }
+.constituent-about > img, .constituent-about > h1, .constituent-about > p { align-self: center; text-align: center; }
+.constituent-about section { width: 100%; }
+.constituent-previewbar { margin: 0; padding: var(--space-2) var(--space-3); border-left: 0.25rem solid var(--primary); background: var(--sky-tint); border-radius: var(--radius-card); font-size: var(--fs-caption); }
+.constituent-hello { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
+.constituent-hello h2, .constituent-hello p { margin: 0 0 var(--space-1); }
+.constituent-hello img { flex: none; }
+.constituent-facts { margin: var(--space-3) 0 0; }
+.constituent-facts > div { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-2) 0; border-bottom: var(--border-width) solid var(--border); }
+.constituent-facts > div:last-child { border-bottom: 0; }
+.constituent-facts dt { flex: 0 0 9rem; font-weight: 600; color: var(--text-muted); }
+.constituent-facts dd { margin: 0; }
+.constituent-cards { list-style: none; margin: var(--space-4) 0; padding: 0; display: grid; gap: var(--space-3); grid-template-columns: 1fr; }
+@media (min-width: 600px) { .constituent-cards { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 1024px) { .constituent-cards { grid-template-columns: repeat(3, 1fr); } }
+.constituent-card { display: flex; flex-direction: column; gap: var(--space-1); height: 100%; box-sizing: border-box; padding: var(--space-4); color: var(--text); text-decoration: none; background: var(--bg); border: 2px solid var(--border); border-radius: var(--radius-card); }
+a.constituent-card:hover, a.constituent-card:focus-visible { border-color: var(--primary); background: var(--sky-tint); }
+.constituent-card svg { width: 1.5rem; height: 1.5rem; color: var(--primary); }
+.constituent-card__name { font-weight: 700; font-size: var(--fs-lead); }
+.constituent-card__blurb { color: var(--text-muted); }
+.constituent-card--locked { border-style: dashed; background: transparent; }
+.constituent-card--locked svg { color: var(--text-muted); }

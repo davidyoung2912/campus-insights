@@ -11,8 +11,42 @@ public static class AccessRules
     public const string PlatformAdmin = "PLATFORM_ADMIN";
     /// <summary>Campus Living residents (CL2): one permission family, LIVING.*, and nothing else.</summary>
     public const string Resident = "RESIDENT";
+    /// <summary>The Campus apps (CE4): each outside audience is its own domain with one permission and nothing else. VENDOR is Campus Crew; CONNECT is the Campus Connect partner portal (separate from UNIVERSITY_PARTNER, which uses the Insights Partnerships screens).</summary>
+    public const string Family = "FAMILY";
+    public const string Vendor = "VENDOR";
+    public const string Prospect = "PROSPECT";
+    public const string Connect = "CONNECT";
 
-    public static readonly IReadOnlyList<string> Domains = [Employee, Investor, UniversityPartner, PlatformAdmin, Resident];
+    public static readonly IReadOnlyList<string> Domains = [Employee, Investor, UniversityPartner, PlatformAdmin, Resident, Family, Vendor, Prospect, Connect];
+
+    /// <summary>
+    /// The audience an endpoint belongs to, from the permissions it requires: Campus Living (any <c>LIVING.*</c>) or one of the four Campus apps (their one <c>USE</c> permission, matched exactly
+    /// because <c>LEASING.READ</c> is an ordinary staff permission). Null for a staff endpoint, including one that lists no permission and one that mixes audiences.
+    /// </summary>
+    public static string? AudienceOf(IReadOnlyCollection<string> codes)
+    {
+        if (codes.Count == 0) return null;
+        var first = AudienceOfCode(codes.First());
+        return first is not null && codes.All(c => AudienceOfCode(c) == first) ? first : null;
+    }
+
+    private static string? AudienceOfCode(string code) => code switch
+    {
+        "FAMILY.USE" => "FAMILY",
+        "CREW.USE" => "CREW",
+        "LEASING.USE" => "LEASING",
+        "CONNECT.USE" => "CONNECT",
+        _ => code.StartsWith("LIVING.", StringComparison.Ordinal) ? "LIVING" : null,
+    };
+
+    /// <summary>The audience an access domain belongs to, or null for the staff domains.</summary>
+    public static string? AudienceForDomain(string domain) => domain switch
+    {
+        Resident => "LIVING", Family => "FAMILY", Vendor => "CREW", Prospect => "LEASING", Connect => "CONNECT", _ => null,
+    };
+
+    /// <summary>The products stay apart: a person of an audience reaches only that audience's endpoints, and staff reach none of them.</summary>
+    public static bool AudienceAllows(string domain, IReadOnlyCollection<string> codes) => string.Equals(AudienceForDomain(domain), AudienceOf(codes), StringComparison.Ordinal);
 
     /// <summary>The longest a delegation may last, in days, and the shortest reason that explains one.</summary>
     public const int MaxDelegationDays = 30;

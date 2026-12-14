@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { ProductId } from '../product/product'
 import type { AuthErrorCode } from './provider'
 
 /** The sign-in form. Only presence is checked here; whether the pair is right is the server's answer, and it never says which half was wrong. */
@@ -11,12 +12,12 @@ export const signInSchema = z.object({
 export type SignInValues = z.infer<typeof signInSchema>
 
 /** What to tell the person when sign-in fails: what happened, what is safe, what next. */
-export function signInErrorMessage(code: AuthErrorCode, product: 'insights' | 'living' = 'insights'): string {
+export function signInErrorMessage(code: AuthErrorCode, product: ProductId = 'insights'): string {
   switch (code) {
     case 'wrongProduct':
-      return product === 'living'
-        ? 'This account is for Campus Insights. Use the Campus Insights sign-in. You are not signed in here.'
-        : 'This account is for Campus Living. Use the Campus Living sign-in. You are not signed in here.'
+      if (product === 'living') return 'This account is for Campus Insights. Use the Campus Insights sign-in. You are not signed in here.'
+      if (product === 'insights') return 'This account is for Campus Living. Use the Campus Living sign-in. You are not signed in here.'
+      return 'This account is for a different Campus app. Use that app\'s sign-in. You are not signed in here.'
     case 'badCredentials':
       return 'That email address, user name or password is not right. Check them and try again. Nothing was changed.'
     case 'rateLimited':
