@@ -7,6 +7,7 @@ import { endLabels, extremes } from '../logic/chartAnnotate'
 import { linkedIndex, sameLabel } from '../logic/chartLink'
 import { useChartLink } from './ChartLinkContext'
 import { ChartMenu } from './ChartMenu'
+import { ChartFindings } from './ChartFindings'
 import { Dialog } from '../../ui/Dialog'
 import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon } from '../../ui/icons'
 import { ChartFilterBar } from './ChartFilterBar'
@@ -181,6 +182,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
               })}</ul>
             </nav>
           )}
+          <ChartFindings metricCode={chart.metricCode} />
           <details className="chart__data">
             <summary>View as a table</summary>
             {table ? <FormGrid {...table} /> : <DataGrid series={series} />}

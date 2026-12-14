@@ -33,6 +33,20 @@ public sealed class MycroftFindingRow
         DateTime.SpecifyKind(OpenedAtUtc, DateTimeKind.Utc), DateTime.SpecifyKind(LastEvaluatedAtUtc, DateTimeKind.Utc), OccurrenceCount, AudienceClass);
 }
 
+/// <summary>A finding a chart may mark (Phase 27 C4). The evaluator code is for the permission check and does not leave the service.</summary>
+public sealed class ChartMarkerRow
+{
+    public Guid Id { get; set; }
+    public string EvaluatorCode { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string Severity { get; set; } = "";
+    public string State { get; set; } = "";
+    public Guid? PropertyId { get; set; }
+    public string? PropertyName { get; set; }
+    public DateTime OpenedAtUtc { get; set; }
+    public DateTime? ClosedAtUtc { get; set; }
+}
+
 public sealed class MycroftRuleRow
 {
     public string RuleCode { get; set; } = "";
@@ -64,6 +78,8 @@ public sealed record AcknowledgeResult(string State, DateTime AtUtc, bool Alread
 public interface IMycroftFindingReader
 {
     Task<IReadOnlyList<MycroftFindingRow>> ListForUserAsync(long userKey, DateTime nowUtc, string scope, string? severity, int limit, CancellationToken ct);
+    /// <summary>The findings of the monitors linked to a metric code that this person is in the audience of and whose property is in their scope now, newest first. Baselined findings are left out.</summary>
+    Task<IReadOnlyList<ChartMarkerRow>> ChartMarkersAsync(long userKey, DateTime nowUtc, string metricCode, Guid? propertyId, int limit, CancellationToken ct);
     Task<MycroftFindingRow?> FindForUserAsync(long userKey, DateTime nowUtc, Guid findingId, CancellationToken ct);
     Task<IReadOnlyList<MycroftEvidence>> EvidenceAsync(Guid findingId, CancellationToken ct);
     Task<IReadOnlyList<MycroftFindingHistoryItem>> HistoryAsync(Guid findingId, CancellationToken ct);
@@ -118,6 +134,27 @@ public sealed class DapperMycroftFindingReader(IDbConnectionFactory db) : IMycro
             ORDER BY {{SeverityOrder}}
             OFFSET 0 ROWS FETCH NEXT @limit ROWS ONLY
             """, new { userKey, nowUtc, severity, limit, live = FindingStates.Live.Where(s => s != FindingStates.Baselined).ToArray(), closed = ClosedStates }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<IReadOnlyList<ChartMarkerRow>> ChartMarkersAsync(long userKey, DateTime nowUtc, string metricCode, Guid? propertyId, int limit, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<ChartMarkerRow>(new CommandDefinition("""
+            SELECT TOP (@limit) f.PublicId AS Id, v.EvaluatorCode, f.TitleText AS Title, f.SeverityCode AS Severity, f.StateCode AS State, p.PublicId AS PropertyId, p.PropertyName,
+                   f.OpenedAtUtc, COALESCE(f.RecoveredAtUtc, f.ResolvedAtUtc) AS ClosedAtUtc
+            FROM mycroft.ChartFindingLink l
+            JOIN mycroft.MonitorRule r ON r.MonitorRuleKey = l.MonitorRuleKey
+            JOIN mycroft.MonitorRuleVersion v ON v.MonitorRuleKey = r.MonitorRuleKey
+            JOIN mycroft.Finding f ON f.MonitorRuleVersionKey = v.MonitorRuleVersionKey
+            JOIN mycroft.FindingAudience a ON a.FindingKey = f.FindingKey AND a.AppUserKey = @userKey
+            LEFT JOIN dw.DimProperty p ON p.PropertyKey = f.PropertyKey
+            WHERE l.MetricCode = @metricCode
+              AND (f.PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) ap WHERE ap.PropertyKey = f.PropertyKey))
+              AND (@propertyId IS NULL OR p.PublicId = @propertyId)
+              AND (f.StateCode IN @live OR f.StateCode IN @closed)
+            ORDER BY f.OpenedAtUtc DESC
+            """, new { userKey, nowUtc, metricCode, propertyId, limit, live = FindingStates.Live.Where(s => s != FindingStates.Baselined).ToArray(), closed = ClosedStates }, cancellationToken: ct)))
+            .Select(m => { m.OpenedAtUtc = DateTime.SpecifyKind(m.OpenedAtUtc, DateTimeKind.Utc); if (m.ClosedAtUtc is { } d) m.ClosedAtUtc = DateTime.SpecifyKind(d, DateTimeKind.Utc); return m; }).ToList();
     }
 
     public async Task<MycroftFindingRow?> FindForUserAsync(long userKey, DateTime nowUtc, Guid findingId, CancellationToken ct)

@@ -6,6 +6,11 @@ namespace CampusInsights.Api.Contracts;
 public sealed record MycroftFindingSummary(Guid Id, string RuleCode, string RuleName, string Title, string Summary, string Severity, string State, string? QualifiedReason, Guid? PropertyId,
     string? PropertyCode, string? PropertyName, string? EntityType, string? EntityCode, DateTime OpenedAtUtc, DateTime LastEvaluatedAtUtc, int OccurrenceCount, string? AudienceClass);
 
+/// <summary>One mark a chart draws beside its data (Phase 27 C4): a finding opened, or recovered. Kind is OPENED or RECOVERED; the finding is addressed by public id only.</summary>
+public sealed record MycroftChartMarker(Guid FindingId, string Kind, DateTime AtUtc, string Severity, string Title, string State, Guid? PropertyId, string? PropertyName);
+
+public sealed record MycroftChartMarkers(string MetricCode, IReadOnlyList<MycroftChartMarker> Items);
+
 public sealed record MycroftFindingList(IReadOnlyList<MycroftFindingSummary> Items, int Limit);
 
 public sealed record MycroftEvidence(int Sequence, string? MetricCode, int? MetricVersion, string Label, decimal? Actual, decimal? Threshold, decimal? Baseline, decimal? Numerator, decimal? Denominator,

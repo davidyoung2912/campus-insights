@@ -11,6 +11,8 @@ namespace CampusInsights.Api.Services;
 public interface IMycroftFindingService
 {
     Task<MycroftFindingList> MineAsync(UserRecord user, IReadOnlySet<string> permissions, string scope, string? severity, int limit, CancellationToken ct);
+    /// <summary>The marks a chart for this metric draws: findings of the linked monitor this person already hears about (Phase 27 C4).</summary>
+    Task<MycroftChartMarkers> ChartMarkersAsync(UserRecord user, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, CancellationToken ct);
     Task<MycroftFindingDetail> DetailAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, CancellationToken ct);
     Task<MycroftEvidenceList> EvidenceAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, CancellationToken ct);
     Task<MycroftAcknowledgement> AcknowledgeAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, Guid correlationId, CancellationToken ct);
@@ -51,6 +53,13 @@ public sealed class MycroftFindingService(IMycroftFindingReader reader, Evaluato
     {
         var rows = await reader.ListForUserAsync(user.Id, clock.UtcNow, scope, severity, limit, ct);
         return new MycroftFindingList(rows.Where(r => MayRead(r, permissions)).Select(r => r.ToSummary()).ToList(), limit);
+    }
+
+    public async Task<MycroftChartMarkers> ChartMarkersAsync(UserRecord user, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, CancellationToken ct)
+    {
+        if (!ChartMarkerRules.ValidMetricCode(metricCode)) throw ApiException.Invalid("metricCode is not valid.", new Dictionary<string, string[]> { ["metricCode"] = ["Use a metric code such as LEA-012."] });
+        var rows = await reader.ChartMarkersAsync(user.Id, clock.UtcNow, metricCode, propertyId, ChartMarkerRules.MaxMarkers, ct);
+        return new MycroftChartMarkers(metricCode, ChartMarkerRules.Build(rows.Where(r => evaluators.Find(r.EvaluatorCode) is { } e && permissions.Contains(e.RequiredPermission))));
     }
 
     public async Task<MycroftFindingDetail> DetailAsync(UserRecord user, IReadOnlySet<string> permissions, Guid id, CancellationToken ct)

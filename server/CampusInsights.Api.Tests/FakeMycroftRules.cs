@@ -160,6 +160,15 @@ public sealed class FakeFindingReader : IMycroftFindingReader
     public Task<IReadOnlyList<MycroftFindingRow>> ListForUserAsync(long userKey, DateTime nowUtc, string scope, string? severity, int limit, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<MycroftFindingRow>>((ByUser.GetValueOrDefault(userKey) ?? []).Where(r => severity is null || r.Severity == severity).Take(limit).ToList());
 
+    public List<ChartMarkerRow> ChartRows { get; } = [];
+    public (string Metric, Guid? Property)? LastChartQuery { get; private set; }
+
+    public Task<IReadOnlyList<ChartMarkerRow>> ChartMarkersAsync(long userKey, DateTime nowUtc, string metricCode, Guid? propertyId, int limit, CancellationToken ct)
+    {
+        LastChartQuery = (metricCode, propertyId);
+        return Task.FromResult<IReadOnlyList<ChartMarkerRow>>(ChartRows.Take(limit).ToList());
+    }
+
     public Task<MycroftFindingRow?> FindForUserAsync(long userKey, DateTime nowUtc, Guid findingId, CancellationToken ct) =>
         Task.FromResult((ByUser.GetValueOrDefault(userKey) ?? []).FirstOrDefault(r => r.Id == findingId));
 

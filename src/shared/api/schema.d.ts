@@ -3482,6 +3482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/mycroft/chart-markers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Findings a chart marks
+         * @description The opened and recovered marks of the findings of the monitor linked to a metric (the leasing pace chart, LEA-012, shows the pace shortfall monitor), for people already in those findings' audience, inside their scope now, and holding the permission the evidence needs. A mark says what Mycroft recorded and when, never why. Baselined findings are left out.
+         */
+        get: operations["listMycroftChartMarkers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/mycroft/findings": {
         parameters: {
             query?: never;
@@ -11366,6 +11386,29 @@ export interface components {
         /** @description The monitors. */
         MycroftRuleList: {
             items: components["schemas"]["MycroftRuleSummary"][];
+        };
+        /** @description One mark on a chart: a finding opened, or recovered. */
+        MycroftChartMarker: {
+            /** Format: uuid */
+            findingId: string;
+            /** @enum {string} */
+            kind: "OPENED" | "RECOVERED";
+            /** Format: date-time */
+            atUtc: string;
+            severity: string;
+            title: string;
+            state: string;
+            /** Format: uuid */
+            propertyId?: string | null;
+            propertyName?: string | null;
+        };
+        MycroftChartMarkers: {
+            metricCode: string;
+            items: components["schemas"]["MycroftChartMarker"][];
+        };
+        MycroftChartMarkersEnvelope: {
+            data: components["schemas"]["MycroftChartMarkers"];
+            meta: components["schemas"]["ResponseMeta"];
         };
         MycroftFindingListEnvelope: {
             data: components["schemas"]["MycroftFindingList"];
@@ -33195,6 +33238,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WinstonAdminOverviewEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMycroftChartMarkers: {
+        parameters: {
+            query: {
+                metricCode: string;
+                propertyId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MycroftChartMarkersEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

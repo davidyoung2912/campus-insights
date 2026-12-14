@@ -32,6 +32,11 @@ public static class MycroftFindingEndpoints
             return Results.Ok(Envelope.Of(http, clock, await svc.MineAsync(await current.LoadAsync(ct), await access.PermissionsAsync(ct), f.Scope, f.Severity, f.Limit, ct)));
         }).RequirePermission(PermissionCodes.MycroftRead).WithName("listMycroftFindings").WithTags(Tag);
 
+        // What a chart marks (Phase 27 C4): the findings of the monitor linked to a metric, for the people already in its audience. Read-only.
+        v1.MapGet("/mycroft/chart-markers", async (string metricCode, Guid? propertyId, HttpContext http, ICurrentUser current, IAccessService access, IMycroftFindingService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.ChartMarkersAsync(await current.LoadAsync(ct), await access.PermissionsAsync(ct), metricCode, propertyId, ct))))
+            .RequirePermission(PermissionCodes.MycroftRead).WithName("listMycroftChartMarkers").WithTags(Tag);
+
         v1.MapGet("/mycroft/findings/{id:guid}", async (Guid id, HttpContext http, ICurrentUser current, IAccessService access, IMycroftFindingService svc, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await svc.DetailAsync(await current.LoadAsync(ct), await access.PermissionsAsync(ct), id, ct))))
             .RequirePermission(PermissionCodes.MycroftRead).WithName("getMycroftFinding").WithTags(Tag);

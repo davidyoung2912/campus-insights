@@ -2658,6 +2658,11 @@ IF OBJECT_ID(N'mycroft.FindingInteraction',N'U') IS NULL CREATE TABLE mycroft.Fi
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MyInteraction_FindingUser' AND object_id=OBJECT_ID(N'mycroft.FindingInteraction')) CREATE INDEX IX_MyInteraction_FindingUser ON mycroft.FindingInteraction(FindingKey,AppUserKey,OccurredAtUtc);
 GO
+/* Phase 27 C4: which monitor's findings a chart may show. A registry metric code to a monitor rule; configuration, so a demonstration reset keeps it. Nothing here is an identifier a client sends. */
+IF OBJECT_ID(N'mycroft.ChartFindingLink',N'U') IS NULL CREATE TABLE mycroft.ChartFindingLink(
+ ChartFindingLinkKey BIGINT IDENTITY PRIMARY KEY, MetricCode NVARCHAR(30) NOT NULL, MonitorRuleKey BIGINT NOT NULL,
+ CONSTRAINT UQ_MyChartLink UNIQUE(MetricCode,MonitorRuleKey), CONSTRAINT FK_MyChartLink_Rule FOREIGN KEY(MonitorRuleKey) REFERENCES mycroft.MonitorRule(MonitorRuleKey));
+GO
 /* What people said and did on a finding screen (M5): a comment, or an assignment to another person already in the finding's audience. Written by people, so it is free text and is never copied to a model
    or to the change capture. Not addressed by public id: a note is only ever read as part of its finding. */
 IF OBJECT_ID(N'mycroft.FindingNote',N'U') IS NULL CREATE TABLE mycroft.FindingNote(

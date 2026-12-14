@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { MycroftConfiguration, MycroftDeliveryData, MycroftReplayResult, MycroftAdminFindingDetail, MycroftRuleDetail, WinstonBriefingAdmin, WinstonEvaluationData, DemoResetStatusData, MycroftResetResult, MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftRebaselineResult, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
+import type { MycroftConfiguration, MycroftDeliveryData, MycroftReplayResult, MycroftAdminFindingDetail, MycroftRuleDetail, WinstonBriefingAdmin, WinstonEvaluationData, DemoResetStatusData, MycroftResetResult, MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftChartMarkers, MycroftRebaselineResult, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
 import type {
   ActionAssignee, ActionComment, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
@@ -136,6 +136,9 @@ export const listMycroftAdminFindings = (query: { scope?: string; severity?: str
 /** What a person does with the findings addressed to them (M3, M5; MYCROFT.READ): read, acknowledge, comment, hand on, and the change cursor. */
 export const listMyFindings = (query: { scope?: string; severity?: string; limit?: number }, signal?: AbortSignal) =>
   http.get<Envelope<{ items: MycroftFindingSummary[]; limit: number }>>('/mycroft/findings', { query, signal })
+/** The marks a chart draws for its measure (Phase 27 C4): findings of the linked monitor this person already hears about. */
+export const listChartMarkers = (query: { metricCode: string; propertyId?: string }, signal?: AbortSignal) =>
+  http.get<Envelope<MycroftChartMarkers>>('/mycroft/chart-markers', { query, signal })
 export const getMycroftFinding = (id: string, signal?: AbortSignal) => http.get<Envelope<MycroftFindingDetail>>(`/mycroft/findings/${id}`, { signal })
 export const acknowledgeMycroftFinding = (id: string) => http.post<Envelope<{ id: string; state: string; alreadyAcknowledged: boolean }>>(`/mycroft/findings/${id}/acknowledgements`)
 export const commentOnMycroftFinding = (id: string, text: string) => http.post<Envelope<{ id: string; state: string }>>(`/mycroft/findings/${id}/comments`, { text })

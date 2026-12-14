@@ -191,6 +191,10 @@ BEGIN TRY
   )v(RuleCode,SourceCode,ColumnName,ModeCode)
   JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode JOIN mycroft.Source s ON s.SourceCode=v.SourceCode;
 
+  /* Phase 27 C4: the leasing pace chart (LEA-012) shows the findings of the pace shortfall monitor (LEAS-004). Add a row only when the chart and the monitor measure the same thing. */
+  INSERT INTO mycroft.ChartFindingLink(MetricCode,MonitorRuleKey)
+  SELECT v.MetricCode,r.MonitorRuleKey FROM(VALUES (N'LEA-012',N'LEAS-004'))v(MetricCode,RuleCode) JOIN mycroft.MonitorRule r ON r.RuleCode=v.RuleCode;
+
   INSERT INTO mycroft.Setting(SettingCode,ValueText,ValueTypeCode,DescriptionText)
   VALUES
   (N'Mycroft.Enabled',N'true',N'BOOL',N'Master switch for the Mycroft workers.'),
