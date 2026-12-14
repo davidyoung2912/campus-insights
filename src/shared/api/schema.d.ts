@@ -7822,6 +7822,15 @@ export interface components {
                     /** Format: uuid */
                     propertyId?: string;
                 };
+                /** @description What the screen is set to when the question is asked. Validated against fixed lists (422 otherwise); told to the model and shown to the person, never used as a query. The tools do not filter by term or comparison. */
+                view?: {
+                    /** @enum {string} */
+                    termType?: "FALL" | "SPRING" | "SUMMER" | "WINTER";
+                    /** @enum {string} */
+                    comparison?: "PRIOR_YEAR" | "NONE";
+                    /** @enum {integer} */
+                    trendMonths?: 12 | 24;
+                };
             };
             /** @enum {string} */
             responseStyle?: "CONCISE" | "DETAILED" | "EXECUTIVE";

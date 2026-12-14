@@ -15964,6 +15964,28 @@ components:
                   type: string
                   format: uuid
               additionalProperties: false
+            view:
+              type: object
+              description: What the screen is set to when the question is asked. Validated against fixed lists (422 otherwise); told to the model and shown to the person, never used as a query. The tools do not filter by term or comparison.
+              properties:
+                termType:
+                  type: string
+                  enum:
+                  - FALL
+                  - SPRING
+                  - SUMMER
+                  - WINTER
+                comparison:
+                  type: string
+                  enum:
+                  - PRIOR_YEAR
+                  - NONE
+                trendMonths:
+                  type: integer
+                  enum:
+                  - 12
+                  - 24
+              additionalProperties: false
           additionalProperties: false
         responseStyle:
           type: string

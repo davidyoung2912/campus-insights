@@ -49,7 +49,7 @@ public static class AiPrompt
 
     public static string UserTurn(string question, AiContext context, DateOnly today) =>
         $"Today is {today:yyyy-MM-dd}. Scope: {(context.PropertyId is not null ? "one property the person selected" : context.RegionId is not null ? "one region the person selected" : "everything the person may see")}. "
-        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page, context.SectionId)}{DestinationNote(context.Permissions)}{PreviousNote(context.PreviousQuestion)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
+        + $"Tool calls may carry propertyId or regionId only when they are given here.{(context.PropertyId is { } p ? $" propertyId={p}." : "")}{(context.RegionId is { } r ? $" regionId={r}." : "")}{PageNote(context.Page, context.SectionId)}{ViewNote(context.View)}{DestinationNote(context.Permissions)}{PreviousNote(context.PreviousQuestion)}{ChartNote(context.Chart)}{(context.Voice is { } v ? $"\nHow to word it for this role: {v}" : "")}\n\nQuestion: {question.Trim()}";
 
     /// <summary>The question before this one, as quoted data, so a follow-up can be understood. It does not change which tools exist.</summary>
     private static string PreviousNote(string? previous) => previous is null ? "" :
@@ -57,6 +57,11 @@ public static class AiPrompt
 
     /// <summary>The page the person is on: a catalogue entry (product text), never user text. It does not change which tools exist.</summary>
     private static string PageNote(WinstonPage? p, string? sectionId = null) => p is null ? "" : $"\nThe person is on the \"{p.Title}\" page (page code {p.Key}).{(WinstonDestinations.TitleOf(p.Key, sectionId) is { } t ? $" The \"{t}\" section is in view." : "")}{(p.Snapshot is { } s ? $" page_snapshot can read it with page={s}." : "")}";
+
+    /// <summary>What the screen is set to, from fixed codes (product text). The tools read the as-of date for the person's whole scope and take no term or comparison, so the model is told to say so when it matters.</summary>
+    private static string ViewNote(WinstonView? v) => WinstonViewRules.Describe(v) is { } s
+        ? $"\nThe screen is set to: {s}. Your tools do not filter by term or comparison; if the answer would differ for that setting, say which as-of date and scope the figures are for."
+        : "";
 
     /// <summary>The places this person may be sent to, as codes the model may put in a marker. A fixed list from the registry, filtered by their permissions.</summary>
     private static string DestinationNote(IReadOnlySet<string>? permissions) => permissions is null ? "" : $"\nCodes you may use in [[go:...]] markers: {string.Join(", ", WinstonDestinations.CodesFor(permissions))}.";

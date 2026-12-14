@@ -1,0 +1,84 @@
+# Winston context plan
+
+## Status
+
+| Phase | What | Status |
+|---|---|---|
+| W0 | Audit of what Winston receives today, and the proposals below | Done (this file) |
+| W1 | View context: the context bar's term type and comparison and the trend window travel with each question, are validated, are told to the model, and are shown to the person ("Winston is answering for ...") | Built (front end checked: tests, lint, tsc, build; server awaiting your `dotnet` run; not checked in a browser) |
+| W2 | Activity trail: the last five pages and sections visited, in memory only, used to rank destinations and next steps | Proposed |
+| W3 | Selection and table state: the selected row (public id only) and the table's widget key, sort and filters | Proposed |
+| W4 | Concrete questions: starters built from the page's own exceptions and signals instead of fixed text | Proposed |
+| W5 | Outcomes: use the existing `OFFERED`/`CONFIRMED`/`DISMISSED` counts to stop suggesting what has been done or declined | Proposed |
+
+## Summary
+
+Winston knows where the person is (page, section, property or region) and, from a chart or table handoff, the metric and labels they asked from. It does not know what the screen is set to (term, comparison, trend window), where they have just been, what is selected, or what they did with its last suggestion. So its answers can describe a different slice than the one on screen, its starters are the same for every visit to a page, and its next steps cannot take the person's journey into account.
+
+The aim is not to give Winston the browser's data. The aim is to give it a few more **small, validated, non-sensitive facts** (codes, enums, public ids) that it can say back to the person, so guidance is concrete and checkable. Every fact is shown to the person, never used as a query, and ignored or refused (422) when it is not one the server knows.
+
+## What the code does today
+
+- Request: `AiAskContextRequest` (`Contracts/AiContracts.cs:16`) holds `PropertyId`, `RegionId`, `Chart`, `Page` (page code and section id) and `Previous` (last standalone question and its property).
+- Server: `AiEndpoints.cs` validates the page (`WinstonPageRules.Check`), the chart (`AiChartRules.Check`) and the previous question, then builds `AiAskInput` and `AiContext` (`AiOrchestrator.cs:9,48`, `AiToolbox.cs:20`). `AiModels.UserTurn` turns them into notes: `PageNote`, `DestinationNote`, `PreviousNote`, `ChartNote`, plus the role voice.
+- Client: `WinstonSheet.tsx:95-97` builds the context from the page key, the section in view (`useSectionSnapshot`), the property or region from the context bar, an optional chart and the previous subject (`followUp.ts`).
+- Not sent: the context bar's term type and comparison (`ContextSelection`), the trend window (local state in `PerformanceScreen` and `PropertyScreen`), the academic year, any table sort or filter, any selected row, any history of pages, any open draft. Tools default their date to `clock.Today` and take no year or term argument.
+- Outcomes are counted (`ops.WinstonProposalCount`, `ProposalReview.tsx`) but never read back into suggestions.
+
+## Proposals
+
+### W1 View context
+
+`context.view = { termType?, comparison?, trendMonths? }`:
+
+- `termType`: FALL, SPRING, SUMMER or WINTER. `comparison`: PRIOR_YEAR or NONE. `trendMonths`: 12 or 24. Anything else is a 422 on `context.view`.
+- `Domain/WinstonViewRules.cs` (pure): `Check` returns the view or a problem, `Describe` returns the sentence the model and the person both see ("Fall term, compared with the same point last year, trend charts show 24 months").
+- `AiModels.ViewNote` adds that sentence to the turn as product text (it is built from enums, never from user text) and tells the model that its tools read the as-of date for the person's whole scope, so it must say so when the screen is set differently.
+- Client: `shared/winston/viewContext.ts` (pure) builds the object and the sentence; the trend window is published by `TrendWindow` into a small in-memory store (`shared/widgets/trendWindowState.ts`), like `sectionContext`. The sheet shows "Winston is answering for: ..." under the question box.
+- Not in W1: the academic year (it needs a server lookup to say it in words; the term type and comparison carry most of the value), and wiring tools to a year or term (the tools take dates, not terms; see Open decisions).
+
+### W2 Activity trail
+
+An in-memory ring of the last five `{ pageCode, sectionId }` the person visited (`shared/winston/trail.ts`, filled from the route and `sectionContext`). Sent as `context.trail` (at most 5 entries, each checked against the page catalogue and destination registry; unknown entries are dropped). Never stored, never sent when Winston is closed, cleared on sign-out. The server uses it to (a) say "you came from X" in the turn, (b) rank `[[go:...]]` destinations and typed next steps so a place just visited is not offered first, and (c) pick follow-on starters ("You looked at Receivables; next: Collections accounts").
+
+### W3 Selection and table state
+
+`context.selection = { widgetKey, rowId? }` where `rowId` is a public GUID the table already uses for property rows, and `context.table = { widgetKey, sort[], filters[] }` with column keys and filter operators from the table's own catalogue (`AiTableWidgets`), values only for pick-list columns. `ChartNote` already says that `page_snapshot` returns the whole table, not the person's view; this tells Winston which rows they are looking at.
+
+### W4 Concrete questions
+
+`/winston/pages` starters are fixed text. W4 adds `/winston/starters?pageCode=`: up to three questions built by rules over the person's own exceptions, actions and briefing signals for that page ("Why is Cedar Hall 4 points under target?" only when it is). Each carries a property public id and goes through the normal question rules. A fixed starter remains when no rule fires.
+
+### W5 Outcomes
+
+Read the existing proposal counts per person and kind (an `app` table keyed by person, so the server can read it as that person; the current `ops` table holds counts only). A suggestion of a kind the person has dismissed three times in a row is not offered first; one they just confirmed is not repeated that day. The untuned numbers go in one constant.
+
+## Rules for every phase
+
+- Codes, enums and public ids only. No free text, no cell values, no internal ids, no figures, no URLs (`src/gates/identifiers.test.ts` still applies).
+- Everything sent is shown to the person in the sheet, and Winston says what slice it answered for.
+- Server checks everything against its own lists; context never widens scope or permission. Scope is still the signed-in person's.
+- No storage in the browser beyond memory (trail, trend window, view); nothing new in `deviceStorage`.
+- A new context field is an OpenAPI change, an API reference change and `npm run api:gen` in the same commit.
+
+## Phases
+
+- **W1**: server contract, rules, prompt note, tests; client store, builder, sheet line; OpenAPI and reference; end with a "run this" list.
+- **W2** after W1 is confirmed; **W3** after W2; **W4** and **W5** are independent of W2 and W3 and can follow W1.
+
+## Risks
+
+- A longer context makes the prompt longer and the cached part of it must stay stable: the new notes go in the per-turn text, not the system text.
+- A person may read "answering for Fall" as proof every figure is filtered by term. Tools do not filter by term today. The note and the sheet line say what the screen is set to, and the model is told to state the as-of date and scope its tools actually used.
+- The trail could feel like tracking. It stays in memory, is visible ("Recent pages: ..."), is cleared on sign-out and is never stored or logged.
+
+## Open decisions
+
+1. Should tools take a term or academic year argument so that the answer matches the screen, or is saying so enough for now? (Recommended: say so now; add the argument only to the tools whose dashboards already take a term.)
+2. Is the activity trail wanted at all, or only the previous page?
+3. Should W5 count by person (new table) or stay per page and kind in `ops`? (Recommended: by person, in `app`.)
+
+## Progress log
+
+- W0: plan written.
+- W1: built. Server: `Domain/WinstonViewRules.cs`, `AiViewContextRequest` on `AiAskContextRequest`, `WinstonView` carried by `AiAskInput` and `AiContext`, `AiModels.ViewNote`, 422 on `context.view`; test `WinstonViewTests.cs`. Client: `shared/winston/viewContext.ts`, `shared/widgets/trendWindowState.ts` (published by `TrendWindow`), a line under the question box. OpenAPI `AiAskRequest.context.view` added. Changed from the plan: the sheet line says "Winston is told the screen is set to" because the context bar's term and comparison are sent on every page, including pages that do not show the bar; the trend window is sent only while a page with one is open.

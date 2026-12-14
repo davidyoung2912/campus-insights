@@ -104,7 +104,7 @@ export const saveSchedule = (id: string, body: { frequencyCode: string; timeZone
   http.put<Envelope<ReportSchedule>>(`/reports/${id}/schedule`, { ...body, deliveryModeCode: 'IN_APP' })
 
 /** The governed assistant (Phase 14). One question, one answer: nothing is kept on the server but a usage count. */
-export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string; page?: { pageCode: string; sectionId?: string }; chart?: { widgetKey?: string; metricCode?: string; periodFrom?: string; periodTo?: string; labels?: string[] } } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
+export const askAssistant = (body: { question: string; conversationId?: string; context?: { propertyId?: string; regionId?: string; page?: { pageCode: string; sectionId?: string }; chart?: { widgetKey?: string; metricCode?: string; periodFrom?: string; periodTo?: string; labels?: string[] }; view?: { termType?: string; comparison?: string; trendMonths?: number } } }) => http.post<Envelope<AiAnswerData>>('/ai/ask', body)
 export const getWinstonPages = (personaCode: string | null, signal?: AbortSignal) => http.get<Envelope<WinstonPagesData>>('/winston/pages', { query: { personaCode: personaCode ?? undefined }, signal })
 export const getWinstonBriefing = (personaCode: string | undefined, signal?: AbortSignal) =>
   http.get<Envelope<WinstonBriefingData>>(`/winston/briefing${personaCode ? `?personaCode=${encodeURIComponent(personaCode)}` : ''}`, { signal })

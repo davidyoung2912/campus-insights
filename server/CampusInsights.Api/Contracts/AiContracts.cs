@@ -13,7 +13,10 @@ public sealed record AiPageContextRequest(string? PageCode = null, string? Secti
 /// <summary>The question before this one and the property it was about, for a follow-up. The question is the person's own text under the same rules as a new one.</summary>
 public sealed record AiPreviousContextRequest(string? Question = null, Guid? PropertyId = null);
 
-public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null, AiPreviousContextRequest? Previous = null);
+/// <summary>What the screen is set to: term type (FALL, SPRING, SUMMER, WINTER), comparison (PRIOR_YEAR, NONE) and trend window (12 or 24 months). Validated against fixed lists (422 otherwise); told to the model and shown to the person, never used as a query.</summary>
+public sealed record AiViewContextRequest(string? TermType = null, string? Comparison = null, int? TrendMonths = null);
+
+public sealed record AiAskContextRequest(Guid? PropertyId = null, Guid? RegionId = null, AiChartContextRequest? Chart = null, AiPageContextRequest? Page = null, AiPreviousContextRequest? Previous = null, AiViewContextRequest? View = null);
 
 public sealed record WinstonPageData(string Key, string Title, string Route, string? SnapshotPage, IReadOnlyList<string> Starters, IReadOnlyList<string> Proposals, IReadOnlyList<string> Guide);
 

@@ -29,10 +29,13 @@ public static class AiEndpoints
             var (chart, problem) = AiChartRules.Check(c?.WidgetKey, c?.MetricCode, c?.PeriodFrom, c?.PeriodTo, c?.Labels, c?.Source);
             if (problem is not null) throw ApiException.Invalid(problem, new Dictionary<string, string[]> { ["context.chart"] = [problem] });
             var voice = WinstonPersonaPacks.For((await workspace.UserContextAsync(null, ct)).ActiveRoleCode)?.Voice;
+            var v = body.Context?.View;
+            var (view, viewProblem) = WinstonViewRules.Check(v?.TermType, v?.Comparison, v?.TrendMonths);
+            if (viewProblem is not null) throw ApiException.Invalid(viewProblem, new Dictionary<string, string[]> { ["context.view"] = [viewProblem] });
             var previous = body.Context?.Previous;
             if (previous?.Question is not null && AiQuestionRules.Problem(previous.Question) is { } badPrevious) throw ApiException.Invalid(badPrevious, new Dictionary<string, string[]> { ["context.previous.question"] = [badPrevious] });
             var result = await ai.AskAsync(user, new AiAskInput(body.Question, body.ConversationId, body.Context?.PropertyId, body.Context?.RegionId, chart, page, voice, previous?.Question?.Trim(), previous?.PropertyId,
-                permissions, page is not null && WinstonDestinations.HasSection(page.Key, body.Context?.Page?.SectionId) ? body.Context!.Page!.SectionId : null), ct);
+                permissions, page is not null && WinstonDestinations.HasSection(page.Key, body.Context?.Page?.SectionId) ? body.Context!.Page!.SectionId : null, view), ct);
             return Results.Ok(Envelope.Of(http, clock, AiMapper.Map(result), result.DataStatus));
         }).RequirePermission(PermissionCodes.PortfolioRead, PermissionCodes.AiUse).WithName("askBusinessIntelligence").WithTags(Tag);
 
