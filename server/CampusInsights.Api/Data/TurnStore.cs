@@ -25,6 +25,18 @@ public sealed class VendorRow
     public string VendorName { get; set; } = "";
 }
 
+/// <summary>One turn for the readiness read: the property by public id and code, never a key, and no unit or person.</summary>
+public sealed class TurnCaseRow
+{
+    public Guid PropertyId { get; set; }
+    public string PropertyCode { get; set; } = "";
+    public string PropertyName { get; set; } = "";
+    public string StageCode { get; set; } = "";
+    public DateOnly MoveInDate { get; set; }
+    public int FailedInspections { get; set; }
+    public bool HasVendor { get; set; }
+}
+
 public sealed record TurnSheet(string PropertyName, IReadOnlyList<TurnBoardRow> Items, IReadOnlyList<VendorRow> Vendors);
 
 public sealed class TriageRow
@@ -71,6 +83,8 @@ public enum TurnResult { Ok, NotFound, Conflict, NoAccount, BadVendor }
 public interface ITurnStore
 {
     Task<TurnSheet?> BoardAsync(long userKey, DateTime now, Guid propertyId, CancellationToken ct);
+    /// <summary>Every turn on the boards of the active properties the person may see (Phase 27 C8b), for the readiness comparison across properties.</summary>
+    Task<IReadOnlyList<TurnCaseRow>> TurnCasesAsync(long userKey, DateTime now, CancellationToken ct);
     /// <summary>Moves the turn from the stage the caller saw. <paramref name="next"/> gives the stage that follows, or null when there is none.</summary>
     Task<(TurnResult Result, Guid? PropertyId)> AdvanceAsync(long userKey, DateTime now, DateOnly today, Guid turnId, Func<string, string?> next, CancellationToken ct);
     Task<(TurnResult Result, Guid? PropertyId)> FailInspectionAsync(long userKey, DateTime now, DateOnly today, Guid turnId, CancellationToken ct);
@@ -135,6 +149,17 @@ public sealed class DapperTurnStore(IDbConnectionFactory db) : ITurnStore
             WHERE i.PropertyKey = @propertyKey ORDER BY i.MoveInDate, u.UnitCode
             """, new { propertyKey = p.PropertyKey }, cancellationToken: ct))).ToList();
         return new TurnSheet(p.PropertyName, items, await VendorsAsync(c, ct));
+    }
+
+    public async Task<IReadOnlyList<TurnCaseRow>> TurnCasesAsync(long userKey, DateTime now, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<TurnCaseRow>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyId, p.PropertyCode, p.PropertyName, i.StageCode, i.MoveInDate, i.FailedInspections, CAST(CASE WHEN i.VendorKey IS NULL THEN 0 ELSE 1 END AS BIT) AS HasVendor
+            FROM app.TurnBoardItem i JOIN dw.DimProperty p ON p.PropertyKey = i.PropertyKey
+            JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = i.PropertyKey
+            WHERE p.IsActive = 1 ORDER BY p.PropertyCode
+            """, new { userKey, now }, cancellationToken: ct))).ToList();
     }
 
     public async Task<(TurnResult Result, Guid? PropertyId)> AdvanceAsync(long userKey, DateTime now, DateOnly today, Guid turnId, Func<string, string?> next, CancellationToken ct)

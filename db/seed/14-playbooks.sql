@@ -59,6 +59,20 @@ BEGIN TRY
     N'List the properties left out because fewer than 30 applications have passed the 60-day window, and re-read their conversion when the cohort has grown.',
     N'ANALYST',N'LEA-005',7,NULL,30);
  END
+ /* Phase 27 C8b: turn readiness. Added on its own so a database that already holds the earlier playbooks gets these without a reset. */
+ IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind=N'TURN_READINESS')
+ BEGIN
+  INSERT INTO app.Playbook(PlaybookCode,ConditionKind,TriggerCode,Title,StepText,OwnerRoleCode,ExpectedMetricCode,ReviewDays,HypothesisText,SortOrder) VALUES
+   (N'TURN-WHERE-WAITING',N'TURN_READINESS',N'ALWAYS',N'Find which stage the late and at-risk turns are waiting in',
+    N'At each of the three properties with the most late or at-risk turns above the scope''s share, list the late and at-risk units with the stage each is in and the days it has been there, and note which stage holds the most.',
+    N'FACILITIES',N'OCC-010',7,N'Units may be queuing in one stage, which a stage-by-stage list can confirm or rule out.',10),
+   (N'TURN-INSPECTION-VENDOR',N'TURN_READINESS',N'ALWAYS',N'Check failed inspections and vendor assignment on the late units',
+    N'For the same properties, note for each late or at-risk unit how many inspections have failed and whether a vendor is assigned, and confirm both with the property team before changing any plan.',
+    N'PROPERTY_MANAGER',N'OCC-010',7,N'Failed inspections or a missing vendor may be holding some units, which this check can confirm or rule out.',20),
+   (N'TURN-SAMPLE',N'TURN_READINESS',N'HAS_EXCLUDED',N'List the properties with too few turns to compare',
+    N'List the properties left out because they have fewer than 10 turns on the board, and read their share again when more turns are on the board.',
+    N'ANALYST',N'OCC-010',7,NULL,30);
+ END
  COMMIT TRANSACTION;
 END TRY
 BEGIN CATCH

@@ -25,7 +25,7 @@ public static partial class RecommendationEndpoints
                 ?? throw ApiException.Invalid("No playbook answers that measure yet.");
             if (data.Steps.Count > 0) await loop.CountAsync(ChartLoopEvents.Shown, "", ct);
             return Results.Ok(Envelope.Of(http, clock, data));
-        }).RequirePermission(PermissionCodes.LeasingRead).WithName("getRecommendations").WithTags("Recommendations");
+        }).RequirePermission().WithName("getRecommendations").WithTags("Recommendations");
 
         return v1;
     }

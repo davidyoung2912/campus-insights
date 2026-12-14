@@ -20,16 +20,22 @@ public static class ConditionKinds
     /// <summary>Phase 27 C8a: a stage of the leasing funnel converts below the scope's own rate. One kind per stage, so each has its own playbooks.</summary>
     public const string StageLeadToApplication = "STAGE_L2A";
     public const string StageApplicationToLease = "STAGE_A2L";
+    /// <summary>Phase 27 C8b: a property has more late or at-risk turns than the scope's own share. Read from the turn board; no outcome check yet.</summary>
+    public const string TurnReadiness = "TURN_READINESS";
 
     public static string? ForMetric(string? metricCode) => metricCode switch
     {
         "LEA-010" or "LEA-011" or "LEA-012" => PaceGap,
         "LEA-004" => StageLeadToApplication,
         "LEA-005" => StageApplicationToLease,
+        "OCC-010" => TurnReadiness,
         _ => null,
     };
 
-    /// <summary>True when a measure of this kind can be re-measured after an action (C6). Only the pace gap has a measure; a stage conversion has none yet, so no watch is offered or accepted.</summary>
+    /// <summary>The permission a kind needs: leasing measures need LEASING.READ, the turn board OPERATIONS.READ. Checked in the service, so one route serves every kind.</summary>
+    public static string PermissionFor(string kind) => kind == TurnReadiness ? CampusInsights.Api.Auth.PermissionCodes.OperationsRead : CampusInsights.Api.Auth.PermissionCodes.LeasingRead;
+
+    /// <summary>True when a measure of this kind can be re-measured after an action (C6). Only the pace gap has a measure; a stage conversion and the turn board have none yet, so no watch is offered or accepted.</summary>
     public static bool CanWatch([System.Diagnostics.CodeAnalysis.NotNullWhen(true)] string? kind) => kind == PaceGap;
 }
 

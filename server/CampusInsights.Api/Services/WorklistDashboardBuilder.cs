@@ -1,5 +1,6 @@
 using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
 namespace CampusInsights.Api.Services;
@@ -56,6 +57,28 @@ public static class WorklistDashboardBuilder
                 [Col("property", "Property"), Col("total", "Turns", "NUMBER"), Col("ready", "Ready", "NUMBER"), Col("risk", "At risk", "NUMBER"), Col("late", "Late", "NUMBER")],
                 rows.Select(b => Row(("property", b.PropertyName), ("total", b.Total), ("ready", b.Ready), ("risk", b.AtRisk), ("late", b.Late))).ToList()),
             Bars("turns-in-trouble", "Turns late or at risk", 20, "/turns", "COUNT", rows.Where(b => b.Late + b.AtRisk > 0).Select(b => new ChartPoint(b.PropertyName, b.Late + b.AtRisk)).ToList(), "No turn is late or at risk."),
+            TurnHeat(rows),
         ]);
+    }
+
+    /// <summary>The turns of a board as the calculator reads them. No unit, building or person.</summary>
+    public static IEnumerable<TurnCase> TurnCases(TurnBoardData b) =>
+        b.Items.Select(i => new TurnCase(b.PropertyId, b.PropertyName, b.PropertyName, i.StageCode, i.RiskCode, i.FailedInspections, i.VendorCode is not null));
+
+    /// <summary>
+    /// Phase 27 C8b: late and at-risk turns by property and stage, worst property first. Counts only; each row is graded on its own scale by the heat map, and every cell prints its number.
+    /// A property with fewer than the minimum turns is drawn but not compared, and the description says so. It carries OCC-010 so findings and next steps attach to it, and says the turn board
+    /// is a separate record from that measure's own history.
+    /// </summary>
+    public static Widget TurnHeat(IReadOnlyList<TurnBoardData> boards)
+    {
+        var shown = boards.Where(b => b.Total > 0).ToList();
+        var r = TurnReadinessCalculator.Calculate(shown.SelectMany(TurnCases));
+        var series = shown.Select(b => new ChartSeries(b.PropertyName, b.PropertyName, "COUNT", TurnReadinessCalculator.OpenStages
+            .Select(s => new ChartPoint(ReviewCatalog.Words(s), b.Items.Count(i => i.StageCode == s && TurnReadinessCalculator.NotOnTrack(i.RiskCode)), Route: "/turns")).ToList())).ToList();
+        var small = r.Excluded.Count == 0 ? "" : $" {r.Excluded.Count} properties with fewer than {TurnReadinessDefaults.MinimumTurns} turns are drawn but left out of the comparison.";
+        var title = "Late and at-risk turns by stage";
+        return new Widget("turn-heat", "HEATMAP", title, 15, true, Route: "/turns", Chart: new ChartWidget("HEATMAP", title, series,
+            TurnReadinessDefaults.Basis + small, "Stage", "Turns late or at risk", "No turn is late or at risk.", "/turns", "OCC-010"));
     }
 }

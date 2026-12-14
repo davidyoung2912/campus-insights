@@ -228,8 +228,8 @@ SELECT x.CheckName,x.ActualValue,CASE WHEN x.ActualValue=x.Expected THEN N'PASS'
 FROM(SELECT N'MycroftSources' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,9) Expected FROM mycroft.Source
      UNION ALL SELECT N'MycroftCapturedColumns',COUNT_BIG(*),44 FROM mycroft.SourceColumn
      UNION ALL SELECT N'MycroftMonitors',COUNT_BIG(*),31 FROM mycroft.MonitorRule
-     UNION ALL SELECT N'MycroftFirstVersions',COUNT_BIG(*),8 FROM mycroft.MonitorRuleVersion
-     UNION ALL SELECT N'MycroftMetrics',COUNT_BIG(*),11 FROM mycroft.Metric
+     UNION ALL SELECT N'MycroftFirstVersions',COUNT_BIG(*),9 FROM mycroft.MonitorRuleVersion
+     UNION ALL SELECT N'MycroftMetrics',COUNT_BIG(*),12 FROM mycroft.Metric
      UNION ALL SELECT N'MycroftPermissions',COUNT_BIG(*),4 FROM app.Permission WHERE PermissionCode IN(N'MYCROFT.READ',N'MYCROFT.ADMIN',N'MYCROFT.SIMULATE',N'ADMIN.DEMO')
      UNION ALL SELECT N'MycroftSeedFindingsEventsDeliveries',(SELECT COUNT_BIG(*) FROM mycroft.Finding)+(SELECT COUNT_BIG(*) FROM mycroft.EventInbox)+(SELECT COUNT_BIG(*) FROM mycroft.NotificationDelivery),0
      UNION ALL SELECT N'MycroftSourceOfItsOwn',COUNT_BIG(*),0 FROM mycroft.Source WHERE SchemaName IN(N'mycroft',N'cdcsim',N'audit') OR (SchemaName=N'app' AND TableName LIKE N'Resident%')

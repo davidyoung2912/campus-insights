@@ -17,14 +17,19 @@ public interface IRecommendationService
 /// Phase 27 C5. Builds the evidence for a condition from the same scoped services the dashboards use, lets <see cref="RecommendationRules"/> pick the playbooks, then lets Winston reorder and reword the chosen steps (<see cref="RecommendationWording"/>). Reads only; nothing is stored,
 /// and the person who drafts an action from a step saves it through the normal action endpoint.
 /// </summary>
-public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording) : IRecommendationService
+public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IClock clock) : IRecommendationService
 {
     public async Task<RecommendationData?> ForMetricAsync(long userKey, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, DateOnly asOf, CancellationToken ct)
     {
         var kind = ConditionKinds.ForMetric(metricCode);
         if (kind is null) return null;
-        if (!permissions.Contains(PermissionCodes.LeasingRead)) throw ApiException.Forbidden();
-        var facts = kind == ConditionKinds.PaceGap ? await PaceGapFactsAsync(userKey, asOf, propertyId, ct) : await StageFactsAsync(userKey, kind, metricCode, asOf, propertyId, ct);
+        if (!permissions.Contains(ConditionKinds.PermissionFor(kind))) throw ApiException.Forbidden();
+        var facts = kind switch
+        {
+            ConditionKinds.PaceGap => await PaceGapFactsAsync(userKey, asOf, propertyId, ct),
+            ConditionKinds.TurnReadiness => await TurnFactsAsync(userKey, kind, asOf, propertyId, ct),
+            _ => await StageFactsAsync(userKey, kind, metricCode, asOf, propertyId, ct),
+        };
         var rec = RecommendationRules.Build(facts, await playbooks.ActiveAsync(kind, ct));
         // Winston may reorder and reword the steps code chose. A proposal that adds, drops or merges a step, adds a figure, claims a cause or promises an outcome is refused whole.
         if (rec.Steps.Count > 0 && await wording.ProposeAsync(userKey, rec, ct) is { } proposal && RecommendationWording.Problems(rec.Steps, proposal).Count == 0)
@@ -71,6 +76,45 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             : $"{worst.PropertyName} converts {AiFormat.Points(worst.Rate - scope)} against the scope from {words}.";
         return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Rate - scope) * 100m, "POINTS", f.AsOf, evidence, triggers,
             ["The comparison is with the other properties in the same scope, not with an approved range, and cases still inside the stage's window are left out."]);
+    }
+
+    /// <summary>
+    /// Phase 27 C8b: where a property has more late or at-risk turns than the scope's own share. The scope is every active property the person can see; with a property the lines are about that
+    /// property alone, still against the scope's share. Ratio of sums, a property with few turns left out and said so. Counts and stages only: no unit and no person is named, and nothing says why a turn is late.
+    /// </summary>
+    private async Task<ConditionFacts> TurnFactsAsync(long userKey, string kind, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var rows = await turns.TurnCasesAsync(userKey, clock.UtcNow, ct);
+        var r = TurnReadinessCalculator.Calculate(rows.Select(x => new TurnCase(x.PropertyId, x.PropertyCode, x.PropertyName, x.StageCode, TurnRisk.Risk(x.StageCode, x.MoveInDate, asOf), x.FailedInspections, x.HasVendor)));
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (r.ScopeShare is not { } scope)
+            return new ConditionFacts(kind, "Turn readiness cannot be compared across properties: no property has enough turns on its board.", "COMPARISON_GAP", null, "POINTS", asOf, [], none,
+                ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"{AiFormat.Percent(scope)} of turns are late or at risk across {r.Counted} properties ({r.NotOnTrack} of {r.Turns}).", MetricRegistry.TurnReadinessRate, "/turns"),
+        };
+        var top = r.Contributors.Where(c => propertyId is null || c.PropertyId == propertyId).Take(TurnReadinessDefaults.MaxContributors).ToList();
+        foreach (var c in top)
+        {
+            evidence.Add(new(EvidenceLabels.Known, $"{c.PropertyName} has {c.NotOnTrack} of {c.Turns} turns late or at risk ({c.Late} late), {AiFormat.Points(c.Share - scope)} against the scope, about {Math.Round(c.ExcessTurns, 0)} more than the scope's share would give.",
+                MetricRegistry.TurnReadinessRate, "/turns"));
+            if (c.WorstStage is { } stage)
+                evidence.Add(new(EvidenceLabels.Known, $"{c.WorstStageCount} of them are waiting in the {ReviewCatalog.Words(stage).ToLowerInvariant()} stage, the most of any stage. {c.FailedInspectionTurns} have a failed inspection on record and {c.NoVendorTurns} have no vendor assigned.", null, null));
+        }
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        if (r.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{r.Excluded.Count} properties have fewer than {TurnReadinessDefaults.MinimumTurns} turns and are left out of the comparison. That is unknown, not zero.", null, null));
+        }
+        var worst = top.Count > 0 ? top[0] : null;
+        var observation = worst is null
+            ? $"No counted property has a larger share of late or at-risk turns than the scope's {AiFormat.Percent(scope)}."
+            : $"{worst.PropertyName}'s share of late or at-risk turns is {AiFormat.Points(worst.Share - scope)} against the scope.";
+        return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Share - scope) * 100m, "POINTS", asOf, evidence, triggers,
+            [TurnReadinessDefaults.Basis, "The comparison is with the other properties in the same scope, not with an approved range."]);
     }
 
     private async Task<ConditionFacts> PaceGapFactsAsync(long userKey, DateOnly asOf, Guid? propertyId, CancellationToken ct)

@@ -66,6 +66,7 @@ public static class WidgetCatalog
         W("collections", "collections-follow-up", "Collections follow-up", "Accounts behind, broken promises and write-offs waiting."),
         W("turns", "turn-readiness", "Turn readiness by property", "Ready, at-risk and late turns.", wide: true),
         W("turns", "turns-in-trouble", "Turns late or at risk", "One bar for each property in trouble."),
+        W("turns", "turn-heat", "Late and at-risk turns by stage", "Where in the turn each property's late and at-risk units are waiting.", wide: true),
 
         W("resident-comms", "comms-by-property", "Resident communications by property", "Open, overdue and disputed items and the acknowledgement rate.", wide: true),
         W("resident-comms", "comms-oldest-open", "Oldest open resident items", "The requests and acknowledgements that have waited longest.", wide: true),

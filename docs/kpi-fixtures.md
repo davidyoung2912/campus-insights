@@ -856,6 +856,19 @@ Average days to recovery is read from `app.ActionTarget` (baseline date to verdi
 
 LEAS-008 (lead to application) and LEAS-009 (application to lease) raise one finding per property and stage when its rate is at least 10 (MODERATE), 20 (HIGH) or 30 (CRITICAL) points below the scope's rate; a rung is reached at its value. With peers A and B at 50 of 100, property C leasing 48 gives no finding (1.3 below), 25 gives MODERATE (16.7 below), 10 gives HIGH (26.7) and 0 gives CRITICAL (33.3). One property alone has no peers and gives no finding. **Starting values, untuned** (`StageConversionDefaults`, the rule versions' parameters): the 30-case floor, the 10/20/30 point rungs, two clear readings to recover, the 90-day cohort. The comparison is with peers, not with an approved range, and says so. Asserted in `StageConversionTests`. Run check: reset the database (seed 13 and 14 are new), open the leasing dashboard, and see the two bar charts with the scope's rate as the target line; "Suggest next steps" under a chart gives the three steps for its stage with no Re-measure box on the drafted action.
 
+## 28h. Late and at-risk turns by property and stage, and the OPS-003 monitor (Phase 27 C8b)
+
+`TurnReadinessCalculator` (pure) splits the turns that are late or at risk by property against the scope's own share. A turn is late when move-in has passed and it is not ready, and at risk when its remaining stages, at two days each, need more days than are left (`TurnRisk`); ready turns stay in the total. The share is a ratio of sums over the counted properties. A property with fewer than 10 turns is excluded and listed (unknown, never zero). Excess is `not on track - turns x scope share`; the excesses over all counted properties add to zero. The turn board is a separate record from the dashboards' readiness rate (OCC-010), which the chart carries only so the measure page, Winston and the findings attach to it.
+
+| Case | Inputs (turns / late or at risk) | Result |
+|---|---|---|
+| Scope share | A 10 / 5, B 10 / 1, C 20 / 4 | 10 / 40 = 25.0% |
+| Excess | same | A 2.5 more; B 1.5 and C 1 fewer; sum 0 |
+| Worst stage | A: 3 late in paint, 2 at risk at inspect | Paint, 3 |
+| Small sample | the above and D 9 / 8 | D excluded, scope still 25.0% |
+
+OPS-003 raises one finding per property when its share is at least 15 (MODERATE), 25 (HIGH) or 40 (CRITICAL) points above the scope's; a rung is reached at its value. In the case above A is 25.0 points above (50.0% against 25.0%) and is HIGH; B and C give none. One counted property alone has no peers and gives no finding. **Starting values, untuned** (`TurnReadinessDefaults`, the rule version's parameters): the 10-turn floor, the 15/25/40 point rungs and two clear readings to recover. The comparison is with peers, not with an approved range, and says so. Evidence names the stage holding most of the property's late turns and counts; no unit or person is carried. The turn board is app data and not a captured source, so OPS-003 scans on a schedule and has no dependency row. Asserted in `TurnReadinessTests`. Run check: reset the database (seed 13 and 14 changed), open Unit turns, and see the heat map of late and at-risk turns by stage; "Suggest next steps" under it gives the steps for turn readiness with no Re-measure box on the drafted action.
+
 ## 29. Pricing position (expansion batch 1, R2)
 
 Rules over synthetic data; they describe where a rate sits and recommend no price. Not governed metrics, so they have no metric code. Hand-checked cases are in `ExpansionRuleTests.cs`.

@@ -208,6 +208,7 @@ services.AddScoped<IRuleEvaluator, StageAgingEvaluator>();
 services.AddScoped<IRuleEvaluator, WorkOrderAgingEvaluator>();
 services.AddScoped<IRuleEvaluator, PaceShortfallEvaluator>();
 services.AddScoped<IRuleEvaluator, StageConversionEvaluator>();
+services.AddScoped<IRuleEvaluator, TurnReadinessEvaluator>();
 services.AddScoped<IRuleEvaluator, BudgetVarianceEvaluator>();
 services.AddScoped<IRuleEvaluator, DatasetFreshnessEvaluator>();
 services.AddScoped<IRuleEvaluator, CaptureLagEvaluator>();

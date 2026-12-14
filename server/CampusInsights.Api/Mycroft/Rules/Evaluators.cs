@@ -14,6 +14,8 @@ public interface IRuleSourceReader
     Task<IReadOnlyList<PaceSnapshotRow>> PaceSnapshotsAsync(DateOnly today, int maxRank, CancellationToken ct);
     /// <summary>Each property's funnel counts for the last cohort period ending on the date (the dashboards' own function), active properties only (Phase 27 C8a, LEAS-008 and LEAS-009).</summary>
     Task<IReadOnlyList<StageFunnelRow>> StageFunnelAsync(DateOnly today, CancellationToken ct);
+    /// <summary>Every turn on the board of each active property (Phase 27 C8b, OPS-003). One row per turn; the evaluator reduces it to counts.</summary>
+    Task<IReadOnlyList<TurnSourceRow>> TurnBoardAsync(CancellationToken ct);
     /// <summary>Operating expense posted so far in the month against its approved budget, by property (M6, FIN-001); the period status is the month's status when the period table has one.</summary>
     Task<IReadOnlyList<ExpenseMonthRow>> ExpenseMonthAsync(DateOnly monthStart, DateOnly today, CancellationToken ct);
     /// <summary>Every dataset's recorded state (M6, DATA-001).</summary>
@@ -91,6 +93,24 @@ public sealed class StageConversionEvaluator(IRuleSourceReader reader) : IRuleEv
         var p = StageConversionParameters.Parse(request.Rule.ParametersJson);
         var rows = await reader.StageFunnelAsync(request.Today, ct);
         var all = StageConversion.Observe(rows, p, request.Rule.RuleCode);
+        return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
+    }
+}
+
+/// <summary>OPS-003 (see <see cref="TurnReadiness"/>). Scans on a schedule because risk moves with the date as well as with the board.</summary>
+public sealed class TurnReadinessEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "OPS003_TURN_READINESS";
+    public string EvaluatorCode => Code;
+    public string EntityType => TurnReadinessParameters.EntityType;
+    public string MetricCode => TurnReadinessParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.OperationsRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = TurnReadinessParameters.Parse(request.Rule.ParametersJson);
+        var all = TurnReadiness.Observe(await reader.TurnBoardAsync(ct), request.Today, p);
         return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
     }
 }

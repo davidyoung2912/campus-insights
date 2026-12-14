@@ -263,6 +263,29 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
         return rows.Select(r => new StageFunnelRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.EligibleProspects, r.ProspectsWithApplication, r.EligibleApplications, r.ApplicationsWithLease)).ToList();
     }
 
+    private sealed class TurnRow
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public string StageCode { get; set; } = "";
+        public DateOnly MoveInDate { get; set; }
+        public int FailedInspections { get; set; }
+        public bool HasVendor { get; set; }
+    }
+
+    public async Task<IReadOnlyList<TurnSourceRow>> TurnBoardAsync(CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<TurnRow>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, p.PropertyKey, i.StageCode, i.MoveInDate, i.FailedInspections, CAST(CASE WHEN i.VendorKey IS NULL THEN 0 ELSE 1 END AS BIT) AS HasVendor
+            FROM app.TurnBoardItem i JOIN dw.DimProperty p ON p.PropertyKey = i.PropertyKey
+            WHERE p.IsActive = 1 ORDER BY p.PropertyCode
+            """, cancellationToken: ct));
+        return rows.Select(r => new TurnSourceRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.StageCode, r.MoveInDate, r.FailedInspections, r.HasVendor)).ToList();
+    }
+
     private sealed class ExpenseRow
     {
         public Guid PropertyPublicId { get; set; }
