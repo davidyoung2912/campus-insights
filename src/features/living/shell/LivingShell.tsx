@@ -10,6 +10,7 @@ import { PRODUCTS } from '../../../shared/product/product'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Bell, CircleUser, LogOut, RotateCcw } from '../../../shared/ui/icons'
+import { LiveClock } from '../../../shared/ui/LiveClock'
 import { Logo } from '../../../shared/ui/Logo'
 import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { PageLoading } from '../../../shared/ui/Skeleton'
@@ -51,6 +52,7 @@ export function LivingShell() {
       <div className="shell__top">
         <header className="topbar">
           <div className="topbar__brand"><Link to={living.aboutPath} aria-label={`About ${living.name}`}><Logo className="topbar__logo" size={40} decorative small product="living" /></Link> <Link className="brand__text" to={HOME_ROUTE}>{living.name}</Link></div>
+          <LiveClock className="topbar__clock" />
           <div className="topbar__actions">
             <HudsonButton slot={tools} />
             <ToolsButton slot={tools} />

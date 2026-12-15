@@ -21,6 +21,7 @@ import { HelpSheet } from '../../shared/ui/HelpSheet'
 import { Bell, CircleHelp, CircleUser, Compass, LogOut, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
 import { useUnreadCount } from '../../shared/notifications/useNotifications'
 import { unreadBadge } from '../../shared/notifications/notificationLink'
+import { LiveClock } from '../../shared/ui/LiveClock'
 import { Logo } from '../../shared/ui/Logo'
 import { OfflineNote } from '../../shared/ui/OfflineNote'
 import { ServiceNotices } from '../../shared/ui/ServiceNotices'
@@ -122,6 +123,7 @@ export function Shell() {
       <div className="shell__top">
         <header className="topbar">
           <div className="topbar__brand"><Link to="/about" aria-label="About Campus Insights"><Logo className="topbar__logo" size={40} decorative small /></Link> <Link className="brand__text" to="/">{APP_NAME}</Link></div>
+          <LiveClock className="topbar__clock" />
           <div className="topbar__actions">
             {roles.length > 1 && (
               <select className="topbar__persona" aria-label="Persona" value={activePersona ?? ''} onChange={(e) => setPersona(e.target.value)}>

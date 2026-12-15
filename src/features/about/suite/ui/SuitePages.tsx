@@ -5,6 +5,8 @@ import { Compass, Layers, LogIn, Rocket, Users } from '../../../../shared/ui/ico
 import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, SiteTable, StepList } from '../../ui/Blocks'
 import { NextView } from '../../ui/EnginePages'
+import oneLogo from '../../../../assets/logos/campus-one-logo.webp'
+import { PRODUCT_LOGOS } from '../../../../shared/product/productLogos'
 import { HERO_LOGOS } from '../../ui/heroLogos'
 import whatsNext from '../../../../assets/logos/whats-next-logo.webp'
 import {
@@ -39,7 +41,7 @@ function AppCard({ app }: { app: SuiteApp }) {
 export function SuiteOverview({ page }: { page: SitePage }) {
   return (
     <>
-      <Hero page={page} pose="wave" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.overview} />}>
+      <Hero page={page} pose="wave" kicker={SUITE_NAME} art={<Badge src={oneLogo} />}>
         <p className="mk-hero__body">{SUITE_NAME} brings the whole of student housing onto one platform. The team runs the portfolio, prospects find a place, residents live in it, families stand behind it, crews keep it ready and partners see it clearly. {SUITE_LEDE}</p>
         <div className="row">
           <LinkButton icon={Layers} to="/one/apps" className="mk-hero__btn">Meet the six apps</LinkButton>
@@ -80,7 +82,7 @@ export function SuiteApps({ page }: { page: SitePage }) {
       {SUITE_APPS.map((a, i) => {
         const p = PRODUCTS[a.id]
         return (
-          <Band key={a.id} id={'app-' + a.id} tone={i % 2 === 0 ? undefined : 'warm'} title={p.name} lead={p.tagline.toUpperCase() + ' · ' + p.slogan}>
+          <Band key={a.id} id={'app-' + a.id} tone={i % 2 === 0 ? undefined : 'warm'} title={p.name} logo={PRODUCT_LOGOS[a.id].small} logoTo={p.signInPath} logoLabel={`Sign in to ${p.shortName}`} lead={p.tagline.toUpperCase() + '\n' + p.slogan}>
             <p className="mk-tag">{p.audience}</p>
             <p className="mk-lead">{a.role}</p>
             <h3 className="mk-h3">What it does today</h3>

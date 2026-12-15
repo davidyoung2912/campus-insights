@@ -20,6 +20,11 @@
 }
 .topbar__brand { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); margin-inline-end: auto; color: var(--primary); font-weight: 700; font-size: var(--fs-lead); text-decoration: none; }
 .topbar__logo { display: block; width: 2.5rem; height: 2.5rem; border-radius: 50%; }
+/* The live clock: hidden on a phone, the time alone on a tablet (the brand stays at the start), date and time at the start of the bar on desktop (the brand is in the rail). */
+.topbar__clock { display: none; color: var(--text-muted); font-size: var(--fs-body); font-variant-numeric: tabular-nums; white-space: nowrap; margin-inline-start: var(--space-4); margin-inline-end: auto; }
+.topbar__clock .clock__date { display: none; }
+@media (min-width: 600px) { .topbar__clock { display: block; } .topbar__brand { margin-inline-end: 0; } }
+@media (min-width: 1024px) { .topbar__clock { margin-inline-start: 0; } .topbar__clock .clock__date { display: inline; } }
 .topbar__actions { display: flex; align-items: center; gap: var(--space-1); margin-inline-start: auto; }
 .topbar__btn { position: relative; display: inline-grid; place-items: center; min-width: var(--target-min); min-height: var(--target-min); padding: 0; background: transparent; color: var(--primary); border: 2px solid transparent; border-radius: var(--radius-button); cursor: pointer; }
 .topbar__btn:hover { border-color: var(--primary); background: var(--brand-tint); }

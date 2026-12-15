@@ -10,6 +10,8 @@ export interface RoleStep { title: string; text: string }
 export interface SuiteRole {
   /** The one line that sums up the part it plays. */
   line: string
+  /** A few sentences of further detail, in the hero's smaller text. */
+  detail: string
   /** Why the suite needs it. */
   part: string
   gives: readonly RoleStep[]
@@ -29,6 +31,7 @@ export const suiteRolePage = (id: ProductId, name: string): { path: string; labe
 export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
   insights: {
     line: 'The control room: where everything the other five apps do becomes something a team can see, decide and act on.',
+    detail: 'Sixteen fictional properties, 11,000 beds and nine campuses sit behind one warehouse. Leasing, occupancy, finance, facilities, partnerships and development each have a dashboard for the role that owns it, and every figure shows its definition, how fresh it is, and whether it is final or provisional.',
     part: 'Campus Insights is the one place where the whole of student housing is measured, in one set of definitions. Every other app is a way for someone to take part; Insights is how the people responsible for the portfolio see what is happening and what to do about it.',
     gives: [
       { title: 'One set of numbers for everyone', text: 'Occupancy, pace, funnel, renewal and financial measures are defined once and calculated once. The apps around it are built on the same definitions, so a figure means the same thing wherever it appears.' },
@@ -53,6 +56,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
   },
   leasing: {
     line: 'The front door: where a stranger becomes a prospect, and a prospect becomes a resident.',
+    detail: 'A prospect can browse live availability, book a staffed tour and start an application without an account, while the property team reads the same enquiries as a funnel with response times and no-shows. Applications go to a simulated application system, and when a lease is reported a Campus Living invitation is issued.',
     part: 'Campus Leasing is the first thing most people meet. It gives a family honest answers before they commit, and gives the team a clear picture of demand before a lease is signed.',
     gives: [
       { title: 'Demand, seen early', text: 'Every lead, question and tour is counted. The property team gets a funnel with response time, lead-to-tour, tour-to-application and no-show rates, as ratios of sums.' },
@@ -73,6 +77,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
   },
   living: {
     line: 'The home: where the lease becomes a life, and every other app’s work becomes something a resident feels.',
+    detail: 'A resident’s app follows the lease from pre-arrival through move-in, daily life and move-out, and the phase decides what is shown. Requests, parcels, guest passes, amenity bookings, household agreements and community events live here, and a notice that needs an answer is acknowledged, never assumed read.',
     part: 'Campus Living is where the suite meets the people it exists for. A resident’s whole lease, from the weeks before arrival to the day they hand back the keys, is one app that shows what matters now.',
     gives: [
       { title: 'The resident’s side of every promise', text: 'Notices, things to confirm, move-in readiness, repairs and community are where a resident experiences what the property team prepared. Silence is never taken as agreement.' },
@@ -95,6 +100,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
   },
   family: {
     line: 'The circle of trust: the people who stand behind a resident, given exactly the view their relationship deserves.',
+    detail: 'Guarantors and parents get their own app to sign documents, pay what they owe through a simulated hosted page, follow the move-in checklist and read property notices. An emergency contact sees emergency notices only, and emergency notices can never be switched off.',
     part: 'Campus Family brings guarantors, payers and emergency contacts into the story without handing them the resident’s life. The relationship is the permission.',
     gives: [
       { title: 'Fewer chases, fewer gaps', text: 'Documents, signing hand-offs and proof of insurance have an owner and a status, so the team is not chasing a guarantor by email.' },
@@ -115,6 +121,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
   },
   crew: {
     line: 'The hands: the vendors and crews who keep the building ready, held to a standard everyone can see.',
+    detail: 'A vendor company’s app: a queue of offered jobs to accept, decline or assign, field visits with checklists, materials, labour and sample evidence, and turn-crew batches. The property reviews finished work, and performance measures come back to the company without naming any individual worker.',
     part: 'Campus Crew turns the work of outside companies into something the property can rely on: assigned, evidenced, reviewed and measured.',
     gives: [
       { title: 'Work that arrives finished', text: 'A checklist, hours and materials, sample pictures and a clean hand-over come with every job, and the property team accepts, sends back or rejects with a fixed reason.' },
@@ -134,6 +141,7 @@ export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
   },
   connect: {
     line: 'The handshake: where a university or partner and the portfolio look at the same agreed truth.',
+    detail: 'University partners see agreed measures, never resident records: every figure passes a small-number suppression rule, and a reporting package is approved by a second person before the partner sees it. An evidence room holds approved packages, with comments and an access trail.',
     part: 'Campus Connect gives partners clarity without exposure. They see what an agreement says they may, at the level it allows, and nothing about any resident.',
     gives: [
       { title: 'Alignment on the numbers', text: 'An agreed scorecard of bed counts and approved reporting packages, each approved by a second person, so a partner and the property are never arguing over two versions.' },

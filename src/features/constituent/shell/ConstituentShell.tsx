@@ -7,6 +7,7 @@ import { ToolsButton, ToolsHost } from '../../../shared/tools/ToolsButtons'
 import { useToolsSlot } from '../../../shared/tools/toolsSlot'
 import { PRODUCTS } from '../../../shared/product/product'
 import { CircleUser, LogOut } from '../../../shared/ui/icons'
+import { LiveClock } from '../../../shared/ui/LiveClock'
 import { Logo } from '../../../shared/ui/Logo'
 import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { UpdateBanner } from '../../../shared/ui/UpdateBanner'
@@ -43,6 +44,7 @@ export function ConstituentShell() {
       <div className="shell__top">
         <header className="topbar">
           <div className="topbar__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="topbar__logo" size={40} decorative small product={app.id} /></Link> <Link className="brand__text" to={product.homePath}>{product.name}</Link></div>
+          <LiveClock className="topbar__clock" />
           <div className="topbar__actions">
             <HudsonButton slot={tools} />
             <ToolsButton slot={tools} />

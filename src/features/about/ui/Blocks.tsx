@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { Link } from 'react-router'
 import { BadgeCheck, Bot, ChartColumn, ClipboardCheck, Database, FlaskConical, Gauge, HardHat, KeyRound, Landmark, Layers, Lock, Megaphone, ShieldCheck, Smartphone, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
 import { Mascot } from '../../../shared/ui/Mascot'
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
@@ -52,12 +53,21 @@ export function Chips({ items }: { items: readonly string[] }) {
 }
 
 /** A band of the page. `tone` picks the background; `id` labels the region by its heading. */
-export function Band({ id, title, lead, tone, children }: { id: string; title: string; lead?: string; tone?: 'warm' | 'info'; children: ReactNode }) {
+export function Band({ id, title, lead, tone, logo, logoTo, logoLabel, children }: { id: string; title: string; lead?: string; tone?: 'warm' | 'info'; /** A mark drawn left of the title (the title keeps its size). */ logo?: string; /** Makes the mark a link (to the app's sign-in), named by `logoLabel`. */ logoTo?: string; logoLabel?: string; children: ReactNode }) {
   return (
     <section className={`mk-band${tone ? ` mk-band--${tone}` : ''}`} aria-labelledby={id}>
       <div className="mk-wrap">
-        <h2 id={id} className="mk-h2">{title}</h2>
-        {lead && <p className="mk-lead">{lead}</p>}
+        {logo ? (
+          <div className="mk-band__head">
+            {logoTo ? <Link to={logoTo} className="mk-band__logolink" aria-label={logoLabel}><img className="mk-band__logo" src={logo} alt="" /></Link> : <img className="mk-band__logo" src={logo} alt="" />}
+            <div><h2 id={id} className="mk-h2">{title}</h2>{lead && <p className="mk-lead">{lead}</p>}</div>
+          </div>
+        ) : (
+          <>
+            <h2 id={id} className="mk-h2">{title}</h2>
+            {lead && <p className="mk-lead">{lead}</p>}
+          </>
+        )}
         {children}
       </div>
     </section>

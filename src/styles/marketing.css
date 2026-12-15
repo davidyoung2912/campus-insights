@@ -5,7 +5,17 @@
 .mk-head { background: var(--bg); padding-top: env(safe-area-inset-top); }
 .mk-head__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); }
 .mk-brand { display: inline-flex; align-items: center; gap: var(--space-4); color: var(--primary); font-weight: 800; font-size: 1.75rem; line-height: 1.1; text-decoration: none; }
-.mk-brand__logo { width: 4.5rem; height: 4.5rem; border-radius: 50%; flex: none; }
+.mk-band__head { display: flex; align-items: stretch; gap: var(--space-4); margin-bottom: var(--space-3); }
+.mk-band__head .mk-h2 { margin-block: 0 var(--space-3); }
+.mk-band__head .mk-lead { margin-block: 0; white-space: pre-line; }
+.mk-band__logo { height: auto; width: auto; aspect-ratio: 1; object-fit: contain; flex: none; align-self: stretch; border-radius: 50%; }
+.mk-band__logolink { display: flex; align-self: stretch; border-radius: 50%; transition: transform 0.15s ease, filter 0.15s ease; }
+.mk-band__logolink:hover { transform: scale(1.05); filter: brightness(1.05); }
+.mk-band__logo { filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.25)); }
+.mk-band__logolink .mk-band__logo { height: 100%; }
+@media (prefers-reduced-motion: reduce) { .mk-band__logolink { transition: none; } .mk-band__logolink:hover { transform: none; } }
+.mk-band__head > div { display: flex; flex-direction: column; justify-content: center; }
+.mk-brand__logo { width: 4.5rem; height: 4.5rem; border-radius: 50%; flex: none; filter: drop-shadow(0 2px 4px rgb(0 0 0 / 0.3)); }
 .mk-brand__text { display: grid; gap: 0.15em; }
 .mk-brand__name { font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
 .mk-brand__campus { color: var(--primary-dark); }
@@ -266,7 +276,7 @@
 
 /* What's Next: the hub and the six concept pages (features/about/ui/NextPages.tsx). */
 .mk-h3 { margin: var(--space-5) 0 var(--space-3); color: var(--primary); font-size: var(--fs-title); }
-.mk-logo { object-fit: contain; flex: none; }
+.mk-logo { object-fit: contain; flex: none; filter: drop-shadow(0 3px 6px rgb(0 0 0 / 0.3)); }
 .mk-concept { gap: var(--space-3); }
 .mk-concept .mk-logo { width: 9rem; height: 9rem; align-self: center; }
 .mk-concept__value { font-size: var(--fs-caption); }

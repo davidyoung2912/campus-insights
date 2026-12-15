@@ -4,7 +4,7 @@ import { Layers, LogIn } from '../../../../shared/ui/icons'
 import { PRODUCTS, type ProductId } from '../../../../shared/product/product'
 import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, StepList } from '../../ui/Blocks'
-import { HERO_LOGOS } from '../../ui/heroLogos'
+import oneLogo from '../../../../assets/logos/campus-one-logo.webp'
 import { SUITE_ROLES } from '../domain/role'
 import { SUITE_NAME } from '../domain/content'
 
@@ -14,8 +14,8 @@ export function SuiteRolePage({ id, page }: { id: ProductId; page: SitePage }) {
   const app = PRODUCTS[id]
   return (
     <>
-      <Hero page={page} pose="presenting" kicker={SUITE_NAME + ' · ' + app.name} art={<img src={HERO_LOGOS.overview} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
-        <p className="mk-hero__body">{role.line}</p>
+      <Hero page={page} pose="presenting" kicker={SUITE_NAME + ' · ' + app.name} art={<img src={oneLogo} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />}>
+        <p className="mk-hero__body">{role.detail}</p>
         <div className="row"><LinkButton icon={Layers} to="/one" className="mk-hero__btn">The whole suite</LinkButton></div>
       </Hero>
       <Band id="suite-part" title={'The part ' + app.shortName + ' plays'} lead={role.part}><p className="mk-quote">{app.slogan}</p></Band>
