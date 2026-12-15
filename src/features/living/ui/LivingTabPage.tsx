@@ -11,6 +11,13 @@ import { PAGE_BLURBS, PLANNED_NOTE, PREVIEW_NOTE, PREVIEWS, previewFacts } from 
 import { useLiving } from '../hooks/livingContext'
 import { livingTabIcon } from '../shell/livingIcons'
 import LivingArrival from './LivingArrival'
+import LivingBalance from './LivingBalance'
+import LivingBuilding from './LivingBuilding'
+import LivingFix from './LivingFix'
+import LivingEvents from './LivingEvents'
+import LivingHousehold from './LivingHousehold'
+import LivingNeighbours from './LivingNeighbours'
+import LivingShared from './LivingShared'
 import LivingInspection from './LivingInspection'
 import LivingReadiness from './LivingReadiness'
 import LivingSettleIn from './LivingSettleIn'
@@ -86,6 +93,22 @@ const LIVE_PAGES: Readonly<Record<string, (p: { tab: LivingTabData; page: Living
   pulse: (p) => <LivingSettleIn {...p} />,
   keys: (p) => <LivingSettleIn {...p} />,
   contacts: (p) => <LivingSettleIn {...p} />,
+  balance: (p) => <LivingBalance {...p} />,
+  report: (p) => <LivingFix {...p} />,
+  track: (p) => <LivingFix {...p} />,
+  rate: (p) => <LivingFix {...p} />,
+  packages: (p) => <LivingBuilding {...p} />,
+  guests: (p) => <LivingBuilding {...p} />,
+  amenities: (p) => <LivingBuilding {...p} />,
+  introductions: (p) => <LivingHousehold {...p} />,
+  agreement: (p) => <LivingHousehold {...p} />,
+  chores: (p) => <LivingHousehold {...p} />,
+  events: (p) => <LivingEvents {...p} />,
+  announcements: (p) => <LivingNeighbours {...p} />,
+  board: (p) => <LivingNeighbours {...p} />,
+  clubs: (p) => <LivingNeighbours {...p} />,
+  packing: (p) => <LivingShared {...p} />,
+  bills: (p) => <LivingShared {...p} />,
 }
 
 /** A page under one of the current phase's tabs: a working page, a read-only preview, or a plain "not built yet" page. An address outside the phase says so and points the way. */

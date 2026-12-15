@@ -14210,6 +14210,393 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/balance:
+    get:
+      summary: "Get your balance and ledger"
+      description: "What you owe now (open charges due by today, overdue included), what is overdue, what is due in the next 30 days, and the charge lines of the last 180 days with a plain sentence for each. Paying is a labelled hand-off to a stand-in portal: nothing is charged or sent."
+      operationId: getLivingBalance
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BalanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/requests:
+    get:
+      summary: "List your repair requests"
+      description: "Your problem reports with stage, an estimated window (a guide, never a promise), and whether you can rate them. Also the categories, the sample photos and defects you found at move-in inspection as starting points."
+      operationId: getLivingRequests
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    post:
+      summary: "Report a problem"
+      description: "Records a request with a category, a plain description of 10 to 300 characters (no web or email address), permission to enter, pets and an optional sample photo code. Kept apart from the property work-order counts. Writes an audit entry with the category only."
+      operationId: addLivingRequest
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewRequestRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/requests/{id}/advance:
+    post:
+      summary: "Move a request along (demonstration)"
+      description: "Moves a request to its next stage, standing in for the property team. 404 when the demonstration controls are off, 403 for a real resident, 409 when it is already done."
+      operationId: advanceLivingRequest
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The request public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/requests/{id}/rate:
+    post:
+      summary: "Rate a finished repair"
+      description: "Rates a done request once, 1 to 5 with an optional note. A rating of 2 or less asks for a private follow-up from the property team; it never changes any public review invitation."
+      operationId: rateLivingRequest
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The request public id."
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateRequestRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RequestsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/packages:
+    get:
+      summary: "List your parcels"
+      description: "Parcels waiting at the front desk with their pickup code and shelf, flagged collect-soon after seven days, and those already collected."
+      operationId: getLivingPackages
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/packages/{id}/collect:
+    post:
+      summary: "Collect a parcel (demonstration)"
+      description: "Marks a waiting parcel collected, standing in for the front desk scan. 404 when it is not waiting for you."
+      operationId: collectLivingPackage
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The parcel public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/guests:
+    get:
+      summary: "List your guest passes"
+      description: "Guest passes with a code for the front desk. A pass holds a first name, the visit date and the nights. It is not a key and nothing is sent to the guest."
+      operationId: getLivingGuests
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    post:
+      summary: "Make a guest pass"
+      description: "Makes a pass for today up to 14 days ahead, 1 or 2 nights, at most 3 active passes (a 409 beyond that). Writes an audit entry with the nights only, never the name."
+      operationId: addLivingGuest
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewGuestRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/guests/{id}:
+    delete:
+      summary: "Cancel a guest pass"
+      description: "Cancels an active pass. 404 when it is not active or not yours."
+      operationId: cancelLivingGuest
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The guest pass public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GuestsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/amenities:
+    get:
+      summary: "List amenities and times"
+      description: "The property amenities with each day for the next 7 days, each slot with places left, which slot is yours and which has passed, and your own bookings. A booking not checked in within 15 minutes of its start shows as released."
+      operationId: getLivingAmenities
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmenitiesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/amenities/bookings:
+    post:
+      summary: "Book an amenity time"
+      description: "Books one slot. A full slot, a second booking of the same amenity on the same day, or more than 3 upcoming bookings is a 409; a time that is not a slot of the amenity is a 404."
+      operationId: bookLivingAmenity
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AmenityBookRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmenitiesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/amenities/bookings/{id}:
+    delete:
+      summary: "Cancel an amenity booking"
+      description: "Cancels an active booking. 404 when it is not active or not yours."
+      operationId: cancelLivingAmenityBooking
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The booking public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AmenitiesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
   /api/v1/living/arrival:
     get:
       summary: "Get your arrival options"
@@ -14669,6 +15056,771 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/living/household:
+    get:
+      summary: "Roommate introductions"
+      description: "The roommates who chose to share, with first name, a short intro and interest codes, and a count of those who did not (never named). Also your own sharing choice."
+      operationId: getLivingHousehold
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/me:
+    put:
+      summary: "Choose what your roommates see"
+      description: "Shares or stops sharing your first name, a short intro (plain words, no address, 120 characters) and up to 4 interests. 422 on a bad value; 409 when no household is recorded."
+      operationId: saveLivingSharing
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SaveSharingRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/agreement:
+    get:
+      summary: "The household agreement"
+      description: "The fixed topics and options, the current version, who has confirmed and its status (NONE, WAITING or IN_FORCE). A household understanding, never a lease term."
+      operationId: getLivingAgreement
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdAgreementDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    post:
+      summary: "Propose an agreement"
+      description: "Adds the next version with one option for every topic. The proposer has confirmed; everyone else is asked again. 422 on a missing topic or an unknown option. Audit carries the topic count only."
+      operationId: proposeLivingAgreement
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ProposeAgreementRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdAgreementDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/agreement/confirm:
+    post:
+      summary: "Confirm the current agreement"
+      description: "Records your confirmation of the current version. 409 when there is nothing to confirm or you have already confirmed."
+      operationId: confirmLivingAgreement
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdAgreementDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/agreement/demo-confirm:
+    post:
+      summary: "Demonstration: roommates confirm"
+      description: "Only when the demonstration controls are on and the resident is a demonstration resident: the other members confirm the current version, standing in for roommates with no account here."
+      operationId: demoConfirmLivingAgreement
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HouseholdAgreementDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/events:
+    get:
+      summary: "Events at your property"
+      description: "Events from a week ago to 60 days ahead at the resident's own property, each with its status (OPEN, FULL, GOING, PAST), places left (absent when there is no limit), the dietary tags the host offers and your own dietary needs. Nobody else's needs are ever returned."
+      operationId: getLivingEvents
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/events/{id}/rsvp:
+    post:
+      summary: "Take a place at an event"
+      description: "Takes a place with up to four dietary needs from the list, or changes the needs on a place you hold. 404 for an event that is not at your property, 409 when it is full, past, or you already hold six upcoming places, 422 for an unknown dietary need."
+      operationId: rsvpLivingEvent
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The event public id."
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RsvpRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    delete:
+      summary: "Give up a place"
+      description: "Gives up your place. 404 when you do not hold one."
+      operationId: cancelLivingRsvp
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The event public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/announcements:
+    get:
+      summary: "Building announcements"
+      description: "Announcements for your property, pinned first, newest next. One older than 30 days and not pinned is marked earlier. Read only."
+      operationId: getLivingAnnouncements
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/board:
+    get:
+      summary: "The resident board"
+      description: "Published and closed posts at your property, plus your own pending or held posts. The author is never named: a post says only whether it is yours."
+      operationId: getLivingBoard
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    post:
+      summary: "Add a board post"
+      description: "Adds a post (lost, found, swap, ask or free) with a title of 3 to 60 and text of 5 to 200 plain characters, no web or email address and no phone number. It waits for the property team before others see it. 409 beyond three open posts, 422 on a bad field."
+      operationId: addLivingPost
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewPostRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/board/{id}/resolve:
+    post:
+      summary: "Close your post"
+      description: "Closes your own published post (for example when the lost item is back). 404 when it is not your published post."
+      operationId: resolveLivingPost
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The post public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/board/{id}/report:
+    post:
+      summary: "Report a post"
+      description: "Reports a neighbour's published post with a reason from the list, once. Two reports hold it out of view until the property team looks. 404 for your own post or one that is not published, 409 when already reported, 422 for an unknown reason."
+      operationId: reportLivingPost
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The post public id."
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportPostRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/board/{id}/demo-approve:
+    post:
+      summary: "Demonstration: approve your post"
+      description: "Only when the demonstration controls are on and the resident is a demonstration resident: the property team approves the resident's own pending post, standing in for moderation that is not built here. 404 when the controls are off, 403 for a real resident, 409 when nothing is pending."
+      operationId: demoApproveLivingPost
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The post public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BoardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/clubs:
+    get:
+      summary: "Clubs at your property"
+      description: "Clubs with a short description, when they meet, how many belong and whether you do. Members are counted, never listed."
+      operationId: getLivingClubs
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/community/clubs/{id}/join:
+    post:
+      summary: "Join a club"
+      description: "Joins a club. 404 for a club at another property, 409 when already a member or in five clubs."
+      operationId: joinLivingClub
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The club public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    delete:
+      summary: "Leave a club"
+      description: "Leaves a club. 404 when not a member."
+      operationId: leaveLivingClub
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The club public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClubsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/packing:
+    get:
+      summary: "Shared packing list"
+      description: "A fixed list of shared items and who has claimed each (first name, or Roommate N for someone who has not shared)."
+      operationId: getLivingPacking
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/packing/{code}/claim:
+    post:
+      summary: "Claim a packing item"
+      description: "Claims an item so the household does not bring two. 404 for an unknown code, 409 when someone has claimed it or there is no household."
+      operationId: claimLivingPackingItem
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: "The item code, for example KETTLE."
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    delete:
+      summary: "Release your claim"
+      description: "Releases your own claim. 404 for an unknown code, 409 when you have not claimed it."
+      operationId: releaseLivingPackingItem
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: "The item code, for example KETTLE."
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PackingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/bills:
+    get:
+      summary: "Household bills and who owes whom"
+      description: "Shared bills, each person's paid, share and net (shares are equal, worked out in cents so they add up to the bill), and a short list of payments that would settle it. Non-binding: nothing is collected."
+      operationId: getLivingBills
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+    post:
+      summary: "Add a bill you paid"
+      description: "Adds a bill you paid: a kind, an amount above zero and at most 2000 in dollars and cents, and a date that is not in the future and not more than 60 days old (today when omitted). 422 on a bad field, 409 with no household."
+      operationId: addLivingBill
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NewBillRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/bills/{id}:
+    delete:
+      summary: "Remove a bill you paid"
+      description: "Removes a bill you paid. 404 for another person's bill."
+      operationId: deleteLivingBill
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: id
+        in: path
+        required: true
+        description: "The bill public id."
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BillsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/chores:
+    get:
+      summary: "Chores this week"
+      description: "The rota for the week starting on Monday: each chore, whose turn it is (first names, or Roommate N for someone who has not shared) and whether it is done. The rota is worked out, not stored."
+      operationId: getLivingChores
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChoresDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/household/chores/{code}/done:
+    post:
+      summary: "Mark your chore done"
+      description: "Marks the chore done for this week when it is your turn. 403 for someone else turn, 404 for an unknown code, 409 when already done."
+      operationId: markLivingChoreDone
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: code
+        in: path
+        required: true
+        description: "The chore code: KITCHEN, BATHROOM, RUBBISH or FLOORS."
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChoresDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
 components:
   securitySchemes:
     bearerAuth:
@@ -20116,6 +21268,554 @@ components:
       - done
       - total
       - ready
+      additionalProperties: false
+    ChargeLineData:
+      type: object
+      properties:
+        typeCode:
+          type: string
+        label:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        amount:
+          type: number
+          format: double
+        paid:
+          type: number
+          format: double
+        open:
+          type: number
+          format: double
+        status:
+          type: string
+        explanation:
+          type: string
+      required:
+      - typeCode
+      - label
+      - dueDate
+      - amount
+      - paid
+      - open
+      - status
+      - explanation
+      additionalProperties: false
+    BalanceData:
+      type: object
+      properties:
+        asOf:
+          type: string
+          format: date
+        due:
+          type: number
+          format: double
+        overdue:
+          type: number
+          format: double
+        upcoming:
+          type: number
+          format: double
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChargeLineData'
+        handOffNote:
+          type: string
+      required:
+      - asOf
+      - due
+      - overdue
+      - upcoming
+      - lines
+      - handOffNote
+      additionalProperties: false
+    RequestCategoryData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+      additionalProperties: false
+    RequestStepData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        reached:
+          type: boolean
+      required:
+      - code
+      - label
+      - reached
+      additionalProperties: false
+    RequestData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        categoryLabel:
+          type: string
+        description:
+          type: string
+        status:
+          type: string
+        created:
+          type: string
+          format: date
+        windowFrom:
+          type: string
+          format: date
+        windowTo:
+          type: string
+          format: date
+        permissionToEnter:
+          type: boolean
+        hasPets:
+          type: boolean
+        photoCode:
+          type: string
+        rating:
+          type: integer
+          format: int32
+        followUp:
+          type: boolean
+        canRate:
+          type: boolean
+        canAdvance:
+          type: boolean
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestStepData'
+      required:
+      - id
+      - category
+      - categoryLabel
+      - description
+      - status
+      - created
+      - windowFrom
+      - windowTo
+      - permissionToEnter
+      - hasPets
+      - followUp
+      - canRate
+      - canAdvance
+      - steps
+      additionalProperties: false
+    RequestSuggestionData:
+      type: object
+      properties:
+        areaCode:
+          type: string
+        areaLabel:
+          type: string
+        category:
+          type: string
+        note:
+          type: string
+        photoCode:
+          type: string
+      required:
+      - areaCode
+      - areaLabel
+      - category
+      - note
+      additionalProperties: false
+    RequestsData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestData'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestCategoryData'
+        photos:
+          type: array
+          items:
+            $ref: '#/components/schemas/InspectionPhotoData'
+        suggestions:
+          type: array
+          items:
+            $ref: '#/components/schemas/RequestSuggestionData'
+        maxDescription:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - items
+      - categories
+      - photos
+      - suggestions
+      - maxDescription
+      - note
+      additionalProperties: false
+    NewRequestRequest:
+      type: object
+      properties:
+        category:
+          type: string
+        description:
+          type: string
+        permissionToEnter:
+          type: boolean
+        hasPets:
+          type: boolean
+        photoCode:
+          type: string
+      required:
+      - category
+      - description
+      - permissionToEnter
+      - hasPets
+      additionalProperties: false
+    RateRequestRequest:
+      type: object
+      properties:
+        rating:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - rating
+      additionalProperties: false
+    PackageData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        carrier:
+          type: string
+        received:
+          type: string
+          format: date
+        status:
+          type: string
+        pickupCode:
+          type: string
+        shelf:
+          type: string
+        daysWaiting:
+          type: integer
+          format: int32
+        collectSoon:
+          type: boolean
+        pickedUp:
+          type: string
+          format: date
+      required:
+      - id
+      - carrier
+      - received
+      - status
+      - daysWaiting
+      - collectSoon
+      additionalProperties: false
+    PackagesData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackageData'
+        waiting:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - items
+      - waiting
+      - note
+      additionalProperties: false
+    GuestPassData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        guestName:
+          type: string
+        visitDate:
+          type: string
+          format: date
+        nights:
+          type: integer
+          format: int32
+        code:
+          type: string
+        status:
+          type: string
+      required:
+      - id
+      - guestName
+      - visitDate
+      - nights
+      - code
+      - status
+      additionalProperties: false
+    GuestsData:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/GuestPassData'
+        active:
+          type: integer
+          format: int32
+        maxActive:
+          type: integer
+          format: int32
+        maxNights:
+          type: integer
+          format: int32
+        advanceDays:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - today
+      - items
+      - active
+      - maxActive
+      - maxNights
+      - advanceDays
+      - note
+      additionalProperties: false
+    NewGuestRequest:
+      type: object
+      properties:
+        guestName:
+          type: string
+        visitDate:
+          type: string
+          format: date
+        nights:
+          type: integer
+          format: int32
+      required:
+      - guestName
+      - visitDate
+      - nights
+      additionalProperties: false
+    AmenitySlotData:
+      type: object
+      properties:
+        startMinute:
+          type: integer
+          format: int32
+        endMinute:
+          type: integer
+          format: int32
+        remaining:
+          type: integer
+          format: int32
+        mine:
+          type: boolean
+        full:
+          type: boolean
+        past:
+          type: boolean
+      required:
+      - startMinute
+      - endMinute
+      - remaining
+      - mine
+      - full
+      - past
+      additionalProperties: false
+    AmenityDayData:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmenitySlotData'
+      required:
+      - date
+      - slots
+      additionalProperties: false
+    AmenityData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        label:
+          type: string
+        capacity:
+          type: integer
+          format: int32
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmenityDayData'
+      required:
+      - id
+      - code
+      - label
+      - capacity
+      - days
+      additionalProperties: false
+    AmenityBookingData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        amenityId:
+          type: string
+          format: uuid
+        amenityLabel:
+          type: string
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+        endMinute:
+          type: integer
+          format: int32
+        status:
+          type: string
+      required:
+      - id
+      - amenityId
+      - amenityLabel
+      - date
+      - startMinute
+      - endMinute
+      - status
+      additionalProperties: false
+    AmenitiesData:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+        amenities:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmenityData'
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/AmenityBookingData'
+        maxUpcoming:
+          type: integer
+          format: int32
+        releaseMinutes:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - today
+      - amenities
+      - bookings
+      - maxUpcoming
+      - releaseMinutes
+      - note
+      additionalProperties: false
+    AmenityBookRequest:
+      type: object
+      properties:
+        amenityId:
+          type: string
+          format: uuid
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+      required:
+      - amenityId
+      - date
+      - startMinute
+      additionalProperties: false
+    BalanceDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/BalanceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    RequestsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/RequestsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    PackagesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PackagesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    GuestsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/GuestsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AmenitiesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AmenitiesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     ReadinessData:
       type: object
@@ -35228,6 +36928,848 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/CommsSendResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    InterestData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+      additionalProperties: false
+    RoommateData:
+      type: object
+      properties:
+        firstName:
+          type: string
+        intro:
+          type: string
+        interests:
+          type: array
+          items:
+            type: string
+      required:
+      - firstName
+      - intro
+      - interests
+      additionalProperties: false
+    SharingData:
+      type: object
+      properties:
+        shared:
+          type: boolean
+        intro:
+          type: string
+        interests:
+          type: array
+          items:
+            type: string
+      required:
+      - shared
+      - intro
+      - interests
+      additionalProperties: false
+    HouseholdData:
+      type: object
+      properties:
+        hasHousehold:
+          type: boolean
+        roommates:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoommateData'
+        notShared:
+          type: integer
+          format: int32
+        mine:
+          $ref: '#/components/schemas/SharingData'
+        interests:
+          type: array
+          items:
+            $ref: '#/components/schemas/InterestData'
+        maxIntro:
+          type: integer
+          format: int32
+        maxInterests:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - hasHousehold
+      - roommates
+      - notShared
+      - mine
+      - interests
+      - maxIntro
+      - maxInterests
+      - note
+      additionalProperties: false
+    SaveSharingRequest:
+      type: object
+      properties:
+        shared:
+          type: boolean
+        intro:
+          type:
+          - string
+          - "null"
+        interests:
+          type: array
+          items:
+            type: string
+      required:
+      - shared
+      additionalProperties: false
+    AgreementOptionData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+      additionalProperties: false
+    AgreementTopicData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgreementOptionData'
+      required:
+      - code
+      - label
+      - options
+      additionalProperties: false
+    AgreementChoiceData:
+      type: object
+      properties:
+        topic:
+          type: string
+        topicLabel:
+          type: string
+        option:
+          type: string
+        optionLabel:
+          type: string
+      required:
+      - topic
+      - topicLabel
+      - option
+      - optionLabel
+      additionalProperties: false
+    AgreementPersonData:
+      type: object
+      properties:
+        name:
+          type: string
+        isMe:
+          type: boolean
+        confirmed:
+          type: boolean
+      required:
+      - name
+      - isMe
+      - confirmed
+      additionalProperties: false
+    HouseholdAgreementData:
+      type: object
+      properties:
+        hasHousehold:
+          type: boolean
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgreementTopicData'
+        version:
+          type:
+          - integer
+          - "null"
+          format: int32
+        status:
+          type: string
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgreementChoiceData'
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgreementPersonData'
+        canConfirm:
+          type: boolean
+        canDemoConfirm:
+          type: boolean
+        note:
+          type: string
+      required:
+      - hasHousehold
+      - topics
+      - status
+      - choices
+      - people
+      - canConfirm
+      - canDemoConfirm
+      - note
+      additionalProperties: false
+    AgreementChoiceInput:
+      type: object
+      properties:
+        topic:
+          type: string
+        option:
+          type: string
+      required:
+      - topic
+      - option
+      additionalProperties: false
+    ProposeAgreementRequest:
+      type: object
+      properties:
+        choices:
+          type: array
+          items:
+            $ref: '#/components/schemas/AgreementChoiceInput'
+      required:
+      - choices
+      additionalProperties: false
+    ChoreData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        assignee:
+          type: string
+        mine:
+          type: boolean
+        done:
+          type: boolean
+      required:
+      - code
+      - label
+      - assignee
+      - mine
+      - done
+      additionalProperties: false
+    ChoresData:
+      type: object
+      properties:
+        hasHousehold:
+          type: boolean
+        weekStart:
+          type: string
+          format: date
+        weekEnd:
+          type: string
+          format: date
+        chores:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChoreData'
+        note:
+          type: string
+      required:
+      - hasHousehold
+      - weekStart
+      - weekEnd
+      - chores
+      - note
+      additionalProperties: false
+    LifeOptionData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+      additionalProperties: false
+    EventData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        kindLabel:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+        place:
+          type: string
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+        endMinute:
+          type: integer
+          format: int32
+        spotsLeft:
+          type:
+          - integer
+          - "null"
+          format: int32
+        status:
+          type: string
+        dietOffered:
+          type: array
+          items:
+            type: string
+        myDiet:
+          type: array
+          items:
+            type: string
+        canRsvp:
+          type: boolean
+      required:
+      - id
+      - kind
+      - kindLabel
+      - title
+      - detail
+      - place
+      - date
+      - startMinute
+      - endMinute
+      - status
+      - dietOffered
+      - myDiet
+      - canRsvp
+      additionalProperties: false
+    EventsData:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/EventData'
+        diets:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifeOptionData'
+        maxUpcoming:
+          type: integer
+          format: int32
+        maxDiet:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - today
+      - items
+      - diets
+      - maxUpcoming
+      - maxDiet
+      - note
+      additionalProperties: false
+    RsvpRequest:
+      type: object
+      properties:
+        diet:
+          type:
+          - array
+          - "null"
+          items:
+            type: string
+      required:
+      additionalProperties: false
+    AnnouncementData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        categoryLabel:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        posted:
+          type: string
+          format: date
+        pinned:
+          type: boolean
+        earlier:
+          type: boolean
+      required:
+      - id
+      - category
+      - categoryLabel
+      - title
+      - body
+      - posted
+      - pinned
+      - earlier
+      additionalProperties: false
+    AnnouncementsData:
+      type: object
+      properties:
+        today:
+          type: string
+          format: date
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AnnouncementData'
+        earlier:
+          type: integer
+          format: int32
+      required:
+      - today
+      - items
+      - earlier
+      additionalProperties: false
+    BoardPostData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+        categoryLabel:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        posted:
+          type: string
+          format: date
+        state:
+          type: string
+        stateLabel:
+          type: string
+        mine:
+          type: boolean
+        reported:
+          type: boolean
+        canResolve:
+          type: boolean
+        canReport:
+          type: boolean
+        canDemoApprove:
+          type: boolean
+      required:
+      - id
+      - category
+      - categoryLabel
+      - title
+      - body
+      - posted
+      - state
+      - stateLabel
+      - mine
+      - reported
+      - canResolve
+      - canReport
+      - canDemoApprove
+      additionalProperties: false
+    BoardData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BoardPostData'
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifeOptionData'
+        reportReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifeOptionData'
+        openMine:
+          type: integer
+          format: int32
+        maxOpen:
+          type: integer
+          format: int32
+        maxTitle:
+          type: integer
+          format: int32
+        maxBody:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - items
+      - categories
+      - reportReasons
+      - openMine
+      - maxOpen
+      - maxTitle
+      - maxBody
+      - note
+      additionalProperties: false
+    NewPostRequest:
+      type: object
+      properties:
+        category:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+      required:
+      - category
+      - title
+      - body
+      additionalProperties: false
+    ReportPostRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+      required:
+      - reason
+      additionalProperties: false
+    ClubData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        name:
+          type: string
+        blurb:
+          type: string
+        meets:
+          type: string
+        members:
+          type: integer
+          format: int32
+        mine:
+          type: boolean
+      required:
+      - id
+      - code
+      - name
+      - blurb
+      - meets
+      - members
+      - mine
+      additionalProperties: false
+    ClubsData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClubData'
+        joined:
+          type: integer
+          format: int32
+        maxClubs:
+          type: integer
+          format: int32
+      required:
+      - items
+      - joined
+      - maxClubs
+      additionalProperties: false
+    PackingItemData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        group:
+          type: string
+        claimedBy:
+          type:
+          - string
+          - "null"
+        mine:
+          type: boolean
+      required:
+      - code
+      - label
+      - group
+      - mine
+      additionalProperties: false
+    PackingData:
+      type: object
+      properties:
+        hasHousehold:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/PackingItemData'
+        claimed:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - hasHousehold
+      - items
+      - claimed
+      - note
+      additionalProperties: false
+    BillData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        kindLabel:
+          type: string
+        amount:
+          type: number
+          format: double
+        paidBy:
+          type: string
+        mine:
+          type: boolean
+        date:
+          type: string
+          format: date
+      required:
+      - id
+      - kind
+      - kindLabel
+      - amount
+      - paidBy
+      - mine
+      - date
+      additionalProperties: false
+    BillPersonData:
+      type: object
+      properties:
+        name:
+          type: string
+        isMe:
+          type: boolean
+        paid:
+          type: number
+          format: double
+        share:
+          type: number
+          format: double
+        net:
+          type: number
+          format: double
+      required:
+      - name
+      - isMe
+      - paid
+      - share
+      - net
+      additionalProperties: false
+    BillTransferData:
+      type: object
+      properties:
+        from:
+          type: string
+        to:
+          type: string
+        amount:
+          type: number
+          format: double
+        fromMe:
+          type: boolean
+        toMe:
+          type: boolean
+      required:
+      - from
+      - to
+      - amount
+      - fromMe
+      - toMe
+      additionalProperties: false
+    BillsData:
+      type: object
+      properties:
+        hasHousehold:
+          type: boolean
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillData'
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillPersonData'
+        settle:
+          type: array
+          items:
+            $ref: '#/components/schemas/BillTransferData'
+        total:
+          type: number
+          format: double
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/LifeOptionData'
+        maxAmount:
+          type: number
+          format: double
+        maxAgeDays:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - hasHousehold
+      - items
+      - people
+      - settle
+      - total
+      - kinds
+      - maxAmount
+      - maxAgeDays
+      - note
+      additionalProperties: false
+    NewBillRequest:
+      type: object
+      properties:
+        kind:
+          type: string
+        amount:
+          type: number
+          format: double
+        date:
+          type:
+          - string
+          - "null"
+          format: date
+      required:
+      - kind
+      - amount
+      additionalProperties: false
+    EventsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/EventsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AnnouncementsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AnnouncementsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    BoardDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/BoardData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ClubsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ClubsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    PackingDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/PackingData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    BillsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/BillsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    HouseholdDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/HouseholdData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    HouseholdAgreementDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/HouseholdAgreementData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ChoresDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ChoresData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

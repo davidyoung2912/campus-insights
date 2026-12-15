@@ -1085,6 +1085,42 @@ Reads the section 42 definitions on the Insights side (`Metrics/ResidentCommsCal
 - **Inspection** is complete when all eight areas have an answer; submitting records INSPECTION_SUBMITTED. Seed: Jordan has answered 5 of 8 (2 defects) and cannot submit; four residents have submitted a clean inspection.
 - Tests: `MoveInTests` (rules, hand figures above), `MoveInApiTests` (permissions, every path, no internal key), `src/gates/livingMoveIn.test.ts`, `src/features/living/domain/moveIn.test.ts`. No SQL fixture file: the figures above are checked against the seed by `02-verify.sql`.
 
+## 44d. Community life (Campus Living CL10b)
+
+Starting values are in `CommunityLifeParameters` (untuned): at most 6 upcoming RSVPs and 4 dietary needs; 3 open board posts, a title of 3 to 60 and text of 5 to 200 characters; 2 reports hold a post; 5 clubs; announcements older than 30 days (unless pinned) are "earlier"; events from 7 days back to 60 ahead; a bill of at most 2,000, dated within the last 60 days. No registry measure.
+
+- **Places left** = capacity − (neighbours already going + residents who took a place); no capacity means no limit. Status: PAST before today, GOING when you hold a place, FULL at 0 places left, else OPEN. Hand check (`FakeCommunityLifeStore`): capacity 20 with 5 going → **15** left; capacity 2 with 2 going → FULL; an event 2 days ago → PAST.
+- **Dietary needs** are stored on the RSVP as codes for the host and returned only to the person who gave them (`myDiet`). Events carry the tags the host offers.
+- **Board**: a new post is PENDING (visible only to its author) until the property team approves it (not built; the demonstration control stands in), then PUBLISHED. Two distinct reports of a PUBLISHED post make it HELD (out of view for everyone but its author). Only the author closes a PUBLISHED post (RESOLVED). Text must be plain: no `@`, no `http` or `www.`, and no run of 7 or more digits (spaces, dashes and brackets do not break a run). The author is never named.
+- **Packing list**: 12 fixed items; one claim per item per household; only the claimer releases it. An unshared roommate shows as "Roommate N".
+- **Bill split** (all in cents): one bill's equal shares = floor(total / members) each, and the remainder cents go one each to the members starting at position (bill index mod members), so the shares always add to the total and differ by at most 1 cent. Net per person = paid − shares; nets sum to 0. Settling pays the largest debt to the largest credit repeatedly (ties to the earlier member). Hand calculation (seed household): Ines paid 60.00 for three people → shares 20.00 each; Ines +40.00, you −20.00, Roommate 3 −20.00; the plan is "You pay Ines 20.00" and "Roommate 3 pays Ines 20.00". A bill of 10.00 for three splits 3.34 / 3.33 / 3.33, and the next bill's extra cent moves to the second member.
+- Seed (`db/seed/36-living-community-life.sql`): per property with a demonstration resident, 6 events, 5 announcements, 5 board posts and 5 clubs; 4 packing claims and 4 bills across the two households. `02-verify.sql` checks events = 6 and clubs = 5 per such property, 4 bills and 4 claims.
+- Tests: `CommunityLifeRulesTests`, `CommunityLifeApiTests`, `src/features/living/domain/communityLife.test.ts`, `src/gates/livingMoveIn.test.ts` and `livingAbout.test.ts` (live pages), `aboutArchitecture.test.ts` (tables, API area count).
+
+## 44c. The household pages (Campus Living CL10a)
+
+Starting values are in `CommunityParameters` (untuned): intro 120 characters, 4 interests. No registry measure and no ratio.
+
+- **Who is shown**: only roommates with Shared = 1, by first name, intro and interest codes; others are counted (`notShared`) and called "Roommate N" by their place in the household. Hand check (`FakeCommunityStore`): Priya (you), Ines shared, Tess not shared → one roommate shown, `notShared` = 1, no trace of Tess's intro.
+- **Agreement status**: NONE with no version; IN_FORCE when confirmed members = members; otherwise WAITING. A new version starts with only its proposer confirmed (1 of 3 → WAITING); after the other two confirm, 3 of 3 → IN_FORCE; a change makes version 2 and WAITING again.
+- **Week** starts on the Monday on or before the date (Tuesday 15 December 2026 → Monday 14 December).
+- **Chore rota**: member index for chore c in week W = (c + DayNumber(Monday of W) / 7) mod members. With 3 members, each chore visits each member once in 3 weeks and moves one place each week; with 1 member every chore is theirs.
+- Seed (`db/seed/35-living-community.sql`): two households of three (6 members), one agreement version waiting for Mateo. `02-verify.sql` checks 2 households and 6 members.
+- Tests: `CommunityRulesTests`, `CommunityApiTests`, `src/features/living/domain/community.test.ts`, `src/gates/livingMoveIn.test.ts` (live pages).
+
+## 44b. The daily routine (Campus Living CL9)
+
+All limits are untuned starting values in `DailyParameters`. Nothing here is a registry measure and no ratio is computed.
+
+- **Balance** (`BalanceRules`, `DailyService.BalanceAsync`): a line's open amount = amount − paid − written off, never below 0. Status: PAID when open is 0; OVERDUE when open and due before today; DUE when open and due today; UPCOMING when open and due later. **Overdue** = open amounts of OVERDUE lines; **due now** = overdue + open amounts of DUE lines; **upcoming** = open amounts of UPCOMING lines (the read covers 180 days back and 30 days ahead). Hand calculation (`FakeDailyStore`): rent 1,000 due 10 days ago, unpaid → overdue 1,000; utility 80 paid in full → PAID; rent 1,000 due in 17 days → upcoming 1,000; fee 25 due today with 5 paid → open 20. Due now = 1,000 + 20 = **1,020**, overdue **1,000**, upcoming **1,000**.
+- **Estimated repair window** = request date + the category's typical days, for 2 days (plumbing 2 → 16 to 18 December for a request on 14 December). It is a guide, never a promise.
+- **Rating**: 1 to 5, once, only when the request is DONE. A rating of 2 or less records a private follow-up; it never changes any public review invitation (plan D6).
+- **Guest pass**: today up to 14 days ahead, 1 or 2 nights, at most 3 active. Active until the last night has passed (visit + nights − 1 ≥ today). A cancelled pass frees its place.
+- **Parcel**: "collect soon" at 7 or more days waiting; a collected parcel never is.
+- **Amenity slots**: from opening, one slot at a time, while a whole slot fits before closing (480 to 660 with 60-minute slots gives 480, 540, 600). Room = capacity − booked; one booking of an amenity per resident per day; 3 upcoming bookings at most; 7 days ahead. A booking not checked in is shown as released 15 minutes after its start.
+- Seed (`db/seed/34-living-daily.sql`): four requests, four parcels (two waiting for Priya, one past the hold), two guest passes, four amenities and five bookings. `02-verify.sql` checks 4 requests and 4 amenities.
+- Tests: `DailyRulesTests`, `DailyApiTests`, `src/features/living/domain/daily.test.ts`, `src/gates/livingMoveIn.test.ts` (live pages).
+
 ## 45. Mycroft simulated capture (Mycroft M1)
 
 Not a metric: the checks that the simulated change capture behaves like the parts of SQL Server change data capture the capture engine depends on. `db/fixtures/mycroft-capture-fixture.sql` makes two throwaway tables (A with `Code`, `Amount` and an uncaptured `Note`; B with `Code`, `Amount`), enables capture on them through `cdcsim.usp_EnableTable` (the procedure the nine real sources use), applies the writes below with real commits, and removes everything. The expected values are worked by hand.

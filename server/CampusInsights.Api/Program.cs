@@ -305,6 +305,12 @@ services.AddScoped<ITouchpointStore, DapperTouchpointStore>();
 services.AddScoped<ITouchpointService, TouchpointService>();
 services.AddScoped<IMoveInStore, DapperMoveInStore>();
 services.AddScoped<IMoveInService, MoveInService>();
+services.AddScoped<IDailyStore, DapperDailyStore>();
+services.AddScoped<IDailyService, DailyService>();
+services.AddScoped<ICommunityStore, DapperCommunityStore>();
+services.AddScoped<ICommunityService, CommunityService>();
+services.AddScoped<ICommunityLifeStore, DapperCommunityLifeStore>();
+services.AddScoped<ICommunityLifeService, CommunityLifeService>();
 services.AddScoped<IResidentCommsStore, DapperResidentCommsStore>();
 services.AddScoped<IResidentCommsService, ResidentCommsService>();
 services.AddScoped<IAccessService, AccessService>();
@@ -461,6 +467,9 @@ v1.MapLeasingFunnelEndpoints();
 v1.MapCrewBatchEndpoints();
 v1.MapTouchpointEndpoints();
 v1.MapMoveInEndpoints();
+v1.MapDailyEndpoints();
+v1.MapCommunityEndpoints();
+v1.MapCommunityLifeEndpoints();
 v1.MapResidentCommsEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).

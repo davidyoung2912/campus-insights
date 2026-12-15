@@ -1,0 +1,81 @@
+import { useId, useState } from 'react'
+import { isApiError } from '../../../shared/api/errors'
+import type { EventData, EventsData } from '../../../shared/api/types'
+import { Banner } from '../../../shared/ui/Banner'
+import { Button } from '../../../shared/ui/Button'
+import { Card } from '../../../shared/ui/Card'
+import { CalendarCheck, X } from '../../../shared/ui/icons'
+import { PageLoading } from '../../../shared/ui/Skeleton'
+import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, eventWhen, groupByDate, labelsOf, spotsText, toggleDiet } from '../domain/communityLife'
+import { longDate } from '../domain/livingNav'
+import { useCancelRsvp, useEvents, useRsvp } from '../hooks/useCommunityLife'
+import { LivePage, type LiveProps } from './LivePage'
+
+const problemOf = (e: unknown) => (e ? (isApiError(e) ? e.message : 'That did not go through. Nothing was changed.') : '')
+
+function EventItem({ e, data, busy, onRsvp, onCancel }: { e: EventData; data: EventsData; busy: boolean; onRsvp: (id: string, diet: string[]) => void; onCancel: (id: string) => void }) {
+  const id = useId()
+  const [diet, setDiet] = useState<string[]>([...e.myDiet])
+  const going = e.status === 'GOING'
+  const offered = labelsOf(e.dietOffered, data.diets)
+  return (
+    <li className="living-check">
+      <div className="living-check__head">
+        <strong>{e.title}</strong>
+        <span className="badge badge--neutral">{e.kindLabel}</span>
+        <span className={`badge badge--${EVENT_STATUS_TONES[e.status] ?? 'neutral'}`}>{EVENT_STATUS_LABELS[e.status] ?? e.status}</span>
+      </div>
+      <p>{eventWhen(e)}. {e.place}.</p>
+      <p>{e.detail}</p>
+      <p className="muted">{e.status === 'PAST' ? 'This event is over.' : spotsText(e.spotsLeft)}{offered.length > 0 ? `. Food offered for: ${offered.join(', ')}` : ''}</p>
+      {e.canRsvp && (
+        <form className="stack" noValidate onSubmit={(ev) => { ev.preventDefault(); onRsvp(e.id, diet) }}>
+          <fieldset className="field">
+            <legend>Dietary needs (optional, up to {data.maxDiet})</legend>
+            <div className="row">
+              {data.diets.map((d) => (
+                <label key={d.code} className="check" htmlFor={`${id}-${d.code}`}><input id={`${id}-${d.code}`} type="checkbox" checked={diet.includes(d.code)} onChange={() => setDiet(toggleDiet(diet, d.code, data.maxDiet))} /> {d.label}</label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="row">
+            <Button icon={CalendarCheck} type="submit" disabled={busy}>{going ? 'Update my needs' : 'Take a place'}</Button>
+            {going && <Button icon={X} variant="tertiary" disabled={busy} onClick={() => onCancel(e.id)}>Give up my place</Button>}
+          </div>
+        </form>
+      )}
+    </li>
+  )
+}
+
+/** Events at the resident's property with RSVP and dietary needs (CL10b). The server decides what is open, full or over and keeps each person's needs private. */
+export default function LivingEvents({ tab, page }: LiveProps) {
+  const q = useEvents(), rsvp = useRsvp(), cancel = useCancelRsvp()
+  const subtext = 'What is on at your building'
+  if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading" /></LivePage>
+  if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="This page could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>
+  const d = q.data
+  const problem = problemOf(rsvp.error ?? cancel.error)
+  const busy = rsvp.isPending || cancel.isPending
+  const mine = d.items.filter((e) => e.status === 'GOING')
+  return (
+    <LivePage tab={tab} page={page} subtext={subtext}>
+      {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
+      <Banner kind="info" title="Your needs stay private"><p>{d.note} You can hold {d.maxUpcoming} places at a time.</p></Banner>
+      {mine.length > 0 && (
+        <Card labelledBy="lv-ev-mine"><h2 id="lv-ev-mine">Your places</h2>
+          <ul className="living-checks">{mine.map((e) => <li key={e.id} className="living-check"><strong>{e.title}</strong><p>{eventWhen(e)}</p></li>)}</ul>
+        </Card>
+      )}
+      {groupByDate(d.items).map((g) => (
+        <Card key={g.date} labelledBy={`lv-ev-${g.date}`}>
+          <h2 id={`lv-ev-${g.date}`}>{longDate(g.date)}{g.date < d.today ? ' (over)' : g.date === d.today ? ' (today)' : ''}</h2>
+          <ul className="living-checks">
+            {g.items.map((e) => <EventItem key={`${e.id}|${e.myDiet.join()}`} e={e} data={d} busy={busy} onRsvp={(id, diet) => rsvp.mutate({ id, body: { diet } })} onCancel={(id) => cancel.mutate(id)} />)}
+          </ul>
+        </Card>
+      ))}
+      {d.items.length === 0 && <Card><p>No events are planned yet.</p></Card>}
+    </LivePage>
+  )
+}

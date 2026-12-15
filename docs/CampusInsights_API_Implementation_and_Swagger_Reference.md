@@ -1726,6 +1726,19 @@ All `LIVING.USE` (residents only); none names a resident. Items and areas are ad
 
 | Endpoint | Notes |
 |---|---|
+| `GET /living/balance` | Open charges by status (due now, overdue, next 30 days) and the ledger lines of the last 180 days with a plain sentence each. Paying is a labelled hand-off; nothing is charged. |
+| `GET /living/requests`, `POST /living/requests` | A resident's own repair requests with stage and an estimated window; a report is a category, 10 to 300 plain characters, permission to enter, pets and an optional sample photo code. 400 on a bad field. Defects found at inspection are offered as suggestions. |
+| `POST /living/requests/{id}/advance` | Demonstration only: next stage. 404 when the controls are off, 403 for a real resident, 409 when done. |
+| `POST /living/requests/{id}/rate` | 1 to 5 once when done; 2 or less records a private follow-up. 409 otherwise. |
+| `GET /living/packages`, `POST /living/packages/{id}/collect` | Parcels with pickup code and shelf; collecting stands in for the desk scan. |
+| `GET /living/guests`, `POST /living/guests`, `DELETE /living/guests/{id}` | Guest passes (first name, date, 1 or 2 nights, at most 3 active; 409 beyond that). A pass is a code, not a key. |
+| `GET /living/amenities`, `POST /living/amenities/bookings`, `DELETE /living/amenities/bookings/{id}` | Seven days of slots per amenity with places left; one booking per amenity per day, 3 upcoming at most; 409 for full, 404 for a time that is not a slot. |
+| `GET /living/community/events`, `POST /living/community/events/{id}/rsvp`, `DELETE /living/community/events/{id}/rsvp` | Events at the resident's own property (a week back to 60 days ahead) with status, places left, food offered and your own dietary needs only. A place takes up to four needs from the list; 409 when full, past, or six places are held; 422 for an unknown need. |
+| `GET /living/community/announcements` | Building announcements, pinned first; older than 30 days and not pinned is `earlier`. Read only. |
+| `GET /living/community/board`, `POST /living/community/board`, `POST /living/community/board/{id}/resolve`, `.../report`, `.../demo-approve` | The moderated board with lost and found. A post is 3 to 60 and 5 to 200 plain characters (no address, link or phone number), waits for the property team, and the author is never named. Two reports hold a post; 409 beyond three open posts. `demo-approve` is demonstration only. |
+| `GET /living/community/clubs`, `POST /living/community/clubs/{id}/join`, `DELETE /living/community/clubs/{id}/join` | Clubs at the property with member counts; at most five joined. |
+| `GET /living/household/packing`, `POST /living/household/packing/{code}/claim`, `DELETE /living/household/packing/{code}/claim` | The shared packing list: claim an item once, release only your own. |
+| `GET /living/household/bills`, `POST /living/household/bills`, `DELETE /living/household/bills/{id}` | Shared bills paid by a member, an equal split in cents, each person's net and a short settle-up list. Non-binding: nothing is collected. You may remove only a bill you paid. |
 | `GET /living/readiness` | The checklist in three groups with each item's status, `allowed` actions and progress (required items done over required items; `percent` is absent when nothing is required). |
 | `POST /living/readiness/{itemCode}/act` | `START`, `COMPLETE`, `REFERENCE` (4 to 24 letters, digits or hyphens; a business code, never a document) or `RESET`. 409 for an action the item does not allow now or a staff-verified item; 400 for a bad reference. Recording or removing the readiness milestone follows from progress. Audited with codes only. |
 | `GET /living/arrival` | Move-in date, open slots at the resident's property (room left, `full`, `mine`), the booking and its fast-pass code. Past slots are not offered. |

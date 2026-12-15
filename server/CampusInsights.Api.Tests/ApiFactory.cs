@@ -50,6 +50,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeConstituentStore Constituents { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
     public FakeMoveInStore MoveIn { get; } = new();
+    public FakeDailyStore Daily { get; } = new();
+    public FakeCommunityStore Community { get; } = new();
+    public FakeCommunityLifeStore CommunityLife { get; } = new();
     public FakeResidentCommsStore ResidentComms { get; } = new();
     public FakeMycroftAdminStore MycroftAdmin { get; } = new();
     public FakeSimulatorStore Simulator { get; } = new();
@@ -100,6 +103,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Touchpoints.OtherKey = 90_001; // another resident, who has no sign-in in the fixture: only their items matter
         Touchpoints.Reset();
         MoveIn.ResidentKey = Living.ResidentKey;
+        Daily.ResidentKey = Living.ResidentKey;
+        Community.ResidentKey = Living.ResidentKey;
+        CommunityLife.ResidentKey = Living.ResidentKey;
         foreach (var store in new[] { Investor.Granted, Legal.Granted })
         {
             store[111L] = [InvestorFixtures.Fund];
@@ -177,6 +183,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITouchpointStore>(Touchpoints);
             services.RemoveAll<IMoveInStore>();
             services.AddSingleton<IMoveInStore>(MoveIn);
+            services.RemoveAll<IDailyStore>();
+            services.AddSingleton<IDailyStore>(Daily);
+            services.RemoveAll<ICommunityStore>();
+            services.AddSingleton<ICommunityStore>(Community);
+            services.RemoveAll<ICommunityLifeStore>();
+            services.AddSingleton<ICommunityLifeStore>(CommunityLife);
             services.RemoveAll<IResidentCommsStore>();
             services.AddSingleton<IResidentCommsStore>(ResidentComms);
             services.RemoveAll<IMycroftAdminStore>();

@@ -41,6 +41,9 @@
 :r $(DbFolder)/seed/31-connect-obligations.sql
 :r $(DbFolder)/seed/32-connect-relay.sql
 :r $(DbFolder)/seed/33-connect-room.sql
+:r $(DbFolder)/seed/34-living-daily.sql
+:r $(DbFolder)/seed/35-living-community.sql
+:r $(DbFolder)/seed/36-living-community-life.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

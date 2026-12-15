@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
+import type { AnnouncementsData, BillsData, BoardData, ClubsData, EventsData, NewBillRequest, NewPostRequest, PackingData, ReportPostRequest, RsvpRequest, ChoresData, HouseholdAgreementData, HouseholdData, ProposeAgreementRequest, SaveSharingRequest, AmenitiesData, AmenityBookRequest, BalanceData, GuestsData, NewGuestRequest, NewRequestRequest, PackagesData, RateRequestRequest, RequestsData, ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
 
 /** Campus Living reads and writes. None takes an identifier: "me" is whoever the token says, resolved on the server. */
 export const getLivingMe = (signal?: AbortSignal) => http.get<Envelope<LivingMeData>>('/living/me', { signal })
@@ -51,3 +51,48 @@ export const submitInspection = () => http.post<Envelope<InspectionData>>('/livi
 
 /** Resource and calendar links and relayed emergency notices that Campus Connect shares for the resident's own property. No identifier: the property comes from the token. */
 export const getLivingConnect = (signal?: AbortSignal) => http.get<Envelope<ConnectRelayShownData>>('/living/connect', { signal })
+
+/** The daily routine (CL9). Rows are addressed by public id; "me" is the token. */
+export const getBalance = (signal?: AbortSignal) => http.get<Envelope<BalanceData>>('/living/balance', { signal })
+export const getRequests = (signal?: AbortSignal) => http.get<Envelope<RequestsData>>('/living/requests', { signal })
+export const addRequest = (body: NewRequestRequest) => http.post<Envelope<RequestsData>>('/living/requests', body)
+export const advanceRequest = (id: string) => http.post<Envelope<RequestsData>>(`/living/requests/${id}/advance`)
+export const rateRequest = (id: string, body: RateRequestRequest) => http.post<Envelope<RequestsData>>(`/living/requests/${id}/rate`, body)
+export const getPackages = (signal?: AbortSignal) => http.get<Envelope<PackagesData>>('/living/packages', { signal })
+export const collectPackage = (id: string) => http.post<Envelope<PackagesData>>(`/living/packages/${id}/collect`)
+export const getGuests = (signal?: AbortSignal) => http.get<Envelope<GuestsData>>('/living/guests', { signal })
+export const addGuest = (body: NewGuestRequest) => http.post<Envelope<GuestsData>>('/living/guests', body)
+export const cancelGuest = (id: string) => http.delete<Envelope<GuestsData>>(`/living/guests/${id}`)
+export const getAmenities = (signal?: AbortSignal) => http.get<Envelope<AmenitiesData>>('/living/amenities', { signal })
+export const bookAmenity = (body: AmenityBookRequest) => http.post<Envelope<AmenitiesData>>('/living/amenities/bookings', body)
+export const cancelAmenityBooking = (id: string) => http.delete<Envelope<AmenitiesData>>(`/living/amenities/bookings/${id}`)
+
+/** The household (CL10): introductions, the agreement and chores. "Me" is the token; a chore is addressed by its fixed code. */
+export const getHousehold = (signal?: AbortSignal) => http.get<Envelope<HouseholdData>>('/living/household', { signal })
+export const saveSharing = (body: SaveSharingRequest) => http.put<Envelope<HouseholdData>>('/living/household/me', body)
+export const getAgreement = (signal?: AbortSignal) => http.get<Envelope<HouseholdAgreementData>>('/living/household/agreement', { signal })
+export const proposeAgreement = (body: ProposeAgreementRequest) => http.post<Envelope<HouseholdAgreementData>>('/living/household/agreement', body)
+export const confirmAgreement = () => http.post<Envelope<HouseholdAgreementData>>('/living/household/agreement/confirm')
+export const demoConfirmAgreement = () => http.post<Envelope<HouseholdAgreementData>>('/living/household/agreement/demo-confirm')
+
+/** Community life (CL10b). Events, posts, clubs and bills are addressed by public id; a packing item by its fixed code. */
+export const getEvents = (signal?: AbortSignal) => http.get<Envelope<EventsData>>('/living/community/events', { signal })
+export const rsvpEvent = (v: { id: string; body: RsvpRequest }) => http.post<Envelope<EventsData>>(`/living/community/events/${v.id}/rsvp`, v.body)
+export const cancelRsvp = (id: string) => http.delete<Envelope<EventsData>>(`/living/community/events/${id}/rsvp`)
+export const getAnnouncements = (signal?: AbortSignal) => http.get<Envelope<AnnouncementsData>>('/living/community/announcements', { signal })
+export const getBoard = (signal?: AbortSignal) => http.get<Envelope<BoardData>>('/living/community/board', { signal })
+export const addPost = (body: NewPostRequest) => http.post<Envelope<BoardData>>('/living/community/board', body)
+export const resolvePost = (id: string) => http.post<Envelope<BoardData>>(`/living/community/board/${id}/resolve`)
+export const reportPost = (v: { id: string; body: ReportPostRequest }) => http.post<Envelope<BoardData>>(`/living/community/board/${v.id}/report`, v.body)
+export const demoApprovePost = (id: string) => http.post<Envelope<BoardData>>(`/living/community/board/${id}/demo-approve`)
+export const getClubs = (signal?: AbortSignal) => http.get<Envelope<ClubsData>>('/living/community/clubs', { signal })
+export const joinClub = (id: string) => http.post<Envelope<ClubsData>>(`/living/community/clubs/${id}/join`)
+export const leaveClub = (id: string) => http.delete<Envelope<ClubsData>>(`/living/community/clubs/${id}/join`)
+export const getPacking = (signal?: AbortSignal) => http.get<Envelope<PackingData>>('/living/household/packing', { signal })
+export const claimPackingItem = (code: string) => http.post<Envelope<PackingData>>(`/living/household/packing/${code}/claim`)
+export const releasePackingItem = (code: string) => http.delete<Envelope<PackingData>>(`/living/household/packing/${code}/claim`)
+export const getBills = (signal?: AbortSignal) => http.get<Envelope<BillsData>>('/living/household/bills', { signal })
+export const addBill = (body: NewBillRequest) => http.post<Envelope<BillsData>>('/living/household/bills', body)
+export const deleteBill = (id: string) => http.delete<Envelope<BillsData>>(`/living/household/bills/${id}`)
+export const getChores = (signal?: AbortSignal) => http.get<Envelope<ChoresData>>('/living/household/chores', { signal })
+export const markChoreDone = (code: string) => http.post<Envelope<ChoresData>>(`/living/household/chores/${code}/done`)

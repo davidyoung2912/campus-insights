@@ -2719,6 +2719,195 @@ IF OBJECT_ID(N'app.ResidentInspection',N'U') IS NULL CREATE TABLE app.ResidentIn
  CONSTRAINT CK_ResidentInspection_Condition CHECK(ConditionCode IN(N'OK',N'DEFECT')),
  CONSTRAINT CK_ResidentInspection_Defect CHECK(ConditionCode=N'OK' OR (NoteText IS NOT NULL AND LEN(NoteText)>=3)));
 GO
+/* CAMPUS LIVING (CL9): the daily routine. A request is a resident's own report of a problem (kept apart from the property's work-order counts, decision D9); a package, guest pass and amenity booking
+   belong to one resident profile and are reached only through app.fnResidentSelf. Seeded rows carry day offsets from today, like the residents' own dates; a row a resident makes carries a real date.
+   Guest names are first names only; photo codes are samples, never files; a pickup or pass code is a business code that means nothing outside the demonstration. */
+IF OBJECT_ID(N'app.ResidentRequest',N'U') IS NULL CREATE TABLE app.ResidentRequest(
+ ResidentRequestKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL,
+ CategoryCode NVARCHAR(20) NOT NULL, DescriptionText NVARCHAR(300) NOT NULL, PermissionToEnter BIT NOT NULL, HasPets BIT NOT NULL, PhotoCode NVARCHAR(30) NULL,
+ StatusCode NVARCHAR(12) NOT NULL, CreatedDate DATE NULL, OffsetDays INT NULL, Rating TINYINT NULL, RatingNote NVARCHAR(200) NULL, FollowUpWanted BIT NOT NULL DEFAULT(0),
+ UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentRequest_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ResidentRequest_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentRequest_Status CHECK(StatusCode IN(N'RECEIVED',N'SCHEDULED',N'IN_PROGRESS',N'DONE')),
+ CONSTRAINT CK_ResidentRequest_When CHECK((CreatedDate IS NOT NULL AND OffsetDays IS NULL) OR (CreatedDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_ResidentRequest_Rating CHECK(Rating IS NULL OR (Rating BETWEEN 1 AND 5 AND StatusCode=N'DONE')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentRequest_Profile' AND object_id=OBJECT_ID(N'app.ResidentRequest')) CREATE INDEX IX_ResidentRequest_Profile ON app.ResidentRequest(ResidentProfileKey);
+GO
+IF OBJECT_ID(N'app.ResidentPackage',N'U') IS NULL CREATE TABLE app.ResidentPackage(
+ ResidentPackageKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL,
+ CarrierLabel NVARCHAR(30) NOT NULL, ReceivedDate DATE NULL, OffsetDays INT NULL, PickedUpDate DATE NULL, PickedUpOffsetDays INT NULL,
+ PickupCode NVARCHAR(12) NOT NULL, ShelfCode NVARCHAR(10) NULL,
+ CONSTRAINT UQ_ResidentPackage_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ResidentPackage_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentPackage_When CHECK((ReceivedDate IS NOT NULL AND OffsetDays IS NULL) OR (ReceivedDate IS NULL AND OffsetDays IS NOT NULL)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentPackage_Profile' AND object_id=OBJECT_ID(N'app.ResidentPackage')) CREATE INDEX IX_ResidentPackage_Profile ON app.ResidentPackage(ResidentProfileKey);
+GO
+IF OBJECT_ID(N'app.GuestPass',N'U') IS NULL CREATE TABLE app.GuestPass(
+ GuestPassKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL,
+ GuestName NVARCHAR(30) NOT NULL, VisitDate DATE NULL, OffsetDays INT NULL, Nights TINYINT NOT NULL, PassCode NVARCHAR(12) NOT NULL, CancelledAtUtc DATETIME2(3) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_GuestPass_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_GuestPass_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_GuestPass_When CHECK((VisitDate IS NOT NULL AND OffsetDays IS NULL) OR (VisitDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_GuestPass_Nights CHECK(Nights BETWEEN 1 AND 7));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_GuestPass_Profile' AND object_id=OBJECT_ID(N'app.GuestPass')) CREATE INDEX IX_GuestPass_Profile ON app.GuestPass(ResidentProfileKey);
+GO
+IF OBJECT_ID(N'app.Amenity',N'U') IS NULL CREATE TABLE app.Amenity(
+ AmenityKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, AmenityCode NVARCHAR(20) NOT NULL, Label NVARCHAR(40) NOT NULL,
+ Capacity INT NOT NULL, SlotMinutes INT NOT NULL, OpenMinute INT NOT NULL, CloseMinute INT NOT NULL,
+ CONSTRAINT UQ_Amenity_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Amenity_Code UNIQUE(PropertyKey,AmenityCode),
+ CONSTRAINT FK_Amenity_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Amenity_Size CHECK(Capacity>0 AND SlotMinutes>0 AND OpenMinute BETWEEN 0 AND 1439 AND CloseMinute BETWEEN 1 AND 1440 AND CloseMinute>OpenMinute));
+GO
+IF OBJECT_ID(N'app.AmenityBooking',N'U') IS NULL CREATE TABLE app.AmenityBooking(
+ AmenityBookingKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL, AmenityKey BIGINT NOT NULL,
+ BookDate DATE NULL, OffsetDays INT NULL, StartMinute INT NOT NULL, CheckedIn BIT NOT NULL DEFAULT(0), CancelledAtUtc DATETIME2(3) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_AmenityBooking_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_AmenityBooking_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_AmenityBooking_Amenity FOREIGN KEY(AmenityKey) REFERENCES app.Amenity(AmenityKey),
+ CONSTRAINT CK_AmenityBooking_When CHECK((BookDate IS NOT NULL AND OffsetDays IS NULL) OR (BookDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_AmenityBooking_Start CHECK(StartMinute BETWEEN 0 AND 1439));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AmenityBooking_Amenity' AND object_id=OBJECT_ID(N'app.AmenityBooking')) CREATE INDEX IX_AmenityBooking_Amenity ON app.AmenityBooking(AmenityKey,StartMinute);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AmenityBooking_Profile' AND object_id=OBJECT_ID(N'app.AmenityBooking')) CREATE INDEX IX_AmenityBooking_Profile ON app.AmenityBooking(ResidentProfileKey);
+GO
+/* CAMPUS LIVING (CL10): roommates. A household is the people who share one home. A member is either a signed-in demonstration resident (ResidentProfileKey) or a fictional roommate with no
+   account. Shared is the member's own choice to be shown to the others (first name, a short intro and interest codes only); Shared = 0 means the others see "Roommate N" and nothing else.
+   An agreement version is the household's own understanding (fixed topics and options, stored as codes), never a lease term; a new version asks everyone to confirm again. A chore rota is not
+   stored: it is worked out from the week and the member order, and only a done mark is a row. No row carries a public id: a resident reaches their household only through app.fnResidentSelf. */
+IF OBJECT_ID(N'app.ResidentHousehold',N'U') IS NULL CREATE TABLE app.ResidentHousehold(
+ ResidentHouseholdKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, HouseholdLabel NVARCHAR(40) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_ResidentHousehold_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.HouseholdMember',N'U') IS NULL CREATE TABLE app.HouseholdMember(
+ HouseholdMemberKey BIGINT IDENTITY PRIMARY KEY, ResidentHouseholdKey BIGINT NOT NULL, ResidentProfileKey BIGINT NULL, FirstName NVARCHAR(30) NOT NULL,
+ Shared BIT NOT NULL DEFAULT(0), IntroText NVARCHAR(200) NULL, InterestCodes NVARCHAR(100) NULL,
+ CONSTRAINT FK_HouseholdMember_Household FOREIGN KEY(ResidentHouseholdKey) REFERENCES app.ResidentHousehold(ResidentHouseholdKey),
+ CONSTRAINT FK_HouseholdMember_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UQ_HouseholdMember_Profile' AND object_id=OBJECT_ID(N'app.HouseholdMember')) CREATE UNIQUE INDEX UQ_HouseholdMember_Profile ON app.HouseholdMember(ResidentProfileKey) WHERE ResidentProfileKey IS NOT NULL;
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdMember_Household' AND object_id=OBJECT_ID(N'app.HouseholdMember')) CREATE INDEX IX_HouseholdMember_Household ON app.HouseholdMember(ResidentHouseholdKey);
+GO
+IF OBJECT_ID(N'app.HouseholdAgreementVersion',N'U') IS NULL CREATE TABLE app.HouseholdAgreementVersion(
+ HouseholdAgreementVersionKey BIGINT IDENTITY PRIMARY KEY, ResidentHouseholdKey BIGINT NOT NULL, VersionNo INT NOT NULL, ChoicesText NVARCHAR(200) NOT NULL,
+ ProposedByMemberKey BIGINT NOT NULL, ProposedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_HouseholdAgreementVersion UNIQUE(ResidentHouseholdKey,VersionNo),
+ CONSTRAINT FK_HouseholdAgreementVersion_Household FOREIGN KEY(ResidentHouseholdKey) REFERENCES app.ResidentHousehold(ResidentHouseholdKey),
+ CONSTRAINT FK_HouseholdAgreementVersion_Member FOREIGN KEY(ProposedByMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT CK_HouseholdAgreementVersion_No CHECK(VersionNo>=1));
+GO
+IF OBJECT_ID(N'app.HouseholdAgreementConfirm',N'U') IS NULL CREATE TABLE app.HouseholdAgreementConfirm(
+ HouseholdAgreementConfirmKey BIGINT IDENTITY PRIMARY KEY, HouseholdAgreementVersionKey BIGINT NOT NULL, HouseholdMemberKey BIGINT NOT NULL, ConfirmedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_HouseholdAgreementConfirm UNIQUE(HouseholdAgreementVersionKey,HouseholdMemberKey),
+ CONSTRAINT FK_HouseholdAgreementConfirm_Version FOREIGN KEY(HouseholdAgreementVersionKey) REFERENCES app.HouseholdAgreementVersion(HouseholdAgreementVersionKey),
+ CONSTRAINT FK_HouseholdAgreementConfirm_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey));
+GO
+IF OBJECT_ID(N'app.HouseholdChoreDone',N'U') IS NULL CREATE TABLE app.HouseholdChoreDone(
+ HouseholdChoreDoneKey BIGINT IDENTITY PRIMARY KEY, ResidentHouseholdKey BIGINT NOT NULL, ChoreCode NVARCHAR(12) NOT NULL, WeekStart DATE NOT NULL, HouseholdMemberKey BIGINT NOT NULL,
+ DoneAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_HouseholdChoreDone UNIQUE(ResidentHouseholdKey,ChoreCode,WeekStart),
+ CONSTRAINT FK_HouseholdChoreDone_Household FOREIGN KEY(ResidentHouseholdKey) REFERENCES app.ResidentHousehold(ResidentHouseholdKey),
+ CONSTRAINT FK_HouseholdChoreDone_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT CK_HouseholdChoreDone_Chore CHECK(ChoreCode IN(N'KITCHEN',N'BATHROOM',N'RUBBISH',N'FLOORS')));
+GO
+/* CAMPUS LIVING (CL10b): community life. Events, announcements, board posts and clubs belong to a property and are reached through the resident's own property (app.fnResidentSelf);
+   the packing list and the bills belong to a household and are reached through the resident's own member row. A demonstration resident's dates are day offsets from the as-of date (like their
+   lease) so the story stays current; a real row has a date. SeedGoing and SeedMembers stand for neighbours who have no account here. A resident's dietary needs on an RSVP are kept for the host
+   as a code list and are never returned to other residents. A board post names its author by key only so the author can close it; the author is never sent to anyone. A post is PENDING until the
+   property team approves it (not built here; a demonstration control stands in), HELD after two reports, RESOLVED when its author closes it. A bill is a figure the household keeps for itself:
+   nothing is collected, and the split is worked out on read in cents. */
+IF OBJECT_ID(N'app.CommunityEvent',N'U') IS NULL CREATE TABLE app.CommunityEvent(
+ CommunityEventKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, Title NVARCHAR(60) NOT NULL,
+ DetailText NVARCHAR(200) NOT NULL, PlaceText NVARCHAR(40) NOT NULL, EventDate DATE NULL, OffsetDays INT NULL, StartMinute INT NOT NULL, DurationMinutes INT NOT NULL, Capacity INT NULL,
+ SeedGoing INT NOT NULL DEFAULT(0), DietOffered NVARCHAR(100) NULL, CancelledAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_CommunityEvent_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_CommunityEvent_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_CommunityEvent_When CHECK((EventDate IS NOT NULL AND OffsetDays IS NULL) OR (EventDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_CommunityEvent_Kind CHECK(KindCode IN(N'SOCIAL',N'STUDY',N'WELLNESS',N'CULTURE',N'FOOD')),
+ CONSTRAINT CK_CommunityEvent_Size CHECK(StartMinute BETWEEN 0 AND 1439 AND DurationMinutes BETWEEN 15 AND 720 AND (Capacity IS NULL OR Capacity>0) AND SeedGoing>=0));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CommunityEvent_Property' AND object_id=OBJECT_ID(N'app.CommunityEvent')) CREATE INDEX IX_CommunityEvent_Property ON app.CommunityEvent(PropertyKey);
+GO
+IF OBJECT_ID(N'app.CommunityRsvp',N'U') IS NULL CREATE TABLE app.CommunityRsvp(
+ CommunityRsvpKey BIGINT IDENTITY PRIMARY KEY, CommunityEventKey BIGINT NOT NULL, ResidentProfileKey BIGINT NOT NULL, DietCodes NVARCHAR(100) NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_CommunityRsvp UNIQUE(CommunityEventKey,ResidentProfileKey),
+ CONSTRAINT FK_CommunityRsvp_Event FOREIGN KEY(CommunityEventKey) REFERENCES app.CommunityEvent(CommunityEventKey),
+ CONSTRAINT FK_CommunityRsvp_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CommunityRsvp_Profile' AND object_id=OBJECT_ID(N'app.CommunityRsvp')) CREATE INDEX IX_CommunityRsvp_Profile ON app.CommunityRsvp(ResidentProfileKey);
+GO
+IF OBJECT_ID(N'app.PropertyAnnouncement',N'U') IS NULL CREATE TABLE app.PropertyAnnouncement(
+ PropertyAnnouncementKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, CategoryCode NVARCHAR(12) NOT NULL, Title NVARCHAR(80) NOT NULL,
+ BodyText NVARCHAR(400) NOT NULL, PostedDate DATE NULL, OffsetDays INT NULL, Pinned BIT NOT NULL DEFAULT(0),
+ CONSTRAINT UQ_PropertyAnnouncement_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_PropertyAnnouncement_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_PropertyAnnouncement_When CHECK((PostedDate IS NOT NULL AND OffsetDays IS NULL) OR (PostedDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_PropertyAnnouncement_Category CHECK(CategoryCode IN(N'NOTICE',N'MAINTENANCE',N'SAFETY',N'EVENT',N'COMMUNITY')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PropertyAnnouncement_Property' AND object_id=OBJECT_ID(N'app.PropertyAnnouncement')) CREATE INDEX IX_PropertyAnnouncement_Property ON app.PropertyAnnouncement(PropertyKey);
+GO
+IF OBJECT_ID(N'app.BoardPost',N'U') IS NULL CREATE TABLE app.BoardPost(
+ BoardPostKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, AuthorProfileKey BIGINT NULL, CategoryCode NVARCHAR(8) NOT NULL,
+ Title NVARCHAR(60) NOT NULL, BodyText NVARCHAR(200) NOT NULL, StateCode NVARCHAR(10) NOT NULL, PostedDate DATE NULL, OffsetDays INT NULL, ResolvedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_BoardPost_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_BoardPost_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_BoardPost_Author FOREIGN KEY(AuthorProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_BoardPost_When CHECK((PostedDate IS NOT NULL AND OffsetDays IS NULL) OR (PostedDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_BoardPost_Category CHECK(CategoryCode IN(N'LOST',N'FOUND',N'SWAP',N'ASK',N'FREE')),
+ CONSTRAINT CK_BoardPost_State CHECK(StateCode IN(N'PENDING',N'PUBLISHED',N'HELD',N'RESOLVED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BoardPost_Property' AND object_id=OBJECT_ID(N'app.BoardPost')) CREATE INDEX IX_BoardPost_Property ON app.BoardPost(PropertyKey,StateCode);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BoardPost_Author' AND object_id=OBJECT_ID(N'app.BoardPost')) CREATE INDEX IX_BoardPost_Author ON app.BoardPost(AuthorProfileKey);
+GO
+IF OBJECT_ID(N'app.BoardReport',N'U') IS NULL CREATE TABLE app.BoardReport(
+ BoardReportKey BIGINT IDENTITY PRIMARY KEY, BoardPostKey BIGINT NOT NULL, ResidentProfileKey BIGINT NOT NULL, ReasonCode NVARCHAR(10) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_BoardReport UNIQUE(BoardPostKey,ResidentProfileKey),
+ CONSTRAINT FK_BoardReport_Post FOREIGN KEY(BoardPostKey) REFERENCES app.BoardPost(BoardPostKey),
+ CONSTRAINT FK_BoardReport_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_BoardReport_Reason CHECK(ReasonCode IN(N'OFFENSIVE',N'SPAM',N'PERSONAL',N'OTHER')));
+GO
+IF OBJECT_ID(N'app.Club',N'U') IS NULL CREATE TABLE app.Club(
+ ClubKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, ClubCode NVARCHAR(16) NOT NULL, Name NVARCHAR(40) NOT NULL, Blurb NVARCHAR(160) NOT NULL,
+ MeetsText NVARCHAR(60) NOT NULL, SeedMembers INT NOT NULL DEFAULT(0),
+ CONSTRAINT UQ_Club_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Club_Code UNIQUE(PropertyKey,ClubCode),
+ CONSTRAINT FK_Club_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Club_Seed CHECK(SeedMembers>=0));
+GO
+IF OBJECT_ID(N'app.ClubMember',N'U') IS NULL CREATE TABLE app.ClubMember(
+ ClubMemberKey BIGINT IDENTITY PRIMARY KEY, ClubKey BIGINT NOT NULL, ResidentProfileKey BIGINT NOT NULL, JoinedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ClubMember UNIQUE(ClubKey,ResidentProfileKey),
+ CONSTRAINT FK_ClubMember_Club FOREIGN KEY(ClubKey) REFERENCES app.Club(ClubKey),
+ CONSTRAINT FK_ClubMember_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ClubMember_Profile' AND object_id=OBJECT_ID(N'app.ClubMember')) CREATE INDEX IX_ClubMember_Profile ON app.ClubMember(ResidentProfileKey);
+GO
+IF OBJECT_ID(N'app.HouseholdPackingClaim',N'U') IS NULL CREATE TABLE app.HouseholdPackingClaim(
+ HouseholdPackingClaimKey BIGINT IDENTITY PRIMARY KEY, ResidentHouseholdKey BIGINT NOT NULL, ItemCode NVARCHAR(16) NOT NULL, HouseholdMemberKey BIGINT NOT NULL, ClaimedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_HouseholdPackingClaim UNIQUE(ResidentHouseholdKey,ItemCode),
+ CONSTRAINT FK_HouseholdPackingClaim_Household FOREIGN KEY(ResidentHouseholdKey) REFERENCES app.ResidentHousehold(ResidentHouseholdKey),
+ CONSTRAINT FK_HouseholdPackingClaim_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT CK_HouseholdPackingClaim_Item CHECK(ItemCode IN(N'KETTLE',N'TOASTER',N'MICROWAVE',N'DISH_RACK',N'VACUUM',N'MOP',N'BIN_BAGS',N'TV',N'LAMP',N'POWER_STRIP',N'FAN',N'TOILET_PAPER')));
+GO
+IF OBJECT_ID(N'app.HouseholdBill',N'U') IS NULL CREATE TABLE app.HouseholdBill(
+ HouseholdBillKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentHouseholdKey BIGINT NOT NULL, KindCode NVARCHAR(10) NOT NULL, Amount DECIMAL(9,2) NOT NULL,
+ PaidByMemberKey BIGINT NOT NULL, BillDate DATE NULL, OffsetDays INT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_HouseholdBill_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_HouseholdBill_Household FOREIGN KEY(ResidentHouseholdKey) REFERENCES app.ResidentHousehold(ResidentHouseholdKey),
+ CONSTRAINT FK_HouseholdBill_Member FOREIGN KEY(PaidByMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT CK_HouseholdBill_When CHECK((BillDate IS NOT NULL AND OffsetDays IS NULL) OR (BillDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_HouseholdBill_Kind CHECK(KindCode IN(N'INTERNET',N'ELECTRIC',N'WATER',N'GROCERIES',N'CLEANING',N'OTHER')),
+ CONSTRAINT CK_HouseholdBill_Amount CHECK(Amount>0 AND Amount<=2000));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdBill_Household' AND object_id=OBJECT_ID(N'app.HouseholdBill')) CREATE INDEX IX_HouseholdBill_Household ON app.HouseholdBill(ResidentHouseholdKey);
+GO
 /* MYCROFT (Phase M1, docs/mycroft-plan.md section 6.7). The always-on intelligence behind Winston: registered sources and their captured columns, a durable capture checkpoint, an immutable event
    inbox, rules and their immutable versions, a deduplicated evaluation queue, findings with evidence and history, who may see a finding and what they did with it, delivery, a change feed
    per person, runtime settings, administrator audit, simulator runs, model-use records (counts and hashes only, never prompt or answer text) and demonstration resets.

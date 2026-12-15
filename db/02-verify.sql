@@ -206,6 +206,14 @@ FROM app.ResidentProfile WHERE COALESCE(LeaseEndOffsetDays,DATEDIFF(DAY,'2000010
 SELECT N'ResidentStagesCovered' CheckName,COUNT_BIG(DISTINCT LastSeenStageCode) ActualValue,CASE WHEN COUNT_BIG(DISTINCT LastSeenStageCode)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentProfile WHERE IsDemo=1;
 /* Campus Living (CL8): move-in. Every checklist item is a catalogue item; every required item is done for the five residents who finished; every slot belongs to a property with a demonstration resident;
    a resident holds at most one booking (the table enforces it); an inspection of a resident who submitted has all eight areas. */
+SELECT N'LivingDailySeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=4 AND (SELECT COUNT(*) FROM app.Amenity)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRequest
+UNION ALL
+SELECT N'LivingHouseholdsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=2 AND (SELECT COUNT(*) FROM app.HouseholdMember)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentHousehold
+UNION ALL
+SELECT N'LivingCommunityLifeSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
+ AND (SELECT COUNT(*) FROM app.Club)=5*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
+ AND (SELECT COUNT(*) FROM app.HouseholdBill)=4 AND (SELECT COUNT(*) FROM app.HouseholdPackingClaim)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.CommunityEvent
+UNION ALL
 SELECT N'MoveInSlotsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=28 THEN N'PASS' ELSE N'FAIL' END Result FROM app.MoveInSlot;
 SELECT N'ChecklistItemUnknown' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.ResidentChecklist WHERE ItemCode NOT IN(N'confirm-details',N'emergency-contact',N'read-handbook',N'lease-signature',N'payment-setup',N'student-status',N'renters-insurance',N'guarantor');

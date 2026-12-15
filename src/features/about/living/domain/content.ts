@@ -38,15 +38,18 @@ export const LIVE_ROUTES: readonly string[] = [
   '/living/pre-arrival/get-ready', '/living/pre-arrival/get-ready/documents', '/living/pre-arrival/get-ready/insurance',
   '/living/pre-arrival/arrival', '/living/pre-arrival/arrival/fast-pass', '/living/pre-arrival/arrival/parking', '/living/pre-arrival/arrival/countdown',
   '/living/move-in/inspect', '/living/move-in/settle-in', '/living/move-in/settle-in/pulse', '/living/move-in/access', '/living/move-in/access/contacts',
+  '/living/daily/pay', '/living/daily/fix', '/living/daily/fix/track', '/living/daily/fix/rate', '/living/daily/building', '/living/daily/building/guests', '/living/daily/building/amenities',
+  '/living/pre-arrival/roommates', '/living/pre-arrival/roommates/packing', '/living/community/roommates', '/living/community/roommates/chores', '/living/community/roommates/bills',
+  '/living/community/events', '/living/community/neighbours', '/living/community/neighbours/board', '/living/community/neighbours/clubs',
 ]
 
 /** The pages drawn as read-only previews (the first page of the later four phases). Every other phase page is planned. A gate checks this against the server's catalogue. */
 export const PREVIEW_ROUTES: readonly string[] = [
-  '/living/daily/pay', '/living/community/events', '/living/renewal/offer', '/living/move-out/checklist',
+  '/living/renewal/offer', '/living/move-out/checklist',
 ]
 
 /** The counts quoted on the Status page; a gate checks them against LivingStageCatalog.cs. */
-export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, live: 12, previews: 4 } as const
+export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, live: 28, previews: 2 } as const
 
 /** What a visitor can do in the app today, apart from the phase pages. */
 export const WORKING: readonly Item[] = [
@@ -54,6 +57,9 @@ export const WORKING: readonly Item[] = [
   { title: 'Book your arrival', text: 'Pick a move-in hour with room left, get a fast-pass code for the front desk and a loading-zone window, and count the days.', status: 'Working' },
   { title: 'Inspect your home', text: 'Go room by room, mark what needs attention, pick a sample photo and submit. The photo picker is a short list of samples: nothing is uploaded.', status: 'Working' },
   { title: 'Your first 48 hours', text: 'A short guide, a simulated door-access status, building contacts and the Settled in? check-in.', status: 'Working' },
+  { title: 'Your daily routine', text: 'See what you owe and each charge in plain words, report a problem and follow the repair, rate it, collect parcels with a pickup code, make guest passes and book the study room or gym. Nothing is paid, and a guest pass is a code, not a key.', status: 'Working' },
+  { title: 'Your household', text: 'Meet the roommates who chose to share a first name, a short intro and a few interests, write a household agreement that everyone confirms, and see whose turn each chore is. It is your household\'s own understanding, not part of anyone\'s lease, and the chore rota is not checked or scored.', status: 'Working' },
+  { title: 'Community life', text: 'See events at your building and take a place with any dietary needs, which only you and the host see; read building announcements; add to a board for lost and found, swaps and questions that the property team checks first and neighbours can report; join clubs; claim what to bring from a shared packing list; and keep track of shared bills with an equal split and a short list of who pays whom. Nothing is collected: the bill split is only a record, and neighbours are never named.', status: 'Working' },
   { title: 'Sign in as one of six residents', text: 'Each is at a different point of the lease, so each sees a different set of tabs.', status: 'Working' },
   { title: 'Navigation that follows your phase', text: 'The server decides which tabs and pages you have from where you are in your lease. A phone shows at most five tabs.', status: 'Working' },
   { title: 'Home and Me', text: 'Home shows where you are and what is next. Me holds your details, settings and a way to replay your introduction.', status: 'Working' },
@@ -64,7 +70,7 @@ export const WORKING: readonly Item[] = [
   { title: 'Move to the next phase', text: 'A demonstration button that moves a resident on a phase, so you can see the whole journey without waiting for a calendar.', status: 'Working' },
 ]
 
-export const PHASE_ITEMS = 'The pages of the first two phases work. The first page of each later phase is a read-only preview with that resident\'s own dates. Everything else is listed in the navigation, marked Planned, and does nothing yet.'
+export const PHASE_ITEMS = 'The pages of the first three phases work, and the roommate pages of Pre-Arrival and Community, with events, announcements, the board and clubs. The first page of each later phase is a read-only preview with that resident\'s own dates. Everything else is listed in the navigation, marked Planned, and does nothing yet.'
 
 /* ---------- Overview ---------- */
 
@@ -123,9 +129,10 @@ export const FIX_STEPS: readonly Item[] = [
 ]
 
 export const COMMUNITY_ITEMS: readonly Item[] = [
-  { title: 'Events and replies', text: 'Events in your building and on campus, answered with one tap.', status: 'Planned' },
-  { title: 'Roommate agreement, chores and bills', text: 'Written together, so the shared home runs without arguments.', status: 'Planned' },
-  { title: 'Announcements, noticeboard and clubs', text: 'News from the building and groups to join.', status: 'Planned' },
+  { title: 'Events and replies', text: 'Events in your building, answered with one tap and any dietary needs only you and the host can see. Events on campus are not shown yet.', status: 'Working' },
+  { title: 'Roommate agreement, chores and bills', text: 'Written together, so the shared home runs without arguments. The bill split is only a record: nothing is collected.', status: 'Working' },
+  { title: 'Announcements, noticeboard and clubs', text: 'News from the building, a board for lost and found, swaps and questions that the property team checks first, and clubs to join.', status: 'Working' },
+  { title: 'Quiet-hours ping and mediation', text: 'An anonymous way to ask a neighbour for quiet or for help. Not built until the rule for who can be told is chosen.', status: 'Planned' },
 ]
 
 export const RENEW_ITEMS: readonly Item[] = [

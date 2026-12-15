@@ -70,6 +70,9 @@ public static class LivingStageCatalog
     {
         "readiness", "documents", "insurance", "move-in-slot", "fast-pass", "parking", "countdown",
         "inspection", "first-48-hours", "pulse", "keys", "contacts",
+        "balance", "report", "track", "rate", "packages", "guests", "amenities",
+        "introductions", "agreement", "chores",
+        "events", "announcements", "board", "clubs", "packing", "bills",
     };
 
     public static string Availability(LivingPageConfig page) => LivePages.Contains(page.Key) ? "LIVE" : page.Preview ? "PREVIEW" : "PLANNED";
