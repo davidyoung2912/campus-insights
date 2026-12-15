@@ -98,7 +98,7 @@ export const ERDS: readonly Erd[] = [
       { from: 'user', to: 'grant', label: 'AppUserKey' },
       { from: 'grant', to: 'targets', label: 'one target per grant', dashed: true },
     ],
-    reading: ['A role is a bundle of permissions; a person may hold several roles, each with start and end dates.', 'A scope grant says where the permissions apply. Reading any property goes through the inline function app.fnAllowedProperty, which resolves region, organisation, ownership and deny rules in SQL.', 'Projects, partnership agreements and ownership vehicles are reached only through a grant of their own type, never through region or property access.', 'A database trigger keeps a person’s roles inside one access domain (employee, investor, university partner, platform administrator or resident).'],
+    reading: ['A role is a bundle of permissions; a person may hold several roles, each with start and end dates.', 'A scope grant says where the permissions apply. Reading any property goes through the inline function app.fnAllowedProperty, which resolves region, organisation, ownership and deny rules in SQL.', 'Projects, partnership agreements and ownership vehicles are reached only through a grant of their own type, never through region or property access.', 'A database trigger keeps a person’s roles inside one access domain: employee, investor, university partner, platform administrator, resident, family, vendor, prospect or connect partner.'],
   },
   {
     id: 'work', title: 'From exception to action', lead: 'A rule raises an exception. Someone opens an action from it, comments on it and closes it. Every step writes an audit row, and the audit row refers to the record by its public id.',
@@ -149,20 +149,69 @@ export const ERDS: readonly Erd[] = [
     ],
     reading: ['A source is one watched table. The inbox is idempotent: the same change arriving twice is stored once.', 'A rule has numbered versions, and a finding records which version raised it, so a result can always be explained by the rule as it was.', 'One finding per condition (the dedupe signature). Evidence, history and audience are separate tables, so history is only ever added to.'],
   },
+  {
+    id: 'identity', title: 'Who is this person to us?', lead: 'One person table serves every app. What a person may do is a relationship (a guarantor of this resident, a technician at this vendor, a partner at this university), with dates, and a relationship is created by an invitation or a grant, never by a label.',
+    width: 960, height: 520,
+    entities: [
+      { id: 'user', table: 'app.AppUser', x: 20, y: 20, w: 250, cols: [{ name: 'AppUserKey', key: 'PK' }, { name: 'PublicId', key: 'UK' }, { name: 'AccessDomainCode' }] },
+      { id: 'relationship', table: 'app.Relationship', x: 350, y: 20, w: 270, cols: [{ name: 'RelationshipKey', key: 'PK' }, { name: 'PublicId', key: 'UK' }, { name: 'AppUserKey', key: 'FK' }, { name: 'ProductCode' }, { name: 'RelationshipCode' }, { name: 'OrganizationKey', key: 'FK' }, { name: 'ResidentProfileKey', key: 'FK' }, { name: 'StartUtc' }, { name: 'EndUtc' }] },
+      { id: 'org', table: 'app.Organization', x: 700, y: 20, w: 240, cols: [{ name: 'OrganizationKey', key: 'PK' }, { name: 'PublicId', key: 'UK' }, { name: 'OrganizationTypeCode' }, { name: 'OrganizationName', key: 'UK' }, { name: 'StatusCode' }] },
+      { id: 'resident', table: 'app.ResidentProfile', x: 350, y: 270, w: 270, cols: [{ name: 'ResidentProfileKey', key: 'PK' }, { name: 'AppUserKey', key: 'UK' }, { name: 'ResidentAccountKey' }, { name: 'LeaseStartDate' }, { name: 'MoveInDate' }] },
+      { id: 'invitation', table: 'app.Invitation', x: 20, y: 250, w: 250, cols: [{ name: 'InvitationKey', key: 'PK' }, { name: 'PublicId', key: 'UK' }, { name: 'ProductCode' }, { name: 'RelationshipCode' }, { name: 'InviteeEmail' }, { name: 'OrganizationKey', key: 'FK' }, { name: 'ResidentProfileKey', key: 'FK' }, { name: 'TokenHash', key: 'UK' }, { name: 'ExpiresAtUtc' }, { name: 'StatusCode' }, { name: 'CreatedByUserKey', key: 'FK' }] },
+      { id: 'consent', table: 'app.ConsentGrant', x: 700, y: 250, w: 240, cols: [{ name: 'ConsentGrantKey', key: 'PK' }, { name: 'GrantorUserKey', key: 'FK' }, { name: 'GranteeUserKey', key: 'FK' }, { name: 'TopicCode' }, { name: 'StatusCode' }] },
+    ],
+    relations: [
+      { from: 'user', to: 'relationship', label: 'AppUserKey' },
+      { from: 'org', to: 'relationship', label: 'OrganizationKey' },
+      { from: 'resident', to: 'relationship', label: 'ResidentProfileKey' },
+      { from: 'org', to: 'invitation', label: 'OrganizationKey' },
+      { from: 'resident', to: 'invitation', label: 'ResidentProfileKey' },
+      { from: 'user', to: 'consent', label: 'GrantorUserKey' },
+    ],
+    reading: ['A person has one access domain, and may hold several relationships. A guarantor and a payer are different relationships to the same resident, and each shows only what its own kind allows.', 'A relationship points at an organisation (a vendor company or a university) or at a resident, or both, and has a start and an end date, so history is kept and an ended relationship stops working at once.', 'An invitation holds only a hash of its link token, never the token. It expires, and accepting it creates the relationship.', 'A consent grant lets one person share one named topic (move-in status or move-in logistics) with another, can be revoked, and can never be granted to oneself.'],
+  },
+  {
+    id: 'connect', title: 'A partner’s view of an agreement', lead: 'A university or partnership representative sees only what an agreement entitles their role to. Everything they see is a frozen, approved package, short comments, or evidence recorded as a title and a reference code.',
+    width: 960, height: 580,
+    entities: [
+      { id: 'org', table: 'app.Organization', x: 20, y: 20, w: 230, cols: [{ name: 'OrganizationKey', key: 'PK' }, { name: 'PublicId', key: 'UK' }, { name: 'OrganizationName', key: 'UK' }] },
+      { id: 'agreement', table: 'app.ConnectAgreement', x: 330, y: 20, w: 290, cols: [{ name: 'ConnectAgreementKey', key: 'PK' }, { name: 'PublicId', key: 'UK' }, { name: 'OrganizationKey', key: 'FK' }, { name: 'PartnershipAgreementKey', key: 'FK' }, { name: 'StatusCode' }, { name: 'AggregationLevelCode' }, { name: 'NextReviewDate' }] },
+      { id: 'pa', table: 'dw.FactPartnershipAgreement', x: 700, y: 20, w: 240, cols: [{ name: 'PartnershipAgreementKey', key: 'PK' }] },
+      { id: 'entitlement', table: 'app.ConnectEntitlement', x: 20, y: 230, w: 250, cols: [{ name: 'ConnectEntitlementKey', key: 'PK' }, { name: 'ConnectAgreementKey', key: 'FK' }, { name: 'DataProductCode' }, { name: 'ActionCode' }] },
+      { id: 'package', table: 'app.ConnectPackage', x: 330, y: 230, w: 290, cols: [{ name: 'ConnectPackageKey', key: 'PK' }, { name: 'PublicId', key: 'UK' }, { name: 'ConnectAgreementKey', key: 'FK' }, { name: 'StatusCode' }, { name: 'AsOfDate' }, { name: 'CreatedByUserKey', key: 'FK' }, { name: 'DecidedByUserKey', key: 'FK' }] },
+      { id: 'measure', table: 'app.ConnectPackageMeasure', x: 700, y: 230, w: 240, cols: [{ name: 'ConnectPackageMeasureKey', key: 'PK' }, { name: 'ConnectPackageKey', key: 'FK' }, { name: 'MeasureCode' }, { name: 'ValueNumber' }, { name: 'HiddenReasonCode' }] },
+      { id: 'evidence', table: 'app.ConnectEvidence', x: 20, y: 430, w: 250, cols: [{ name: 'ConnectEvidenceKey', key: 'PK' }, { name: 'ConnectAgreementKey', key: 'FK' }, { name: 'ObligationCode' }, { name: 'ReferenceCode' }, { name: 'StatusCode' }] },
+      { id: 'comment', table: 'app.ConnectComment', x: 330, y: 440, w: 290, cols: [{ name: 'ConnectCommentKey', key: 'PK' }, { name: 'ConnectPackageKey', key: 'FK' }, { name: 'SideCode' }, { name: 'ReplyToCommentKey', key: 'FK' }, { name: 'NoteText' }] },
+      { id: 'access', table: 'app.ConnectAccessEvent', x: 700, y: 430, w: 240, cols: [{ name: 'ConnectAccessEventKey', key: 'PK' }, { name: 'ConnectAgreementKey', key: 'FK' }, { name: 'RoleCode' }, { name: 'KindCode' }, { name: 'OccurredAtUtc' }] },
+    ],
+    relations: [
+      { from: 'org', to: 'agreement', label: 'OrganizationKey' },
+      { from: 'pa', to: 'agreement', label: 'PartnershipAgreementKey' },
+      { from: 'agreement', to: 'entitlement', label: 'ConnectAgreementKey' },
+      { from: 'agreement', to: 'package', label: 'ConnectAgreementKey' },
+      { from: 'package', to: 'measure', label: 'ConnectPackageKey' },
+      { from: 'agreement', to: 'evidence', label: 'ConnectAgreementKey' },
+      { from: 'package', to: 'comment', label: 'ConnectPackageKey' },
+      { from: 'agreement', to: 'access', label: 'ConnectAgreementKey' },
+    ],
+    reading: ['An agreement joins a partner organisation to a partnership agreement the property team already manages. Its entitlements say which data products (summary, scorecard, packages, obligations, evidence room, links, emergency relay) a role may view, comment on or submit evidence to.', 'A package measure holds a value or a reason it is hidden, never both: a count of fewer than five beds is suppressed, and a figure with no data is NO_DATA, never zero. A CHECK constraint enforces it.', 'A comment is either a partner’s, which replies to nothing, or Campus staff’s, which must reply to a partner’s comment. Another CHECK enforces that, so each partner comment is answered once.', 'Opening the evidence room and adding a comment are recorded by partner role and time, never by what was read. Evidence is a title and a reference code, never a link or a file.'],
+  },
 ]
 
 /* ============================== Overview ============================== */
 
 export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '289', label: 'SQL tables', note: 'in seven schemas, plus a semantic layer of views and functions' },
-  { value: '400+', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
-  { value: '360+', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
-  { value: '70+', label: 'screens', note: 'each loaded only when opened' },
-  { value: '35+', label: 'feature areas', note: 'one folder each in the web app' },
+  { value: '6', label: 'apps', note: 'Insights, Living, Family, Crew, Leasing and Connect, on one platform' },
+  { value: '9', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
+  { value: '500+', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
+  { value: '500+', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
+  { value: '75+', label: 'screens', note: 'each loaded only when opened' },
+  { value: '37', label: 'feature areas', note: 'one folder each in the web app' },
   { value: '16', label: 'role workspaces', note: 'each with its own Home' },
-  { value: '1,200+', label: 'automated .NET tests', note: 'plus nearly 200 web test files' },
-  { value: '40,000+', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
-  { value: '45,000+', label: 'lines of TypeScript', note: 'plain CSS, no framework' },
+  { value: '1,500+', label: 'automated .NET tests', note: 'plus more than 230 web test files' },
+  { value: '54,000+', label: 'lines of C#', note: 'hand-written SQL, no ORM' },
+  { value: '49,000+', label: 'lines of hand-written TypeScript', note: 'plain CSS, no framework' },
   { value: '25', label: 'chart views', note: 'our own SVG, no charting library' },
   { value: '36', label: 'tools', note: 'calculators that start from the page you are on' },
   { value: '3', label: 'themes', note: 'light, dark and high contrast' },
@@ -214,18 +263,18 @@ export const READING_PATHS: readonly { audience: string; text: string }[] = [
 /* ============================== Database ============================== */
 
 export const DB_FIGURES: readonly Fig[] = [
-  { value: '225', label: 'tables' },
+  { value: '289', label: 'tables' },
   { value: '8', label: 'schemas', note: 'plus one simulation schema on a demonstration database' },
-  { value: '400+', label: 'foreign keys' },
-  { value: '210+', label: 'unique constraints and indexes' },
-  { value: '190+', label: 'CHECK constraints' },
-  { value: '180+', label: 'DEFAULT constraints' },
-  { value: '60', label: 'explicit indexes', note: 'covering, filtered and unique' },
+  { value: '500+', label: 'foreign keys' },
+  { value: '280+', label: 'unique constraints' },
+  { value: '320+', label: 'CHECK constraints' },
+  { value: '310+', label: 'DEFAULT constraints' },
+  { value: '280+', label: 'explicit indexes', note: 'covering, filtered and unique' },
   { value: '46', label: 'inline table functions', note: 'forty-one semantic, five for scope' },
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
-  { value: '55+', label: 'tables with a public GUID' },
-  { value: '14', label: 'seed scripts', note: 'one synthetic enterprise' },
+  { value: '85+', label: 'tables with a public GUID' },
+  { value: '36', label: 'seed scripts', note: 'one synthetic enterprise, six apps' },
 ]
 
 export const KEY_RULES: DetailTable = {
@@ -259,12 +308,12 @@ export const CONSTRAINT_ROWS: DetailTable = {
   caption: 'The kinds of constraint, and an example of each',
   head: ['Kind', 'Count', 'Example from the schema'],
   rows: [
-    ['PRIMARY KEY', '225', 'LeaseKey BIGINT IDENTITY PRIMARY KEY'],
-    ['FOREIGN KEY', '400+', 'FK_Lease_Property: a lease must belong to a real property'],
-    ['UNIQUE', '210+', 'UQ_FactPace_Grain: one pace row per property, term and day'],
-    ['CHECK', '190+', 'CK_Lease_Amounts: rent and concessions are never negative, a lease has at least one bed'],
-    ['DEFAULT', '180+', 'CreatedAtUtc defaults to SYSUTCDATETIME(); IsSynthetic defaults to 1'],
-    ['Filtered unique index', '12+', 'UX_PropertyLifecycleState_Open: one open lifecycle row per property'],
+    ['PRIMARY KEY', '289', 'LeaseKey BIGINT IDENTITY PRIMARY KEY'],
+    ['FOREIGN KEY', '500+', 'FK_Lease_Property: a lease must belong to a real property'],
+    ['UNIQUE', '280+', 'UQ_FactPace_Grain: one pace row per property, term and day'],
+    ['CHECK', '320+', 'CK_Lease_Amounts: rent and concessions are never negative, a lease has at least one bed'],
+    ['DEFAULT', '310+', 'CreatedAtUtc defaults to SYSUTCDATETIME(); IsSynthetic defaults to 1'],
+    ['Filtered unique index', '14+', 'UX_PropertyLifecycleState_Open: one open lifecycle row per property'],
     ['Trigger', '3', 'A published forecast, a frozen page snapshot and a role’s access domain cannot be changed or mixed'],
   ],
 }
@@ -324,14 +373,15 @@ export const LIFECYCLE: readonly Tile[] = [
 /* ============================== API ============================== */
 
 export const API_FIGURES: readonly Fig[] = [
-  { value: '360+', label: 'operations', note: 'in one OpenAPI 3.1 file' },
-  { value: '220', label: 'reads (GET)' },
-  { value: '108', label: 'creates and actions (POST)' },
-  { value: '36', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
-  { value: '50+', label: 'endpoint files', note: 'one per area' },
-  { value: '750+', label: 'contract schemas' },
-  { value: '410+', label: 'C# files' },
-  { value: '1,200+', label: 'automated tests' },
+  { value: '500+', label: 'operations', note: 'in one OpenAPI 3.1 file' },
+  { value: '270+', label: 'reads (GET)' },
+  { value: '170+', label: 'creates and actions (POST)' },
+  { value: '50', label: 'changes and removals', note: 'PUT, PATCH, DELETE' },
+  { value: '70+', label: 'endpoint files', note: 'one per area' },
+  { value: '1,000+', label: 'contract schemas' },
+  { value: '500+', label: 'C# files' },
+  { value: '1,500+', label: 'automated tests' },
+  { value: '9', label: 'access domains', note: 'one per audience' },
 ]
 
 /** The API areas. An operation belongs to the area whose prefix its path starts with (after /api/v1/). The counts are checked against the OpenAPI file. */
@@ -349,8 +399,11 @@ export const API_AREAS: readonly ApiArea[] = [
   { name: 'Winston', text: 'Ask, the briefing, proposals that preview before they change anything, starters, and the page catalogue.', permission: 'AI.USE to ask; any signed-in person to read the catalogue', prefixes: ['ai', 'winston'], count: 7 },
   { name: 'Mycroft and data operations', text: 'Findings, the change feed, data health, dataset refreshes, pipeline runs, the Simulator, the administrator’s console and the in-app demonstration reset.', permission: 'MYCROFT.READ, ADMIN.DATA and more', prefixes: ['mycroft', 'ops', 'admin', 'demo'], count: 73 },
   { name: 'Governance and access', text: 'Access delegation and review, assumptions, glossary, lineage, integration contracts, service notices.', permission: 'ADMIN.ACCESS, ADMIN.DATA', prefixes: ['access', 'governance', 'service-notices'], count: 13 },
-  { name: 'Campus Living', text: 'The resident side: a resident’s own phase, touchpoints, move-in readiness, arrival and inspection, and the daily routine (balance, repair requests, parcels, guest passes and amenity booking) and the household (roommate introductions, the agreement and the chore rota, the shared packing list and bill split), and community life at the resident’s own property (events with RSVP and dietary needs, announcements, a moderated board with lost and found, and clubs).', permission: 'LIVING.USE, residents only', prefixes: ['living'], count: 58 },
-  { name: 'Campus apps', text: 'The signed-in person’s own relationship in Campus Family, Crew, Leasing and Connect, and the pages it reaches; Campus Family invitations (review and accept by link, offer, support view and revoke) , the guarantor task centre (tasks, signing hand-off, proof of insurance) money (charges, a simulated payment hand-off), and move-in support (arrival, checklist, building notices) with the person’s own notification choices; and the Campus Crew company of the signed-in vendor person (state, approved properties, roster and compliance documents by role), with the vendor directory and suspend or reinstate for the platform administrator; and the Campus Crew work queue (jobs offered to the company, accept, decline with a reason, assign a worker, and a question for the property team), the work on site (arrival, checklist, hours and materials, sample pictures, exceptions, hand-over) and the property team’s review of finished jobs (accept, send back for rework or reject, with a fixed reason); and turn crews (a crew lead’s batch of one floor in one phase of a turn, planned by a manager role, units marked done or sent back, and the property team’s read of each unit’s readiness from the turn board); and crew performance (acceptance time, decline rate, first-time fix, rework, late finish, evidence completeness and compliance expiry, for the property team across companies and for a vendor’s own company only); and Campus Connect agreements (the signed-in partner person’s own agreements, their access state, what each permits for their role and the projects attached, with suspend and access review for the platform administrator, and a read-only property summary of bed counts under each agreement in which a count of fewer than 5 beds is never shown); and Campus Connect obligations (the register of an agreement’s obligations with their timing and a calendar, evidence a partner submits as a title and a reference code, never a link or a file, which Campus staff accept or send back with a fixed reason, and minutes, decisions and remediation steps owned by either side); and Campus Connect links and relayed emergency notices (resource and calendar links Campus staff add and a second person approves, and notices relayed from the designated system with their source, issue time and freshness, shown to residents in Campus Living and to family in Campus Family for their own property only); and the Campus Connect evidence room (approved packages with short partner comments that Campus staff answer once, accepted evidence by title and reference code, and an audit of what was published and which partner role opened the room, never what was read); and Campus Leasing’s public pages (published properties with amenities and floor plans, and a lead form with consent, a follow-up choice, a simulated bot check and a duplicate rule; no sign-in, availability and rent with their dates, approved answers to common questions, a hand-off of a question to a person, and staffed tours: open times worked out from a property’s weekly windows, a booking held by its reference and email that can be moved or cancelled, and reminders shown but never sent).', permission: 'FAMILY.USE, CREW.USE, LEASING.USE or CONNECT.USE, each held only by its own access domain; invitation review and accept are open by link, Campus Leasing’s public pages are open to anyone, the rest ADMIN.ACCESS', prefixes: ['family', 'crew', 'leasing', 'connect', 'facilities'], count: 89 },
+  { name: 'Campus Leasing', text: 'Public pages open to anyone: published properties, availability and rent with the date they were checked, approved answers to common questions, a hand-off of a question to a person, staffed tours that can be moved or cancelled by reference, and a lead form with consent, a simulated bot check and a duplicate rule. Behind sign-in: a verified prospect’s saved places, contact choices and hand-off to the application. For the property team: the prospect funnel and the work it creates.', permission: 'Public pages open to anyone; LEASING.USE for a prospect’s own pages; LEASING.READ and LEASING.MANAGE for the property team', prefixes: ['leasing'], count: 24 },
+  { name: 'Campus Living', text: 'The resident side, always about the signed-in resident’s own record: lease phase and touchpoints, move-in readiness, arrival and inspection, the daily routine (balance, repair requests, parcels, guest passes, amenity booking), the household (roommate introductions, agreement, chore rota, packing list, bill split) and community life at their own property (events, announcements, a moderated board, clubs).', permission: 'LIVING.USE, residents only', prefixes: ['living'], count: 58 },
+  { name: 'Campus Family', text: 'Invitation by link (review and accept, then offer, support view and revoke for staff), the guarantor task centre (tasks, a simulated signing hand-off, proof of insurance), charges with a simulated payment hand-off that records a reference and never an amount or a card, move-in support with building notices, and the person’s own notification choices. An emergency contact sees emergency notices only.', permission: 'FAMILY.USE for the person’s own pages; the invitation link is open; offering, support and revoking need ADMIN.ACCESS', prefixes: ['family'], count: 16 },
+  { name: 'Campus Crew', text: 'The vendor’s own company (state, approved properties, roster and compliance documents), the work queue (accept, decline with a reason, assign a worker, ask the property team a question), the work on site (arrival, checklist, hours and materials, sample pictures, exceptions, hand-over), turn crews (a crew lead’s batch of one floor in one phase), performance, the property team’s review of finished jobs (accept, send back for rework, reject) and, for the platform administrator, the vendor directory with suspend and reinstate.', permission: 'CREW.USE for a vendor’s own company; OPERATIONS.READ for the property side; ADMIN.ACCESS for the directory', prefixes: ['crew', 'facilities'], count: 22 },
+  { name: 'Campus Connect', text: 'A partner’s own agreements, what each permits for their role and a property summary in which a count of fewer than five beds is never shown; the agreed scorecard and approved reporting packages; the obligations register with evidence (a title and a reference code, never a link or a file); resource links and relayed emergency notices; and the evidence room with short comments that Campus staff answer once. For staff: packages that a second person approves, evidence review, comment replies, and an audit of which partner role opened what, never what was read.', permission: 'CONNECT.USE for a partner’s own agreements; PARTNER.READ with an agreement grant, and REPORTS.APPROVE to decide a package, for staff', prefixes: ['connect'], count: 27 },
   { name: 'Identity and reference', text: 'Sign-in, refresh, who am I, my workspace and navigation, filters, regions, markets, campuses, universities, academic terms, search and health.', permission: 'Any signed-in person (sign-in and health are open)', prefixes: ['auth', 'me', 'workspace', 'navigation', 'filters', 'regions', 'markets', 'universities', 'campuses', 'academic-years', 'academic-terms', 'search', 'health'], count: 22 },
 ]
 
@@ -424,18 +477,19 @@ export const API_QUALITY: readonly string[] = [
 /* ============================== UX ============================== */
 
 export const UX_FIGURES: readonly Fig[] = [
-  { value: '70+', label: 'screens', note: 'each its own lazy chunk' },
-  { value: '35+', label: 'feature folders' },
-  { value: '250+', label: 'React components' },
-  { value: '280+', label: 'TypeScript modules', note: 'most of them pure logic' },
-  { value: '12', label: 'stylesheets', note: 'plain CSS' },
+  { value: '6', label: 'apps', note: 'each with its own address, install and colour' },
+  { value: '75+', label: 'screens', note: 'each its own lazy chunk' },
+  { value: '37', label: 'feature folders' },
+  { value: '300+', label: 'React components' },
+  { value: '360+', label: 'TypeScript modules', note: 'most of them pure logic' },
+  { value: '13', label: 'stylesheets', note: 'plain CSS' },
   { value: '3', label: 'themes', note: 'light, dark, high contrast' },
   { value: '5', label: 'colour areas' },
   { value: '4', label: 'layout steps', note: 'phone, tablet, desktop, wide' },
   { value: '18', label: 'owl poses' },
   { value: '25', label: 'chart views' },
-  { value: '190+', label: 'web test files' },
-  { value: '23', label: 'guard tests', note: 'that read the whole source tree' },
+  { value: '230+', label: 'web test files' },
+  { value: '27', label: 'guard tests', note: 'that read the whole source tree' },
 ]
 
 export const BREAKPOINTS: DetailTable = {
@@ -547,7 +601,11 @@ export const SCREEN_GROUPS: DetailTable = {
     ['Reviews', 'Eight review pages behind one framework', 'Planning and risk roles'],
     ['Winston and Mycroft', 'Winston, Mycroft overview, events, findings, activity, Simulator, configuration, delivery, rules', 'Everyone, and the data administrator'],
     ['Governance', 'Data health, governance, glossary, access', 'Administrators'],
-    ['Campus Living', 'A separate resident app: home, updates, move-in, settings, with its own look and its own owl', 'Residents'],
+    ['Campus Leasing', 'Browse, property, ask, tours and a prospect’s saved places and application hand-off', 'Visitors and prospects'],
+    ['Campus Living', 'Home, updates and the bell, readiness and arrival, inspection, balance and requests, the building, the household, events and neighbours', 'Residents'],
+    ['Campus Family', 'Invitation, tasks and documents, money, move-in and notices', 'Guarantors, payers and emergency contacts'],
+    ['Campus Crew', 'Company, work queue, work on site, turn crews, performance', 'Vendor administrators, dispatchers and technicians'],
+    ['Campus Connect', 'Agreements, scorecard and packages, obligations and evidence, links and notices, the evidence room', 'University and partnership representatives'],
     ['About', 'This site: outside the app frame, signed in or out, holding no API data', 'Anyone'],
   ],
 }
@@ -556,6 +614,39 @@ export const SWAGGER_STEPS: readonly string[] = [
   'The live contract below is the real API’s documentation, served by the API itself. Opening it sends no business data.',
   'Reading the contract needs no sign-in. To try an operation, sign in to the demonstration from the sign-in page, then use Authorize in Swagger with a token from POST /api/v1/auth/login.',
   'Everything behind the API is synthetic. No real company, tenant, resident or financial record is held anywhere.',
+]
+
+/* ============================== One platform, six apps ============================== */
+
+export const PLATFORM_APPS: DetailTable = {
+  caption: 'The six apps and who each is for',
+  head: ['App', 'For', 'Address and access', 'What it does today'],
+  rows: [
+    ['Campus Insights', 'Corporate, regional and property teams, investors, partners and data administrators', 'Staff address; access domains employee, investor, university partner and platform administrator', 'Analytics, work, forecasts, reports, Mycroft and Winston: the product the rest of this page describes.'],
+    ['Campus Leasing', 'Prospects, applicants and touring families', '/leasing; prospect domain; LEASING.USE; public pages need no sign-in', 'Availability and rent with the date checked, approved answers, staffed tours and a hand-off to the application.'],
+    ['Campus Living', 'Residents', '/living; resident domain; LIVING.USE', 'A lease-phase journey, notices and requests, move-in, the daily routine, the household and community life, all about the resident’s own record.'],
+    ['Campus Family', 'Guarantors, authorised payers and emergency contacts', '/family; family domain; FAMILY.USE', 'Invitation by link, tasks and documents, money, move-in and notices, each limited to what the person’s own relationship covers.'],
+    ['Campus Crew', 'Vendors, contractors and turn crews', '/crew; vendor domain; CREW.USE', 'A work queue, the work on site, turn crews and performance, and the property team’s review of finished work.'],
+    ['Campus Connect', 'University and partnership representatives', '/connect; connect domain; CONNECT.USE', 'Agreements, an agreed scorecard, approved reporting packages, obligations and evidence, and an evidence room.'],
+  ],
+}
+
+export const PLATFORM_RULES: readonly Tile[] = [
+  { title: 'One database, one API, nine access domains', text: 'The apps share the warehouse, the semantic layer and the audit trail, so a figure means the same thing in all of them. What keeps them apart is not a separate server but a rule the database and the API both enforce.' },
+  { title: 'A route reaches only its own audience', text: 'Every permission belongs to the access domains that may hold it. A resident reaches only resident routes, a vendor only vendor routes, and staff never reach either. The check runs on every request and a test covers it both ways.' },
+  { title: 'Access follows a relationship', text: 'A guarantor, a payer and an emergency contact are different relationships to the same resident, each with dates and each showing only what its own kind allows. Ending the relationship ends the access.' },
+  { title: 'The least that is useful', text: 'Residents appear as account codes, a vendor sees only its own jobs, a partner never sees a count below five, and a prospect sees availability with the date it was checked, never a promise.' },
+  { title: 'Hand-offs, never copies', text: 'Payments, signing, applications and accounting stay in the systems that own them. The apps record a reference and a status, and in this demonstration those systems are simulated and say so on screen.' },
+  { title: 'Each app is its own place', text: 'Its own address, its own install, its own colour and its own sign-in, so a vendor, a family member or a partner never lands inside an internal product.' },
+]
+
+export const SIX_FACES: readonly Tile[] = [
+  { title: 'Shared bones', text: 'The same tokens, themes, type, icons, dialogs, tables and accessibility rules, so a fix or a refinement reaches all six apps at once.' },
+  { title: 'Its own colour', text: 'Each app carries its launcher colour as its primary colour in all three themes, so sign-in, About and the app frame match the card you chose. Every pair is contrast-tested.' },
+  { title: 'Its own install', text: 'Each app has its own manifest and address space, so it installs on a phone as itself and opens straight into the right place.' },
+  { title: 'A companion', text: 'Campus Insights has the owl, and Campus Living has Hudson, so a tip or an empty state sounds like the app you are in.' },
+  { title: 'Honest about what is built', text: 'A page that is not finished says Preview or Planned, and a hand-off to a system we do not connect to is labelled simulated.' },
+  { title: 'A shell for the rest', text: 'Family, Crew, Leasing and Connect share one generic shell, and each app’s tabs, pages and demonstration profiles are data, so adding a page is adding an entry.' },
 ]
 
 /* ============================== The page, as parts ============================== */
@@ -569,8 +660,8 @@ export const DB_PARTS: readonly ArchPart[] = [
     { kind: 'text', title: 'How the layers connect', paragraphs: ['Data enters through stg, is conformed into dw, and is read through sem. People’s work lives in app, the product’s own health in ops, the audit trail in audit, and Mycroft’s state in mycroft.', 'A reader never joins raw facts. A screen calls a function in sem, which joins the facts to the scope function in app, and returns sums.', 'On a demonstration database a ninth schema, cdcsim, simulates SQL Server change data capture for nine allow-listed tables. It is created by its own script, never by the schema script, and it never stores free text, personal data or resident data.'] },
   ] },
   { id: 'erd', label: 'ER diagrams', icon: 'workflow', blocks: [
-    { kind: 'text', title: 'Four pictures of the real schema', lead: 'Each diagram shows real tables and real columns, and a test checks that every table and column drawn exists. PK is a primary key, FK a foreign key, UK a unique key. Dashed lines are links that deliberately have no foreign key.' },
-    { kind: 'erd', erd: 'leasing' }, { kind: 'erd', erd: 'access' }, { kind: 'erd', erd: 'work' }, { kind: 'erd', erd: 'mycroft' },
+    { kind: 'text', title: 'Six pictures of the real schema', lead: 'Each diagram shows real tables and real columns, and a test checks that every table and column drawn exists. PK is a primary key, FK a foreign key, UK a unique key. Dashed lines are links that deliberately have no foreign key.' },
+    { kind: 'erd', erd: 'leasing' }, { kind: 'erd', erd: 'access' }, { kind: 'erd', erd: 'work' }, { kind: 'erd', erd: 'mycroft' }, { kind: 'erd', erd: 'identity' }, { kind: 'erd', erd: 'connect' },
   ] },
   { id: 'keys', label: 'Keys', icon: 'key', blocks: [
     { kind: 'text', title: 'PK, FK and the two kinds of identifier', lead: 'The most important rule in the database: a key that the database uses is never a key that anyone else sees.' },
@@ -593,7 +684,7 @@ export const DB_PARTS: readonly ArchPart[] = [
     { kind: 'table', title: 'Naming conventions', table: NAMING_ROWS },
   ] },
   { id: 'indexes', label: 'Indexes', icon: 'gauge', blocks: [
-    { kind: 'text', title: 'Sixty explicit indexes, each with a reason', lead: 'Primary keys and unique constraints already create indexes. The sixty written by hand each answer one question.' },
+    { kind: 'text', title: 'Hundreds of explicit indexes, each with a reason', lead: 'Primary keys and unique constraints already create indexes. The two hundred and eighty or so written by hand each answer one question.' },
     { kind: 'tiles', title: 'Four patterns', tiles: [
       { title: 'Foreign-key lookups', text: 'A foreign key does not index itself. Where a join on it is hot, we add an index, usually with the second column the query sorts or filters on.' },
       { title: 'Covering indexes', text: 'INCLUDE adds the columns a screen reads, so the directory and inventory screens are answered from the index without touching the table.' },
@@ -626,7 +717,7 @@ export const DB_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'safety', label: 'Safety and ops', icon: 'shield', blocks: [
     { kind: 'tiles', title: 'How the database protects itself', tiles: SECURITY_DB },
-    { kind: 'checks', title: 'The scripts, in order', items: ['00-drop-all.sql drops only what the schema creates, by name, for test databases only. Its header says the reset destroys all data.', '01-schema.sql builds the schemas, tables, constraints, indexes, functions, views and triggers. Re-runnable.', 'seed 01 to 14 load one fictional enterprise: sixteen properties, eleven thousand beds, nine campuses, four regions.', '02-verify.sql checks the seed against itself (for example, money against leases and cash).', 'mycroft-capture-sim.sql and mycroft-simulator.sql add the demonstration-only simulation.', '03-roles.sql creates the least-privilege database roles.', 'A manifest lists every step in order, and a static check fails if the PowerShell runner, the manifest and the run-all script disagree.'] },
+    { kind: 'checks', title: 'The scripts, in order', items: ['00-drop-all.sql drops only what the schema creates, by name, for test databases only. Its header says the reset destroys all data.', '01-schema.sql builds the schemas, tables, constraints, indexes, functions, views and triggers. Re-runnable.', 'seeds 01 to 36 load one fictional enterprise: sixteen properties, eleven thousand beds, nine campuses, four regions, and the residents, families, crews, prospects and partners around them.', '02-verify.sql checks the seed against itself (for example, money against leases and cash).', 'mycroft-capture-sim.sql and mycroft-simulator.sql add the demonstration-only simulation.', '03-roles.sql creates the least-privilege database roles.', 'A manifest lists every step in order, and a static check fails if the PowerShell runner, the manifest and the run-all script disagree.'] },
     { kind: 'faq', title: 'Questions people ask', items: [
       { q: 'Why not an ORM?', a: 'Hand-written SQL can be read, reviewed and tuned, and it makes the scope join impossible to forget. Dapper only maps the rows.' },
       { q: 'Why BIGINT and a GUID?', a: 'A BIGINT is the best join key. A GUID is the best thing to show outside. Using one for both gives up either speed or secrecy.' },
@@ -643,7 +734,7 @@ export const API_PARTS: readonly ArchPart[] = [
     { kind: 'flow', title: 'The path of one request', lead: 'In order, from the wire to the database.', nodes: PIPELINE },
   ] },
   { id: 'areas', label: 'Areas', icon: 'layout', blocks: [
-    { kind: 'text', title: 'Thirteen areas', lead: 'Every one of the 360+ operations belongs to one of these. The counts are checked against the contract.' },
+    { kind: 'text', title: 'Seventeen areas', lead: 'Every one of the 500+ operations belongs to one of these. The counts are checked against the contract.' },
     { kind: 'table', table: { caption: 'API areas', head: ['Area', 'Operations', 'What it is for', 'Who may call it'], rows: API_AREAS.map((a) => [a.name, String(a.count), a.text, a.permission]) } },
     note('Write operations are deliberately few and always specific: a named transition on a record, not a generic update. Winston’s proposals go through the same endpoints as a person’s own clicks.'),
   ] },
@@ -656,7 +747,7 @@ export const API_PARTS: readonly ArchPart[] = [
   { id: 'security', label: 'Security', icon: 'lock', blocks: [
     { kind: 'steps', title: 'Signing in and staying signed in', steps: AUTH_STEPS },
     { kind: 'code', title: 'Permissions are a filter on the route', language: 'csharp', code: "public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)\n{\n    var have = await access.PermissionsAsync(ct);\n    if (!codes.All(have.Contains)) throw ApiException.Forbidden();     // every listed permission, or nothing\n    return await next(context);\n}\n// On the endpoint:   .RequirePermission(PermissionCodes.FinanceRead)" },
-    { kind: 'checks', title: 'The other locks', items: ['Secure by default: a fallback policy requires a signed-in person on every endpoint that does not explicitly say otherwise.', 'Residents reach only resident endpoints, staff never reach them, and the second lock checks both ways.', 'Rate limits: a global per-person limit and a tighter one on sign-in.', 'Responses under /api are marked no-store; every response is nosniff, no-referrer, and denies framing except the documentation.', 'Secrets (connection string, signing key, model key) come from user-secrets or environment variables and are never committed. A check fails the build if a placeholder is not empty.', 'Every state change writes an audit event with the correlation id of the request that caused it.', 'Winston’s toolbox has nine fixed, read-only tools with enumerated arguments, each calling an existing scoped service as the signed-in person.'] },
+    { kind: 'checks', title: 'The other locks', items: ['Secure by default: a fallback policy requires a signed-in person on every endpoint that does not explicitly say otherwise.', 'Residents reach only resident endpoints, staff never reach them, and the second lock checks both ways.', 'Rate limits: a global per-person limit and a tighter one on sign-in.', 'Responses under /api are marked no-store; every response is nosniff, no-referrer, and denies framing except the documentation.', 'Secrets (connection string, signing key, model key) come from user-secrets or environment variables and are never committed. A check fails the build if a placeholder is not empty.', 'Every state change writes an audit event with the correlation id of the request that caused it.', 'Winston’s toolbox has nine fixed, read-only tools with enumerated arguments, each calling an existing scoped service as the signed-in person.', 'Nine access domains keep the audiences apart. A person belongs to one, a trigger refuses roles from two, and a filter on every route checks that the person’s domain may hold the permission, so a resident, a vendor, a family member, a prospect, a partner and staff cannot reach one another’s endpoints.', 'Only health, sign-in, invitation by link and Campus Leasing’s public pages are open to anyone, and the public ones sit behind the sign-in rate limiter, a simulated bot check and a duplicate rule.'] },
     { kind: 'table', table: ERROR_ROWS },
   ] },
   { id: 'background', label: 'Background work', icon: 'workflow', blocks: [
@@ -670,7 +761,7 @@ export const API_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'quality', label: 'Quality', icon: 'check', blocks: [
     { kind: 'checks', title: 'How the contract is kept honest', items: API_QUALITY },
-    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '1,200+', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '50+', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '16', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '13', label: 'runbooks' }] },
+    { kind: 'stats', title: 'Tested at every level', stats: [{ value: '1,500+', label: '.NET tests', note: 'rules, calculators, endpoints, guards' }, { value: '90+', label: 'fixture sections', note: 'hand-calculated, one per group of measures' }, { value: '17', label: 'SQL fixtures', note: 'run against the database and rolled back' }, { value: '13', label: 'runbooks' }] },
   ] },
 ]
 
@@ -696,7 +787,8 @@ export const UX_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'design', label: 'Design system', icon: 'palette', blocks: [
     { kind: 'table', table: DESIGN_ROWS },
-    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '18', label: 'owl poses' }, { value: '25', label: 'chart views' }, { value: '12', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
+    { kind: 'tiles', title: 'One system, six faces', lead: 'The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.', tiles: SIX_FACES },
+    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '6', label: 'app colours' }, { value: '18', label: 'owl poses' }, { value: '25', label: 'chart views' }, { value: '13', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
   ] },
   { id: 'a11y', label: 'Accessibility', icon: 'check', blocks: [
     { kind: 'checks', title: 'Built to WCAG 2.2 AA, and tested', items: A11Y },
@@ -709,6 +801,6 @@ export const UX_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'screens', label: 'Screens', icon: 'table', blocks: [
     { kind: 'table', table: SCREEN_GROUPS },
-    note('The Campus Living resident app is a second product mode in the same code base, chosen on a launcher page before sign-in. It has its own screens, colours and owl, and it can never call an Insights endpoint.'),
+    note('Five more apps share this code base and this API, chosen on a launcher page before sign-in. Each has its own address, colours and install, and a test keeps Campus Living’s client from ever calling an Insights endpoint.'),
   ] },
 ]

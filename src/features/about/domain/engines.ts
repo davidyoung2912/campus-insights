@@ -39,7 +39,7 @@ export const MYCROFT_LOOP: readonly Tile[] = [
 
 export const MYCROFT_DOES: readonly { icon: 'bot' | 'data' | 'shield' | 'users' | 'flow' | 'badge' | 'chart' | 'key'; title: string; text: string }[] = [
   { icon: 'data', title: 'Watches the data', text: 'Nine important tables are watched for change as it happens, so a problem is found when it starts rather than at the next report.' },
-  { icon: 'badge', title: 'Decides by rule', text: 'Twelve monitors run today. Each is a documented check with a threshold, a window and a severity ladder you can read.' },
+  { icon: 'badge', title: 'Decides by rule', text: 'Nineteen monitors run today. Each is a documented check with a threshold, a window and a severity ladder you can read.' },
   { icon: 'chart', title: 'Keeps the evidence', text: 'A finding stores the numbers behind it: actual, threshold, unit, scope, as-of date, freshness and what the figure cannot tell you.' },
   { icon: 'users', title: 'Tells the right people', text: 'A leasing manager, a property manager and a regional manager each see what is theirs, limited to the properties they may see.' },
   { icon: 'shield', title: 'Knows when not to be sure', text: 'If a feed is late, findings that depend on it say so, and the data administrator hears about the feed first.' },
@@ -47,6 +47,9 @@ export const MYCROFT_DOES: readonly { icon: 'bot' | 'data' | 'shield' | 'users' 
   { icon: 'bot', title: 'Works with Winston', text: 'Winston briefs you on findings, explains one in conversation and drafts the action. Mycroft detects, Winston explains, you decide.' },
   { icon: 'key', title: 'Can be demonstrated safely', text: 'A Simulator makes realistic changes to the demonstration data, and a reset puts everything back.' },
 ]
+
+/** Monitors in the register, with or without an evaluator (checked against db/02-verify.sql by src/gates/aboutEngines.test.ts). */
+export const REGISTERED_MONITORS = 40
 
 export interface MonitorRow { code: string; name: string; watches: string; evaluator: string }
 
@@ -109,12 +112,12 @@ export const MYCROFT_DETAILS: readonly DetailBlock[] = [
     'Nine tables are captured: applications and their stage events, leasing pace snapshots, work orders and their events, financial transactions, budget lines and the dataset refresh records. The columns copied are an allow-list. Free text, personal fields and anything about residents are never copied, and a test reads the capture script to keep it so.',
     'The real SQL Server provider is written against the documented functions but has not yet been run against a live instance, and every screen that reports it says so.',
   ], note: 'The simulation is not log-based: triggers add write cost, a trigger can be bypassed by a bulk load, and the positions are row versions rather than log positions. The product states this rather than hiding it.' },
-  { id: 'my-monitors', title: 'The monitors running today', lead: 'Twelve monitors across leasing, finance, operations, occupancy and data. A monitor is data plus a registered evaluator: the evaluator is the only place a check is computed.', table: {
+  { id: 'my-monitors', title: 'The monitors running today', lead: 'Nineteen monitors across leasing, finance, operations, occupancy, Campus Crew work and data. A monitor is data plus a registered evaluator: the evaluator is the only place a check is computed.', table: {
     caption: 'Monitors with a working evaluator',
     head: ['Monitor', 'Name', 'What it watches'],
     rows: MONITORS.map((m) => [m.code, m.name, m.watches]),
   }, paragraphs: [
-    'The register holds 28 monitors in all. The other sixteen are registered with their owners and thresholds but have no evaluator yet, and they are marked that way rather than shown as healthy. Starting thresholds are named constants, flagged as untuned in the fixtures document.',
+    'The register holds ' + REGISTERED_MONITORS + ' monitors in all. The other ' + (REGISTERED_MONITORS - MONITORS.length) + ' are registered with their owners and thresholds but have no evaluator yet, and they are marked that way rather than shown as healthy. Starting thresholds are named constants, flagged as untuned in the fixtures document.',
     'Every ratio is a ratio of sums over the scope, never an average of averages, and a figure that cannot be worked out is unavailable, never zero. A monitor that needs a minimum sample says so and stays quiet below it.',
   ] },
   { id: 'my-findings', title: 'What a finding is', lead: 'A finding is the durable record of one condition. It is not a notification, and closing a notification never closes it.', tiles: [
@@ -220,7 +223,7 @@ export const MYCROFT_DETAILS: readonly DetailBlock[] = [
     { title: 'Feedback and review', text: 'Useful, not useful and incorrect feedback feeds quality measures per rule. Nothing tunes itself from dismissals.' },
     { title: 'Paused and Deprecated', text: 'A rule can be paused or retired without losing its history.' },
   ] },
-  { id: 'my-roadmap', title: 'The full register and what it covers (planned)', lead: 'The register grows in waves until the 28 monitors are live, then beyond them as data allows.', items: [
+  { id: 'my-roadmap', title: 'The full register and what it covers (planned)', lead: 'The register grows in waves until all ' + REGISTERED_MONITORS + ' monitors are live, then beyond them as data allows.', items: [
     'Leasing: stage loops, hand-off delay, cancellation spikes, renewal offer coverage, concession pressure.',
     'Finance: expense run rate, forecast drift and bias, receivables ageing, cash application backlog.',
     'Operations: repeat work orders, ready inventory against demand.',
@@ -247,9 +250,9 @@ export const MYCROFT_NEXT: readonly Capability[] = [
   cap('M10', 'Rule lifecycle and shadow mode', 'Proposed', 'Move a monitor safely from draft to live, and let people say whether a finding was useful.', [
     'Draft, Testing, Shadow, Approved, Active, Paused, Deprecated, with a second person approving a threshold change', 'Shadow findings that only administrators see, to prove a rule before anyone is told', 'Useful, not useful and incorrect feedback, and quality measures per rule',
   ], 'Rules have immutable versions, parameters and a pause per stage.', 'The lifecycle states, shadow findings and feedback. Nothing would tune itself from dismissals.'),
-  cap('M11', 'More monitors', 'Partly built', 'About sixteen further monitors across leasing, finance, operations and data, and one finding that groups related ones.', [
+  cap('M11', 'More monitors', 'Partly built', 'About twenty further monitors across leasing, finance, operations and data, and one finding that groups related ones.', [
     'Cancellation spikes, concessions, receivables ageing, forecast drift, repeat work orders, ready inventory against demand', 'Cross-domain risk concentration as a parent finding with children', 'Audience policies for all sixteen roles and coordination with the older exception rules',
-  ], 'Twelve of the 28 monitors run.', 'The other sixteen, and parent and child findings.'),
+  ], MONITORS.length + ' of the ' + REGISTERED_MONITORS + ' monitors run.', 'The rest, and parent and child findings.'),
   cap('M12', 'An analyst, triage assist and a rule drafter', 'Proposed', 'The agentic step: a model looks across the metrics for movements no rule covers and proposes, and code verifies.', [
     'A candidate finding is recomputed by deterministic code and rejected if it does not match', 'Capped at Moderate and shown first to administrators as “suggested, verified”, then promoted by a person', 'A drafter that proposes a threshold change as a Draft only, never activating it',
   ], 'The tools it would use already exist as Winston’s read-only tools.', 'The analyst, the verifier, the promotion step and the drafter.'),

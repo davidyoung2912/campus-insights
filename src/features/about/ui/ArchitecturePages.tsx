@@ -4,7 +4,7 @@ import { Button, LinkButton } from '../../../shared/ui/Button'
 import { ArrowLeft, ArrowRight, Bell, BadgeCheck, BookOpen, Bot, Compass, Database, ExternalLink, FlaskConical, Gauge, Grid3x3, KeyRound, Layers, LayoutGrid, List, Lock, Palette, Play, Search, ShieldCheck, Smartphone, Workflow, type LucideIcon } from '../../../shared/ui/icons'
 import type { SitePage } from '../domain/content'
 import {
-  API_PARTS, DB_PARTS, ERDS, OVERVIEW_FIGURES, READING_PATHS, REQUEST_STEPS, RULES, TABLES_BY_SCHEMA, TECH_ROWS, UX_PARTS,
+  API_PARTS, DB_PARTS, ERDS, OVERVIEW_FIGURES, PLATFORM_APPS, PLATFORM_RULES, READING_PATHS, REQUEST_STEPS, RULES, TABLES_BY_SCHEMA, TECH_ROWS, UX_PARTS,
   type ArchBlock, type ArchIcon, type ArchPart, type Fig,
 } from '../domain/architecture'
 import { Band, Checklist, FaqList, Hero, SiteTable, StepList } from './Blocks'
@@ -216,16 +216,20 @@ function Overview() {
       <Band id="arch-numbers" tone="warm" title="By the numbers" lead="Counted from the code, not estimated. A test fails if any figure here runs ahead of what is built.">
         <Figures figs={OVERVIEW_FIGURES} />
       </Band>
-      <Band id="arch-request" title="What happens when you open a screen" lead="Eight steps, usually in well under a second.">
+      <Band id="arch-apps" title="One platform, six apps" lead="Staff, residents, families, vendors, prospects and partners each get an app of their own, built on the same data and the same rules.">
+        <SiteTable caption={PLATFORM_APPS.caption} head={PLATFORM_APPS.head} rows={PLATFORM_APPS.rows} />
+        <ul className="mk-grid mk-grid--3">{PLATFORM_RULES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+      </Band>
+      <Band id="arch-request" tone="warm" title="What happens when you open a screen" lead="Eight steps, usually in well under a second.">
         <StepList steps={REQUEST_STEPS} />
       </Band>
-      <Band id="arch-rules" tone="warm" title="Six rules that shape everything" lead="They are written down, and tests enforce them.">
+      <Band id="arch-rules" title="Six rules that shape everything" lead="They are written down, and tests enforce them.">
         <ul className="mk-grid mk-grid--3">{RULES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
-      <Band id="arch-tech" title="The technology, and why" lead="Each choice is plain on purpose, and each has a reason.">
+      <Band id="arch-tech" tone="warm" title="The technology, and why" lead="Each choice is plain on purpose, and each has a reason.">
         <SiteTable caption={TECH_ROWS.caption} head={TECH_ROWS.head} rows={TECH_ROWS.rows} />
       </Band>
-      <Band id="arch-next" tone="warm" title="Where to go from here" lead="The next three tabs go as deep as you want.">
+      <Band id="arch-next" title="Where to go from here" lead="The next three tabs go as deep as you want.">
         <ul className="mk-grid mk-grid--2">{READING_PATHS.map((p) => <li key={p.audience} className="mk-tile"><h3>{p.audience}</h3><p>{p.text}</p></li>)}</ul>
         <div className="row">
           <LinkButton icon={Database} to="?view=database" variant="secondary">Database</LinkButton>

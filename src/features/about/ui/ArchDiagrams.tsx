@@ -116,7 +116,7 @@ export function LayerDiagram() {
         <Box x={256} y={156} w={220} title="Widgets and charts" sub="25 views, our own SVG" tone="b" />
         <Box x={488} y={156} w={220} title="Typed API client" sub="generated from the contract" tone="b" />
         <Box x={720} y={156} w={220} title="Pure logic modules" sub="tested with no browser" tone="b" />
-        <Arrow x={480} y1={246} y2={284} label="/api/v1: 360+ operations, one contract" />
+        <Arrow x={480} y1={246} y2={284} label="/api/v1: 500+ operations, one contract" />
         <Band y={284} h={150} label="REST API: C# on ASP.NET Core (.NET 9)" />
         <Box x={24} y={312} w={176} title="Endpoints" sub="53 files, by area" tone="c" />
         <Box x={212} y={312} w={176} title="Services" sub="who is asking, what they may see" tone="c" />

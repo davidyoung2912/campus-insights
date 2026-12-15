@@ -1,6 +1,6 @@
 import type { Capability } from './next'
 import type { Point } from './content'
-import { MONITORS, MYCROFT_AUTONOMY, MYCROFT_HUMAN, WINSTON_TOOLS, type DetailBlock, type DetailTable, type Tile } from './engines'
+import { MONITORS, MYCROFT_AUTONOMY, MYCROFT_HUMAN, REGISTERED_MONITORS, WINSTON_TOOLS, type DetailBlock, type DetailTable, type Tile } from './engines'
 import { TWO_PEOPLE } from './latest'
 
 /**
@@ -33,6 +33,19 @@ export const KINDS: readonly Kind[] = [
   },
 ]
 
+/** The intelligence at a glance. Each figure is a floor, and src/gates/aboutEngines.test.ts checks it against the code. */
+export interface Figure { value: string; label: string; note: string }
+export const INTELLIGENCE_FIGURES: readonly Figure[] = [
+  { value: String(MONITORS.length), label: 'monitors running', note: `of ${REGISTERED_MONITORS} in the register, each a rule you can read` },
+  { value: String(WINSTON_TOOLS.rows.length), label: 'fixed tools', note: 'all read-only, with arguments chosen from lists' },
+  { value: '100+', label: 'certified measures', note: 'one definition each, one calculation each' },
+  { value: '28', label: 'playbooks', note: 'written by people, never by a model' },
+  { value: '60+', label: 'pages with built-in help', note: 'Winston knows where you are' },
+  { value: '1', label: 'place a model is used', note: 'Winston, in Campus Insights; none of the other five apps calls one' },
+  { value: '2', label: 'people for the weighty decisions', note: 'enforced by the server, not by policy' },
+  { value: '0', label: 'things it does on its own', note: 'it prepares; a person confirms' },
+]
+
 export const LOOP: readonly Tile[] = [
   { title: 'Mycroft notices', text: 'A change in the data is captured, a rule checks it, and a finding is written with its evidence, but only if the data behind it can be trusted.' },
   { title: 'The right people hear', text: 'By role, scope and permission. Nobody is told about a property they cannot see, and nobody is told twice about the same condition.' },
@@ -40,6 +53,29 @@ export const LOOP: readonly Tile[] = [
   { title: 'Winston prepares', text: 'He drafts the action with the evidence and a due date already filled in, as a proposal you can read, change or throw away.' },
   { title: 'You decide', text: 'Nothing is saved, sent or approved until a person confirms it. Some things also need a second person.' },
   { title: 'The result is checked', text: 'For a watched action, the measure is read again later and a verdict is recorded, apart from the action’s status.' },
+]
+
+export interface AppIntelligence { app: string; procedural: string; fixed: string; generative: string }
+
+/** What each kind of intelligence does in each app today. Describes only what is built; src/gates/aboutEngines.test.ts checks the generative column against the code. */
+export const APP_INTELLIGENCE: readonly AppIntelligence[] = [
+  { app: 'Campus Insights', procedural: `Every measure, ${MONITORS.length} monitors, baseline forecasts with backtests, trust gates, outcome checks.`, fixed: 'Definitions, playbooks, page help, the registry of destinations.', generative: 'Winston explains, answers and drafts, through nine fixed read-only tools.' },
+  { app: 'Campus Leasing', procedural: 'Open beds and their status, how recent the count is, the lead-to-tour funnel, the bookable tour times worked out from the property’s windows.', fixed: 'Fourteen approved answers, none allowed to promise anything, and the consent wording.', generative: 'None. The prospect assistant is a named place, not a built feature.' },
+  { app: 'Campus Living', procedural: 'The lease-phase engine that decides what a resident sees, touchpoint states, move-in progress, the chore rota, bill shares that always add to the bill.', fixed: 'Notice and acknowledgement wording by version, the packing catalogue, the fixed topics of a household agreement.', generative: 'None. Hudson is a companion in tips and introductions, not a model.' },
+  { app: 'Campus Family', procedural: 'What each relationship may see, the status of a task or a charge, which notices an emergency contact receives.', fixed: 'Checklist items and notice categories.', generative: 'None.' },
+  { app: 'Campus Crew', procedural: 'Seven performance measures, a rule for who may work a job, what is missing before hand-over, readiness of a turn, and seven monitors that Mycroft runs over the property’s view of crew work.', fixed: 'Checklist items, fixed reasons for a decline, a return or a rejection, sample pictures.', generative: 'None.' },
+  { app: 'Campus Connect', procedural: 'The agreed scorecard, with a count under five never shown and a missing figure called No data rather than zero, obligation timing, review standing.', fixed: 'Definitions and source notes for each measure, fixed reasons for returning evidence.', generative: 'None.' },
+]
+
+export const APP_PROTECTIONS: readonly Tile[] = [
+  { title: 'Words that promise nothing', text: 'Campus Leasing’s answers are fixed and approved, and a check refuses any that holds a promising word. A prospect is never told a price or a bed is guaranteed.' },
+  { title: 'Counts that protect people', text: 'A partner never sees a figure built from fewer than five beds, and a figure that cannot be worked out is shown as No data, never as zero.' },
+  { title: 'Unknown is not zero', text: 'If nobody has counted the beds at a property, the status is Unknown. The product does not guess an empty building.' },
+  { title: 'A second person for bigger sends', text: 'A message to more than three residents needs a second person, and every send uses an approved template with no free text.' },
+  { title: 'Moderation by rule', text: 'Two reports hold a board post, and the board never names an author. The rule is code, so it treats every resident alike.' },
+  { title: 'Nothing moves money', text: 'Payments, signing and applications are simulated hand-offs that record a reference. No amount is accepted from the screen, and no card or bank field exists.' },
+  { title: 'Only what a relationship allows', text: 'A guarantor, a payer and an emergency contact each see only what their own kind covers, and an emergency contact sees emergency notices only.' },
+  { title: 'Nothing about people in a monitor', text: 'The crew monitors use counts, hours and shares by property. They name no company and no worker, and resident tables are kept out of capture altogether.' },
 ]
 
 export const BENEFITS: readonly Point[] = [
@@ -160,6 +196,15 @@ export const INTELLIGENCE_DETAILS: readonly DetailBlock[] = [
     'Takes you to the right page and the right section, from a registry that respects your permissions.',
     'Follows a conversation, and a follow-up question keeps only the last standalone question and property.',
   ], note: 'The full account is on the Winston page.' },
+  { id: 'in-apps', title: 'Across all six apps', lead: 'Intelligence is not only in the analytics product. Every app uses the procedural and fixed kinds; the generative kind is used in exactly one place, on purpose.', table: {
+    caption: 'What each kind does in each app today',
+    head: ['App', 'Procedural', 'Fixed knowledge', 'Generative'],
+    rows: APP_INTELLIGENCE.map((a) => [a.app, a.procedural, a.fixed, a.generative]),
+  }, paragraphs: [
+    'This is deliberate. Residents, families, vendors, prospects and partners are the people the product should be most careful with, so the parts of the product that face them run on rules that can be read, tested and explained, and a test keeps a model out of them.',
+    'It also means those apps work the same with the model off, with no key, or during an outage.',
+  ] },
+  { id: 'in-protect', title: 'Rules that protect people in the other apps', lead: 'Where the intelligence faces residents, families, crews, prospects and partners, the protections are written as code, not left to judgement.', tiles: APP_PROTECTIONS },
   { id: 'in-control', title: 'The person is in control', lead: 'How much freedom the intelligence has is a short list, and the top of it is not planned.', table: MYCROFT_AUTONOMY, paragraphs: [
     'The farthest the intelligence goes is level 2: it prepares a step for a person to confirm. Level 3, acting on its own, is not built and is not planned. The product is designed so that raising it would be a separate decision, separately authorised, tested and audited.',
   ] },
@@ -175,6 +220,7 @@ export const INTELLIGENCE_DETAILS: readonly DetailBlock[] = [
   ], table: DATA_TABLE, items: DATA_PROMISES },
   { id: 'in-proof', title: 'How we know it is working', lead: 'Trust is earned by checking, and the checks are part of the product.', tiles: PROOF },
   { id: 'in-faq', title: 'Questions people ask', faq: [
+    { q: 'Does a model talk to residents, families, vendors or prospects?', a: 'No. Winston is available to the staff of Campus Insights only. The other five apps run on rules and approved text, and a guard test fails the build if a model call appears in them.' },
     { q: 'Will it replace people?', a: 'No. It takes the searching, the cross-checking and the first draft, and leaves the judgement, the approval and the relationships with people. Its design stops at preparing a step.' },
     { q: 'Can it change my data?', a: 'No. Its tools only read. A change goes through a proposal that you review and confirm, and then through the same endpoint, with the same permission check, as if you had made it yourself.' },
     { q: 'What if the model gets it wrong?', a: 'The numbers do not come from the model: they come from the fixed tools and are shown in a table beside the words. Wording that adds anything is refused. And you decide what happens next.' },

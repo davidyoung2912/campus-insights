@@ -1,11 +1,42 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { MONITORS, WINSTON_TOOLS, CHART_GROUPS, MYCROFT_DETAILS, WINSTON_DETAILS, CHART_DETAILS, MYCROFT_NEXT, MYCROFT_FUTURE, WINSTON_NEXT, WINSTON_FUTURE, CHARTS_NEXT, CHARTS_FUTURE } from '../features/about/domain/engines'
-import { INTELLIGENCE_DETAILS, INTELLIGENCE_FUTURE, INTELLIGENCE_NEXT } from '../features/about/domain/intelligence'
+import { MONITORS, REGISTERED_MONITORS, WINSTON_TOOLS, CHART_GROUPS, MYCROFT_DETAILS, WINSTON_DETAILS, CHART_DETAILS, MYCROFT_NEXT, MYCROFT_FUTURE, WINSTON_NEXT, WINSTON_FUTURE, CHARTS_NEXT, CHARTS_FUTURE } from '../features/about/domain/engines'
+import { APP_INTELLIGENCE, INTELLIGENCE_DETAILS, INTELLIGENCE_FIGURES, INTELLIGENCE_FUTURE, INTELLIGENCE_NEXT } from '../features/about/domain/intelligence'
 import { ENTRATA_DETAILS, ENTRATA_FUTURE, ENTRATA_NEXT, DOORS, SERVICES } from '../features/about/domain/entrata'
 import { KIND_LABEL } from '../shared/widgets/logic/chartViews'
 
 const read = (p: string) => readFileSync(p, 'utf8')
+
+const walk = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+  const p = dir + '/' + e.name
+  return /\/(bin|obj)$/.test(p) ? [] : e.isDirectory() ? walk(p) : p.endsWith('.cs') ? [p] : []
+})
+const figure = (label: string): number => Number(INTELLIGENCE_FIGURES.find((f) => f.label === label)!.value.replace(/[^0-9]/g, ''))
+
+describe('the Intelligence page figures match the code', () => {
+  it('counts monitors, tools, measures, playbooks and pages', () => {
+    const verify = read('db/02-verify.sql')
+    expect(REGISTERED_MONITORS).toBe(Number(/N'MycroftMonitors',COUNT_BIG\(\*\),(\d+)/.exec(verify)![1]))
+    expect(MONITORS.length).toBe(Number(/N'MycroftFirstVersions',COUNT_BIG\(\*\),(\d+)/.exec(verify)![1]))
+    expect(figure('monitors running')).toBe(MONITORS.length)
+    expect(figure('fixed tools')).toBe(WINSTON_TOOLS.rows.length)
+    const measures = new Set(read('server/CampusInsights.Api/Metrics/MetricRegistry.cs').match(/"[A-Z0-9]{2,4}-\d{3}"/g))
+    expect(measures.size).toBeGreaterThanOrEqual(figure('certified measures'))
+    expect((read('db/seed/14-playbooks.sql').match(/^\s*\(N'/gm) ?? []).length).toBeGreaterThanOrEqual(figure('playbooks'))
+    expect((read('server/CampusInsights.Api/Domain/WinstonPageCatalogue.cs').match(/^\s*P\("/gm) ?? []).length).toBeGreaterThanOrEqual(figure('pages with built-in help'))
+  })
+  it('keeps a model out of every app but Campus Insights', () => {
+    const allowed = [/Program\.cs$/, /Endpoints\/AiEndpoints\.cs$/, /Endpoints\/SimulatorEndpoints\.cs$/, /Services\/Ai\//]
+    const users = walk('server/CampusInsights.Api').filter((f) => /Anthropic|IClaudeClient|IAiModel|ClaudeClientFactory/.test(read(f)))
+    expect(users.filter((f) => !allowed.some((re) => re.test(f)))).toEqual([])
+    expect(figure('place a model is used')).toBe(1)
+    const generative = APP_INTELLIGENCE.filter((a) => !/^None/.test(a.generative)).map((a) => a.app)
+    expect(generative).toEqual(['Campus Insights'])
+  })
+  it('names every Campus Crew monitor it counts', () => {
+    expect(MONITORS.filter((m) => /Campus Crew/.test(m.name)).length).toBe(7)
+  })
+})
 
 describe('Mycroft, Winston and Charts About pages match the code', () => {
   it('lists every evaluator once', () => {
