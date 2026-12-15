@@ -8,6 +8,7 @@ import { coverageSummary, documentTone, offerSummary, rosterSummary, stateTone }
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
 import { useCrewCompany } from '../hooks/useCrewCompany'
+import { CrewOwnPerformance } from './CrewOwnPerformance'
 
 /** Me, for a vendor person: the company, whether new work can be offered, approved properties and, by role, the roster and compliance documents. */
 export function CrewCompany() {
@@ -41,6 +42,7 @@ export function CrewCompany() {
         )}
         <p className="muted">{c.note}</p>
       </Card>
+      {['ADMIN', 'DISPATCHER', 'SUPERVISOR'].includes(c.roleCode) && <CrewOwnPerformance relationshipId={me?.relationship.id} />}
       {c.workers.length > 0 && (
         <Card labelledBy="crew-roster-h">
           <h2 id="crew-roster-h">Roster</h2>

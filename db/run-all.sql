@@ -28,6 +28,10 @@
 :r $(DbFolder)/seed/18-family-money.sql
 :r $(DbFolder)/seed/19-family-movein.sql
 :r $(DbFolder)/seed/20-vendors.sql
+:r $(DbFolder)/seed/21-crew-jobs.sql
+:r $(DbFolder)/seed/22-crew-field.sql
+:r $(DbFolder)/seed/23-crew-review.sql
+:r $(DbFolder)/seed/24-crew-batches.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

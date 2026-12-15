@@ -13,6 +13,8 @@ import ConstituentHome from './ConstituentHome'
 import { isLivePage } from '../domain/familyTasks'
 import { FamilyGuarantyPage, FamilyInsurancePage, FamilyTasksPage } from './FamilyDocuments'
 import { FamilyChargesPage, FamilyPayPage } from './FamilyMoney'
+import { CrewQueuePage } from './CrewJobs'
+import { CrewBatchesPage, CrewSchedulePage } from './CrewBatches'
 import { FamilyArrivalPage, FamilyChecklistPage, FamilyNoticesPage } from './FamilyMoveIn'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
@@ -41,7 +43,8 @@ function Locked({ tab }: { tab: TabDef }) {
 }
 
 /** A page that draws real data (FAM2: the Documents tab; FAM3: the Money tab; FAM4: the Move-in tab). Every other page still shows its plan. */
-function LivePage({ page }: { page: string }) {
+function LivePage({ page, app }: { page: string; app: string }) {
+  if (app === 'crew') return page === 'batches' ? <CrewBatchesPage /> : page === 'schedule' ? <CrewSchedulePage /> : <CrewQueuePage />
   if (page === 'tasks') return <FamilyTasksPage />
   if (page === 'guaranty') return <FamilyGuarantyPage />
   if (page === 'charges') return <FamilyChargesPage />
@@ -71,7 +74,7 @@ export default function ConstituentTabPage() {
       <PageHeader title={landing ? tab.label : page.label} subtext={tab.blurb} icon={constituentTabIcon(app.id, tab.key)} back={!landing} />
       <div className="page">
         <SubNav app={app} tab={tab} pages={pages} current={page.key} />
-        {isLivePage(app.id, tab.key, page.key) ? <LivePage page={page.key} /> : <PagePlan page={page} />}
+        {isLivePage(app.id, tab.key, page.key) ? <LivePage page={page.key} app={app.id} /> : <PagePlan page={page} />}
       </div>
     </>
   )

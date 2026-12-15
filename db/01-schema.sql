@@ -2185,6 +2185,71 @@ IF OBJECT_ID(N'app.VendorDocument',N'U') IS NULL CREATE TABLE app.VendorDocument
  CONSTRAINT FK_VendorDocument_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
  CONSTRAINT CK_VendorDocument_Code CHECK(DocumentCode IN(N'INSURANCE',N'LICENSE',N'SAFETY_TRAINING')));
 GO
+/* Campus Crew work queue (CRW2). A job is the offer of one work order to a vendor company (an overlay: the work order fact in dw is never changed). It may be assigned to a worker of that company, accepted or
+   declined with a reason; an offer past its date is worked out as expired on read. A message is a clarification between the vendor and the property team: a fixed question and an optional short note, never a resident's name or contact. */
+IF OBJECT_ID(N'app.CrewJob',N'U') IS NULL CREATE TABLE app.CrewJob(
+ CrewJobKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OrganizationKey BIGINT NOT NULL, WorkOrderKey BIGINT NOT NULL, AssignedWorkerKey BIGINT NULL,
+ StatusCode NVARCHAR(20) NOT NULL DEFAULT N'OFFERED', WindowDate DATE NOT NULL, WindowCode NVARCHAR(20) NOT NULL, OfferedUntil DATE NOT NULL, DeclineReasonCode NVARCHAR(30) NULL,
+ DecidedByWorkerKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, OfferedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_CrewJob_PublicId UNIQUE(PublicId), CONSTRAINT UQ_CrewJob_Offer UNIQUE(OrganizationKey,WorkOrderKey),
+ CONSTRAINT FK_CrewJob_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_CrewJob_WorkOrder FOREIGN KEY(WorkOrderKey) REFERENCES dw.FactWorkOrder(WorkOrderKey),
+ CONSTRAINT FK_CrewJob_Assigned FOREIGN KEY(AssignedWorkerKey) REFERENCES app.VendorWorker(VendorWorkerKey),
+ CONSTRAINT FK_CrewJob_Decided FOREIGN KEY(DecidedByWorkerKey) REFERENCES app.VendorWorker(VendorWorkerKey),
+ CONSTRAINT CK_CrewJob_Status CHECK(StatusCode IN(N'OFFERED',N'ACCEPTED',N'DECLINED')),
+ CONSTRAINT CK_CrewJob_Window CHECK(WindowCode IN(N'MORNING',N'AFTERNOON',N'ANYTIME')),
+ CONSTRAINT CK_CrewJob_Decline CHECK((StatusCode=N'DECLINED' AND DeclineReasonCode IN(N'NO_CAPACITY',N'OUTSIDE_TRADE',N'TIMING',N'SCOPE_UNCLEAR',N'OTHER')) OR (StatusCode<>N'DECLINED' AND DeclineReasonCode IS NULL)));
+GO
+IF OBJECT_ID(N'app.CrewJobMessage',N'U') IS NULL CREATE TABLE app.CrewJobMessage(
+ CrewJobMessageKey BIGINT IDENTITY PRIMARY KEY, CrewJobKey BIGINT NOT NULL, SideCode NVARCHAR(10) NOT NULL, SenderGivenName NVARCHAR(60) NOT NULL, QuestionCode NVARCHAR(20) NOT NULL,
+ Note NVARCHAR(200) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_CrewJobMessage_Job FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT CK_CrewJobMessage_Side CHECK(SideCode IN(N'VENDOR',N'PROPERTY')),
+ CONSTRAINT CK_CrewJobMessage_Question CHECK(QuestionCode IN(N'ACCESS',N'SCOPE',N'TIMING',N'PARTS',N'OTHER',N'REPLY')));
+GO
+/* Campus Crew field execution (CRW3). One visit per accepted job: on site, blocked by a fixed exception reason, or done and waiting for the property to review (CRW4). A checklist tick, a material or labour
+   line and a sample picture (a code, never a file) belong to the job. The work order fact in dw is never changed. */
+IF OBJECT_ID(N'app.CrewJobVisit',N'U') IS NULL CREATE TABLE app.CrewJobVisit(
+ CrewJobVisitKey BIGINT IDENTITY PRIMARY KEY, CrewJobKey BIGINT NOT NULL, StatusCode NVARCHAR(20) NOT NULL, ArrivedAtUtc DATETIME2(3) NOT NULL, ArrivedByWorkerKey BIGINT NULL,
+ ExceptionCode NVARCHAR(20) NULL, ExceptionAtUtc DATETIME2(3) NULL, CompletedAtUtc DATETIME2(3) NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CrewJobVisit_Job UNIQUE(CrewJobKey),
+ CONSTRAINT FK_CrewJobVisit_Job FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT FK_CrewJobVisit_Worker FOREIGN KEY(ArrivedByWorkerKey) REFERENCES app.VendorWorker(VendorWorkerKey),
+ CONSTRAINT CK_CrewJobVisit_Status CHECK(StatusCode IN(N'ARRIVED',N'BLOCKED',N'COMPLETED')),
+ CONSTRAINT CK_CrewJobVisit_Exception CHECK((StatusCode=N'BLOCKED' AND ExceptionCode IN(N'NO_ACCESS',N'WRONG_SCOPE',N'PARTS_DELAY',N'UNSAFE') AND ExceptionAtUtc IS NOT NULL) OR (StatusCode<>N'BLOCKED' AND ExceptionCode IS NULL)),
+ CONSTRAINT CK_CrewJobVisit_Done CHECK((StatusCode=N'COMPLETED' AND CompletedAtUtc IS NOT NULL) OR (StatusCode<>N'COMPLETED' AND CompletedAtUtc IS NULL)));
+GO
+IF OBJECT_ID(N'app.CrewJobCheck',N'U') IS NULL CREATE TABLE app.CrewJobCheck(
+ CrewJobCheckKey BIGINT IDENTITY PRIMARY KEY, CrewJobKey BIGINT NOT NULL, ItemCode NVARCHAR(20) NOT NULL, DoneAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CrewJobCheck UNIQUE(CrewJobKey,ItemCode),
+ CONSTRAINT FK_CrewJobCheck_Job FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT CK_CrewJobCheck_Item CHECK(ItemCode IN(N'SAFE',N'SCOPE',N'DONE',N'TESTED',N'CLEAN')));
+GO
+IF OBJECT_ID(N'app.CrewJobLine',N'U') IS NULL CREATE TABLE app.CrewJobLine(
+ CrewJobLineKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), CrewJobKey BIGINT NOT NULL, KindCode NVARCHAR(10) NOT NULL, ItemCode NVARCHAR(20) NULL,
+ Quantity DECIMAL(6,2) NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CrewJobLine_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_CrewJobLine_Job FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT CK_CrewJobLine_Kind CHECK((KindCode=N'MATERIAL' AND ItemCode IN(N'FILTER',N'FIXTURE',N'FASTENERS',N'SEALANT',N'PAINT',N'SMALL_PART',N'LARGE_PART',N'OTHER') AND Quantity>=1 AND Quantity<=99)
+                                   OR (KindCode=N'LABOUR' AND ItemCode IS NULL AND Quantity>=0.25 AND Quantity<=12)));
+GO
+IF OBJECT_ID(N'app.CrewJobEvidence',N'U') IS NULL CREATE TABLE app.CrewJobEvidence(
+ CrewJobEvidenceKey BIGINT IDENTITY PRIMARY KEY, CrewJobKey BIGINT NOT NULL, SampleCode NVARCHAR(20) NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CrewJobEvidence UNIQUE(CrewJobKey,SampleCode),
+ CONSTRAINT FK_CrewJobEvidence_Job FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT CK_CrewJobEvidence_Sample CHECK(SampleCode IN(N'BEFORE_WIDE',N'BEFORE_CLOSE',N'AFTER_WIDE',N'AFTER_CLOSE',N'PART_LABEL')));
+GO
+/* Campus Crew completion review (CRW4). The property team's decision on a finished visit: accepted, sent back for rework or rejected, with a fixed reason code. A decision is a new row, never an edit,
+   so the history of a job's reviews is kept. A rework puts the visit back on site; the work order fact in dw is never changed. */
+IF OBJECT_ID(N'app.CrewJobReview',N'U') IS NULL CREATE TABLE app.CrewJobReview(
+ CrewJobReviewKey BIGINT IDENTITY PRIMARY KEY, CrewJobKey BIGINT NOT NULL, DecisionCode NVARCHAR(10) NOT NULL, ReasonCode NVARCHAR(20) NULL, ReviewedByUserKey BIGINT NOT NULL, ReviewedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_CrewJobReview_Job FOREIGN KEY(CrewJobKey) REFERENCES app.CrewJob(CrewJobKey),
+ CONSTRAINT FK_CrewJobReview_User FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CrewJobReview_Decision CHECK(DecisionCode IN(N'ACCEPTED',N'REWORK',N'REJECTED')),
+ CONSTRAINT CK_CrewJobReview_Reason CHECK((DecisionCode=N'ACCEPTED' AND ReasonCode IS NULL) OR (DecisionCode<>N'ACCEPTED' AND ReasonCode IN(N'INCOMPLETE',N'QUALITY',N'EVIDENCE',N'CLEANUP',N'WRONG_WORK'))));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewJobReview_Job' AND object_id=OBJECT_ID(N'app.CrewJobReview')) CREATE INDEX IX_CrewJobReview_Job ON app.CrewJobReview(CrewJobKey,ReviewedAtUtc);
+GO
 IF OBJECT_ID(N'app.ResidentMilestone',N'U') IS NULL CREATE TABLE app.ResidentMilestone(
  ResidentMilestoneKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, MilestoneCode NVARCHAR(30) NOT NULL, MilestoneDate DATE NULL, OffsetDays INT NULL,
  CONSTRAINT UQ_ResidentMilestone UNIQUE(ResidentProfileKey,MilestoneCode),
@@ -2313,6 +2378,31 @@ IF OBJECT_ID(N'app.TurnStageEvent',N'U') IS NULL CREATE TABLE app.TurnStageEvent
  TurnStageEventKey BIGINT IDENTITY PRIMARY KEY, TurnBoardItemKey BIGINT NOT NULL, StageCode NVARCHAR(20) NOT NULL, EventCode NVARCHAR(30) NOT NULL, EventDate DATE NOT NULL, AppUserKey BIGINT NULL,
  CONSTRAINT FK_TurnEvent_Item FOREIGN KEY(TurnBoardItemKey) REFERENCES app.TurnBoardItem(TurnBoardItemKey),
  CONSTRAINT FK_TurnEvent_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+/* Campus Crew turn crews (CRW5). A batch is the day's work of one crew lead on the units of one building floor at one property in one phase of the turn (repair, paint, clean or furnish). A unit in a batch is
+   pending, done or sent back for rework with a fixed reason. The batch only reads the turn board: it never moves a turn's stage or changes the work order or any fact in dw. */
+IF OBJECT_ID(N'app.CrewBatch',N'U') IS NULL CREATE TABLE app.CrewBatch(
+ CrewBatchKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OrganizationKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, BuildingKey BIGINT NOT NULL, FloorNumber INT NOT NULL,
+ PhaseCode NVARCHAR(20) NOT NULL, WorkDate DATE NOT NULL, LeadWorkerKey BIGINT NOT NULL, PlannedByWorkerKey BIGINT NULL, PlannedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CrewBatch_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_CrewBatch_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_CrewBatch_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_CrewBatch_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey),
+ CONSTRAINT FK_CrewBatch_Lead FOREIGN KEY(LeadWorkerKey) REFERENCES app.VendorWorker(VendorWorkerKey),
+ CONSTRAINT FK_CrewBatch_PlannedBy FOREIGN KEY(PlannedByWorkerKey) REFERENCES app.VendorWorker(VendorWorkerKey),
+ CONSTRAINT CK_CrewBatch_Phase CHECK(PhaseCode IN(N'REPAIR',N'PAINT',N'CLEAN',N'FURNISH')));
+GO
+IF OBJECT_ID(N'app.CrewBatchUnit',N'U') IS NULL CREATE TABLE app.CrewBatchUnit(
+ CrewBatchUnitKey BIGINT IDENTITY PRIMARY KEY, CrewBatchKey BIGINT NOT NULL, TurnBoardItemKey BIGINT NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'PENDING', ReasonCode NVARCHAR(20) NULL,
+ UpdatedAtUtc DATETIME2(3) NOT NULL, UpdatedByWorkerKey BIGINT NULL,
+ CONSTRAINT UQ_CrewBatchUnit UNIQUE(CrewBatchKey,TurnBoardItemKey),
+ CONSTRAINT FK_CrewBatchUnit_Batch FOREIGN KEY(CrewBatchKey) REFERENCES app.CrewBatch(CrewBatchKey),
+ CONSTRAINT FK_CrewBatchUnit_Turn FOREIGN KEY(TurnBoardItemKey) REFERENCES app.TurnBoardItem(TurnBoardItemKey),
+ CONSTRAINT FK_CrewBatchUnit_Worker FOREIGN KEY(UpdatedByWorkerKey) REFERENCES app.VendorWorker(VendorWorkerKey),
+ CONSTRAINT CK_CrewBatchUnit_Status CHECK(StatusCode IN(N'PENDING',N'DONE',N'REWORK')),
+ CONSTRAINT CK_CrewBatchUnit_Reason CHECK((StatusCode=N'REWORK' AND ReasonCode IN(N'INCOMPLETE',N'QUALITY',N'PARTS_DELAY',N'NOT_READY',N'FAILED_INSPECTION')) OR (StatusCode<>N'REWORK' AND ReasonCode IS NULL)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewBatch_OrgDate' AND object_id=OBJECT_ID(N'app.CrewBatch')) CREATE INDEX IX_CrewBatch_OrgDate ON app.CrewBatch(OrganizationKey,WorkDate);
 GO
 IF OBJECT_ID(N'dw.DimEquipment',N'U') IS NULL CREATE TABLE dw.DimEquipment(
  EquipmentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), EquipmentCode NVARCHAR(40) NOT NULL, PropertyKey BIGINT NOT NULL, BuildingKey BIGINT NOT NULL,

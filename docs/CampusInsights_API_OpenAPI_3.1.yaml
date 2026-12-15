@@ -10776,6 +10776,813 @@ paths:
         '503': *id002
       x-required-permissions:
       - CREW.USE
+  /api/v1/crew/jobs:
+    get:
+      summary: "Get my Campus Crew work queue"
+      description: "The jobs offered to the company of the signed-in vendor person's own crew relationship, as far as their role may see them: the administrator, dispatcher and supervisor see every job, a field technician only the jobs assigned to them, an invoice submitter none. A job is an offer of a work order (place by property and unit code, never a resident) with a window, a last day to answer, a state (OFFERED, ACCEPTED, DECLINED, or EXPIRED worked out on read), the assigned worker, clarification messages, and what this person may do with it and why not. The work order itself is never changed. Decline reasons, question topics and (for those who may assign) assignable workers come with it. The optional relationshipId (a public id) picks one of several."
+      operationId: getCrewJobs
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewJobsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/accept:
+    post:
+      summary: "Accept an offered job"
+      description: "Accepts a job offered to the person's own company. Needs the job to be offered and not past its last day, the company and the person to be offerable under the vendor rules (not suspended, documents and clearance in date) and the property to be approved; otherwise 409 with a plain reason. A technician accepts only a job assigned to them. Audited with the role only. Returns the refreshed queue."
+      operationId: acceptCrewJob
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewJobsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/decline:
+    post:
+      summary: "Decline an offered job"
+      description: "Declines a job offered to the person's own company, with one of the fixed reasons (NO_CAPACITY, OUTSIDE_TRADE, TIMING, SCOPE_UNCLEAR, OTHER). Declining takes no work on, so a suspension does not stop it. Needs the job to be offered and not past its last day. Audited with the reason code. Returns the refreshed queue."
+      operationId: declineCrewJob
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeclineCrewJobRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewJobsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/assign:
+    post:
+      summary: "Assign a job to a worker"
+      description: "Assigns an open (offered or accepted) job to a worker of the same company. Only an administrator, dispatcher or supervisor may; the worker must be one who can be offered work (not suspended, clearance in date, not an invoice submitter) and the property must be approved. The worker is a public id from the same company; another company's worker answers 422. Audited. Returns the refreshed queue."
+      operationId: assignCrewJob
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignCrewJobRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewJobsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/questions:
+    post:
+      summary: "Ask the property team about a job"
+      description: "Adds a clarification from the vendor side to an open job: a fixed topic (ACCESS, SCOPE, TIMING, PARTS, OTHER) and an optional note of at most 200 characters (required for OTHER) that holds no email address or phone number. Closed jobs answer 409. The property team's replies are seeded; the property side is built later. Audited with the topic only. Returns the refreshed queue."
+      operationId: askCrewJob
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AskCrewJobRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewJobsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field:
+    get:
+      summary: "Get the work on site for a job"
+      description: "One accepted job of the person's own company with its visit (not started, on site, blocked or done), the fixed checklist, the material and labour lines, the sample pictures, what this person may do and why not, and what is still missing before the job can be handed to the property for review. A manager may read any job of the company; a technician only their own. Places are shown by property and unit code, never a resident."
+      operationId: getCrewField
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field/arrive:
+    post:
+      summary: "Record arrival on site"
+      description: "Records arrival at the job, or resumes a blocked visit once it is clear. Only an accepted job assigned to the signed-in person, and only while the company and the person can take work; otherwise 409 with a plain reason. Audited. Returns the refreshed job."
+      operationId: arriveCrewJob
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field/checklist/{itemCode}:
+    put:
+      summary: "Tick or clear a checklist item"
+      description: "Sets one fixed checklist item (SAFE, SCOPE, DONE, TESTED, CLEAN) done or not done. Only while on site. Audited with the item code. Returns the refreshed job."
+      operationId: setCrewCheck
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: itemCode
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [SAFE, SCOPE, DONE, TESTED, CLEAN]
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCrewCheckRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field/lines:
+    post:
+      summary: "Add a material or labour line"
+      description: "Adds a line to the job while on site: a material from the fixed list with a whole quantity from 1 to 99, or labour in quarter hours from 0.25 to 12. At most 12 lines per job. Invalid lines answer 422. Audited with the kind and material code. Returns the refreshed job."
+      operationId: addCrewLine
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCrewLineRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field/lines/{lineId}:
+    delete:
+      summary: "Remove a line"
+      description: "Removes one of the job's lines by its public id, while on site. Audited. Returns the refreshed job."
+      operationId: removeCrewLine
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field/evidence:
+    post:
+      summary: "Add a sample picture"
+      description: "Adds one of the fixed sample pictures (before or after, wide or close, part label) to the job while on site. This demonstration uses a picker: only the code is kept, nothing is uploaded. Audited with the code. Returns the refreshed job."
+      operationId: addCrewEvidence
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddCrewEvidenceRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field/exception:
+    post:
+      summary: "Record an exception"
+      description: "Blocks the visit with one of the fixed reasons (NO_ACCESS, WRONG_SCOPE, PARTS_DELAY, UNSAFE) while on site. Recording arrival again resumes it. Audited with the reason code. Returns the refreshed job."
+      operationId: blockCrewJob
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrewExceptionRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/jobs/{jobId}/field/complete:
+    post:
+      summary: "Hand the job over for review"
+      description: "Marks the visit done and waiting for the property to review. Needs every checklist item done, labour time, a before picture and an after picture, checked again in SQL; otherwise 409 listing what is missing. The work order itself is never changed. Audited. Returns the refreshed job."
+      operationId: completeCrewJob
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewFieldDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/batches:
+    get:
+      summary: "Get my Campus Crew batches"
+      description: "The crew batches of the company of the signed-in vendor person's own crew relationship (CRW5): recent ones and any with units not yet done. The administrator, dispatcher and supervisor see every batch; a field technician only the batches they lead; an invoice submitter none. A batch is one crew lead's day on one floor of one building at one property in one phase of the turn (repair, paint, clean or furnish), with its units by code (never a resident) and, for each, where the property has the turn (readiness is read from the turn board and compares it with the phase). State is COMPLETE, REWORK, LATE, TODAY or PLANNED; progress is done units over all units. For a role that may plan, the turns that could be batched (at an approved property, at a stage the phase can still reach, in no open batch) and the leads who can be offered work come with it. The turn board is never changed. The optional relationshipId (a public id) picks one of several."
+      operationId: getCrewBatches
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewBatchesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+    post:
+      summary: "Plan a Campus Crew batch"
+      description: "Plans a batch (CRW5). Only an administrator, dispatcher or supervisor may, while the company can take work and is approved for the property. Choose the property, the phase, the day (today up to 14 days ahead, a starting value, untuned), the crew lead (a public id of a worker of the same company who can be offered work) and one to twelve turns (public ids from the candidates, at that property, at a stage the phase can still reach, in no open batch, all on one floor of one building). A lead takes at most eight units a day across batches (a starting value, untuned). Re-checked in SQL; 409 when a unit changed or the lead's day is full, 422 when a choice is invalid. The turn board and the work orders are never changed. Audited. Returns the refreshed list."
+      operationId: planCrewBatch
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCrewBatchRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewBatchesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/crew/batches/{batchId}/units/{turnId}:
+    put:
+      summary: "Mark a unit in a Campus Crew batch"
+      description: "Marks one unit of a batch pending, done or sent back for rework (CRW5). Rework needs one of the fixed reasons (not finished, not to standard, waiting for parts, the unit was not ready for this phase, the unit failed its inspection); the other marks have none. The batch's lead or a manager role may, while the company can take work; a unit cannot be marked done before the day of its batch. A change that changes nothing answers 409. The turn's stage is never moved and no work order is changed. Audited. Returns the refreshed list."
+      operationId: setCrewBatchUnit
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: batchId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: turnId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetCrewBatchUnitRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewBatchesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/facilities/crew-batches:
+    get:
+      summary: "Campus Crew batches at my properties"
+      description: "The property team's read of the crew batches at the properties the caller can see (CRW5): recent batches and any with units not yet done, units sent back for rework first. Each unit shows where the turn board has it and whether that is ready for the batch's phase. No worker is named and no resident is shown; the lead is left out. Nothing here moves a turn. Scope is applied in SQL."
+      operationId: getCrewBatchesForProperty
+      tags:
+      - "Campus Crew"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewBatchesPropertyDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+  /api/v1/facilities/crew-reviews:
+    get:
+      summary: "Campus Crew review queue"
+      description: "The property's side of Campus Crew (CRW4): visits vendors have handed over and are waiting for review (oldest first, marked late after two days, a starting value, untuned), jobs sent back to the vendor for rework, and the latest decisions. Only properties the caller can see are included. Each job shows the work order code, place by property and unit code, the vendor company, the checklist count, the labour hours the vendor recorded, the number of material lines and the sample picture codes (never files). No worker, resident or contact is shown. Reading needs OPERATIONS.READ; canWork says whether the caller may also decide (TURNS.WORK)."
+      operationId: getCrewReviews
+      tags:
+      - "Campus Crew"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewReviewQueueDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+  /api/v1/facilities/crew-reviews/{jobId}/decision:
+    post:
+      summary: "Decide a handed-over Campus Crew job"
+      description: "Accepts a job, sends it back for rework or rejects it. A rework or a rejection needs one of that decision's fixed reasons (rework: not finished, not to standard, pictures do not show the work, area not clean; rejection: not the work asked for, not to standard, not finished); an acceptance has none. Only a job whose visit is done and has no decision since it was handed over can be decided (otherwise 409), and a job is sent back at most twice (a starting value, untuned). Sending a job back puts the visit back on site for the vendor. The decision is a new record and the work order itself is never changed. The job must be at a property the caller can see (404 otherwise). Audited. Returns the refreshed queue."
+      operationId: decideCrewReview
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: jobId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CrewReviewDecisionRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewReviewQueueDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      - TURNS.WORK
+  /api/v1/analytics/crew/performance:
+    get:
+      summary: "Campus Crew performance, property side"
+      description: "Campus Crew measures (CRW-001 acceptance time, CRW-002 decline rate, CRW-003 first-time fix, CRW-004 rework rate, CRW-005 late finish, CRW-006 evidence completeness, CRW-007 compliance expiry) over jobs offered in the last 90 days (a starting value, untuned) at the properties the caller can see, overall and per vendor company. Every ratio is a ratio of sums, a measure with nothing to divide is UNAVAILABLE (never 0), and a company with fewer than five jobs is flagged as a small sample. No worker or resident is named. Read-only."
+      operationId: getCrewPerformance
+      tags:
+      - "Campus Crew"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewPerformanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+  /api/v1/crew/performance:
+    get:
+      summary: "My Campus Crew company's performance"
+      description: "The same measures for the company of the signed-in vendor person's own crew relationship only, with no other company. Only an administrator, dispatcher or supervisor of the company may read it (403 otherwise). The optional relationshipId (a public id) picks one of several."
+      operationId: getOwnCrewPerformance
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewPerformanceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
   /api/v1/admin/vendors:
     get:
       summary: "List vendor companies"
@@ -13471,6 +14278,908 @@ components:
           items:
             $ref: '#/components/schemas/VendorAdminData'
       required: [asOfDate, vendors]
+      additionalProperties: false
+    CrewJobMessageData:
+      type: object
+      properties:
+        side:
+          type: string
+          enum: [VENDOR, PROPERTY]
+        senderGivenName:
+          type: string
+        topic:
+          type: string
+        topicTitle:
+          type: string
+        note:
+          type:
+          - string
+          - 'null'
+        sentAtUtc:
+          type: string
+          format: date-time
+      required: [side, senderGivenName, topic, topicTitle, sentAtUtc]
+      additionalProperties: false
+    CrewJobData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workOrderCode:
+          type: string
+        propertyName:
+          type: string
+        unitCode:
+          type:
+          - string
+          - 'null'
+        categoryCode:
+          type: string
+        categoryTitle:
+          type: string
+        priorityCode:
+          type: string
+        summary:
+          type: string
+        windowDate:
+          type: string
+          format: date
+        windowCode:
+          type: string
+          enum: [MORNING, AFTERNOON, ANYTIME]
+        windowLabel:
+          type: string
+        offeredUntil:
+          type: string
+          format: date
+        state:
+          type: string
+          enum: [OFFERED, ACCEPTED, DECLINED, EXPIRED]
+        stateLabel:
+          type: string
+        declineReasonCode:
+          type:
+          - string
+          - 'null'
+        declineReason:
+          type:
+          - string
+          - 'null'
+        assignedToId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        assignedTo:
+          type:
+          - string
+          - 'null'
+        assignedToYou:
+          type: boolean
+        propertyApproved:
+          type: boolean
+        canAccept:
+          type: boolean
+        acceptBlock:
+          type:
+          - string
+          - 'null'
+        canDecline:
+          type: boolean
+        canAssign:
+          type: boolean
+        assignBlock:
+          type:
+          - string
+          - 'null'
+        canAsk:
+          type: boolean
+        askBlock:
+          type:
+          - string
+          - 'null'
+        fieldState:
+          type: string
+          enum: [NOT_STARTED, ARRIVED, BLOCKED, COMPLETED]
+        fieldLabel:
+          type: string
+        canWork:
+          type: boolean
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewJobMessageData'
+      required: [id, workOrderCode, propertyName, categoryCode, categoryTitle, priorityCode, summary, windowDate, windowCode, windowLabel, offeredUntil, state, stateLabel, assignedToYou, propertyApproved, canAccept, canDecline, canAssign, canAsk, fieldState, fieldLabel, canWork, messages]
+      additionalProperties: false
+    CrewChoiceData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+      required: [code, title]
+      additionalProperties: false
+    CrewAssignableWorkerData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        givenName:
+          type: string
+        roleName:
+          type: string
+      required: [id, givenName, roleName]
+      additionalProperties: false
+    CrewJobsData:
+      type: object
+      properties:
+        roleCode:
+          type: string
+        roleName:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        waitingCount:
+          type: integer
+        acceptedCount:
+          type: integer
+        endedCount:
+          type: integer
+        canBeOffered:
+          type: boolean
+        blockReason:
+          type:
+          - string
+          - 'null'
+        jobs:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewJobData'
+        declineReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewChoiceData'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewChoiceData'
+        assignableWorkers:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewAssignableWorkerData'
+        maxNoteLength:
+          type: integer
+        note:
+          type: string
+      required: [roleCode, roleName, asOfDate, waitingCount, acceptedCount, endedCount, canBeOffered, jobs, declineReasons, questions, assignableWorkers, maxNoteLength, note]
+      additionalProperties: false
+    CrewJobsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CrewJobsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DeclineCrewJobRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+          enum: [NO_CAPACITY, OUTSIDE_TRADE, TIMING, SCOPE_UNCLEAR, OTHER]
+      required: [reasonCode]
+      additionalProperties: false
+    AssignCrewJobRequest:
+      type: object
+      properties:
+        workerId:
+          type: string
+          format: uuid
+      required: [workerId]
+      additionalProperties: false
+    AskCrewJobRequest:
+      type: object
+      properties:
+        topic:
+          type: string
+          enum: [ACCESS, SCOPE, TIMING, PARTS, OTHER]
+        note:
+          type:
+          - string
+          - 'null'
+          maxLength: 200
+      required: [topic]
+      additionalProperties: false
+    CrewFieldCheckData:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [SAFE, SCOPE, DONE, TESTED, CLEAN]
+        title:
+          type: string
+        done:
+          type: boolean
+      required: [code, title, done]
+      additionalProperties: false
+    CrewFieldLineData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [MATERIAL, LABOUR]
+        itemCode:
+          type:
+          - string
+          - 'null'
+        title:
+          type: string
+        quantity:
+          type: number
+        quantityLabel:
+          type: string
+      required: [id, kind, title, quantity, quantityLabel]
+      additionalProperties: false
+    CrewFieldEvidenceData:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [BEFORE_WIDE, BEFORE_CLOSE, AFTER_WIDE, AFTER_CLOSE, PART_LABEL]
+        title:
+          type: string
+        added:
+          type: boolean
+      required: [code, title, added]
+      additionalProperties: false
+    CrewFieldData:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        workOrderCode:
+          type: string
+        propertyName:
+          type: string
+        unitCode:
+          type:
+          - string
+          - 'null'
+        categoryTitle:
+          type: string
+        summary:
+          type: string
+        state:
+          type: string
+          enum: [NOT_STARTED, ARRIVED, BLOCKED, COMPLETED]
+        stateLabel:
+          type: string
+        exceptionCode:
+          type:
+          - string
+          - 'null'
+        exceptionTitle:
+          type:
+          - string
+          - 'null'
+        arrivedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        completedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewFieldCheckData'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewFieldLineData'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewFieldEvidenceData'
+        canArrive:
+          type: boolean
+        arriveBlock:
+          type:
+          - string
+          - 'null'
+        canEdit:
+          type: boolean
+        editBlock:
+          type:
+          - string
+          - 'null'
+        canComplete:
+          type: boolean
+        completeBlock:
+          type:
+          - string
+          - 'null'
+        completeMissing:
+          type: array
+          items:
+            type: string
+        exceptionReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewChoiceData'
+        materials:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewChoiceData'
+        maxLines:
+          type: integer
+        maxLabourHours:
+          type: number
+        maxMaterialQuantity:
+          type: integer
+        note:
+          type: string
+        reviewState:
+          type: string
+          enum: [AWAITING, WITH_VENDOR, CLOSED, NOT_READY]
+        reviewNote:
+          type:
+          - string
+          - 'null'
+      required: [jobId, workOrderCode, propertyName, categoryTitle, summary, state, stateLabel, checklist, lines, evidence, canArrive, canEdit, canComplete, completeMissing, exceptionReasons, materials, maxLines, maxLabourHours, maxMaterialQuantity, note, reviewState]
+      additionalProperties: false
+    CrewFieldDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CrewFieldData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CrewReviewReasonData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+      required: [code, title]
+      additionalProperties: false
+    CrewReviewItemData:
+      type: object
+      properties:
+        jobId:
+          type: string
+          format: uuid
+        workOrderCode:
+          type: string
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        unitCode:
+          type:
+          - string
+          - 'null'
+        categoryTitle:
+          type: string
+        summary:
+          type: string
+        companyName:
+          type: string
+        state:
+          type: string
+          enum: [AWAITING, WITH_VENDOR, CLOSED, NOT_READY]
+        stateLabel:
+          type: string
+        completedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        daysWaiting:
+          type: integer
+        late:
+          type: boolean
+        checklistDone:
+          type: integer
+        checklistTotal:
+          type: integer
+        labourHours:
+          type: number
+        materialLines:
+          type: integer
+        pictures:
+          type: array
+          items:
+            type: string
+        reworkRounds:
+          type: integer
+        lastDecision:
+          type:
+          - string
+          - 'null'
+          enum: [ACCEPTED, REWORK, REJECTED, null]
+        lastReasonCode:
+          type:
+          - string
+          - 'null'
+        lastReasonTitle:
+          type:
+          - string
+          - 'null'
+        lastReviewedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        canDecide:
+          type: boolean
+        decideBlock:
+          type:
+          - string
+          - 'null'
+      required: [jobId, workOrderCode, propertyId, propertyName, categoryTitle, summary, companyName, state, stateLabel, daysWaiting, late, checklistDone, checklistTotal, labourHours, materialLines, pictures, reworkRounds, canDecide]
+      additionalProperties: false
+    CrewReviewQueueData:
+      type: object
+      properties:
+        awaiting:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewReviewItemData'
+        withVendor:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewReviewItemData'
+        decided:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewReviewItemData'
+        canWork:
+          type: boolean
+        reworkReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewReviewReasonData'
+        rejectReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewReviewReasonData'
+        maxReworkRounds:
+          type: integer
+        lateAfterDays:
+          type: integer
+        note:
+          type: string
+      required: [awaiting, withVendor, decided, canWork, reworkReasons, rejectReasons, maxReworkRounds, lateAfterDays, note]
+      additionalProperties: false
+    CrewMeasureData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        unit:
+          type: string
+        value:
+          type: number
+          nullable: true
+        numerator:
+          type: integer
+        denominator:
+          type: integer
+        status:
+          type: string
+        basis:
+          type: string
+      required:
+      - code
+      - title
+      - unit
+      - value
+      - numerator
+      - denominator
+      - status
+      - basis
+      additionalProperties: false
+    CrewScorecardData:
+      type: object
+      properties:
+        companyId:
+          type: string
+          format: uuid
+          nullable: true
+        companyName:
+          type: string
+        jobs:
+          type: integer
+        smallSample:
+          type: boolean
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewMeasureData'
+      required:
+      - companyId
+      - companyName
+      - jobs
+      - smallSample
+      - measures
+      additionalProperties: false
+    CrewPerformanceData:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        windowDays:
+          type: integer
+        overall:
+          $ref: '#/components/schemas/CrewScorecardData'
+        companies:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewScorecardData'
+        note:
+          type: string
+      required:
+      - from
+      - to
+      - windowDays
+      - overall
+      - companies
+      - note
+      additionalProperties: false
+    CrewPerformanceDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CrewPerformanceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CrewReviewQueueDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CrewReviewQueueData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CrewReviewDecisionRequest:
+      type: object
+      properties:
+        decision:
+          type: string
+          enum: [ACCEPTED, REWORK, REJECTED]
+        reasonCode:
+          type:
+          - string
+          - 'null'
+          enum: [INCOMPLETE, QUALITY, EVIDENCE, CLEANUP, WRONG_WORK, null]
+      required: [decision]
+      additionalProperties: false
+    CrewBatchUnitData:
+      type: object
+      properties:
+        turnId:
+          type: string
+          format: uuid
+        unitCode:
+          type: string
+        state:
+          type: string
+          enum: [PENDING, DONE, REWORK]
+        stateLabel:
+          type: string
+        reasonCode:
+          type:
+          - string
+          - 'null'
+        reasonTitle:
+          type:
+          - string
+          - 'null'
+        turnStage:
+          type: string
+        turnStageLabel:
+          type: string
+        readiness:
+          type: string
+          enum: [READY, WAITING, PAST]
+        readinessLabel:
+          type: string
+        moveInDate:
+          type: string
+          format: date
+        failedInspections:
+          type: integer
+        canMark:
+          type: boolean
+        markBlock:
+          type:
+          - string
+          - 'null'
+      required: [turnId, unitCode, state, stateLabel, turnStage, turnStageLabel, readiness, readinessLabel, moveInDate, failedInspections, canMark]
+      additionalProperties: false
+    CrewBatchData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        companyName:
+          type: string
+        buildingCode:
+          type: string
+        floorNumber:
+          type: integer
+        phaseCode:
+          type: string
+          enum: [REPAIR, PAINT, CLEAN, FURNISH]
+        phaseTitle:
+          type: string
+        workDate:
+          type: string
+          format: date
+        leadId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        leadGivenName:
+          type:
+          - string
+          - 'null'
+        leadIsYou:
+          type: boolean
+        leadUnitsThatDay:
+          type: integer
+        unitCount:
+          type: integer
+        doneCount:
+          type: integer
+        reworkCount:
+          type: integer
+        progressPercent:
+          type: integer
+        state:
+          type: string
+          enum: [COMPLETE, REWORK, LATE, TODAY, PLANNED]
+        stateLabel:
+          type: string
+        units:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewBatchUnitData'
+      required: [id, propertyId, propertyName, companyName, buildingCode, floorNumber, phaseCode, phaseTitle, workDate, leadIsYou, leadUnitsThatDay, unitCount, doneCount, reworkCount, progressPercent, state, stateLabel, units]
+      additionalProperties: false
+    CrewBatchCandidateData:
+      type: object
+      properties:
+        turnId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        buildingCode:
+          type: string
+        floorNumber:
+          type: integer
+        unitCode:
+          type: string
+        turnStage:
+          type: string
+        turnStageLabel:
+          type: string
+        moveInDate:
+          type: string
+          format: date
+      required: [turnId, propertyId, propertyName, buildingCode, floorNumber, unitCode, turnStage, turnStageLabel, moveInDate]
+      additionalProperties: false
+    CrewBatchesData:
+      type: object
+      properties:
+        roleCode:
+          type: string
+        roleName:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        batchCount:
+          type: integer
+        todayCount:
+          type: integer
+        reworkUnitCount:
+          type: integer
+        canPlan:
+          type: boolean
+        planBlock:
+          type:
+          - string
+          - 'null'
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewBatchData'
+        candidates:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewBatchCandidateData'
+        phases:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewChoiceData'
+        reworkReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewChoiceData'
+        leads:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewAssignableWorkerData'
+        maxUnits:
+          type: integer
+        leadDayCapacity:
+          type: integer
+        planHorizonDays:
+          type: integer
+        note:
+          type: string
+      required: [roleCode, roleName, asOfDate, batchCount, todayCount, reworkUnitCount, canPlan, batches, candidates, phases, reworkReasons, leads, maxUnits, leadDayCapacity, planHorizonDays, note]
+      additionalProperties: false
+    CrewBatchesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CrewBatchesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CrewBatchesPropertyData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        openUnits:
+          type: integer
+        reworkUnits:
+          type: integer
+        batches:
+          type: array
+          items:
+            $ref: '#/components/schemas/CrewBatchData'
+        note:
+          type: string
+      required: [asOfDate, openUnits, reworkUnits, batches, note]
+      additionalProperties: false
+    CrewBatchesPropertyDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CrewBatchesPropertyData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CreateCrewBatchRequest:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        phaseCode:
+          type: string
+          enum: [REPAIR, PAINT, CLEAN, FURNISH]
+        workDate:
+          type: string
+          format: date
+        leadId:
+          type: string
+          format: uuid
+        turnIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+          minItems: 1
+          maxItems: 12
+      required: [propertyId, phaseCode, workDate, leadId, turnIds]
+      additionalProperties: false
+    SetCrewBatchUnitRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [PENDING, DONE, REWORK]
+        reasonCode:
+          type:
+          - string
+          - 'null'
+          enum: [INCOMPLETE, QUALITY, PARTS_DELAY, NOT_READY, FAILED_INSPECTION, null]
+      required: [status]
+      additionalProperties: false
+    SetCrewCheckRequest:
+      type: object
+      properties:
+        done:
+          type: boolean
+      required: [done]
+      additionalProperties: false
+    AddCrewLineRequest:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [MATERIAL, LABOUR]
+        itemCode:
+          type:
+          - string
+          - 'null'
+          enum: [FILTER, FIXTURE, FASTENERS, SEALANT, PAINT, SMALL_PART, LARGE_PART, OTHER, null]
+        quantity:
+          type: number
+      required: [kind, quantity]
+      additionalProperties: false
+    AddCrewEvidenceRequest:
+      type: object
+      properties:
+        sampleCode:
+          type: string
+          enum: [BEFORE_WIDE, BEFORE_CLOSE, AFTER_WIDE, AFTER_CLOSE, PART_LABEL]
+      required: [sampleCode]
+      additionalProperties: false
+    CrewExceptionRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+          enum: [NO_ACCESS, WRONG_SCOPE, PARTS_DELAY, UNSAFE]
+      required: [reasonCode]
       additionalProperties: false
     SetVendorStatusRequest:
       type: object

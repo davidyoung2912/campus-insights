@@ -56,7 +56,8 @@ describe('the four app definitions', () => {
   it('keeps a technician out of invoices and crew planning', () => {
     const p = findProfile(APPS.crew, 'technician')!
     expect(canReachTab(p, 'invoices')).toBe(false)
-    expect(canReachTab(p, 'turns')).toBe(false)
+    expect(canReachTab(p, 'turns')).toBe(true)
+    expect(pagesFor(p, APPS.crew.tabs.find((t) => t.key === 'turns')!).map((x) => x.key)).toEqual(['schedule'])
     expect(canReachTab(p, 'jobs')).toBe(true)
   })
   it('keeps resident-level records out of every Campus Connect profile', () => {

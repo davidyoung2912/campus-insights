@@ -145,8 +145,8 @@ const CREW: AppDef = {
       page('evidence', 'Evidence and exceptions', 'Proof the work is done, or why it could not be.', ['Attach before and after evidence (a sample picker in this demonstration)', 'Record an exception: no access, wrong scope, parts delay, unsafe', 'Send it for the property to review'], 'CRW3', '6.4 C, 6.4 E', 'thumbs-up'),
     ] },
     { key: 'turns', label: 'Turns', area: 'pink', blurb: 'Crew batches, the day schedule and rework.', pages: [
-      page('batches', 'Crew batches', 'The units assigned to your crew for a turn, by building and floor.', ['Show your batch and the crew lead', 'Show unit readiness', 'Show progress against the turn target'], 'CRW5', '6.4 G', 'box'),
-      page('schedule', 'Day schedule and rework', 'What your crew does today and what came back for rework.', ['Show the day’s schedule', 'Show units sent back, with the reason', 'Record sign-off'], 'CRW5', '6.4 G', 'calendar'),
+      page('batches', 'Crew batches', 'The units assigned to your crew for a turn, by building and floor.', ['Show each batch, its crew lead and its units', 'Show unit readiness against the turn board', 'Show progress, and plan a batch (administrator, dispatcher or supervisor)'], 'CRW5', '6.4 G', 'box'),
+      page('schedule', 'Day schedule and rework', 'What your crew does today and what came back for rework.', ['Show the day’s schedule', 'Mark a unit done or send it back, with a reason', 'Show units sent back, with the reason'], 'CRW5', '6.4 G', 'calendar'),
     ] },
     { key: 'invoices', label: 'Invoices', area: 'gold', blurb: 'Planned: submit an invoice against approved work.', pages: [
       page('invoices', 'Invoices', 'Submitting an invoice is not approving it. This is not in the first version.', ['Submit lines against approved work', 'Show where the invoice is in review', 'Never approve or pay anything on its own'], 'CRW7', '6.4 F', 'sorry', 'Planned'),
@@ -163,10 +163,10 @@ const CREW: AppDef = {
       includes: ['Your company’s assigned jobs and batches', 'Assigning a worker to a job'],
       excludes: ['Invoices and company documents', 'Resident names or contact details'],
       lockedNote: 'A dispatcher assigns work. Invoices belong to the company administrator, so they are not part of your role.' },
-    { code: 'technician', name: 'Field technician', story: 'Does the work on site', tabs: ['jobs'], pageAccess: { jobs: ['queue', 'detail', 'evidence'] },
-      includes: ['The jobs assigned to you, in your window', 'Your checklist and evidence for each job'],
-      excludes: ['Other workers’ jobs', 'Crew batches, invoices and company documents'],
-      lockedNote: 'A technician sees their own jobs. Crew planning and invoices belong to other roles.' },
+    { code: 'technician', name: 'Field technician', story: 'Does the work on site', tabs: ['jobs', 'turns'], pageAccess: { jobs: ['queue', 'detail', 'evidence'], turns: ['schedule'] },
+      includes: ['The jobs assigned to you, in your window', 'Your checklist and evidence for each job', 'The day schedule and rework list of the batches you lead'],
+      excludes: ['Other workers’ jobs and other crews’ batches', 'Planning a batch, invoices and company documents'],
+      lockedNote: 'A technician sees their own jobs and the batches they lead. Crew planning and invoices belong to other roles.' },
   ],
 }
 

@@ -123,6 +123,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Repair cost by system shows where the money goes.',
     'The replacement plan is a planning view, not an approved budget.',
   ],
+  '/crew-review': [
+    'Waiting for review lists the work vendors have handed over, oldest first.',
+    'A job is marked late after two days without a decision.',
+    'Accept closes the job. Send back puts the visit back on site for the vendor.',
+    'Sending back or rejecting needs a reason from a fixed list.',
+    'The checklist, hours and sample pictures show what the vendor did.',
+    'No worker or resident is named, and the work order itself is never changed.',
+  ],
   '/work/approvals': [
     'This list holds what is waiting for your decision.',
     'Open an item to decide it on its own page, with the context in front of you.',

@@ -25,11 +25,11 @@ Today (after CE3) every row is a placeholder or not started: the four apps have 
 | Capability | Proposal | Phase | Today |
 | --- | --- | --- | --- |
 | Vendor organization, worker roster, roles, suspended and expired states | 6.4 A, 6.5 | CRW1 | Built (Me), awaiting your database step and `dotnet` run |
-| Assigned queue, accept or decline, clarification | 6.4 B | CRW2 | Placeholder (Jobs) |
+| Assigned queue, accept or decline, clarification | 6.4 B | CRW2 | Built (Jobs), awaiting your database step and `dotnet` run |
 | Job detail, checklist, arrival and completion, exceptions | 6.4 C | CRW3 | Placeholder (Jobs) |
 | Evidence capture (sample picker in the demonstration) | 6.4 C | CRW3 | Placeholder (Jobs) |
-| Completion review and rework by the property | 6.4 E | CRW4 | Not started |
-| Turn crews: batches, day schedule, readiness, rework | 6.4 G | CRW5 | Placeholder (Turns) |
+| Completion review and rework by the property | 6.4 E | CRW4 | Built (Facilities, Crew review), awaiting your database step and `dotnet` run |
+| Turn crews: batches, day schedule, readiness, rework | 6.4 G | CRW5 Built (Crew Turns, and Turn crews in Facilities, Crew review), awaiting your database step and `dotnet` run |
 | Vendor scorecards, first-time fix, SLA and compliance monitors | 6.8 | CRW6 | Not started |
 | Invoice submission and accounting status | 6.4 F | CRW7 | Placeholder (Invoices, Planned) |
 | Time-bound door credentials | 6.4 D | CRW7 | Decision (later wave) |

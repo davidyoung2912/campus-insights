@@ -37,7 +37,7 @@ public static class ConstituentCatalog
         R("family", "EMERGENCY", "Emergency contact", "move-in", "move-in=notices"),
         R("crew", "ADMIN", "Vendor administrator", "jobs,turns,invoices"),
         R("crew", "DISPATCHER", "Dispatcher", "jobs,turns"),
-        R("crew", "TECHNICIAN", "Field technician", "jobs", "jobs=queue|detail|evidence"),
+        R("crew", "TECHNICIAN", "Field technician", "jobs,turns", "jobs=queue|detail|evidence;turns=schedule"),
         R("leasing", "VERIFIED", "Verified prospect", "tour,ask,apply"),
         R("connect", "DIRECTOR", "Housing director", "obligations,reports"),
         R("connect", "FACILITIES", "Facilities representative", "projects"),

@@ -90,6 +90,22 @@
       "kind": "seed"
     },
     {
+      "file": "seed/21-crew-jobs.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/22-crew-field.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/23-crew-review.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/24-crew-batches.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

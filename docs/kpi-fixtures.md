@@ -1313,3 +1313,104 @@ Pure rules in `Domain/VendorRules.cs`, checked by `VendorRulesTests.cs` (server)
 | Set by hand | ACTIVE or SUSPENDED only; EXPIRED answers 422 |
 
 Seed `20-vendors.sql`: Brightwork Field Services (the demonstration company; all documents in date, safety training ending 10 Jan 2027 so ending soon, one approval ended 30 Nov 2026, one suspended worker, one worker whose clearance ended 1 Dec), Harbor Turn Crew (suspended by hand) and Summit Electric (insurance ended 30 Nov 2026, so EXPIRED). Walk-through: sign in at `/crew/sign-in` as the administrator and open Me (company, roster, documents), then as the technician (own clearance only, no roster or documents). As the platform administrator, `GET /admin/vendors` lists all three and `POST /admin/vendors/{id}/status` suspends or reinstates; reload Me as the administrator to see the effect. The vendor directory screen in Insights is not built (API only).
+
+## 54b. Campus Crew work queue (CRW2)
+
+Pure rules in `Domain/CrewJobRules.cs`, checked by `CrewJobRulesTests.cs` (server) and `crewJobs.test.ts` (client words). Starting value, untuned: a note is at most 200 characters (`MaxNoteLength`). The business date is `clock.Today`. A job is the offer of a work order to a company (`app.CrewJob`); the work order fact is never changed.
+
+| Case (today = 14 Dec 2026) | Expected |
+| --- | --- |
+| Offer until 13 Dec / 14 Dec / 18 Dec (stored OFFERED) | EXPIRED / OFFERED / OFFERED; an accepted or declined job keeps its state whatever the date |
+| Who sees a job | administrator, dispatcher, supervisor: every job of the company; technician: only jobs assigned to them; invoice submitter: none |
+| Accept | needs OFFERED (not expired, accepted or declined), a technician only for their own job, company and worker offerable under `VendorRules` (suspended, document ended, clearance ended each give their own plain reason) and the property approved (an ended approval blocks it) |
+| Decline | one of five fixed reasons; allowed while suspended (it takes no work on); not once the offer is closed |
+| Assign | manager only; job OFFERED or ACCEPTED; property approved; the worker must be of the company, not an invoice submitter and offerable; another company's worker answers 422 |
+| Question | fixed topic; OTHER needs a note; at most 200 characters; an @ sign or seven digits in a run is refused; closed after DECLINED or EXPIRED |
+
+Seed `21-crew-jobs.sql` (needs seed 20): up to nine open work orders at the first three properties and one at the fourth (the approval that ended 30 Nov 2026) are offered to Brightwork Field Services: the first waits for an answer, the second is assigned to the technician account (with a question and the property team's reply), the third is accepted by the technician, the fourth accepted and unassigned, the fifth an offer that ended 10 Dec, the sixth assigned to the suspended worker, the seventh declined (no capacity); two work orders are offered to the suspended Harbor Turn Crew. Walk-through: sign in at `/crew/sign-in` as the dispatcher and open Jobs (accept the first, decline another with a reason, assign the unassigned accepted job, try the fourth property's job: the plain reason), then as the technician (only the two assigned jobs; asking a question; the suspended worker's job is not visible). The property side of the conversation is built in CRW4; until then replies are seeded.
+
+## 54c. Campus Crew field execution (CRW3)
+
+Pure rules in `Domain/CrewFieldRules.cs`, checked by `CrewFieldRulesTests.cs` (server) and `crewField.test.ts` (client words). Starting values, untuned: at most 12 lines per job (`MaxLines`), a material quantity of 1 to 99 (`MaxMaterialQuantity`), a labour line of 0.25 to 12 hours in quarter hours (`MaxLabourHours`). A visit is one record per accepted job (`app.CrewJobVisit`); no record means not started. The work order fact is never changed, and evidence is a sample code, never a file.
+
+| Case | Expected |
+| --- | --- |
+| Who works a job | only an ACCEPTED job, only the person it is assigned to, and only while the company and the person can take work under `VendorRules`; a manager may read a job but not work it |
+| Arrive | from NOT_STARTED or BLOCKED (arriving again resumes and clears the exception); not while ARRIVED or COMPLETED |
+| Checklist (five fixed items), lines, pictures, exception | only while ARRIVED; otherwise 409 with a plain reason ("Record your arrival first", "The job is blocked...", "...waiting for the property to review") |
+| Line | MATERIAL: one of eight fixed materials and a whole quantity 1 to 99; LABOUR: no material and hours in quarter hours 0.25 to 12; anything else answers 422; a 13th line answers 409 |
+| Exception | one of four fixed reasons (no access, wrong scope, parts delay, unsafe); the visit becomes BLOCKED with the reason |
+| Hand over | needs all five checklist items, a labour line, a before picture and an after picture; the server and SQL both check; the visit becomes COMPLETED, waiting for the property to review (CRW4); a completed visit cannot be changed |
+| Reassign | an offered or accepted job cannot be given to another worker once a visit exists |
+
+Seed `22-crew-field.sql` (needs seed 21): three more accepted jobs for the demonstration technician: one on site (two checklist items, one labour line, one material, a before picture), one blocked for no access, one completed. The job accepted in seed 21 stays not started. Walk-through: sign in at `/crew/sign-in` as the technician, open Jobs, Start work on the not-started job, record arrival, tick the checklist, add labour and a material, add before and after pictures (the Send for review button lists what is missing until it is ready), then send it for review; open the blocked job and arrive again; as the dispatcher, try to assign a job that has started (the plain reason). The property's review of a completed job is built in CRW4.
+
+## 54d. Campus Crew completion review (CRW4)
+
+Rules: `Domain/CrewReviewRules.cs` (tests: `CrewReviewRulesTests.cs`). Starting values, all untuned: at most **2** sends back per job (`MaxReworkRounds`), late after **2** days (`LateAfterDays`), **20** recent decisions shown (`RecentLimit`).
+
+| Case | Result |
+| --- | --- |
+| Visit COMPLETED, no decision | AWAITING |
+| Visit COMPLETED, decision at or after the hand-over (ACCEPTED or REJECTED) | CLOSED |
+| Visit COMPLETED again after a rework (the old decision is before the new hand-over) | AWAITING |
+| Visit ARRIVED, last decision REWORK | WITH_VENDOR |
+| Anything else | NOT_READY (not in the queue) |
+| Decision ACCEPTED | no reason allowed |
+| Decision REWORK | one of INCOMPLETE, QUALITY, EVIDENCE, CLEANUP |
+| Decision REJECTED | one of WRONG_WORK, QUALITY, INCOMPLETE |
+| Decide a job that is not AWAITING | 409; the SQL repeats the check inside one transaction |
+| A third REWORK | 409 (accept or reject instead) |
+| Days waiting | whole days since hand-over, never negative; late from 2 days |
+
+Routes: `GET /facilities/crew-reviews` (`OPERATIONS.READ`), `POST /facilities/crew-reviews/{jobId}/decision` (`OPERATIONS.READ` and `TURNS.WORK`). Only jobs at properties the caller can see (`app.fnAllowedProperty`) are listed or found. A decision is a new `app.CrewJobReview` row (reviewer key never serialised); a rework also sets the visit back to ARRIVED with no completion time. The work order fact is never changed. Audited as `CREW_JOB_REVIEWED` with the decision and reason codes only. The vendor's job (`GET /crew/jobs/{id}/field`) carries `reviewState` and a plain `reviewNote`.
+
+Seed `23-crew-review.sql` (needs seed 22): three more finished jobs for the demonstration technician: one handed over on 10 Dec 2026 and still waiting (late), one accepted by the demonstration facilities leader, one sent back for rework (pictures do not show the work; the visit is back on site). The job finished in seed 22 stays waiting. Walk-through: sign in as `demo.facilities`, open Facilities, Crew review, accept the job waiting since 14 Dec, send the older one back with a reason; sign in at `/crew/sign-in` as the technician and open the job to see the property's note, add the missing pictures and hand it over again.
+
+## 54e. Campus Crew turn crews (CRW5)
+
+Rules: `Domain/CrewBatchRules.cs` (tests: `CrewBatchRulesTests.cs`). Starting values, all untuned: at most **12** units in a batch (`MaxUnits`), at most **8** units a day for one crew lead across batches (`LeadDayCapacity`), planned at most **14** days ahead (`PlanHorizonDays`), finished batches stay listed for **7** days (`RecentDays`).
+
+| Case | Result |
+| --- | --- |
+| Turn at the batch's phase stage | readiness READY |
+| Turn at an earlier stage (INSPECT is before REPAIR) | WAITING (not ready yet) |
+| Turn already past the phase | PAST |
+| Unit may join a batch for PAINT when its stage is INSPECT, REPAIR or PAINT | yes; CLEAN, FURNISH, SIGN_OFF, READY: no |
+| Every unit done | batch COMPLETE |
+| Any unit sent back (and not all done) | batch REWORK |
+| Day passed, units pending | batch LATE |
+| Day is the as-of day, else later | TODAY, then PLANNED |
+| 1 of 3 units done | progress 33%; 2 of 3: 67% |
+| Plan by a technician or invoice submitter | refused; only ADMIN, DISPATCHER, SUPERVISOR plan |
+| Company suspended or expired | cannot plan and cannot mark |
+| Units on two floors or two buildings | 422 (a batch is one floor of one building) |
+| Lead already has 5 units that day, 4 more added | 409 (limit 8) |
+| Unit marked DONE before the batch's day | 409; REWORK or PENDING allowed |
+| REWORK without one of INCOMPLETE, QUALITY, PARTS_DELAY, NOT_READY, FAILED_INSPECTION | 422 |
+
+Routes: `GET|POST /crew/batches` and `PUT /crew/batches/{batchId}/units/{turnId}` (`CREW.USE`; the person's own crew relationship, never a company or worker id; a technician sees only the batch they lead) and `GET /facilities/crew-batches` (`OPERATIONS.READ`, scope by `app.fnAllowedProperty`, no worker named). The SQL repeats the company, the property approval, the stage, the open-batch and one-floor checks and the lead's day inside one transaction. The turn board and the work orders are only read: a batch never moves a turn's stage.
+
+Seed `24-crew-batches.sql` (needs seed 23): three batches for the demonstration company built from groups of at least two turns at one stage on one floor at its approved properties: one planned for 14 Dec 2026 with one unit done, one for 15 Dec, and one from 12 Dec with a unit done and a unit sent back for quality. Where the turn board holds no such group a batch is skipped, so the counts depend on the data.
+
+Hand check: sign in as the demonstration dispatcher, plan a batch for PAINT with two units on one floor and a lead with a day free (the form offers only the candidates the server lists), then as the technician who leads it open Turns, Day schedule and rework and mark one unit done; the property's Crew review page then shows the batch with that unit done and the other waiting.
+
+## 54f. Campus Crew performance (CRW6)
+
+Calculator: `Metrics/CrewPerformance.cs` (tests: `CrewPerformanceTests.cs`). Starting values, all untuned (`CrewPerformanceParameters`): jobs offered in the last **90** days (`WindowDays`), a document ending within **30** days counts as expiring (`ExpiryWarnDays`), a company with fewer than **5** jobs is flagged as a small sample (`SmallSample`). Every ratio is a ratio of sums over the jobs in view; a measure with nothing to divide is UNAVAILABLE, never 0. These measures are not in the metric registry or the KPI dictionary yet: they carry their own CRW-001..007 codes and their basis sentence on every response.
+
+| Code | Measure | Definition | Hand check |
+| --- | --- | --- | --- |
+| CRW-001 | Acceptance time | Average hours from the offer to the company accepting, over accepted jobs | Accepted after 4 h and 6 h (a declined job ignored): 5.0 hours over 2 jobs; no accepted job: UNAVAILABLE |
+| CRW-002 | Decline rate | Declined over answered (accepted + declined) | 1 declined, 2 accepted, 1 still offered: 1 of 3 = 33.3% |
+| CRW-003 | First-time fix | Accepted with no rework round over jobs the property has closed (accepted or rejected) | Accepted clean, accepted after 1 rework, rejected (3 closed), one with the latest decision REWORK (not closed): 1 of 3 = 33.3% |
+| CRW-004 | Rework rate | Jobs sent back at least once over jobs reviewed | One clean, one sent back twice, one never reviewed: 1 of 2 = 50% |
+| CRW-005 | Late finish | Visits finished after their booked day over visits handed over | Finished on the day, 1 day late, 3 days late (a declined job ignored): 2 of 3 = 66.7% |
+| CRW-006 | Evidence completeness | Handed-over visits with all five checklist items and a before and an after sample picture over visits handed over | Complete, 4 checks, no after picture, no before picture: 1 of 4 = 25% |
+| CRW-007 | Compliance expiry | Documents ended or ending within 30 days over documents on file | As of 14 Dec 2026: ended 1 Dec, ends 13 Jan, ends 14 Jan: 2 of 3 = 66.7% |
+
+Ratio of sums: Alpha has 1 job finished 2 days late; Beta has 9 jobs, 1 of them 2 days late. The overall late finish is 2 of 10 = 20%, not the average of 100% and 11.1%.
+
+Routes: `GET /analytics/crew/performance` (`OPERATIONS.READ`; every company at the properties in the person's scope, applied in SQL through `app.fnAllowedProperty`; no worker or resident named) and `GET /crew/performance` (`CREW.USE`; the person's own company only, and only for an administrator, dispatcher or supervisor, otherwise 403). Neither route takes a company id. Read-only: nothing here changes a job. Client: `CrewPerformanceCard` on Crew review and `CrewOwnPerformance` on the vendor's Me page, both drawn by `shared/ui/CrewScorecards.tsx`.
+
+Hand check: as a property user open Facilities, Crew review and read the Crew performance card; each company's counts are the numerator and denominator shown. Sign in as the demonstration dispatcher and open Me: only your own company appears. Late finish uses the booked day, not a contract term; a visit sent back for rework has no finish until it is handed over again.
