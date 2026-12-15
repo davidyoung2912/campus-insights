@@ -36,11 +36,19 @@ export interface Product {
   placeholderArt: boolean
 }
 
+/** The browser chrome colour of each constituent product: its primary colour in themes.css (a test keeps them equal). */
+export const CONSTITUENT_THEME_COLORS: Readonly<Record<ConstituentId, string>> = {
+  family: '#8e2e2a',
+  crew: '#2d5918',
+  leasing: '#0f5854',
+  connect: '#415168',
+}
+
 /** A constituent product's entry. Every one lives under /<id>, installs on its own, borrows Campus Living's colours and art for now and is a preview until CE4. */
 function constituent(id: ConstituentId, name: string, shortName: string, tagline: string, slogan: string, audience: string, closing: string): Product {
   return {
     id, name, shortName, tagline, slogan, audience, closing, aboutPath: `/${id}/about`, signInPath: `/${id}/sign-in`, homePath: `/${id}`,
-    themeColor: '#14284b', manifest: `/${id}.webmanifest`, companion: 'hudson', preview: true, placeholderArt: true,
+    themeColor: CONSTITUENT_THEME_COLORS[id], manifest: `/${id}.webmanifest`, companion: 'hudson', preview: true, placeholderArt: true,
   }
 }
 

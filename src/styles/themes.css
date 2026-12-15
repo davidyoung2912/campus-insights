@@ -195,15 +195,11 @@
 }
 
 /*
- * Campus Living: navy and warm gold, from the logo and Hudson's bandana. Family, Crew, Leasing and Connect share these tokens until each has its own accent (plan decision D5). Only the blue family and its tints change; the gold, teal, pink and plum tab colours are shared.
+ * Campus Living: navy and warm gold, from the logo and Hudson's bandana. Family, Crew, Leasing and Connect each have their own accent below (plan decision D5). Only the blue family and its tints change; the gold, teal, pink and plum tab colours are shared.
  * Set on <html data-product='living'> (shared/product/useProductHead). High contrast already uses pure navy surfaces, so it is not overridden here.
  * The contrast test reads these rules too (resolvePalette takes the product).
  */
-:root[data-product='living'][data-theme='light']:not([data-contrast='high']),
-:root[data-product='family'][data-theme='light']:not([data-contrast='high']),
-:root[data-product='crew'][data-theme='light']:not([data-contrast='high']),
-:root[data-product='leasing'][data-theme='light']:not([data-contrast='high']),
-:root[data-product='connect'][data-theme='light']:not([data-contrast='high']) {
+:root[data-product='living'][data-theme='light']:not([data-contrast='high']) {
   --primary: #14284b;
   --primary-dark: #0a1830;
   --primary-bright: #2c4c8a;
@@ -214,13 +210,109 @@
   --header-end: #2c4c8a;
 }
 
-:root[data-product='living'][data-theme='dark']:not([data-contrast='high']),
-:root[data-product='family'][data-theme='dark']:not([data-contrast='high']),
-:root[data-product='crew'][data-theme='dark']:not([data-contrast='high']),
-:root[data-product='leasing'][data-theme='dark']:not([data-contrast='high']),
-:root[data-product='connect'][data-theme='dark']:not([data-contrast='high']) {
+:root[data-product='living'][data-theme='dark']:not([data-contrast='high']) {
   --brand-tint: #1d2a4d;
   --sky-tint: #141f3d;
   --header-start: #0b1530;
   --header-end: #25396b;
+}
+
+/* Campus Family (red): the accent of its choose-your-app card, so the sign-in, About, welcome, app frame and Home carry the same colour. */
+:root[data-product='family'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #8e2e2a;
+  --primary-dark: #4e1917;
+  --primary-bright: #9c4744;
+  --link: #8e2e2a;
+  --focus: #8e2e2a;
+  --brand-tint: #efe2e1;
+  --sky-tint: #f6eeee;
+  --header-start: #4e1917;
+  --header-end: #9c4744;
+}
+
+:root[data-product='family'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #e58a85;
+  --primary-dark: #edadaa;
+  --primary-bright: #ce7c78;
+  --link: #e58a85;
+  --focus: #e58a85;
+  --brand-tint: #290e1b;
+  --sky-tint: #1b0a19;
+  --header-start: #2b0e0d;
+  --header-end: #551c19;
+}
+
+/* Campus Crew (green): the accent of its choose-your-app card, so the sign-in, About, welcome, app frame and Home carry the same colour. */
+:root[data-product='crew'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #2d5918;
+  --primary-dark: #19310d;
+  --primary-bright: #466d34;
+  --link: #2d5918;
+  --focus: #2d5918;
+  --brand-tint: #e2e8df;
+  --sky-tint: #eef2ed;
+  --header-start: #19310d;
+  --header-end: #466d34;
+}
+
+:root[data-product='crew'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #79b360;
+  --primary-dark: #a1ca90;
+  --primary-bright: #6da156;
+  --link: #79b360;
+  --focus: #79b360;
+  --brand-tint: #0e1a16;
+  --sky-tint: #0a1216;
+  --header-start: #0e1b07;
+  --header-end: #1b350e;
+}
+
+/* Campus Leasing (teal): the accent of its choose-your-app card, so the sign-in, About, welcome, app frame and Home carry the same colour. */
+:root[data-product='leasing'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #0f5854;
+  --primary-dark: #08302e;
+  --primary-bright: #2c6c69;
+  --link: #0f5854;
+  --focus: #0f5854;
+  --brand-tint: #dde8e7;
+  --sky-tint: #ecf2f1;
+  --header-start: #08302e;
+  --header-end: #2c6c69;
+}
+
+:root[data-product='leasing'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #59b1ae;
+  --primary-dark: #8bc8c6;
+  --primary-bright: #509f9d;
+  --link: #59b1ae;
+  --focus: #59b1ae;
+  --brand-tint: #061a27;
+  --sky-tint: #041120;
+  --header-start: #051a19;
+  --header-end: #093532;
+}
+
+/* Campus Connect (slate blue): the accent of its choose-your-app card, so the sign-in, About, welcome, app frame and Home carry the same colour. */
+:root[data-product='connect'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #415168;
+  --primary-dark: #242d39;
+  --primary-bright: #58667a;
+  --link: #415168;
+  --focus: #415168;
+  --brand-tint: #e4e7ea;
+  --sky-tint: #f0f1f3;
+  --header-start: #242d39;
+  --header-end: #58667a;
+}
+
+:root[data-product='connect'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #94a7bb;
+  --primary-dark: #b4c1cf;
+  --primary-bright: #8596a8;
+  --link: #94a7bb;
+  --focus: #94a7bb;
+  --brand-tint: #14182c;
+  --sky-tint: #0d1024;
+  --header-start: #14181f;
+  --header-end: #27313e;
 }

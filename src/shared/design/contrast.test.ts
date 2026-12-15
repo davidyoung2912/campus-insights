@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { CONSTITUENT_THEME_COLORS } from '../product/product'
 import { CONTRAST_NAMES, THEME_NAMES, parseRules, resolvePalette } from './palettes'
 import { PAIRS, contrastFailures, contrastRatio, luminanceOf } from './contrast'
 
@@ -69,6 +70,18 @@ describe('theme stylesheet', () => {
       it(`${theme} theme, ${contrast} contrast: every pair meets its minimum`, () => {
         const palette = resolvePalette(css, theme, contrast)
         expect(contrastFailures(palette, contrast === 'high', `${theme}/${contrast}`)).toEqual([])
+      })
+    }
+  }
+})
+
+describe('Campus app palettes', () => {
+  for (const id of ['family', 'crew', 'leasing', 'connect'] as const) {
+    for (const theme of THEME_NAMES) {
+      it(`${id}, ${theme} theme: every pair meets its minimum and the theme colour is the primary`, () => {
+        const p = resolvePalette(css, theme, 'standard', id)
+        expect(contrastFailures(p, false, `${id}/${theme}`)).toEqual([])
+        if (theme === 'light') expect(p['--primary']).toBe(CONSTITUENT_THEME_COLORS[id])
       })
     }
   }
