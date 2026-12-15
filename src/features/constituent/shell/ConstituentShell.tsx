@@ -44,11 +44,11 @@ export function ConstituentShell() {
         <header className="topbar">
           <div className="topbar__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="topbar__logo" size={40} decorative small product={app.id} /></Link> <Link className="brand__text" to={product.homePath}>{product.name}</Link></div>
           <div className="topbar__actions">
-            <SearchAndHelp appName={product.name} aboutPath={product.aboutPath} help={help} />
             <HudsonButton slot={tools} />
             <ToolsButton slot={tools} />
-            <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label={signedIn ? 'Sign out' : 'Leave'} onClick={() => void leave()}><LogOut aria-hidden="true" /> <span>{signedIn ? 'Sign out' : 'Leave'}</span></button>
+            <SearchAndHelp appName={product.name} aboutPath={product.aboutPath} help={help} />
             <Link className="topbar__btn" to={`/${app.id}/me`} aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
+            <button type="button" className="topbar__btn" aria-label={signedIn ? 'Sign out' : 'Leave'} title={signedIn ? 'Sign out' : 'Leave'} onClick={() => void leave()}><LogOut aria-hidden="true" /></button>
           </div>
         </header>
       </div>

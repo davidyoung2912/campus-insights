@@ -51,14 +51,15 @@ export function LivingShell() {
         <header className="topbar">
           <div className="topbar__brand"><Link to={living.aboutPath} aria-label={`About ${living.name}`}><Logo className="topbar__logo" size={40} decorative small product="living" /></Link> <Link className="brand__text" to={HOME_ROUTE}>{living.name}</Link></div>
           <div className="topbar__actions">
-            <SearchAndHelp appName={living.name} aboutPath={living.aboutPath} help={help} />
-            <ToolsButton slot={tools} />
             <HudsonButton slot={tools} />
+            <ToolsButton slot={tools} />
             <Link className="topbar__btn" to="/living/updates" aria-label={bellLabel(summary?.unseen ?? 0, summary?.needsYou ?? 0)}>
               <Bell aria-hidden="true" />
               {badge && <span className="topbar__count" aria-hidden="true">{badge}</span>}
             </Link>
+            <SearchAndHelp appName={living.name} aboutPath={living.aboutPath} help={help} />
             <Link className="topbar__btn" to="/living/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
+            <button type="button" className="topbar__btn" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut aria-hidden="true" /></button>
           </div>
         </header>
       </div>

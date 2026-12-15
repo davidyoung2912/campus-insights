@@ -3,7 +3,7 @@ import { LinkButton } from '../../../../shared/ui/Button'
 import { ArrowLeft, LogIn } from '../../../../shared/ui/icons'
 import { Band, Checklist, FaqList, Hero } from '../../ui/Blocks'
 import type { SitePage } from '../../domain/content'
-import { PRODUCT_LOGOS } from '../../../../shared/product/productLogos'
+import { HERO_LOGOS } from '../../ui/heroLogos'
 import { OVERVIEWS, TECHNICAL, type Item } from '../domain/content'
 
 const Items = ({ items }: { items: readonly Item[] }) => (
@@ -24,7 +24,7 @@ export function Overview({ id, page }: { id: ConstituentId; page: SitePage }) {
   const o = OVERVIEWS[id]
   return (
     <>
-      <Hero page={page} pose="wave" kicker={product.name} logo={PRODUCT_LOGOS[id].logo}>
+      <Hero page={page} pose="wave" kicker={product.name} logo={HERO_LOGOS[id]}>
         <p className="mk-hero__body">{o.intro} {product.slogan}</p>
         <div className="row">
           <LinkButton icon={LogIn} to={product.signInPath} className="mk-hero__btn">{id === 'leasing' ? 'Open the preview' : 'Try the preview'}</LinkButton>

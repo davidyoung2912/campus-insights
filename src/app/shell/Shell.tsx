@@ -1,5 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useMemo } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { useQueryClient } from '@tanstack/react-query'
+import { authProvider } from '../../shared/auth/instance'
 import { MycroftLive } from '../../shared/mycroft/MycroftLive'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { useLatest } from '../../shared/hooks/useLatest'
@@ -16,7 +18,7 @@ import { Banner } from '../../shared/ui/Banner'
 import { Button } from '../../shared/ui/Button'
 import { ContextBar } from '../../shared/ui/ContextBar'
 import { HelpSheet } from '../../shared/ui/HelpSheet'
-import { Bell, CircleHelp, CircleUser, Compass, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
+import { Bell, CircleHelp, CircleUser, Compass, LogOut, PencilRuler, Search, RotateCcw } from '../../shared/ui/icons'
 import { useUnreadCount } from '../../shared/notifications/useNotifications'
 import { unreadBadge } from '../../shared/notifications/notificationLink'
 import { Logo } from '../../shared/ui/Logo'
@@ -41,6 +43,8 @@ const ToolDrawer = lazy(() => import('../../features/tools/ui/ToolDrawer'))
 export function Shell() {
   const { workspace, roles, activePersona, setPersona, status, refetch, user } = useWorkspace()
   const location = useLocation()
+  const queryClient = useQueryClient()
+  const signOut = async () => { await authProvider.signOut(); queryClient.clear() }
   const unread = useUnreadCount()
   const main = useRef<HTMLElement>(null)
   const [help, setHelp] = useState(false)
@@ -132,6 +136,7 @@ export function Shell() {
             <Link className="topbar__btn" to="/search" aria-label="Search"><Search aria-hidden="true" /></Link>
             <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label="Help" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
             <Link className="topbar__btn" to="/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
+            <button type="button" className="topbar__btn" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut aria-hidden="true" /></button>
           </div>
         </header>
         <ContextBar />
