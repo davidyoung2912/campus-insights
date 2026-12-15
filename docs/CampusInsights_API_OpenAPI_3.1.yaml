@@ -10595,6 +10595,99 @@ paths:
         '503': *id002
       x-required-permissions:
       - FAMILY.USE
+  /api/v1/leasing/public/properties:
+    get:
+      summary: "List the properties on the Campus Leasing public pages"
+      description: "Anonymous and rate limited. Published listings of active properties: public id, name, campus, university, market, property type, headline, a walking or riding note, amenities (codes from a fixed list with their words) and the bedroom counts of the floor plans. No rent, no availability, no occupancy and no revenue assumption (those are LSG2, with an as-of time). Also returns the fixed amenity choices and the move-in terms the lead form offers."
+      operationId: listLeasingProperties
+      tags:
+      - "Campus Leasing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingPublicListEnvelope'
+        '400': *id003
+        '404': *id006
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/properties/{propertyId}:
+    get:
+      summary: "One property on the Campus Leasing public pages"
+      description: "Anonymous and rate limited. The summary, amenities and floor plans (name, bedrooms, bathrooms and beds per unit; no rent and no count of units) of one published property, with a plain statement that availability and pricing are not shown yet. An unknown or unpublished property answers 404."
+      operationId: getLeasingProperty
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: propertyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingPropertyDetailEnvelope'
+        '400': *id003
+        '404': *id006
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/lead-challenge:
+    get:
+      summary: "Get the simulated bot check and the consent wording for the lead form"
+      description: "Anonymous and rate limited. Returns a short-lived signed token (it carries a time and nothing about the visitor), the consent wording and its version, and how many seconds the form must be open before it can be sent. The check is simulated and labelled so; a real service would replace it."
+      operationId: getLeasingLeadChallenge
+      tags:
+      - "Campus Leasing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeadChallengeDataEnvelope'
+        '400': *id003
+        '404': *id006
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/leads:
+    post:
+      summary: "Leave your interest in a property"
+      description: "Anonymous and rate limited. Needs a name, an email address, the follow-up the person chose (EMAIL, PHONE with a number, or NONE), an optional move-in term, an explicit consent tick at the current wording version, the bot-check token held for a few seconds and an empty hidden field. The same email and property within 90 days is the same lead (no second lead; the answer is the same either way, so the form never says whether an address was seen), and one email makes at most 5 leads a day (429). Nothing is sent; this is a demonstration. 400 names each field to fix."
+      operationId: createLeasingLead
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeasingLeadRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingLeadReceiptEnvelope'
+        '400': *id003
+        '404': *id006
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
   /api/v1/family/invitations/{token}:
     get:
       summary: "Review a Campus Family invitation"
@@ -13869,6 +13962,244 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ConstituentMeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LeasingFloorPlanData:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        bedrooms:
+          type: integer
+        bathrooms:
+          type: number
+        bedsPerUnit:
+          type: integer
+      required: [code, name, bedrooms, bathrooms, bedsPerUnit]
+      additionalProperties: false
+    LeasingAmenityData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required: [code, label]
+      additionalProperties: false
+    PublicPropertySummary:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        campusName:
+          type: string
+        universityName:
+          type: string
+        marketName:
+          type: string
+        propertyType:
+          type: string
+        headline:
+          type: string
+        walkNote:
+          type:
+          - string
+          - 'null'
+        openedYear:
+          type:
+          - integer
+          - 'null'
+        amenities:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeasingAmenityData'
+        bedroomOptions:
+          type: array
+          items:
+            type: integer
+      required: [id, name, campusName, universityName, marketName, propertyType, headline, amenities, bedroomOptions]
+      additionalProperties: false
+    LeasingPropertyDetail:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        campusName:
+          type: string
+        universityName:
+          type: string
+        marketName:
+          type: string
+        propertyType:
+          type: string
+        headline:
+          type: string
+        summary:
+          type: string
+        walkNote:
+          type:
+          - string
+          - 'null'
+        openedYear:
+          type:
+          - integer
+          - 'null'
+        amenities:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeasingAmenityData'
+        floorPlans:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeasingFloorPlanData'
+        availabilityNote:
+          type: string
+      required: [id, name, campusName, universityName, marketName, propertyType, headline, summary, amenities, floorPlans, availabilityNote]
+      additionalProperties: false
+    LeasingPublicList:
+      type: object
+      properties:
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/PublicPropertySummary'
+        amenityChoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeasingAmenityData'
+        terms:
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+      required: [properties, amenityChoices, terms, note]
+      additionalProperties: false
+    LeadChallengeData:
+      type: object
+      properties:
+        token:
+          type: string
+        consentVersion:
+          type: string
+        consentText:
+          type: string
+        minimumSeconds:
+          type: integer
+      required: [token, consentVersion, consentText, minimumSeconds]
+      additionalProperties: false
+    CreateLeasingLeadRequest:
+      type: object
+      properties:
+        propertyId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        givenName:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        followUp:
+          type:
+          - string
+          - 'null'
+          enum: [EMAIL, PHONE, NONE, null]
+        moveInTerm:
+          type:
+          - string
+          - 'null'
+        consent:
+          type: boolean
+        consentVersion:
+          type:
+          - string
+          - 'null'
+        challenge:
+          type:
+          - string
+          - 'null'
+        website:
+          type:
+          - string
+          - 'null'
+          description: "A hidden field a person never fills; the bot check fails when it has a value."
+      required: [consent]
+      additionalProperties: false
+    LeasingLeadReceipt:
+      type: object
+      properties:
+        reference:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        emailMasked:
+          type: string
+        followUp:
+          type: string
+        message:
+          type: string
+      required: [reference, propertyName, emailMasked, followUp, message]
+      additionalProperties: false
+    LeasingPublicListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeasingPublicList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LeasingPropertyDetailEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeasingPropertyDetail'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LeadChallengeDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeadChallengeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LeasingLeadReceiptEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeasingLeadReceipt'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

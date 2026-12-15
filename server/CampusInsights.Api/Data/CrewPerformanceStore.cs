@@ -11,6 +11,8 @@ public interface ICrewPerformanceStore
     Task<CrewPerformanceRows> ScopeAsync(long userKey, DateTime nowUtc, DateTime sinceUtc, CancellationToken ct);
     /// <summary>The same for the company of the person's own crew relationship in force. None when there is no such relationship.</summary>
     Task<CrewPerformanceRows?> OwnAsync(long userKey, Guid? relationshipId, DateTime nowUtc, DateTime sinceUtc, CancellationToken ct);
+    /// <summary>Reviewed crew jobs and how many were sent back at least once, by property in the person's scope, for decisions in the window (CRW-004 chart and playbooks). Counts only.</summary>
+    Task<IReadOnlyList<CrewReworkCase>> ReworkByPropertyAsync(long userKey, DateTime nowUtc, DateTime sinceUtc, CancellationToken ct);
 }
 
 public sealed class DapperCrewPerformanceStore(IDbConnectionFactory db) : ICrewPerformanceStore
@@ -43,6 +45,24 @@ public sealed class DapperCrewPerformanceStore(IDbConnectionFactory db) : ICrewP
         var ids = jobs.Select(j => j.CompanyId).Distinct().ToArray();
         var docs = ids.Length == 0 ? [] : (await c.QueryAsync<CrewDocumentFact>(new CommandDefinition(Docs + " WHERE o.PublicId IN @ids", new { ids }, cancellationToken: ct))).ToList();
         return new CrewPerformanceRows(jobs, docs);
+    }
+
+    private sealed class ReworkRow { public Guid PropertyId { get; set; } public string PropertyCode { get; set; } = ""; public string PropertyName { get; set; } = ""; public int Reviewed { get; set; } public int Reworked { get; set; } }
+
+    public async Task<IReadOnlyList<CrewReworkCase>> ReworkByPropertyAsync(long userKey, DateTime nowUtc, DateTime sinceUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var rows = await c.QueryAsync<ReworkRow>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyId, p.PropertyCode, p.PropertyName, COUNT(*) AS Reviewed, SUM(CASE WHEN x.Reworks > 0 THEN 1 ELSE 0 END) AS Reworked
+            FROM (SELECT j.WorkOrderKey, (SELECT COUNT(*) FROM app.CrewJobReview r2 WHERE r2.CrewJobKey = j.CrewJobKey AND r2.DecisionCode = N'REWORK') AS Reworks
+                  FROM app.CrewJob j
+                  WHERE EXISTS (SELECT 1 FROM app.CrewJobReview r WHERE r.CrewJobKey = j.CrewJobKey AND r.ReviewedAtUtc >= @sinceUtc AND r.ReviewedAtUtc <= @nowUtc)) x
+            JOIN dw.FactWorkOrder w ON w.WorkOrderKey = x.WorkOrderKey
+            JOIN dw.DimProperty p ON p.PropertyKey = w.PropertyKey AND p.IsActive = 1
+            JOIN app.fnAllowedProperty(@userKey, @nowUtc) al ON al.PropertyKey = p.PropertyKey
+            GROUP BY p.PublicId, p.PropertyCode, p.PropertyName ORDER BY p.PropertyCode
+            """, new { userKey, nowUtc, sinceUtc }, cancellationToken: ct));
+        return rows.Select(r => new CrewReworkCase(r.PropertyId, r.PropertyCode, r.PropertyName, r.Reviewed, r.Reworked)).ToList();
     }
 
     public async Task<CrewPerformanceRows?> OwnAsync(long userKey, Guid? relationshipId, DateTime nowUtc, DateTime sinceUtc, CancellationToken ct)

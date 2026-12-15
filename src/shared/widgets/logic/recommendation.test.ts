@@ -9,7 +9,7 @@ const step: RecommendedStep = {
 
 describe('chart recommendations', () => {
   it('asks only for measures that have a playbook family', () => {
-    expect(RECOMMENDATION_METRICS).toEqual(['LEA-004', 'LEA-005', 'LEA-010', 'LEA-011', 'LEA-012', 'FIN-007', 'MNT-002', 'OCC-010', 'MKT-002', 'EXP-010'])
+    expect(RECOMMENDATION_METRICS).toEqual(['LEA-004', 'LEA-005', 'LEA-010', 'LEA-011', 'LEA-012', 'FIN-007', 'MNT-002', 'OCC-010', 'MKT-002', 'EXP-010', 'CRW-004'])
     expect(recommendationPermission('MKT-002')).toBe('LEASING.READ')
     expect(recommendationPermission('EXP-010')).toBe('FINANCE.READ')
     expect(hasOutcomeCheck('MKT-002')).toBe(false)

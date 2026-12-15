@@ -33,9 +33,15 @@ BEGIN TRY
   INSERT INTO #R(g,WorkOrderKey)
   SELECT TOP(3) ROW_NUMBER() OVER(ORDER BY p.n,w.WorkOrderKey),w.WorkOrderKey
   FROM dw.FactWorkOrder w JOIN P p ON p.PropertyKey=w.PropertyKey
-  WHERE p.n<=3 AND w.StatusCode IN(N'OPEN',N'IN_PROGRESS') AND w.UnitKey IS NOT NULL AND w.WorkOrderKey NOT IN(SELECT WorkOrderKey FROM app.CrewJob)
+  WHERE p.PropertyKey IN(SELECT PropertyKey FROM app.VendorCoverage WHERE OrganizationKey=@Bw AND (ApprovedUntil IS NULL OR ApprovedUntil>='2026-12-14')) AND w.StatusCode IN(N'OPEN',N'IN_PROGRESS') AND w.UnitKey IS NOT NULL AND w.WorkOrderKey NOT IN(SELECT WorkOrderKey FROM app.CrewJob)
   ORDER BY p.n,w.WorkOrderKey;
 
+  IF (SELECT COUNT(*) FROM #R)<3
+  BEGIN
+   DECLARE @Free INT=(SELECT COUNT(*) FROM dw.FactWorkOrder w WHERE w.StatusCode IN(N'OPEN',N'IN_PROGRESS') AND w.UnitKey IS NOT NULL AND w.WorkOrderKey NOT IN(SELECT WorkOrderKey FROM app.CrewJob));
+   DECLARE @Cov INT=(SELECT COUNT(*) FROM app.VendorCoverage WHERE OrganizationKey=@Bw);
+   RAISERROR(N'Fewer than three unused open work orders at the properties the demonstration company covers (unused open work orders anywhere: %d; coverage rows: %d).',16,1,@Free,@Cov);
+  END
   INSERT INTO app.CrewJob(OrganizationKey,WorkOrderKey,AssignedWorkerKey,StatusCode,WindowDate,WindowCode,OfferedUntil,DecidedByWorkerKey,DecidedAtUtc)
   SELECT @Bw,WorkOrderKey,@Tech,N'ACCEPTED','2026-12-10',N'ANYTIME','2026-12-18',@Tech,'2026-12-08T15:00:00' FROM #R;
 

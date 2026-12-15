@@ -6003,6 +6003,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leasing/public/properties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the properties on the Campus Leasing public pages
+         * @description Anonymous and rate limited. Published listings of active properties: public id, name, campus, university, market, property type, headline, a walking or riding note, amenities (codes from a fixed list with their words) and the bedroom counts of the floor plans. No rent, no availability, no occupancy and no revenue assumption (those are LSG2, with an as-of time). Also returns the fixed amenity choices and the move-in terms the lead form offers.
+         */
+        get: operations["listLeasingProperties"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/properties/{propertyId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One property on the Campus Leasing public pages
+         * @description Anonymous and rate limited. The summary, amenities and floor plans (name, bedrooms, bathrooms and beds per unit; no rent and no count of units) of one published property, with a plain statement that availability and pricing are not shown yet. An unknown or unpublished property answers 404.
+         */
+        get: operations["getLeasingProperty"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/lead-challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the simulated bot check and the consent wording for the lead form
+         * @description Anonymous and rate limited. Returns a short-lived signed token (it carries a time and nothing about the visitor), the consent wording and its version, and how many seconds the form must be open before it can be sent. The check is simulated and labelled so; a real service would replace it.
+         */
+        get: operations["getLeasingLeadChallenge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Leave your interest in a property
+         * @description Anonymous and rate limited. Needs a name, an email address, the follow-up the person chose (EMAIL, PHONE with a number, or NONE), an optional move-in term, an explicit consent tick at the current wording version, the bot-check token held for a few seconds and an empty hidden field. The same email and property within 90 days is the same lead (no second lead; the answer is the same either way, so the form never says whether an address was seen), and one email makes at most 5 leads a day (429). Nothing is sent; this is a demonstration. 400 names each field to fix.
+         */
+        post: operations["createLeasingLead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/family/invitations/{token}": {
         parameters: {
             query?: never;
@@ -7484,6 +7564,98 @@ export interface components {
         };
         ConstituentMeDataEnvelope: {
             data: components["schemas"]["ConstituentMeData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LeasingFloorPlanData: {
+            code: string;
+            name: string;
+            bedrooms: number;
+            bathrooms: number;
+            bedsPerUnit: number;
+        };
+        LeasingAmenityData: {
+            code: string;
+            label: string;
+        };
+        PublicPropertySummary: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            campusName: string;
+            universityName: string;
+            marketName: string;
+            propertyType: string;
+            headline: string;
+            walkNote?: string | null;
+            openedYear?: number | null;
+            amenities: components["schemas"]["LeasingAmenityData"][];
+            bedroomOptions: number[];
+        };
+        LeasingPropertyDetail: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            campusName: string;
+            universityName: string;
+            marketName: string;
+            propertyType: string;
+            headline: string;
+            summary: string;
+            walkNote?: string | null;
+            openedYear?: number | null;
+            amenities: components["schemas"]["LeasingAmenityData"][];
+            floorPlans: components["schemas"]["LeasingFloorPlanData"][];
+            availabilityNote: string;
+        };
+        LeasingPublicList: {
+            properties: components["schemas"]["PublicPropertySummary"][];
+            amenityChoices: components["schemas"]["LeasingAmenityData"][];
+            terms: string[];
+            note: string;
+        };
+        LeadChallengeData: {
+            token: string;
+            consentVersion: string;
+            consentText: string;
+            minimumSeconds: number;
+        };
+        CreateLeasingLeadRequest: {
+            /** Format: uuid */
+            propertyId?: string | null;
+            givenName?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            /** @enum {string|null} */
+            followUp?: "EMAIL" | "PHONE" | "NONE" | null;
+            moveInTerm?: string | null;
+            consent: boolean;
+            consentVersion?: string | null;
+            challenge?: string | null;
+            /** @description A hidden field a person never fills; the bot check fails when it has a value. */
+            website?: string | null;
+        };
+        LeasingLeadReceipt: {
+            /** Format: uuid */
+            reference: string;
+            propertyName: string;
+            emailMasked: string;
+            followUp: string;
+            message: string;
+        };
+        LeasingPublicListEnvelope: {
+            data: components["schemas"]["LeasingPublicList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LeasingPropertyDetailEnvelope: {
+            data: components["schemas"]["LeasingPropertyDetail"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LeadChallengeDataEnvelope: {
+            data: components["schemas"]["LeadChallengeData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LeasingLeadReceiptEnvelope: {
+            data: components["schemas"]["LeasingLeadReceipt"];
             meta: components["schemas"]["ResponseMeta"];
         };
         FamilyInvitationPreview: {
@@ -50147,6 +50319,272 @@ export interface operations {
             };
             /** @description Valid JSON but semantically invalid request. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listLeasingProperties: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeasingPublicListEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLeasingProperty: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                propertyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeasingPropertyDetailEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLeasingLeadChallenge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadChallengeDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createLeasingLead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLeasingLeadRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeasingLeadReceiptEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

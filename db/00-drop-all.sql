@@ -78,6 +78,9 @@ DROP FUNCTION IF EXISTS app.fnResidentSelf;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.LeasingLead;
+DROP TABLE IF EXISTS app.LeasingAmenity;
+DROP TABLE IF EXISTS app.LeasingListing;
 DROP TABLE IF EXISTS ops.ChartLoopCount;
 DROP TABLE IF EXISTS app.ActionTarget;
 DROP TABLE IF EXISTS app.Playbook;

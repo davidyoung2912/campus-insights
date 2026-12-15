@@ -139,6 +139,15 @@ public static class MetricRegistry
     public const string OccupancyForecastCode = "FCT-002";
     public const string ForecastBacktestErrorCode = "FCT-003";
 
+    // Campus Crew performance (CRW6b). Calculated by CrewPerformance; the domain is FACILITIES because the work is maintenance work.
+    public const string CrewAcceptanceTime = "CRW-001";
+    public const string CrewDeclineRate = "CRW-002";
+    public const string CrewFirstTimeFix = "CRW-003";
+    public const string CrewReworkRate = "CRW-004";
+    public const string CrewLateFinish = "CRW-005";
+    public const string CrewEvidenceCompleteness = "CRW-006";
+    public const string CrewComplianceExpiry = "CRW-007";
+
     private const string SnapshotBasis = "Latest property operating snapshot on or before the as-of date (property time zone dates).";
     private const string RatioZero = "UNAVAILABLE (no value, never 0) when the denominator is 0.";
     private const string CountZero = "A true 0 is a value; a property with no snapshot contributes nothing and lowers coverage.";
@@ -538,6 +547,34 @@ public static class MetricRegistry
             "How far a baseline would have missed in the past: the sum of absolute differences between what the method predicted from earlier data and what happened, over the sum of what happened. Bias, the signed version, is shown beside it. For a published version the same measure is taken against actuals once they exist (the forecast accuracy report).",
             "SUM(|predicted - actual|) / SUM(actual)", "PERCENT", "RATIO_OF_SUMS",
             "COO", SyntheticCertified, Version, "Leave-one-term-out for pace; every past origin with enough history, 1 to 6 months ahead, for occupancy; for the accuracy report, versions whose target date is on or before the as-of date.", "UNAVAILABLE (no value, never 0) when there is nothing to backtest or the actuals sum to 0."),
+        new(CrewAcceptanceTime, "Crew Job Acceptance Time", FacilitiesDomain,
+            "Average hours from a Campus Crew job being offered to the company accepting it, over accepted jobs.",
+            "SUM(accepted at - offered at) in hours / Accepted jobs", "HOURS", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Jobs offered in the 90-day window ending on the as-of date (untuned).", "UNAVAILABLE (no value, never 0) when no job was accepted."),
+        new(CrewDeclineRate, "Crew Decline Rate", FacilitiesDomain,
+            "Share of Campus Crew offers the company answered that it declined.",
+            "Declined offers / (Accepted offers + Declined offers)", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Jobs offered in the 90-day window ending on the as-of date (untuned).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(CrewFirstTimeFix, "Crew First-Time Fix", FacilitiesDomain,
+            "Share of Campus Crew jobs the property has closed that were accepted without being sent back for rework.",
+            "Accepted jobs with no rework round / Jobs closed (accepted or rejected)", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Jobs offered in the 90-day window ending on the as-of date (untuned).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(CrewReworkRate, "Crew Rework Rate", FacilitiesDomain,
+            "Share of Campus Crew jobs the property has reviewed that were sent back at least once.",
+            "Jobs with at least one rework round / Jobs reviewed", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Jobs offered in the 90-day window ending on the as-of date (untuned).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(CrewLateFinish, "Crew Late Finish Rate", FacilitiesDomain,
+            "Share of handed-over Campus Crew visits finished after the day they were booked for. The booked day is the window, not a contract term.",
+            "Visits completed after the window date / Visits handed over", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Jobs offered in the 90-day window ending on the as-of date (untuned).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(CrewEvidenceCompleteness, "Crew Evidence Completeness", FacilitiesDomain,
+            "Share of handed-over Campus Crew visits with every checklist item ticked and at least one before and one after sample picture.",
+            "Complete visits / Visits handed over", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Jobs offered in the 90-day window ending on the as-of date (untuned).", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
+        new(CrewComplianceExpiry, "Crew Compliance Expiry", FacilitiesDomain,
+            "Share of Campus Crew company documents that have ended or end within 30 days (untuned).",
+            "Documents ending within 30 days of the as-of date / Documents on file", "PERCENT", "RATIO_OF_SUMS",
+            "FACILITIES", SyntheticCertified, Version, "Document end date against the as-of date.", "UNAVAILABLE (no value, never 0) when the denominator is 0."),
     ];
 
     private static readonly Dictionary<string, MetricDefinitionEntry> ByCode = All.ToDictionary(m => m.Code, StringComparer.Ordinal);

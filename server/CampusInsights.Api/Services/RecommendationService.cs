@@ -17,7 +17,7 @@ public interface IRecommendationService
 /// Phase 27 C5. Builds the evidence for a condition from the same scoped services the dashboards use, lets <see cref="RecommendationRules"/> pick the playbooks, then lets Winston reorder and reword the chosen steps (<see cref="RecommendationWording"/>). Reads only; nothing is stored,
 /// and the person who drafts an action from a step saves it through the normal action endpoint.
 /// </summary>
-public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IFacilitiesStore facilities, IFinanceService finance, IMarketingService marketing, IExpenseService expenses, IClock clock) : IRecommendationService
+public sealed class RecommendationService(ILeasingService leasing, IPlaybookStore playbooks, IRecommendationWording wording, ITurnStore turns, IFacilitiesStore facilities, IFinanceService finance, IMarketingService marketing, IExpenseService expenses, ICrewPerformanceStore crew, IClock clock) : IRecommendationService
 {
     public async Task<RecommendationData?> ForMetricAsync(long userKey, IReadOnlySet<string> permissions, string metricCode, Guid? propertyId, DateOnly asOf, CancellationToken ct)
     {
@@ -29,6 +29,7 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             ConditionKinds.PaceGap => await PaceGapFactsAsync(userKey, asOf, propertyId, ct),
             ConditionKinds.TurnReadiness => await TurnFactsAsync(userKey, kind, asOf, propertyId, ct),
             ConditionKinds.BacklogAge => await BacklogFactsAsync(userKey, kind, asOf, propertyId, ct),
+            ConditionKinds.CrewRework => await CrewReworkFactsAsync(userKey, kind, asOf, propertyId, ct),
             ConditionKinds.NoiBehind => await NoiFactsAsync(userKey, kind, asOf, propertyId, ct),
             ConditionKinds.MarketingChannel => await MarketingFactsAsync(userKey, kind, asOf, propertyId, ct),
             ConditionKinds.VendorValue => await VendorFactsAsync(userKey, kind, asOf, propertyId, ct),
@@ -161,6 +162,42 @@ public sealed class RecommendationService(ILeasingService leasing, IPlaybookStor
             : $"{worst.PropertyName}'s share of open work orders over 30 days old is {AiFormat.Points(worst.Share - scope)} against the scope.";
         return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Share - scope) * 100m, "POINTS", asOf, evidence, triggers,
             [BacklogAgeDefaults.Basis, "The comparison is with the other properties in the same scope, not with an approved range."]);
+    }
+
+    /// <summary>
+    /// CRW6c: where a property sends more reviewed Campus Crew jobs back for rework than the scope's own share. The scope is every active property the person can see; with a property the lines are about
+    /// that property alone, still against the scope's share. Ratio of sums, a property with few reviewed jobs left out and said so. Counts only: no company, worker or job is named, and nothing says whose
+    /// work or why a job was sent back.
+    /// </summary>
+    private async Task<ConditionFacts> CrewReworkFactsAsync(long userKey, string kind, DateOnly asOf, Guid? propertyId, CancellationToken ct)
+    {
+        var until = asOf.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var cases = await crew.ReworkByPropertyAsync(userKey, until, until.AddDays(-CrewPerformanceParameters.WindowDays), ct);
+        if (propertyId is not null && cases.All(c => c.PropertyId != propertyId)) throw ApiException.NotFound();
+        var r = CrewReworkCalculator.Calculate(cases);
+        var none = new HashSet<string>(StringComparer.Ordinal);
+        if (r.ScopeShare is not { } scope)
+            return new ConditionFacts(kind, "Crew rework cannot be compared across properties: no property has enough reviewed jobs.", "COMPARISON_GAP", null, "POINTS", asOf, [], none,
+                ["Nothing is recommended because there is no comparison to act on. That is unknown, not zero."]);
+        var evidence = new List<EvidenceLine>
+        {
+            new(EvidenceLabels.Known, $"{AiFormat.Percent(scope)} of reviewed crew jobs were sent back at least once across {r.Counted} properties ({r.Reworked} of {r.Reviewed}).", "CRW-004", "/crew-review"),
+        };
+        var top = r.Contributors.Where(c => propertyId is null || c.PropertyId == propertyId).Take(CrewReworkDefaults.MaxContributors).ToList();
+        foreach (var c in top)
+            evidence.Add(new(EvidenceLabels.Known, $"{c.PropertyName} sent {c.Reworked} of {c.Reviewed} reviewed crew jobs back, {AiFormat.Points(c.Share - scope)} against the scope, about {Math.Round(c.ExcessReworked, 0)} more than the scope's share would give.", "CRW-004", "/crew-review"));
+        var triggers = new HashSet<string>(StringComparer.Ordinal);
+        if (r.Excluded.Count > 0)
+        {
+            triggers.Add(PlaybookTriggers.HasExcluded);
+            evidence.Add(new(EvidenceLabels.Known, $"{r.Excluded.Count} properties have fewer than {CrewReworkDefaults.MinimumReviewed} reviewed crew jobs and are left out of the comparison. That is unknown, not zero.", null, null));
+        }
+        var worst = top.Count > 0 ? top[0] : null;
+        var observation = worst is null
+            ? $"No counted property sends a larger share of reviewed crew jobs back than the scope's {AiFormat.Percent(scope)}."
+            : $"{worst.PropertyName}'s share of reviewed crew jobs sent back is {AiFormat.Points(worst.Share - scope)} against the scope.";
+        return new ConditionFacts(kind, observation, "COMPARISON_GAP", worst is null ? null : (worst.Share - scope) * 100m, "POINTS", asOf, evidence, triggers,
+            [CrewReworkDefaults.Basis, "The comparison is with the other properties in the same scope, not with an approved range. It says where work is sent back more often, not whose work or why."]);
     }
 
     /// <summary>

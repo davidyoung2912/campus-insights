@@ -3010,3 +3010,28 @@ IF OBJECT_ID(N'ops.ChartLoopCount',N'U') IS NULL CREATE TABLE ops.ChartLoopCount
 GO
 SET NOEXEC OFF;
 GO
+
+/* LSG1: Campus Leasing public content and lead capture. A listing is the public words about a property (no rent, no availability: those are LSG2); amenities are codes from a fixed list in LeasingContent.cs.
+   A lead is one person's interest in one property, kept with the consent they gave. A prospect is not a resident: nothing here is a lease, an applicant or a resident record. */
+IF OBJECT_ID(N'app.LeasingListing',N'U') IS NULL CREATE TABLE app.LeasingListing(
+ PropertyKey BIGINT NOT NULL PRIMARY KEY, Headline NVARCHAR(120) NOT NULL, Summary NVARCHAR(600) NOT NULL, WalkNote NVARCHAR(200) NULL, IsPublished BIT NOT NULL DEFAULT(1),
+ CONSTRAINT FK_LeasingListing_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.LeasingAmenity',N'U') IS NULL CREATE TABLE app.LeasingAmenity(
+ LeasingAmenityKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, AmenityCode NVARCHAR(30) NOT NULL,
+ CONSTRAINT UQ_LeasingAmenity UNIQUE(PropertyKey,AmenityCode),
+ CONSTRAINT FK_LeasingAmenity_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.LeasingLead',N'U') IS NULL CREATE TABLE app.LeasingLead(
+ LeasingLeadKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, GivenName NVARCHAR(80) NOT NULL, Email NVARCHAR(254) NOT NULL,
+ PhoneText NVARCHAR(30) NULL, FollowUpCode NVARCHAR(10) NOT NULL, MoveInTermCode NVARCHAR(20) NULL, ConsentVersion NVARCHAR(20) NOT NULL, ConsentAtUtc DATETIME2(3) NOT NULL,
+ SourceCode NVARCHAR(20) NOT NULL DEFAULT N'PUBLIC_SITE', StatusCode NVARCHAR(10) NOT NULL DEFAULT N'NEW', CreatedAtUtc DATETIME2(3) NOT NULL, LastSeenAtUtc DATETIME2(3) NOT NULL, RepeatCount INT NOT NULL DEFAULT 0,
+ CONSTRAINT UQ_LeasingLead_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingLead_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingLead_FollowUp CHECK(FollowUpCode IN(N'EMAIL',N'PHONE',N'NONE')),
+ CONSTRAINT CK_LeasingLead_Status CHECK(StatusCode IN(N'NEW',N'CONTACTED',N'CLOSED')),
+ CONSTRAINT CK_LeasingLead_Phone CHECK(FollowUpCode<>N'PHONE' OR PhoneText IS NOT NULL),
+ CONSTRAINT CK_LeasingLead_Repeat CHECK(RepeatCount>=0));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLead_Email' AND object_id=OBJECT_ID(N'app.LeasingLead')) CREATE INDEX IX_LeasingLead_Email ON app.LeasingLead(Email,PropertyKey) INCLUDE(CreatedAtUtc);
+GO

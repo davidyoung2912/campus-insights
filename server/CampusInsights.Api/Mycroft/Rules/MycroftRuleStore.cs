@@ -1,4 +1,5 @@
 using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 using CampusInsights.Api.Mycroft.Findings;
 using Dapper;
@@ -332,6 +333,99 @@ public sealed class DapperMycroftRuleStore(IDbConnectionFactory db) : IMycroftRu
             WHERE p.IsActive = 1 ORDER BY p.PropertyCode, b.PriorityCode
             """, new { today, critical = FacilitiesParameters.CriticalSlaDays, high = FacilitiesParameters.HighSlaDays, medium = FacilitiesParameters.MediumSlaDays, low = FacilitiesParameters.LowSlaDays }, cancellationToken: ct));
         return rows.Select(r => new BacklogSourceRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.PriorityCode, r.OpenCount, r.Age31Plus, r.OnHoldCount)).ToList();
+    }
+
+    private sealed class CrewReworkRowDto
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public int Reviewed { get; set; }
+        public int Reworked { get; set; }
+    }
+
+    public async Task<IReadOnlyList<CrewReworkSourceRow>> CrewReworkAsync(DateOnly today, CancellationToken ct)
+    {
+        // A job is reviewed once it has any decision; it counts as sent back when any of its decisions is REWORK. Window: decisions up to the end of the as-of day, 90 days back.
+        await using var c = await db.OpenAsync(ct);
+        var until = today.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var since = until.AddDays(-CrewPerformanceParameters.WindowDays);
+        var rows = await c.QueryAsync<CrewReworkRowDto>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, p.PropertyKey,
+                   COUNT(*) AS Reviewed, SUM(CASE WHEN x.Reworks > 0 THEN 1 ELSE 0 END) AS Reworked
+            FROM (SELECT j.CrewJobKey, j.WorkOrderKey,
+                         (SELECT COUNT(*) FROM app.CrewJobReview r2 WHERE r2.CrewJobKey = j.CrewJobKey AND r2.DecisionCode = N'REWORK') AS Reworks
+                  FROM app.CrewJob j
+                  WHERE EXISTS (SELECT 1 FROM app.CrewJobReview r WHERE r.CrewJobKey = j.CrewJobKey AND r.ReviewedAtUtc >= @since AND r.ReviewedAtUtc < @until)) x
+            JOIN dw.FactWorkOrder w ON w.WorkOrderKey = x.WorkOrderKey
+            JOIN dw.DimProperty p ON p.PropertyKey = w.PropertyKey
+            WHERE p.IsActive = 1
+            GROUP BY p.PublicId, p.PropertyCode, p.PropertyName, p.PropertyKey ORDER BY p.PropertyCode
+            """, new { since, until }, cancellationToken: ct));
+        return rows.Select(r => new CrewReworkSourceRow(r.PropertyPublicId, r.PropertyCode, r.PropertyName, r.PropertyKey, r.Reviewed, r.Reworked)).ToList();
+    }
+
+    private sealed class CrewJobDto
+    {
+        public Guid PropertyPublicId { get; set; }
+        public string PropertyCode { get; set; } = "";
+        public string PropertyName { get; set; } = "";
+        public long PropertyKey { get; set; }
+        public string StatusCode { get; set; } = "";
+        public DateTime OfferedAtUtc { get; set; }
+        public DateTime? DecidedAtUtc { get; set; }
+        public DateTime WindowDate { get; set; }
+        public string? VisitStatusCode { get; set; }
+        public DateTime? CompletedAtUtc { get; set; }
+        public int ChecklistDone { get; set; }
+        public int BeforePictures { get; set; }
+        public int AfterPictures { get; set; }
+        public int ReworkRounds { get; set; }
+        public string? LastDecision { get; set; }
+    }
+
+    private sealed class CrewDocDto { public Guid PropertyPublicId { get; set; } public DateTime ExpiryDate { get; set; } }
+
+    public async Task<IReadOnlyList<CrewMeasureSourceRow>> CrewMeasuresAsync(DateOnly today, CancellationToken ct)
+    {
+        // Jobs offered in the 90 days up to the end of the as-of day, by the property of the work order; documents of the companies approved for each property. No company or worker is selected.
+        await using var c = await db.OpenAsync(ct);
+        var until = today.AddDays(1).ToDateTime(TimeOnly.MinValue);
+        var since = until.AddDays(-CrewPerformanceParameters.WindowDays);
+        var jobs = (await c.QueryAsync<CrewJobDto>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, p.PropertyCode, p.PropertyName, p.PropertyKey, j.StatusCode, j.OfferedAtUtc, j.DecidedAtUtc, j.WindowDate,
+                   v.StatusCode AS VisitStatusCode, v.CompletedAtUtc,
+                   (SELECT COUNT(*) FROM app.CrewJobCheck k WHERE k.CrewJobKey = j.CrewJobKey) AS ChecklistDone,
+                   (SELECT COUNT(*) FROM app.CrewJobEvidence e WHERE e.CrewJobKey = j.CrewJobKey AND e.SampleCode IN (N'BEFORE_WIDE', N'BEFORE_CLOSE')) AS BeforePictures,
+                   (SELECT COUNT(*) FROM app.CrewJobEvidence e WHERE e.CrewJobKey = j.CrewJobKey AND e.SampleCode IN (N'AFTER_WIDE', N'AFTER_CLOSE')) AS AfterPictures,
+                   (SELECT COUNT(*) FROM app.CrewJobReview r WHERE r.CrewJobKey = j.CrewJobKey AND r.DecisionCode = N'REWORK') AS ReworkRounds,
+                   (SELECT TOP (1) r.DecisionCode FROM app.CrewJobReview r WHERE r.CrewJobKey = j.CrewJobKey ORDER BY r.ReviewedAtUtc DESC, r.CrewJobReviewKey DESC) AS LastDecision
+            FROM app.CrewJob j
+            JOIN dw.FactWorkOrder w ON w.WorkOrderKey = j.WorkOrderKey
+            JOIN dw.DimProperty p ON p.PropertyKey = w.PropertyKey AND p.IsActive = 1
+            LEFT JOIN app.CrewJobVisit v ON v.CrewJobKey = j.CrewJobKey
+            WHERE j.OfferedAtUtc >= @since AND j.OfferedAtUtc < @until
+            """, new { since, until }, cancellationToken: ct))).ToList();
+        var docs = (await c.QueryAsync<CrewDocDto>(new CommandDefinition("""
+            SELECT p.PublicId AS PropertyPublicId, d.ExpiryDate
+            FROM app.VendorCoverage cv
+            JOIN dw.DimProperty p ON p.PropertyKey = cv.PropertyKey AND p.IsActive = 1
+            JOIN app.VendorDocument d ON d.OrganizationKey = cv.OrganizationKey
+            WHERE cv.ApprovedUntil IS NULL OR cv.ApprovedUntil >= @day
+            """, new { day = today.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct))).ToList();
+        var byProperty = jobs.GroupBy(j => j.PropertyPublicId).ToDictionary(g => g.Key);
+        var docsBy = docs.GroupBy(d => d.PropertyPublicId).ToDictionary(g => g.Key, g => (IReadOnlyList<CrewDocumentFact>)g.Select(d => new CrewDocumentFact(Guid.Empty, "", d.ExpiryDate)).ToList());
+        var props = byProperty.Keys.Concat(docsBy.Keys).Distinct().ToList();
+        var identity = jobs.GroupBy(j => j.PropertyPublicId).ToDictionary(g => g.Key, g => g.First());
+        var list = new List<(Guid, string, string, long, IReadOnlyList<CrewJobFact>, IReadOnlyList<CrewDocumentFact>)>();
+        foreach (var id in props)
+        {
+            if (!identity.TryGetValue(id, out var who)) continue; // a property with documents but no job has no measure to compare except compliance; it is read only when it has jobs
+            var js = byProperty[id].Select(j => new CrewJobFact(Guid.Empty, "", j.StatusCode, j.OfferedAtUtc, j.DecidedAtUtc, j.WindowDate, j.VisitStatusCode, j.CompletedAtUtc, j.ChecklistDone, j.BeforePictures, j.AfterPictures, j.ReworkRounds, j.LastDecision)).ToList();
+            list.Add((id, who.PropertyCode, who.PropertyName, who.PropertyKey, js, docsBy.TryGetValue(id, out var d) ? d : []));
+        }
+        return CrewMeasureRule.Build(list, today, CrewFieldRules.ChecklistItems.Count);
     }
 
     private sealed class ExpenseRow

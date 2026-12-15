@@ -1096,6 +1096,55 @@ These measures support leasing operations, analysts, regional/property managers,
 - **Formula:** Sum of absolute differences between predicted and actual over the sum of actual. Bias is the signed sum over the same denominator.
 - **Caveats:** Pace is backtested leave-one-term-out; occupancy from every past origin 1 to 6 months ahead. WAPE has no value when the actuals sum to 0.
 
+## CRW-001 — Crew Job Acceptance Time
+
+- **Priority:** Should / P1
+- **Definition:** Average hours from a Campus Crew job being offered to the company accepting it, over accepted jobs.
+- **Formula:** SUM(accepted at - offered at) in hours / Accepted jobs.
+- **Caveats:** Window is the 90 days before the as-of date (untuned). UNAVAILABLE (no value, never 0) when no job was accepted. Describes what was recorded, not why it happened; a company with fewer than 5 jobs is shown with a small-sample note and never ranked. Calculated by `CrewPerformance`.
+
+## CRW-002 — Crew Decline Rate
+
+- **Priority:** Should / P1
+- **Definition:** Share of Campus Crew offers the company answered that it declined.
+- **Formula:** Declined offers / (Accepted offers + Declined offers).
+- **Caveats:** Window is the 90 days before the as-of date (untuned). UNAVAILABLE (no value, never 0) when the denominator is 0. Describes what was recorded, not why it happened; a company with fewer than 5 jobs is shown with a small-sample note and never ranked. Calculated by `CrewPerformance`.
+
+## CRW-003 — Crew First-Time Fix
+
+- **Priority:** Should / P1
+- **Definition:** Share of Campus Crew jobs the property has closed that were accepted without being sent back for rework.
+- **Formula:** Accepted jobs with no rework round / Jobs closed (accepted or rejected).
+- **Caveats:** Window is the 90 days before the as-of date (untuned). UNAVAILABLE (no value, never 0) when the denominator is 0. Describes what was recorded, not why it happened; a company with fewer than 5 jobs is shown with a small-sample note and never ranked. Calculated by `CrewPerformance`.
+
+## CRW-004 — Crew Rework Rate
+
+- **Priority:** Should / P1
+- **Definition:** Share of Campus Crew jobs the property has reviewed that were sent back at least once.
+- **Formula:** Jobs with at least one rework round / Jobs reviewed.
+- **Caveats:** Window is the 90 days before the as-of date (untuned). UNAVAILABLE (no value, never 0) when the denominator is 0. Describes what was recorded, not why it happened; a company with fewer than 5 jobs is shown with a small-sample note and never ranked. Calculated by `CrewPerformance`.
+
+## CRW-005 — Crew Late Finish Rate
+
+- **Priority:** Should / P1
+- **Definition:** Share of handed-over Campus Crew visits finished after the day they were booked for. The booked day is the window, not a contract term.
+- **Formula:** Visits completed after the window date / Visits handed over.
+- **Caveats:** Window is the 90 days before the as-of date (untuned). UNAVAILABLE (no value, never 0) when the denominator is 0. Describes what was recorded, not why it happened; a company with fewer than 5 jobs is shown with a small-sample note and never ranked. Calculated by `CrewPerformance`.
+
+## CRW-006 — Crew Evidence Completeness
+
+- **Priority:** Should / P1
+- **Definition:** Share of handed-over Campus Crew visits with every checklist item ticked and at least one before and one after sample picture.
+- **Formula:** Complete visits / Visits handed over.
+- **Caveats:** Window is the 90 days before the as-of date (untuned). UNAVAILABLE (no value, never 0) when the denominator is 0. Describes what was recorded, not why it happened; a company with fewer than 5 jobs is shown with a small-sample note and never ranked. Calculated by `CrewPerformance`.
+
+## CRW-007 — Crew Compliance Expiry
+
+- **Priority:** Should / P1
+- **Definition:** Share of Campus Crew company documents that have ended or end within 30 days (untuned).
+- **Formula:** Documents ending within 30 days of the as-of date / Documents on file.
+- **Caveats:** UNAVAILABLE (no value, never 0) when the denominator is 0. Describes what was recorded, not why it happened; a company with fewer than 5 jobs is shown with a small-sample note and never ranked. Calculated by `CrewPerformance`.
+
 ---
 
 # 12. Detailed calculation and aggregation standards

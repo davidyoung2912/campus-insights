@@ -38,7 +38,7 @@ Today (after CE3) every row is a placeholder or not started: the four apps have 
 
 | Capability | Proposal | Phase | Today |
 | --- | --- | --- | --- |
-| Property content and lead capture | 8.3 A | LSG1 | Placeholder (Browse) |
+| Property content and lead capture | 8.3 A | LSG1 | Built (public listings, floor plans, amenities, lead form with consent) |
 | Availability and pricing with as-of time and confidence | 8.3 A, B | LSG2 | Placeholder (Browse) |
 | Approved answers with a human hand-off | 8.3 C | LSG3 | Placeholder (Ask) |
 | Staffed tour booking | 8.3 D | LSG4 | Placeholder (Tour) |

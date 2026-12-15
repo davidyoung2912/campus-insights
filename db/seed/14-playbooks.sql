@@ -87,6 +87,20 @@ BEGIN TRY
     N'List the properties left out because they have fewer than 20 open work orders, and read their share of work orders over 30 days old again when more are open.',
     N'ANALYST',N'MNT-002',7,NULL,30);
  END
+ /* CRW6c: Campus Crew rework. Added on its own so a database that already holds the earlier playbooks gets these without a reset. */
+ IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind=N'CREW_REWORK')
+ BEGIN
+  INSERT INTO app.Playbook(PlaybookCode,ConditionKind,TriggerCode,Title,StepText,OwnerRoleCode,ExpectedMetricCode,ReviewDays,HypothesisText,SortOrder) VALUES
+   (N'REWORK-WHAT-SENT-BACK',N'CREW_REWORK',N'ALWAYS',N'Find what the reviewed crew jobs were sent back for',
+    N'At each of the three properties with the most crew jobs sent back above the scope''s share, list the sent-back jobs with the fixed reason recorded and the kind of work, and note which reason is most common.',
+    N'FACILITIES',N'CRW-004',7,N'Most of the rework may share one reason or one kind of work, which a list by reason and category can confirm or rule out.',10),
+   (N'REWORK-BRIEF-CHECK',N'CREW_REWORK',N'ALWAYS',N'Check whether the work was briefed and the checklist was clear',
+    N'For the same properties, compare the job description and checklist given to the crew with the reason each job was sent back, and confirm with the property team whether the scope was clear before changing any instruction.',
+    N'PROPERTY_MANAGER',N'CRW-004',7,N'An unclear brief may account for some of the rework, which this comparison can confirm or rule out.',20),
+   (N'REWORK-SAMPLE',N'CREW_REWORK',N'HAS_EXCLUDED',N'List the properties with too few reviewed crew jobs to compare',
+    N'List the properties left out because they have fewer than 8 reviewed crew jobs, and read their share sent back again when more jobs have been reviewed.',
+    N'ANALYST',N'CRW-004',7,NULL,30);
+ END
  /* Phase 27 C8d: NOI against budget. Added on its own so a database that already holds the earlier playbooks gets these without a reset. */
  IF NOT EXISTS(SELECT 1 FROM app.Playbook WHERE ConditionKind=N'NOI_BEHIND')
  BEGIN

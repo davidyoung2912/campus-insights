@@ -32,6 +32,7 @@
 :r $(DbFolder)/seed/22-crew-field.sql
 :r $(DbFolder)/seed/23-crew-review.sql
 :r $(DbFolder)/seed/24-crew-batches.sql
+:r $(DbFolder)/seed/25-leasing-content.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

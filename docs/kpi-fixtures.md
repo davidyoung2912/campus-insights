@@ -1414,3 +1414,46 @@ Ratio of sums: Alpha has 1 job finished 2 days late; Beta has 9 jobs, 1 of them 
 Routes: `GET /analytics/crew/performance` (`OPERATIONS.READ`; every company at the properties in the person's scope, applied in SQL through `app.fnAllowedProperty`; no worker or resident named) and `GET /crew/performance` (`CREW.USE`; the person's own company only, and only for an administrator, dispatcher or supervisor, otherwise 403). Neither route takes a company id. Read-only: nothing here changes a job. Client: `CrewPerformanceCard` on Crew review and `CrewOwnPerformance` on the vendor's Me page, both drawn by `shared/ui/CrewScorecards.tsx`.
 
 Hand check: as a property user open Facilities, Crew review and read the Crew performance card; each company's counts are the numerator and denominator shown. Sign in as the demonstration dispatcher and open Me: only your own company appears. Late finish uses the booked day, not a contract term; a visit sent back for rework has no finish until it is handed over again.
+
+## 54g. Campus Crew rework above peers (CRW6b)
+
+The seven CRW measures are now in `MetricRegistry` (domain FACILITIES, owner FACILITIES, certified by section 54f) with their dictionary entries and `ops.MetricDefinition` rows. Monitor OPS-006 (`Mycroft/Rules/CrewRework.cs`, evaluator `OPS006_CREW_REWORK`, Mycroft metric `CREW_REWORK_SHARE` on no dataset, linked to CRW-004; tests: `CrewReworkTests.cs`) compares each property with the scope. Starting values, all untuned: points above the scope's rework share MODERATE 15, HIGH 25, CRITICAL 40; at least **8** reviewed jobs for a property to be read; 2 clear readings to recover; window the last 90 days (`CrewPerformanceParameters.WindowDays`).
+
+| Case | Hand check |
+| --- | --- |
+| Share above peers | A 12 of 20 reviewed jobs sent back, B 2 of 20, C 1 of 10: scope 15 of 50 = 30% (ratio of sums, not the mean of 60%, 10% and 10%). A is 30.0 points above, so HIGH; B and C are below and raise nothing |
+| Too few reviewed | D has 7 reviewed jobs (under 8): not read and not in the scope share; never counted as 0% |
+| No peers | One counted property alone: no finding |
+| Rung at its value | 8 of 10 against 0 of 10: scope 40%, 40.0 points above, exactly CRITICAL |
+
+A job counts as reviewed when any decision falls in the window, and as sent back when any of its decisions is REWORK. Evidence is counts only: no company, worker or job is named, and the finding says it does not say whose work or why. The monitor needs `OPERATIONS.READ`. Database step: seeds 01 and 13 and `02-verify.sql` (see 54h for the counts after CRW6c).
+
+## 54h. Campus Crew monitors, chart and playbooks (CRW6c)
+
+Monitors OPS-007 (CRW-001 acceptance hours), OPS-008 (CRW-002 declines), OPS-009 (CRW-003 first-time fix, lower is worse), OPS-010 (CRW-005 late finish), OPS-011 (CRW-006 evidence completeness, lower is worse) and OPS-012 (CRW-007 document expiry, over the documents of companies approved for the property through `app.VendorCoverage`) share one evaluator `OPS007_CREW_MEASURE` (`Mycroft/Rules/CrewMeasures.cs`; the rule code picks the measure; Mycroft metric `CREW_MEASURE_GAP`). Each compares a property with the scope's own ratio of sums over properties that reach the floor. All values are untuned: gap in points (hours for CRW-001) MODERATE/HIGH/CRITICAL 15/25/40 (6/12/24 hours); floors 10 answered offers, 6 documents, 8 records otherwise (8 accepted jobs for CRW-001); 2 clear readings; window 90 days. Evidence is counts and hours; no company or worker is named. Tests: `CrewMeasureTests.cs`.
+
+| Case | Hand check |
+| --- | --- |
+| Decline above peers | A 12 of 20, B 2 of 20, C 1 of 10: scope 15 of 50 = 30%; A is 30.0 points above, HIGH |
+| Lower is worse | First-time fix A 2 of 10, B 8 of 10: scope 50%; A is 30.0 points below, HIGH |
+| Hours | A 180 h over 10 jobs, B 40 h over 10: scope 220 / 20 = 11.0; A 18.0 is 7.0 h above, MODERATE (not an average of 18 and 4) |
+| Floor | A property under the floor is not read and not in the scope; one counted property has no peers |
+
+Chart: widget `crew-rework-heat` on Facilities (Crew jobs reviewed by property: accepted first time and sent back, counts) carries CRW-004, so the measure page, Winston, OPS-006 findings and Suggest next steps attach to it. It reads the person's whole scope or one property; with a region, market or campus filter it is left off because crew jobs are not filtered that way. Playbooks (`CREW_REWORK`, seed 14: what the jobs were sent back for, whether the brief was clear, properties too small to compare) use the same cohort as OPS-006: rework share against the scope's ratio of sums, minimum 8 reviewed jobs (untuned). Hand check: A 12 of 20, B 2 of 20, C 1 of 10, D 7 of 7 (excluded): scope 30%, A has 6 more sent back than 30% of 20 would give. No outcome check: `CanWatch` stays pace-gap only, and the page says so. A suggestion is never a finding about whose work or why.
+
+Database step: seeds 01, 13 and 14 and `02-verify.sql` (40 monitors, 19 first versions, 17 Mycroft metrics).
+
+## 55. Campus Leasing public content and lead capture (LSG1)
+
+Anonymous, rate limited routes under `/api/v1/leasing/public`: `GET /properties`, `GET /properties/{propertyId}`, `GET /lead-challenge`, `POST /leads` (`Domain/LeasingLeadRules.cs` pure, `Data/LeasingPublicStore.cs`, `Services/LeasingPublicService.cs`, `Endpoints/LeasingPublicEndpoints.cs`; tables `app.LeasingListing`, `app.LeasingAmenity`, `app.LeasingLead`; seed `25-leasing-content.sql`; client `features/constituent/ui/LeasingBrowse.tsx`, `domain/leasingBrowse.ts`; tests `LeasingLeadRulesTests.cs`, `leasingBrowse.test.ts`). A listing is words, amenity codes (13, fixed) and floor plan shapes (name, bedrooms, bathrooms, beds per unit). No rent, no availability, no count of units and no revenue assumption is returned (those are LSG2, with an "as of"). Starting values, all untuned: at least 3 seconds and at most 30 minutes between the challenge and the submit; 5 leads a day for one email address; the same email and property within 90 days is the same lead. The consent wording (`LSG-CONSENT-1`) is a demonstration text and needs a human read before real use (decision D10).
+
+| Case | Hand check |
+| --- | --- |
+| Complete lead | Name, valid email, follow-up EMAIL, term FALL_2027 or FLEXIBLE or none, consent ticked at the current version: accepted |
+| Call chosen | PHONE with no number is refused; "+1 (555) 010-2030" has 11 digits and passes; "12" is refused |
+| Consent | Unticked, or ticked at another version, is refused: silence is never agreement |
+| Too quick | A token younger than 3 seconds, a filled hidden field, a token signed with another key, a missing token and one older than 30 minutes are all refused |
+| Duplicate | Dana asks about Maple Row twice in a day: one lead, `RepeatCount` 1, and the visitor sees the same words both times, so the form never reveals whether an address was seen before |
+| Daily cap | Five leads from one email in 24 hours across properties; the sixth is 429 |
+
+Nothing is sent: the receipt says so. The audit record names the lead's public id, the property's public id and the follow-up choice, never the name, email or phone. Database step: `01-schema.sql` again, then seed 25 (16 listings, 13 amenity codes in use, no lead). Hand check: open Campus Leasing without signing in, search "Maple", filter by Pool and 2 bedrooms, open the property, wait a few seconds, leave an interest and read the receipt.

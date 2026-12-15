@@ -227,9 +227,9 @@ FROM app.ResidentTouchpoint WHERE StatusCode IN(N'DISPUTED',N'DECLINED') AND Res
 SELECT x.CheckName,x.ActualValue,CASE WHEN x.ActualValue=x.Expected THEN N'PASS' ELSE N'FAIL' END Result
 FROM(SELECT N'MycroftSources' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,9) Expected FROM mycroft.Source
      UNION ALL SELECT N'MycroftCapturedColumns',COUNT_BIG(*),44 FROM mycroft.SourceColumn
-     UNION ALL SELECT N'MycroftMonitors',COUNT_BIG(*),33 FROM mycroft.MonitorRule
-     UNION ALL SELECT N'MycroftFirstVersions',COUNT_BIG(*),12 FROM mycroft.MonitorRuleVersion
-     UNION ALL SELECT N'MycroftMetrics',COUNT_BIG(*),15 FROM mycroft.Metric
+     UNION ALL SELECT N'MycroftMonitors',COUNT_BIG(*),40 FROM mycroft.MonitorRule
+     UNION ALL SELECT N'MycroftFirstVersions',COUNT_BIG(*),19 FROM mycroft.MonitorRuleVersion
+     UNION ALL SELECT N'MycroftMetrics',COUNT_BIG(*),17 FROM mycroft.Metric
      UNION ALL SELECT N'MycroftPermissions',COUNT_BIG(*),4 FROM app.Permission WHERE PermissionCode IN(N'MYCROFT.READ',N'MYCROFT.ADMIN',N'MYCROFT.SIMULATE',N'ADMIN.DEMO')
      UNION ALL SELECT N'MycroftSeedFindingsEventsDeliveries',(SELECT COUNT_BIG(*) FROM mycroft.Finding f WHERE f.OpenedAtUtc<=s.SeededAtUtc)+(SELECT COUNT_BIG(*) FROM mycroft.EventInbox e WHERE e.IngestedAtUtc<=s.SeededAtUtc)+(SELECT COUNT_BIG(*) FROM mycroft.NotificationDelivery d WHERE d.CreatedAtUtc<=s.SeededAtUtc),0 FROM(SELECT MAX(RegisteredAtUtc) SeededAtUtc FROM mycroft.Source) s
      UNION ALL SELECT N'MycroftSourceOfItsOwn',COUNT_BIG(*),0 FROM mycroft.Source WHERE SchemaName IN(N'mycroft',N'cdcsim',N'audit') OR (SchemaName=N'app' AND TableName LIKE N'Resident%')

@@ -1,5 +1,6 @@
 using System.Globalization;
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 
@@ -82,6 +83,21 @@ public static class FacilitiesDashboardBuilder
         return new Widget("backlog-age-heat", "HEATMAP", title, 35, true, Route: "/facilities", Chart: new ChartWidget("HEATMAP", title, series, BacklogAgeDefaults.Basis + small, "Age", "Open work orders", "No work order is open.", "/facilities", "MNT-002"));
     }
 
+    /// <summary>
+    /// CRW-004 on a chart: reviewed Campus Crew jobs by property, accepted first time and sent back. Counts only; it carries CRW-004 so the measure page, Winston, Mycroft's findings (OPS-006) and the
+    /// recommended steps attach to it. Null when no property has a reviewed job.
+    /// </summary>
+    public static Widget? CrewReworkHeat(IReadOnlyList<CrewReworkCase> cases)
+    {
+        var shown = cases.Where(c => c.Reviewed > 0).OrderByDescending(c => c.Reworked).ThenBy(c => c.PropertyCode, StringComparer.Ordinal).ToList();
+        if (shown.Count == 0) return null;
+        var small = CrewReworkCalculator.Calculate(cases).Excluded.Count is > 0 and var n ? $" {n} properties with fewer than {CrewReworkDefaults.MinimumReviewed} reviewed jobs are drawn but left out of the comparison." : "";
+        var series = shown.Select(c => new ChartSeries(c.PropertyName, c.PropertyName, "COUNT",
+            [new ChartPoint("Accepted first time", c.Reviewed - c.Reworked, Route: "/crew-review"), new ChartPoint("Sent back", c.Reworked, Route: "/crew-review")])).ToList();
+        var title = "Crew jobs reviewed by property";
+        return new Widget("crew-rework-heat", "HEATMAP", title, 36, true, Route: "/crew-review", Chart: new ChartWidget("HEATMAP", title, series, CrewReworkDefaults.Basis + small, "Outcome", "Reviewed jobs", "No crew job has been reviewed.", "/crew-review", "CRW-004"));
+    }
+
     public static Widget PriorityTable(FacilitiesResult r)
     {
         var rows = r.Priorities.Select(p => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
@@ -128,7 +144,7 @@ public static class FacilitiesDashboardBuilder
         return new Widget("property-facilities", "TABLE", "Property facilities", 60, true, "Each rate is that property's own; the portfolio rate is a ratio of sums, not an average of these. A blank means the property has no data.", Table: table);
     }
 
-    public static DashboardData Facilities(FacilitiesResult r, ScopeContext scope)
+    public static DashboardData Facilities(FacilitiesResult r, ScopeContext scope, Widget? crewRework = null)
     {
         var cards = FacilitiesCards(r);
         var widgets = new List<Widget>
@@ -138,6 +154,7 @@ public static class FacilitiesDashboardBuilder
             AgeTable(r), BacklogAgeHeat(r), PriorityTable(r),
         };
         if (PropertyRanking(r, scope.PropertyIds is { Length: > 0 }) is { } ranking) widgets.Add(ranking);
+        if (crewRework is not null) widgets.Add(crewRework);
         widgets.Add(PropertyTable(r));
         var title = scope.PropertyName ?? "Facilities";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with work orders or turns, {Date(r.From)} to {Date(r.To)}";
@@ -275,13 +292,18 @@ public interface IFacilitiesDashboardService
 }
 
 /// <summary>Composes the facilities and marketing results into their dashboards. It adds no calculation and no data access of its own, so scope is enforced where the stores enforce it.</summary>
-public sealed class FacilitiesDashboardService(IFacilitiesService facilities, IMarketingService marketing) : IFacilitiesDashboardService
+public sealed class FacilitiesDashboardService(IFacilitiesService facilities, IMarketingService marketing, ICrewPerformanceStore crew, IClock clock) : IFacilitiesDashboardService
 {
     public async Task<DashboardResult> FacilitiesAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, ScopeContext scope, CancellationToken ct)
     {
         var result = await facilities.FacilitiesAsync(userKey, asOf, from, to, filter, ct);
         var named = filter.PropertyId is not null && result.Properties.Count == 1 ? scope with { PropertyName = result.Properties[0].Property.PropertyName } : scope;
-        return new DashboardResult(FacilitiesDashboardBuilder.Facilities(result, named), result.Quality, result.PropertiesWithData > 0, result.PropertiesInScope);
+        var now = clock.UtcNow;
+        // The chart reads the person's whole scope or one property. A region, market or campus filter is not applied to crew jobs, so the chart is left off rather than shown wider than the page.
+        IReadOnlyList<CrewReworkCase> cases = filter.RegionId is null && filter.MarketId is null && filter.CampusId is null
+            ? await crew.ReworkByPropertyAsync(userKey, now, now.AddDays(-CrewPerformanceParameters.WindowDays), ct) : [];
+        if (filter.PropertyId is { } one) cases = cases.Where(c => c.PropertyId == one).ToList();
+        return new DashboardResult(FacilitiesDashboardBuilder.Facilities(result, named, FacilitiesDashboardBuilder.CrewReworkHeat(cases)), result.Quality, result.PropertiesWithData > 0, result.PropertiesInScope);
     }
 
     public async Task<DashboardResult> MarketingAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, ScopeContext scope, CancellationToken ct)

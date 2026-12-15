@@ -18,6 +18,10 @@ public interface IRuleSourceReader
     Task<IReadOnlyList<TurnSourceRow>> TurnBoardAsync(CancellationToken ct);
     /// <summary>Open work orders by property and priority at the date, with the oldest age band (Phase 27 C8c, OPS-005), from the dashboards' own function; active properties only.</summary>
     Task<IReadOnlyList<BacklogSourceRow>> BacklogAsync(DateOnly today, CancellationToken ct);
+    /// <summary>Reviewed Campus Crew jobs and how many were sent back for rework, by active property, over the 90 days ending on the date (CRW6b, OPS-006). Counts only.</summary>
+    Task<IReadOnlyList<CrewReworkSourceRow>> CrewReworkAsync(DateOnly today, CancellationToken ct);
+    /// <summary>Each active property's Campus Crew measures (CRW-001, 002, 003, 005, 006, 007) over the 90 days ending on the date (CRW6c, OPS-007..012). Counts and hours only.</summary>
+    Task<IReadOnlyList<CrewMeasureSourceRow>> CrewMeasuresAsync(DateOnly today, CancellationToken ct);
     /// <summary>Each active property's rentable and leased beds on the latest snapshot on or before the date, with its region (Phase 27 C8g, OCC-006); a property with no snapshot has null beds.</summary>
     Task<IReadOnlyList<PeerSourceRow>> PeerOccupancyAsync(DateOnly today, CancellationToken ct);
     /// <summary>Operating expense posted so far in the month against its approved budget, by property (M6, FIN-001); the period status is the month's status when the period table has one.</summary>
@@ -135,6 +139,42 @@ public sealed class BacklogAgeEvaluator(IRuleSourceReader reader) : IRuleEvaluat
     {
         var p = BacklogAgeParameters.Parse(request.Rule.ParametersJson);
         var all = BacklogAgeRule.Observe(await reader.BacklogAsync(request.Today, ct), p);
+        return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
+    }
+}
+
+/// <summary>OPS-006 (see <see cref="CrewReworkRule"/>). Scans on a schedule because the window moves with the date as well as with the reviews.</summary>
+public sealed class CrewReworkEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "OPS006_CREW_REWORK";
+    public string EvaluatorCode => Code;
+    public string EntityType => CrewReworkParameters.EntityType;
+    public string MetricCode => CrewReworkParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.OperationsRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        var p = CrewReworkParameters.Parse(request.Rule.ParametersJson);
+        var all = CrewReworkRule.Observe(await reader.CrewReworkAsync(request.Today, ct), p);
+        return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
+    }
+}
+
+/// <summary>OPS-007 to OPS-012 (see <see cref="CrewMeasureRule"/>). One evaluator serves the six rules; the rule code says which measure. Scans on a schedule because the window moves with the date.</summary>
+public sealed class CrewMeasureEvaluator(IRuleSourceReader reader) : IRuleEvaluator
+{
+    public const string Code = "OPS007_CREW_MEASURE";
+    public string EvaluatorCode => Code;
+    public string EntityType => CrewMeasureParameters.EntityType;
+    public string MetricCode => CrewMeasureParameters.MetricCode;
+    public string RequiredPermission => PermissionCodes.OperationsRead;
+    public bool ScansOnSchedule => true;
+
+    public async Task<IReadOnlyList<Observation>> EvaluateAsync(EvaluationRequest request, CancellationToken ct)
+    {
+        if (CrewMeasureParameters.Parse(request.Rule.RuleCode, request.Rule.ParametersJson) is not { } p) return [];
+        var all = CrewMeasureRule.Observe(await reader.CrewMeasuresAsync(request.Today, ct), p);
         return request.EntityKey is { } one ? all.Where(o => o.EntityKey == one).ToList() : all;
     }
 }

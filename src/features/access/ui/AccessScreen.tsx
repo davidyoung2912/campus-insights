@@ -17,6 +17,7 @@ import { changeProblem } from '../logic/problem'
 import { TableWrap } from '../../../shared/ui/TableWrap'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
 import { FamilyInvitations } from './FamilyInvitations'
+import { VendorDirectory } from './VendorDirectory'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 
 const Badge = ({ tone, label }: { tone: string; label: string }) => <span className={`badge badge--${tone}`}>{label}</span>
@@ -34,7 +35,7 @@ export default function AccessScreen() {
         <SectionedPage page="access" items={[
           { id: 'requests', title: 'Requests and delegations', icon: 'requests', node: <>{canRequest && <RequestForm />}<DelegationList isAdmin={isAdmin} /></> },
           ...(isAdmin ? [
-            { id: 'review', title: 'Access review and approvals', icon: 'access' as const, node: <><RecipientApprovals /><FamilyInvitations /><ReviewSection /></> },
+            { id: 'review', title: 'Access review and approvals', icon: 'access' as const, node: <><RecipientApprovals /><FamilyInvitations /><VendorDirectory /><ReviewSection /></> },
             { id: 'domains', title: 'Access domains', icon: 'ownership' as const, bare: true, node: <DomainSection /> },
           ] : []),
         ]} />

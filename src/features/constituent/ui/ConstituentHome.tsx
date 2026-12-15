@@ -5,6 +5,8 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { canReachTab, pagesFor, tabRoute } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
+import { isLivePage } from '../domain/familyTasks'
+import { LeasingPropertyPage, LeasingSearchPage } from './LeasingBrowse'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
 
@@ -56,7 +58,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
         {showPlan && (
           <>
             <SubNav app={app} tab={home} pages={pages} current={current.key} />
-            <PagePlan page={current} />
+            {isLivePage(app.id, 'home', current.key) ? (current.key === 'property' ? <LeasingPropertyPage /> : <LeasingSearchPage />) : <PagePlan page={current} />}
           </>
         )}
       </div>

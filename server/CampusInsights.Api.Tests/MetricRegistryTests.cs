@@ -47,10 +47,13 @@ public class MetricRegistryTests
     // Phase 13a. Baseline forecasts and their backtest error.
     private static readonly string[] Forecast = ["FCT-001", "FCT-002", "FCT-003"];
 
+    // CRW6b. Campus Crew performance, in the FACILITIES domain.
+    private static readonly string[] Crew = ["CRW-001", "CRW-002", "CRW-003", "CRW-004", "CRW-005", "CRW-006", "CRW-007"];
+
     [Fact]
     public void Registry_holds_the_occupancy_leasing_finance_facilities_and_marketing_metrics_with_unique_codes()
     {
-        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership).Concat(InvestorAndLegal).Concat(RenewalsAndRent).Concat(Pipeline).Concat(Enterprise).Concat(Expenses).Concat(Forecast), MetricRegistry.All.Select(m => m.Code));
+        Assert.Equal(Occupancy.Concat(Leasing).Concat(Finance).Concat(Facilities).Concat(Marketing).Concat(Development).Concat(Partnership).Concat(InvestorAndLegal).Concat(RenewalsAndRent).Concat(Pipeline).Concat(Enterprise).Concat(Expenses).Concat(Forecast).Concat(Crew), MetricRegistry.All.Select(m => m.Code));
         Assert.Equal(MetricRegistry.All.Count, MetricRegistry.All.Select(m => m.Code).Distinct().Count());
     }
 

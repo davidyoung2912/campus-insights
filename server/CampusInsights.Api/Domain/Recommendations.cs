@@ -31,6 +31,9 @@ public static class ConditionKinds
     /// <summary>Phase 27 C8f: a vendor costs more per completed work order than the vendors as a whole and finishes fewer on time. Read from the procurement service; no outcome check yet.</summary>
     public const string VendorValue = "VENDOR_VALUE";
 
+    /// <summary>CRW6c: a property sends more reviewed Campus Crew jobs back for rework than the scope's own share. Read from the crew review records; no outcome check.</summary>
+    public const string CrewRework = "CREW_REWORK";
+
     public static string? ForMetric(string? metricCode) => metricCode switch
     {
         "LEA-010" or "LEA-011" or "LEA-012" => PaceGap,
@@ -41,13 +44,14 @@ public static class ConditionKinds
         "FIN-007" => NoiBehind,
         "MKT-002" => MarketingChannel,
         "EXP-010" => VendorValue,
+        "CRW-004" => CrewRework,
         _ => null,
     };
 
     /// <summary>The permission a kind needs: leasing measures need LEASING.READ, the turn board and the work-order backlog OPERATIONS.READ, NOI against budget FINANCE.READ. Checked in the service, so one route serves every kind.</summary>
     public static string PermissionFor(string kind) => kind switch
     {
-        TurnReadiness or BacklogAge => CampusInsights.Api.Auth.PermissionCodes.OperationsRead,
+        TurnReadiness or BacklogAge or CrewRework => CampusInsights.Api.Auth.PermissionCodes.OperationsRead,
         NoiBehind or VendorValue => CampusInsights.Api.Auth.PermissionCodes.FinanceRead,
         _ => CampusInsights.Api.Auth.PermissionCodes.LeasingRead,
     };
