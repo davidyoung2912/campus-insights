@@ -7,7 +7,7 @@ import { PAGE_BLURBS } from '../domain/livingCopy'
 import { livingTabIcon } from '../shell/livingIcons'
 import { useLiving } from '../hooks/livingContext'
 
-const STATUS = { LIVE: null, PREVIEW: { badge: 'info', label: 'Preview' }, PLANNED: { badge: 'neutral', label: 'Planned' } } as const
+const STATUS = { LIVE: null, PREVIEW: null, PLANNED: { badge: 'neutral', label: 'Planned' } } as const
 
 /** What the pages that are not tab pages are for, by route. */
 const FIXED: Readonly<Record<string, { icon: LucideIcon; text: string }>> = {

@@ -9,7 +9,6 @@
 .constituent-about { align-items: flex-start; text-align: left; }
 .constituent-about > img, .constituent-about > h1, .constituent-about > p { align-self: center; text-align: center; }
 .constituent-about section { width: 100%; }
-.constituent-previewbar { margin: 0; padding: var(--space-2) var(--space-3); border-left: 0.25rem solid var(--primary); background: var(--sky-tint); border-radius: var(--radius-card); font-size: var(--fs-caption); }
 .constituent-hello { display: flex; align-items: center; gap: var(--space-4); margin-bottom: var(--space-3); }
 .constituent-hello h2, .constituent-hello p { margin: 0 0 var(--space-1); }
 .constituent-hello img { flex: none; }

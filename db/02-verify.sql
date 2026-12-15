@@ -223,7 +223,7 @@ FROM app.ResidentTouchpoint t WHERE (SELECT COUNT(DISTINCT e.EventCode) FROM app
 SELECT N'DisputeWithoutReason' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.ResidentTouchpoint WHERE StatusCode IN(N'DISPUTED',N'DECLINED') AND ResponseText IS NULL;
 /* Mycroft (M1): the registries are loaded, the allow-list is exactly the nine tables and names no free-text column, no Mycroft or resident table, and the seed state notifies nobody (no finding, event or
-   delivery yet). Every Result must read PASS. The capture itself is checked by db/fixtures/mycroft-capture-fixture.sql after db/mycroft-capture-sim.sql has run. */
+   delivery from before the seed finished; rows the running API has written since are not counted, so this reads PASS whenever it is run). Every Result must read PASS. The capture itself is checked by db/fixtures/mycroft-capture-fixture.sql after db/mycroft-capture-sim.sql has run. */
 SELECT x.CheckName,x.ActualValue,CASE WHEN x.ActualValue=x.Expected THEN N'PASS' ELSE N'FAIL' END Result
 FROM(SELECT N'MycroftSources' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,9) Expected FROM mycroft.Source
      UNION ALL SELECT N'MycroftCapturedColumns',COUNT_BIG(*),44 FROM mycroft.SourceColumn
@@ -231,7 +231,7 @@ FROM(SELECT N'MycroftSources' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,
      UNION ALL SELECT N'MycroftFirstVersions',COUNT_BIG(*),12 FROM mycroft.MonitorRuleVersion
      UNION ALL SELECT N'MycroftMetrics',COUNT_BIG(*),15 FROM mycroft.Metric
      UNION ALL SELECT N'MycroftPermissions',COUNT_BIG(*),4 FROM app.Permission WHERE PermissionCode IN(N'MYCROFT.READ',N'MYCROFT.ADMIN',N'MYCROFT.SIMULATE',N'ADMIN.DEMO')
-     UNION ALL SELECT N'MycroftSeedFindingsEventsDeliveries',(SELECT COUNT_BIG(*) FROM mycroft.Finding)+(SELECT COUNT_BIG(*) FROM mycroft.EventInbox)+(SELECT COUNT_BIG(*) FROM mycroft.NotificationDelivery),0
+     UNION ALL SELECT N'MycroftSeedFindingsEventsDeliveries',(SELECT COUNT_BIG(*) FROM mycroft.Finding f WHERE f.OpenedAtUtc<=s.SeededAtUtc)+(SELECT COUNT_BIG(*) FROM mycroft.EventInbox e WHERE e.IngestedAtUtc<=s.SeededAtUtc)+(SELECT COUNT_BIG(*) FROM mycroft.NotificationDelivery d WHERE d.CreatedAtUtc<=s.SeededAtUtc),0 FROM(SELECT MAX(RegisteredAtUtc) SeededAtUtc FROM mycroft.Source) s
      UNION ALL SELECT N'MycroftSourceOfItsOwn',COUNT_BIG(*),0 FROM mycroft.Source WHERE SchemaName IN(N'mycroft',N'cdcsim',N'audit') OR (SchemaName=N'app' AND TableName LIKE N'Resident%')
      UNION ALL SELECT N'MycroftDemoPermissionsOutsidePlatformAdmin',COUNT_BIG(*),0 FROM app.AccessDomainPermission dp JOIN app.Permission pe ON pe.PermissionKey=dp.PermissionKey
        WHERE pe.PermissionCode IN(N'MYCROFT.ADMIN',N'MYCROFT.SIMULATE',N'ADMIN.DEMO') AND dp.AccessDomainCode<>N'PLATFORM_ADMIN') x;

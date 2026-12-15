@@ -60,7 +60,6 @@ export function ConstituentShell() {
         <div className="shell__notes">
           <OfflineNote />
           <UpdateBanner />
-          <p className="constituent-previewbar" role="note"><strong>Preview.</strong> {signedIn ? `You are signed in to ${product.name} as ${profile.name}.` : `You are looking at ${product.name} as ${profile.name}.`} The pages are placeholders; nothing is saved or sent.</p>
         </div>
         <Outlet />
       </main>
