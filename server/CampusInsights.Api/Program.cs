@@ -267,6 +267,8 @@ services.AddScoped<IFamilyInvitationStore, DapperFamilyInvitationStore>();
 services.AddScoped<IFamilyInvitationService, FamilyInvitationService>();
 services.AddScoped<ILeasingPublicStore, DapperLeasingPublicStore>();
 services.AddScoped<ILeasingPublicService, LeasingPublicService>();
+services.AddScoped<ILeasingProspectStore, DapperLeasingProspectStore>();
+services.AddScoped<ILeasingProspectService, LeasingProspectService>();
 // The simulated bot check's signing key: set Leasing:ChallengeKey to keep tokens valid across restarts; otherwise a key is made at start-up (nothing is stored or committed).
 services.AddSingleton(sp => LeadChallenge.Create(sp.GetRequiredService<IConfiguration>()["Leasing:ChallengeKey"]));
 services.AddScoped<IFamilyWorkStore, DapperFamilyWorkStore>();
@@ -432,6 +434,7 @@ v1.MapLivingEndpoints();
 v1.MapConstituentEndpoints();
 v1.MapFamilyInvitationEndpoints();
 v1.MapLeasingPublicEndpoints();
+v1.MapLeasingProspectEndpoints();
 v1.MapFamilyWorkEndpoints();
 v1.MapFamilyMoneyEndpoints();
 v1.MapFamilyMoveInEndpoints();

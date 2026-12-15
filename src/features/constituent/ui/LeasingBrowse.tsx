@@ -14,6 +14,8 @@ import {
   asOfText, availabilityWords, bedroomLabel, leadHeading, openBedsText, rateText, EMPTY_FILTER, EMPTY_LEAD, filterProperties, FOLLOW_UPS, isFiltered, leadSchema, resultCount, serverLeadErrors, termLabel, type BrowseFilter, type LeadValues,
 } from '../domain/leasingBrowse'
 import { useLeadChallenge, useLeasingProperties, useLeasingProperty, useSubmitLead } from '../hooks/useLeasingPublic'
+import { useConstituent } from '../hooks/constituentContext'
+import { SavePlaceButton } from './LeasingProspect'
 
 const propertyRoute = (id: string) => `/leasing/property?property=${encodeURIComponent(id)}`
 
@@ -156,6 +158,7 @@ export function LeasingPropertyPage() {
   const id = params.get('property')
   const list = useLeasingProperties()
   const q = useLeasingProperty(id)
+  const { signedIn } = useConstituent()
   if (!id) {
     return (
       <Card labelledBy="ls-pick-h">
@@ -188,6 +191,7 @@ export function LeasingPropertyPage() {
         <p className="muted"><Search className="btn__icon" aria-hidden="true" /> {d.availabilityNote}</p>
       </Card>
       <p><LinkButton icon={CalendarPlus} variant="secondary" to={`/leasing/tour?property=${encodeURIComponent(d.id)}`}>Book a staffed tour</LinkButton></p>
+      {signedIn && <SavePlaceButton propertyId={d.id} />}
       <LeadForm d={d} terms={list.data?.data.terms ?? []} />
       <p className="muted"><CircleCheck className="btn__icon" aria-hidden="true" /> A prospect is not a resident: leaving your interest creates no account and no application.</p>
     </>

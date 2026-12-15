@@ -3077,3 +3077,48 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingTourBooking_Slot'
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingTourBooking_Email' AND object_id=OBJECT_ID(N'app.LeasingTourBooking')) CREATE INDEX IX_LeasingTourBooking_Email ON app.LeasingTourBooking(Email,CreatedAtUtc);
 GO
+
+/* LSG5: the signed-in prospect's own rows (a prospect is a person with a LEASING.USE account, never a resident). The profile holds what was verified (simulated: the code is shown on screen and only a hash of
+   it is kept in LeasingVerification) and the contact choice with the consent wording version it was made under. Saved places, the application hand-off (the application system is simulated; its status moves only
+   when it reports) and the Campus Living invitation a lease report issues all belong to one AppUserKey. An earlier lead is linked by the verified email address and is not changed. */
+IF OBJECT_ID(N'app.LeasingProspectProfile',N'U') IS NULL CREATE TABLE app.LeasingProspectProfile(
+ LeasingProspectProfileKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, EmailVerifiedAtUtc DATETIME2(3) NULL, PhoneText NVARCHAR(30) NULL, PhoneVerifiedAtUtc DATETIME2(3) NULL,
+ FollowUpCode NVARCHAR(10) NULL, ConsentVersion NVARCHAR(20) NULL, ConsentAtUtc DATETIME2(3) NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingProspectProfile_User UNIQUE(AppUserKey),
+ CONSTRAINT FK_LeasingProspectProfile_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingProspectProfile_FollowUp CHECK(FollowUpCode IS NULL OR FollowUpCode IN(N'EMAIL',N'PHONE',N'NONE')),
+ CONSTRAINT CK_LeasingProspectProfile_Consent CHECK((FollowUpCode IS NULL AND ConsentVersion IS NULL AND ConsentAtUtc IS NULL) OR (FollowUpCode IS NOT NULL AND ConsentVersion IS NOT NULL AND ConsentAtUtc IS NOT NULL)));
+GO
+IF OBJECT_ID(N'app.LeasingVerification',N'U') IS NULL CREATE TABLE app.LeasingVerification(
+ LeasingVerificationKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, ChannelCode NVARCHAR(10) NOT NULL, TargetText NVARCHAR(254) NOT NULL, CodeHash VARBINARY(32) NOT NULL,
+ ExpiresAtUtc DATETIME2(3) NOT NULL, Attempts INT NOT NULL DEFAULT 0, UsedAtUtc DATETIME2(3) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingVerification_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingVerification_Channel CHECK(ChannelCode IN(N'EMAIL',N'PHONE')),
+ CONSTRAINT CK_LeasingVerification_Attempts CHECK(Attempts>=0));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingVerification_User' AND object_id=OBJECT_ID(N'app.LeasingVerification')) CREATE INDEX IX_LeasingVerification_User ON app.LeasingVerification(AppUserKey,ChannelCode,CreatedAtUtc);
+GO
+IF OBJECT_ID(N'app.LeasingSavedPlace',N'U') IS NULL CREATE TABLE app.LeasingSavedPlace(
+ LeasingSavedPlaceKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, SavedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingSavedPlace UNIQUE(AppUserKey,PropertyKey),
+ CONSTRAINT FK_LeasingSavedPlace_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_LeasingSavedPlace_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.LeasingHandoff',N'U') IS NULL CREATE TABLE app.LeasingHandoff(
+ LeasingHandoffKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, SourceCode NVARCHAR(20) NOT NULL,
+ ReferenceCode NVARCHAR(20) NOT NULL, ConsentVersion NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(12) NOT NULL DEFAULT N'HANDED_OFF', CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingHandoff_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingHandoff_Reference UNIQUE(ReferenceCode),
+ CONSTRAINT FK_LeasingHandoff_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_LeasingHandoff_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingHandoff_Status CHECK(StatusCode IN(N'HANDED_OFF',N'IN_REVIEW',N'LEASE_SIGNED',N'WITHDRAWN')));
+GO
+/* One open application per person. */
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_LeasingHandoff_Open' AND object_id=OBJECT_ID(N'app.LeasingHandoff')) CREATE UNIQUE INDEX UX_LeasingHandoff_Open ON app.LeasingHandoff(AppUserKey) WHERE StatusCode IN(N'HANDED_OFF',N'IN_REVIEW');
+GO
+IF OBJECT_ID(N'app.LeasingLivingInvitation',N'U') IS NULL CREATE TABLE app.LeasingLivingInvitation(
+ LeasingLivingInvitationKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, LeasingHandoffKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, CodeText NVARCHAR(20) NOT NULL, IssuedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingLivingInvitation_Handoff UNIQUE(LeasingHandoffKey), CONSTRAINT UQ_LeasingLivingInvitation_Code UNIQUE(CodeText),
+ CONSTRAINT FK_LeasingLivingInvitation_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_LeasingLivingInvitation_Handoff FOREIGN KEY(LeasingHandoffKey) REFERENCES app.LeasingHandoff(LeasingHandoffKey),
+ CONSTRAINT FK_LeasingLivingInvitation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO

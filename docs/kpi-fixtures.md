@@ -1513,3 +1513,23 @@ Cases below use Monday 1 February 2027 as the clock's date.
 | Full | Two people choose the last place together: one booking is kept, the other gets 409 "no longer open" (serializable transaction) |
 
 Nothing is sent: reminders are shown and not stored. The audit record names the booking's public id, the property's public id, the date, the time and the follow-up choice, never the name, email or phone. Database step: `01-schema.sql` again (adds `app.LeasingTourWindow` and `app.LeasingTourBooking`), then seed 26 (windows for 15 properties, none for S-004, two properties with a 16:00 window; no booking). Hand check: open Campus Leasing, Tour, choose Maple Row, pick a time, wait a few seconds, book, keep the reference, then Change or cancel a booking with the reference and email, move it, and cancel it; choose Copperfield House and read the fallback.
+
+## 59. Campus Leasing prospect, application hand-off and Campus Living invitation (LSG5)
+
+Signed-in routes under `/api/v1/leasing/me/` (all `LEASING.USE`, "me" is the token): `GET prospect`, `POST verification`, `POST verification/confirm`, `PUT contact`, `PUT|DELETE saved/{propertyId}`, `POST application`, `POST application/{applicationId}/report` (`Domain/LeasingProspectRules.cs` pure, `Data/LeasingProspectStore.cs`, `Services/LeasingProspectService.cs`). Tables `app.LeasingProspectProfile`, `LeasingVerification`, `LeasingSavedPlace`, `LeasingHandoff`, `LeasingLivingInvitation`; seed `27-leasing-prospect.sql` (one earlier lead made with the demonstration prospect's own email). Untuned starting values: code life 15 minutes, 5 wrong tries a code, 5 codes a channel a day, 5 saved places, one open application.
+
+| Case | Hand check |
+| --- | --- |
+| Code | Six digits; "12345", "12a456" and empty are refused (400, field `code`). Only a SHA-256 of person, channel and code is stored |
+| Wrong code | The fifth wrong try retires that code (409); a new code can be asked for. A code older than 15 minutes answers 409 |
+| Daily limit | The sixth code for one channel in 24 hours is 429 |
+| Verified first | Saving contact choices, saving a place and handing off all answer 409 "Verify your email address first" until the email is verified |
+| Linking | Before verification the page shows no lead. After it, every lead made with the same email (case-insensitive) is shown with its property, date, follow-up choice and consent wording version. The lead is not changed |
+| Contact | Consent at `LSG-CONSENT-1` is required; PHONE needs a number of 7 to 15 digits. A changed number clears its verification |
+| Places | Saving the same place twice keeps one; the sixth place is 409; removing one not saved changes nothing |
+| Hand-off | Needs verified email, choices saved at the current wording and a published property. A second open hand-off is 409. Source is the oldest linked lead's source (seed: PUBLIC_SITE), else DIRECT |
+| Report | HANDED_OFF may report IN_REVIEW, LEASE_SIGNED or WITHDRAWN; IN_REVIEW may report LEASE_SIGNED or WITHDRAWN; LEASE_SIGNED and WITHDRAWN cannot move (409). Someone else's application answers 404 |
+| Invitation | LEASE_SIGNED issues one code `LIV-` plus eight characters in the same transaction, carrying first name, property and source. No resident account, lease or resident record is created |
+| Reference | The id `abcdef01-...` gives `SIM-APP-ABCDEF01` and `LIV-ABCDEF01` |
+
+Nothing is sent: the verification message is returned on screen and says so. Audit records the channel, follow-up choice, consent version, property public id, source and status, never the code, email or phone. Database step: `01-schema.sql` again, then `seed/27-leasing-prospect.sql`, without a drop.

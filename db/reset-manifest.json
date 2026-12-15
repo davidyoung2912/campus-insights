@@ -114,6 +114,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/27-leasing-prospect.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

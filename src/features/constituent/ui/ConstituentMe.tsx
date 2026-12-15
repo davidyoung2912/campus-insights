@@ -10,6 +10,7 @@ import { useConstituent } from '../hooks/constituentContext'
 import { authProvider } from '../../../shared/auth/instance'
 import { CrewCompany } from './CrewCompany'
 import { FamilyNotifications } from './FamilyNotifications'
+import { LeasingVerifyCard } from './LeasingProspect'
 import { PagePlan } from './PagePlan'
 
 /** Me: the relationship in plain words, the page's plan, display settings and the account controls (sign in as someone else, sign out). */
@@ -38,6 +39,7 @@ export default function ConstituentMe() {
         </Card>
         {app.id === 'family' && signedIn && <FamilyNotifications />}
         {app.id === 'crew' && signedIn && <CrewCompany />}
+        {app.id === 'leasing' && signedIn && <LeasingVerifyCard />}
         <PagePlan page={me.pages[0]!} />
         <Card labelledBy="cs-display-h">
           <h2 id="cs-display-h">Display</h2>

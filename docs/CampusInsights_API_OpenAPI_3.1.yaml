@@ -10762,6 +10762,256 @@ paths:
         '500': *id001
         '503': *id002
       security: []
+  /api/v1/leasing/me/prospect:
+    get:
+      summary: "Get my Campus Leasing prospect page"
+      description: "The signed-in prospect's own page: whether the email is verified, the contact choice and the consent wording version it was saved under, earlier leads made with the same email (linked only once it is verified), saved places, the application hand-off and the Campus Living invitation a lease report issued. A prospect is not a resident: nothing here reads a lease or a resident record."
+      operationId: getLeasingProspect
+      tags:
+      - "Campus Leasing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+  /api/v1/leasing/me/verification:
+    post:
+      summary: "Ask for a verification code (simulated)"
+      description: "Starts a simulated verification for EMAIL (the account address) or PHONE (a number in the request). The message is returned on screen and nothing is sent. Only a one-way hash of the six-digit code is kept; it works for 15 minutes. Five codes a channel a day (429). Audited with the channel only."
+      operationId: startLeasingVerification
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartVerificationRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerificationStartedEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+  /api/v1/leasing/me/verification/confirm:
+    post:
+      summary: "Confirm a verification code"
+      description: "Checks the six digits against the newest unused code for the channel. Five wrong tries retire a code (409); a code that has run out answers 409; a wrong code answers 400. A match marks the channel verified and returns the refreshed page."
+      operationId: confirmLeasingVerification
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmVerificationRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+  /api/v1/leasing/me/contact:
+    put:
+      summary: "Save my contact choices"
+      description: "Saves how the person may be followed up (EMAIL, PHONE or NONE), a phone number when it is the choice and an explicit consent tick at the current wording version. Needs a verified email (409). A changed number is no longer a verified one."
+      operationId: saveLeasingContact
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ContactChoicesRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+  /api/v1/leasing/me/saved/{propertyId}:
+    put:
+      summary: "Save a place"
+      description: "Keeps a published property for the person. Needs a verified email (409). At most five places (409); saving one already kept changes nothing."
+      operationId: saveLeasingPlace
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: propertyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+    delete:
+      summary: "Remove a saved place"
+      description: "Removes a place the person saved. Removing one that is not saved changes nothing."
+      operationId: removeLeasingPlace
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: propertyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+  /api/v1/leasing/me/application:
+    post:
+      summary: "Hand off to the application (simulated)"
+      description: "Hands the person off to a simulated application page for a published property (the request's, or the first saved place). Needs a verified email and contact choices saved at the current consent wording (409). One application is open at a time (409). The oldest lead made with the same email gives the source kept with it, else a direct sign-in. Screening, the lease and payment stay with their own systems."
+      operationId: handOffLeasingApplication
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplyRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+  /api/v1/leasing/me/application/{applicationId}/report:
+    post:
+      summary: "Report a status as the simulated application system"
+      description: "Stands in for the application system on the caller's own open application: IN_REVIEW, LEASE_SIGNED or WITHDRAWN. A closed application cannot move (409). LEASE_SIGNED issues a Campus Living invitation that carries the first name, the property and the source, so nothing is entered twice; it creates no resident account."
+      operationId: reportLeasingApplication
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: applicationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SimulatedReportRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
   /api/v1/leasing/public/tours:
     post:
       summary: "Book a staffed tour"
@@ -14608,6 +14858,256 @@ components:
         note: {type: string}
         fallbackNote: {type: string}
       required: [propertyId, propertyName, slots, minutes, note, fallbackNote]
+      additionalProperties: false
+    StartVerificationRequest:
+      type: object
+      properties:
+        channel:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    VerificationStarted:
+      type: object
+      properties:
+        channel:
+          type: string
+        target:
+          type: string
+        expiresAtUtc:
+          type: string
+          format: date-time
+        simulatedMessage:
+          type: string
+        note:
+          type: string
+      required: [channel, target, expiresAtUtc, simulatedMessage, note]
+      additionalProperties: false
+    ConfirmVerificationRequest:
+      type: object
+      properties:
+        channel:
+          type:
+          - string
+          - 'null'
+        code:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    ContactChoicesRequest:
+      type: object
+      properties:
+        followUp:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        consent:
+          type: boolean
+        consentVersion:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    ApplyRequest:
+      type: object
+      properties:
+        propertyId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      additionalProperties: false
+    SimulatedReportRequest:
+      type: object
+      properties:
+        status:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    ProspectContactData:
+      type: object
+      properties:
+        followUp:
+          type: string
+        phoneMasked:
+          type:
+          - string
+          - 'null'
+        phoneVerified:
+          type: boolean
+        consentVersion:
+          type: string
+        consentCurrent:
+          type: boolean
+        consentAtUtc:
+          type: string
+          format: date-time
+      required: [followUp, phoneVerified, consentVersion, consentCurrent, consentAtUtc]
+      additionalProperties: false
+    ProspectLeadData:
+      type: object
+      properties:
+        propertyName:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        followUp:
+          type: string
+        consentVersion:
+          type: string
+        sourceLabel:
+          type: string
+      required: [propertyName, createdAtUtc, followUp, consentVersion, sourceLabel]
+      additionalProperties: false
+    ProspectSavedData:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        savedAtUtc:
+          type: string
+          format: date-time
+      required: [propertyId, propertyName, savedAtUtc]
+      additionalProperties: false
+    ProspectHandoffData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        reference:
+          type: string
+        sourceLabel:
+          type: string
+        status:
+          type: string
+        statusLabel:
+          type: string
+        statusNote:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        updatedAtUtc:
+          type: string
+          format: date-time
+        canReport:
+          type: array
+          items:
+            type: string
+      required: [id, propertyId, propertyName, reference, sourceLabel, status, statusLabel, statusNote, createdAtUtc, updatedAtUtc, canReport]
+      additionalProperties: false
+    ProspectInvitationData:
+      type: object
+      properties:
+        code:
+          type: string
+        propertyName:
+          type: string
+        issuedAtUtc:
+          type: string
+          format: date-time
+        message:
+          type: string
+        carries:
+          type: array
+          items:
+            type: string
+      required: [code, propertyName, issuedAtUtc, message, carries]
+      additionalProperties: false
+    ProspectData:
+      type: object
+      properties:
+        givenName:
+          type: string
+        emailMasked:
+          type: string
+        emailVerified:
+          type: boolean
+        emailVerifiedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        statusLabel:
+          type: string
+        contact:
+          oneOf:
+          - $ref: '#/components/schemas/ProspectContactData'
+          - type: 'null'
+        consentText:
+          type: string
+        consentVersion:
+          type: string
+        leads:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectLeadData'
+        saved:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProspectSavedData'
+        maxSaved:
+          type: integer
+          format: int32
+        handoff:
+          oneOf:
+          - $ref: '#/components/schemas/ProspectHandoffData'
+          - type: 'null'
+        invitation:
+          oneOf:
+          - $ref: '#/components/schemas/ProspectInvitationData'
+          - type: 'null'
+        canApply:
+          type: boolean
+        applyBlocked:
+          type:
+          - string
+          - 'null'
+        handoffNote:
+          type: string
+      required: [givenName, emailMasked, emailVerified, statusLabel, consentText, consentVersion, leads, saved, maxSaved, canApply, handoffNote]
+      additionalProperties: false
+    VerificationStartedEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/VerificationStarted'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ProspectDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ProspectData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     CreateTourRequest:
       type: object
