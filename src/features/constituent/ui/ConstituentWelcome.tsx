@@ -15,7 +15,7 @@ import { constituentTabIcon } from '../shell/constituentIcons'
  * records it as seen on this device (never on a server) and opens Home. A preview, like everything else here, and it says so.
  */
 export default function ConstituentWelcome() {
-  const { app, profile } = useConstituent()
+  const { app, profile, signedIn } = useConstituent()
   const navigate = useNavigate()
   const product = PRODUCTS[app.id]
   const go = () => { markConstituentIntroSeen(app.id, profile.code); void navigate(product.homePath, { replace: true }) }
@@ -30,12 +30,14 @@ export default function ConstituentWelcome() {
               <h2 id="cs-welcome-h">Welcome to {product.name}</h2>
               <p>{product.slogan} {product.closing}</p>
               <p>You are looking at it as <strong>{profile.name}</strong>: {profile.story.toLowerCase()}.</p>
-              <p className="muted">This is a preview. The pages are placeholders, nothing is saved or sent, and every person and figure is fictional.</p>
-              <Button icon={House} onClick={go}>Go to my Home</Button>
+              <p>{profile.welcome.intro}</p>
+              <p className="muted">This is a demonstration: every person and figure is fictional.</p>
+              <Button icon={House} onClick={go}>{signedIn ? 'Go to my Home' : 'Start browsing'}</Button>
             </div>
             <Companion pose="wave" size={200} className="persona__art" />
           </div>
         </Card>
+        <Card labelledBy="cs-w-first"><h2 id="cs-w-first">Your first steps</h2><ol>{profile.welcome.firstSteps.map((x) => <li key={x}>{x}</li>)}</ol></Card>
         <div className="persona__pair">
           <Card labelledBy="cs-w-in"><h2 id="cs-w-in">What you can do</h2><ul>{profile.includes.map((x) => <li key={x}>{x}</li>)}</ul></Card>
           <Card labelledBy="cs-w-out"><h2 id="cs-w-out">What is kept out</h2><ul>{profile.excludes.map((x) => <li key={x}>{x}</li>)}</ul></Card>

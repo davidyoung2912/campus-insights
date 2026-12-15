@@ -38,6 +38,8 @@ describe('the four app definitions', () => {
         expect(p.includes.length).toBeGreaterThan(0)
         expect(p.excludes.length).toBeGreaterThan(0)
         // A relationship that leaves a tab out must say why.
+        expect(p.welcome.intro.length, `${app.id}/${p.code} intro`).toBeGreaterThan(40)
+        expect(p.welcome.firstSteps.length, `${app.id}/${p.code} steps`).toBe(3)
         if (app.tabs.some((t) => !canReachTab(p, t.key))) expect(p.lockedNote.length, `${app.id}/${p.code}`).toBeGreaterThan(0)
       }
     }

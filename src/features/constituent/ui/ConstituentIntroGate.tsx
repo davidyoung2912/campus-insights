@@ -5,10 +5,10 @@ import { useConstituent } from '../hooks/constituentContext'
 
 /**
  * Wraps an app's Home. The first time a signed-in person opens it on this device it sends them to the introduction for their relationship; afterwards it shows Home. A visitor of an app
- * that opens to everyone (nobody signed in) is never interrupted. A convenience only: nothing here is a permission.
+ * that opens to everyone (nobody signed in) gets the visitor introduction once, the same way. A convenience only: nothing here is a permission.
  */
 export function ConstituentIntroGate({ children }: { children: ReactNode }) {
   const { app, profile, signedIn } = useConstituent()
-  if (signedIn && !constituentIntroSeen(app.id, profile.code)) return <Navigate to={`/${app.id}/welcome`} replace />
+  if ((signedIn || app.publicEntry) && !constituentIntroSeen(app.id, profile.code)) return <Navigate to={`/${app.id}/welcome`} replace />
   return <>{children}</>
 }

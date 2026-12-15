@@ -47,6 +47,8 @@ export interface ProfileDef {
   tabs: readonly string[]
   /** Where a tab shows only some of its pages: tab key to page keys. */
   pageAccess?: Readonly<Record<string, readonly string[]>>
+  /** The first-visit introduction for this relationship: who they are here, and the first three things to do. */
+  welcome: { intro: string; firstSteps: readonly string[] }
   includes: readonly string[]
   excludes: readonly string[]
   /** What a tab this profile cannot reach says. */
@@ -110,13 +112,16 @@ const FAMILY: AppDef = {
   ],
   profiles: [
     { code: 'guarantor', name: 'Guarantor', story: 'Guarantor on one lease', tabs: ['money', 'documents', 'move-in'],
+      welcome: { intro: 'You have agreed to stand behind one resident\'s lease. This app shows only the tasks and money that come with that, and keeps the resident\'s day-to-day private.', firstSteps: ['Open Documents and check what is outstanding and by when', 'Sign the guaranty if it is waiting for you', 'Look at Money for any charge you are responsible for'] },
       includes: ['Guaranty status and the documents you are a party to', 'Your guarantor obligations and deadlines', 'Payment tasks the lease allows you to do', 'Move-in logistics and building notices'],
       excludes: ['The resident’s full account history', 'Service requests, messages or community activity', 'Anything the resident has not chosen to share'], lockedNote: '' },
     { code: 'payer', name: 'Authorized payer', story: 'Pays specific charges only', tabs: ['money'],
+      welcome: { intro: 'You pay specific charges for one resident. That is all this app shows you, so there is nothing to sign and nothing else to look after.', firstSteps: ['Open Money to see the charges you may pay', 'Use Pay to go to the approved payment page', 'Keep the confirmation reference it gives you'] },
       includes: ['The specific charges you are authorized to pay', 'Payment status and confirmations'],
       excludes: ['Signing a lease or guaranty', 'Documents and resident details', 'Maintenance or move-in information'],
       lockedNote: 'An authorized payer pays specific charges. This part belongs to a guarantor, so it is not part of your relationship.' },
     { code: 'emergency', name: 'Emergency contact', story: 'Hears about emergencies only', tabs: ['move-in'], pageAccess: { 'move-in': ['notices'] },
+      welcome: { intro: 'You are named as someone to call if something serious happens at the property. You hear about emergencies, and only when the resident has said you may.', firstSteps: ['Open Move-in, then Building notices, to see what is current', 'Check Me to choose how you would like to be told', 'Nothing else is shown to you, by design'] },
       includes: ['Emergency building notices, when the resident has said you may be told'],
       excludes: ['Any financial or lease information', 'Documents, charges or move-in tasks'],
       lockedNote: 'An emergency contact is told about emergencies. Money, documents and move-in tasks are not part of that relationship.' },
@@ -157,13 +162,16 @@ const CREW: AppDef = {
   ],
   profiles: [
     { code: 'admin', name: 'Vendor administrator', story: 'Runs the company account', tabs: ['jobs', 'turns', 'invoices'],
+      welcome: { intro: 'You run your company\'s account. You see all of its jobs and crew batches, and the documents and properties that decide who may be sent where.', firstSteps: ['Check Me for documents that are about to expire', 'Open Jobs to accept, decline or assign the work offered', 'Open Turns to plan a crew batch for a turn'] },
       includes: ['Your company’s workers, documents and approved properties', 'All of your company’s jobs and turn batches', 'Invoices for your company’s approved work (planned)'],
       excludes: ['Resident names or contact details', 'Any property dashboard, rent or finance figure', 'Door access you have not been assigned a job for'], lockedNote: '' },
     { code: 'dispatcher', name: 'Dispatcher', story: 'Accepts and assigns work', tabs: ['jobs', 'turns'],
+      welcome: { intro: 'You decide who does which job. You see your company\'s offered work and your crews\' batches, and you leave invoices and company documents to the administrator.', firstSteps: ['Open Jobs and accept or decline what is offered', 'Assign each accepted job to a worker', 'Open Turns to see which batches need a lead'] },
       includes: ['Your company’s assigned jobs and batches', 'Assigning a worker to a job'],
       excludes: ['Invoices and company documents', 'Resident names or contact details'],
       lockedNote: 'A dispatcher assigns work. Invoices belong to the company administrator, so they are not part of your role.' },
     { code: 'technician', name: 'Field technician', story: 'Does the work on site', tabs: ['jobs', 'turns'], pageAccess: { jobs: ['queue', 'detail', 'evidence'], turns: ['schedule'] },
+      welcome: { intro: 'You do the work on site. You see the jobs assigned to you, your checklist for each, and the batches you lead, and nothing about other crews.', firstSteps: ['Open Jobs to see what is assigned to you today', 'Arrive, work the checklist and add your evidence', 'Open Turns, then Day schedule, to mark units done or reworked'] },
       includes: ['The jobs assigned to you, in your window', 'Your checklist and evidence for each job', 'The day schedule and rework list of the batches you lead'],
       excludes: ['Other workers’ jobs and other crews’ batches', 'Planning a batch, invoices and company documents'],
       lockedNote: 'A technician sees their own jobs and the batches they lead. Crew planning and invoices belong to other roles.' },
@@ -206,10 +214,12 @@ const LEASING: AppDef = {
   ],
   profiles: [
     { code: 'visitor', name: 'Visitor', story: 'Just looking, not signed in', tabs: ['tour', 'ask'],
+      welcome: { intro: 'You are looking around without an account. Availability and prices say when they were last checked, and a person can take over whenever you like.', firstSteps: ['Browse to see what is available and what it costs', 'Ask a question, or ask for a person', 'Book a staffed tour. No account is needed'] },
       includes: ['Searching, pricing and approved answers', 'Booking a staffed tour with a reference to change it, and no account'],
       excludes: ['Saved choices and applying', 'Anything that needs to know who you are'],
       lockedNote: 'This needs to know who you are. Verify an email address or phone first; until then you are a visitor.' },
     { code: 'verified', name: 'Verified prospect', story: 'Verified, with saved choices', tabs: ['tour', 'ask', 'apply'],
+      welcome: { intro: 'You have verified an email address or phone, so your choices can be kept. You are still not a resident, and no lease information is shown.', firstSteps: ['Browse and save the places you like', 'Book or change a tour', 'Apply, to hand your saved choices to the application'] },
       includes: ['Everything a visitor can do', 'Saved choices and tour bookings', 'The hand-off to the application'],
       excludes: ['Any resident or lease information (you are not a resident)'], lockedNote: '' },
   ],
@@ -251,10 +261,12 @@ const CONNECT: AppDef = {
   ],
   profiles: [
     { code: 'director', name: 'Housing director', story: 'Agreed aggregate measures and reports', tabs: ['obligations', 'reports'],
+      welcome: { intro: 'You hold the partnership at the level the agreement allows: agreed measures, obligations and approved reports. Nothing here is about an individual resident.', firstSteps: ['Open Overview for the agreed scorecard and its definitions', 'Open Obligations to see what is due and what is late', 'Read the reports that have been approved for you'] },
       includes: ['Agreed aggregate occupancy and service measures', 'Obligations, the reporting calendar and approved reports'],
       excludes: ['Resident-level records of any kind', 'Campus’s internal finance or commentary', 'Project milestone detail (a facilities matter)'],
       lockedNote: 'A housing director sees agreed measures and reports. Project detail belongs to the facilities role.' },
     { code: 'facilities', name: 'Facilities representative', story: 'Project milestones and building conditions', tabs: ['projects'],
+      welcome: { intro: 'You follow the projects and building conditions covered by the agreement. You see milestones and decisions, not occupancy scorecards or resident records.', firstSteps: ['Open Projects for milestones and the decision log', 'Check building condition issues at the agreed level of detail', 'Ask the housing director for anything outside your role'] },
       includes: ['Project milestones and the decision log', 'Building condition issues at the level the agreement allows'],
       excludes: ['Resident-level records of any kind', 'Occupancy and service scorecards', 'Reports and the evidence room'],
       lockedNote: 'A facilities representative sees projects. Reports and obligations belong to the housing role.' },

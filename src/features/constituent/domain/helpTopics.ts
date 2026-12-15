@@ -1,13 +1,11 @@
 import type { HelpTopic } from '../../../shared/helper/helpModel'
 import type { HudsonHelp } from '../../../shared/helper/HudsonSheet'
 import { pagesFor, tabForPath, tabRoute, tabsFor, type AppDef, type PageDef, type ProfileDef, type TabDef } from './apps'
-import { isLivePage } from './familyTasks'
 
 const lowerFirst = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s)
 
 function pageTopic(app: AppDef, tab: TabDef, p: PageDef): HelpTopic {
-  const state = isLivePage(app.id, tab.key, p.key) ? '' : ` This page is a ${p.status.toLowerCase()} and does not work yet.`
-  return { id: `${tab.key}/${p.key}`, title: p.label, text: `${p.intro} It is meant to ${p.willDo.map(lowerFirst).join(', ')}.${state}`, route: tabRoute(app, tab, p.key), keywords: [tab.label] }
+  return { id: `${tab.key}/${p.key}`, title: p.label, text: `${p.intro} It lets you ${p.willDo.map(lowerFirst).join(', ')}.`, route: tabRoute(app, tab, p.key), keywords: [tab.label] }
 }
 
 /**

@@ -9,7 +9,6 @@ import { signInErrorMessage, signInSchema, type SignInValues } from '../../../sh
 import { useSession } from '../../../shared/auth/useSession'
 import { CONSTITUENT_ACCOUNTS } from '../../../shared/constituent/accounts'
 import { PRODUCTS, productForDomain } from '../../../shared/product/product'
-import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field } from '../../../shared/ui/Field'
@@ -61,7 +60,6 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
         <Link to={product.aboutPath} className="signin__about" aria-label={`About ${product.name}`}><Logo className="signin__logo" decorative product={app.id} /></Link>
         <p className="signin__tagline">{product.tagline}<span className="signin__slogan">{product.slogan}</span></p>
         <h1 className="visually-hidden">{product.name}</h1>
-        <Banner kind="info" title="Preview"><p>The sign-in is real and every account is fictional. The pages behind it are placeholders that show where each will sit.</p></Banner>
         <ErrorSummary title="Please fix the following" errors={problems} />
         <Card>
           <form onSubmit={(e) => void handleSubmit((v) => run(v.identifier, v.password, v.remember))(e)} noValidate>
@@ -78,7 +76,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
         </p>
         <section className="signin__divided" aria-labelledby="cs-profiles-h">
           <h2 id="cs-profiles-h">Demonstration Accounts</h2>
-          <p>{accounts.length} fictional {accounts.length === 1 ? 'account' : 'accounts'}. Pick one to sign in with one tap and see what that relationship includes and leaves out.</p>
+          <p>Pick a persona to sign in with one tap.</p>
           <ul className="demo-accounts">
             {accounts.map((a) => {
               const p = app.profiles.find((x) => x.code === a.profile)

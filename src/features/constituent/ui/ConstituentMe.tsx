@@ -12,7 +12,6 @@ import { ConnectAgreements } from './ConnectAgreements'
 import { CrewCompany } from './CrewCompany'
 import { FamilyNotifications } from './FamilyNotifications'
 import { LeasingVerifyCard } from './LeasingProspect'
-import { PagePlan } from './PagePlan'
 
 /** Me: the relationship in plain words, the page's plan, display settings and the account controls (sign in as someone else, sign out). */
 export default function ConstituentMe() {
@@ -42,8 +41,7 @@ export default function ConstituentMe() {
         {app.id === 'crew' && signedIn && <CrewCompany />}
         {app.id === 'connect' && signedIn && <ConnectAgreements />}
         {app.id === 'leasing' && signedIn && <LeasingVerifyCard />}
-        <PagePlan page={me.pages[0]!} />
-        <Banner kind="info" title={signedIn ? 'Demonstration account' : 'Visitor'}><p>{signedIn ? `You are signed in as ${profile.name}, a fictional demonstration account. The server decides which pages it reaches. Sign in as someone else to see how the pages change with the relationship.` : `You are looking at this app as ${profile.name}. Nothing is signed in, saved or sent.`}</p></Banner>
+        <Banner kind="info" title={signedIn ? 'Signed in' : 'Visitor'}><p>{signedIn ? `You are signed in as ${profile.name}. Which pages you see follows your relationship. Sign in as someone else to see the difference.` : `You are browsing as ${profile.name}. Sign in to save choices.`}</p></Banner>
         <div className="button-stack">
           <Button variant="primary" icon={LogOut} onClick={() => void leave()}>{signedIn ? 'Sign out' : 'Leave'}</Button>
           <hr className="button-stack__rule" />

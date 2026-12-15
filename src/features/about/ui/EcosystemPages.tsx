@@ -24,7 +24,7 @@ export function Ecosystem({ page }: { page: SitePage }) {
                 <p>For {a.who.toLowerCase()}.</p>
                 <p><strong>{a.status}.</strong> {a.today}</p>
                 <p>{a.first}</p>
-                <p><LinkButton icon={LogIn} to={a.id === 'insights' ? '/sign-in' : p.signInPath} variant="secondary">{p.preview ? 'Open the preview' : 'Open the demo'}</LinkButton></p>
+                <p><LinkButton icon={LogIn} to={a.id === 'insights' ? '/sign-in' : p.signInPath} variant="secondary">Open the demo</LinkButton></p>
               </li>
             )
           })}
