@@ -41,7 +41,7 @@ public sealed class AuthService(
         var user = await users.FindByIdentifierAsync(identifier, ct);
         var verified = hasher.Verify(request.Password, user?.PasswordHash ?? DummyHash);
         // Every failure looks the same from outside: unknown account, no password, disabled, locked, wrong password. The audit row says which.
-        if (user is null || user.PasswordHash is null || user.UserStatusCode == "DISABLED")
+        if (user is null || user.PasswordHash is null || user.UserStatusCode == UserStatuses.Disabled)
         {
             await audit.WriteAsync(user?.ExternalSubject ?? "anonymous", "auth.login", "Session", user?.PublicId, AuditOutcome.Failure,
                 new { reason = user is null ? "unknownAccount" : "unusableAccount", attempt = Fingerprint(identifier) }, ct);
@@ -82,7 +82,7 @@ public sealed class AuthService(
             await audit.WriteAsync(user?.ExternalSubject ?? "unknown", "auth.refresh.reuse", "Session", user?.PublicId, AuditOutcome.Denied, new { reason = "spentTokenReturned" }, ct);
             throw BadRefreshToken();
         }
-        if (record.ExpiresAtUtc <= now || user is null || user.UserStatusCode != "ACTIVE") throw BadRefreshToken();
+        if (record.ExpiresAtUtc <= now || user is null || user.UserStatusCode != UserStatuses.Active) throw BadRefreshToken();
         // Atomic: of two concurrent refreshes with the same token, only one wins; the other is treated as reuse.
         if (!await refreshTokens.TryMarkUsedAsync(record.Id, now, ct))
         {

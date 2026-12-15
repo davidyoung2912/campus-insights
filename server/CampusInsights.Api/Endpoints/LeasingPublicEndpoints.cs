@@ -16,15 +16,15 @@ public static class LeasingPublicEndpoints
 
         v1.MapGet("/leasing/public/properties", async (HttpContext http, ILeasingPublicService svc, IClock clock, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.ListAsync(ct), DataStatuses.Illustrative)))
-            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.LoginLimiter).WithTags(tag).WithName("listLeasingProperties");
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags(tag).WithName("listLeasingProperties");
 
         v1.MapGet("/leasing/public/properties/{propertyId:guid}", async (Guid propertyId, HttpContext http, ILeasingPublicService svc, IClock clock, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.DetailAsync(propertyId, ct), DataStatuses.Illustrative)))
-            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.LoginLimiter).WithTags(tag).WithName("getLeasingProperty");
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags(tag).WithName("getLeasingProperty");
 
         v1.MapGet("/leasing/public/lead-challenge", (HttpContext http, ILeasingPublicService svc, IClock clock) =>
                 Results.Ok(Envelope.Of(http, clock, svc.Challenge(), DataStatuses.Illustrative)))
-            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.LoginLimiter).WithTags(tag).WithName("getLeasingLeadChallenge");
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags(tag).WithName("getLeasingLeadChallenge");
 
         v1.MapPost("/leasing/public/leads", async (CreateLeasingLeadRequest? request, HttpContext http, ILeasingPublicService svc, IClock clock, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.SubmitLeadAsync(request ?? new CreateLeasingLeadRequest(null, null, null, null, null, null, false, null, null, null), ct), DataStatuses.Illustrative)))
@@ -32,7 +32,7 @@ public static class LeasingPublicEndpoints
 
         v1.MapGet("/leasing/public/answers", (HttpContext http, ILeasingPublicService svc, IClock clock) =>
                 Results.Ok(Envelope.Of(http, clock, svc.Answers(), DataStatuses.Illustrative)))
-            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.LoginLimiter).WithTags(tag).WithName("listLeasingAnswers");
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags(tag).WithName("listLeasingAnswers");
 
         v1.MapPost("/leasing/public/questions", async (CreateLeasingQuestionRequest? request, HttpContext http, ILeasingPublicService svc, IClock clock, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.SubmitQuestionAsync(request ?? new CreateLeasingQuestionRequest(null, null, null, null, null, null, null, false, null, null, null), ct), DataStatuses.Illustrative)))
@@ -40,7 +40,7 @@ public static class LeasingPublicEndpoints
 
         v1.MapGet("/leasing/public/properties/{propertyId:guid}/tour-slots", async (Guid propertyId, HttpContext http, ILeasingPublicService svc, IClock clock, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.TourSlotsAsync(propertyId, ct), DataStatuses.Illustrative)))
-            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.LoginLimiter).WithTags(tag).WithName("listLeasingTourSlots");
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags(tag).WithName("listLeasingTourSlots");
 
         v1.MapPost("/leasing/public/tours", async (CreateTourRequest? request, HttpContext http, ILeasingPublicService svc, IClock clock, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.BookTourAsync(request ?? new CreateTourRequest(null, null, null, null, null, null, null, false, null, null, null), ct), DataStatuses.Illustrative)))

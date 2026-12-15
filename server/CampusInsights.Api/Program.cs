@@ -341,6 +341,15 @@ services.AddOptions<RateLimiterOptions>().Configure<IOptions<AuthOptions>>((o, a
 });
 services.AddOptions<RateLimiterOptions>().Configure<IConfiguration>((o, config) =>
 {
+    // Anonymous read-only browsing has its own budget so it cannot use up sign-in attempts (starting value, untuned).
+    var browsePerMinute = config.GetValue("RateLimit:PublicBrowsePerMinute", 120);
+    o.AddPolicy(AuthEndpoints.BrowseLimiter, http =>
+        RateLimitPartition.GetFixedWindowLimiter(http.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = browsePerMinute,
+            Window = TimeSpan.FromMinutes(1),
+            QueueLimit = 0,
+        }));
     var perMinute = config.GetValue("RateLimit:RequestsPerMinute", 300);
     o.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(http =>
         http.Request.Path.StartsWithSegments("/health")
@@ -366,6 +375,13 @@ var origins = RemoteCorsOriginsOverride.Length > 0
     : builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [];
 services.AddCors(o => o.AddDefaultPolicy(p => p.WithOrigins(origins).AllowAnyHeader().AllowAnyMethod().AllowCredentials().WithExposedHeaders(Correlation.Header)));
 
+// Brotli and gzip for JSON. HTTPS compression is on: responses never echo secrets next to attacker-chosen text.
+services.AddResponseCompression(o =>
+{
+    o.EnableForHttps = true;
+    o.MimeTypes = o.MimeTypes.Concat(["application/problem+json"]);
+});
+
 services.AddEndpointsApiExplorer();
 services.AddSwaggerGen(o =>
 {
@@ -385,12 +401,16 @@ var app = builder.Build();
 app.UseMiddleware<CorrelationMiddleware>();
 app.UseMiddleware<RequestTimingMiddleware>();
 app.UseApiSecurityHeaders();
+app.UseResponseCompression();
 if (!app.Environment.IsDevelopment()) app.UseHsts();
 app.UseExceptionHandler();
 app.UseStatusCodePages();
-// Swagger is on in every environment, production included (the API serves only synthetic demo data).
-app.UseSwagger();
-app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Campus Insights API v1"));
+// Swagger is on in every environment, production included (the API serves only synthetic demo data). Set Swagger:Enabled to false to switch it off.
+if (app.Configuration.GetValue("Swagger:Enabled", true))
+{
+    app.UseSwagger();
+    app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Campus Insights API v1"));
+}
 app.UseCors();
 app.UseMiddleware<DemoMaintenanceMiddleware>();
 app.UseMiddleware<AppSwitchMiddleware>();

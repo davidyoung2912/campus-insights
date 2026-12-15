@@ -60,7 +60,9 @@ public sealed class ConfigureJwtBearer(IOptions<JwtOptions> jwt) : IConfigureNam
                     ctx.Fail(new AuthStoreUnavailableException());
                     return;
                 }
-                if (user is null || user.UserStatusCode != "ACTIVE") { ctx.Fail("sessionEnded"); return; }
+                if (user is null || user.UserStatusCode != UserStatuses.Active) { ctx.Fail("sessionEnded"); return; }
+                // Hand the record to CurrentUser so the request does not read the same row again.
+                ctx.HttpContext.Items[CurrentUser.ItemKey] = user;
                 // The stored time may be rounded, so allow a second either way.
                 if (user.SessionsValidFromUtc is { } from && token.IssuedAt.AddSeconds(1) < DateTime.SpecifyKind(from, DateTimeKind.Utc)) ctx.Fail("sessionEnded");
             },

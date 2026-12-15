@@ -71,7 +71,7 @@ public sealed class ExportJobRunner(IServiceScopeFactory scopes, IClock clock, I
         try
         {
             var user = await sp.GetRequiredService<IUserStore>().FindByIdAsync(job.UserKey, ct);
-            if (user is null || user.UserStatusCode != "ACTIVE") failure = "OWNER_INACTIVE";
+            if (user is null || user.UserStatusCode != CampusInsights.Api.Auth.UserStatuses.Active) failure = "OWNER_INACTIVE";
             else
             {
                 actor = user.ExternalSubject;

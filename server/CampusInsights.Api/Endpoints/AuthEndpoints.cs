@@ -7,6 +7,8 @@ namespace CampusInsights.Api.Endpoints;
 public static class AuthEndpoints
 {
     public const string LoginLimiter = "login";
+    /// <summary>A looser limit for anonymous read-only pages (property list and detail, answers, tour times), so browsing never uses up sign-in attempts.</summary>
+    public const string BrowseLimiter = "browse";
 
     public static RouteGroupBuilder MapAuthEndpoints(this RouteGroupBuilder v1)
     {
