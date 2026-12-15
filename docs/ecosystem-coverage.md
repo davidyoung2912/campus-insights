@@ -41,10 +41,10 @@ Today (after CE3) every row is a placeholder or not started: the four apps have 
 | Property content and lead capture | 8.3 A | LSG1 | Built (public listings, floor plans, amenities, lead form with consent); the Me page's contact choices and verification are deferred to LSG5 |
 | Availability and pricing with as-of time and confidence | 8.3 A, B | LSG2 | Placeholder (Browse) |
 | Approved answers with a human hand-off | 8.3 C | LSG3 | Placeholder (Ask) |
-| Staffed tour booking | 8.3 D | LSG4 | Built (Tour; no-show recording planned with LSG6) |
+| Staffed tour booking | 8.3 D | LSG4, LSG6 | Built (Tour; a person with `LEASING.MANAGE` records attended or no-show from the Performance funnel) |
 | Self-guided tour | 8.3 D | After access-control and safety review | Placeholder (Planned) |
 | Saved choices, application hand-off, onboarding bridge to Campus Living | 8.3 F, 8.4 | LSG5 | Placeholder (Apply) |
-| Funnel measures and rules in Insights | 8.6 | LSG6 | Not started |
+| Funnel measures and rules in Insights | 8.6 | LSG6 | Partly built: seven measures (LPF-001..007) and the waiting list on Performance; availability accuracy, monitors and exception rules are not built; roommate exploration stays Planned |
 | Roommate exploration | 8.3 E | After legal and privacy review | Decision |
 
 ## Campus Connect (section 7)

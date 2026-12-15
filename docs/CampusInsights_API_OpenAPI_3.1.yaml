@@ -11012,6 +11012,126 @@ paths:
         '503': *id002
       x-required-permissions:
       - LEASING.USE
+  /api/v1/analytics/leasing/prospect-funnel:
+    get:
+      summary: "Campus Leasing funnel measures"
+      description: "From a prospect's first interest to an application hand-off, over leads made and tours held in the last 90 days (a starting value, untuned) at the properties the caller can see, overall and per property: LPF-001 lead response (marked contacted within 24 hours, untuned), LPF-002 lead to tour, LPF-003 lead to application, LPF-004 tour to application, LPF-005 tour no-show, LPF-006 duplicate rate and LPF-007 availability freshness (freshness, not accuracy: nothing records how many beds were truly open). Every ratio is a ratio of sums, a measure with nothing to divide is UNAVAILABLE (never 0), and a property with fewer than ten leads is flagged as a small sample. No name, email address or number is returned. Read-only."
+      operationId: getLeasingProspectFunnel
+      tags:
+      - "Campus Leasing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProspectFunnelDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+  /api/v1/leasing/funnel/work:
+    get:
+      summary: "Leads and tours waiting for a person"
+      description: "New leads not yet marked contacted, and booked tours whose day has come with no outcome recorded, oldest first (at most 20 of each, with the total waiting), at the properties the caller can see. A lead shows its first name and follow-up choice only. Read-only."
+      operationId: getLeasingFunnelWork
+      tags:
+      - "Campus Leasing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingFunnelWorkDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.MANAGE
+  /api/v1/leasing/funnel/leads/{leadId}/contacted:
+    post:
+      summary: "Mark a new lead contacted"
+      description: "Records that a person has answered the lead and when. Only a NEW lead at a property in the caller's scope; a lead already contacted is 409 and one outside the scope is 404. Audited with the lead's public id. Answers the refreshed waiting list."
+      operationId: markLeasingLeadContacted
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: leadId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingFunnelWorkDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.MANAGE
+  /api/v1/leasing/funnel/tours/{bookingId}/outcome:
+    post:
+      summary: "Record what happened at a staffed tour"
+      description: "Records ATTENDED or NO_SHOW for a BOOKED tour whose day has come, at a property in the caller's scope. Nothing is inferred from the clock: a tour with no outcome stays unrecorded. A tour already recorded, cancelled or not yet due is 409. Audited with the booking's public id. Answers the refreshed waiting list."
+      operationId: recordLeasingTourOutcome
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RecordTourOutcomeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingFunnelWorkDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.MANAGE
   /api/v1/leasing/public/tours:
     post:
       summary: "Book a staffed tour"
@@ -16200,6 +16320,161 @@ components:
       - jobs
       - smallSample
       - measures
+      additionalProperties: false
+    FunnelMeasureData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        unit:
+          type: string
+        value:
+          type: number
+          nullable: true
+        numerator:
+          type: integer
+        denominator:
+          type: integer
+        status:
+          type: string
+        basis:
+          type: string
+      required: [code, title, unit, value, numerator, denominator, status, basis]
+      additionalProperties: false
+    FunnelScorecardData:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+          nullable: true
+        name:
+          type: string
+        leads:
+          type: integer
+        smallSample:
+          type: boolean
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/FunnelMeasureData'
+      required: [propertyId, name, leads, smallSample, measures]
+      additionalProperties: false
+    ProspectFunnelData:
+      type: object
+      properties:
+        from:
+          type: string
+          format: date
+        to:
+          type: string
+          format: date
+        windowDays:
+          type: integer
+        responseHours:
+          type: integer
+        overall:
+          $ref: '#/components/schemas/FunnelScorecardData'
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/FunnelScorecardData'
+        note:
+          type: string
+      required: [from, to, windowDays, responseHours, overall, properties, note]
+      additionalProperties: false
+    ProspectFunnelDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ProspectFunnelData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FunnelLeadWorkData:
+      type: object
+      properties:
+        leadId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        givenName:
+          type: string
+        createdAtUtc:
+          type: string
+          format: date-time
+        followUp:
+          type: string
+        overdue:
+          type: boolean
+      required: [leadId, propertyId, propertyName, givenName, createdAtUtc, followUp, overdue]
+      additionalProperties: false
+    FunnelTourWorkData:
+      type: object
+      properties:
+        bookingId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        givenName:
+          type: string
+        slotDate:
+          type: string
+          format: date
+        timeLabel:
+          type: string
+      required: [bookingId, propertyId, propertyName, givenName, slotDate, timeLabel]
+      additionalProperties: false
+    LeasingFunnelWorkData:
+      type: object
+      properties:
+        leads:
+          type: array
+          items:
+            $ref: '#/components/schemas/FunnelLeadWorkData'
+        tours:
+          type: array
+          items:
+            $ref: '#/components/schemas/FunnelTourWorkData'
+        leadsWaiting:
+          type: integer
+        toursWaiting:
+          type: integer
+        note:
+          type: string
+      required: [leads, tours, leadsWaiting, toursWaiting, note]
+      additionalProperties: false
+    LeasingFunnelWorkDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeasingFunnelWorkData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    RecordTourOutcomeRequest:
+      type: object
+      properties:
+        outcome:
+          type: string
+          enum: [ATTENDED, NO_SHOW]
+      required: [outcome]
       additionalProperties: false
     CrewPerformanceData:
       type: object

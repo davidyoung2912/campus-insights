@@ -9,6 +9,8 @@ public static class PermissionCodes
     public const string PortfolioRead = "PORTFOLIO.READ";
     public const string FinanceRead = "FINANCE.READ";
     public const string LeasingRead = "LEASING.READ";
+    /// <summary>Campus Leasing, the staff side (LSG6): mark a new lead contacted and record what happened at a tour. Held by employee roles only, never by a prospect.</summary>
+    public const string LeasingManage = "LEASING.MANAGE";
     public const string OperationsRead = "OPERATIONS.READ";
     public const string ActionsWrite = "ACTIONS.WRITE";
     public const string ReportsExport = "REPORTS.EXPORT";

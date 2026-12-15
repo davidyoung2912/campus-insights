@@ -11,6 +11,7 @@ import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { TrendWindow } from '../../../shared/widgets/ui/TrendWindow'
 import { trendOverride } from '../../../shared/widgets/logic/trendWindow'
 import { RentalCards } from './RentalCards'
+import { ProspectFunnelCard } from './ProspectFunnelCard'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 const VIEW_ICONS: Record<PerformanceView, LucideIcon> = { leasing: TrendingUp, regional: MapPin }
@@ -42,7 +43,7 @@ export default function PerformanceScreen() {
         </nav>
         <RelatedPages pages={[{ to: '/pricing', label: 'Pricing', icon: Coins, permission: 'LEASING.READ' }, { to: '/reviews/market', label: 'Market and demand', icon: MapPin, permission: 'PORTFOLIO.READ' }]} />
         <TrendWindow months={trendMonths} onChange={setTrendMonths} />
-        <DashboardBody result={result} label={`the ${current.label.toLowerCase()} dashboard`} extras={{ renewals: <RentalCards />, scenarios: <ScenarioSwitcher area="leasing" /> }} />
+        <DashboardBody result={result} label={`the ${current.label.toLowerCase()} dashboard`} extras={{ ...(view === 'leasing' ? { funnel: <ProspectFunnelCard /> } : {}), renewals: <RentalCards />, scenarios: <ScenarioSwitcher area="leasing" /> }} />
       </div>
     </>
   )

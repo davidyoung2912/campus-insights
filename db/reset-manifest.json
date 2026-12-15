@@ -118,6 +118,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/28-leasing-funnel.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

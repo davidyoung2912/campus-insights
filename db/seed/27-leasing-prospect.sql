@@ -24,7 +24,7 @@ BEGIN TRY
  IF NOT EXISTS(SELECT 1 FROM app.LeasingLead WHERE Email=N'demo.leasing.verified@campusinsights.local')
  BEGIN
   INSERT INTO app.LeasingLead(PropertyKey,GivenName,Email,PhoneText,FollowUpCode,MoveInTermCode,ConsentVersion,ConsentAtUtc,SourceCode,StatusCode,CreatedAtUtc,LastSeenAtUtc,RepeatCount)
-  SELECT TOP (1) l.PropertyKey,N'Taylor',N'demo.leasing.verified@campusinsights.local',NULL,N'EMAIL',N'FALL_2027',N'LSG-CONSENT-1','2026-11-20','2026-11-20',N'PUBLIC_SITE',N'NEW','2026-11-20','2026-11-20',0
+  SELECT TOP (1) l.PropertyKey,N'Taylor',N'demo.leasing.verified@campusinsights.local',NULL,N'EMAIL',N'FALL_2027',N'LSG-CONSENT-1','2026-11-20',N'PUBLIC_SITE',N'NEW','2026-11-20','2026-11-20',0
   FROM app.LeasingListing l ORDER BY l.PropertyKey;
   PRINT 'Campus Insights Campus Leasing prospect seed (LSG5) done.';
  END

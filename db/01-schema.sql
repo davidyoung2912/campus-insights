@@ -3025,7 +3025,7 @@ GO
 IF OBJECT_ID(N'app.LeasingLead',N'U') IS NULL CREATE TABLE app.LeasingLead(
  LeasingLeadKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, GivenName NVARCHAR(80) NOT NULL, Email NVARCHAR(254) NOT NULL,
  PhoneText NVARCHAR(30) NULL, FollowUpCode NVARCHAR(10) NOT NULL, MoveInTermCode NVARCHAR(20) NULL, ConsentVersion NVARCHAR(20) NOT NULL, ConsentAtUtc DATETIME2(3) NOT NULL,
- SourceCode NVARCHAR(20) NOT NULL DEFAULT N'PUBLIC_SITE', StatusCode NVARCHAR(10) NOT NULL DEFAULT N'NEW', CreatedAtUtc DATETIME2(3) NOT NULL, LastSeenAtUtc DATETIME2(3) NOT NULL, RepeatCount INT NOT NULL DEFAULT 0,
+ SourceCode NVARCHAR(20) NOT NULL DEFAULT N'PUBLIC_SITE', StatusCode NVARCHAR(10) NOT NULL DEFAULT N'NEW', CreatedAtUtc DATETIME2(3) NOT NULL, LastSeenAtUtc DATETIME2(3) NOT NULL, RepeatCount INT NOT NULL DEFAULT 0, ContactedAtUtc DATETIME2(3) NULL,
  CONSTRAINT UQ_LeasingLead_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_LeasingLead_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_LeasingLead_FollowUp CHECK(FollowUpCode IN(N'EMAIL',N'PHONE',N'NONE')),
@@ -3034,6 +3034,10 @@ IF OBJECT_ID(N'app.LeasingLead',N'U') IS NULL CREATE TABLE app.LeasingLead(
  CONSTRAINT CK_LeasingLead_Repeat CHECK(RepeatCount>=0));
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLead_Email' AND object_id=OBJECT_ID(N'app.LeasingLead')) CREATE INDEX IX_LeasingLead_Email ON app.LeasingLead(Email,PropertyKey) INCLUDE(CreatedAtUtc);
+GO
+/* LSG6: when a person marked the lead contacted (set with StatusCode CONTACTED by the funnel screen; null while NEW). The funnel's lead response measure reads it. The CREATE above has it for a new
+   database; this adds it to one made before LSG6. */
+IF COL_LENGTH(N'app.LeasingLead',N'ContactedAtUtc') IS NULL ALTER TABLE app.LeasingLead ADD ContactedAtUtc DATETIME2(3) NULL;
 GO
 
 /* LSG3: a question a prospect sent to a person from Campus Leasing. The topic is a code from the fixed list in LeasingAnswerRules.cs; the note is short plain words (no contact details; checked in the API). Same consent

@@ -35,6 +35,7 @@
 :r $(DbFolder)/seed/25-leasing-content.sql
 :r $(DbFolder)/seed/26-leasing-tours.sql
 :r $(DbFolder)/seed/27-leasing-prospect.sql
+:r $(DbFolder)/seed/28-leasing-funnel.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql
