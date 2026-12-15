@@ -1704,3 +1704,17 @@ Walk-through (after the schema re-run, seed 32 and the `dotnet` run): sign in to
 | Audit rows | CONNECT_COMMENT_ADDED (agreement code), CONNECT_COMMENT_ANSWERED. No wording is stored in the audit trail |
 
 Seed `33-connect-room.sql`: on P3-JUNIPER's approved "Fall quarter-start scorecard", a partner comment 20 days ago with a Campus reply 19 days ago, a second partner comment 2 days ago with no reply, and four events (two openings, two comments). Walk-through (after the schema re-run, seed 33 and the `dotnet` run): as `demo.connect.director` open Me, then the P3-JUNIPER Evidence room: the package shows one answered thread and one waiting comment; add a note and it appears as "Your organization". As `demo.partner` open Partners: the audit shows 1 comment waiting, a trail of 4 events, and the review 150 days away; reply and the waiting count falls to 0. P3-SUMMIT (review overdue) shows nothing to its partner.
+
+## 67. SQL design review D1 and D2 (indexes, scope function, date filters)
+
+Source: `docs/sql-design-review.md`. These changes must not change any result, only how it is found, so the check is a comparison with the old logic (kept inline in `db/fixtures/design-review-d1-d2-fixture.sql`), not a hand-calculated figure.
+
+| Change | Check |
+| --- | --- |
+| `app.fnAllowedProperty` is a semi-join over six branches (region, property, management, ownership, project, partnership) minus the DENY test | For every user at now, 2026-06-15 and 2026-01-01: nothing missing, nothing extra, no duplicate property |
+| `sem.fnFinanceActuals` adds up per account and month first, then applies the account mapping once per group; a `DateKey` range is added to the month filter | Same rows and amounts as the old logic for 2024-01 to 2026-12 and for a range that starts and ends mid-month (2025-03-15 to 2025-09-20) |
+| `sem.fnFinanceBudget`, `fnFinanceForecast`, `fnExpenseMonthToDate` gain a `DateKey` range beside the existing date test | Covered by the finance fixture (section 13), which must still pass |
+| `sem.fnWorkOrderBacklog` tests the work order's `DateKey` values against the as-of key and no longer joins the completion date | Same rows and counts as the old logic at 2026-12-15, 2026-06-30 and 2025-12-31 (with 3, 7, 14 and 30 day limits) |
+| 196 foreign-key indexes and 3 audit indexes | Not a result check: `sys.indexes` holds them after the script runs, and a second run changes nothing |
+
+The date ranges are a superset of what the existing month test keeps, and the existing test stays, so a range can only make the filter cheaper, never different. Also in the same fixture: the five CHECK constraints added by the quick wins (second person on access delegation, annual target, stage gate and Connect package; JSON on page snapshots) exist, are enabled and trusted, and the API login holds no schema-wide EXECUTE on `mycroft` but can run each `usp_Sim_*` procedure. Untuned: nothing here is a business value.

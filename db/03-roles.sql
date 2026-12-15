@@ -51,7 +51,16 @@ GRANT INSERT, UPDATE ON OBJECT::dw.MappingEntry TO ci_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::mycroft TO ci_api;
 IF SCHEMA_ID(N'cdcsim') IS NOT NULL EXEC(N'GRANT SELECT, EXECUTE ON SCHEMA::cdcsim TO ci_api');
 /* Mycroft (M4): the simulator's procedures (db/mycroft-simulator.sql, demonstration databases only) are the one way the API changes demonstration facts; they run as their owner, so the API needs only EXECUTE. */
-IF OBJECT_ID(N'mycroft.usp_Sim_StallApplications', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON SCHEMA::mycroft TO ci_api');
+/* One grant per procedure, never the schema: a procedure added to mycroft later is not callable by the API until someone grants it here. An earlier version of this script granted the whole schema, so that grant is taken away. */
+IF DATABASE_PRINCIPAL_ID(N'ci_api') IS NOT NULL EXEC(N'REVOKE EXECUTE ON SCHEMA::mycroft FROM ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_StallApplications', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_StallApplications TO ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_RecoverApplications', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_RecoverApplications TO ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_CriticalWorkOrder', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_CriticalWorkOrder TO ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_RecoverWorkOrder', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_RecoverWorkOrder TO ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_SlipPace', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_SlipPace TO ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_RecoverPace', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_RecoverPace TO ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_ExpenseOverrun', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_ExpenseOverrun TO ci_api');
+IF OBJECT_ID(N'mycroft.usp_Sim_RecoverExpense', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.usp_Sim_RecoverExpense TO ci_api');
 /* ci_etl: no access to mycroft or cdcsim. A write by ci_etl to a captured table is still captured, because the capture triggers belong to the schema owner and run with the owner's rights. */
 GRANT SELECT ON SCHEMA::ref TO ci_etl;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::stg TO ci_etl;

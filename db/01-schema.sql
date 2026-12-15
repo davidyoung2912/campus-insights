@@ -1131,18 +1131,21 @@ GO
    it; and no DENY grant (region or property) in effect reaches it. */
 CREATE OR ALTER FUNCTION app.fnAllowedProperty(@AppUserKey BIGINT, @AsOfUtc DATETIME2(3))
 RETURNS TABLE AS RETURN
+WITH ag AS(
+  SELECT g.RegionKey,g.PropertyKey,g.OrganizationKey,g.OwnershipVehicleKey,g.ProjectKey,g.PartnershipAgreementKey
+  FROM app.UserScopeGrant g
+  WHERE g.AppUserKey=@AppUserKey AND g.GrantTypeCode=N'ALLOW' AND g.EffectiveStartUtc<=@AsOfUtc AND (g.EffectiveEndUtc IS NULL OR g.EffectiveEndUtc>@AsOfUtc))
 SELECT p.PropertyKey
 FROM dw.DimProperty p
-WHERE EXISTS(
-   SELECT 1 FROM app.UserScopeGrant g
-   WHERE g.AppUserKey=@AppUserKey AND g.GrantTypeCode=N'ALLOW' AND g.EffectiveStartUtc<=@AsOfUtc AND (g.EffectiveEndUtc IS NULL OR g.EffectiveEndUtc>@AsOfUtc)
-     AND (g.RegionKey=p.RegionKey OR g.PropertyKey=p.PropertyKey
-       OR EXISTS(SELECT 1 FROM dw.BridgePropertyManagement m WHERE m.PropertyKey=p.PropertyKey AND m.OrganizationKey=g.OrganizationKey
-                 AND m.EffectiveStartDate<=CAST(@AsOfUtc AS DATE) AND (m.EffectiveEndDate IS NULL OR m.EffectiveEndDate>CAST(@AsOfUtc AS DATE)))
-       OR EXISTS(SELECT 1 FROM dw.BridgePropertyOwnership o WHERE o.PropertyKey=p.PropertyKey AND o.OwnershipVehicleKey=g.OwnershipVehicleKey
-                 AND o.EffectiveStartDate<=CAST(@AsOfUtc AS DATE) AND (o.EffectiveEndDate IS NULL OR o.EffectiveEndDate>CAST(@AsOfUtc AS DATE)))
-       OR EXISTS(SELECT 1 FROM dw.DimProject pr WHERE pr.PropertyKey=p.PropertyKey AND pr.ProjectKey=g.ProjectKey)
-       OR EXISTS(SELECT 1 FROM dw.FactPartnershipAgreement a WHERE a.PropertyKey=p.PropertyKey AND a.PartnershipAgreementKey=g.PartnershipAgreementKey)))
+WHERE p.PropertyKey IN(
+   SELECT p2.PropertyKey FROM ag JOIN dw.DimProperty p2 ON p2.RegionKey=ag.RegionKey
+   UNION SELECT ag.PropertyKey FROM ag WHERE ag.PropertyKey IS NOT NULL
+   UNION SELECT m.PropertyKey FROM ag JOIN dw.BridgePropertyManagement m ON m.OrganizationKey=ag.OrganizationKey
+         AND m.EffectiveStartDate<=CAST(@AsOfUtc AS DATE) AND (m.EffectiveEndDate IS NULL OR m.EffectiveEndDate>CAST(@AsOfUtc AS DATE))
+   UNION SELECT o.PropertyKey FROM ag JOIN dw.BridgePropertyOwnership o ON o.OwnershipVehicleKey=ag.OwnershipVehicleKey
+         AND o.EffectiveStartDate<=CAST(@AsOfUtc AS DATE) AND (o.EffectiveEndDate IS NULL OR o.EffectiveEndDate>CAST(@AsOfUtc AS DATE))
+   UNION SELECT pr.PropertyKey FROM ag JOIN dw.DimProject pr ON pr.ProjectKey=ag.ProjectKey
+   UNION SELECT a.PropertyKey FROM ag JOIN dw.FactPartnershipAgreement a ON a.PartnershipAgreementKey=ag.PartnershipAgreementKey)
   AND NOT EXISTS(
    SELECT 1 FROM app.UserScopeGrant d
    WHERE d.AppUserKey=@AppUserKey AND d.GrantTypeCode=N'DENY' AND d.EffectiveStartUtc<=@AsOfUtc AND (d.EffectiveEndUtc IS NULL OR d.EffectiveEndUtc>@AsOfUtc)
@@ -1386,18 +1389,21 @@ GO
    the API treats as blocking certification, never as 0 and never silently dropped. */
 CREATE OR ALTER FUNCTION sem.fnFinanceActuals(@FromMonth DATE,@ToMonth DATE)
 RETURNS TABLE AS RETURN
-SELECT ft.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,
+SELECT t.PropertyKey,t.MonthStartDate,a.AccountCode,a.AccountName,
        COALESCE(m.NoiClassCode,N'UNMAPPED') NoiClassCode,COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode) CategoryCode,
-       COALESCE(m.IsControllable,a.IsControllable) IsControllable,cur.CurrencyCode,SUM(ft.Amount) Amount
-FROM dw.FactFinancialTransaction ft
-JOIN dw.DimDate d ON d.DateKey=ft.AccountingDateKey
-JOIN dw.DimAccount a ON a.AccountKey=ft.AccountKey
-JOIN ref.Currency cur ON cur.CurrencyId=ft.CurrencyId
+       COALESCE(m.IsControllable,a.IsControllable) IsControllable,cur.CurrencyCode,SUM(t.Amount) Amount
+FROM(SELECT ft.PropertyKey,d.MonthStartDate,ft.AccountKey,ft.CurrencyId,SUM(ft.Amount) Amount
+     FROM dw.FactFinancialTransaction ft
+     JOIN dw.DimDate d ON d.DateKey=ft.AccountingDateKey
+     WHERE ft.AccountingDateKey BETWEEN (YEAR(@FromMonth)*10000+MONTH(@FromMonth)*100+1) AND (YEAR(EOMONTH(@ToMonth))*10000+MONTH(EOMONTH(@ToMonth))*100+DAY(EOMONTH(@ToMonth)))
+       AND d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
+     GROUP BY ft.PropertyKey,d.MonthStartDate,ft.AccountKey,ft.CurrencyId)t
+JOIN dw.DimAccount a ON a.AccountKey=t.AccountKey
+JOIN ref.Currency cur ON cur.CurrencyId=t.CurrencyId
 OUTER APPLY(SELECT TOP(1) am.NoiClassCode,am.ReportingCategoryCode,am.IsControllable FROM dw.AccountMapping am
-            WHERE am.AccountKey=ft.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=d.MonthStartDate
-              AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=d.MonthStartDate) ORDER BY am.EffectiveStartDate DESC)m
-WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
-GROUP BY ft.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
+            WHERE am.AccountKey=t.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=t.MonthStartDate
+              AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=t.MonthStartDate) ORDER BY am.EffectiveStartDate DESC)m
+GROUP BY t.PropertyKey,t.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
          COALESCE(m.IsControllable,a.IsControllable),cur.CurrencyCode;
 GO
 /* The approved budget: for each fiscal year the APPROVED budget version with the highest version number. A month with no budget line has no row (unknown, not 0). */
@@ -1415,7 +1421,7 @@ JOIN dw.DimPlanVersion pv ON pv.PlanVersionKey=b.PlanVersionKey AND pv.PlanTypeC
 OUTER APPLY(SELECT TOP(1) am.NoiClassCode,am.ReportingCategoryCode,am.IsControllable FROM dw.AccountMapping am
             WHERE am.AccountKey=b.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=d.MonthStartDate
               AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=d.MonthStartDate) ORDER BY am.EffectiveStartDate DESC)m
-WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
+WHERE b.PeriodDateKey BETWEEN (YEAR(@FromMonth)*10000+MONTH(@FromMonth)*100+1) AND (YEAR(EOMONTH(@ToMonth))*10000+MONTH(EOMONTH(@ToMonth))*100+DAY(EOMONTH(@ToMonth))) AND d.MonthStartDate BETWEEN @FromMonth AND @ToMonth
 GROUP BY b.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
          COALESCE(m.IsControllable,a.IsControllable),cur.CurrencyCode,pv.PlanVersionCode;
 GO
@@ -1433,7 +1439,8 @@ OUTER APPLY(SELECT SUM(CASE WHEN m.NoiClassCode=N'OPERATING_EXPENSE' THEN ft.Amo
             OUTER APPLY(SELECT TOP(1) am.NoiClassCode FROM dw.AccountMapping am
                         WHERE am.AccountKey=ft.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=@MonthStart
                           AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=@MonthStart) ORDER BY am.EffectiveStartDate DESC)m
-            WHERE ft.PropertyKey=b.PropertyKey)x;
+            WHERE ft.PropertyKey=b.PropertyKey
+              AND ft.AccountingDateKey BETWEEN (YEAR(@MonthStart)*10000+MONTH(@MonthStart)*100+DAY(@MonthStart)) AND (YEAR(@AsOfDate)*10000+MONTH(@AsOfDate)*100+DAY(@AsOfDate)))x;
 GO
 /* The latest forecast: for each fiscal year the forecast version with status CURRENT, else WORKING (highest version number), base case only (no scenario, or BASE). */
 CREATE OR ALTER FUNCTION sem.fnFinanceForecast(@FromMonth DATE,@ToMonth DATE)
@@ -1452,7 +1459,7 @@ LEFT JOIN dw.DimScenario s ON s.ScenarioKey=f.ScenarioKey
 OUTER APPLY(SELECT TOP(1) am.NoiClassCode,am.ReportingCategoryCode,am.IsControllable FROM dw.AccountMapping am
             WHERE am.AccountKey=f.AccountKey AND am.ApprovalStatusCode=N'APPROVED' AND am.EffectiveStartDate<=d.MonthStartDate
               AND (am.EffectiveEndDate IS NULL OR am.EffectiveEndDate>=d.MonthStartDate) ORDER BY am.EffectiveStartDate DESC)m
-WHERE d.MonthStartDate BETWEEN @FromMonth AND @ToMonth AND (f.ScenarioKey IS NULL OR s.ScenarioCode=N'BASE')
+WHERE f.PeriodDateKey BETWEEN (YEAR(@FromMonth)*10000+MONTH(@FromMonth)*100+1) AND (YEAR(EOMONTH(@ToMonth))*10000+MONTH(EOMONTH(@ToMonth))*100+DAY(EOMONTH(@ToMonth))) AND d.MonthStartDate BETWEEN @FromMonth AND @ToMonth AND (f.ScenarioKey IS NULL OR s.ScenarioCode=N'BASE')
 GROUP BY f.PropertyKey,d.MonthStartDate,a.AccountCode,a.AccountName,COALESCE(m.NoiClassCode,N'UNMAPPED'),COALESCE(m.ReportingCategoryCode,a.AccountCategoryCode),
          COALESCE(m.IsControllable,a.IsControllable),cur.CurrencyCode,pv.PlanVersionCode;
 GO
@@ -1485,9 +1492,8 @@ SELECT w.PropertyKey,w.PriorityCode,
        SUM(CASE WHEN w.StatusCode=N'ON_HOLD' THEN 1 ELSE 0 END) OnHoldCount
 FROM dw.FactWorkOrder w
 JOIN dw.DimDate od ON od.DateKey=w.OpenedDateKey
-LEFT JOIN dw.DimDate cd ON cd.DateKey=w.CompletedDateKey
-CROSS APPLY(SELECT DATEDIFF(DAY,od.DateValue,@AsOfDate) AgeDays)a
-WHERE od.DateValue<=@AsOfDate AND w.StatusCode<>N'CANCELLED' AND (cd.DateValue IS NULL OR cd.DateValue>@AsOfDate)
+CROSS APPLY(SELECT DATEDIFF(DAY,od.DateValue,@AsOfDate) AgeDays,(YEAR(@AsOfDate)*10000+MONTH(@AsOfDate)*100+DAY(@AsOfDate)) AsOfKey)a
+WHERE w.OpenedDateKey<=a.AsOfKey AND w.StatusCode<>N'CANCELLED' AND (w.CompletedDateKey IS NULL OR w.CompletedDateKey>a.AsOfKey)
 GROUP BY w.PropertyKey,w.PriorityCode;
 GO
 /* Completed work orders (status COMPLETED, completion date between the two dates and on or before the as-of date), per property and priority: how many, how many
@@ -3197,9 +3203,6 @@ IF OBJECT_ID(N'ops.ChartLoopCount',N'U') IS NULL CREATE TABLE ops.ChartLoopCount
  CONSTRAINT UQ_ChartLoopCount UNIQUE(CountDate,EventCode,ReasonCode),
  CONSTRAINT CK_ChartLoopCount_Event CHECK(EventCode IN ('RECOMMENDATION_SHOWN','WATCH_STARTED','VERDICT','FEEDBACK')), CONSTRAINT CK_ChartLoopCount_Total CHECK(Total>=0));
 GO
-SET NOEXEC OFF;
-GO
-
 /* LSG1: Campus Leasing public content and lead capture. A listing is the public words about a property (no rent, no availability: those are LSG2); amenities are codes from a fixed list in LeasingContent.cs.
    A lead is one person's interest in one property, kept with the consent they gave. A prospect is not a resident: nothing here is a lease, an applicant or a resident record. */
 IF OBJECT_ID(N'app.LeasingListing',N'U') IS NULL CREATE TABLE app.LeasingListing(
@@ -3447,4 +3450,230 @@ IF OBJECT_ID(N'app.ConnectAccessEvent',N'U') IS NULL CREATE TABLE app.ConnectAcc
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectAccessEvent_Agreement' AND object_id=OBJECT_ID(N'app.ConnectAccessEvent'))
  CREATE INDEX IX_ConnectAccessEvent_Agreement ON app.ConnectAccessEvent(ConnectAgreementKey,OccurredAtUtc DESC);
+GO
+
+/* INDEXES FOR FOREIGN KEYS AND THE SCOPE FUNCTION (docs/sql-design-review.md, D1). A foreign key whose column leads no index makes a parent delete scan the child and a join from the parent scan the
+   child. These cover the property, parent-to-child and hierarchy keys; keys that point at the user, the date dimension, currency and the ref, ops and stg tables are left out on purpose (small targets,
+   rarely navigated downward). The two bridge indexes also carry the dates app.fnAllowedProperty tests, so its management and ownership branches are covered seeks. */
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimMarket_Region' AND object_id=OBJECT_ID(N'dw.DimMarket')) CREATE INDEX IX_DimMarket_Region ON dw.DimMarket(RegionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimCampus_University' AND object_id=OBJECT_ID(N'dw.DimCampus')) CREATE INDEX IX_DimCampus_University ON dw.DimCampus(UniversityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimCampus_Market' AND object_id=OBJECT_ID(N'dw.DimCampus')) CREATE INDEX IX_DimCampus_Market ON dw.DimCampus(MarketKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimProperty_Market' AND object_id=OBJECT_ID(N'dw.DimProperty')) CREATE INDEX IX_DimProperty_Market ON dw.DimProperty(MarketKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimProperty_PrimaryCampus' AND object_id=OBJECT_ID(N'dw.DimProperty')) CREATE INDEX IX_DimProperty_PrimaryCampus ON dw.DimProperty(PrimaryCampusKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgePropertyCampus_Campus' AND object_id=OBJECT_ID(N'dw.BridgePropertyCampus')) CREATE INDEX IX_BridgePropertyCampus_Campus ON dw.BridgePropertyCampus(CampusKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgePropertyOwnership_Property' AND object_id=OBJECT_ID(N'dw.BridgePropertyOwnership')) CREATE INDEX IX_BridgePropertyOwnership_Property ON dw.BridgePropertyOwnership(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgePropertyOwnership_LegalEntity' AND object_id=OBJECT_ID(N'dw.BridgePropertyOwnership')) CREATE INDEX IX_BridgePropertyOwnership_LegalEntity ON dw.BridgePropertyOwnership(LegalEntityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgePropertyOwnership_OwnershipVehicle' AND object_id=OBJECT_ID(N'dw.BridgePropertyOwnership')) CREATE INDEX IX_BridgePropertyOwnership_OwnershipVehicle ON dw.BridgePropertyOwnership(OwnershipVehicleKey) INCLUDE(PropertyKey,EffectiveStartDate,EffectiveEndDate);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgePropertyManagement_Property' AND object_id=OBJECT_ID(N'dw.BridgePropertyManagement')) CREATE INDEX IX_BridgePropertyManagement_Property ON dw.BridgePropertyManagement(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgePropertyManagement_Organization' AND object_id=OBJECT_ID(N'dw.BridgePropertyManagement')) CREATE INDEX IX_BridgePropertyManagement_Organization ON dw.BridgePropertyManagement(OrganizationKey) INCLUDE(PropertyKey,EffectiveStartDate,EffectiveEndDate);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimUnit_Building' AND object_id=OBJECT_ID(N'dw.DimUnit')) CREATE INDEX IX_DimUnit_Building ON dw.DimUnit(BuildingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimUnit_FloorPlan' AND object_id=OBJECT_ID(N'dw.DimUnit')) CREATE INDEX IX_DimUnit_FloorPlan ON dw.DimUnit(FloorPlanKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimBed_Unit' AND object_id=OBJECT_ID(N'dw.DimBed')) CREATE INDEX IX_DimBed_Unit ON dw.DimBed(UnitKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimBed_Room' AND object_id=OBJECT_ID(N'dw.DimBed')) CREATE INDEX IX_DimBed_Room ON dw.DimBed(RoomKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimAcademicTerm_AcademicYear' AND object_id=OBJECT_ID(N'dw.DimAcademicTerm')) CREATE INDEX IX_DimAcademicTerm_AcademicYear ON dw.DimAcademicTerm(AcademicYearKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimProject_Property' AND object_id=OBJECT_ID(N'dw.DimProject')) CREATE INDEX IX_DimProject_Property ON dw.DimProject(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactProspect_Property' AND object_id=OBJECT_ID(N'dw.FactProspect')) CREATE INDEX IX_FactProspect_Property ON dw.FactProspect(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactProspect_LeadSource' AND object_id=OBJECT_ID(N'dw.FactProspect')) CREATE INDEX IX_FactProspect_LeadSource ON dw.FactProspect(LeadSourceKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLeadEvent_Prospect' AND object_id=OBJECT_ID(N'dw.FactLeadEvent')) CREATE INDEX IX_FactLeadEvent_Prospect ON dw.FactLeadEvent(ProspectKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLeadEvent_Property' AND object_id=OBJECT_ID(N'dw.FactLeadEvent')) CREATE INDEX IX_FactLeadEvent_Property ON dw.FactLeadEvent(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactApplication_Prospect' AND object_id=OBJECT_ID(N'dw.FactApplication')) CREATE INDEX IX_FactApplication_Prospect ON dw.FactApplication(ProspectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactApplicationStageEvent_Prospect' AND object_id=OBJECT_ID(N'dw.FactApplicationStageEvent')) CREATE INDEX IX_FactApplicationStageEvent_Prospect ON dw.FactApplicationStageEvent(ProspectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactApplicationStageEvent_Property' AND object_id=OBJECT_ID(N'dw.FactApplicationStageEvent')) CREATE INDEX IX_FactApplicationStageEvent_Property ON dw.FactApplicationStageEvent(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactApplicationStageEvent_LeaseStage' AND object_id=OBJECT_ID(N'dw.FactApplicationStageEvent')) CREATE INDEX IX_FactApplicationStageEvent_LeaseStage ON dw.FactApplicationStageEvent(LeaseStageKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLeaseAgreement_AcademicTerm' AND object_id=OBJECT_ID(N'dw.FactLeaseAgreement')) CREATE INDEX IX_FactLeaseAgreement_AcademicTerm ON dw.FactLeaseAgreement(AcademicTermKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLeaseAgreement_LeaseType' AND object_id=OBJECT_ID(N'dw.FactLeaseAgreement')) CREATE INDEX IX_FactLeaseAgreement_LeaseType ON dw.FactLeaseAgreement(LeaseTypeKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLeaseAgreement_Prospect' AND object_id=OBJECT_ID(N'dw.FactLeaseAgreement')) CREATE INDEX IX_FactLeaseAgreement_Prospect ON dw.FactLeaseAgreement(ProspectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgeLeaseSpaceAllocation_Lease' AND object_id=OBJECT_ID(N'dw.BridgeLeaseSpaceAllocation')) CREATE INDEX IX_BridgeLeaseSpaceAllocation_Lease ON dw.BridgeLeaseSpaceAllocation(LeaseKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgeLeaseSpaceAllocation_Property' AND object_id=OBJECT_ID(N'dw.BridgeLeaseSpaceAllocation')) CREATE INDEX IX_BridgeLeaseSpaceAllocation_Property ON dw.BridgeLeaseSpaceAllocation(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgeLeaseSpaceAllocation_Unit' AND object_id=OBJECT_ID(N'dw.BridgeLeaseSpaceAllocation')) CREATE INDEX IX_BridgeLeaseSpaceAllocation_Unit ON dw.BridgeLeaseSpaceAllocation(UnitKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BridgeLeaseSpaceAllocation_Bed' AND object_id=OBJECT_ID(N'dw.BridgeLeaseSpaceAllocation')) CREATE INDEX IX_BridgeLeaseSpaceAllocation_Bed ON dw.BridgeLeaseSpaceAllocation(BedKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLeaseEvent_Lease' AND object_id=OBJECT_ID(N'dw.FactLeaseEvent')) CREATE INDEX IX_FactLeaseEvent_Lease ON dw.FactLeaseEvent(LeaseKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactRenewalEvent_Property' AND object_id=OBJECT_ID(N'dw.FactRenewalEvent')) CREATE INDEX IX_FactRenewalEvent_Property ON dw.FactRenewalEvent(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactRenewalEvent_AcademicTerm' AND object_id=OBJECT_ID(N'dw.FactRenewalEvent')) CREATE INDEX IX_FactRenewalEvent_AcademicTerm ON dw.FactRenewalEvent(AcademicTermKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLeasingPaceSnapshot_AcademicTerm' AND object_id=OBJECT_ID(N'dw.FactLeasingPaceSnapshot')) CREATE INDEX IX_FactLeasingPaceSnapshot_AcademicTerm ON dw.FactLeasingPaceSnapshot(AcademicTermKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactPropertyOperatingSnapshot_AcademicTerm' AND object_id=OBJECT_ID(N'dw.FactPropertyOperatingSnapshot')) CREATE INDEX IX_FactPropertyOperatingSnapshot_AcademicTerm ON dw.FactPropertyOperatingSnapshot(AcademicTermKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactFinancialTransaction_LegalEntity' AND object_id=OBJECT_ID(N'dw.FactFinancialTransaction')) CREATE INDEX IX_FactFinancialTransaction_LegalEntity ON dw.FactFinancialTransaction(LegalEntityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactFinancialTransaction_Vendor' AND object_id=OBJECT_ID(N'dw.FactFinancialTransaction')) CREATE INDEX IX_FactFinancialTransaction_Vendor ON dw.FactFinancialTransaction(VendorKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactFinancialTransaction_Project' AND object_id=OBJECT_ID(N'dw.FactFinancialTransaction')) CREATE INDEX IX_FactFinancialTransaction_Project ON dw.FactFinancialTransaction(ProjectKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactReceivableSnapshot_LegalEntity' AND object_id=OBJECT_ID(N'dw.FactReceivableSnapshot')) CREATE INDEX IX_FactReceivableSnapshot_LegalEntity ON dw.FactReceivableSnapshot(LegalEntityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactCashApplication_LegalEntity' AND object_id=OBJECT_ID(N'dw.FactCashApplication')) CREATE INDEX IX_FactCashApplication_LegalEntity ON dw.FactCashApplication(LegalEntityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactBudgetLine_LegalEntity' AND object_id=OBJECT_ID(N'dw.FactBudgetLine')) CREATE INDEX IX_FactBudgetLine_LegalEntity ON dw.FactBudgetLine(LegalEntityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactBudgetLine_Account' AND object_id=OBJECT_ID(N'dw.FactBudgetLine')) CREATE INDEX IX_FactBudgetLine_Account ON dw.FactBudgetLine(AccountKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactBudgetLine_PlanVersion' AND object_id=OBJECT_ID(N'dw.FactBudgetLine')) CREATE INDEX IX_FactBudgetLine_PlanVersion ON dw.FactBudgetLine(PlanVersionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactForecastLine_Property' AND object_id=OBJECT_ID(N'dw.FactForecastLine')) CREATE INDEX IX_FactForecastLine_Property ON dw.FactForecastLine(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactForecastLine_LegalEntity' AND object_id=OBJECT_ID(N'dw.FactForecastLine')) CREATE INDEX IX_FactForecastLine_LegalEntity ON dw.FactForecastLine(LegalEntityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactForecastLine_Account' AND object_id=OBJECT_ID(N'dw.FactForecastLine')) CREATE INDEX IX_FactForecastLine_Account ON dw.FactForecastLine(AccountKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactForecastLine_PlanVersion' AND object_id=OBJECT_ID(N'dw.FactForecastLine')) CREATE INDEX IX_FactForecastLine_PlanVersion ON dw.FactForecastLine(PlanVersionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactForecastLine_Scenario' AND object_id=OBJECT_ID(N'dw.FactForecastLine')) CREATE INDEX IX_FactForecastLine_Scenario ON dw.FactForecastLine(ScenarioKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactWorkOrder_Unit' AND object_id=OBJECT_ID(N'dw.FactWorkOrder')) CREATE INDEX IX_FactWorkOrder_Unit ON dw.FactWorkOrder(UnitKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactWorkOrder_Bed' AND object_id=OBJECT_ID(N'dw.FactWorkOrder')) CREATE INDEX IX_FactWorkOrder_Bed ON dw.FactWorkOrder(BedKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactWorkOrder_Vendor' AND object_id=OBJECT_ID(N'dw.FactWorkOrder')) CREATE INDEX IX_FactWorkOrder_Vendor ON dw.FactWorkOrder(VendorKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactWorkOrderEvent_WorkOrder' AND object_id=OBJECT_ID(N'dw.FactWorkOrderEvent')) CREATE INDEX IX_FactWorkOrderEvent_WorkOrder ON dw.FactWorkOrderEvent(WorkOrderKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactUnitTurn_Property' AND object_id=OBJECT_ID(N'dw.FactUnitTurn')) CREATE INDEX IX_FactUnitTurn_Property ON dw.FactUnitTurn(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactUnitTurn_Unit' AND object_id=OBJECT_ID(N'dw.FactUnitTurn')) CREATE INDEX IX_FactUnitTurn_Unit ON dw.FactUnitTurn(UnitKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactMarketingSpend_Property' AND object_id=OBJECT_ID(N'dw.FactMarketingSpend')) CREATE INDEX IX_FactMarketingSpend_Property ON dw.FactMarketingSpend(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactMarketingSpend_LeadSource' AND object_id=OBJECT_ID(N'dw.FactMarketingSpend')) CREATE INDEX IX_FactMarketingSpend_LeadSource ON dw.FactMarketingSpend(LeadSourceKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactProjectMilestone_Project' AND object_id=OBJECT_ID(N'dw.FactProjectMilestone')) CREATE INDEX IX_FactProjectMilestone_Project ON dw.FactProjectMilestone(ProjectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactCapitalProjectCost_Project' AND object_id=OBJECT_ID(N'dw.FactCapitalProjectCost')) CREATE INDEX IX_FactCapitalProjectCost_Project ON dw.FactCapitalProjectCost(ProjectKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactCapitalProjectCost_Property' AND object_id=OBJECT_ID(N'dw.FactCapitalProjectCost')) CREATE INDEX IX_FactCapitalProjectCost_Property ON dw.FactCapitalProjectCost(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactPartnershipAgreement_University' AND object_id=OBJECT_ID(N'dw.FactPartnershipAgreement')) CREATE INDEX IX_FactPartnershipAgreement_University ON dw.FactPartnershipAgreement(UniversityKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactPartnershipAgreement_Property' AND object_id=OBJECT_ID(N'dw.FactPartnershipAgreement')) CREATE INDEX IX_FactPartnershipAgreement_Property ON dw.FactPartnershipAgreement(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactPartnershipObligation_PartnershipAgreement' AND object_id=OBJECT_ID(N'dw.FactPartnershipObligation')) CREATE INDEX IX_FactPartnershipObligation_PartnershipAgreement ON dw.FactPartnershipObligation(PartnershipAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactOwnershipDistribution_OwnershipVehicle' AND object_id=OBJECT_ID(N'dw.FactOwnershipDistribution')) CREATE INDEX IX_FactOwnershipDistribution_OwnershipVehicle ON dw.FactOwnershipDistribution(OwnershipVehicleKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLegalObligation_OwnershipVehicle' AND object_id=OBJECT_ID(N'dw.FactLegalObligation')) CREATE INDEX IX_FactLegalObligation_OwnershipVehicle ON dw.FactLegalObligation(OwnershipVehicleKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserRole_Role' AND object_id=OBJECT_ID(N'app.UserRole')) CREATE INDEX IX_UserRole_Role ON app.UserRole(RoleKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_RolePermission_Permission' AND object_id=OBJECT_ID(N'app.RolePermission')) CREATE INDEX IX_RolePermission_Permission ON app.RolePermission(PermissionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_Organization' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_Organization ON app.UserScopeGrant(OrganizationKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_Region' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_Region ON app.UserScopeGrant(RegionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_Property' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_Property ON app.UserScopeGrant(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_OwnershipVehicle' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_OwnershipVehicle ON app.UserScopeGrant(OwnershipVehicleKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_Project' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_Project ON app.UserScopeGrant(ProjectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_UserScopeGrant_PartnershipAgreement' AND object_id=OBJECT_ID(N'app.UserScopeGrant')) CREATE INDEX IX_UserScopeGrant_PartnershipAgreement ON app.UserScopeGrant(PartnershipAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AccessDomainPermission_Permission' AND object_id=OBJECT_ID(N'app.AccessDomainPermission')) CREATE INDEX IX_AccessDomainPermission_Permission ON app.AccessDomainPermission(PermissionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AccessDelegation_Region' AND object_id=OBJECT_ID(N'app.AccessDelegation')) CREATE INDEX IX_AccessDelegation_Region ON app.AccessDelegation(RegionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AccessDelegation_Property' AND object_id=OBJECT_ID(N'app.AccessDelegation')) CREATE INDEX IX_AccessDelegation_Property ON app.AccessDelegation(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PropertyAnnualTarget_AcademicYear' AND object_id=OBJECT_ID(N'dw.PropertyAnnualTarget')) CREATE INDEX IX_PropertyAnnualTarget_AcademicYear ON dw.PropertyAnnualTarget(AcademicYearKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Exception_Property' AND object_id=OBJECT_ID(N'app.Exception')) CREATE INDEX IX_Exception_Property ON app.Exception(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Exception_Project' AND object_id=OBJECT_ID(N'app.Exception')) CREATE INDEX IX_Exception_Project ON app.Exception(ProjectKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionItem_Exception' AND object_id=OBJECT_ID(N'app.ActionItem')) CREATE INDEX IX_ActionItem_Exception ON app.ActionItem(ExceptionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionItem_Property' AND object_id=OBJECT_ID(N'app.ActionItem')) CREATE INDEX IX_ActionItem_Property ON app.ActionItem(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionItem_Project' AND object_id=OBJECT_ID(N'app.ActionItem')) CREATE INDEX IX_ActionItem_Project ON app.ActionItem(ProjectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionComment_ActionItem' AND object_id=OBJECT_ID(N'app.ActionComment')) CREATE INDEX IX_ActionComment_ActionItem ON app.ActionComment(ActionItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ExportJob_ReportDefinition' AND object_id=OBJECT_ID(N'app.ExportJob')) CREATE INDEX IX_ExportJob_ReportDefinition ON app.ExportJob(ReportDefinitionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Annotation_ReportDefinition' AND object_id=OBJECT_ID(N'app.Annotation')) CREATE INDEX IX_Annotation_ReportDefinition ON app.Annotation(ReportDefinitionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReportDelivery_ReportDefinition' AND object_id=OBJECT_ID(N'app.ReportDelivery')) CREATE INDEX IX_ReportDelivery_ReportDefinition ON app.ReportDelivery(ReportDefinitionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReportDelivery_ExportJob' AND object_id=OBJECT_ID(N'app.ReportDelivery')) CREATE INDEX IX_ReportDelivery_ExportJob ON app.ReportDelivery(ExportJobKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MeetingAgendaItem_ReportDefinition' AND object_id=OBJECT_ID(N'app.MeetingAgendaItem')) CREATE INDEX IX_MeetingAgendaItem_ReportDefinition ON app.MeetingAgendaItem(ReportDefinitionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MeetingHeld_MeetingPack' AND object_id=OBJECT_ID(N'app.MeetingHeld')) CREATE INDEX IX_MeetingHeld_MeetingPack ON app.MeetingHeld(MeetingPackKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionReportLink_ReportDefinition' AND object_id=OBJECT_ID(N'app.ActionReportLink')) CREATE INDEX IX_ActionReportLink_ReportDefinition ON app.ActionReportLink(ReportDefinitionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PartnerPack_PartnershipAgreement' AND object_id=OBJECT_ID(N'app.PartnerPack')) CREATE INDEX IX_PartnerPack_PartnershipAgreement ON app.PartnerPack(PartnershipAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PartnerIssue_PartnershipAgreement' AND object_id=OBJECT_ID(N'app.PartnerIssue')) CREATE INDEX IX_PartnerIssue_PartnershipAgreement ON app.PartnerIssue(PartnershipAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactPartnershipCommitment_PartnershipAgreement' AND object_id=OBJECT_ID(N'dw.FactPartnershipCommitment')) CREATE INDEX IX_FactPartnershipCommitment_PartnershipAgreement ON dw.FactPartnershipCommitment(PartnershipAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ProjectGateEvidence_ProjectStageGate' AND object_id=OBJECT_ID(N'app.ProjectGateEvidence')) CREATE INDEX IX_ProjectGateEvidence_ProjectStageGate ON app.ProjectGateEvidence(ProjectStageGateKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ForecastVersionProperty_Property' AND object_id=OBJECT_ID(N'app.ForecastVersionProperty')) CREATE INDEX IX_ForecastVersionProperty_Property ON app.ForecastVersionProperty(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionChecklistItem_ActionItem' AND object_id=OBJECT_ID(N'app.ActionChecklistItem')) CREATE INDEX IX_ActionChecklistItem_ActionItem ON app.ActionChecklistItem(ActionItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionActivity_ActionItem' AND object_id=OBJECT_ID(N'app.ActionActivity')) CREATE INDEX IX_ActionActivity_ActionItem ON app.ActionActivity(ActionItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactRateCard_Property' AND object_id=OBJECT_ID(N'dw.FactRateCard')) CREATE INDEX IX_FactRateCard_Property ON dw.FactRateCard(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactRateCard_AcademicYear' AND object_id=OBJECT_ID(N'dw.FactRateCard')) CREATE INDEX IX_FactRateCard_AcademicYear ON dw.FactRateCard(AcademicYearKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_RateChange_Property' AND object_id=OBJECT_ID(N'app.RateChange')) CREATE INDEX IX_RateChange_Property ON app.RateChange(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_RateChange_AcademicYear' AND object_id=OBJECT_ID(N'app.RateChange')) CREATE INDEX IX_RateChange_AcademicYear ON app.RateChange(AcademicYearKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConcessionProgram_Property' AND object_id=OBJECT_ID(N'app.ConcessionProgram')) CREATE INDEX IX_ConcessionProgram_Property ON app.ConcessionProgram(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConcessionProgram_FloorPlan' AND object_id=OBJECT_ID(N'app.ConcessionProgram')) CREATE INDEX IX_ConcessionProgram_FloorPlan ON app.ConcessionProgram(FloorPlanKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimResidentAccount_Property' AND object_id=OBJECT_ID(N'dw.DimResidentAccount')) CREATE INDEX IX_DimResidentAccount_Property ON dw.DimResidentAccount(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimResidentAccount_Unit' AND object_id=OBJECT_ID(N'dw.DimResidentAccount')) CREATE INDEX IX_DimResidentAccount_Unit ON dw.DimResidentAccount(UnitKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimResidentAccount_Lease' AND object_id=OBJECT_ID(N'dw.DimResidentAccount')) CREATE INDEX IX_DimResidentAccount_Lease ON dw.DimResidentAccount(LeaseKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Relationship_Organization' AND object_id=OBJECT_ID(N'app.Relationship')) CREATE INDEX IX_Relationship_Organization ON app.Relationship(OrganizationKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Relationship_ResidentProfile' AND object_id=OBJECT_ID(N'app.Relationship')) CREATE INDEX IX_Relationship_ResidentProfile ON app.Relationship(ResidentProfileKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Invitation_Organization' AND object_id=OBJECT_ID(N'app.Invitation')) CREATE INDEX IX_Invitation_Organization ON app.Invitation(OrganizationKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Invitation_ResidentProfile' AND object_id=OBJECT_ID(N'app.Invitation')) CREATE INDEX IX_Invitation_ResidentProfile ON app.Invitation(ResidentProfileKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FamilyDocument_SignerRelationship' AND object_id=OBJECT_ID(N'app.FamilyDocument')) CREATE INDEX IX_FamilyDocument_SignerRelationship ON app.FamilyDocument(SignerRelationshipKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FamilyPropertyNotice_Property' AND object_id=OBJECT_ID(N'app.FamilyPropertyNotice')) CREATE INDEX IX_FamilyPropertyNotice_Property ON app.FamilyPropertyNotice(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_VendorCoverage_Property' AND object_id=OBJECT_ID(N'app.VendorCoverage')) CREATE INDEX IX_VendorCoverage_Property ON app.VendorCoverage(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_VendorWorker_Organization' AND object_id=OBJECT_ID(N'app.VendorWorker')) CREATE INDEX IX_VendorWorker_Organization ON app.VendorWorker(OrganizationKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_VendorWorker_Relationship' AND object_id=OBJECT_ID(N'app.VendorWorker')) CREATE INDEX IX_VendorWorker_Relationship ON app.VendorWorker(RelationshipKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewJob_WorkOrder' AND object_id=OBJECT_ID(N'app.CrewJob')) CREATE INDEX IX_CrewJob_WorkOrder ON app.CrewJob(WorkOrderKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewJobMessage_CrewJob' AND object_id=OBJECT_ID(N'app.CrewJobMessage')) CREATE INDEX IX_CrewJobMessage_CrewJob ON app.CrewJobMessage(CrewJobKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewJobLine_CrewJob' AND object_id=OBJECT_ID(N'app.CrewJobLine')) CREATE INDEX IX_CrewJobLine_CrewJob ON app.CrewJobLine(CrewJobKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_WorkOrderTriage_Vendor' AND object_id=OBJECT_ID(N'app.WorkOrderTriage')) CREATE INDEX IX_WorkOrderTriage_Vendor ON app.WorkOrderTriage(VendorKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_TurnBoardItem_Property' AND object_id=OBJECT_ID(N'app.TurnBoardItem')) CREATE INDEX IX_TurnBoardItem_Property ON app.TurnBoardItem(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_TurnBoardItem_Unit' AND object_id=OBJECT_ID(N'app.TurnBoardItem')) CREATE INDEX IX_TurnBoardItem_Unit ON app.TurnBoardItem(UnitKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_TurnBoardItem_Vendor' AND object_id=OBJECT_ID(N'app.TurnBoardItem')) CREATE INDEX IX_TurnBoardItem_Vendor ON app.TurnBoardItem(VendorKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_TurnStageEvent_TurnBoardItem' AND object_id=OBJECT_ID(N'app.TurnStageEvent')) CREATE INDEX IX_TurnStageEvent_TurnBoardItem ON app.TurnStageEvent(TurnBoardItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewBatch_Property' AND object_id=OBJECT_ID(N'app.CrewBatch')) CREATE INDEX IX_CrewBatch_Property ON app.CrewBatch(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewBatch_Building' AND object_id=OBJECT_ID(N'app.CrewBatch')) CREATE INDEX IX_CrewBatch_Building ON app.CrewBatch(BuildingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CrewBatchUnit_TurnBoardItem' AND object_id=OBJECT_ID(N'app.CrewBatchUnit')) CREATE INDEX IX_CrewBatchUnit_TurnBoardItem ON app.CrewBatchUnit(TurnBoardItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimEquipment_Property' AND object_id=OBJECT_ID(N'dw.DimEquipment')) CREATE INDEX IX_DimEquipment_Property ON dw.DimEquipment(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DimEquipment_Building' AND object_id=OBJECT_ID(N'dw.DimEquipment')) CREATE INDEX IX_DimEquipment_Building ON dw.DimEquipment(BuildingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactEquipmentRepair_Equipment' AND object_id=OBJECT_ID(N'dw.FactEquipmentRepair')) CREATE INDEX IX_FactEquipmentRepair_Equipment ON dw.FactEquipmentRepair(EquipmentKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PreventiveTask_Equipment' AND object_id=OBJECT_ID(N'app.PreventiveTask')) CREATE INDEX IX_PreventiveTask_Equipment ON app.PreventiveTask(EquipmentKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ActionRequest_ActionItem' AND object_id=OBJECT_ID(N'app.ActionRequest')) CREATE INDEX IX_ActionRequest_ActionItem ON app.ActionRequest(ActionItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PageSnapshotProperty_Property' AND object_id=OBJECT_ID(N'app.PageSnapshotProperty')) CREATE INDEX IX_PageSnapshotProperty_Property ON app.PageSnapshotProperty(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactVendorContract_Vendor' AND object_id=OBJECT_ID(N'dw.FactVendorContract')) CREATE INDEX IX_FactVendorContract_Vendor ON dw.FactVendorContract(VendorKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactVendorContract_Property' AND object_id=OBJECT_ID(N'dw.FactVendorContract')) CREATE INDEX IX_FactVendorContract_Property ON dw.FactVendorContract(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactPurchaseOrder_Vendor' AND object_id=OBJECT_ID(N'dw.FactPurchaseOrder')) CREATE INDEX IX_FactPurchaseOrder_Vendor ON dw.FactPurchaseOrder(VendorKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactPurchaseOrder_Property' AND object_id=OBJECT_ID(N'dw.FactPurchaseOrder')) CREATE INDEX IX_FactPurchaseOrder_Property ON dw.FactPurchaseOrder(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactVendorInvoice_PurchaseOrder' AND object_id=OBJECT_ID(N'dw.FactVendorInvoice')) CREATE INDEX IX_FactVendorInvoice_PurchaseOrder ON dw.FactVendorInvoice(PurchaseOrderKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactVendorInvoice_Vendor' AND object_id=OBJECT_ID(N'dw.FactVendorInvoice')) CREATE INDEX IX_FactVendorInvoice_Vendor ON dw.FactVendorInvoice(VendorKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactVendorInvoice_Property' AND object_id=OBJECT_ID(N'dw.FactVendorInvoice')) CREATE INDEX IX_FactVendorInvoice_Property ON dw.FactVendorInvoice(PropertyKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactUtilityReading_Property' AND object_id=OBJECT_ID(N'dw.FactUtilityReading')) CREATE INDEX IX_FactUtilityReading_Property ON dw.FactUtilityReading(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactSupplyPipeline_Campus' AND object_id=OBJECT_ID(N'dw.FactSupplyPipeline')) CREATE INDEX IX_FactSupplyPipeline_Campus ON dw.FactSupplyPipeline(CampusKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactCampaign_Property' AND object_id=OBJECT_ID(N'dw.FactCampaign')) CREATE INDEX IX_FactCampaign_Property ON dw.FactCampaign(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactLoan_Property' AND object_id=OBJECT_ID(N'dw.FactLoan')) CREATE INDEX IX_FactLoan_Property ON dw.FactLoan(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactCloseTask_Property' AND object_id=OBJECT_ID(N'dw.FactCloseTask')) CREATE INDEX IX_FactCloseTask_Property ON dw.FactCloseTask(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactSafetyIncident_Property' AND object_id=OBJECT_ID(N'dw.FactSafetyIncident')) CREATE INDEX IX_FactSafetyIncident_Property ON dw.FactSafetyIncident(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactSafetyInspection_Property' AND object_id=OBJECT_ID(N'dw.FactSafetyInspection')) CREATE INDEX IX_FactSafetyInspection_Property ON dw.FactSafetyInspection(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactInsurancePolicy_Property' AND object_id=OBJECT_ID(N'dw.FactInsurancePolicy')) CREATE INDEX IX_FactInsurancePolicy_Property ON dw.FactInsurancePolicy(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactInsuranceClaim_InsurancePolicy' AND object_id=OBJECT_ID(N'dw.FactInsuranceClaim')) CREATE INDEX IX_FactInsuranceClaim_InsurancePolicy ON dw.FactInsuranceClaim(InsurancePolicyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactRiskItem_Property' AND object_id=OBJECT_ID(N'dw.FactRiskItem')) CREATE INDEX IX_FactRiskItem_Property ON dw.FactRiskItem(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReviewRecord_Property' AND object_id=OBJECT_ID(N'app.ReviewRecord')) CREATE INDEX IX_ReviewRecord_Property ON app.ReviewRecord(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReviewRecord_Project' AND object_id=OBJECT_ID(N'app.ReviewRecord')) CREATE INDEX IX_ReviewRecord_Project ON app.ReviewRecord(ProjectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactUtilityOverage_Property' AND object_id=OBJECT_ID(N'dw.FactUtilityOverage')) CREATE INDEX IX_FactUtilityOverage_Property ON dw.FactUtilityOverage(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactUtilityOverage_Building' AND object_id=OBJECT_ID(N'dw.FactUtilityOverage')) CREATE INDEX IX_FactUtilityOverage_Building ON dw.FactUtilityOverage(BuildingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FactCampaignEvent_Property' AND object_id=OBJECT_ID(N'dw.FactCampaignEvent')) CREATE INDEX IX_FactCampaignEvent_Property ON dw.FactCampaignEvent(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AnnotationReply_Annotation' AND object_id=OBJECT_ID(N'app.AnnotationReply')) CREATE INDEX IX_AnnotationReply_Annotation ON app.AnnotationReply(AnnotationKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SavedViewShare_SavedView' AND object_id=OBJECT_ID(N'app.SavedViewShare')) CREATE INDEX IX_SavedViewShare_SavedView ON app.SavedViewShare(SavedViewKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ViewCollectionItem_Collection' AND object_id=OBJECT_ID(N'app.ViewCollectionItem')) CREATE INDEX IX_ViewCollectionItem_Collection ON app.ViewCollectionItem(CollectionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Decision_Property' AND object_id=OBJECT_ID(N'app.Decision')) CREATE INDEX IX_Decision_Property ON app.Decision(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Decision_MeetingPack' AND object_id=OBJECT_ID(N'app.Decision')) CREATE INDEX IX_Decision_MeetingPack ON app.Decision(MeetingPackKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Decision_ActionItem' AND object_id=OBJECT_ID(N'app.Decision')) CREATE INDEX IX_Decision_ActionItem ON app.Decision(ActionItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Follow_Property' AND object_id=OBJECT_ID(N'app.Follow')) CREATE INDEX IX_Follow_Property ON app.Follow(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Follow_ActionItem' AND object_id=OBJECT_ID(N'app.Follow')) CREATE INDEX IX_Follow_ActionItem ON app.Follow(ActionItemKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentHousehold_Property' AND object_id=OBJECT_ID(N'app.ResidentHousehold')) CREATE INDEX IX_ResidentHousehold_Property ON app.ResidentHousehold(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_BoardReport_ResidentProfile' AND object_id=OBJECT_ID(N'app.BoardReport')) CREATE INDEX IX_BoardReport_ResidentProfile ON app.BoardReport(ResidentProfileKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EventInbox_Source' AND object_id=OBJECT_ID(N'mycroft.EventInbox')) CREATE INDEX IX_EventInbox_Source ON mycroft.EventInbox(SourceKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EventInbox_Property' AND object_id=OBJECT_ID(N'mycroft.EventInbox')) CREATE INDEX IX_EventInbox_Property ON mycroft.EventInbox(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EventQuarantine_Source' AND object_id=OBJECT_ID(N'mycroft.EventQuarantine')) CREATE INDEX IX_EventQuarantine_Source ON mycroft.EventQuarantine(SourceKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MonitorRuleDependency_Source' AND object_id=OBJECT_ID(N'mycroft.MonitorRuleDependency')) CREATE INDEX IX_MonitorRuleDependency_Source ON mycroft.MonitorRuleDependency(SourceKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EvaluationQueue_MonitorRuleVersion' AND object_id=OBJECT_ID(N'mycroft.EvaluationQueue')) CREATE INDEX IX_EvaluationQueue_MonitorRuleVersion ON mycroft.EvaluationQueue(MonitorRuleVersionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EvaluationQueue_Property' AND object_id=OBJECT_ID(N'mycroft.EvaluationQueue')) CREATE INDEX IX_EvaluationQueue_Property ON mycroft.EvaluationQueue(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Finding_MonitorRuleVersion' AND object_id=OBJECT_ID(N'mycroft.Finding')) CREATE INDEX IX_Finding_MonitorRuleVersion ON mycroft.Finding(MonitorRuleVersionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Finding_ParentFinding' AND object_id=OBJECT_ID(N'mycroft.Finding')) CREATE INDEX IX_Finding_ParentFinding ON mycroft.Finding(ParentFindingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EvaluationRun_EvaluationQueue' AND object_id=OBJECT_ID(N'mycroft.EvaluationRun')) CREATE INDEX IX_EvaluationRun_EvaluationQueue ON mycroft.EvaluationRun(EvaluationQueueKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EvaluationRun_MonitorRuleVersion' AND object_id=OBJECT_ID(N'mycroft.EvaluationRun')) CREATE INDEX IX_EvaluationRun_MonitorRuleVersion ON mycroft.EvaluationRun(MonitorRuleVersionKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_EvaluationRun_Finding' AND object_id=OBJECT_ID(N'mycroft.EvaluationRun')) CREATE INDEX IX_EvaluationRun_Finding ON mycroft.EvaluationRun(FindingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FindingHistory_EvaluationRun' AND object_id=OBJECT_ID(N'mycroft.FindingHistory')) CREATE INDEX IX_FindingHistory_EvaluationRun ON mycroft.FindingHistory(EvaluationRunKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ChartFindingLink_MonitorRule' AND object_id=OBJECT_ID(N'mycroft.ChartFindingLink')) CREATE INDEX IX_ChartFindingLink_MonitorRule ON mycroft.ChartFindingLink(MonitorRuleKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AiRun_Finding' AND object_id=OBJECT_ID(N'mycroft.AiRun')) CREATE INDEX IX_AiRun_Finding ON mycroft.AiRun(FindingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FindingNarrative_Finding' AND object_id=OBJECT_ID(N'mycroft.FindingNarrative')) CREATE INDEX IX_FindingNarrative_Finding ON mycroft.FindingNarrative(FindingKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FindingNarrative_AiRun' AND object_id=OBJECT_ID(N'mycroft.FindingNarrative')) CREATE INDEX IX_FindingNarrative_AiRun ON mycroft.FindingNarrative(AiRunKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_NotificationDelivery_Finding' AND object_id=OBJECT_ID(N'mycroft.NotificationDelivery')) CREATE INDEX IX_NotificationDelivery_Finding ON mycroft.NotificationDelivery(FindingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_NotificationDelivery_AppNotification' AND object_id=OBJECT_ID(N'mycroft.NotificationDelivery')) CREATE INDEX IX_NotificationDelivery_AppNotification ON mycroft.NotificationDelivery(AppNotificationKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLead_Property' AND object_id=OBJECT_ID(N'app.LeasingLead')) CREATE INDEX IX_LeasingLead_Property ON app.LeasingLead(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingQuestion_Property' AND object_id=OBJECT_ID(N'app.LeasingQuestion')) CREATE INDEX IX_LeasingQuestion_Property ON app.LeasingQuestion(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingSavedPlace_Property' AND object_id=OBJECT_ID(N'app.LeasingSavedPlace')) CREATE INDEX IX_LeasingSavedPlace_Property ON app.LeasingSavedPlace(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingHandoff_Property' AND object_id=OBJECT_ID(N'app.LeasingHandoff')) CREATE INDEX IX_LeasingHandoff_Property ON app.LeasingHandoff(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLivingInvitation_Property' AND object_id=OBJECT_ID(N'app.LeasingLivingInvitation')) CREATE INDEX IX_LeasingLivingInvitation_Property ON app.LeasingLivingInvitation(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectAgreement_PartnershipAgreement' AND object_id=OBJECT_ID(N'app.ConnectAgreement')) CREATE INDEX IX_ConnectAgreement_PartnershipAgreement ON app.ConnectAgreement(PartnershipAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectAgreementProject_Project' AND object_id=OBJECT_ID(N'app.ConnectAgreementProject')) CREATE INDEX IX_ConnectAgreementProject_Project ON app.ConnectAgreementProject(ProjectKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectPackage_ConnectAgreement' AND object_id=OBJECT_ID(N'app.ConnectPackage')) CREATE INDEX IX_ConnectPackage_ConnectAgreement ON app.ConnectPackage(ConnectAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectEvidence_ConnectAgreement' AND object_id=OBJECT_ID(N'app.ConnectEvidence')) CREATE INDEX IX_ConnectEvidence_ConnectAgreement ON app.ConnectEvidence(ConnectAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectRecord_ConnectAgreement' AND object_id=OBJECT_ID(N'app.ConnectRecord')) CREATE INDEX IX_ConnectRecord_ConnectAgreement ON app.ConnectRecord(ConnectAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectLink_ConnectAgreement' AND object_id=OBJECT_ID(N'app.ConnectLink')) CREATE INDEX IX_ConnectLink_ConnectAgreement ON app.ConnectLink(ConnectAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectEmergencyNotice_ConnectAgreement' AND object_id=OBJECT_ID(N'app.ConnectEmergencyNotice')) CREATE INDEX IX_ConnectEmergencyNotice_ConnectAgreement ON app.ConnectEmergencyNotice(ConnectAgreementKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectComment_ConnectPackage' AND object_id=OBJECT_ID(N'app.ConnectComment')) CREATE INDEX IX_ConnectComment_ConnectPackage ON app.ConnectComment(ConnectPackageKey);
+GO
+/* Audit lookups by time, by what was touched and by who. */
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Time' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Time ON audit.AuditEvent(OccurredAtUtc DESC);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Resource' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Resource ON audit.AuditEvent(ResourceTypeCode,ResourcePublicId,EventTypeCode,OccurredAtUtc);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Actor' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Actor ON audit.AuditEvent(ActorSubject,OccurredAtUtc);
+GO
+/* DATABASE-SIDE CHECKS ADDED AFTER THE FIRST BASELINE (docs/sql-design-review.md, 3c and 2f). An approval is decided by someone other than the person who asked for it; the C# rules already say so
+   (AccessRules.MayDecide, StageGates.MayDecide, PropertyStructure.MayDecideTarget, ReportApproval), and these make the table refuse it too, like CK_RateChange_SecondPerson. A snapshot's content is JSON. Adding a
+   check validates the rows already there: if one breaks it, the script stops with the constraint's name. */
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AccessDelegation_SecondPerson' AND parent_object_id=OBJECT_ID(N'app.AccessDelegation')) ALTER TABLE app.AccessDelegation ADD CONSTRAINT CK_AccessDelegation_SecondPerson CHECK(DecidedByUserKey IS NULL OR (DecidedByUserKey<>RequestedByUserKey AND DecidedByUserKey<>DelegateUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_PropertyAnnualTarget_SecondPerson' AND parent_object_id=OBJECT_ID(N'dw.PropertyAnnualTarget')) ALTER TABLE dw.PropertyAnnualTarget ADD CONSTRAINT CK_PropertyAnnualTarget_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>ProposedByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ProjectStageGate_SecondPerson' AND parent_object_id=OBJECT_ID(N'app.ProjectStageGate')) ALTER TABLE app.ProjectStageGate ADD CONSTRAINT CK_ProjectStageGate_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>RequestedByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ConnectPackage_SecondPerson' AND parent_object_id=OBJECT_ID(N'app.ConnectPackage')) ALTER TABLE app.ConnectPackage ADD CONSTRAINT CK_ConnectPackage_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>CreatedByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_PageSnapshot_Json' AND parent_object_id=OBJECT_ID(N'app.PageSnapshot')) ALTER TABLE app.PageSnapshot ADD CONSTRAINT CK_PageSnapshot_Json CHECK(ISJSON(ContentJson)=1);
+GO
+SET NOEXEC OFF;
 GO

@@ -42,7 +42,14 @@ describe('Mycroft simulator procedures', () => {
     expect(runAll).toContain('mycroft-simulator.sql')
     expect(proc).toMatch(/DEMONSTRATION DATABASES ONLY/)
     expect(proc).toMatch(/CampusInsightsDatabase/)
-    expect(roles).toMatch(/OBJECT_ID\(N'mycroft\.usp_Sim_StallApplications', N'P'\) IS NOT NULL EXEC\(N'GRANT EXECUTE ON SCHEMA::mycroft TO ci_api'\)/)
+    // The API may run each simulator procedure and nothing else in the schema: no schema-wide EXECUTE (docs/sql-design-review.md, 4c).
+    const procs = [...proc.matchAll(/CREATE OR ALTER PROCEDURE mycroft\.(usp_Sim_\w+)/g)].map((m) => m[1]!)
+    expect(procs.length).toBeGreaterThanOrEqual(8)
+    for (const p of procs) {
+      expect(roles).toContain(`IF OBJECT_ID(N'mycroft.${p}', N'P') IS NOT NULL EXEC(N'GRANT EXECUTE ON OBJECT::mycroft.${p} TO ci_api');`)
+    }
+    expect(roles).not.toMatch(/GRANT EXECUTE ON SCHEMA::mycroft/)
+    expect(roles).toMatch(/REVOKE EXECUTE ON SCHEMA::mycroft FROM ci_api/)
   })
 })
 
