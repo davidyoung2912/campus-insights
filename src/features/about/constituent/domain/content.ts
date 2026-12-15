@@ -1,15 +1,28 @@
 import { PRODUCTS, type ConstituentId } from '../../../../shared/product/product'
 import type { SitePage } from '../../domain/content'
 import type { SiteConfig } from '../../domain/siteConfig'
+import { PRODUCT_PAGES } from './pages'
 
 /**
  * The words of the About sites for Campus Family, Crew, Leasing and Connect (/<app>/about), as data. One shared page draws all four. Each says only what the demonstration does
  * today and labels the rest Preview or Planned (CLAUDE.md). Every person, company, university and figure is fictional, and every connection to another system is simulated.
- * Only the Overview exists so far; further pages are added to CONSTITUENT_SITE_PAGES.
+ * Each site is its Overview, four product pages (`domain/pages.ts`), What's Next (`domain/next.ts`), Try it, then the technical pages below.
  */
 export const CONSTITUENT_SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: '', summary: '' },
+  { path: 'architecture', label: 'Architecture', title: 'How it is built', summary: 'One platform, one API and one database, with an address space, install and audience of its own.', group: 'technical' },
+  { path: 'trust', label: 'Trust', title: 'Words you can rely on', summary: 'What each page says is what it does, with the date and the source, and an honest gap where there is no data.', group: 'technical' },
+  { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'What your relationship allows is enforced on the server, never by hiding a button.', group: 'technical' },
+  { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What works today, what is a preview and what is planned.', group: 'technical' },
 ] as const
+
+/** Per-app words for the technical pages, beside the shared ones in ConstituentPages. */
+export const TECHNICAL: Readonly<Record<ConstituentId, { audienceNote: string; trust: readonly string[] }>> = {
+  family: { audienceNote: 'Family accounts are their own access domain: a family account cannot reach the property team\'s screens, and no staff account reaches Family.', trust: ['A task, document or charge always says its status and where that status came from.', 'A payment page is a simulated stand-in that records a reference. It never shows a card or bank field.', 'A notice says who it is from and when, and an emergency is never mixed with an offer.'] },
+  crew: { audienceNote: 'Crew accounts are their own access domain, and a company sees only its own jobs, workers and batches. A technician sees only the jobs assigned to them.', trust: ['A scorecard measure is a ratio of sums, and one with nothing behind it says so instead of showing zero.', 'Evidence is a sample code in this demonstration, never a file.', 'Review decisions are kept with a reason, so a measure can be traced to what happened.'] },
+  leasing: { audienceNote: 'A visitor needs no account and reaches only public pages. Saved choices need a verified email, and no resident or lease data is ever shown.', trust: ['Availability and rent carry an as-of date and a label for how recent the count is.', 'An unknown count is shown as unknown, never as zero, and rent is the rate card alone, never an all-in price.', 'Approved answers never promise a price, discount or lease term, and a person is always offered.'] },
+  connect: { audienceNote: 'Connect accounts are their own access domain, reach only the agreements they are party to, and never see resident-level records.', trust: ['Each measure shows its definition, source and last refresh.', 'A group too small to be anonymous is hidden, and a measure with no data says so instead of showing zero.', 'A report is visible to a partner only after someone other than its author approved it.'] },
+}
 
 export type Availability = 'Working' | 'Preview' | 'Planned'
 export interface Item { title: string; text: string; status: Availability }
@@ -145,14 +158,27 @@ export const OVERVIEWS: Readonly<Record<ConstituentId, ConstituentOverview>> = {
 
 export const CONSTITUENT_NOTE = 'is a standalone demonstration. Every person, company, property, university and figure in it is fictional and synthetic, every connection to another system is simulated, and it connects to no real company or system.'
 
+/** The pages of one app's About site, in menu order: Overview, product pages, What's Next, Try it, then the technical group. */
+export function constituentPages(id: ConstituentId): readonly SitePage[] {
+  const p = PRODUCTS[id]
+  const [overview, ...technical] = CONSTITUENT_SITE_PAGES
+  return [
+    { ...overview!, title: p.tagline.charAt(0) + p.tagline.slice(1).toLowerCase(), summary: OVERVIEWS[id].summary },
+    ...PRODUCT_PAGES[id].map(({ path, label, title, summary }) => ({ path, label, title, summary })),
+    { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },
+    { path: 'try', label: 'Try it', title: 'Meet the people', summary: 'Each fictional person, what they see and what they never see.' },
+    ...technical,
+  ]
+}
+
 export function constituentSite(id: ConstituentId): SiteConfig {
   const p = PRODUCTS[id]
   return {
     product: id, name: p.name, basePath: p.aboutPath, tagline: p.tagline, slogan: p.slogan,
-    pages: CONSTITUENT_SITE_PAGES.map((pg) => (pg.path === '' ? { ...pg, title: p.tagline.charAt(0) + p.tagline.slice(1).toLowerCase(), summary: OVERVIEWS[id].summary } : pg)),
-    endPath: '', groupLabel: 'About this demonstration',
+    pages: constituentPages(id),
+    endPath: 'try', groupLabel: 'For technical readers',
     signIn: { to: p.signInPath, label: p.id === 'leasing' ? 'Open the preview' : 'Try the preview' }, signedIn: { to: p.homePath, label: 'Open the app' },
-    footer: { title: 'See it for yourself', lead: `${p.audience}. Pick a demonstration person and look around.`, tourLabel: 'Back to the overview' },
+    footer: { title: 'See it for yourself', lead: `${p.audience}. Pick a demonstration person and look around.`, tourLabel: 'Meet the people' },
     note: `${p.name} ${CONSTITUENT_NOTE}`,
   }
 }

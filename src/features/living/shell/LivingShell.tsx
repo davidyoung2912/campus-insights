@@ -19,6 +19,7 @@ import { bellLabel, countBadge } from '../domain/touchpointView'
 import { useTouchpointSummary } from '../hooks/useTouchpoints'
 import { useLiving } from '../hooks/livingContext'
 import { livingHelp } from '../domain/livingHelpTopics'
+import { SearchAndHelp } from '../../../shared/helper/SearchAndHelp'
 import { livingTabIcon } from './livingIcons'
 
 const living = PRODUCTS.living
@@ -40,6 +41,7 @@ export function LivingShell() {
   const tabs = me?.tabs ?? FALLBACK_LIVING_TABS
   const tab = activeTab(pathname, tabs)
   const pageKey = findPage(pathname, tabs)?.page.key
+  const help = livingHelp({ tabs: [...tabs] }, pathname, pageKey)
   const signOut = async () => { await authProvider.signOut(); queryClient.clear() }
 
   return (
@@ -49,6 +51,7 @@ export function LivingShell() {
         <header className="topbar">
           <div className="topbar__brand"><Link to={living.aboutPath} aria-label={`About ${living.name}`}><Logo className="topbar__logo" size={40} decorative small product="living" /></Link> <Link className="brand__text" to={HOME_ROUTE}>{living.name}</Link></div>
           <div className="topbar__actions">
+            <SearchAndHelp appName={living.name} aboutPath={living.aboutPath} help={help} />
             <ToolsButton slot={tools} />
             <HudsonButton slot={tools} />
             <Link className="topbar__btn" to="/living/updates" aria-label={bellLabel(summary?.unseen ?? 0, summary?.needsYou ?? 0)}>
@@ -93,7 +96,7 @@ export function LivingShell() {
       </main>
       <ToolsHost slot={tools} />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
-      <HudsonHost slot={tools} appName={living.name} help={livingHelp({ tabs: [...tabs] }, pathname, pageKey)} />
+      <HudsonHost slot={tools} appName={living.name} help={help} />
     </div>
   )
 }

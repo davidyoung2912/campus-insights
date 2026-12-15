@@ -7,12 +7,14 @@ import { AuthError } from '../../../shared/auth/provider'
 import { DEMO_PASSWORD } from '../../../shared/auth/demoAccounts'
 import { signInErrorMessage, signInSchema, type SignInValues } from '../../../shared/auth/signIn'
 import { useSession } from '../../../shared/auth/useSession'
+import { clearDeviceData } from '../../../shared/data/deviceStorage'
+import { resetSettings } from '../../../shared/settings/store'
 import { CONSTITUENT_ACCOUNTS } from '../../../shared/constituent/accounts'
 import { PRODUCTS, productForDomain } from '../../../shared/product/product'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field } from '../../../shared/ui/Field'
-import { ArrowLeft, BookOpen, CircleUser, Eye, KeyRound, LogIn } from '../../../shared/ui/icons'
+import { ArrowLeft, BookOpen, CircleUser, Eye, KeyRound, LogIn, RotateCcw } from '../../../shared/ui/icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { WaitDialog } from '../../../shared/ui/WaitDialog'
 import type { AppDef } from '../domain/apps'
@@ -31,6 +33,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
   const main = useRef<HTMLElement>(null)
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState('')
+  const [wasReset, setWasReset] = useState(false)
   const { register, handleSubmit, formState: { errors } } = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { identifier: '', password: '', remember: true } })
   useEffect(() => { document.title = `Sign in · ${product.name}`; window.scrollTo(0, 0) }, [product.name])
   // Someone already signed in has no use for this page: an account of this app goes to its home, anyone else to theirs.
@@ -52,6 +55,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
       setBusy(false)
     }
   }
+  const resetDemo = () => { clearDeviceData(); resetSettings(); setServerError(''); setWasReset(true) }
   const accounts = CONSTITUENT_ACCOUNTS.filter((a) => a.app === app.id)
   const problems = [errors.identifier?.message, errors.password?.message, serverError].filter((x): x is string => !!x)
   return (
@@ -91,6 +95,12 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
               )
             })}
           </ul>
+        </section>
+        <section className="signin__divided" aria-labelledby="cs-reset-h">
+          <h2 id="cs-reset-h">Reset Demonstration</h2>
+          <p>Clears the settings, saved choices and introductions {product.name} keeps on this device and returns it to the defaults. It does not change any data on the server.</p>
+          <Button icon={RotateCcw} variant="secondary" disabled={busy} onClick={resetDemo}>Reset Demonstration</Button>
+          <div role="status" aria-live="polite">{wasReset && <p>The demonstration is reset to its defaults.</p>}</div>
         </section>
       </main>
       {busy && <WaitDialog icon={KeyRound} title="Signing in" subtext="Checking your details with the server.">{`Please wait while ${product.name} signs you in and gets your account ready. This only takes a moment.`}</WaitDialog>}

@@ -12,6 +12,7 @@ import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { UpdateBanner } from '../../../shared/ui/UpdateBanner'
 import { tabForPath, tabRoute, tabsFor } from '../domain/apps'
 import { constituentHelp } from '../domain/helpTopics'
+import { SearchAndHelp } from '../../../shared/helper/SearchAndHelp'
 import { useConstituent } from '../hooks/constituentContext'
 import { authProvider } from '../../../shared/auth/instance'
 import { constituentTabIcon } from './constituentIcons'
@@ -31,6 +32,7 @@ export function ConstituentShell() {
   const tools = useToolsSlot()
   const tabs = tabsFor(app, profile)
   const tab = tabForPath(app, pathname)
+  const help = constituentHelp(app, profile, pathname, product.name)
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
     void navigate('/')
@@ -42,6 +44,7 @@ export function ConstituentShell() {
         <header className="topbar">
           <div className="topbar__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="topbar__logo" size={40} decorative small product={app.id} /></Link> <Link className="brand__text" to={product.homePath}>{product.name}</Link></div>
           <div className="topbar__actions">
+            <SearchAndHelp appName={product.name} aboutPath={product.aboutPath} help={help} />
             <HudsonButton slot={tools} />
             <ToolsButton slot={tools} />
             <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label={signedIn ? 'Sign out' : 'Leave'} onClick={() => void leave()}><LogOut aria-hidden="true" /> <span>{signedIn ? 'Sign out' : 'Leave'}</span></button>
@@ -71,7 +74,7 @@ export function ConstituentShell() {
         <Outlet />
       </main>
       <ToolsHost slot={tools} />
-      <HudsonHost slot={tools} appName={product.name} help={constituentHelp(app, profile, pathname, product.name)} />
+      <HudsonHost slot={tools} appName={product.name} help={help} />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
     </div>
   )

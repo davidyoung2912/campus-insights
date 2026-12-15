@@ -7,6 +7,7 @@ import { BookOpen, CalendarDays, CircleUser, ClipboardCheck, Compass, KeyRound, 
 import { Band, Checklist, FaqList, Hero } from '../../ui/Blocks'
 import { SiteTable } from '../../ui/Blocks'
 import { Tabs } from '../../ui/Tabs'
+import { NextPlanPage } from '../../constituent/ui/NextPlanPage'
 import type { SitePage } from '../../domain/content'
 import { LIVING_ACCOUNTS } from '../../../../shared/living/livingAccounts'
 import { chosenLivingState } from '../../../../shared/living/livingChosen'
@@ -153,6 +154,10 @@ export function Guarantors({ page }: { page: SitePage }) {
   )
 }
 
+export function Next({ page }: { page: SitePage }) {
+  return <NextPlanPage id="living" page={page} statusPath="/living/about/status" />
+}
+
 export function Try({ page }: { page: SitePage }) {
   const session = useSession()
   return (
@@ -172,6 +177,42 @@ export function Try({ page }: { page: SitePage }) {
         </ul>
         <p className="row"><LinkButton icon={CircleUser} to={living.signInPath}>Go to sign in</LinkButton></p>
       </Band>
+    </>
+  )
+}
+
+export function Architecture({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="checklist" kicker="Architecture" />
+      <Band id="platform" title="One platform, six products" lead={`${living.name} shares its API, database and design system with the other Campus apps, and keeps its own address, install and audience.`}>
+        <ul className="mk-grid">
+          <li className="mk-tile"><h3>One API</h3><p>A C# REST API under /api/v1. Every read and write goes through it, and each route checks the permission and the scope of the person asking.</p></li>
+          <li className="mk-tile"><h3>One database</h3><p>SQL Server, reached only through hand-written, parameterized queries. Public identifiers are used in routes; internal keys never leave the server.</p></li>
+          <li className="mk-tile"><h3>A thin client</h3><p>A React app that draws what the server returns. It keeps no data store of its own, only display settings and the signed-in session.</p></li>
+        </ul>
+      </Band>
+      <Band id="own" tone="warm" title="Its own space" lead={`${living.name} lives at /living, installs as its own app and signs in on its own page.`}>
+        <p>Resident accounts are their own access domain: a resident reaches only their own record, and no staff account reaches Living. What a resident sees follows the phase of their lease.</p>
+      </Band>
+      <Band id="demo" title="A demonstration"><p>Every resident, building, unit and figure is fictional, every connection to another system is simulated, and nothing here connects to a real company system.</p></Band>
+    </>
+  )
+}
+
+export function Trust({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="thumbs-up" kicker="Trust" />
+      <Band id="rely" title="What you can rely on">
+        <Checklist items={[
+          'A page that is not built is marked Preview or Planned and says so when opened.',
+          'Acknowledging a notice needs an explicit tick and shows the wording version. Silence is never taken as agreement, and a dispute keeps the item open.',
+          'A notice, update or request says what it is, who it is from and when.',
+          'Nothing is sent from the demonstration: delivery logs are worked out, not real messages.',
+        ]} />
+      </Band>
+      <Band id="gaps" tone="warm" title="Honest gaps" lead="A gap is stated, not hidden."><p>The assistant on the staff side and Hudson as a conversation are not built, and nothing here describes a real company.</p></Band>
     </>
   )
 }

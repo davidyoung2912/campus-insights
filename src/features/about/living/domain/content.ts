@@ -14,14 +14,17 @@ export const LIVING_SITE_PAGES: readonly SitePage[] = [
   { path: 'community', label: 'Community', title: 'Find your people', summary: 'Events, roommates and neighbours. Planned; nothing is posted about you without your say.' },
   { path: 'renew', label: 'Renew and move out', title: 'Stay, switch or go, without surprises', summary: 'Your offer, your roommates\' answers and your deposit, explained. Planned.' },
   { path: 'guarantors', label: 'Parents and guarantors', title: 'What a guarantor will be able to see', summary: 'Planned, and described here only as a plan.' },
+  { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },
   { path: 'try', label: 'Try it', title: 'Meet six residents', summary: 'One resident for each phase of a lease. Pick one and look around.' },
+  { path: 'architecture', label: 'Architecture', title: 'How it is built', summary: 'One platform, one API and one database, with an address space, install and audience of its own.', group: 'technical' },
+  { path: 'trust', label: 'Trust', title: 'Words you can rely on', summary: 'What each page says is what it does. A page that is not built says so, and a notice is never taken as agreement.', group: 'technical' },
   { path: 'privacy', label: 'Privacy', title: 'Your information is yours', summary: 'What is kept, who can see it and what never leaves the app.', group: 'technical' },
   { path: 'status', label: 'Status', title: 'Honest about where it stands', summary: 'What works today, what is a preview and what is planned.', group: 'technical' },
 ] as const
 
 export const LIVING_SITE: SiteConfig = {
   product: 'living', name: PRODUCTS.living.name, basePath: '/living/about', tagline: PRODUCTS.living.tagline, slogan: PRODUCTS.living.slogan,
-  pages: LIVING_SITE_PAGES, endPath: 'try', groupLabel: 'About this demonstration',
+  pages: LIVING_SITE_PAGES, endPath: 'try', groupLabel: 'For technical readers',
   signIn: { to: PRODUCTS.living.signInPath, label: 'Sign in to the demo' }, signedIn: { to: PRODUCTS.living.homePath, label: 'Open the app' },
   footer: { title: 'See it for yourself', lead: 'Six fictional residents, one for each phase of a lease. Pick one and look around.', tourLabel: 'Meet the residents' },
   note: 'Campus Living is a standalone demonstration. Every resident, building, unit and figure in it is fictional and synthetic, and it connects to no real company or system.',
