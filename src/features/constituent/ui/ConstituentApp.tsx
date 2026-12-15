@@ -22,6 +22,7 @@ import ConstituentWelcome from './ConstituentWelcome'
 import ConstituentMe from './ConstituentMe'
 import { ConstituentSignIn } from './ConstituentSignIn'
 import ConstituentTabPage from './ConstituentTabPage'
+import FamilyInvite from './FamilyInvite'
 
 /** Loads the signed-in person's own relationship (`GET /<app>/me`) and draws the frame for it. It mounts only for an account of this app, so it is gone at sign-out. */
 function SignedInFrame({ app, userId }: { app: AppDef; userId: string }) {
@@ -79,6 +80,7 @@ export default function ConstituentApp() {
     <Routes>
       <Route path="sign-in" element={<ConstituentSignIn app={app} />} />
       <Route path="about" element={<ConstituentAbout app={app} />} />
+      {id === 'family' && <Route path="invite/:token" element={<FamilyInvite />} />}
       <Route element={<Frame id={id} />}>
         <Route index element={<ConstituentIntroGate><ConstituentHome /></ConstituentIntroGate>} />
         <Route path="welcome" element={<ConstituentWelcome />} />

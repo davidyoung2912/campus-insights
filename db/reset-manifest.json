@@ -70,6 +70,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/16-family-invitations.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

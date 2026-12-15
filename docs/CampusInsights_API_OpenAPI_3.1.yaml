@@ -10595,6 +10595,155 @@ paths:
         '503': *id002
       x-required-permissions:
       - FAMILY.USE
+  /api/v1/family/invitations/{token}:
+    get:
+      summary: "Review a Campus Family invitation"
+      description: "Anonymous and rate limited. The token in the address opens exactly one invitation and names no person. Returns the relationship offered, the property (a name), the state (PENDING, ACCEPTED, EXPIRED or REVOKED), what the invitee will and will not see, and the simulated verification message (nothing is sent; the code is a demonstration value). An unknown token answers 404."
+      operationId: getFamilyInvitation
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyInvitationPreviewEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/family/invitations/{token}/accept:
+    post:
+      summary: "Accept a Campus Family invitation"
+      description: "Anonymous and rate limited. Creates the invitee's own Campus Family account (never the student's) and the relationship in one transaction, after the display name, a password of at least 12 characters, the simulated verification code and the confirmation that the permissions were reviewed. Nothing is signed in: the person then signs in with the email the invitation was offered to. A used, revoked or expired invitation answers 409; an email that already has an account answers 409."
+      operationId: acceptFamilyInvitation
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: token
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AcceptFamilyInvitationRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AcceptFamilyInvitationResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/family/invitations:
+    get:
+      summary: "Support view of Campus Family invitations"
+      description: "Staff support view, newest first, at most 200. Emails are masked, residents are shown by account code, and no token is returned. Reading it is audited."
+      operationId: listFamilyInvitations
+      tags:
+      - "Campus Family"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyInvitationRowListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+    post:
+      summary: "Offer a Campus Family invitation"
+      description: "Offers a guarantor, authorized payer or emergency-contact relationship to an email address for a resident who has a Campus Living profile. Returns the one-time token and relative link (nothing is emailed); only the token's hash is stored. Open for 14 days (starting value, untuned). A second open invitation for the same person, resident and relationship answers 409."
+      operationId: createFamilyInvitation
+      tags:
+      - "Campus Family"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFamilyInvitationRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedFamilyInvitationEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/family/invitations/{invitationId}/revoke:
+    post:
+      summary: "Revoke a Campus Family invitation or relationship"
+      description: "Revokes a pending invitation, or, for an accepted one, the relationship it created (the invitee's open sessions end). Audited. An invitation that has already ended answers 409."
+      operationId: revokeFamilyInvitation
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: invitationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Revoked.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
   /api/v1/crew/me:
     get:
       summary: "Get my Campus Crew relationship"
@@ -12450,6 +12599,180 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/ConstituentMeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyInvitationPreview:
+      type: object
+      properties:
+        relationshipCode:
+          type: string
+        relationshipName:
+          type: string
+        propertyName:
+          type:
+          - string
+          - 'null'
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, EXPIRED, REVOKED]
+        expiresAtUtc:
+          type: string
+          format: date-time
+        inviteeEmailMasked:
+          type: string
+        willSee:
+          type: array
+          items:
+            type: string
+        willNotSee:
+          type: array
+          items:
+            type: string
+        simulatedMessage:
+          type: string
+      required: [relationshipCode, relationshipName, status, expiresAtUtc, inviteeEmailMasked, willSee, willNotSee, simulatedMessage]
+      additionalProperties: false
+    AcceptFamilyInvitationRequest:
+      type: object
+      properties:
+        displayName:
+          type:
+          - string
+          - 'null'
+        password:
+          type:
+          - string
+          - 'null'
+        verificationCode:
+          type:
+          - string
+          - 'null'
+        confirmed:
+          type: boolean
+      required: [confirmed]
+      additionalProperties: false
+    AcceptFamilyInvitationResult:
+      type: object
+      properties:
+        signInIdentifier:
+          type: string
+        relationshipName:
+          type: string
+        propertyName:
+          type:
+          - string
+          - 'null'
+      required: [signInIdentifier, relationshipName]
+      additionalProperties: false
+    CreateFamilyInvitationRequest:
+      type: object
+      properties:
+        residentAccountCode:
+          type:
+          - string
+          - 'null'
+        relationshipCode:
+          type:
+          - string
+          - 'null'
+        inviteeEmail:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    CreatedFamilyInvitation:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        token:
+          type: string
+        relativeLink:
+          type: string
+        expiresAtUtc:
+          type: string
+          format: date-time
+      required: [id, token, relativeLink, expiresAtUtc]
+      additionalProperties: false
+    FamilyInvitationRow:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        relationshipCode:
+          type: string
+        relationshipName:
+          type: string
+        residentAccountCode:
+          type: string
+        propertyName:
+          type:
+          - string
+          - 'null'
+        inviteeEmailMasked:
+          type: string
+        status:
+          type: string
+          enum: [PENDING, ACCEPTED, EXPIRED, REVOKED]
+        createdAtUtc:
+          type: string
+          format: date-time
+        expiresAtUtc:
+          type: string
+          format: date-time
+        acceptedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required: [id, relationshipCode, relationshipName, residentAccountCode, inviteeEmailMasked, status, createdAtUtc, expiresAtUtc]
+      additionalProperties: false
+    FamilyInvitationPreviewEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyInvitationPreview'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AcceptFamilyInvitationResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AcceptFamilyInvitationResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CreatedFamilyInvitationEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CreatedFamilyInvitation'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyInvitationRowListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyInvitationRow'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

@@ -23,6 +23,7 @@
 :r $(DbFolder)/seed/13-mycroft.sql
 :r $(DbFolder)/seed/14-playbooks.sql
 :r $(DbFolder)/seed/15-constituents.sql
+:r $(DbFolder)/seed/16-family-invitations.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

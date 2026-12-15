@@ -1233,3 +1233,18 @@ SELECT p.PermissionCode, dp.AccessDomainCode FROM app.AccessDomainPermission dp 
 ```
 
 The trigger `app.trgUserRoleDomain` refuses a role of another domain: assigning `CREW_MEMBER` to a `FAMILY` user must fail. The API side is `ConstituentApiTests.cs` and `AudienceRulesTests.cs`.
+
+## 53b. Campus Family invitations (FAM1)
+
+Pure rules in `Domain/FamilyInvitationRules.cs`, checked by `FamilyInvitationRulesTests.cs`. Starting values, untuned: an invitation is open 14 days (`LifetimeDays`), a password needs 12 characters (`MinPasswordLength`), and the simulated verification code is the fixed demonstration value 246810 (nothing is sent).
+
+| Case | Expected |
+| --- | --- |
+| Token | 32 random bytes, URL-safe, at least 43 characters; only its SHA-256 is stored (hash of "abc" = BA7816BF...15AD) |
+| Pending, expiry in the future / at or before now | PENDING / EXPIRED (a reader never sees a late pending invitation as open) |
+| ACCEPTED or REVOKED, any expiry | unchanged |
+| Offerable relationships | GUARANTOR, PAYER, EMERGENCY (the family rows of the catalogue); anything else refused |
+| Email mask | dana@example.com shows as d***@example.com |
+| Acceptance with name, 12+ character password, code 246810 and the confirmation | no problems; otherwise one message per field, never echoing the password |
+
+Seed `16-family-invitations.sql` adds three demonstration invitations to the pre-arrival resident's family: open (token `demo-family-invite`, a guarantor), expired (`demo-family-expired`) and revoked (`demo-family-revoked`). Walk-through: open `/family/invite/demo-family-invite`, review, accept, sign in with `new.guarantor@campusinsights.local`. Run once per database: a second acceptance answers 409, and the platform administrator (`demo.dataadmin`) can withdraw it or end the relationship on the Access screen.
