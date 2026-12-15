@@ -28,6 +28,9 @@ export interface WorkspaceValue {
 
 export const WorkspaceContext = createContext<WorkspaceValue | null>(null)
 
+/** The workspace when there is one: the tools also run in the apps with no Insights workspace (Living, Family, Crew, Leasing, Connect). */
+export const useOptionalWorkspace = (): WorkspaceValue | null => useContext(WorkspaceContext)
+
 export function useWorkspace(): WorkspaceValue {
   const v = useContext(WorkspaceContext)
   if (!v) throw new Error('useWorkspace must be used inside WorkspaceProvider')

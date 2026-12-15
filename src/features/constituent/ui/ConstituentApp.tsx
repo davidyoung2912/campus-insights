@@ -15,11 +15,12 @@ import { APPS, defaultProfile, profileFromServer, type AppDef } from '../domain/
 import { ConstituentContext } from '../hooks/constituentContext'
 import { ConstituentShell } from '../shell/ConstituentShell'
 import '../../../styles/constituent.css'
-import { ConstituentAbout } from './ConstituentAbout'
 import ConstituentHome from './ConstituentHome'
 import { ConstituentIntroGate } from './ConstituentIntroGate'
 import ConstituentWelcome from './ConstituentWelcome'
 import ConstituentMe from './ConstituentMe'
+import ConstituentSections from './ConstituentSections'
+import ConstituentSettings from './ConstituentSettings'
 import { ConstituentSignIn } from './ConstituentSignIn'
 import ConstituentTabPage from './ConstituentTabPage'
 import FamilyInvite from './FamilyInvite'
@@ -79,12 +80,13 @@ export default function ConstituentApp() {
   return (
     <Routes>
       <Route path="sign-in" element={<ConstituentSignIn app={app} />} />
-      <Route path="about" element={<ConstituentAbout app={app} />} />
       {id === 'family' && <Route path="invite/:token" element={<FamilyInvite />} />}
       <Route element={<Frame id={id} />}>
         <Route index element={<ConstituentIntroGate><ConstituentHome /></ConstituentIntroGate>} />
         <Route path="welcome" element={<ConstituentWelcome />} />
         <Route path="me" element={<ConstituentMe />} />
+        <Route path="me/settings" element={<ConstituentSettings />} />
+        <Route path="me/sections" element={<ConstituentSections />} />
         <Route path=":tab" element={<ConstituentTabPage />} />
         <Route path=":tab/:page" element={<ConstituentTabPage />} />
         <Route path="*" element={<NotFound />} />

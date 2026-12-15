@@ -43,6 +43,10 @@ export const PAGE_TOOLS: readonly Tool[] = [
   { code: 'notes', title: 'Notes here', summary: 'Read and add notes on the property in view.', kind: 'PAGE', permissions: ['PORTFOLIO.READ'], personas: 'any', pages: [], needs: ['property'] },
 ]
 
+/** The tools the apps with no Insights workspace offer (Living, Family, Crew, Leasing, Connect): the Everyday tools that need no page figures or permissions. */
+export const APP_TOOL_CODES: readonly string[] = ['calc', 'dates']
+export const appTools = (): Tool[] => PAGE_TOOLS.filter((t) => APP_TOOL_CODES.includes(t.code))
+
 export const offeredTools = (tools: readonly Tool[], permissions: readonly string[]): Tool[] => tools.filter((t) => t.permissions.every((p) => permissions.includes(p)))
 
 export type ToolGroupKey = 'page' | 'pinned' | 'role' | 'everyday' | 'other'

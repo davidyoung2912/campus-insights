@@ -1,3 +1,4 @@
+import type { ProductId } from '../../../shared/product/product'
 import type { SitePage } from './content'
 import { SITE_PAGES, SYNTHETIC_NOTE } from './content'
 
@@ -6,7 +7,7 @@ import { SITE_PAGES, SYNTHETIC_NOTE } from './content'
  * the layout separately. Each site's words are data in its own content module.
  */
 export interface SiteConfig {
-  product: 'insights' | 'living'
+  product: ProductId
   name: string
   /** The path the site is mounted at, with no trailing slash. */
   basePath: string

@@ -1,0 +1,100 @@
+import { useId, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import { useWide } from '../hooks/useWide'
+import { Button } from '../ui/Button'
+import { Companion } from '../ui/Companion'
+import { Dialog } from '../ui/Dialog'
+import { DockPanel } from '../ui/DockPanel'
+import { MessageCircleQuestion, Send } from '../ui/icons'
+import { answerFor, MAX_QUESTION_CHARS, questionProblem, type HelpTopic } from './helpModel'
+
+/** What a frame tells Hudson: the page in view, the help topics of the app, and a few starter questions that each open one topic. */
+export interface HudsonHelp {
+  pageTitle: string
+  pageText: string
+  topics: readonly HelpTopic[]
+  starters: readonly { label: string; topicId: string }[]
+}
+
+type Shown = { question: string; matches: readonly HelpTopic[] }
+
+/**
+ * Hudson, the helper of the apps other than Campus Insights (Winston is Insights only): a question box answered from the app's own fixed help text, starter questions, and the page's
+ * help. Docked beside the page on wide screens, a dialog below that. It calls no server, reads no account data and changes nothing.
+ */
+export function HudsonSheet({ appName, help, onClose }: { appName: string; help: HudsonHelp; onClose: () => void }) {
+  const Frame = useWide() ? DockPanel : Dialog
+  const inputId = useId()
+  const errorId = useId()
+  const [text, setText] = useState('')
+  const [problem, setProblem] = useState<string | null>(null)
+  const [shown, setShown] = useState<Shown | null>(null)
+  const answer = useRef<HTMLElement>(null)
+
+  const ask = (question: string) => {
+    const p = questionProblem(question)
+    setProblem(p)
+    if (p) return
+    setShown({ question: question.trim(), matches: answerFor(question, help.topics).matches })
+    setText('')
+    answer.current?.focus({ preventScroll: true })
+  }
+  const open = (starter: HudsonHelp['starters'][number]) => {
+    const t = help.topics.find((x) => x.id === starter.topicId)
+    setProblem(null)
+    setShown({ question: starter.label, matches: t ? [t] : [] })
+  }
+
+  return (
+    <Frame title="Hudson" subtext={`Help on ${help.pageTitle}`} icon={MessageCircleQuestion} compact onClose={onClose}>
+      <div className="stack winston-sheet">
+        <div className="constituent-hello">
+          <Companion pose="wave" size={64} />
+          <p>Hi, I am Hudson. Ask me how something in {appName} works.</p>
+        </div>
+        <form className="winston-ask" onSubmit={(e) => { e.preventDefault(); ask(text) }} noValidate>
+          <label htmlFor={inputId}>Ask a question</label>
+          <div className="winston-ask__row">
+            <input id={inputId} className="field__input" autoComplete="off" maxLength={MAX_QUESTION_CHARS} value={text} onChange={(e) => setText(e.target.value)}
+              aria-invalid={problem ? true : undefined} aria-describedby={problem ? errorId : undefined} />
+            <Button icon={Send} type="submit" className="btn--small">Ask</Button>
+          </div>
+          {problem && <p id={errorId} className="field__error"><span>{problem}</span></p>}
+        </form>
+        <section ref={answer} tabIndex={-1} aria-live="polite" aria-label="Answer">
+          {shown && (
+            <div className="stack">
+              <p><strong>{shown.question}</strong></p>
+              {shown.matches.length > 0 ? (
+                <>
+                  <p className="muted">From the help for {appName}:</p>
+                  {shown.matches.map((t) => (
+                    <div key={t.id}>
+                      <h3>{t.title}</h3>
+                      <p>{t.text}</p>
+                      {t.route && <p><Link to={t.route} onClick={onClose}>Open it</Link></p>}
+                    </div>
+                  ))}
+                </>
+              ) : (
+                <p>I could not find that in the help for {appName}. Try other words, or pick one of the questions below. For anything about your own situation, ask a person at the property.</p>
+              )}
+            </div>
+          )}
+        </section>
+        <section aria-label="Suggested questions">
+          <ul className="winston-chips">
+            {help.starters.map((s) => <li key={s.topicId}><Button icon={MessageCircleQuestion} variant="secondary" className="btn--small" onClick={() => open(s)}>{s.label}</Button></li>)}
+          </ul>
+        </section>
+        <div className="winston-folds">
+          <details className="fold">
+            <summary><h3>About {help.pageTitle}</h3></summary>
+            <div className="fold__body"><p>{help.pageText}</p></div>
+          </details>
+        </div>
+        <p className="muted winston-foot">Hudson answers from the help written for {appName}. He does not look at your account and changes nothing.</p>
+      </div>
+    </Frame>
+  )
+}

@@ -1,5 +1,5 @@
 import { Route } from 'react-router'
-import { ConstituentApp } from './screens'
+import { ConstituentAboutSite, ConstituentApp } from './screens'
 
 /**
  * The four preview products (Family, Crew, Leasing, Connect), mounted beside the About sites in every router branch (signed out, Insights, Living) because until CE4
@@ -7,6 +7,10 @@ import { ConstituentApp } from './screens'
  */
 export const PreviewProductRoutes = (
   <>
+    <Route path="family/about/*" element={<ConstituentAboutSite />} />
+    <Route path="crew/about/*" element={<ConstituentAboutSite />} />
+    <Route path="leasing/about/*" element={<ConstituentAboutSite />} />
+    <Route path="connect/about/*" element={<ConstituentAboutSite />} />
     <Route path="family/*" element={<ConstituentApp />} />
     <Route path="crew/*" element={<ConstituentApp />} />
     <Route path="leasing/*" element={<ConstituentApp />} />

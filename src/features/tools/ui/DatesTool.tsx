@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Field } from '../../../shared/ui/Field'
 import { formatDate } from '../../../shared/widgets/logic/format'
-import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { useOptionalWorkspace } from '../../../shared/workspace/useWorkspace'
 import { addDays, daysBetween, spanText, termsInScope, todayIso, untilText } from '../logic/termClock'
 import { useToolState } from './useToolState'
 import type { ToolViewProps } from './toolViews'
@@ -10,7 +10,9 @@ import type { ToolViewProps } from './toolViews'
 const MAX_TERMS = 9
 
 export default function DatesTool({ context, memory }: ToolViewProps) {
-  const { filters, usesContext } = useWorkspace()
+  const workspace = useOptionalWorkspace()
+  const filters = workspace?.filters
+  const usesContext = workspace?.usesContext ?? false
   const [today] = useState(() => todayIso(new Date()))
   const [s, update] = useToolState(memory, 'dates', { from: today, to: '', add: '' })
   const terms = usesContext && filters ? termsInScope(filters, context) : []

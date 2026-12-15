@@ -1,0 +1,158 @@
+import { PRODUCTS, type ConstituentId } from '../../../../shared/product/product'
+import type { SitePage } from '../../domain/content'
+import type { SiteConfig } from '../../domain/siteConfig'
+
+/**
+ * The words of the About sites for Campus Family, Crew, Leasing and Connect (/<app>/about), as data. One shared page draws all four. Each says only what the demonstration does
+ * today and labels the rest Preview or Planned (CLAUDE.md). Every person, company, university and figure is fictional, and every connection to another system is simulated.
+ * Only the Overview exists so far; further pages are added to CONSTITUENT_SITE_PAGES.
+ */
+export const CONSTITUENT_SITE_PAGES: readonly SitePage[] = [
+  { path: '', label: 'Overview', title: '', summary: '' },
+] as const
+
+export type Availability = 'Working' | 'Preview' | 'Planned'
+export interface Item { title: string; text: string; status: Availability }
+
+export interface ConstituentOverview {
+  /** The banner's one-line summary. */
+  summary: string
+  /** What the app is for, in two sentences. */
+  intro: string
+  points: readonly { title: string; text: string }[]
+  /** The fictional demonstration people, as the sign-in page offers them. */
+  people: readonly { name: string; story: string }[]
+  items: readonly Item[]
+  /** What the app never does, as promises about its limits. */
+  limits: readonly string[]
+  faq: readonly { q: string; a: string }[]
+}
+
+export const OVERVIEWS: Readonly<Record<ConstituentId, ConstituentOverview>> = {
+  family: {
+    summary: 'The tasks, payments and move-in news a guarantor, payer or emergency contact is asked for, and nothing more than their relationship allows.',
+    intro: 'Campus Family is for the people behind a resident. What you see depends on your relationship: a guarantor, an authorized payer and an emergency contact each get a different, smaller view.',
+    points: [
+      { title: 'Connected', text: 'You are invited by a link, activate once and see only what your own relationship covers.' },
+      { title: 'Informed', text: 'Move-in steps and property notices reach you in plain words, and you choose which ones you receive.' },
+      { title: 'Assured', text: 'Every document, payment and notice says what it is and who it is for. Nothing happens on your behalf.' },
+    ],
+    people: [{ name: 'Guarantor', story: 'Guarantor on one lease' }, { name: 'Authorized payer', story: 'Pays specific charges only' }, { name: 'Emergency contact', story: 'Hears about emergencies only' }],
+    items: [
+      { title: 'Invitation and activation', text: 'A person from the property team offers an invitation; the invitee opens the link, checks the details and activates. The offer can be revoked.', status: 'Working' },
+      { title: 'Your tasks and documents', text: 'A task centre for a guarantor: what to sign and what proof to send, each by status and reference code. Signing is a simulated dialog and no document content is stored.', status: 'Working' },
+      { title: 'Charges and payment', text: 'See the charges your relationship covers and pay through a simulated hosted page that records a reference. No card or bank detail is asked for anywhere, and an amount is never sent by the page.', status: 'Working' },
+      { title: 'Move-in and notices', text: 'A move-in checklist and property notices. An emergency contact sees emergency notices only, and emergencies cannot be turned off. Nothing is actually sent.', status: 'Working' },
+      { title: 'Review of proof, appointments', text: 'Staff review of the proof a guarantor sends, and booking an appointment. Not built.', status: 'Planned' },
+    ],
+    limits: [
+      'A relationship decides what is shown. Hiding a button is never the control: the server decides.',
+      'Resident records, account details and lease documents are shown only where your relationship makes you a party to them.',
+      'No payment is real. The hosted page is a stand-in that records a reference.',
+    ],
+    faq: [
+      { q: 'Can I see my student\'s whole account?', a: 'No. A guarantor, a payer and an emergency contact each see only the part their relationship covers, and an emergency contact sees emergency notices only.' },
+      { q: 'Does anything here move money?', a: 'No. Payment goes to a simulated page that records a reference, and the demonstration connects to no payment system.' },
+      { q: 'Who are the people in it?', a: 'Fictional. Every person, property and figure is synthetic.' },
+    ],
+  },
+  crew: {
+    summary: 'Work for vendors and turn crews: an assigned queue, the visit in the field, the property\'s review and the scorecard that follows.',
+    intro: 'Campus Crew is for the companies and people who do the work. A vendor sees only the jobs assigned to it, and a technician only the work they lead.',
+    points: [
+      { title: 'Tap', text: 'Accept or decline a job, or ask one fixed-topic question, from the queue.' },
+      { title: 'Complete', text: 'Arrive, tick the checklist, add materials and labour, attach sample evidence and hand over.' },
+      { title: 'Done', text: 'The property reviews the work. It is accepted, sent back for rework or rejected with a reason.' },
+    ],
+    people: [{ name: 'Vendor administrator', story: 'Runs the company account' }, { name: 'Dispatcher', story: 'Accepts and assigns work' }, { name: 'Field technician', story: 'Does the work on site' }],
+    items: [
+      { title: 'Company and workers', text: 'Your company, its coverage and documents, and whether it and each worker can take new work, worked out from dates and a hand-set suspension.', status: 'Working' },
+      { title: 'The work queue', text: 'Offers that expire, accept, decline, assign to a worker and ask a question with a fixed topic and a short note.', status: 'Working' },
+      { title: 'The visit in the field', text: 'Arrive, a fixed checklist, material and labour lines, an exception with a reason and complete. Evidence is a sample picture code; nothing is uploaded.', status: 'Working' },
+      { title: 'Property review', text: 'The property team accepts, sends back for rework (at most twice) or rejects, and every decision is audited.', status: 'Working' },
+      { title: 'Turn crews', text: 'A crew lead\'s day on one floor of one building in one phase, with each unit marked done or for rework.', status: 'Working' },
+      { title: 'Scorecards', text: 'Seven measures of the company\'s own work, with no worker named. The starting values are untuned.', status: 'Working' },
+      { title: 'Invoices and door credentials', text: 'Not built.', status: 'Planned' },
+    ],
+    limits: [
+      'A vendor sees only its own company and the jobs assigned to it.',
+      'Evidence is a sample code, never a file, and no door credential is issued.',
+      'A job that has a visit cannot be quietly reassigned.',
+    ],
+    faq: [
+      { q: 'Can a technician see every job?', a: 'No. A technician sees only the batch or job they lead or are assigned.' },
+      { q: 'Is anyone ranked?', a: 'Scorecards describe the company\'s work and name no worker.' },
+      { q: 'Are the companies real?', a: 'No. Every company and person is fictional.' },
+    ],
+  },
+  leasing: {
+    summary: 'Browse what is open with the time it was checked, ask a question, book a tour and hand off to the application, without having to sign in first.',
+    intro: 'Campus Leasing is for people looking for a place. It opens to a visitor, shows what is known and when, and leaves every promise to a person.',
+    points: [
+      { title: 'Browse', text: 'Properties, amenities and rent from the rate card, with open beds and how recent the count is.' },
+      { title: 'Tour', text: 'Book a staffed tour for a time that is free, and move or cancel it with your reference.' },
+      { title: 'Apply', text: 'Hand off to the application, which is simulated, and carry your details into Campus Living if you sign a lease.' },
+    ],
+    people: [{ name: 'Visitor', story: 'Just looking, not signed in' }, { name: 'Verified prospect', story: 'Verified, with saved choices' }],
+    items: [
+      { title: 'Browse properties', text: 'Public pages with amenities, rate-card rent and open beds shown with an as-of date and a confidence label. An unknown count is never shown as zero.', status: 'Working' },
+      { title: 'Ask a question', text: 'Fourteen approved answers, and a hand-off to a person with your consent. Nothing in an answer promises a price or a place.', status: 'Working' },
+      { title: 'Book a tour', text: 'Pick a time that is free for the next two weeks, find your booking by reference, move it twice at most, or cancel. Reminders are worked out but never sent.', status: 'Working' },
+      { title: 'Your prospect profile', text: 'Verify an email or phone by a simulated code, save up to five places and hand off to a simulated application. Nothing moves unless the application reports it.', status: 'Working' },
+      { title: 'Self-guided tours, roommate search', text: 'Not built.', status: 'Planned' },
+    ],
+    limits: [
+      'Rent is the rate card alone, never an all-in price.',
+      'A repeat lead and a new lead get the same words, so the form never says whether an address was seen.',
+      'The application system is simulated, and a verification code is shown on screen.',
+    ],
+    faq: [
+      { q: 'Do I need an account to look?', a: 'No. Browsing, questions and booking a tour open to any visitor. Saving places and the application hand-off need a verified email.' },
+      { q: 'Is the availability live?', a: 'It is a synthetic count with the date it was taken, and the page says how recent it is.' },
+      { q: 'Is this a real property?', a: 'No. Every property, price and person is fictional.' },
+    ],
+  },
+  connect: {
+    summary: 'An agreed view for university and partnership representatives: shared measures, obligations and approved reports, at the level an agreement allows.',
+    intro: 'Campus Connect is for the people on the other side of a partnership agreement. It shows the measures both sides agreed and nothing at resident level.',
+    points: [
+      { title: 'Align', text: 'Four agreed bed-count measures, each with its definition and source, shown through a small-number rule.' },
+      { title: 'Govern', text: 'Obligations, evidence and an evidence room, with every opening and comment recorded by role and time.' },
+      { title: 'Report', text: 'Reporting packages that a second person approved before a partner sees them.' },
+    ],
+    people: [{ name: 'Housing director', story: 'Agreed aggregate measures and reports' }, { name: 'Facilities representative', story: 'Project milestones and building conditions' }],
+    items: [
+      { title: 'Agreements and entitlements', text: 'What each agreement lets you see, and for which property. A feature outside the agreement is not shown.', status: 'Working' },
+      { title: 'Property summary', text: 'Aggregate counts with small numbers suppressed, so no person can be picked out.', status: 'Working' },
+      { title: 'Scorecard and packages', text: 'Four agreed measures and approved reporting packages. A measure with no data says so and is never zero.', status: 'Working' },
+      { title: 'Obligations and evidence', text: 'An obligation is complete only with its evidence, given as a title and a reference code, never a link.', status: 'Working' },
+      { title: 'Resource links and relayed notices', text: 'Approved https links and emergency notices relayed in the source\'s own words, labelled with source, time and freshness.', status: 'Working' },
+      { title: 'Evidence room', text: 'Approved packages and accepted evidence, with short plain comments and a reply from the property\'s staff. What was read is never recorded.', status: 'Working' },
+      { title: 'Link to project and asset results', text: 'Not built.', status: 'Planned' },
+    ],
+    limits: [
+      'Nothing resident-level ever reaches a partner.',
+      'A package is visible to a partner only after someone other than its author approved it.',
+      'A relayed notice is never a service notice and always says where it came from.',
+    ],
+    faq: [
+      { q: 'Can a partner see individual residents?', a: 'No. The summary is aggregate, and small numbers are suppressed.' },
+      { q: 'Who approves a report?', a: 'Someone with approval rights who is not its author.' },
+      { q: 'Are the universities real?', a: 'No. Every agreement, partner and figure is fictional.' },
+    ],
+  },
+}
+
+export const CONSTITUENT_NOTE = 'is a standalone demonstration. Every person, company, property, university and figure in it is fictional and synthetic, every connection to another system is simulated, and it connects to no real company or system.'
+
+export function constituentSite(id: ConstituentId): SiteConfig {
+  const p = PRODUCTS[id]
+  return {
+    product: id, name: p.name, basePath: p.aboutPath, tagline: p.tagline, slogan: p.slogan,
+    pages: CONSTITUENT_SITE_PAGES.map((pg) => (pg.path === '' ? { ...pg, title: p.tagline.charAt(0) + p.tagline.slice(1).toLowerCase(), summary: OVERVIEWS[id].summary } : pg)),
+    endPath: '', groupLabel: 'About this demonstration',
+    signIn: { to: p.signInPath, label: p.id === 'leasing' ? 'Open the preview' : 'Try the preview' }, signedIn: { to: p.homePath, label: 'Open the app' },
+    footer: { title: 'See it for yourself', lead: `${p.audience}. Pick a demonstration person and look around.`, tourLabel: 'Back to the overview' },
+    note: `${p.name} ${CONSTITUENT_NOTE}`,
+  }
+}

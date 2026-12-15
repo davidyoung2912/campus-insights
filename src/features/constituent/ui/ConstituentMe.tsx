@@ -2,9 +2,9 @@ import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { Card } from '../../../shared/ui/Card'
 import { Banner } from '../../../shared/ui/Banner'
-import { Button, LinkButton } from '../../../shared/ui/Button'
-import { ArrowLeft, CircleUser, LogIn, LogOut, Users } from '../../../shared/ui/icons'
-import { DisplayControls } from '../../../shared/ui/DisplayControls'
+import { Button } from '../../../shared/ui/Button'
+import { ArrowLeft, BookOpen, CircleUser, ListChecks, LogIn, LogOut, Settings, Users } from '../../../shared/ui/icons'
+import { LinkList } from '../../../shared/ui/LinkList'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useConstituent } from '../hooks/constituentContext'
 import { authProvider } from '../../../shared/auth/instance'
@@ -43,19 +43,18 @@ export default function ConstituentMe() {
         {app.id === 'connect' && signedIn && <ConnectAgreements />}
         {app.id === 'leasing' && signedIn && <LeasingVerifyCard />}
         <PagePlan page={me.pages[0]!} />
-        <Card labelledBy="cs-display-h">
-          <h2 id="cs-display-h">Display</h2>
-          <DisplayControls />
-        </Card>
-        <Card labelledBy="cs-preview-h">
-          <h2 id="cs-preview-h">{signedIn ? 'Your account' : 'Preview'}</h2>
-          <Banner kind="info" title={signedIn ? 'Demonstration account' : 'Visitor'}><p>{signedIn ? `You are signed in as ${profile.name}, a fictional demonstration account. The server decides which pages it reaches; nothing is saved or sent from the placeholder pages. Sign in as someone else to see how the pages change with the relationship.` : `You are looking at this app as ${profile.name}. Nothing is signed in, saved or sent.`}</p></Banner>
-          <p className="row">
-            <LinkButton icon={app.publicEntry ? LogIn : Users} to={`/${app.id}/sign-in`} variant="secondary">{signedIn ? 'Sign in as someone else' : 'Sign in'}</LinkButton>
-            <Button icon={LogOut} variant="secondary" onClick={() => void leave()}>{signedIn ? 'Sign out' : 'Leave'}</Button>
-            <LinkButton icon={ArrowLeft} to="/" variant="tertiary">Choose another app</LinkButton>
-          </p>
-        </Card>
+        <Banner kind="info" title={signedIn ? 'Demonstration account' : 'Visitor'}><p>{signedIn ? `You are signed in as ${profile.name}, a fictional demonstration account. The server decides which pages it reaches. Sign in as someone else to see how the pages change with the relationship.` : `You are looking at this app as ${profile.name}. Nothing is signed in, saved or sent.`}</p></Banner>
+        <div className="button-stack">
+          <Button variant="primary" icon={LogOut} onClick={() => void leave()}>{signedIn ? 'Sign out' : 'Leave'}</Button>
+          <hr className="button-stack__rule" />
+        </div>
+        <LinkList listKey={`${app.id}-me`} label="Your pages" items={[
+          { code: 'intro', to: `/${app.id}/welcome`, label: 'My introduction', icon: BookOpen, text: 'What this app is for and what your relationship lets you do.' },
+          { code: 'sections', to: `/${app.id}/me/sections`, label: 'All sections', icon: ListChecks, text: 'Every page you can open, and whether it works yet.' },
+          { code: 'settings', to: `/${app.id}/me/settings`, label: 'Display settings', icon: Settings, text: 'Text size, colours and motion on this device.' },
+          { code: 'sign-in', to: `/${app.id}/sign-in`, label: signedIn ? 'Sign in as someone else' : 'Sign in', icon: app.publicEntry ? LogIn : Users, text: 'Try another demonstration relationship.' },
+          { code: 'apps', to: '/', label: 'Choose another app', icon: ArrowLeft, text: 'Go back to the list of Campus apps.' },
+        ]} />
       </div>
     </>
   )

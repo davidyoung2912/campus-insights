@@ -2,12 +2,16 @@ import { useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useRouteFocus } from '../../../shared/hooks/useRouteFocus'
+import { HudsonButton, HudsonHost } from '../../../shared/helper/HudsonButtons'
+import { ToolsButton, ToolsHost } from '../../../shared/tools/ToolsButtons'
+import { useToolsSlot } from '../../../shared/tools/toolsSlot'
 import { PRODUCTS } from '../../../shared/product/product'
 import { CircleUser, LogOut } from '../../../shared/ui/icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { UpdateBanner } from '../../../shared/ui/UpdateBanner'
 import { tabForPath, tabRoute, tabsFor } from '../domain/apps'
+import { constituentHelp } from '../domain/helpTopics'
 import { useConstituent } from '../hooks/constituentContext'
 import { authProvider } from '../../../shared/auth/instance'
 import { constituentTabIcon } from './constituentIcons'
@@ -24,6 +28,7 @@ export function ConstituentShell() {
   const navigate = useNavigate()
   const main = useRef<HTMLElement>(null)
   const announce = useRouteFocus(main, product.name)
+  const tools = useToolsSlot()
   const tabs = tabsFor(app, profile)
   const tab = tabForPath(app, pathname)
   const leave = async () => {
@@ -37,6 +42,8 @@ export function ConstituentShell() {
         <header className="topbar">
           <div className="topbar__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="topbar__logo" size={40} decorative small product={app.id} /></Link> <Link className="brand__text" to={product.homePath}>{product.name}</Link></div>
           <div className="topbar__actions">
+            <HudsonButton slot={tools} />
+            <ToolsButton slot={tools} />
             <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label={signedIn ? 'Sign out' : 'Leave'} onClick={() => void leave()}><LogOut aria-hidden="true" /> <span>{signedIn ? 'Sign out' : 'Leave'}</span></button>
             <Link className="topbar__btn" to={`/${app.id}/me`} aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
           </div>
@@ -63,6 +70,8 @@ export function ConstituentShell() {
         </div>
         <Outlet />
       </main>
+      <ToolsHost slot={tools} />
+      <HudsonHost slot={tools} appName={product.name} help={constituentHelp(app, profile, pathname, product.name)} />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
     </div>
   )

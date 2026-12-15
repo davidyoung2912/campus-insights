@@ -1,12 +1,15 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import { Link, NavLink, Outlet, useLocation } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { authProvider } from '../../../shared/auth/instance'
 import { useRouteFocus } from '../../../shared/hooks/useRouteFocus'
+import { HudsonButton, HudsonHost } from '../../../shared/helper/HudsonButtons'
+import { ToolsButton, ToolsHost } from '../../../shared/tools/ToolsButtons'
+import { useToolsSlot } from '../../../shared/tools/toolsSlot'
 import { PRODUCTS } from '../../../shared/product/product'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
-import { Bell, CircleHelp, CircleUser, LogOut, RotateCcw } from '../../../shared/ui/icons'
+import { Bell, CircleUser, LogOut, RotateCcw } from '../../../shared/ui/icons'
 import { Logo } from '../../../shared/ui/Logo'
 import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { PageLoading } from '../../../shared/ui/Skeleton'
@@ -15,7 +18,7 @@ import { activeTab, areaAttribute, areaOf, FALLBACK_LIVING_TABS, findPage, HOME_
 import { bellLabel, countBadge } from '../domain/touchpointView'
 import { useTouchpointSummary } from '../hooks/useTouchpoints'
 import { useLiving } from '../hooks/livingContext'
-import { LivingHelp } from './LivingHelp'
+import { livingHelp } from '../domain/livingHelpTopics'
 import { livingTabIcon } from './livingIcons'
 
 const living = PRODUCTS.living
@@ -31,7 +34,7 @@ export function LivingShell() {
   const queryClient = useQueryClient()
   const main = useRef<HTMLElement>(null)
   const announce = useRouteFocus(main, living.name)
-  const [help, setHelp] = useState(false)
+  const tools = useToolsSlot()
   const summary = useTouchpointSummary().data
   const badge = countBadge(summary?.unseen ?? 0)
   const tabs = me?.tabs ?? FALLBACK_LIVING_TABS
@@ -46,7 +49,8 @@ export function LivingShell() {
         <header className="topbar">
           <div className="topbar__brand"><Link to={living.aboutPath} aria-label={`About ${living.name}`}><Logo className="topbar__logo" size={40} decorative small product="living" /></Link> <Link className="brand__text" to={HOME_ROUTE}>{living.name}</Link></div>
           <div className="topbar__actions">
-            <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label="Help" aria-haspopup="dialog" onClick={() => setHelp(true)}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
+            <ToolsButton slot={tools} />
+            <HudsonButton slot={tools} />
             <Link className="topbar__btn" to="/living/updates" aria-label={bellLabel(summary?.unseen ?? 0, summary?.needsYou ?? 0)}>
               <Bell aria-hidden="true" />
               {badge && <span className="topbar__count" aria-hidden="true">{badge}</span>}
@@ -87,8 +91,9 @@ export function LivingShell() {
         </div>
         {me || status === 'error' ? <Outlet /> : <PageLoading />}
       </main>
+      <ToolsHost slot={tools} />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
-      {help && <LivingHelp pathname={pathname} pageKey={pageKey} onClose={() => setHelp(false)} />}
+      <HudsonHost slot={tools} appName={living.name} help={livingHelp({ tabs: [...tabs] }, pathname, pageKey)} />
     </div>
   )
 }
