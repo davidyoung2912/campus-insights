@@ -6083,6 +6083,146 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leasing/public/answers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approved answers to common prospect questions
+         * @description Anonymous and rate limited. A fixed catalogue of approved answers with a version, grouped by topic, the topics a hand-off can use, how long a note may be, and the named place for a prospect assistant (assistantAvailable is false: it is not built). No answer promises a bed, a price, a discount or a lease term. Nothing is read from the database.
+         */
+        get: operations["listLeasingAnswers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/questions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask a person a question
+         * @description Anonymous and rate limited. A hand-off to a person: a topic from the fixed list, an optional short plain note (at most 300 characters, no email address), an optional property, a name, an email address, the follow-up chosen, an explicit consent tick at the current wording version and the simulated bot check (same token, held a few seconds, empty hidden field). One email may send 5 questions a day (429). Nothing is sent and no reply time is promised; this is a demonstration. 400 names each field to fix.
+         */
+        post: operations["createLeasingQuestion"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/properties/{propertyId}/tour-slots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open staffed tour times for a property
+         * @description Anonymous and rate limited. The times a staffed tour can be booked at one published property over the next 14 days starting tomorrow, worked out from its weekly tour windows and the clock date, less the tours already booked, with the places left at each. A date and a start time (property-local, HH:mm) identify a time; there is no slot id. A property with no windows returns no times and a plain note to ask a person. An unknown or unpublished property answers 404.
+         */
+        get: operations["listLeasingTourSlots"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/tours": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Book a staffed tour
+         * @description Anonymous and rate limited. Books one staffed tour at an offered time with a name, an email address, the follow-up chosen, an explicit consent tick at the current wording version and the simulated bot check (same token as a lead). One email may book 3 tours a day across properties, cancelled ones counting (429). A time that is no longer offered answers 409. The booking is held by its reference and the email it was made with. Reminders are worked out and shown; nothing is sent. 400 names each field to fix.
+         */
+        post: operations["createLeasingTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/tours/{reference}/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Find a tour booking
+         * @description Anonymous and rate limited. Opens a booking from its reference and the email address it was made with. A wrong reference or a wrong email answers the same 404, so a reference alone reveals nothing.
+         */
+        post: operations["findLeasingTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/tours/{reference}/reschedule": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a tour booking to another time
+         * @description Anonymous and rate limited. Moves a BOOKED tour whose day has not come to another offered time, with the reference and the email it was made with, at most twice. A time that is no longer offered, or a booking that can no longer be changed, answers 409.
+         */
+        post: operations["rescheduleLeasingTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/leasing/public/tours/{reference}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel a tour booking
+         * @description Anonymous and rate limited. Cancels a BOOKED tour whose day has not come, with the reference and the email it was made with. The place is free again. A booking that can no longer be cancelled answers 409.
+         */
+        post: operations["cancelLeasingTour"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/family/invitations/{token}": {
         parameters: {
             query?: never;
@@ -7590,6 +7730,8 @@ export interface components {
             openedYear?: number | null;
             amenities: components["schemas"]["LeasingAmenityData"][];
             bedroomOptions: number[];
+            /** @enum {string} */
+            availabilityStatus: "OPEN" | "FEW" | "NONE" | "UNKNOWN";
         };
         LeasingPropertyDetail: {
             /** Format: uuid */
@@ -7606,6 +7748,34 @@ export interface components {
             amenities: components["schemas"]["LeasingAmenityData"][];
             floorPlans: components["schemas"]["LeasingFloorPlanData"][];
             availabilityNote: string;
+            availability: components["schemas"]["LeasingAvailability"];
+        };
+        /** @description One floor plan's estimate (LSG2). The count is null when there is no usable property count, and the rate is null unless a published rate is in force. */
+        LeasingPlanAvailability: {
+            floorPlanCode: string;
+            /** @enum {string} */
+            status: "OPEN" | "FEW" | "NONE" | "UNKNOWN";
+            statusLabel: string;
+            openBeds?: number | null;
+            monthlyRatePerBed?: number | null;
+            /** Format: date */
+            rateAsOf?: string | null;
+        };
+        /** @description Availability for one move-in term with the date of the property count it rests on, a confidence label, the rent basis and the next step (ASK a person or join the WAITLIST). */
+        LeasingAvailability: {
+            termLabel: string;
+            /** Format: date */
+            asOf?: string | null;
+            /** @enum {string} */
+            confidence: "RECENT" | "OLDER" | "NO_COUNT";
+            confidenceLabel: string;
+            /** @enum {string} */
+            status: "OPEN" | "FEW" | "NONE" | "UNKNOWN";
+            statusLabel: string;
+            plans: components["schemas"]["LeasingPlanAvailability"][];
+            rateBasis: string;
+            /** @enum {string} */
+            action: "ASK" | "WAITLIST";
         };
         LeasingPublicList: {
             properties: components["schemas"]["PublicPropertySummary"][];
@@ -7652,6 +7822,140 @@ export interface components {
         };
         LeadChallengeDataEnvelope: {
             data: components["schemas"]["LeadChallengeData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LeasingAnswerData: {
+            code: string;
+            topic: string;
+            topicLabel: string;
+            question: string;
+            answer: string;
+            /**
+             * @description A page of the app to open next, never a route.
+             * @enum {string|null}
+             */
+            nextPage?: "search" | "property" | "tour" | "apply" | null;
+        };
+        LeasingTopicData: {
+            code: string;
+            label: string;
+        };
+        LeasingAnswerList: {
+            version: string;
+            answers: components["schemas"]["LeasingAnswerData"][];
+            topics: components["schemas"]["LeasingTopicData"][];
+            noteMaxLength: number;
+            assistantAvailable: boolean;
+            assistantNote: string;
+            handOffNote: string;
+        };
+        CreateLeasingQuestionRequest: {
+            /** Format: uuid */
+            propertyId?: string | null;
+            topic?: string | null;
+            note?: string | null;
+            givenName?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            /** @enum {string|null} */
+            followUp?: "EMAIL" | "PHONE" | "NONE" | null;
+            consent: boolean;
+            consentVersion?: string | null;
+            challenge?: string | null;
+            /** @description A hidden field a person never fills; the bot check fails when it has a value. */
+            website?: string | null;
+        };
+        LeasingQuestionReceipt: {
+            /** Format: uuid */
+            reference: string;
+            topicLabel: string;
+            emailMasked: string;
+            followUp: string;
+            message: string;
+        };
+        LeasingAnswerListEnvelope: {
+            data: components["schemas"]["LeasingAnswerList"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LeasingQuestionReceiptEnvelope: {
+            data: components["schemas"]["LeasingQuestionReceipt"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        TourSlotData: {
+            /** Format: date */
+            date: string;
+            dayLabel: string;
+            startTime: string;
+            timeLabel: string;
+            placesLeft: number;
+        };
+        TourOffer: {
+            /** Format: uuid */
+            propertyId: string;
+            propertyName: string;
+            slots: components["schemas"]["TourSlotData"][];
+            minutes: number;
+            note: string;
+            fallbackNote: string;
+        };
+        CreateTourRequest: {
+            /** Format: uuid */
+            propertyId?: string | null;
+            /** Format: date */
+            slotDate?: string | null;
+            startTime?: string | null;
+            givenName?: string | null;
+            email?: string | null;
+            phone?: string | null;
+            /** @enum {string|null} */
+            followUp?: "EMAIL" | "PHONE" | "NONE" | null;
+            consent: boolean;
+            consentVersion?: string | null;
+            challenge?: string | null;
+            website?: string | null;
+        };
+        TourEmailRequest: {
+            email?: string | null;
+        };
+        RescheduleTourRequest: {
+            email?: string | null;
+            /** Format: date */
+            slotDate?: string | null;
+            startTime?: string | null;
+        };
+        TourReminderData: {
+            when: string;
+            how: string;
+        };
+        TourBookingData: {
+            /** Format: uuid */
+            reference: string;
+            /** Format: uuid */
+            propertyId: string;
+            propertyName: string;
+            /** Format: date */
+            slotDate: string;
+            dayLabel: string;
+            startTime: string;
+            timeLabel: string;
+            minutes: number;
+            /** @enum {string} */
+            status: "BOOKED" | "CANCELLED" | "ATTENDED" | "NO_SHOW" | "PAST";
+            statusLabel: string;
+            canChange: boolean;
+            reschedulesLeft: number;
+            emailMasked: string;
+            followUp: string;
+            reminders: components["schemas"]["TourReminderData"][];
+            reminderNote: string;
+            message: string;
+        };
+        TourOfferEnvelope: {
+            data: components["schemas"]["TourOffer"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        TourBookingEnvelope: {
+            data: components["schemas"]["TourBookingData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         LeasingLeadReceiptEnvelope: {
@@ -50585,6 +50889,534 @@ export interface operations {
             };
             /** @description Resource not found or intentionally concealed due to scope. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listLeasingAnswers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeasingAnswerListEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createLeasingQuestion: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateLeasingQuestionRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeasingQuestionReceiptEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listLeasingTourSlots: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                propertyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourOfferEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    createLeasingTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTourRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourBookingEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    findLeasingTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TourEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourBookingEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    rescheduleLeasingTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RescheduleTourRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourBookingEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    cancelLeasingTour: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                reference: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TourEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TourBookingEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

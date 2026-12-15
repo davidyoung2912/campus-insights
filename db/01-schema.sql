@@ -3035,3 +3035,45 @@ IF OBJECT_ID(N'app.LeasingLead',N'U') IS NULL CREATE TABLE app.LeasingLead(
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLead_Email' AND object_id=OBJECT_ID(N'app.LeasingLead')) CREATE INDEX IX_LeasingLead_Email ON app.LeasingLead(Email,PropertyKey) INCLUDE(CreatedAtUtc);
 GO
+
+/* LSG3: a question a prospect sent to a person from Campus Leasing. The topic is a code from the fixed list in LeasingAnswerRules.cs; the note is short plain words (no contact details; checked in the API). Same consent
+   and follow-up choice as a lead. A question is not a lead, an application or a resident record. */
+IF OBJECT_ID(N'app.LeasingQuestion',N'U') IS NULL CREATE TABLE app.LeasingQuestion(
+ LeasingQuestionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NULL, TopicCode NVARCHAR(20) NOT NULL, NoteText NVARCHAR(300) NULL,
+ GivenName NVARCHAR(80) NOT NULL, Email NVARCHAR(254) NOT NULL, PhoneText NVARCHAR(30) NULL, FollowUpCode NVARCHAR(10) NOT NULL, ConsentVersion NVARCHAR(20) NOT NULL, ConsentAtUtc DATETIME2(3) NOT NULL,
+ StatusCode NVARCHAR(10) NOT NULL DEFAULT N'NEW', CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingQuestion_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingQuestion_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingQuestion_Topic CHECK(TopicCode IN(N'FLOOR_PLANS',N'AMENITIES',N'RENT',N'AVAILABILITY',N'TOURS',N'APPLYING',N'LEASE',N'ACCESSIBILITY',N'OTHER')),
+ CONSTRAINT CK_LeasingQuestion_FollowUp CHECK(FollowUpCode IN(N'EMAIL',N'PHONE',N'NONE')),
+ CONSTRAINT CK_LeasingQuestion_Status CHECK(StatusCode IN(N'NEW',N'ANSWERED',N'CLOSED')),
+ CONSTRAINT CK_LeasingQuestion_Phone CHECK(FollowUpCode<>N'PHONE' OR PhoneText IS NOT NULL));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingQuestion_Email' AND object_id=OBJECT_ID(N'app.LeasingQuestion')) CREATE INDEX IX_LeasingQuestion_Email ON app.LeasingQuestion(Email,CreatedAtUtc);
+GO
+
+/* LSG4: staffed tours. A window is a weekly time a property can start a tour (weekday 1 Monday to 7 Sunday, a property-local start time, how many may start then); the times a prospect can book are worked out from
+   the windows and the clock's date, so they follow the demonstration date. A booking is one prospect's place at a date and time, changed by its reference together with the email it was made with. A tour is not an
+   application or a lease. Outcome (ATTENDED, NO_SHOW) is recorded by a person; no screen sets it yet. */
+IF OBJECT_ID(N'app.LeasingTourWindow',N'U') IS NULL CREATE TABLE app.LeasingTourWindow(
+ LeasingTourWindowKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, WeekdayNumber TINYINT NOT NULL, StartTime TIME(0) NOT NULL, Capacity TINYINT NOT NULL,
+ CONSTRAINT UQ_LeasingTourWindow UNIQUE(PropertyKey,WeekdayNumber,StartTime),
+ CONSTRAINT FK_LeasingTourWindow_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingTourWindow_Weekday CHECK(WeekdayNumber BETWEEN 1 AND 7),
+ CONSTRAINT CK_LeasingTourWindow_Capacity CHECK(Capacity BETWEEN 1 AND 10));
+GO
+IF OBJECT_ID(N'app.LeasingTourBooking',N'U') IS NULL CREATE TABLE app.LeasingTourBooking(
+ LeasingTourBookingKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, SlotDate DATE NOT NULL, SlotTime TIME(0) NOT NULL,
+ GivenName NVARCHAR(80) NOT NULL, Email NVARCHAR(254) NOT NULL, PhoneText NVARCHAR(30) NULL, FollowUpCode NVARCHAR(10) NOT NULL, ConsentVersion NVARCHAR(20) NOT NULL, ConsentAtUtc DATETIME2(3) NOT NULL,
+ StatusCode NVARCHAR(10) NOT NULL DEFAULT N'BOOKED', RescheduleCount INT NOT NULL DEFAULT 0, CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingTourBooking_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingTourBooking_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingTourBooking_FollowUp CHECK(FollowUpCode IN(N'EMAIL',N'PHONE',N'NONE')),
+ CONSTRAINT CK_LeasingTourBooking_Status CHECK(StatusCode IN(N'BOOKED',N'CANCELLED',N'ATTENDED',N'NO_SHOW')),
+ CONSTRAINT CK_LeasingTourBooking_Phone CHECK(FollowUpCode<>N'PHONE' OR PhoneText IS NOT NULL),
+ CONSTRAINT CK_LeasingTourBooking_Reschedules CHECK(RescheduleCount>=0));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingTourBooking_Slot' AND object_id=OBJECT_ID(N'app.LeasingTourBooking')) CREATE INDEX IX_LeasingTourBooking_Slot ON app.LeasingTourBooking(PropertyKey,SlotDate,SlotTime) INCLUDE(StatusCode);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingTourBooking_Email' AND object_id=OBJECT_ID(N'app.LeasingTourBooking')) CREATE INDEX IX_LeasingTourBooking_Email ON app.LeasingTourBooking(Email,CreatedAtUtc);
+GO

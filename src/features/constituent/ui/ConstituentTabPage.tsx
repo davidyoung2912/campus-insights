@@ -11,6 +11,8 @@ import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import ConstituentHome from './ConstituentHome'
 import { isLivePage } from '../domain/familyTasks'
+import { LeasingPersonPage, LeasingQuestionsPage } from './LeasingAsk'
+import { LeasingTourPage } from './LeasingTour'
 import { FamilyGuarantyPage, FamilyInsurancePage, FamilyTasksPage } from './FamilyDocuments'
 import { FamilyChargesPage, FamilyPayPage } from './FamilyMoney'
 import { CrewQueuePage } from './CrewJobs'
@@ -44,6 +46,7 @@ function Locked({ tab }: { tab: TabDef }) {
 
 /** A page that draws real data (FAM2: the Documents tab; FAM3: the Money tab; FAM4: the Move-in tab). Every other page still shows its plan. */
 function LivePage({ page, app }: { page: string; app: string }) {
+  if (app === 'leasing') return page === 'book' ? <LeasingTourPage /> : page === 'person' ? <LeasingPersonPage /> : <LeasingQuestionsPage />
   if (app === 'crew') return page === 'batches' ? <CrewBatchesPage /> : page === 'schedule' ? <CrewSchedulePage /> : <CrewQueuePage />
   if (page === 'tasks') return <FamilyTasksPage />
   if (page === 'guaranty') return <FamilyGuarantyPage />

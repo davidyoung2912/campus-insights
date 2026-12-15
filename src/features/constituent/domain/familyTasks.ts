@@ -84,5 +84,7 @@ export const LIVE_PAGES: ReadonlySet<string> = new Set([
   'crew/jobs/queue', // CRW2, see crewJobs.ts
   'crew/turns/batches', 'crew/turns/schedule', // CRW5, see crewBatches.ts
   'leasing/home/search', 'leasing/home/property', // LSG1, see leasingBrowse.ts
+  'leasing/ask/questions', 'leasing/ask/person', // LSG3, see leasingAsk.ts
+  'leasing/tour/book', // LSG4, see leasingTour.ts
 ])
 export const isLivePage = (app: string, tab: string, page: string): boolean => LIVE_PAGES.has(`${app}/${tab}/${page}`)

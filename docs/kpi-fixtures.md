@@ -1457,3 +1457,59 @@ Anonymous, rate limited routes under `/api/v1/leasing/public`: `GET /properties`
 | Daily cap | Five leads from one email in 24 hours across properties; the sixth is 429 |
 
 Nothing is sent: the receipt says so. The audit record names the lead's public id, the property's public id and the follow-up choice, never the name, email or phone. Database step: `01-schema.sql` again, then seed 25 (16 listings, 13 amenity codes in use, no lead). Hand check: open Campus Leasing without signing in, search "Maple", filter by Pool and 2 bedrooms, open the property, wait a few seconds, leave an interest and read the receipt.
+
+## 56. Campus Leasing availability and rent (LSG2)
+
+`Domain/LeasingAvailabilityRules.cs` (pure), `LeasingPublicStore.AvailabilityAsync` (read-only SQL, no new table), `LeasingPublicService`; the public routes of section 55 now return `availabilityStatus` on each property and `availability` on a property's detail. Open beds for a floor plan are rentable beds (active, rentable units) less beds on executed leases (executed on or before the clock's date, not cancelled or offered) for the Fall term of the year after the one in progress. Rent is the latest `dw.FactRateCard` row in force on or before the clock's date. **Untuned:** `FewBedsMax` 3 and `RecentDays` 35.
+
+| Case | Hand check |
+| --- | --- |
+| Open beds | 40 rentable, 31 signed: 9 open, status OPEN. 40 and 40: 0, NONE. 40 and 45 (more signed than rentable): 0, never negative |
+| Bands | 0 NONE; 1 to 3 FEW; 4 or more OPEN |
+| Unknown is not none | A plan with no beds on record, or a property with no count on or before today, has no count and status UNKNOWN; it is never shown as 0 open |
+| Freshness | Count 35 days old is RECENT; 36 days is OLDER (shown, labelled possibly out of date); none, or one dated after today, is NO_COUNT (no counts shown) |
+| Property status | Best known plan (OPEN, then FEW); NONE only when every plan is NONE; any UNKNOWN plan with no OPEN or FEW gives UNKNOWN |
+| Next step | OPEN or FEW: ASK a person. NONE or UNKNOWN: ask about the waitlist (the same lead, a different heading) |
+| Rent | Shown per bed per month only when positive and in force; otherwise "Price on request". It is the rate card alone: never added to fees, deposits, utilities or offers, so no all-in price exists |
+
+Never read or returned: occupancy percentage, leasing pace, concessions, market comparisons, targets, or any revenue figure. Lease counts share the pricing page's basis except that a lease is counted once per floor plan it touches, so the pricing page's last-year signed count can differ on a lease that spans floor plans. Database step: none (no schema or seed change). `dotnet test` runs `LeasingAvailabilityRulesTests`.
+
+## 57. Campus Leasing approved answers and the hand-off to a person (LSG3)
+
+Anonymous, rate limited routes: `GET /api/v1/leasing/public/answers` and `POST /api/v1/leasing/public/questions` (`Domain/LeasingAnswerRules.cs` pure, `LeasingPublicStore.AddQuestionAsync`, `LeasingPublicService`; table `app.LeasingQuestion`; client `features/constituent/ui/LeasingAsk.tsx`, `domain/leasingAsk.ts`; tests `LeasingAnswerRulesTests.cs`, `leasingAsk.test.ts`). The 14 answers are fixed text under version `LSG-ANSWERS-1`: nothing is generated, nothing reads the database, so an answer cannot drift from the pages. A test fails if an answer holds a promising word (guarantee, discount, free rent, special offer, locked in and so on). The place for a Hudson-derived prospect assistant is named (`assistantAvailable` false) and stays off: it is a follow-up request. **Untuned:** 300 characters for the note, 5 questions a day for one email address.
+
+| Case | Hand check |
+| --- | --- |
+| Complete question | Topic RENT, note "Is there a quiet floor?", name, valid email, follow-up EMAIL, consent at `LSG-CONSENT-1`: accepted. The note may be empty |
+| Topic | Must be one of FLOOR_PLANS, AMENITIES, RENT, AVAILABILITY, TOURS, APPLYING, LEASE, ACCESSIBILITY, OTHER; empty or another code is refused |
+| Note | 300 characters pass, 301 are refused; an email address or a control character in it is refused (contact belongs in the contact fields) |
+| Contact and consent | The same rules as a lead (section 55): call needs a number, consent at the current version |
+| Same bot check | The lead form's token, held at least 3 seconds, hidden field empty |
+| Daily cap | Five questions from one email in 24 hours across properties; the sixth is 429 |
+| Property | Optional; when given it must be a published listing of an active property, otherwise 404 |
+
+No reply time is promised and nothing is sent: the receipt says so. A question is its own record and is never merged with a lead or another question. The audit record names the question's public id, the property's public id, the topic and the follow-up choice, never the name, email, phone or note. Database step: `01-schema.sql` again (adds `app.LeasingQuestion`, no seed). Hand check: open Campus Leasing, Ask, type "rent", read two answers, choose Ask a person, wait a few seconds, send a question with a note, and read the receipt.
+
+## 58. Campus Leasing staffed tours (LSG4)
+
+Anonymous, rate limited routes under `/api/v1/leasing/public/`: `GET properties/{id}/tour-slots`, `POST tours`, `POST tours/{reference}/find`, `/reschedule` and `/cancel` (`Domain/LeasingTourRules.cs` pure, `LeasingPublicStore` tour methods, `LeasingPublicService`; tables `app.LeasingTourWindow` and `app.LeasingTourBooking`; seed 26; client `features/constituent/ui/LeasingTour.tsx`, `domain/leasingTour.ts`; tests `LeasingTourRulesTests.cs`, `leasingTour.test.ts`). **Untuned:** 14 days ahead, earliest tomorrow, 30-minute tours, 3 bookings a day for one email address (cancelled ones count), 2 reschedules.
+
+Cases below use Monday 1 February 2027 as the clock's date.
+
+| Case | Hand check |
+| --- | --- |
+| Weekday | Monday 1 Feb is 1, Saturday 6 Feb is 6, Sunday 7 Feb is 7 |
+| Range | Windows on all seven days with one place each give 14 times, from Tue 2 Feb to Mon 15 Feb; today is never offered |
+| One window | A Tuesday window at 10:00 and 14:00 offers only Tuesdays, 10:00 before 14:00 |
+| Places | A Tuesday 10:00 window of 2 places with 1 booked offers Tue 2 Feb with 1 place left; with 2 booked that time is not offered and the next is Tue 9 Feb |
+| No window | A property with none offers no times, and the page offers a person (S-004 in the seed) |
+| Time | "10:00" and "09:30" are valid; "24:00", "9:30", "10:00:00" and empty are not. Labels: 10:00 is "10:00 am", 14:30 is "2:30 pm" |
+| Booking fields | Contact, follow-up and consent are the lead rules (section 55); a missing or unreadable time is refused as "slot" |
+| Reminders | EMAIL for Tue 2 Feb at 10:00: "The day before, Mon 1 Feb" and "Two hours before, at 8:00 am on Tue 2 Feb", both by email. NONE gives none. A 01:00 tour has only the day-before note |
+| Change | Only BOOKED and only before the tour's day: a tour on Tue 2 Feb can change on Mon 1 Feb, one on Mon 1 Feb cannot. CANCELLED, ATTENDED and NO_SHOW cannot |
+| Passed | BOOKED on 30 Jan reads PAST ("the time has passed. A person records whether it took place"); it is never turned into a no-show by the clock |
+| Limits | Reschedules left: 2, then 0 (never below 0). The fourth booking from one email in 24 hours is 429 |
+| Same words | A wrong reference or a wrong email answers the same 404, so a reference alone reveals nothing |
+| Full | Two people choose the last place together: one booking is kept, the other gets 409 "no longer open" (serializable transaction) |
+
+Nothing is sent: reminders are shown and not stored. The audit record names the booking's public id, the property's public id, the date, the time and the follow-up choice, never the name, email or phone. Database step: `01-schema.sql` again (adds `app.LeasingTourWindow` and `app.LeasingTourBooking`), then seed 26 (windows for 15 properties, none for S-004, two properties with a 16:00 window; no booking). Hand check: open Campus Leasing, Tour, choose Maple Row, pick a time, wait a few seconds, book, keep the reference, then Change or cancel a booking with the reference and email, move it, and cancel it; choose Copperfield House and read the fallback.

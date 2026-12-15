@@ -10688,6 +10688,209 @@ paths:
         '500': *id001
         '503': *id002
       security: []
+  /api/v1/leasing/public/answers:
+    get:
+      summary: "Approved answers to common prospect questions"
+      description: "Anonymous and rate limited. A fixed catalogue of approved answers with a version, grouped by topic, the topics a hand-off can use, how long a note may be, and the named place for a prospect assistant (assistantAvailable is false: it is not built). No answer promises a bed, a price, a discount or a lease term. Nothing is read from the database."
+      operationId: listLeasingAnswers
+      tags:
+      - "Campus Leasing"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingAnswerListEnvelope'
+        '400': *id003
+        '404': *id006
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/questions:
+    post:
+      summary: "Ask a person a question"
+      description: "Anonymous and rate limited. A hand-off to a person: a topic from the fixed list, an optional short plain note (at most 300 characters, no email address), an optional property, a name, an email address, the follow-up chosen, an explicit consent tick at the current wording version and the simulated bot check (same token, held a few seconds, empty hidden field). One email may send 5 questions a day (429). Nothing is sent and no reply time is promised; this is a demonstration. 400 names each field to fix."
+      operationId: createLeasingQuestion
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateLeasingQuestionRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingQuestionReceiptEnvelope'
+        '400': *id003
+        '404': *id006
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/properties/{propertyId}/tour-slots:
+    get:
+      summary: "Open staffed tour times for a property"
+      description: "Anonymous and rate limited. The times a staffed tour can be booked at one published property over the next 14 days starting tomorrow, worked out from its weekly tour windows and the clock date, less the tours already booked, with the places left at each. A date and a start time (property-local, HH:mm) identify a time; there is no slot id. A property with no windows returns no times and a plain note to ask a person. An unknown or unpublished property answers 404."
+      operationId: listLeasingTourSlots
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: propertyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TourOfferEnvelope'
+        '400': *id003
+        '404': *id006
+        '409': *id007
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/tours:
+    post:
+      summary: "Book a staffed tour"
+      description: "Anonymous and rate limited. Books one staffed tour at an offered time with a name, an email address, the follow-up chosen, an explicit consent tick at the current wording version and the simulated bot check (same token as a lead). One email may book 3 tours a day across properties, cancelled ones counting (429). A time that is no longer offered answers 409. The booking is held by its reference and the email it was made with. Reminders are worked out and shown; nothing is sent. 400 names each field to fix."
+      operationId: createLeasingTour
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTourRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TourBookingEnvelope'
+        '400': *id003
+        '404': *id006
+        '409': *id007
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/tours/{reference}/find:
+    post:
+      summary: "Find a tour booking"
+      description: "Anonymous and rate limited. Opens a booking from its reference and the email address it was made with. A wrong reference or a wrong email answers the same 404, so a reference alone reveals nothing."
+      operationId: findLeasingTour
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TourEmailRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TourBookingEnvelope'
+        '400': *id003
+        '404': *id006
+        '409': *id007
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/tours/{reference}/reschedule:
+    post:
+      summary: "Move a tour booking to another time"
+      description: "Anonymous and rate limited. Moves a BOOKED tour whose day has not come to another offered time, with the reference and the email it was made with, at most twice. A time that is no longer offered, or a booking that can no longer be changed, answers 409."
+      operationId: rescheduleLeasingTour
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RescheduleTourRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TourBookingEnvelope'
+        '400': *id003
+        '404': *id006
+        '409': *id007
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
+  /api/v1/leasing/public/tours/{reference}/cancel:
+    post:
+      summary: "Cancel a tour booking"
+      description: "Anonymous and rate limited. Cancels a BOOKED tour whose day has not come, with the reference and the email it was made with. The place is free again. A booking that can no longer be cancelled answers 409."
+      operationId: cancelLeasingTour
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: reference
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TourEmailRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TourBookingEnvelope'
+        '400': *id003
+        '404': *id006
+        '409': *id007
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
   /api/v1/family/invitations/{token}:
     get:
       summary: "Review a Campus Family invitation"
@@ -14026,7 +14229,10 @@ components:
           type: array
           items:
             type: integer
-      required: [id, name, campusName, universityName, marketName, propertyType, headline, amenities, bedroomOptions]
+        availabilityStatus:
+          type: string
+          enum: [OPEN, FEW, NONE, UNKNOWN]
+      required: [id, name, campusName, universityName, marketName, propertyType, headline, amenities, bedroomOptions, availabilityStatus]
       additionalProperties: false
     LeasingPropertyDetail:
       type: object
@@ -14066,7 +14272,67 @@ components:
             $ref: '#/components/schemas/LeasingFloorPlanData'
         availabilityNote:
           type: string
-      required: [id, name, campusName, universityName, marketName, propertyType, headline, summary, amenities, floorPlans, availabilityNote]
+        availability:
+          $ref: '#/components/schemas/LeasingAvailability'
+      required: [id, name, campusName, universityName, marketName, propertyType, headline, summary, amenities, floorPlans, availabilityNote, availability]
+      additionalProperties: false
+    LeasingPlanAvailability:
+      type: object
+      description: One floor plan's estimate (LSG2). The count is null when there is no usable property count, and the rate is null unless a published rate is in force.
+      properties:
+        floorPlanCode:
+          type: string
+        status:
+          type: string
+          enum: [OPEN, FEW, NONE, UNKNOWN]
+        statusLabel:
+          type: string
+        openBeds:
+          type:
+          - integer
+          - 'null'
+        monthlyRatePerBed:
+          type:
+          - number
+          - 'null'
+        rateAsOf:
+          type:
+          - string
+          - 'null'
+          format: date
+      required: [floorPlanCode, status, statusLabel]
+      additionalProperties: false
+    LeasingAvailability:
+      type: object
+      description: Availability for one move-in term with the date of the property count it rests on, a confidence label, the rent basis and the next step (ASK a person or join the WAITLIST).
+      properties:
+        termLabel:
+          type: string
+        asOf:
+          type:
+          - string
+          - 'null'
+          format: date
+        confidence:
+          type: string
+          enum: [RECENT, OLDER, NO_COUNT]
+        confidenceLabel:
+          type: string
+        status:
+          type: string
+          enum: [OPEN, FEW, NONE, UNKNOWN]
+        statusLabel:
+          type: string
+        plans:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeasingPlanAvailability'
+        rateBasis:
+          type: string
+        action:
+          type: string
+          enum: [ASK, WAITLIST]
+      required: [termLabel, confidence, confidenceLabel, status, statusLabel, plans, rateBasis, action]
       additionalProperties: false
     LeasingPublicList:
       type: object
@@ -14189,6 +14455,284 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/LeadChallengeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LeasingAnswerData:
+      type: object
+      properties:
+        code: {type: string}
+        topic: {type: string}
+        topicLabel: {type: string}
+        question: {type: string}
+        answer: {type: string}
+        nextPage:
+          type:
+          - string
+          - 'null'
+          enum: [search, property, tour, apply, null]
+          description: "A page of the app to open next, never a route."
+      required: [code, topic, topicLabel, question, answer]
+      additionalProperties: false
+    LeasingTopicData:
+      type: object
+      properties:
+        code: {type: string}
+        label: {type: string}
+      required: [code, label]
+      additionalProperties: false
+    LeasingAnswerList:
+      type: object
+      properties:
+        version: {type: string}
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeasingAnswerData'
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/LeasingTopicData'
+        noteMaxLength: {type: integer}
+        assistantAvailable: {type: boolean}
+        assistantNote: {type: string}
+        handOffNote: {type: string}
+      required: [version, answers, topics, noteMaxLength, assistantAvailable, assistantNote, handOffNote]
+      additionalProperties: false
+    CreateLeasingQuestionRequest:
+      type: object
+      properties:
+        propertyId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        topic:
+          type:
+          - string
+          - 'null'
+        note:
+          type:
+          - string
+          - 'null'
+        givenName:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        followUp:
+          type:
+          - string
+          - 'null'
+          enum: [EMAIL, PHONE, NONE, null]
+        consent: {type: boolean}
+        consentVersion:
+          type:
+          - string
+          - 'null'
+        challenge:
+          type:
+          - string
+          - 'null'
+        website:
+          type:
+          - string
+          - 'null'
+          description: "A hidden field a person never fills; the bot check fails when it has a value."
+      required: [consent]
+      additionalProperties: false
+    LeasingQuestionReceipt:
+      type: object
+      properties:
+        reference:
+          type: string
+          format: uuid
+        topicLabel: {type: string}
+        emailMasked: {type: string}
+        followUp: {type: string}
+        message: {type: string}
+      required: [reference, topicLabel, emailMasked, followUp, message]
+      additionalProperties: false
+    LeasingAnswerListEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeasingAnswerList'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LeasingQuestionReceiptEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LeasingQuestionReceipt'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TourSlotData:
+      type: object
+      properties:
+        date: {type: string, format: date}
+        dayLabel: {type: string}
+        startTime: {type: string}
+        timeLabel: {type: string}
+        placesLeft: {type: integer}
+      required: [date, dayLabel, startTime, timeLabel, placesLeft]
+      additionalProperties: false
+    TourOffer:
+      type: object
+      properties:
+        propertyId: {type: string, format: uuid}
+        propertyName: {type: string}
+        slots:
+          type: array
+          items:
+            $ref: '#/components/schemas/TourSlotData'
+        minutes: {type: integer}
+        note: {type: string}
+        fallbackNote: {type: string}
+      required: [propertyId, propertyName, slots, minutes, note, fallbackNote]
+      additionalProperties: false
+    CreateTourRequest:
+      type: object
+      properties:
+        propertyId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        slotDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        startTime:
+          type:
+          - string
+          - 'null'
+        givenName:
+          type:
+          - string
+          - 'null'
+        email:
+          type:
+          - string
+          - 'null'
+        phone:
+          type:
+          - string
+          - 'null'
+        followUp:
+          type:
+          - string
+          - 'null'
+          enum: [EMAIL, PHONE, NONE, null]
+        consent: {type: boolean}
+        consentVersion:
+          type:
+          - string
+          - 'null'
+        challenge:
+          type:
+          - string
+          - 'null'
+        website:
+          type:
+          - string
+          - 'null'
+      required: [consent]
+      additionalProperties: false
+    TourEmailRequest:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    RescheduleTourRequest:
+      type: object
+      properties:
+        email:
+          type:
+          - string
+          - 'null'
+        slotDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        startTime:
+          type:
+          - string
+          - 'null'
+      additionalProperties: false
+    TourReminderData:
+      type: object
+      properties:
+        when: {type: string}
+        how: {type: string}
+      required: [when, how]
+      additionalProperties: false
+    TourBookingData:
+      type: object
+      properties:
+        reference: {type: string, format: uuid}
+        propertyId: {type: string, format: uuid}
+        propertyName: {type: string}
+        slotDate: {type: string, format: date}
+        dayLabel: {type: string}
+        startTime: {type: string}
+        timeLabel: {type: string}
+        minutes: {type: integer}
+        status:
+          type: string
+          enum: [BOOKED, CANCELLED, ATTENDED, NO_SHOW, PAST]
+        statusLabel: {type: string}
+        canChange: {type: boolean}
+        reschedulesLeft: {type: integer}
+        emailMasked: {type: string}
+        followUp: {type: string}
+        reminders:
+          type: array
+          items:
+            $ref: '#/components/schemas/TourReminderData'
+        reminderNote: {type: string}
+        message: {type: string}
+      required: [reference, propertyId, propertyName, slotDate, dayLabel, startTime, timeLabel, minutes, status, statusLabel, canChange, reschedulesLeft, emailMasked, followUp, reminders, reminderNote, message]
+      additionalProperties: false
+    TourOfferEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TourOffer'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TourBookingEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TourBookingData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

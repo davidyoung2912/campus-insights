@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import type { PublicPropertySummary } from '../../../shared/api/types'
-import { bedroomLabel, EMPTY_FILTER, EMPTY_LEAD, filterProperties, isFiltered, leadSchema, LEASING_LIVE_PAGES, resultCount, serverLeadErrors, termLabel } from './leasingBrowse'
+import type { LeasingPlanAvailability, PublicPropertySummary } from '../../../shared/api/types'
+import { asOfText, availabilityWords, bedroomLabel, EMPTY_FILTER, EMPTY_LEAD, filterProperties, isFiltered, leadHeading, leadSchema, LEASING_LIVE_PAGES, openBedsText, rateText, resultCount, serverLeadErrors, termLabel } from './leasingBrowse'
 import { isLivePage } from './familyTasks'
 
-const p = (name: string, campus: string, amenities: string[], beds: number[]): PublicPropertySummary => ({
+const p = (name: string, campus: string, amenities: string[], beds: number[], availabilityStatus: PublicPropertySummary['availabilityStatus'] = 'UNKNOWN'): PublicPropertySummary => ({
   id: name, name, campusName: campus, universityName: campus + ' University', marketName: 'Market', propertyType: 'Mid Rise', headline: 'h',
-  amenities: amenities.map((code) => ({ code, label: code })), bedroomOptions: beds,
+  amenities: amenities.map((code) => ({ code, label: code })), bedroomOptions: beds, availabilityStatus,
 })
 const list = [p('Maple Row', 'Eastbridge', ['POOL', 'LAUNDRY'], [1, 2]), p('Cedar Commons', 'River City', ['LAUNDRY'], [0, 4]), p('Oak Terrace', 'Grand Mesa', ['POOL'], [2])]
 
@@ -26,6 +26,37 @@ describe('filtering the properties', () => {
     expect(resultCount(3, 3)).toBe('3 properties')
     expect(resultCount(1, 3)).toBe('1 property of 3')
     expect(resultCount(0, 3)).toMatch(/No property matches/)
+  })
+})
+
+describe('availability', () => {
+  const plan = (o: Partial<LeasingPlanAvailability>): LeasingPlanAvailability => ({ floorPlanCode: 'A', status: 'OPEN', statusLabel: '', openBeds: 12, monthlyRatePerBed: 850, rateAsOf: '2026-08-01', ...o })
+  it('keeps only places that look open when asked, and an unknown place is not open', () => {
+    const l = [p('A', 'x', [], [1], 'OPEN'), p('B', 'x', [], [1], 'FEW'), p('C', 'x', [], [1], 'NONE'), p('D', 'x', [], [1], 'UNKNOWN')]
+    expect(filterProperties(l, { ...EMPTY_FILTER, openOnly: true }).map((x) => x.name)).toEqual(['A', 'B'])
+    expect(isFiltered({ ...EMPTY_FILTER, openOnly: true })).toBe(true)
+  })
+  it('says unknown is unknown, never none', () => {
+    expect(availabilityWords('UNKNOWN')).toBe('Availability unknown')
+    expect(availabilityWords('NONE')).toBe('No beds open')
+  })
+  it('shows a count only when the server sent one', () => {
+    expect(openBedsText(plan({}))).toBe('About 12 beds open')
+    expect(openBedsText(plan({ openBeds: 1 }))).toBe('About 1 bed open')
+    expect(openBedsText(plan({ openBeds: 0 }))).toBe('No beds open')
+    expect(openBedsText(plan({ openBeds: null }))).toBe('Ask a person')
+  })
+  it('shows a rate per bed or says price on request, never a total', () => {
+    expect(rateText(plan({}))).toBe('$850 a month per bed')
+    expect(rateText(plan({ monthlyRatePerBed: null }))).toBe('Price on request')
+  })
+  it('reads the count date as written and says when there is none', () => {
+    expect(asOfText({ asOf: '2026-12-01' })).toBe('Count dated 1 Dec 2026')
+    expect(asOfText({ asOf: null })).toBe('No recent property count')
+  })
+  it('asks about the waitlist when nothing is known to be open', () => {
+    expect(leadHeading('Maple Row', 'WAITLIST')).toBe('Ask a person about the waitlist at Maple Row')
+    expect(leadHeading('Maple Row', 'ASK')).toBe('Ask a person about Maple Row')
   })
 })
 

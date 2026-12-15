@@ -32,7 +32,7 @@ export interface Product {
   closing: string
   /** True until the product has real accounts behind its sign-in (CE4): its pages are placeholders and say so. */
   preview: boolean
-  /** True while the product's marks and companion are borrowed from another product. Cleared when its own art arrives. */
+  /** True while the product borrows another product's marks. All six have their own now. */
   placeholderArt: boolean
 }
 
@@ -44,11 +44,11 @@ export const CONSTITUENT_THEME_COLORS: Readonly<Record<ConstituentId, string>> =
   connect: '#415168',
 }
 
-/** A constituent product's entry. Every one lives under /<id>, installs on its own, borrows Campus Living's colours and art for now and is a preview until CE4. */
+/** A constituent product's entry. Every one lives under /<id>, installs on its own, has its own colour and marks and is a preview until CE4. */
 function constituent(id: ConstituentId, name: string, shortName: string, tagline: string, slogan: string, audience: string, closing: string): Product {
   return {
     id, name, shortName, tagline, slogan, audience, closing, aboutPath: `/${id}/about`, signInPath: `/${id}/sign-in`, homePath: `/${id}`,
-    themeColor: CONSTITUENT_THEME_COLORS[id], manifest: `/${id}.webmanifest`, companion: 'hudson', preview: true, placeholderArt: true,
+    themeColor: CONSTITUENT_THEME_COLORS[id], manifest: `/${id}.webmanifest`, companion: 'hudson', preview: true, placeholderArt: false,
   }
 }
 

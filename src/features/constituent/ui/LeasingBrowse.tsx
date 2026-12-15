@@ -5,13 +5,13 @@ import { Link, useSearchParams } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { LeasingPropertyDetail, PublicPropertySummary } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
-import { Button } from '../../../shared/ui/Button'
+import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
-import { ArrowLeft, Building2, CircleCheck, MapPin, RefreshCw, Search, Send, X } from '../../../shared/ui/icons'
+import { ArrowLeft, Building2, CalendarPlus, CircleCheck, MapPin, RefreshCw, Search, Send, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import {
-  bedroomLabel, EMPTY_FILTER, EMPTY_LEAD, filterProperties, FOLLOW_UPS, isFiltered, leadSchema, resultCount, serverLeadErrors, termLabel, type BrowseFilter, type LeadValues,
+  asOfText, availabilityWords, bedroomLabel, leadHeading, openBedsText, rateText, EMPTY_FILTER, EMPTY_LEAD, filterProperties, FOLLOW_UPS, isFiltered, leadSchema, resultCount, serverLeadErrors, termLabel, type BrowseFilter, type LeadValues,
 } from '../domain/leasingBrowse'
 import { useLeadChallenge, useLeasingProperties, useLeasingProperty, useSubmitLead } from '../hooks/useLeasingPublic'
 
@@ -30,7 +30,7 @@ function Amenities({ items }: { items: PublicPropertySummary['amenities'] }) {
   return <ul className="leasing-chips" aria-label="Amenities">{items.map((a) => <li key={a.code}>{a.label}</li>)}</ul>
 }
 
-/** Find a place (LSG1): every published property, filtered by words, amenities and bedrooms. No rent and no availability: those arrive in LSG2, with an "as of" time. */
+/** Find a place (LSG1, LSG2): every published property, filtered by words, amenities, bedrooms and whether beds look open. The status is an estimate; the property page has its date. */
 export function LeasingSearchPage() {
   const q = useLeasingProperties()
   const [f, setF] = useState<BrowseFilter>(EMPTY_FILTER)
@@ -55,6 +55,7 @@ export function LeasingSearchPage() {
               <label key={a.code} className="choice"><input type="checkbox" checked={f.amenities.includes(a.code)} onChange={() => toggle(a.code)} /><span>{a.label}</span></label>
             ))}
           </fieldset>
+          <label className="choice"><input type="checkbox" checked={f.openOnly} onChange={() => setF({ ...f, openOnly: !f.openOnly })} /><span>Only places that look to have beds open</span></label>
           {isFiltered(f) && <Button icon={X} variant="secondary" onClick={() => setF(EMPTY_FILTER)}>Clear filters</Button>}
         </form>
         <p role="status" aria-live="polite">{resultCount(shown.length, d.properties.length)}</p>
@@ -67,6 +68,7 @@ export function LeasingSearchPage() {
               <p>{p.headline}</p>
               <p className="muted"><MapPin className="btn__icon" aria-hidden="true" /> {p.campusName}, {p.universityName}, {p.marketName}{p.walkNote ? `. ${p.walkNote}.` : ''}</p>
               <p className="muted">{p.bedroomOptions.length > 0 ? p.bedroomOptions.map(bedroomLabel).join(', ') : 'Floor plans to come'}{p.openedYear ? `. Opened ${p.openedYear}.` : ''}</p>
+              <p><strong>{availabilityWords(p.availabilityStatus)}</strong> <span className="muted">(an estimate; see the property for its date)</span></p>
               <Amenities items={p.amenities} />
             </Card>
           </li>
@@ -78,12 +80,23 @@ export function LeasingSearchPage() {
 
 function FloorPlans({ d }: { d: LeasingPropertyDetail }) {
   if (d.floorPlans.length === 0) return <p>No floor plans are listed for this property yet.</p>
+  const a = d.availability
   return (
-    <ul className="leasing-plans" aria-label="Floor plans">
-      {d.floorPlans.map((fp) => (
-        <li key={fp.code}><strong>{fp.name}</strong> {bedroomLabel(fp.bedrooms)}, {fp.bathrooms} {fp.bathrooms === 1 ? 'bathroom' : 'bathrooms'}, {fp.bedsPerUnit} {fp.bedsPerUnit === 1 ? 'bed' : 'beds'} in each unit</li>
-      ))}
-    </ul>
+    <>
+      <p className="muted" role="note">{a.termLabel}. {asOfText(a)}. {a.confidenceLabel}.</p>
+      <ul className="leasing-plans" aria-label="Floor plans">
+        {d.floorPlans.map((fp) => {
+          const x = a.plans.find((p) => p.floorPlanCode === fp.code)
+          return (
+            <li key={fp.code}>
+              <strong>{fp.name}</strong> {bedroomLabel(fp.bedrooms)}, {fp.bathrooms} {fp.bathrooms === 1 ? 'bathroom' : 'bathrooms'}, {fp.bedsPerUnit} {fp.bedsPerUnit === 1 ? 'bed' : 'beds'} in each unit
+              {x && <><br />{openBedsText(x)}. {rateText(x)}.</>}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="muted">{a.rateBasis}</p>
+    </>
   )
 }
 
@@ -115,7 +128,7 @@ function LeadForm({ d, terms }: { d: LeasingPropertyDetail; terms: readonly stri
   const sv = submit.isError ? (isApiError(submit.error) ? (serverLeadErrors(submit.error.fieldErrors).challenge ?? (submit.error.code === 'invalid' ? '' : submit.error.message)) : 'That did not work and nothing was saved. Try again.') : ''
   return (
     <Card labelledBy="ls-lead-h">
-      <h2 id="ls-lead-h">Ask a person about {d.name}</h2>
+      <h2 id="ls-lead-h">{leadHeading(d.name, d.availability.action)}</h2>
       <p className="muted">{d.availabilityNote}</p>
       {challenge.isError && <Failed what="The form" retry={() => void challenge.refetch()} />}
       <ErrorSummary title="Please fix the following" errors={[...problems, ...(sv ? [sv] : [])]} />
@@ -137,7 +150,7 @@ function LeadForm({ d, terms }: { d: LeasingPropertyDetail; terms: readonly stri
   )
 }
 
-/** One property (LSG1): words, amenities, floor plans (a shape, never a price) and the lead form. */
+/** One property (LSG1, LSG2): words, amenities, floor plans with an estimate of open beds and the published rent (each dated), and the lead form. */
 export function LeasingPropertyPage() {
   const [params] = useSearchParams()
   const id = params.get('property')
@@ -169,10 +182,12 @@ export function LeasingPropertyPage() {
         <p>{d.summary}</p>
         <p className="muted"><MapPin className="btn__icon" aria-hidden="true" /> {d.campusName}, {d.universityName}, {d.marketName}{d.walkNote ? `. ${d.walkNote}.` : ''}</p>
         <Amenities items={d.amenities} />
-        <h3>Floor plans</h3>
+        <h3>Floor plans, open beds and rent</h3>
+        <p><strong>{d.availability.statusLabel}</strong></p>
         <FloorPlans d={d} />
         <p className="muted"><Search className="btn__icon" aria-hidden="true" /> {d.availabilityNote}</p>
       </Card>
+      <p><LinkButton icon={CalendarPlus} variant="secondary" to={`/leasing/tour?property=${encodeURIComponent(d.id)}`}>Book a staffed tour</LinkButton></p>
       <LeadForm d={d} terms={list.data?.data.terms ?? []} />
       <p className="muted"><CircleCheck className="btn__icon" aria-hidden="true" /> A prospect is not a resident: leaving your interest creates no account and no application.</p>
     </>

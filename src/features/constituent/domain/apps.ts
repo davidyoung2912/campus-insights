@@ -206,7 +206,7 @@ const LEASING: AppDef = {
   ],
   profiles: [
     { code: 'visitor', name: 'Visitor', story: 'Just looking, not signed in', tabs: ['tour', 'ask'],
-      includes: ['Searching, pricing and approved answers', 'Booking a staffed tour (asks you to verify first)'],
+      includes: ['Searching, pricing and approved answers', 'Booking a staffed tour with a reference to change it, and no account'],
       excludes: ['Saved choices and applying', 'Anything that needs to know who you are'],
       lockedNote: 'This needs to know who you are. Verify an email address or phone first; until then you are a visitor.' },
     { code: 'verified', name: 'Verified prospect', story: 'Verified, with saved choices', tabs: ['tour', 'ask', 'apply'],
