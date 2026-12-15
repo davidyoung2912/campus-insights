@@ -3,7 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { BrowserRouter, Route, Routes } from 'react-router'
 import { ProductRedirect } from './ProductRedirect'
 import { SignedOutPage } from './SignedOutPage'
-import { productForDomain, productForPath } from '../shared/product/product'
+import { isSuitePath, productForDomain, productForPath } from '../shared/product/product'
 import { ProductHead } from '../shared/product/ProductHead'
 import { KeepStateRedirect } from './KeepStateRedirect'
 import { authProvider } from '../shared/auth/instance'
@@ -38,7 +38,7 @@ export default function App() {
   useEffect(() => { void authProvider.restore().finally(() => { window.setTimeout(() => setRestored(true), holdRemaining(0, performance.now())) }) }, [])
   const session = useSession()
   const own = session ? productForDomain(session.user.accessDomain) : null
-  if (!restored) return <Splash label="Restoring your session" product={productForPath(window.location.pathname)} />
+  if (!restored) return <Splash label="Restoring your session" product={productForPath(window.location.pathname)} suite={isSuitePath(window.location.pathname) || window.location.pathname === '/'} />
   return (
     <QueryClientProvider client={queryClient}>
     <ToolsDrawerContext value={EverydayToolsDrawer}>

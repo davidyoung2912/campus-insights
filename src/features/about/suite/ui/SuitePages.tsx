@@ -80,7 +80,7 @@ export function SuiteApps({ page }: { page: SitePage }) {
       {SUITE_APPS.map((a, i) => {
         const p = PRODUCTS[a.id]
         return (
-          <Band key={a.id} id={'app-' + a.id} tone={i % 2 === 0 ? undefined : 'warm'} title={p.name} lead={p.tagline + ' · ' + p.slogan}>
+          <Band key={a.id} id={'app-' + a.id} tone={i % 2 === 0 ? undefined : 'warm'} title={p.name} lead={p.tagline.toUpperCase() + ' · ' + p.slogan}>
             <p className="mk-tag">{p.audience}</p>
             <p className="mk-lead">{a.role}</p>
             <h3 className="mk-h3">What it does today</h3>
