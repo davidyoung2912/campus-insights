@@ -10744,6 +10744,336 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.ACCESS
+  /api/v1/family/tasks:
+    get:
+      summary: "Get my Campus Family tasks and documents"
+      description: "The tasks, deadlines and documents of the signed-in person's own family relationship (a guarantor). Each task has plain-language words, a state (DONE, OVERDUE, DUE_SOON within 7 days, or OPEN; the 7 is a starting value, untuned) and the days left. A document is a status and a reference code, never the document; canSign and canProvideProof are decided by the server. A relationship without the Documents tab (an authorized payer, an emergency contact) answers 403. The optional relationshipId (a public id) picks one of several."
+      operationId: getFamilyTasks
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyTasksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/documents/{documentId}/sign:
+    post:
+      summary: "Sign a guaranty (simulated hand-off)"
+      description: "Confirms the simulated signing page for a guaranty. Only the designated signer, on a guarantor relationship, while the document waits for a signature; anyone else, or a document in another state, answers 409. Completes the task in the same transaction and is audited. Nothing is sent to a signing provider; the returned reference is a demonstration value."
+      operationId: signFamilyDocument
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySignResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/documents/{documentId}/proof:
+    post:
+      summary: "Give proof of insurance"
+      description: "Records a reference for the policy certificate (6 to 30 letters, numbers or dashes) and the date the cover ends (at least 30 days from today, a starting value, untuned). Allowed for a guarantor while the proof is not started or was sent back. The certificate is never uploaded. Completes the task and is audited. Returns the refreshed task list."
+      operationId: submitFamilyInsuranceProof
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: documentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitInsuranceProofRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyTasksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/charges:
+    get:
+      summary: "Get my Campus Family charges"
+      description: "The charges raised for the signed-in person's own kind of family relationship (a guarantor or an authorized payer), read from a simulated authority; the app keeps no ledger. Each charge has plain words, a state (PAID, OVERDUE, DUE_SOON within 7 days, or DUE; the 7 is a starting value, untuned) and whether the person can pay it. The balance is what is unpaid, in dollars. A relationship without the Money tab (an emergency contact) answers 403. The optional relationshipId (a public id) picks one of several."
+      operationId: getFamilyCharges
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyChargesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/charges/{chargeId}/pay:
+    post:
+      summary: "Pay a charge (simulated hand-off)"
+      description: "Confirms the simulated hosted payment page for a charge that is still due. The amount is never in the request: it is the charge's own. Allowed for a guarantor or an authorized payer, only for a charge raised for their kind of relationship; anyone else, or a charge already paid, answers 409. Records the authority's confirmation reference and is audited with the charge code only. No card or bank detail is accepted anywhere and nothing is sent to a payment provider."
+      operationId: payFamilyCharge
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: chargeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPayResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/move-in:
+    get:
+      summary: "Get my Campus Family move-in pages"
+      description: "Arrival, parking and loading instructions, the guarantor's move-in checklist and the property's building notices (service and emergency), for the signed-in person's own family relationship. Arrival and checklist are empty for a relationship whose pages do not include them (an emergency contact sees emergency notices only; a relationship without the Move-in tab answers 403). There is no appointment: sharing one is the resident's choice and is not built. Property notices are the property team's own text."
+      operationId: getFamilyMoveIn
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyMoveInDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/move-in/checklist/{itemCode}/done:
+    post:
+      summary: "Mark a move-in checklist item done"
+      description: "Marks one of the guarantor's own checklist items done. The item is addressed by its code (READ_ARRIVAL, PLAN_PARKING, SAVE_CONTACT, READ_NOTICES). Only a guarantor, only through their own relationship and only while the item is open; anyone else, or an item already done, answers 409. Audited with the item code only. Returns the refreshed move-in pages."
+      operationId: completeFamilyChecklistItem
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: itemCode
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [READ_ARRIVAL, PLAN_PARKING, SAVE_CONTACT, READ_NOTICES]
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyMoveInDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/notifications:
+    get:
+      summary: "Get my Campus Family notification choices"
+      description: "The person's own notification choices for one family relationship, kept apart from the resident's, and a log of what would be sent under them (money, documents, move-in, emergencies). A guarantor may choose about all four, an authorized payer about money, an emergency contact about emergencies; emergency notices are always on. Nothing is delivered by the demonstration."
+      operationId: getFamilyNotifications
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyNotificationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/notifications/{category}:
+    put:
+      summary: "Turn a notification category on or off"
+      description: "Saves the person's choice for one category of their own relationship. A category the relationship may not hear about, or switching EMERGENCY off, answers 422. Audited with the category and the choice only. Returns the refreshed choices and log."
+      operationId: setFamilyNotification
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+          enum: [FINANCIAL, DOCUMENT, MOVE_IN, EMERGENCY]
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyNotificationChangeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyNotificationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
   /api/v1/crew/me:
     get:
       summary: "Get my Campus Crew relationship"
@@ -12773,6 +13103,410 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FamilyInvitationRow'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyTaskData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          enum: [GUARANTY_SIGN, INSURANCE_PROOF, CONTACT_CONFIRM]
+        title:
+          type: string
+        explanation:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        state:
+          type: string
+          enum: [DONE, OVERDUE, DUE_SOON, OPEN]
+        daysLeft:
+          type:
+          - integer
+          - 'null'
+        documentCode:
+          type:
+          - string
+          - 'null'
+        completedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required: [id, code, title, explanation, dueDate, state]
+      additionalProperties: false
+    FamilyDocumentData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          enum: [GUARANTY, INSURANCE_PROOF]
+        title:
+          type: string
+        explanation:
+          type: string
+        status:
+          type: string
+          enum: [NOT_STARTED, SENT_FOR_SIGNATURE, SIGNED, SUBMITTED, ACCEPTED, REJECTED]
+        statusLabel:
+          type: string
+        referenceCode:
+          type:
+          - string
+          - 'null'
+        expiryDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        canSign:
+          type: boolean
+        canProvideProof:
+          type: boolean
+      required: [id, code, title, explanation, status, statusLabel, canSign, canProvideProof]
+      additionalProperties: false
+    FamilyTasksData:
+      type: object
+      properties:
+        relationshipCode:
+          type: string
+        relationshipName:
+          type: string
+        propertyName:
+          type:
+          - string
+          - 'null'
+        asOfDate:
+          type: string
+          format: date
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyTaskData'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyDocumentData'
+        note:
+          type: string
+      required: [relationshipCode, relationshipName, asOfDate, tasks, documents, note]
+      additionalProperties: false
+    SubmitInsuranceProofRequest:
+      type: object
+      properties:
+        referenceCode:
+          type:
+          - string
+          - 'null'
+        expiryDate:
+          type:
+          - string
+          - 'null'
+          format: date
+      additionalProperties: false
+    FamilySignResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        confirmationReference:
+          type: string
+        simulated:
+          type: boolean
+      required: [id, status, confirmationReference, simulated]
+      additionalProperties: false
+    FamilyTasksDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyTasksData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilySignResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilySignResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyChargeData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          enum: [SECURITY_DEPOSIT, FIRST_MONTH_RENT, PARKING_PERMIT, UTILITY_SETUP]
+        title:
+          type: string
+        explanation:
+          type: string
+        amount:
+          type: number
+          format: double
+        dueDate:
+          type: string
+          format: date
+        state:
+          type: string
+          enum: [PAID, OVERDUE, DUE_SOON, DUE]
+        daysLeft:
+          type:
+          - integer
+          - 'null'
+        paidAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        confirmationReference:
+          type:
+          - string
+          - 'null'
+        canPay:
+          type: boolean
+      required: [id, code, title, explanation, amount, dueDate, state, canPay]
+      additionalProperties: false
+    FamilyChargesData:
+      type: object
+      properties:
+        relationshipCode:
+          type: string
+        relationshipName:
+          type: string
+        propertyName:
+          type:
+          - string
+          - 'null'
+        asOfDate:
+          type: string
+          format: date
+        currency:
+          type: string
+        balanceDue:
+          type: number
+          format: double
+        charges:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyChargeData'
+        note:
+          type: string
+      required: [relationshipCode, relationshipName, asOfDate, currency, balanceDue, charges, note]
+      additionalProperties: false
+    FamilyPayResult:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        status:
+          type: string
+        confirmationReference:
+          type: string
+        amount:
+          type: number
+          format: double
+        currency:
+          type: string
+        simulated:
+          type: boolean
+      required: [id, status, confirmationReference, amount, currency, simulated]
+      additionalProperties: false
+    FamilyChargesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyChargesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyPayResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyPayResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyNoticeData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [ARRIVAL, PARKING, LOADING, SERVICE, EMERGENCY]
+        kindTitle:
+          type: string
+        title:
+          type: string
+        body:
+          type: string
+        postedUtc:
+          type: string
+          format: date-time
+      required: [id, kind, kindTitle, title, body, postedUtc]
+      additionalProperties: false
+    FamilyChecklistItemData:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [READ_ARRIVAL, PLAN_PARKING, SAVE_CONTACT, READ_NOTICES]
+        title:
+          type: string
+        explanation:
+          type: string
+        status:
+          type: string
+          enum: [OPEN, DONE]
+        doneAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        canComplete:
+          type: boolean
+      required: [code, title, explanation, status, canComplete]
+      additionalProperties: false
+    FamilyMoveInData:
+      type: object
+      properties:
+        relationshipCode:
+          type: string
+        relationshipName:
+          type: string
+        propertyName:
+          type:
+          - string
+          - 'null'
+        asOfDate:
+          type: string
+          format: date
+        showArrival:
+          type: boolean
+        showChecklist:
+          type: boolean
+        arrival:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyNoticeData'
+        checklist:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyChecklistItemData'
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyNoticeData'
+        appointmentNote:
+          type: string
+        contact:
+          type: string
+      required: [relationshipCode, relationshipName, asOfDate, showArrival, showChecklist, arrival, checklist, notices, appointmentNote, contact]
+      additionalProperties: false
+    FamilyNotificationCategoryData:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [FINANCIAL, DOCUMENT, MOVE_IN, EMERGENCY]
+        title:
+          type: string
+        explanation:
+          type: string
+        enabled:
+          type: boolean
+        locked:
+          type: boolean
+      required: [code, title, explanation, enabled, locked]
+      additionalProperties: false
+    FamilyDeliveryLineData:
+      type: object
+      properties:
+        category:
+          type: string
+        categoryTitle:
+          type: string
+        text:
+          type: string
+        sent:
+          type: boolean
+        reason:
+          type: string
+      required: [category, categoryTitle, text, sent, reason]
+      additionalProperties: false
+    FamilyNotificationsData:
+      type: object
+      properties:
+        relationshipCode:
+          type: string
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyNotificationCategoryData'
+        log:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyDeliveryLineData'
+        note:
+          type: string
+      required: [relationshipCode, categories, log, note]
+      additionalProperties: false
+    FamilyNotificationChangeRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+      required: [enabled]
+      additionalProperties: false
+    FamilyMoveInDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyMoveInData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyNotificationsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyNotificationsData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

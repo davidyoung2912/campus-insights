@@ -24,6 +24,9 @@
 :r $(DbFolder)/seed/14-playbooks.sql
 :r $(DbFolder)/seed/15-constituents.sql
 :r $(DbFolder)/seed/16-family-invitations.sql
+:r $(DbFolder)/seed/17-family-tasks.sql
+:r $(DbFolder)/seed/18-family-money.sql
+:r $(DbFolder)/seed/19-family-movein.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

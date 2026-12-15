@@ -6087,6 +6087,186 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/family/tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my Campus Family tasks and documents
+         * @description The tasks, deadlines and documents of the signed-in person's own family relationship (a guarantor). Each task has plain-language words, a state (DONE, OVERDUE, DUE_SOON within 7 days, or OPEN; the 7 is a starting value, untuned) and the days left. A document is a status and a reference code, never the document; canSign and canProvideProof are decided by the server. A relationship without the Documents tab (an authorized payer, an emergency contact) answers 403. The optional relationshipId (a public id) picks one of several.
+         */
+        get: operations["getFamilyTasks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/documents/{documentId}/sign": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sign a guaranty (simulated hand-off)
+         * @description Confirms the simulated signing page for a guaranty. Only the designated signer, on a guarantor relationship, while the document waits for a signature; anyone else, or a document in another state, answers 409. Completes the task in the same transaction and is audited. Nothing is sent to a signing provider; the returned reference is a demonstration value.
+         */
+        post: operations["signFamilyDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/documents/{documentId}/proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give proof of insurance
+         * @description Records a reference for the policy certificate (6 to 30 letters, numbers or dashes) and the date the cover ends (at least 30 days from today, a starting value, untuned). Allowed for a guarantor while the proof is not started or was sent back. The certificate is never uploaded. Completes the task and is audited. Returns the refreshed task list.
+         */
+        post: operations["submitFamilyInsuranceProof"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/charges": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my Campus Family charges
+         * @description The charges raised for the signed-in person's own kind of family relationship (a guarantor or an authorized payer), read from a simulated authority; the app keeps no ledger. Each charge has plain words, a state (PAID, OVERDUE, DUE_SOON within 7 days, or DUE; the 7 is a starting value, untuned) and whether the person can pay it. The balance is what is unpaid, in dollars. A relationship without the Money tab (an emergency contact) answers 403. The optional relationshipId (a public id) picks one of several.
+         */
+        get: operations["getFamilyCharges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/charges/{chargeId}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pay a charge (simulated hand-off)
+         * @description Confirms the simulated hosted payment page for a charge that is still due. The amount is never in the request: it is the charge's own. Allowed for a guarantor or an authorized payer, only for a charge raised for their kind of relationship; anyone else, or a charge already paid, answers 409. Records the authority's confirmation reference and is audited with the charge code only. No card or bank detail is accepted anywhere and nothing is sent to a payment provider.
+         */
+        post: operations["payFamilyCharge"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/move-in": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my Campus Family move-in pages
+         * @description Arrival, parking and loading instructions, the guarantor's move-in checklist and the property's building notices (service and emergency), for the signed-in person's own family relationship. Arrival and checklist are empty for a relationship whose pages do not include them (an emergency contact sees emergency notices only; a relationship without the Move-in tab answers 403). There is no appointment: sharing one is the resident's choice and is not built. Property notices are the property team's own text.
+         */
+        get: operations["getFamilyMoveIn"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/move-in/checklist/{itemCode}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark a move-in checklist item done
+         * @description Marks one of the guarantor's own checklist items done. The item is addressed by its code (READ_ARRIVAL, PLAN_PARKING, SAVE_CONTACT, READ_NOTICES). Only a guarantor, only through their own relationship and only while the item is open; anyone else, or an item already done, answers 409. Audited with the item code only. Returns the refreshed move-in pages.
+         */
+        post: operations["completeFamilyChecklistItem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/notifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get my Campus Family notification choices
+         * @description The person's own notification choices for one family relationship, kept apart from the resident's, and a log of what would be sent under them (money, documents, move-in, emergencies). A guarantor may choose about all four, an authorized payer about money, an emergency contact about emergencies; emergency notices are always on. Nothing is delivered by the demonstration.
+         */
+        get: operations["getFamilyNotifications"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/family/notifications/{category}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn a notification category on or off
+         * @description Saves the person's choice for one category of their own relationship. A category the relationship may not hear about, or switching EMERGENCY off, answers 422. Audited with the category and the choice only. Returns the refreshed choices and log.
+         */
+        put: operations["setFamilyNotification"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/crew/me": {
         parameters: {
             query?: never;
@@ -6890,6 +7070,185 @@ export interface components {
         };
         FamilyInvitationRowListEnvelope: {
             data: components["schemas"]["FamilyInvitationRow"][];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        FamilyTaskData: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            code: "GUARANTY_SIGN" | "INSURANCE_PROOF" | "CONTACT_CONFIRM";
+            title: string;
+            explanation: string;
+            /** Format: date */
+            dueDate: string;
+            /** @enum {string} */
+            state: "DONE" | "OVERDUE" | "DUE_SOON" | "OPEN";
+            daysLeft?: number | null;
+            documentCode?: string | null;
+            /** Format: date-time */
+            completedAtUtc?: string | null;
+        };
+        FamilyDocumentData: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            code: "GUARANTY" | "INSURANCE_PROOF";
+            title: string;
+            explanation: string;
+            /** @enum {string} */
+            status: "NOT_STARTED" | "SENT_FOR_SIGNATURE" | "SIGNED" | "SUBMITTED" | "ACCEPTED" | "REJECTED";
+            statusLabel: string;
+            referenceCode?: string | null;
+            /** Format: date */
+            expiryDate?: string | null;
+            canSign: boolean;
+            canProvideProof: boolean;
+        };
+        FamilyTasksData: {
+            relationshipCode: string;
+            relationshipName: string;
+            propertyName?: string | null;
+            /** Format: date */
+            asOfDate: string;
+            tasks: components["schemas"]["FamilyTaskData"][];
+            documents: components["schemas"]["FamilyDocumentData"][];
+            note: string;
+        };
+        SubmitInsuranceProofRequest: {
+            referenceCode?: string | null;
+            /** Format: date */
+            expiryDate?: string | null;
+        };
+        FamilySignResult: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            confirmationReference: string;
+            simulated: boolean;
+        };
+        FamilyTasksDataEnvelope: {
+            data: components["schemas"]["FamilyTasksData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        FamilySignResultEnvelope: {
+            data: components["schemas"]["FamilySignResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        FamilyChargeData: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            code: "SECURITY_DEPOSIT" | "FIRST_MONTH_RENT" | "PARKING_PERMIT" | "UTILITY_SETUP";
+            title: string;
+            explanation: string;
+            /** Format: double */
+            amount: number;
+            /** Format: date */
+            dueDate: string;
+            /** @enum {string} */
+            state: "PAID" | "OVERDUE" | "DUE_SOON" | "DUE";
+            daysLeft?: number | null;
+            /** Format: date-time */
+            paidAtUtc?: string | null;
+            confirmationReference?: string | null;
+            canPay: boolean;
+        };
+        FamilyChargesData: {
+            relationshipCode: string;
+            relationshipName: string;
+            propertyName?: string | null;
+            /** Format: date */
+            asOfDate: string;
+            currency: string;
+            /** Format: double */
+            balanceDue: number;
+            charges: components["schemas"]["FamilyChargeData"][];
+            note: string;
+        };
+        FamilyPayResult: {
+            /** Format: uuid */
+            id: string;
+            status: string;
+            confirmationReference: string;
+            /** Format: double */
+            amount: number;
+            currency: string;
+            simulated: boolean;
+        };
+        FamilyChargesDataEnvelope: {
+            data: components["schemas"]["FamilyChargesData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        FamilyPayResultEnvelope: {
+            data: components["schemas"]["FamilyPayResult"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        FamilyNoticeData: {
+            /** Format: uuid */
+            id: string;
+            /** @enum {string} */
+            kind: "ARRIVAL" | "PARKING" | "LOADING" | "SERVICE" | "EMERGENCY";
+            kindTitle: string;
+            title: string;
+            body: string;
+            /** Format: date-time */
+            postedUtc: string;
+        };
+        FamilyChecklistItemData: {
+            /** @enum {string} */
+            code: "READ_ARRIVAL" | "PLAN_PARKING" | "SAVE_CONTACT" | "READ_NOTICES";
+            title: string;
+            explanation: string;
+            /** @enum {string} */
+            status: "OPEN" | "DONE";
+            /** Format: date-time */
+            doneAtUtc?: string | null;
+            canComplete: boolean;
+        };
+        FamilyMoveInData: {
+            relationshipCode: string;
+            relationshipName: string;
+            propertyName?: string | null;
+            /** Format: date */
+            asOfDate: string;
+            showArrival: boolean;
+            showChecklist: boolean;
+            arrival: components["schemas"]["FamilyNoticeData"][];
+            checklist: components["schemas"]["FamilyChecklistItemData"][];
+            notices: components["schemas"]["FamilyNoticeData"][];
+            appointmentNote: string;
+            contact: string;
+        };
+        FamilyNotificationCategoryData: {
+            /** @enum {string} */
+            code: "FINANCIAL" | "DOCUMENT" | "MOVE_IN" | "EMERGENCY";
+            title: string;
+            explanation: string;
+            enabled: boolean;
+            locked: boolean;
+        };
+        FamilyDeliveryLineData: {
+            category: string;
+            categoryTitle: string;
+            text: string;
+            sent: boolean;
+            reason: string;
+        };
+        FamilyNotificationsData: {
+            relationshipCode: string;
+            categories: components["schemas"]["FamilyNotificationCategoryData"][];
+            log: components["schemas"]["FamilyDeliveryLineData"][];
+            note: string;
+        };
+        FamilyNotificationChangeRequest: {
+            enabled: boolean;
+        };
+        FamilyMoveInDataEnvelope: {
+            data: components["schemas"]["FamilyMoveInData"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        FamilyNotificationsDataEnvelope: {
+            data: components["schemas"]["FamilyNotificationsData"];
             meta: components["schemas"]["ResponseMeta"];
         };
         LivingMeDataEnvelope: {
@@ -49313,6 +49672,951 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getFamilyTasks: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyTasksDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    signFamilyDocument: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilySignResultEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    submitFamilyInsuranceProof: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path: {
+                documentId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitInsuranceProofRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyTasksDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getFamilyCharges: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyChargesDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    payFamilyCharge: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path: {
+                chargeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyPayResultEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getFamilyMoveIn: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyMoveInDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    completeFamilyChecklistItem: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path: {
+                itemCode: "READ_ARRIVAL" | "PLAN_PARKING" | "SAVE_CONTACT" | "READ_NOTICES";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyMoveInDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getFamilyNotifications: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyNotificationsDataEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description State conflict or duplicate operation. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Valid JSON but semantically invalid request. */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    setFamilyNotification: {
+        parameters: {
+            query?: {
+                relationshipId?: string;
+            };
+            header?: never;
+            path: {
+                category: "FINANCIAL" | "DOCUMENT" | "MOVE_IN" | "EMERGENCY";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FamilyNotificationChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FamilyNotificationsDataEnvelope"];
+                };
             };
             /** @description Validation or filter error. */
             400: {

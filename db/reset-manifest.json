@@ -74,6 +74,18 @@
       "kind": "seed"
     },
     {
+      "file": "seed/17-family-tasks.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/18-family-money.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/19-family-movein.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

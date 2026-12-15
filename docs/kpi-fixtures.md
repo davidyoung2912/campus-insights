@@ -1248,3 +1248,53 @@ Pure rules in `Domain/FamilyInvitationRules.cs`, checked by `FamilyInvitationRul
 | Acceptance with name, 12+ character password, code 246810 and the confirmation | no problems; otherwise one message per field, never echoing the password |
 
 Seed `16-family-invitations.sql` adds three demonstration invitations to the pre-arrival resident's family: open (token `demo-family-invite`, a guarantor), expired (`demo-family-expired`) and revoked (`demo-family-revoked`). Walk-through: open `/family/invite/demo-family-invite`, review, accept, sign in with `new.guarantor@campusinsights.local`. Run once per database: a second acceptance answers 409, and the platform administrator (`demo.dataadmin`) can withdraw it or end the relationship on the Access screen.
+
+## 53d. Campus Family money (FAM3)
+
+Pure rules in `Domain/FamilyMoneyRules.cs`, checked by `FamilyMoneyRulesTests.cs` (server) and `familyMoney.test.ts` (client words). Starting value, untuned: a charge due within 7 days is due soon (`DueSoonDays`, shared with tasks). The business date is `clock.Today`. One currency (USD); nothing is added across currencies.
+
+| Case (today = 14 Dec 2026) | Expected |
+| --- | --- |
+| Unpaid charge due 13 Dec / 14 Dec / 21 Dec / 22 Dec | OVERDUE / DUE_SOON / DUE_SOON / DUE |
+| Paid charge, any date | PAID, no days left |
+| Days left | due 28 Dec = 14; due 10 Dec = -4 |
+| Pay | a GUARANTOR or PAYER, on a charge still DUE and raised for their own kind; an EMERGENCY contact or a paid charge cannot |
+| Balance | unpaid amounts only: 1150.00 + 220.00 due, 35.00 paid = 1370.00; none = 0 |
+| Payment reference | "PAY-" and the first 8 hex digits of the charge's public id, so a repeat read is stable |
+| Pages | only a relationship whose catalogue row has the Money tab (guarantor, authorized payer) reaches them; an emergency contact gets 403 |
+
+Seed `18-family-money.sql`: for the pre-arrival resident's family, guarantor charges (security deposit 600.00 due 5 Jan 2027; utility set-up 35.00 paid 4 Dec, `PAY-SEED0001`) and authorized payer charges (first month's rent 1150.00 due 20 Dec; parking permit 220.00 overdue since 10 Dec). Walk-through: sign in at `/family/sign-in` as the payer, open Money, see 1,370.00 to pay with one overdue, pay the parking permit through the simulated page and see the confirmation; the guarantor sees only their own two charges. A second payment of the same charge answers 409. Reset the demonstration to start again.
+
+## 53e. Campus Family move-in support (FAM4)
+
+Pure rules in `Domain/FamilyMoveInRules.cs`, checked by `FamilyMoveInRulesTests.cs` (server) and `familyMoveIn.test.ts` (client words). No metric and no starting value beyond the shared due-soon window (7 days, untuned). The business date is `clock.Today`, a notice's posting and end use `clock.UtcNow`.
+
+| Case | Expected |
+| --- | --- |
+| Categories a relationship may choose about | GUARANTOR: money, documents, move-in, emergencies; PAYER: money; EMERGENCY: emergencies; anything else none |
+| Tick a checklist item | only a GUARANTOR, only while OPEN; a second tick answers 409 |
+| Notice in force | posted at or before now and not ended; a future or ended notice is not shown |
+| Emergency contact | sees emergency notices only, never arrival, checklist or service notices; asking to tick or open arrival is 403 |
+| Authorized payer | no Move-in tab: 403 on the move-in routes; may choose about money only |
+| Change a choice | an own category, with a yes or no; EMERGENCY cannot be switched off (422); a category not theirs is 422 |
+| Log | an unpaid charge overdue or due soon (money), a guarantor task overdue or due soon (documents), each open checklist item (move-in) and each emergency notice; a line for a category turned off is "Not sent: you turned this off"; an emergency is always sent; a category the relationship may not hear about never appears |
+
+Seed `19-family-movein.sql`: five notices for the pre-arrival resident's property (arrival, parking, loading, a service notice for the east-wing water shut-off, and an emergency notice about the north entrance, posted 12 Dec 2026 to 15 Jan 2027) and the guarantor's four checklist items (save the contact done 9 Dec; the other three open). Walk-through: sign in at `/family/sign-in` as the guarantor, open Move-in, read arrival and parking, tick the checklist, read notices (the emergency is first), then open Me, turn Money off and see the overdue charge move to "Not sent"; the emergency contact sees the emergency notice only and cannot turn it off; the payer has no Move-in tab but can switch Money reminders. Reset the demonstration to start again.
+
+## 53c. Campus Family task centre (FAM2)
+
+Pure rules in `Domain/FamilyTaskRules.cs`, checked by `FamilyTaskRulesTests.cs` (server) and `familyTasks.test.ts` (client words). Starting values, untuned: a deadline within 7 days is due soon (`DueSoonDays`) and proof of insurance must run at least 30 days from today (`MinCoverDays`). The business date is `clock.Today`.
+
+| Case (today = 14 Dec 2026) | Expected |
+| --- | --- |
+| Open task due 13 Dec / 14 Dec / 21 Dec / 22 Dec | OVERDUE / DUE_SOON / DUE_SOON / OPEN |
+| Done task, any date | DONE, no days left |
+| Days left | due 28 Dec = 14; due 12 Dec = -2 |
+| Sign | only a GUARANTOR who is the designated signer, on the guaranty, while it is SENT_FOR_SIGNATURE |
+| Give proof | a GUARANTOR, on the insurance proof, while NOT_STARTED or REJECTED (not SUBMITTED or ACCEPTED) |
+| Proof checks | reference trimmed and uppercased, 6 to 30 of A-Z, 0-9 and dashes, not starting with a dash; end date at least 30 days out (29 refused, 30 accepted); the message never echoes the reference |
+| Simulated signing reference | "SIM-" and the first 8 hex digits of the document's public id, so a repeat read is stable |
+| Pages | only a relationship whose catalogue row has the Documents tab (the guarantor) reaches them; an authorized payer or emergency contact gets 403 |
+
+Seed `17-family-tasks.sql`: for the pre-arrival resident's family, the guaranty (SENT_FOR_SIGNATURE, signer = `demo.family.guarantor`), the proof of insurance (NOT_STARTED) and three guarantor tasks: sign the guaranty (due 28 Dec 2026), proof of insurance (due 5 Jan 2027) and a contact confirmation (done 8 Dec). Walk-through: sign in at `/family/sign-in` as the guarantor, open Documents, sign through the simulated page, then give a reference such as POL-12345 with an end date after mid-January 2027. A second signature answers 409. Reset the demonstration to start again. The property team's review of proof (SUBMITTED to ACCEPTED or REJECTED) is not built, so a submitted proof stays under review.
+

@@ -10,6 +10,10 @@ import { canReachTab, findTab, pagesFor, type TabDef } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import ConstituentHome from './ConstituentHome'
+import { isLivePage } from '../domain/familyTasks'
+import { FamilyGuarantyPage, FamilyInsurancePage, FamilyTasksPage } from './FamilyDocuments'
+import { FamilyChargesPage, FamilyPayPage } from './FamilyMoney'
+import { FamilyArrivalPage, FamilyChecklistPage, FamilyNoticesPage } from './FamilyMoveIn'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
 
@@ -36,6 +40,18 @@ function Locked({ tab }: { tab: TabDef }) {
   )
 }
 
+/** A page that draws real data (FAM2: the Documents tab; FAM3: the Money tab; FAM4: the Move-in tab). Every other page still shows its plan. */
+function LivePage({ page }: { page: string }) {
+  if (page === 'tasks') return <FamilyTasksPage />
+  if (page === 'guaranty') return <FamilyGuarantyPage />
+  if (page === 'charges') return <FamilyChargesPage />
+  if (page === 'pay') return <FamilyPayPage />
+  if (page === 'arrival') return <FamilyArrivalPage />
+  if (page === 'checklist') return <FamilyChecklistPage />
+  if (page === 'notices') return <FamilyNoticesPage />
+  return <FamilyInsurancePage />
+}
+
 /** Any page below the app's own address: /app/<tab> and /app/<tab>/<page>, or a page of the Home tab (/app/<page>). */
 export default function ConstituentTabPage() {
   const { app, profile } = useConstituent()
@@ -55,7 +71,7 @@ export default function ConstituentTabPage() {
       <PageHeader title={landing ? tab.label : page.label} subtext={tab.blurb} icon={constituentTabIcon(app.id, tab.key)} back={!landing} />
       <div className="page">
         <SubNav app={app} tab={tab} pages={pages} current={page.key} />
-        <PagePlan page={page} />
+        {isLivePage(app.id, tab.key, page.key) ? <LivePage page={page.key} /> : <PagePlan page={page} />}
       </div>
     </>
   )

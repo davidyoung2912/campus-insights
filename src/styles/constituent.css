@@ -27,3 +27,16 @@ a.constituent-card:hover, a.constituent-card:focus-visible { border-color: var(-
 .constituent-card__blurb { color: var(--text-muted); }
 .constituent-card--locked { border-style: dashed; background: transparent; }
 .constituent-card--locked svg { color: var(--text-muted); }
+
+/* FAM2: task centre. Colour is never the only signal: every badge carries its words. */
+.family-tasks { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: var(--space-2); }
+.family-task { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-2) var(--space-4); padding: var(--space-3); border: var(--border-width) solid var(--border); border-radius: var(--radius-card); background: var(--bg); }
+.family-task p { margin: var(--space-1) 0 0; }
+.family-task__when { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
+.family-doc__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.family-doc__head h2 { margin: 0; }
+.family-badge { display: inline-block; padding: 0.125rem var(--space-2); border-radius: 999px; font-weight: 600; font-size: var(--fs-small, 0.875rem); border: var(--border-width) solid currentColor; }
+.family-badge--good { color: var(--success); background: var(--success-tint); }
+.family-badge--warn { color: var(--warning); background: var(--warning-tint); }
+.family-badge--bad { color: var(--danger); background: var(--danger-tint); }
+.family-badge--neutral { color: var(--text); background: var(--surface-info); }

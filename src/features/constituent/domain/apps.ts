@@ -95,6 +95,7 @@ const FAMILY: AppDef = {
       page('pay', 'Pay', 'A hand-off to the approved payment page. No card or bank details are ever entered in this app.', ['Open a simulated hosted payment page for an authorized charge', 'Show the confirmation reference afterwards', 'Set up autopay only where the payment mandate allows it'], 'FAM3', '5.4 A', 'thumbs-up'),
     ] },
     { key: 'documents', label: 'Documents', area: 'teal', blurb: 'Guaranty, insurance and what still needs you.', pages: [
+      page('tasks', 'Tasks and deadlines', 'What is asked of you as a guarantor, by when, and what is already done.', ['List each task with its deadline', 'Show what is overdue or due soon first', 'Point to the page where each task is done'], 'FAM2', '5.4 B', 'checklist'),
       page('guaranty', 'Guaranty and signing', 'Your guarantor obligations and the document you are a party to.', ['Show what is outstanding and by when', 'Hand off to a simulated e-signature page, only for a named signer', 'Show completion once the signing system confirms it'], 'FAM2', '5.4 B', 'checklist'),
       page('insurance', 'Proof of insurance', 'Upload and track proof of insurance where the lease allows you to provide it.', ['Take a reference for the document (never the document itself in this demonstration)', 'Show review status and expiry', 'Remind you before it lapses'], 'FAM2', '5.4 B', 'idea'),
     ] },

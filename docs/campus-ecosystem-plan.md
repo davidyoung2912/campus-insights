@@ -14,7 +14,9 @@ Sources: `docs/Campus_Ecosystem_Constituent_Audience_Expansion_Proposal.md` (the
 | CE3 | Polish and handover: install check, About "Campus ecosystem" page, art swap checklist, gates and coverage table (front end only) | Built, front end only, awaiting your check in a browser (test, lint, tsc and build pass) |
 | CE4 | Constituent identity foundation: access domains, organizations, relationships, invitations, audience policy, real sign-in replacing the preview (schema, seed, API) | Built (front end checked with test, lint, tsc, build, api and db checks; awaiting your database step and `dotnet` run) |
 | FAM1 | Campus Family invitation and activation (section 6) | Built (front end checked with test, lint, tsc, build, api and db checks; awaiting your database step and `dotnet` run) |
-| FAM2 to FAM4 | Campus Family, step by step (section 6) | Not started |
+| FAM2 | Guarantor task centre (section 6) | Built (same checks; awaiting your database step and `dotnet` run) |
+| FAM3 | Money (section 6) | Built (same checks; awaiting your database step and `dotnet` run) |
+| FAM4 | Move-in support and notices (section 6) | Built, awaiting your schema re-run, seed 19 and `dotnet` run |
 | CRW1 to CRW7 | Campus Crew, step by step (section 7) | Not started |
 | LSG1 to LSG6 | Campus Leasing, step by step (section 8) | Not started |
 | CON1 to CON6 | Campus Connect, step by step (section 9) | Not started |
@@ -277,6 +279,26 @@ The proposal's biggest investment (1.3, 14.1, section 4). Scope for the foundati
 
 Run list after FAM1: `db/01-schema.sql` is unchanged by FAM1, so on an existing database run `db/seed/16-family-invitations.sql` without a drop (after seed 15); a full reset runs it from the manifest. Then `dotnet build` and `dotnet test` (new: `FamilyInvitationRulesTests`).
 
+### What shipped in FAM2, and what changed from the plan
+
+- **Guarantor task centre.** `Domain/FamilyTaskRules.cs` (pure: plain words, deadline state, who may sign, who may give proof, proof checks), `Data/FamilyWorkStore.cs`, `Services/FamilyWorkService.cs`, `Endpoints/FamilyWorkEndpoints.cs`: `GET /family/tasks`, `POST /family/documents/{id}/sign` and `/proof`, all `FAMILY.USE`. The person is the token; the optional `relationshipId` is a public id. The service refuses (403) a relationship whose catalogue row has no Documents tab, and each UPDATE repeats the ownership and state test, so a second request cannot slip through.
+- **Documents are a status and a reference code.** `app.FamilyDocument` (GUARANTY, INSURANCE_PROOF; the designated signer is a relationship) and `app.FamilyTask` (a deadline per relationship). Signing is a simulated hand-off dialog; the reference is "SIM-" plus part of the document's public id. Proof is a certificate reference and an end date; the certificate is never uploaded. Completing either finishes its task in the same transaction, and each is audited with no reference or key.
+- **Changed from the plan:** "upload of proof of insurance" is a reference code plus end date (matching the plan's rule that documents are never held), and review of a submitted proof by the property team is not built, so it stays SUBMITTED ("waiting for review"). A new first page, Tasks and deadlines, leads the Documents tab; Guaranty and signing and Proof of insurance now draw real data (`isLivePage`).
+- **Client:** `features/constituent/ui/FamilyDocuments.tsx`, `domain/familyTasks.ts`, `hooks/useFamilyTasks.ts`, `shared/api/familyWorkEndpoints.ts`. Seed `17-family-tasks.sql`; fixtures section 53c. Insights-side exceptions for tasks near a deadline and the aggregate task dashboard are not built yet (they join the exception rules engine with FAM4).
+
+Run list after FAM2: `db/01-schema.sql` changed (adds `app.FamilyDocument` and `app.FamilyTask`), so run it again on an existing database, then `db/seed/17-family-tasks.sql` (after seeds 09 and 15), or do the full reset from the manifest. Then `dotnet build` and `dotnet test` (new: `FamilyTaskRulesTests`).
+
+### What shipped in FAM3, and what changed from the plan
+
+- **Money.** `Domain/FamilyMoneyRules.cs` (pure: plain words per charge, the state of a due date, who may pay, the balance, the simulated payment reference), `Data/FamilyMoneyStore.cs`, `Services/FamilyMoneyService.cs`, `Endpoints/FamilyMoneyEndpoints.cs`: `GET /family/charges` and `POST /family/charges/{id}/pay`, both `FAMILY.USE`. The person is the token; the optional `relationshipId` is a public id. The service refuses (403) a relationship whose catalogue row has no Money tab, so an emergency contact reaches none of it.
+- **Only your own charges.** `app.FamilyCharge` rows are raised for one kind of relationship (GUARANTOR or PAYER), so a payer never sees the guarantor's deposit and the reverse. The table is the simulated authority's record, read here; it is not a ledger, and the app computes only the unpaid balance.
+- **Simulated hosted payment.** The amount is never in a request. Confirming the simulated page records the authority's reference ("PAY-" plus part of the charge's public id) and who paid, in one UPDATE that repeats the ownership and state test, so a second request answers 409. No card or bank field exists in the schema, contract or client. Audited with the charge code only.
+- **Statement explainer.** Each line carries a plain-words explanation from the rules.
+- **Changed from the plan:** autopay is not built (the page says so; it needs a payment mandate), and "confirmation shown from the authority" is a seeded reference, since no authority exists. Insights-side exceptions for overdue family charges join the exception rules engine with FAM4.
+- **Client:** `features/constituent/ui/FamilyMoney.tsx`, `domain/familyMoney.ts`, `hooks/useFamilyMoney.ts`, `shared/api/familyMoneyEndpoints.ts`; the Money tab's Charges and Pay pages are live (`LIVE_PAGES`). Seed `18-family-money.sql`; fixtures section 53d.
+
+Run list after FAM3: `db/01-schema.sql` changed (adds `app.FamilyCharge`), so run it again on an existing database, then `db/seed/18-family-money.sql` (after seeds 09 and 15), or do the full reset from the manifest. Then `dotnet build` and `dotnet test` (new: `FamilyMoneyRulesTests`).
+
 Backend run list after CE4 (given, not run by me): the database reset steps in `db/README.md` order, then `dotnet build` and `dotnet test`. Fixtures go in `docs/kpi-fixtures.md` and `db/fixtures/`.
 
 ## 12. Later waves recorded, not planned in detail
@@ -329,3 +351,15 @@ Campus Living **Staff Mode** for CAs and RAs (proposal 9, wave 3), advanced auto
 5. **FAM1 to FAM4**, **CRW1 to CRW7**, **LSG1 to LSG6**, **CON1 to CON6**, then **CE5**.
 
 Per the working rules I will run CE1 to CE3 back to back and stop only when I need you (a decision, your check in a browser, or from CE4 a database step and `dotnet` run).
+
+### What shipped in FAM4, and what changed from the plan
+
+- **Move-in support.** `Domain/FamilyMoveInRules.cs` (pure: checklist words, notice kinds, who sees which page, who may tick an item, notification categories per relationship, the "would be sent" log), `Data/FamilyMoveInStore.cs`, `Services/FamilyMoveInService.cs`, `Endpoints/FamilyMoveInEndpoints.cs`: `GET /family/move-in`, `POST /family/move-in/checklist/{itemCode}/done`, `GET /family/notifications`, `PUT /family/notifications/{category}`, all `FAMILY.USE`. The person is the token; the optional `relationshipId` is a public id.
+- **Pages by relationship.** The service needs the Move-in tab and then the catalogue's page list: a guarantor sees arrival, checklist and notices; an emergency contact sees emergency notices only (the server filters, not the client); an authorized payer has no Move-in tab and gets 403.
+- **Property notices** (`app.FamilyPropertyNotice`) are the property team's own text: arrival, parking, loading, service and emergency, with a posting and an end time. Arrival, parking and loading make the Arrival page; service and emergency make Building notices. **The checklist** (`app.FamilyChecklistItem`) is the guarantor's own; ticking it repeats the ownership and state test in its UPDATE and is audited with the item code.
+- **Notification choices** (`app.FamilyNotificationPref`) are one row per relationship and category, apart from the resident's. A guarantor chooses about money, documents, move-in and emergencies; a payer about money; an emergency contact about emergencies. Emergencies cannot be turned off (service and a check constraint). Choices live on the Me page (a payer has no Move-in tab).
+- **Delivery log.** Worked out on each read from the person's own charges, tasks, checklist and emergency notices, then filtered by their choices; a held-back line says why. Nothing is stored or sent.
+- **Changed from the plan:** resident-controlled sharing (5.4 D) stays a recorded decision, so no appointment is shown and the page says so. The notification log has no delivery channel (no email, text or push exists). Insights-side exceptions for family tasks near a deadline, overdue charges and failed invitations are still not built: they need the exception rules engine to read `app.Family*`, and are the next FAM follow-up.
+- **Client:** `features/constituent/ui/FamilyMoveIn.tsx` (Arrival, Checklist, Notices), `FamilyNotifications.tsx` (on Me), `domain/familyMoveIn.ts`, `hooks/useFamilyMoveIn.ts`, `shared/api/familyMoveInEndpoints.ts`. Seed `19-family-movein.sql`; fixtures section 53e.
+
+Run list after FAM4: `db/01-schema.sql` changed (adds `app.FamilyPropertyNotice`, `app.FamilyChecklistItem` and `app.FamilyNotificationPref`), so run it again on an existing database, then `db/seed/19-family-movein.sql` (after seeds 09 and 15), or do the full reset from the manifest. Then `dotnet build` and `dotnet test` (new: `FamilyMoveInRulesTests`).

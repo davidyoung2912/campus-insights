@@ -2090,6 +2090,71 @@ IF OBJECT_ID(N'app.ConsentGrant',N'U') IS NULL CREATE TABLE app.ConsentGrant(
  CONSTRAINT CK_ConsentGrant_Status CHECK(StatusCode IN(N'ACTIVE',N'REVOKED')),
  CONSTRAINT CK_ConsentGrant_NotSelf CHECK(GrantorUserKey<>GranteeUserKey));
 GO
+/* Campus Family tasks and documents (FAM2). A task is something a family relationship is asked to do for one resident; a document is a reference code and a status, never the document.
+   The designated signer is a relationship, so nobody else can sign for them. Both are reached only through the signed-in person's own active relationship to the resident. */
+IF OBJECT_ID(N'app.FamilyDocument',N'U') IS NULL CREATE TABLE app.FamilyDocument(
+ FamilyDocumentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL, DocumentCode NVARCHAR(30) NOT NULL,
+ StatusCode NVARCHAR(30) NOT NULL, SignerRelationshipKey BIGINT NULL, ReferenceCode NVARCHAR(40) NULL, ExpiryDate DATE NULL,
+ UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), UpdatedByUserKey BIGINT NULL,
+ CONSTRAINT UQ_FamilyDocument_PublicId UNIQUE(PublicId), CONSTRAINT UQ_FamilyDocument UNIQUE(ResidentProfileKey,DocumentCode),
+ CONSTRAINT FK_FamilyDocument_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_FamilyDocument_Signer FOREIGN KEY(SignerRelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT FK_FamilyDocument_UpdatedBy FOREIGN KEY(UpdatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_FamilyDocument_Code CHECK(DocumentCode IN(N'GUARANTY',N'INSURANCE_PROOF')),
+ CONSTRAINT CK_FamilyDocument_Status CHECK(StatusCode IN(N'NOT_STARTED',N'SENT_FOR_SIGNATURE',N'SIGNED',N'SUBMITTED',N'ACCEPTED',N'REJECTED')));
+GO
+IF OBJECT_ID(N'app.FamilyTask',N'U') IS NULL CREATE TABLE app.FamilyTask(
+ FamilyTaskKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL, TaskCode NVARCHAR(30) NOT NULL,
+ RelationshipCode NVARCHAR(40) NOT NULL, DocumentCode NVARCHAR(30) NULL, DueDate DATE NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'OPEN', CompletedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_FamilyTask_PublicId UNIQUE(PublicId), CONSTRAINT UQ_FamilyTask UNIQUE(ResidentProfileKey,TaskCode,RelationshipCode),
+ CONSTRAINT FK_FamilyTask_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_FamilyTask_Code CHECK(TaskCode IN(N'GUARANTY_SIGN',N'INSURANCE_PROOF',N'CONTACT_CONFIRM')),
+ CONSTRAINT CK_FamilyTask_Document CHECK(DocumentCode IS NULL OR DocumentCode IN(N'GUARANTY',N'INSURANCE_PROOF')),
+ CONSTRAINT CK_FamilyTask_Status CHECK(StatusCode IN(N'OPEN',N'DONE')));
+GO
+/* Campus Family charges (FAM3). A charge is raised by a simulated authority for one kind of relationship (the guarantor or an authorized payer) and read here; this table is not a ledger.
+   Paying records the authority's confirmation reference and who paid. No card or bank detail has a column. */
+IF OBJECT_ID(N'app.FamilyCharge',N'U') IS NULL CREATE TABLE app.FamilyCharge(
+ FamilyChargeKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL, ChargeCode NVARCHAR(30) NOT NULL,
+ RelationshipCode NVARCHAR(40) NOT NULL, Amount DECIMAL(12,2) NOT NULL, DueDate DATE NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'DUE',
+ PaidAtUtc DATETIME2(3) NULL, PaidByUserKey BIGINT NULL, ConfirmationReference NVARCHAR(40) NULL,
+ CONSTRAINT UQ_FamilyCharge_PublicId UNIQUE(PublicId), CONSTRAINT UQ_FamilyCharge UNIQUE(ResidentProfileKey,ChargeCode,RelationshipCode),
+ CONSTRAINT FK_FamilyCharge_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_FamilyCharge_PaidBy FOREIGN KEY(PaidByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_FamilyCharge_Code CHECK(ChargeCode IN(N'SECURITY_DEPOSIT',N'FIRST_MONTH_RENT',N'PARKING_PERMIT',N'UTILITY_SETUP')),
+ CONSTRAINT CK_FamilyCharge_Relationship CHECK(RelationshipCode IN(N'GUARANTOR',N'PAYER')),
+ CONSTRAINT CK_FamilyCharge_Amount CHECK(Amount>0),
+ CONSTRAINT CK_FamilyCharge_Status CHECK(StatusCode IN(N'DUE',N'PAID')),
+ CONSTRAINT CK_FamilyCharge_Paid CHECK((StatusCode=N'PAID' AND PaidAtUtc IS NOT NULL AND ConfirmationReference IS NOT NULL) OR (StatusCode=N'DUE' AND PaidAtUtc IS NULL)));
+GO
+/* Campus Family move-in support (FAM4). A property notice (arrival, parking, loading, service or emergency) is the property team's own text, read here; a checklist item is a guarantor's own;
+   a notification preference is one person's choice for one relationship and category. No contact detail, appointment or message body of a resident has a column. */
+IF OBJECT_ID(N'app.FamilyPropertyNotice',N'U') IS NULL CREATE TABLE app.FamilyPropertyNotice(
+ FamilyPropertyNoticeKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(20) NOT NULL,
+ Title NVARCHAR(120) NOT NULL, Body NVARCHAR(1000) NOT NULL, PostedUtc DATETIME2(3) NOT NULL, EndsUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_FamilyPropertyNotice_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_FamilyPropertyNotice_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_FamilyPropertyNotice_Kind CHECK(KindCode IN(N'ARRIVAL',N'PARKING',N'LOADING',N'SERVICE',N'EMERGENCY')),
+ CONSTRAINT CK_FamilyPropertyNotice_Ends CHECK(EndsUtc IS NULL OR EndsUtc>PostedUtc));
+GO
+IF OBJECT_ID(N'app.FamilyChecklistItem',N'U') IS NULL CREATE TABLE app.FamilyChecklistItem(
+ FamilyChecklistItemKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, ItemCode NVARCHAR(30) NOT NULL, RelationshipCode NVARCHAR(40) NOT NULL,
+ StatusCode NVARCHAR(20) NOT NULL DEFAULT N'OPEN', DoneAtUtc DATETIME2(3) NULL, DoneByUserKey BIGINT NULL,
+ CONSTRAINT UQ_FamilyChecklistItem UNIQUE(ResidentProfileKey,ItemCode,RelationshipCode),
+ CONSTRAINT FK_FamilyChecklistItem_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_FamilyChecklistItem_DoneBy FOREIGN KEY(DoneByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_FamilyChecklistItem_Code CHECK(ItemCode IN(N'READ_ARRIVAL',N'PLAN_PARKING',N'SAVE_CONTACT',N'READ_NOTICES')),
+ CONSTRAINT CK_FamilyChecklistItem_Status CHECK(StatusCode IN(N'OPEN',N'DONE')),
+ CONSTRAINT CK_FamilyChecklistItem_Done CHECK((StatusCode=N'DONE' AND DoneAtUtc IS NOT NULL) OR (StatusCode=N'OPEN' AND DoneAtUtc IS NULL)));
+GO
+IF OBJECT_ID(N'app.FamilyNotificationPref',N'U') IS NULL CREATE TABLE app.FamilyNotificationPref(
+ FamilyNotificationPrefKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, CategoryCode NVARCHAR(20) NOT NULL, IsEnabled BIT NOT NULL,
+ UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_FamilyNotificationPref UNIQUE(RelationshipKey,CategoryCode),
+ CONSTRAINT FK_FamilyNotificationPref_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilyNotificationPref_Category CHECK(CategoryCode IN(N'FINANCIAL',N'DOCUMENT',N'MOVE_IN',N'EMERGENCY')),
+ CONSTRAINT CK_FamilyNotificationPref_Emergency CHECK(CategoryCode<>N'EMERGENCY' OR IsEnabled=1));
+GO
 IF OBJECT_ID(N'app.ResidentMilestone',N'U') IS NULL CREATE TABLE app.ResidentMilestone(
  ResidentMilestoneKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, MilestoneCode NVARCHAR(30) NOT NULL, MilestoneDate DATE NULL, OffsetDays INT NULL,
  CONSTRAINT UQ_ResidentMilestone UNIQUE(ResidentProfileKey,MilestoneCode),
