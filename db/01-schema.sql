@@ -2155,6 +2155,36 @@ IF OBJECT_ID(N'app.FamilyNotificationPref',N'U') IS NULL CREATE TABLE app.Family
  CONSTRAINT CK_FamilyNotificationPref_Category CHECK(CategoryCode IN(N'FINANCIAL',N'DOCUMENT',N'MOVE_IN',N'EMERGENCY')),
  CONSTRAINT CK_FamilyNotificationPref_Emergency CHECK(CategoryCode<>N'EMERGENCY' OR IsEnabled=1));
 GO
+/* Campus Crew vendor directory (CRW1). A vendor company is an app.Organization of type VENDOR; this is what is known about it: its trade categories, the properties it is approved for,
+   its roster (a given name and a role, linked to a sign-in only where the person has one) and its compliance documents (a reference code and an end date, never the document).
+   A company or worker that is suspended or expired is never offered new work; the state is worked out from these dates, and only a hand-set suspension is stored. */
+IF OBJECT_ID(N'app.VendorCategory',N'U') IS NULL CREATE TABLE app.VendorCategory(
+ VendorCategoryKey BIGINT IDENTITY PRIMARY KEY, OrganizationKey BIGINT NOT NULL, CategoryCode NVARCHAR(30) NOT NULL,
+ CONSTRAINT UQ_VendorCategory UNIQUE(OrganizationKey,CategoryCode),
+ CONSTRAINT FK_VendorCategory_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT CK_VendorCategory_Code CHECK(CategoryCode IN(N'PLUMBING',N'ELECTRICAL',N'HVAC',N'TURN_CLEANING',N'PAINTING',N'FLOORING',N'GENERAL_REPAIR',N'LANDSCAPING')));
+GO
+IF OBJECT_ID(N'app.VendorCoverage',N'U') IS NULL CREATE TABLE app.VendorCoverage(
+ VendorCoverageKey BIGINT IDENTITY PRIMARY KEY, OrganizationKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ApprovedUntil DATE NULL,
+ CONSTRAINT UQ_VendorCoverage UNIQUE(OrganizationKey,PropertyKey),
+ CONSTRAINT FK_VendorCoverage_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_VendorCoverage_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.VendorWorker',N'U') IS NULL CREATE TABLE app.VendorWorker(
+ VendorWorkerKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OrganizationKey BIGINT NOT NULL, RelationshipKey BIGINT NULL,
+ GivenName NVARCHAR(60) NOT NULL, RoleCode NVARCHAR(30) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'ACTIVE', ClearedUntil DATE NULL,
+ CONSTRAINT UQ_VendorWorker_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_VendorWorker_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_VendorWorker_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_VendorWorker_Role CHECK(RoleCode IN(N'ADMIN',N'DISPATCHER',N'SUPERVISOR',N'TECHNICIAN',N'INVOICE_SUBMITTER')),
+ CONSTRAINT CK_VendorWorker_Status CHECK(StatusCode IN(N'ACTIVE',N'SUSPENDED')));
+GO
+IF OBJECT_ID(N'app.VendorDocument',N'U') IS NULL CREATE TABLE app.VendorDocument(
+ VendorDocumentKey BIGINT IDENTITY PRIMARY KEY, OrganizationKey BIGINT NOT NULL, DocumentCode NVARCHAR(30) NOT NULL, ReferenceCode NVARCHAR(40) NULL, ExpiryDate DATE NOT NULL,
+ CONSTRAINT UQ_VendorDocument UNIQUE(OrganizationKey,DocumentCode),
+ CONSTRAINT FK_VendorDocument_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT CK_VendorDocument_Code CHECK(DocumentCode IN(N'INSURANCE',N'LICENSE',N'SAFETY_TRAINING')));
+GO
 IF OBJECT_ID(N'app.ResidentMilestone',N'U') IS NULL CREATE TABLE app.ResidentMilestone(
  ResidentMilestoneKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, MilestoneCode NVARCHAR(30) NOT NULL, MilestoneDate DATE NULL, OffsetDays INT NULL,
  CONSTRAINT UQ_ResidentMilestone UNIQUE(ResidentProfileKey,MilestoneCode),

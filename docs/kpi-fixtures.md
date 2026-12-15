@@ -1298,3 +1298,18 @@ Pure rules in `Domain/FamilyTaskRules.cs`, checked by `FamilyTaskRulesTests.cs` 
 
 Seed `17-family-tasks.sql`: for the pre-arrival resident's family, the guaranty (SENT_FOR_SIGNATURE, signer = `demo.family.guarantor`), the proof of insurance (NOT_STARTED) and three guarantor tasks: sign the guaranty (due 28 Dec 2026), proof of insurance (due 5 Jan 2027) and a contact confirmation (done 8 Dec). Walk-through: sign in at `/family/sign-in` as the guarantor, open Documents, sign through the simulated page, then give a reference such as POL-12345 with an end date after mid-January 2027. A second signature answers 409. Reset the demonstration to start again. The property team's review of proof (SUBMITTED to ACCEPTED or REJECTED) is not built, so a submitted proof stays under review.
 
+## 54. Campus Crew vendor directory (CRW1)
+
+Pure rules in `Domain/VendorRules.cs`, checked by `VendorRulesTests.cs` (server) and `crewCompany.test.ts` (client words). Starting value, untuned: a document ending within 30 days is ending soon (`EndingSoonDays`). The business date is `clock.Today`.
+
+| Case (today = 14 Dec 2026) | Expected |
+| --- | --- |
+| Document end date missing / 13 Dec / 14 Dec / 13 Jan / 14 Jan | MISSING / EXPIRED / ENDING_SOON / ENDING_SOON / VALID |
+| Company | ACTIVE only with both required documents (insurance, licence) in date; a missing or ended one gives EXPIRED; a hand-set suspension gives SUSPENDED whatever the dates; safety training is recorded, not required |
+| Worker | SUSPENDED when suspended by hand or the company is; EXPIRED when their clearance ended before today or the company is EXPIRED; clearance ending today is still ACTIVE |
+| New work | offered only when company and worker are both ACTIVE; otherwise a plain reason (company suspended, document ended, worker suspended, clearance ended) |
+| Property approval | approved when it has no end or ends today or later |
+| Role | administrator, dispatcher and supervisor see the roster; the administrator alone sees documents; others see only their own row |
+| Set by hand | ACTIVE or SUSPENDED only; EXPIRED answers 422 |
+
+Seed `20-vendors.sql`: Brightwork Field Services (the demonstration company; all documents in date, safety training ending 10 Jan 2027 so ending soon, one approval ended 30 Nov 2026, one suspended worker, one worker whose clearance ended 1 Dec), Harbor Turn Crew (suspended by hand) and Summit Electric (insurance ended 30 Nov 2026, so EXPIRED). Walk-through: sign in at `/crew/sign-in` as the administrator and open Me (company, roster, documents), then as the technician (own clearance only, no roster or documents). As the platform administrator, `GET /admin/vendors` lists all three and `POST /admin/vendors/{id}/status` suspends or reinstates; reload Me as the administrator to see the effect. The vendor directory screen in Insights is not built (API only).

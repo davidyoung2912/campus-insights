@@ -8,6 +8,7 @@ import { DisplayControls } from '../../../shared/ui/DisplayControls'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useConstituent } from '../hooks/constituentContext'
 import { authProvider } from '../../../shared/auth/instance'
+import { CrewCompany } from './CrewCompany'
 import { FamilyNotifications } from './FamilyNotifications'
 import { PagePlan } from './PagePlan'
 
@@ -36,6 +37,7 @@ export default function ConstituentMe() {
           <ul>{profile.excludes.map((x) => <li key={x}>{x}</li>)}</ul>
         </Card>
         {app.id === 'family' && signedIn && <FamilyNotifications />}
+        {app.id === 'crew' && signedIn && <CrewCompany />}
         <PagePlan page={me.pages[0]!} />
         <Card labelledBy="cs-display-h">
           <h2 id="cs-display-h">Display</h2>

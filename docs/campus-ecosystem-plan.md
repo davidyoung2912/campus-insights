@@ -17,7 +17,8 @@ Sources: `docs/Campus_Ecosystem_Constituent_Audience_Expansion_Proposal.md` (the
 | FAM2 | Guarantor task centre (section 6) | Built (same checks; awaiting your database step and `dotnet` run) |
 | FAM3 | Money (section 6) | Built (same checks; awaiting your database step and `dotnet` run) |
 | FAM4 | Move-in support and notices (section 6) | Built, awaiting your schema re-run, seed 19 and `dotnet` run |
-| CRW1 to CRW7 | Campus Crew, step by step (section 7) | Not started |
+| CRW1 | Vendor directory and identity (section 7) | Built, awaiting your schema re-run, seed 20 and `dotnet` run |
+| CRW2 to CRW7 | Campus Crew, step by step (section 7) | Not started |
 | LSG1 to LSG6 | Campus Leasing, step by step (section 8) | Not started |
 | CON1 to CON6 | Campus Connect, step by step (section 9) | Not started |
 | CE5 | Ecosystem close-out: requirements coverage, accessibility, readiness | Not started |

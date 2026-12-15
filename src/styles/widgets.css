@@ -261,6 +261,9 @@
 :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { box-shadow: 0 0 0 2px var(--accent, var(--sec, var(--primary))), 0 14px 28px -8px color-mix(in srgb, var(--accent, var(--sec, var(--primary))) 55%, transparent); transform: translateY(-6px); }
 @media (prefers-reduced-motion: reduce) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; } }
 :root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; }
+/* The lift moves the card away from a pointer resting on its bottom edge, which then drops it back and flickers. An invisible strip under the card keeps that edge hoverable while it is lifted. */
+.demo-accounts button { position: relative; }
+.demo-accounts button::after { content: ''; position: absolute; inset: auto 0 -8px 0; height: 8px; }
 /* Touch has no real hover: a tap would lift the card and leave it lifted, or flicker at its edge. */
 @media (hover: none) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; } }
 

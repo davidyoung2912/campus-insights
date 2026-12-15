@@ -10744,6 +10744,139 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.ACCESS
+  /api/v1/crew/company:
+    get:
+      summary: "Get my Campus Crew company"
+      description: "The company of the signed-in vendor person's own crew relationship: its state (ACTIVE, SUSPENDED or EXPIRED, worked out from a hand-set suspension and the end dates of the required insurance and licence), whether new work can be offered and why not, trade categories and approved properties. What else is shown depends on the role: the administrator sees the roster and the compliance documents, a dispatcher or supervisor the roster, anyone else only their own row. Documents are a reference code and an end date, never the document; names are given names only. The window for ending soon is 30 days, a starting value, untuned. The optional relationshipId (a public id) picks one of several."
+      operationId: getCrewCompany
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CrewCompanyDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CREW.USE
+  /api/v1/admin/vendors:
+    get:
+      summary: "List vendor companies"
+      description: "Every vendor company with its stored status, the state the rules work out, categories, approved properties, roster and compliance documents. For the platform administrator."
+      operationId: listVendors
+      tags:
+      - "Campus Crew"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorDirectoryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/vendors/{organizationId}/status:
+    post:
+      summary: "Suspend or reinstate a vendor company"
+      description: "Sets a vendor company's hand-set status to ACTIVE or SUSPENDED (EXPIRED follows from dates and answers 422). A suspended company keeps accepted jobs but is not offered new ones. Audited. Returns the directory."
+      operationId: setVendorStatus
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: organizationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetVendorStatusRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorDirectoryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/vendors/workers/{workerId}/status:
+    post:
+      summary: "Suspend or reinstate a vendor worker"
+      description: "Sets a worker's hand-set status to ACTIVE or SUSPENDED. Audited. Returns the directory."
+      operationId: setVendorWorkerStatus
+      tags:
+      - "Campus Crew"
+      parameters:
+      - name: workerId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetVendorStatusRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VendorDirectoryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
   /api/v1/family/tasks:
     get:
       summary: "Get my Campus Family tasks and documents"
@@ -13175,6 +13308,198 @@ components:
         canProvideProof:
           type: boolean
       required: [id, code, title, explanation, status, statusLabel, canSign, canProvideProof]
+      additionalProperties: false
+    VendorCoverageData:
+      type: object
+      properties:
+        propertyName:
+          type: string
+        approvedUntil:
+          type:
+          - string
+          - 'null'
+          format: date
+        approved:
+          type: boolean
+      required: [propertyName, approved]
+      additionalProperties: false
+    VendorDocumentData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        referenceCode:
+          type:
+          - string
+          - 'null'
+        expiryDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        state:
+          type: string
+          enum: [VALID, ENDING_SOON, EXPIRED, MISSING]
+        stateLabel:
+          type: string
+        required:
+          type: boolean
+      required: [code, title, state, stateLabel, required]
+      additionalProperties: false
+    VendorWorkerData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        givenName:
+          type: string
+        roleCode:
+          type: string
+        roleName:
+          type: string
+        state:
+          type: string
+          enum: [ACTIVE, SUSPENDED, EXPIRED]
+        stateLabel:
+          type: string
+        clearedUntil:
+          type:
+          - string
+          - 'null'
+          format: date
+        canBeAssigned:
+          type: boolean
+        blockReason:
+          type:
+          - string
+          - 'null'
+        isYou:
+          type: boolean
+      required: [id, givenName, roleCode, roleName, state, stateLabel, canBeAssigned, isYou]
+      additionalProperties: false
+    CrewCompanyData:
+      type: object
+      properties:
+        roleCode:
+          type: string
+        roleName:
+          type: string
+        companyName:
+          type: string
+        companyState:
+          type: string
+          enum: [ACTIVE, SUSPENDED, EXPIRED]
+        companyStateLabel:
+          type: string
+        canBeAssigned:
+          type: boolean
+        blockReason:
+          type:
+          - string
+          - 'null'
+        categories:
+          type: array
+          items:
+            type: string
+        coverage:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorCoverageData'
+        workers:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorWorkerData'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorDocumentData'
+        you:
+          oneOf:
+          - $ref: '#/components/schemas/VendorWorkerData'
+          - type: 'null'
+        asOfDate:
+          type: string
+          format: date
+        note:
+          type: string
+      required: [roleCode, roleName, companyName, companyState, companyStateLabel, canBeAssigned, categories, coverage, workers, documents, asOfDate, note]
+      additionalProperties: false
+    VendorAdminData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        storedStatus:
+          type: string
+        state:
+          type: string
+          enum: [ACTIVE, SUSPENDED, EXPIRED]
+        stateLabel:
+          type: string
+        categories:
+          type: array
+          items:
+            type: string
+        coverage:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorCoverageData'
+        workers:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorWorkerData'
+        documents:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorDocumentData'
+      required: [id, name, storedStatus, state, stateLabel, categories, coverage, workers, documents]
+      additionalProperties: false
+    VendorDirectoryData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        vendors:
+          type: array
+          items:
+            $ref: '#/components/schemas/VendorAdminData'
+      required: [asOfDate, vendors]
+      additionalProperties: false
+    SetVendorStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ACTIVE, SUSPENDED]
+      additionalProperties: false
+    CrewCompanyDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CrewCompanyData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    VendorDirectoryDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/VendorDirectoryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     FamilyTasksData:
       type: object

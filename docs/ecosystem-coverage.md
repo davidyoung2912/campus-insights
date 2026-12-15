@@ -24,7 +24,7 @@ Today (after CE3) every row is a placeholder or not started: the four apps have 
 
 | Capability | Proposal | Phase | Today |
 | --- | --- | --- | --- |
-| Vendor organization, worker roster, roles, suspended and expired states | 6.4 A, 6.5 | CRW1 (needs CE4) | Placeholder (Me) |
+| Vendor organization, worker roster, roles, suspended and expired states | 6.4 A, 6.5 | CRW1 | Built (Me), awaiting your database step and `dotnet` run |
 | Assigned queue, accept or decline, clarification | 6.4 B | CRW2 | Placeholder (Jobs) |
 | Job detail, checklist, arrival and completion, exceptions | 6.4 C | CRW3 | Placeholder (Jobs) |
 | Evidence capture (sample picker in the demonstration) | 6.4 C | CRW3 | Placeholder (Jobs) |
