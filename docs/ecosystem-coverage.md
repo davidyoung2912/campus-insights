@@ -39,24 +39,25 @@ Today (after CE3) every row is a placeholder or not started: the four apps have 
 | Capability | Proposal | Phase | Today |
 | --- | --- | --- | --- |
 | Property content and lead capture | 8.3 A | LSG1 | Built (public listings, floor plans, amenities, lead form with consent); the Me page's contact choices and verification are deferred to LSG5 |
-| Availability and pricing with as-of time and confidence | 8.3 A, B | LSG2 | Placeholder (Browse) |
-| Approved answers with a human hand-off | 8.3 C | LSG3 | Placeholder (Ask) |
+| Availability and pricing with as-of time and confidence | 8.3 A, B | LSG2 | Built (Browse: open beds with an as-of date and confidence label, rent from the rate card alone; unknown is never 0) |
+| Approved answers with a human hand-off | 8.3 C | LSG3 | Built (Ask: 14 approved answers and a hand-off to a person; the property team answers from the Performance funnel's waiting list, LSG7) |
 | Staffed tour booking | 8.3 D | LSG4, LSG6 | Built (Tour; a person with `LEASING.MANAGE` records attended or no-show from the Performance funnel) |
 | Self-guided tour | 8.3 D | After access-control and safety review | Placeholder (Planned) |
-| Saved choices, application hand-off, onboarding bridge to Campus Living | 8.3 F, 8.4 | LSG5 | Placeholder (Apply) |
-| Funnel measures and rules in Insights | 8.6 | LSG6 | Partly built: seven measures (LPF-001..007) and the waiting list on Performance; availability accuracy, monitors and exception rules are not built; roommate exploration stays Planned |
+| Saved choices, application hand-off, onboarding bridge to Campus Living | 8.3 F, 8.4 | LSG5 | Built (Apply: simulated verification, saved choices, a simulated application hand-off and a Campus Living invitation code) |
+| Funnel measures and rules in Insights | 8.6 | LSG6 | Partly built: eight measures (LPF-001..008, question response added in LSG7) and the waiting list on Performance (leads, questions, tours); availability accuracy, monitors and exception rules are not built (open follow-ups are listed at the end of `docs/campus-ecosystem-plan.md`); roommate exploration stays Planned |
 | Roommate exploration | 8.3 E | After legal and privacy review | Decision |
 
 ## Campus Connect (section 7)
 
 | Capability | Proposal | Phase | Today |
 | --- | --- | --- | --- |
-| Partner, agreement and entitlement model; access review | 7.6 | CON1 (needs CE4) | Placeholder (Me) |
+| Partner, agreement and entitlement model; access review | 7.6 | CON1 | Built (Me; admin API only), awaiting your run |
 | Read-only summary at the agreed aggregation level; small-number suppression | 7.4 A | CON2 | Placeholder (Overview) |
+| Scorecards with definitions, sources and refresh dates; reporting packages approved by a second person | 7.4 B | CON3 | Placeholder (Overview) |
 | Scorecards and approved reporting packages | 7.4 A, F | CON3 | Placeholder (Overview, Reports) |
 | Obligations, calendar, evidence, minutes, decisions | 7.4 B | CON4 | Placeholder (Obligations) |
 | Project milestones and decision log | 7.4 C | CON4 | Placeholder (Projects) |
-| Resource links and relayed emergency notices | 7.4 D, E | CON5 | Not started |
+| Resource links and relayed emergency notices | 7.4 D, E | CON5 | Built (Living Home, Family Building notices, Partners), awaiting your run |
 | Evidence room, comments, access audit | 7.4 F | CON6 | Placeholder (Reports) |
 | Resident-level, conduct, wellness or academic records | 7.5 | Never by default | Decision |
 

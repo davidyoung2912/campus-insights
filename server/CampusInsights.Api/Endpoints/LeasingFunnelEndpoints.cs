@@ -27,6 +27,10 @@ public static class LeasingFunnelEndpoints
                 Results.Ok(Envelope.Of(http, clock, await svc.MarkContactedAsync(await current.LoadAsync(ct), leadId, ct), DataStatuses.Illustrative)))
             .WithTags(tag).RequirePermission(PermissionCodes.LeasingManage).WithName("markLeasingLeadContacted");
 
+        v1.MapPost("/leasing/funnel/questions/{questionId:guid}/answered", async (Guid questionId, HttpContext http, ICurrentUser current, ILeasingFunnelService svc, IClock clock, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.MarkQuestionAnsweredAsync(await current.LoadAsync(ct), questionId, ct), DataStatuses.Illustrative)))
+            .WithTags(tag).RequirePermission(PermissionCodes.LeasingManage).WithName("markLeasingQuestionAnswered");
+
         v1.MapPost("/leasing/funnel/tours/{bookingId:guid}/outcome", async (Guid bookingId, RecordTourOutcomeRequest? request, HttpContext http, ICurrentUser current, ILeasingFunnelService svc, IClock clock, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.RecordOutcomeAsync(await current.LoadAsync(ct), bookingId, request ?? new RecordTourOutcomeRequest(null), ct), DataStatuses.Illustrative)))
             .WithTags(tag).RequirePermission(PermissionCodes.LeasingManage).WithName("recordLeasingTourOutcome");

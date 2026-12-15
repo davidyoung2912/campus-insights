@@ -23,14 +23,16 @@ export function funnelSummary(d: { overall: Pick<FunnelScorecardData, 'leads'>; 
 export const followUpLabel = (code: string): string => (code === 'EMAIL' ? 'Email' : code === 'PHONE' ? 'Phone' : 'No follow-up')
 
 /** One sentence for the top of the waiting list. */
-export function workSummary(w: Pick<LeasingFunnelWorkData, 'leadsWaiting' | 'toursWaiting'>): string {
+export function workSummary(w: Pick<LeasingFunnelWorkData, 'leadsWaiting' | 'toursWaiting'> & { questionsWaiting?: number }): string {
   const l = w.leadsWaiting
   const t = w.toursWaiting
-  if (l === 0 && t === 0) return 'Nothing is waiting: every lead is marked contacted and every past tour has an outcome.'
+  const q = w.questionsWaiting ?? 0
+  if (l === 0 && t === 0 && q === 0) return 'Nothing is waiting: every lead is marked contacted, every question is answered and every past tour has an outcome.'
   const parts = [] as string[]
   if (l > 0) parts.push(`${l} new ${l === 1 ? 'lead' : 'leads'} to answer`)
+  if (q > 0) parts.push(`${q} ${q === 1 ? 'question' : 'questions'} to answer`)
   if (t > 0) parts.push(`${t} ${t === 1 ? 'tour' : 'tours'} with no outcome`)
-  return `${parts.join(' and ')}.`
+  return `${parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}` : parts[0]}.`
 }
 
 export const moreWaitingNote = (shown: number, total: number): string | null => (total > shown ? `Showing the oldest ${shown} of ${total}.` : null)

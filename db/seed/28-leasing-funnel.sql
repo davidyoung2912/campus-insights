@@ -59,6 +59,18 @@ BEGIN TRY
   SELECT p.PropertyKey,CAST(DATEADD(DAY,3,x.Created) AS DATE),'10:00',CONCAT(N'Prospect ',l.N,N'.',l.M),CONCAT(N'lpf.',l.N,N'.',l.M,N'@campusinsights.local'),N'EMAIL',N'LSG-CONSENT-1',DATEADD(HOUR,1,x.Created),
          CASE l.T WHEN 'A' THEN N'ATTENDED' WHEN 'X' THEN N'NO_SHOW' WHEN 'C' THEN N'CANCELLED' ELSE N'BOOKED' END,0,DATEADD(HOUR,1,x.Created),DATEADD(HOUR,1,x.Created)
   FROM #LpfL l JOIN #LpfP p ON p.N=l.N CROSS APPLY(SELECT DATEADD(DAY,-(55-9*l.M),@now) AS Created)x WHERE l.T<>'-';
+  /* Questions (LSG7): N property, hrs hours until answered (NULL: not answered), age days since it was asked. */
+  IF COL_LENGTH(N'app.LeasingQuestion',N'AnsweredAtUtc') IS NULL RAISERROR(N'Run db/01-schema.sql again first (it adds app.LeasingQuestion.AnsweredAtUtc).',16,1);
+  CREATE TABLE #LpfQ(N INT,M INT,Hrs DECIMAL(5,1) NULL,AgeDays INT,Topic NVARCHAR(20));
+  INSERT INTO #LpfQ(N,M,Hrs,AgeDays,Topic) VALUES
+   (1,1,3.0,20,N'RENT'),(1,2,40.0,12,N'FLOOR_PLANS'),(1,3,NULL,5,N'TOURS'),
+   (2,1,5.0,18,N'AMENITIES'),(2,2,NULL,9,N'APPLYING'),(2,3,NULL,0,N'AVAILABILITY'),
+   (3,1,2.0,25,N'LEASE'),(3,2,4.0,10,N'ACCESSIBILITY'),(3,3,NULL,3,N'OTHER');
+  INSERT INTO app.LeasingQuestion(PropertyKey,TopicCode,NoteText,GivenName,Email,FollowUpCode,ConsentVersion,ConsentAtUtc,StatusCode,CreatedAtUtc,AnsweredAtUtc)
+  SELECT p.PropertyKey,q.Topic,NULL,CONCAT(N'Asker ',q.N,N'.',q.M),CONCAT(N'lpq.',q.N,N'.',q.M,N'@campusinsights.local'),N'EMAIL',N'LSG-CONSENT-1',x.Created,
+         CASE WHEN q.Hrs IS NULL THEN N'NEW' ELSE N'ANSWERED' END,x.Created,CASE WHEN q.Hrs IS NULL THEN NULL ELSE DATEADD(MINUTE,CAST(q.Hrs*60 AS INT),x.Created) END
+  FROM #LpfQ q JOIN #LpfP p ON p.N=q.N CROSS APPLY(SELECT DATEADD(DAY,-q.AgeDays,@now) AS Created)x;
+  DROP TABLE #LpfQ;
   DROP TABLE #LpfL; DROP TABLE #LpfP;
   PRINT 'Campus Insights Campus Leasing funnel seed (LSG6) done.';
  END

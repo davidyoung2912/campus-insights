@@ -3045,7 +3045,7 @@ GO
 IF OBJECT_ID(N'app.LeasingQuestion',N'U') IS NULL CREATE TABLE app.LeasingQuestion(
  LeasingQuestionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NULL, TopicCode NVARCHAR(20) NOT NULL, NoteText NVARCHAR(300) NULL,
  GivenName NVARCHAR(80) NOT NULL, Email NVARCHAR(254) NOT NULL, PhoneText NVARCHAR(30) NULL, FollowUpCode NVARCHAR(10) NOT NULL, ConsentVersion NVARCHAR(20) NOT NULL, ConsentAtUtc DATETIME2(3) NOT NULL,
- StatusCode NVARCHAR(10) NOT NULL DEFAULT N'NEW', CreatedAtUtc DATETIME2(3) NOT NULL,
+ StatusCode NVARCHAR(10) NOT NULL DEFAULT N'NEW', CreatedAtUtc DATETIME2(3) NOT NULL, AnsweredAtUtc DATETIME2(3) NULL,
  CONSTRAINT UQ_LeasingQuestion_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_LeasingQuestion_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_LeasingQuestion_Topic CHECK(TopicCode IN(N'FLOOR_PLANS',N'AMENITIES',N'RENT',N'AVAILABILITY',N'TOURS',N'APPLYING',N'LEASE',N'ACCESSIBILITY',N'OTHER')),
@@ -3054,6 +3054,9 @@ IF OBJECT_ID(N'app.LeasingQuestion',N'U') IS NULL CREATE TABLE app.LeasingQuesti
  CONSTRAINT CK_LeasingQuestion_Phone CHECK(FollowUpCode<>N'PHONE' OR PhoneText IS NOT NULL));
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingQuestion_Email' AND object_id=OBJECT_ID(N'app.LeasingQuestion')) CREATE INDEX IX_LeasingQuestion_Email ON app.LeasingQuestion(Email,CreatedAtUtc);
+GO
+/* LSG7: when a person on the property team answered the question (NULL until then). */
+IF COL_LENGTH(N'app.LeasingQuestion',N'AnsweredAtUtc') IS NULL ALTER TABLE app.LeasingQuestion ADD AnsweredAtUtc DATETIME2(3) NULL;
 GO
 
 /* LSG4: staffed tours. A window is a weekly time a property can start a tour (weekday 1 Monday to 7 Sunday, a property-local start time, how many may start then); the times a prospect can book are worked out from
@@ -3125,4 +3128,134 @@ IF OBJECT_ID(N'app.LeasingLivingInvitation',N'U') IS NULL CREATE TABLE app.Leasi
  CONSTRAINT FK_LeasingLivingInvitation_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_LeasingLivingInvitation_Handoff FOREIGN KEY(LeasingHandoffKey) REFERENCES app.LeasingHandoff(LeasingHandoffKey),
  CONSTRAINT FK_LeasingLivingInvitation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+
+/* Campus Connect agreements and entitlements (CON1, docs/campus-ecosystem-plan.md section 9). An agreement the partner organization may see through Campus Connect: it points at a
+   partnership agreement already in the warehouse (which is never changed) and adds what Connect needs: a hand-set status, the aggregation level the agreement names, an optional
+   end of access, the next access review date and which data products and actions it permits. Projects are attached the same way. Nothing here widens Insights access: the
+   Insights Partnerships screens keep reading app.fnAllowedAgreement. */
+IF OBJECT_ID(N'app.ConnectAgreement',N'U') IS NULL CREATE TABLE app.ConnectAgreement(
+ ConnectAgreementKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OrganizationKey BIGINT NOT NULL, PartnershipAgreementKey BIGINT NOT NULL,
+ StatusCode NVARCHAR(12) NOT NULL DEFAULT N'ACTIVE', AggregationLevelCode NVARCHAR(12) NOT NULL DEFAULT N'PROPERTY', EntitlementEndDate DATE NULL, NextReviewDate DATE NOT NULL,
+ LastReviewedAtUtc DATETIME2(3) NULL, LastReviewedByUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ConnectAgreement_PublicId UNIQUE(PublicId), CONSTRAINT UQ_ConnectAgreement UNIQUE(OrganizationKey,PartnershipAgreementKey),
+ CONSTRAINT FK_ConnectAgreement_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_ConnectAgreement_Agreement FOREIGN KEY(PartnershipAgreementKey) REFERENCES dw.FactPartnershipAgreement(PartnershipAgreementKey),
+ CONSTRAINT FK_ConnectAgreement_ReviewedBy FOREIGN KEY(LastReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectAgreement_Status CHECK(StatusCode IN(N'ACTIVE',N'SUSPENDED')),
+ CONSTRAINT CK_ConnectAgreement_Level CHECK(AggregationLevelCode IN(N'PROPERTY',N'AGREEMENT')));
+GO
+IF OBJECT_ID(N'app.ConnectEntitlement',N'U') IS NULL CREATE TABLE app.ConnectEntitlement(
+ ConnectEntitlementKey BIGINT IDENTITY PRIMARY KEY, ConnectAgreementKey BIGINT NOT NULL, DataProductCode NVARCHAR(30) NOT NULL, ActionCode NVARCHAR(20) NOT NULL,
+ CONSTRAINT UQ_ConnectEntitlement UNIQUE(ConnectAgreementKey,DataProductCode,ActionCode),
+ CONSTRAINT FK_ConnectEntitlement_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT CK_ConnectEntitlement_Product CHECK(DataProductCode IN(N'PROPERTY_SUMMARY',N'SCORECARD',N'REPORT_PACKAGE',N'OBLIGATIONS',N'MILESTONES',N'EVIDENCE_ROOM',N'RESOURCE_LINKS',N'EMERGENCY_RELAY')),
+ CONSTRAINT CK_ConnectEntitlement_Action CHECK(ActionCode IN(N'VIEW',N'COMMENT',N'SUBMIT_EVIDENCE')));
+GO
+IF OBJECT_ID(N'app.ConnectAgreementProject',N'U') IS NULL CREATE TABLE app.ConnectAgreementProject(
+ ConnectAgreementProjectKey BIGINT IDENTITY PRIMARY KEY, ConnectAgreementKey BIGINT NOT NULL, ProjectKey BIGINT NOT NULL,
+ CONSTRAINT UQ_ConnectAgreementProject UNIQUE(ConnectAgreementKey,ProjectKey),
+ CONSTRAINT FK_ConnectAgreementProject_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT FK_ConnectAgreementProject_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey));
+GO
+
+/* Campus Connect reporting packages (CON3). A package is a frozen copy of the agreed scorecard made by Campus staff for one agreement. It follows the report approval statuses
+   (DRAFT, PENDING_APPROVAL, APPROVED, REJECTED) and a partner sees an APPROVED one only. Measures are stored already through small-number suppression, so a value that was
+   hidden when the package was made stays hidden (HiddenReasonCode SUPPRESSED or NO_DATA, value null). The decision note is for staff and is never shown to a partner. */
+IF OBJECT_ID(N'app.ConnectPackage',N'U') IS NULL CREATE TABLE app.ConnectPackage(
+ ConnectPackageKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ConnectAgreementKey BIGINT NOT NULL, Title NVARCHAR(120) NOT NULL,
+ AsOfDate DATE NOT NULL, SnapshotDate DATE NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'DRAFT', CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ SubmittedAtUtc DATETIME2(3) NULL, DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, DecisionNote NVARCHAR(200) NULL,
+ CONSTRAINT UQ_ConnectPackage_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConnectPackage_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT FK_ConnectPackage_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ConnectPackage_DecidedBy FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectPackage_Status CHECK(StatusCode IN(N'DRAFT',N'PENDING_APPROVAL',N'APPROVED',N'REJECTED')));
+GO
+IF OBJECT_ID(N'app.ConnectPackageMeasure',N'U') IS NULL CREATE TABLE app.ConnectPackageMeasure(
+ ConnectPackageMeasureKey BIGINT IDENTITY PRIMARY KEY, ConnectPackageKey BIGINT NOT NULL, MeasureCode NVARCHAR(30) NOT NULL, ValueNumber DECIMAL(18,4) NULL, HiddenReasonCode NVARCHAR(12) NULL,
+ CONSTRAINT UQ_ConnectPackageMeasure UNIQUE(ConnectPackageKey,MeasureCode),
+ CONSTRAINT FK_ConnectPackageMeasure_Package FOREIGN KEY(ConnectPackageKey) REFERENCES app.ConnectPackage(ConnectPackageKey),
+ CONSTRAINT CK_ConnectPackageMeasure_Hidden CHECK((ValueNumber IS NULL AND HiddenReasonCode IN(N'SUPPRESSED',N'NO_DATA')) OR (ValueNumber IS NOT NULL AND HiddenReasonCode IS NULL)));
+GO
+/* Campus Connect obligations and milestones (CON4). The warehouse obligations (dw.FactPartnershipObligation) are never changed. A partner submits evidence as a title and a reference
+   code (never a link or a file); Campus staff accept it or send it back with a fixed reason. A record is minutes, a decision or a remediation step shared with the partner, owned on the
+   Campus side or the partner's side. Neither table holds a resident or a contact. */
+IF OBJECT_ID(N'app.ConnectEvidence',N'U') IS NULL CREATE TABLE app.ConnectEvidence(
+ ConnectEvidenceKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ConnectAgreementKey BIGINT NOT NULL, ObligationCode NVARCHAR(50) NOT NULL,
+ Title NVARCHAR(120) NOT NULL, ReferenceCode NVARCHAR(40) NOT NULL, StatusCode NVARCHAR(12) NOT NULL DEFAULT N'SUBMITTED', ReturnReasonCode NVARCHAR(20) NULL,
+ SubmittedByUserKey BIGINT NOT NULL, SubmittedAtUtc DATETIME2(3) NOT NULL, ReviewedByUserKey BIGINT NULL, ReviewedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ConnectEvidence_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConnectEvidence_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT FK_ConnectEvidence_SubmittedBy FOREIGN KEY(SubmittedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ConnectEvidence_ReviewedBy FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectEvidence_Status CHECK(StatusCode IN(N'SUBMITTED',N'ACCEPTED',N'RETURNED')),
+ CONSTRAINT CK_ConnectEvidence_Reason CHECK((StatusCode=N'RETURNED' AND ReturnReasonCode IN(N'NOT_READABLE',N'WRONG_ITEM',N'INCOMPLETE',N'OUT_OF_DATE')) OR (StatusCode<>N'RETURNED' AND ReturnReasonCode IS NULL)));
+GO
+IF OBJECT_ID(N'app.ConnectRecord',N'U') IS NULL CREATE TABLE app.ConnectRecord(
+ ConnectRecordKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ConnectAgreementKey BIGINT NOT NULL, KindCode NVARCHAR(16) NOT NULL,
+ ObligationCode NVARCHAR(50) NULL, Title NVARCHAR(120) NOT NULL, OwnerSideCode NVARCHAR(8) NOT NULL, DueDate DATE NULL, NoteText NVARCHAR(200) NULL,
+ StatusCode NVARCHAR(8) NOT NULL DEFAULT N'OPEN', CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, DoneAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ConnectRecord_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConnectRecord_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT FK_ConnectRecord_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectRecord_Kind CHECK(KindCode IN(N'MINUTES',N'DECISION',N'REMEDIATION')),
+ CONSTRAINT CK_ConnectRecord_Owner CHECK(OwnerSideCode IN(N'CAMPUS',N'PARTNER')),
+ CONSTRAINT CK_ConnectRecord_Status CHECK(StatusCode IN(N'OPEN',N'DONE')));
+GO
+/* Campus Connect resource and calendar links and relayed emergency notices (CON5). A link is an https address added by Campus staff for one agreement; it reaches residents and family only
+   once a second person approves it. A relayed emergency notice keeps the source's own category, source system, wording, issue time and end time; Campus Insights only carries it
+   and records when it was relayed. Neither table holds a resident or a contact. */
+IF OBJECT_ID(N'app.ConnectLink',N'U') IS NULL CREATE TABLE app.ConnectLink(
+ ConnectLinkKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ConnectAgreementKey BIGINT NOT NULL, KindCode NVARCHAR(10) NOT NULL,
+ Title NVARCHAR(80) NOT NULL, LinkUrl NVARCHAR(300) NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'DRAFT', CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ ApprovedByUserKey BIGINT NULL, ApprovedAtUtc DATETIME2(3) NULL, WithdrawnAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ConnectLink_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConnectLink_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT FK_ConnectLink_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ConnectLink_ApprovedBy FOREIGN KEY(ApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectLink_Kind CHECK(KindCode IN(N'RESOURCE',N'CALENDAR')),
+ CONSTRAINT CK_ConnectLink_Status CHECK(StatusCode IN(N'DRAFT',N'APPROVED',N'WITHDRAWN')),
+ CONSTRAINT CK_ConnectLink_Https CHECK(LinkUrl LIKE N'https://%'),
+ CONSTRAINT CK_ConnectLink_SecondPerson CHECK(ApprovedByUserKey IS NULL OR ApprovedByUserKey<>CreatedByUserKey),
+ CONSTRAINT CK_ConnectLink_Approved CHECK(StatusCode<>N'APPROVED' OR (ApprovedByUserKey IS NOT NULL AND ApprovedAtUtc IS NOT NULL)));
+GO
+IF OBJECT_ID(N'app.ConnectEmergencyNotice',N'U') IS NULL CREATE TABLE app.ConnectEmergencyNotice(
+ ConnectEmergencyNoticeKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ConnectAgreementKey BIGINT NOT NULL, CategoryCode NVARCHAR(10) NOT NULL,
+ SourceCode NVARCHAR(20) NOT NULL, NoteText NVARCHAR(200) NOT NULL, IssuedAtUtc DATETIME2(3) NOT NULL, RelayedAtUtc DATETIME2(3) NOT NULL, EndsAtUtc DATETIME2(3) NULL,
+ StatusCode NVARCHAR(8) NOT NULL DEFAULT N'ACTIVE', RelayedByUserKey BIGINT NOT NULL, ClearedAtUtc DATETIME2(3) NULL, ClearedByUserKey BIGINT NULL,
+ CONSTRAINT UQ_ConnectEmergencyNotice_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConnectEmergencyNotice_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT FK_ConnectEmergencyNotice_RelayedBy FOREIGN KEY(RelayedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ConnectEmergencyNotice_ClearedBy FOREIGN KEY(ClearedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectEmergencyNotice_Category CHECK(CategoryCode IN(N'CLOSURE',N'WEATHER',N'SAFETY',N'OUTAGE')),
+ CONSTRAINT CK_ConnectEmergencyNotice_Source CHECK(SourceCode IN(N'UNIVERSITY_ALERT',N'CITY_ALERT',N'PROPERTY_OPS')),
+ CONSTRAINT CK_ConnectEmergencyNotice_Status CHECK(StatusCode IN(N'ACTIVE',N'CLEARED')),
+ CONSTRAINT CK_ConnectEmergencyNotice_Ends CHECK(EndsAtUtc IS NULL OR EndsAtUtc>IssuedAtUtc));
+GO
+
+/* Campus Connect evidence room, comments and audit (CON6). A partner comment is a short note on an approved package; Campus staff answer it with one reply. Notes are at most 200 plain
+   characters with no address or link, and no person is named to the other side. An access event records that a partner opened the evidence room or commented: who (by role), what and when,
+   never what was read. Neither table holds a resident, a contact or a document. */
+IF OBJECT_ID(N'app.ConnectComment',N'U') IS NULL CREATE TABLE app.ConnectComment(
+ ConnectCommentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ConnectPackageKey BIGINT NOT NULL, SideCode NVARCHAR(8) NOT NULL,
+ ReplyToCommentKey BIGINT NULL, AuthorUserKey BIGINT NOT NULL, NoteText NVARCHAR(200) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ConnectComment_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConnectComment_Package FOREIGN KEY(ConnectPackageKey) REFERENCES app.ConnectPackage(ConnectPackageKey),
+ CONSTRAINT FK_ConnectComment_ReplyTo FOREIGN KEY(ReplyToCommentKey) REFERENCES app.ConnectComment(ConnectCommentKey),
+ CONSTRAINT FK_ConnectComment_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectComment_Side CHECK((SideCode=N'PARTNER' AND ReplyToCommentKey IS NULL) OR (SideCode=N'CAMPUS' AND ReplyToCommentKey IS NOT NULL)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UQ_ConnectComment_OneReply' AND object_id=OBJECT_ID(N'app.ConnectComment'))
+ CREATE UNIQUE INDEX UQ_ConnectComment_OneReply ON app.ConnectComment(ReplyToCommentKey) WHERE ReplyToCommentKey IS NOT NULL;
+GO
+IF OBJECT_ID(N'app.ConnectAccessEvent',N'U') IS NULL CREATE TABLE app.ConnectAccessEvent(
+ ConnectAccessEventKey BIGINT IDENTITY PRIMARY KEY, ConnectAgreementKey BIGINT NOT NULL, UserKey BIGINT NOT NULL, RoleCode NVARCHAR(20) NOT NULL, KindCode NVARCHAR(16) NOT NULL,
+ OccurredAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_ConnectAccessEvent_Agreement FOREIGN KEY(ConnectAgreementKey) REFERENCES app.ConnectAgreement(ConnectAgreementKey),
+ CONSTRAINT FK_ConnectAccessEvent_User FOREIGN KEY(UserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ConnectAccessEvent_Kind CHECK(KindCode IN(N'ROOM_OPENED',N'COMMENT_ADDED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectAccessEvent_Agreement' AND object_id=OBJECT_ID(N'app.ConnectAccessEvent'))
+ CREATE INDEX IX_ConnectAccessEvent_Agreement ON app.ConnectAccessEvent(ConnectAgreementKey,OccurredAtUtc DESC);
 GO

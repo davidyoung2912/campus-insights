@@ -78,6 +78,17 @@ DROP FUNCTION IF EXISTS app.fnResidentSelf;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.ConnectAccessEvent;
+DROP TABLE IF EXISTS app.ConnectComment;
+DROP TABLE IF EXISTS app.ConnectEmergencyNotice;
+DROP TABLE IF EXISTS app.ConnectLink;
+DROP TABLE IF EXISTS app.ConnectRecord;
+DROP TABLE IF EXISTS app.ConnectEvidence;
+DROP TABLE IF EXISTS app.ConnectPackageMeasure;
+DROP TABLE IF EXISTS app.ConnectPackage;
+DROP TABLE IF EXISTS app.ConnectAgreementProject;
+DROP TABLE IF EXISTS app.ConnectEntitlement;
+DROP TABLE IF EXISTS app.ConnectAgreement;
 DROP TABLE IF EXISTS app.LeasingLivingInvitation;
 DROP TABLE IF EXISTS app.LeasingHandoff;
 DROP TABLE IF EXISTS app.LeasingSavedPlace;

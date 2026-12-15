@@ -20,10 +20,13 @@ public sealed record FunnelTourFact(Guid PropertyId, string PropertyCode, string
 /// <summary>A published property and whether its latest availability count is recent.</summary>
 public sealed record FunnelListingFact(Guid PropertyId, string PropertyCode, string PropertyName, bool RecentCount);
 
+/// <summary>One question a prospect sent about a property (LSG3) and when a person answered it (null until then). No note, name or address is read into a measure.</summary>
+public sealed record FunnelQuestionFact(Guid PropertyId, string PropertyCode, string PropertyName, DateTime CreatedAtUtc, DateTime? AnsweredAtUtc);
+
 public sealed record FunnelMeasure(string Code, string Title, string Unit, decimal? Value, int Numerator, int Denominator, string Status, string Basis);
 
 /// <summary>
-/// Campus Leasing funnel measures (LPF-001..007), pure. Every figure is a ratio of sums over the facts given, so a scope total is never an average of property ratios, and a measure with nothing to
+/// Campus Leasing funnel measures (LPF-001..008), pure. Every figure is a ratio of sums over the facts given, so a scope total is never an average of property ratios, and a measure with nothing to
 /// divide is UNAVAILABLE, never 0. These describe what was recorded: none says why, none is a target, and none calls a figure good or bad. They have no registry metric code (they read the prospect
 /// side's own records, not the data warehouse), so the codes are this feature's own.
 /// </summary>
@@ -71,8 +74,17 @@ public static class LeasingFunnel
         Ratio("LPF-007", "Availability freshness", listings.Count(l => l.RecentCount), listings.Count,
             "Published properties whose latest property count is recent enough to show open beds, over published properties. This is freshness, not accuracy: nothing records how many beds were truly open.");
 
-    public static IReadOnlyList<FunnelMeasure> All(IReadOnlyCollection<FunnelLeadFact> leads, IReadOnlyCollection<FunnelTourFact> tours, IReadOnlyCollection<FunnelListingFact> listings, DateTime nowUtc) =>
-        [LeadResponse(leads, nowUtc), LeadToTour(leads), LeadToApplication(leads), TourToApplication(tours), NoShow(tours), Duplicates(leads), AvailabilityFreshness(listings)];
+    /// <summary>Same rule as lead response, for questions: answered within the response time, over questions that were answered or whose time is up.</summary>
+    public static FunnelMeasure QuestionResponse(IReadOnlyCollection<FunnelQuestionFact> questions, DateTime nowUtc)
+    {
+        var limit = TimeSpan.FromHours(LeasingFunnelParameters.ResponseHours);
+        var due = questions.Where(q => q.AnsweredAtUtc is not null || nowUtc - q.CreatedAtUtc >= limit).ToList();
+        return Ratio("LPF-008", "Question response", due.Count(q => q.AnsweredAtUtc is { } a && a - q.CreatedAtUtc <= limit), due.Count,
+            $"Questions a person marked answered within {LeasingFunnelParameters.ResponseHours} hours, over questions that were answered or whose {LeasingFunnelParameters.ResponseHours} hours are up. A question is not a lead, so it is not in the lead measures.");
+    }
+
+    public static IReadOnlyList<FunnelMeasure> All(IReadOnlyCollection<FunnelLeadFact> leads, IReadOnlyCollection<FunnelTourFact> tours, IReadOnlyCollection<FunnelListingFact> listings, IReadOnlyCollection<FunnelQuestionFact> questions, DateTime nowUtc) =>
+        [LeadResponse(leads, nowUtc), LeadToTour(leads), LeadToApplication(leads), TourToApplication(tours), NoShow(tours), Duplicates(leads), AvailabilityFreshness(listings), QuestionResponse(questions, nowUtc)];
 
     public static bool IsSmallSample(int leads) => leads < LeasingFunnelParameters.SmallSample;
 

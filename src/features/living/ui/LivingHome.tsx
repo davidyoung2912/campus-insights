@@ -6,6 +6,7 @@ import { House, ListChecks } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { landingOf, phaseLine, phaseTabs } from '../domain/livingNav'
 import { LivingIntroGate } from './LivingIntroGate'
+import { LivingConnect } from './LivingConnect'
 import { NeedsYou } from './NeedsYou'
 import { PAGE_BLURBS, STAGE_LABELS, STAGE_POSE } from '../domain/livingCopy'
 import { useLiving } from '../hooks/livingContext'
@@ -41,6 +42,7 @@ function HomeBody() {
           </div>
         </Card>
         <NeedsYou />
+        <LivingConnect />
         <h2>In this phase</h2>
         <ul className="living-tiles">
           {phaseTabs(me.tabs).map((t) => {

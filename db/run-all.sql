@@ -36,6 +36,11 @@
 :r $(DbFolder)/seed/26-leasing-tours.sql
 :r $(DbFolder)/seed/27-leasing-prospect.sql
 :r $(DbFolder)/seed/28-leasing-funnel.sql
+:r $(DbFolder)/seed/29-connect-agreements.sql
+:r $(DbFolder)/seed/30-connect-packages.sql
+:r $(DbFolder)/seed/31-connect-obligations.sql
+:r $(DbFolder)/seed/32-connect-relay.sql
+:r $(DbFolder)/seed/33-connect-room.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

@@ -1550,4 +1550,121 @@ Nothing is sent: the verification message is returned on screen and says so. Aud
 
 Staff records: a NEW lead becomes CONTACTED once (a second try is 409), recording `ContactedAtUtc` from the clock; a BOOKED tour on or after its day becomes ATTENDED or NO_SHOW once (an earlier day, a recorded or a cancelled tour is 409). A lead or tour outside the person's scope answers 404. Nothing is ever decided by the clock: a passed tour stays "waiting" until a person records it. The waiting list shows first name, property, date and follow-up choice, never an email address or number. Audit records name the public id and the code only.
 
-Seed `28-leasing-funnel.sql` (three properties, eighteen leads over 55 days, dates relative to the database clock when it runs; the newest lead of each property is exactly one day old, so it is already past the 24 hours): property 1 has 6 leads (3 answered in time at 2, 5 and 3 hours, 1 late at 30 hours, 2 never answered), property 2 has 6 (2 in time at 4 and 6 hours, 2 late at 26 and 50 hours, 2 never answered) and property 3 has 6 (5 in time at 1, 2, 3, 2 and 8 hours, 1 never answered). Overall hand check, whatever the run date: LPF-001 10 of 18 = 55.6%; LPF-006 3 repeats (leads 1.3 once, 2.2 twice) over 18 + 3 = 14.3%; 12 tours were booked, one cancelled, so LPF-002 counts 11 of 18 leads = 61.1%; 7 attended, 3 no-show and 1 booked and unrecorded, so LPF-005 is 3 of 10 = 30.0% and one tour shows in the waiting list; the never-answered leads (6) are the waiting leads. No hand-off is seeded, so LPF-003 reads 0 of 18 and LPF-004 0 of 7 (0.0%) until the demonstration's own prospect hands one off. Database step: `01-schema.sql` again (adds `app.LeasingLead.ContactedAtUtc`), then `seed/28-leasing-funnel.sql`, without a drop.
+Seed `28-leasing-funnel.sql` (three properties, eighteen leads over 55 days, dates relative to the database clock when it runs; the newest lead of each property is exactly one day old, so it is already past the 24 hours): property 1 has 6 leads (3 answered in time at 2, 5 and 3 hours, 1 late at 30 hours, 2 never answered), property 2 has 6 (2 in time at 4 and 6 hours, 2 late at 26 and 50 hours, 2 never answered) and property 3 has 6 (5 in time at 1, 2, 3, 2 and 8 hours, 1 never answered). Overall hand check, whatever the run date: LPF-001 10 of 18 = 55.6%; LPF-006 3 repeats (leads 1.3 once, 2.2 twice) over 18 + 3 = 14.3%; 12 tours were booked, one cancelled, so LPF-002 counts 11 of 18 leads = 61.1%; 7 attended, 3 no-show and 1 booked and unrecorded, so LPF-005 is 3 of 10 = 30.0% and one tour shows in the waiting list; the never-answered leads (6) are the waiting leads. No hand-off is seeded, so LPF-003 reads 0 of 18 and LPF-004 0 of 7 (0.0%) until the demonstration's own prospect hands one off. Database step: `01-schema.sql` again (adds `app.LeasingLead.ContactedAtUtc` and, from LSG7, `app.LeasingQuestion.AnsweredAtUtc`), then `seed/28-leasing-funnel.sql`, without a drop. The seed's history part runs once: a database that already ran it before LSG7 has no seeded questions until a reset.
+
+**LSG7 additions.** `POST /leasing/funnel/questions/{questionId}/answered` (`LEASING.MANAGE`) marks a NEW question ANSWERED once and records `AnsweredAtUtc` (a second try is 409; a question outside the scope, or one with no property, is 404; audited with the public id). The waiting list now lists up to 20 questions (first name, topic label, the short plain-words note and follow-up choice; never an address or number) and `questionsWaiting`. **LPF-008 Question response** = questions answered within 24 hours, over questions that were answered or whose 24 hours are up (same rule as LPF-001, a ratio of sums; untuned). Hand check: questions asked 48 h ago answered after 3 h, 100 h ago answered after 30 h, 48 h ago unanswered, 2 h ago unanswered: 1 of 3 = 33.3%. Questions are not leads, so they are not in LPF-001..006. Seed: nine questions (three a property over 25 days): answered in time at 3, 5, 2 and 4 hours, one answered late at 40 hours, three unanswered and past 24 hours, one asked today and unanswered (left out). Overall LPF-008 = 4 of 8 = 50.0%; four questions show as waiting. Availability accuracy, Mycroft monitors and exception rules for LPF-001..008 remain unbuilt.
+
+## 61. Campus Connect agreements and entitlements (CON1)
+
+`GET /api/v1/connect/agreements` (`CONNECT.USE`) answers the signed-in partner person's own organization through their own connect relationship (optional `relationshipId`, a public id, narrows it; one not held is 404). `GET /admin/connect/agreements`, `POST /admin/connect/agreements/{agreementId}/status` and `POST .../review` need `ADMIN.ACCESS` and are audited. `Domain/ConnectRules.cs` is pure; review due soon (30 days) and the review interval (180 days) are **untuned** starting values. There is no ratio or metric here; the rules are state and permission checks.
+
+| Rule | Hand check (today 14 Dec 2026) |
+| --- | --- |
+| Hand-set SUSPENDED | Suspended whatever the dates say |
+| Ended | An entitlement end date or the partnership agreement's own end date before today: ENDED. Ending today is still in force |
+| Review overdue | Next review 13 Dec 2026: REVIEW_OVERDUE, no access. 14 Dec 2026 to 13 Jan 2027: REVIEW_DUE, still in force. 14 Jan 2027 or later: ACTIVE |
+| In force | ACTIVE and REVIEW_DUE only. Entitlements and projects are returned empty otherwise, with a plain reason |
+| Pairs | Every product can be VIEWed; COMMENT on scorecard, report package, obligations, milestones and evidence room; SUBMIT_EVIDENCE on obligations, milestones and evidence room |
+| Roles | DIRECTOR sees every product the agreement permits; FACILITIES sees milestones, evidence room, resource links and emergency notices only |
+| Review | Records the time and reviewer and sets the next review 180 days after today; returns the directory |
+
+Seed `29-connect-agreements.sql` (dates relative to the database clock when it runs): the demonstration housing office has P3-JUNIPER (in force, next review 150 days ahead, 12 entitlements across all eight products at the property level) and P3-SUMMIT (next review 20 days ago, so REVIEW_OVERDUE and nothing shown; five entitlement rows over four products; project PRJ-C004). Sign in as the director: one agreement in force with eight products, one showing "The access review for this agreement is overdue" and no products. As the facilities representative: P3-JUNIPER shows milestones, evidence room, resource links and emergency notices only. As the administrator: record a review on P3-SUMMIT and it moves to ACTIVE and shows four products to the director (property summary, milestones, evidence room, emergency notices) and three to the facilities representative (milestones, evidence room, emergency notices). The partnership agreements and the Insights Partnerships screens are not changed. Database step: `01-schema.sql` again (adds three `app` tables), then `seed/29-connect-agreements.sql`, without a drop.
+
+## 62. Campus Connect property summary and small-number suppression (CON2)
+
+`GET /api/v1/connect/agreements/{agreementId}/summary` (`CONNECT.USE`, optional `relationshipId`) gives the signed-in partner person the bed counts of the property under one of their own organization's agreements. It is refused (403) unless access is in force, the agreement permits PROPERTY_SUMMARY with VIEW and the person's role may see it (a facilities representative may not); an agreement of another organization is 404. `Domain/ConnectSuppression.cs` is pure. The floor of 5 is an **untuned** starting value. Totals come from `sem.fnOccupancyInventoryAsOf` (latest snapshot on or before today); buildings (only at the PROPERTY level) are counted from lease records, so they can differ slightly from the totals. Leased occupancy is leased over rentable (a ratio of sums).
+
+| Rentable | Leased | Shown |
+| --- | --- | --- |
+| 4 | 4 | Nothing (group smaller than 5) |
+| 100 | 3 | Rentable 100 only (leased, vacant and ratio hidden) |
+| 100 | 97 | Rentable 100 only (3 vacant is small) |
+| 100 | 100 | Rentable 100 only (0 vacant gives the leased count away) |
+| 10 | 5 | All shown (5 and 5 meet the floor), 50% |
+| 200 | 150 | 200, 150, 50, 75% |
+
+Secondary suppression: buildings (100, 80), (60, 2), (50, 20) with the total's leased count shown. The second building's leased count is hidden, and so is the visible one with the fewest leased beds (50, 20), so it cannot be found by subtraction. With two hidden buildings, or a hidden total, nothing more is hidden.
+
+Walk-through (after the CON1 steps; no new schema or seed): sign in as the housing director, open Me. P3-JUNIPER (in force) shows a Property summary with rentable, leased and vacant beds, the occupancy and a building table; P3-SUMMIT (review overdue) shows no summary. As the facilities representative no summary appears. As the administrator, record a review on P3-SUMMIT and it gains a summary if its entitlements include one. The contracts carry counts only; a test fails if a property name suggests a resident, email, conduct or wellness field.
+
+## 63. Campus Connect scorecard and reporting packages (CON3)
+
+`GET /api/v1/connect/agreements/{agreementId}/scorecard` and `/packages` (`CONNECT.USE`, optional `relationshipId`) give a partner person the agreed measures and the approved reporting packages of one of their own agreements, under the same checks as the CON2 summary (access in force, the agreement permits the product for VIEW, the role may see it; 403 otherwise, 404 for another organization's agreement). Campus staff use `GET|POST /connect/packages` and `POST /connect/packages/{packageId}/submit|approve|reject` (`PARTNER.READ` plus the agreement grant through `app.fnAllowedAgreement`; approve and reject also `REPORTS.APPROVE`). Measures are RENTABLE_BEDS, LEASED_BEDS, VACANT_BEDS and LEASED_OCCUPANCY, each with a definition and a source note; the refresh date is the operating snapshot date. A package stores its measures when it is made, already through the CON2 suppression rule (`ConnectScorecard.Compute`, which reuses `ConnectSuppression.Apply`). The suppression floor (5) is untuned.
+
+| Rentable | Leased | Scorecard shows |
+| --- | --- | --- |
+| none | none | all four NO_DATA (never 0) |
+| 4 | 4 | rentable, leased, vacant, occupancy all SUPPRESSED (a group under 5 shows nothing; the rule hides the rentable count too) |
+| 100 | 3 | rentable 100; leased, vacant, occupancy SUPPRESSED |
+| 200 | 150 | 200, 150, 50, 0.75 |
+
+| Package rule | Hand check |
+| --- | --- |
+| Status | DRAFT, then PENDING_APPROVAL on submit, then APPROVED or REJECTED. A rejected package can be submitted again (its decision is cleared). Statuses and the self-decision rule are `ReportApproval` |
+| Partner sees | APPROVED packages only. A draft, a waiting one and a rejected one never appear, and nobody is named |
+| Frozen | The figures and the as-of date are stored when the package is made. A later change to the data never alters an approved package |
+| Approval | Needs `REPORTS.APPROVE` and someone other than the author (403 otherwise); 409 when the package is not waiting. The decision note (at most 200 plain characters) is for staff and never reaches a partner |
+| Making one | Needs the agreement in force and REPORT_PACKAGE VIEW permitted (409 otherwise); title 1 to 120 plain characters, no angle brackets; 404 outside the staff user's agreement grants |
+| Access stops | If the agreement is suspended, ended or its review is overdue, the partner sees no scorecard and no package, approved or not. Approval stays recorded |
+| Audit | CONNECT_PACKAGE_CREATED, _SUBMITTED, _APPROVED, _REJECTED, with codes only |
+
+Seed `30-connect-packages.sql`: P3-JUNIPER gets "Fall quarter-start scorecard" (APPROVED about 31 days ago, 480 rentable, 441 leased, 39 vacant, 0.9188) and "Month-end scorecard" (PENDING_APPROVAL), made by one demonstration staff account and decided by another. The figures are illustrative and frozen.
+
+Walk-through (after the schema re-run, seeds 29 and 30, and the `dotnet` run): sign in as the housing director, open Me. P3-JUNIPER shows a Scorecard (live) and Reporting packages (one approved package, not the waiting one). P3-SUMMIT shows neither (review overdue). As the facilities representative neither appears. As an Insights staff account with `PARTNER.READ` open Partners: the Campus Connect packages section lists P3-JUNIPER with both packages. Make a package (draft), submit it, then sign in as a different account with `REPORTS.APPROVE` and approve it: it then appears for the housing director. The author sees "Someone other than the author approves this" and no Approve button.
+
+## 64. Campus Connect obligations, evidence and records (CON4)
+
+`GET /api/v1/connect/agreements/{agreementId}/obligations` (`CONNECT.USE`, optional `relationshipId`) gives a partner person the register, calendar and shared records of one of their own agreements, under the same checks as CON2 and CON3 but for the OBLIGATIONS product (access in force, the agreement permits VIEW, the role may see it: a housing director does, a facilities representative does not). `POST .../obligations/{obligationCode}/evidence` needs SUBMIT_EVIDENCE as well. Campus staff use `GET /connect/obligations`, `POST /connect/evidence/{id}/accept|return`, `POST /connect/records` and `POST /connect/records/{id}/done` (`PARTNER.READ` plus the agreement grant through `app.fnAllowedAgreement`). Obligations are read from `dw.FactPartnershipObligation` and never written. Starting value: due soon is within 14 days (`ConnectObligationRules.DueSoonDays`, untuned).
+
+| Rule | Hand check |
+| --- | --- |
+| Complete | Status and evidence both COMPLETE or ACCEPTED in the warehouse (P3-001). Accepted submissions are shown beside the obligation and do not complete it |
+| Timing | DONE when complete (or a record is done); OVERDUE when due before the as-of date; DUE_SOON within 14 days (inclusive); otherwise UPCOMING |
+| Evidence | A title (1 to 120 plain characters) and a reference code (3 to 40 characters; letters, digits, dot, dash, underscore; starts with a letter or digit; never a link or a file). 404 for an obligation the agreement does not have; 409 when the obligation is complete or a submission is already waiting (checked under a lock) |
+| Review | Staff accept a waiting submission, or send it back with one of NOT_READABLE, WRONG_ITEM, INCOMPLETE, OUT_OF_DATE (422 without one). The partner reads the fixed sentence, never staff text. 409 when it is no longer waiting |
+| Records | MINUTES, DECISION or REMEDIATION, owned by CAMPUS or PARTNER, optional obligation code of the same agreement (404 otherwise), optional due date, optional note of at most 200 plain characters with no email address or link. Only while access is in force and obligations are permitted (409 otherwise) |
+| Calendar | Every incomplete obligation and every open record with a due date, soonest first |
+| Counts | total, complete, overdue, due soon, evidence waiting for review, open records |
+| Audit | CONNECT_EVIDENCE_SUBMITTED, _ACCEPTED, _RETURNED, CONNECT_RECORD_CREATED, _DONE, with codes only. No person is named to a partner |
+
+Seed `31-connect-obligations.sql`: P3-JUNIPER has evidence waiting for review on P3-JUNIPER-RPT (DOC-RPT-2026-Q4), evidence sent back as INCOMPLETE on P3-JUNIPER-CAP (DOC-CAP-2026-01), minutes and a decision (done, owned by Campus) and an open remediation step owned by the partner, due in 10 days. Hand check at an as-of date of 14 December 2026 with the seeded obligations: P3-JUNIPER-Q3 (due 31 October, complete) is DONE; P3-JUNIPER-RPT (due 31 January 2027, in progress) is UPCOMING; P3-JUNIPER-CAP (due 31 March 2027) is UPCOMING. Counts: 3 total, 1 complete, 0 overdue, 0 due soon, 1 waiting for review, 1 open record.
+
+Walk-through (after the schema re-run, seed 31 and the `dotnet` run): sign in as the housing director, open Me. P3-JUNIPER shows Obligations with a calendar, the submitted and returned evidence, the three records and a Submit evidence form on each obligation that is not complete and has nothing waiting. P3-SUMMIT shows nothing (review overdue). As the facilities representative no obligations show. As an Insights staff account with `PARTNER.READ` open Partners: Obligations for Campus Connect lists the waiting submission with Accept and Send back (choose a reason), the records with Mark done, and a form to add a record.
+
+## 65. Campus Connect links and relayed emergency notices (CON5)
+
+`GET /api/v1/living/connect` (`LIVING.USE`) and `GET /api/v1/family/connect` (`FAMILY.USE`, optional `relationshipId`) give a resident or a family member the approved links and the active relayed emergency notices of the partner agreements at their own property. Staff use `GET /connect/relay`, `POST /connect/links`, `.../links/{id}/approve|withdraw`, `POST /connect/notices` and `.../notices/{id}/clear` (`PARTNER.READ` through `app.fnAllowedAgreement`; approving also needs `REPORTS.APPROVE`). Starting values are untuned: current within 6 hours of the relay, longest life 72 hours, clock skew 5 minutes.
+
+| Rule | Hand check |
+| --- | --- |
+| What is shown | Only from an agreement whose access is in force (ACTIVE or REVIEW_DUE) and that permits RESOURCE_LINKS VIEW (links) or EMERGENCY_RELAY VIEW (notices). A suspended, ended or review-overdue agreement shows nothing |
+| Link address | Absolute https; at most 300 characters; no spaces; no user name or password; default port only; a DNS name with a dot (no IP address, no localhost). 422 otherwise. Host is shown beside the link |
+| Link title and kind | Title 1 to 80 plain characters; kind RESOURCE or CALENDAR |
+| Link approval | A link starts DRAFT and is not shown. A second person (not the one who added it, with `REPORTS.APPROVE`) approves it; the same person gets 409. Only DRAFT can be approved. Withdraw works on DRAFT or APPROVED. The same address twice on one agreement (not withdrawn) is 409 |
+| Notice | Category CLOSURE, WEATHER, SAFETY or OUTAGE; source UNIVERSITY_ALERT, CITY_ALERT or PROPERTY_OPS; the source's own wording 1 to 200 characters with no email address or link; the source's issue time (not more than 5 minutes ahead, not older than 72 hours); an optional end time after the issue time and within 72 hours of it. The relay time is the server's |
+| Shown notice | ACTIVE, issued, and before its end (no end time means 72 hours after the issue). Newest issue first |
+| Freshness | CURRENT when the relay is at most 6 hours old, else EARLIER with "Relayed earlier. Check the source for the latest." Worked out on read |
+| Audience | An emergency contact in Campus Family sees notices and no links; every other relationship sees both. A resident or family member with no property, or an agreement with nothing shared, gets empty lists (not an error) |
+| Audit | CONNECT_LINK_ADDED (kind), _APPROVED, _WITHDRAWN, CONNECT_NOTICE_RELAYED (category and source), _CLEARED. No wording is stored in the audit trail |
+| No identifiers | The shown contracts carry public ids, the source's name, times and words only: no organization, person, or internal key |
+
+Seed `32-connect-relay.sql`: adds the partnership agreement P3-EASTGATE at E-001 (where the demonstration residents and family live; one report obligation) with a Connect agreement permitting RESOURCE_LINKS and EMERGENCY_RELAY, and the same partnership grants as P3-JUNIPER. Three approved links (housing contacts, dining, the move-in and term calendar), one DRAFT (campus shuttle) added by `demo.partner`, and two relayed notices: a WEATHER notice from the university alert system issued 3 hours ago and relayed 2 hours ago (CURRENT, ends in 45 hours) and an OUTAGE notice from property operations issued 26 hours ago and relayed 25 hours ago (EARLIER, ends in 22 hours).
+
+Walk-through (after the schema re-run, seed 32 and the `dotnet` run): sign in to Campus Living as the daily resident. Home shows "Emergency notices passed on" (two notices, the first marked "Relayed recently", the second "Relayed earlier. Check the source for the latest.") and "Links from your university" (three links). Sign in to Campus Family as the guarantor: Building notices shows the same two blocks above the property's own notices. As `demo.partner` open Partners: P3-EASTGATE lists the draft link with no Approve button (you added it); as `demo.legal` Approve appears and approving shows it to residents. Clear a notice and it disappears from Home.
+
+
+## 66. Campus Connect evidence room, comments and audit (CON6)
+
+`GET /api/v1/connect/agreements/{agreementId}/evidence-room` and `POST .../packages/{packageId}/comments` (`CONNECT.USE`, optional `relationshipId`) give a partner person the approved packages of their own agreement with comments and Campus replies, and the evidence Campus accepted. Staff use `GET /connect/audit` and `POST /connect/comments/{commentId}/reply` (`PARTNER.READ` through `app.fnAllowedAgreement`); the periodic access review is recorded by the platform administrator through the CON1 route `POST /admin/connect/agreements/{id}/review`. Starting values are untuned: 3 comments waiting per package, a 30-day audit window, 20 recent events per agreement.
+
+| Rule | Hand check |
+| --- | --- |
+| Who opens the room | Access in force (ACTIVE or REVIEW_DUE), the agreement permits EVIDENCE_ROOM VIEW and the role may see it (director and facilities). Otherwise 403; another organization's agreement is 404 |
+| What it shows | Packages only if the agreement also permits REPORT_PACKAGE VIEW and the role may see it; always the accepted evidence (title, reference code, obligation, date). Drafts and packages waiting for approval never appear. No person is named; a partner comment reads "Your organization", a reply "Campus" |
+| Comment | Needs EVIDENCE_ROOM COMMENT. Required, at most 200 characters, no email address or link (422). 404 for a package that is not an approved one of that agreement. 409 when 3 of the person's organization's comments on that package still have no reply |
+| Reply | One Campus reply per partner comment (409 for a second, or for replying to a reply); 404 outside the staff user's grants. Same note rule |
+| Access trail | Opening the room (ROOM_OPENED) and adding a comment (COMMENT_ADDED) each write one event with the partner role and the time; never what was read, never a name |
+| Audit | Per agreement: review standing (days to or since the next review), publications (approved packages with approver name and partner comment count; staff only), comments waiting, last-30-day counts and up to 20 recent events |
+| Audit rows | CONNECT_COMMENT_ADDED (agreement code), CONNECT_COMMENT_ANSWERED. No wording is stored in the audit trail |
+
+Seed `33-connect-room.sql`: on P3-JUNIPER's approved "Fall quarter-start scorecard", a partner comment 20 days ago with a Campus reply 19 days ago, a second partner comment 2 days ago with no reply, and four events (two openings, two comments). Walk-through (after the schema re-run, seed 33 and the `dotnet` run): as `demo.connect.director` open Me, then the P3-JUNIPER Evidence room: the package shows one answered thread and one waiting comment; add a note and it appears as "Your organization". As `demo.partner` open Partners: the audit shows 1 comment waiting, a trail of 4 events, and the review 150 days away; reply and the waiting count falls to 0. P3-SUMMIT (review overdue) shows nothing to its partner.

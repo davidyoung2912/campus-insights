@@ -27,6 +27,7 @@ describe('leasing funnel words', () => {
     expect(workSummary({ leadsWaiting: 0, toursWaiting: 0 })).toMatch(/^Nothing is waiting/)
     expect(workSummary({ leadsWaiting: 1, toursWaiting: 2 })).toBe('1 new lead to answer and 2 tours with no outcome.')
     expect(workSummary({ leadsWaiting: 3, toursWaiting: 0 })).toBe('3 new leads to answer.')
+    expect(workSummary({ leadsWaiting: 1, toursWaiting: 1, questionsWaiting: 2 })).toBe('1 new lead to answer, 2 questions to answer and 1 tour with no outcome.')
   })
 
   it('notes when more are waiting than shown', () => {

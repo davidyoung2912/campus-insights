@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { completeFamilyChecklistItem, getFamilyMoveIn, getFamilyNotifications, setFamilyNotification } from '../../../shared/api/familyMoveInEndpoints'
+import { completeFamilyChecklistItem, getFamilyConnect, getFamilyMoveIn, getFamilyNotifications, setFamilyNotification } from '../../../shared/api/familyMoveInEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { useSession } from '../../../shared/auth/useSession'
 
@@ -36,4 +36,10 @@ export function useFamilyNotificationChoice(relationshipId: string | undefined) 
     mutationFn: (v: { category: string; enabled: boolean }) => setFamilyNotification(v.category, v.enabled, relationshipId),
     onSuccess: () => qc.invalidateQueries({ queryKey: base }),
   })
+}
+
+/** The links and relayed emergency notices Campus Connect shares for the property of one relationship (a public id). */
+export function useFamilyConnect(relationshipId: string | undefined) {
+  const base = useOwnKey()
+  return useQuery({ queryKey: [...base, 'connect', relationshipId ?? ''], queryFn: ({ signal }) => getFamilyConnect(relationshipId, signal), select: (a) => a.data, retry: false })
 }

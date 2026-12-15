@@ -122,6 +122,26 @@
       "kind": "seed"
     },
     {
+      "file": "seed/29-connect-agreements.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/30-connect-packages.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/31-connect-obligations.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/32-connect-relay.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/33-connect-room.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

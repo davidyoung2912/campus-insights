@@ -5,6 +5,10 @@ import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { PartnerWork } from './PartnerWork'
+import { ConnectPackages } from './ConnectPackages'
+import { ConnectObligationsStaff } from './ConnectObligationsStaff'
+import { ConnectRelayStaff } from './ConnectRelayStaff'
+import { ConnectAuditStaff } from './ConnectAuditStaff'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 
 /**
@@ -22,6 +26,10 @@ export default function PartnershipsScreen() {
         <DashboardBody exportPage="partnerships" result={result} label="the partnerships workspace" />
         <ScenarioSwitcher area="partnerships" />
         <PartnerWork />
+        <ConnectPackages />
+        <ConnectObligationsStaff />
+        <ConnectRelayStaff />
+        <ConnectAuditStaff />
       </div>
     </>
   )

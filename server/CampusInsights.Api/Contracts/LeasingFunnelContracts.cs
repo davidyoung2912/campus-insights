@@ -14,6 +14,9 @@ public sealed record FunnelLeadWorkData(Guid LeadId, Guid PropertyId, string Pro
 /// <summary>A booked tour whose day has come and whose outcome nobody has recorded.</summary>
 public sealed record FunnelTourWorkData(Guid BookingId, Guid PropertyId, string PropertyName, string GivenName, DateOnly SlotDate, string TimeLabel);
 
-public sealed record LeasingFunnelWorkData(IReadOnlyList<FunnelLeadWorkData> Leads, IReadOnlyList<FunnelTourWorkData> Tours, int LeadsWaiting, int ToursWaiting, string Note);
+/// <summary>A question a prospect sent, waiting for a person. First name, topic and the short plain-words note only: no address or number is shown.</summary>
+public sealed record FunnelQuestionWorkData(Guid QuestionId, Guid PropertyId, string PropertyName, string GivenName, string Topic, string TopicLabel, string? Note, DateTime CreatedAtUtc, string FollowUp, bool Overdue);
+
+public sealed record LeasingFunnelWorkData(IReadOnlyList<FunnelLeadWorkData> Leads, IReadOnlyList<FunnelTourWorkData> Tours, IReadOnlyList<FunnelQuestionWorkData> Questions, int LeadsWaiting, int ToursWaiting, int QuestionsWaiting, string Note);
 
 public sealed record RecordTourOutcomeRequest(string? Outcome);

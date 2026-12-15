@@ -80,7 +80,7 @@ public class LeasingFunnelTests
     [Fact]
     public void A_measure_with_nothing_to_divide_is_unavailable_never_zero()
     {
-        foreach (var m in LeasingFunnel.All([], [], [], Now))
+        foreach (var m in LeasingFunnel.All([], [], [], [], Now))
         {
             Assert.Null(m.Value);
             Assert.Equal(LeasingFunnel.Unavailable, m.Status);
@@ -89,9 +89,19 @@ public class LeasingFunnelTests
     }
 
     [Fact]
-    public void All_lists_the_seven_measures_in_code_order()
+    public void Question_response_counts_answers_in_time_over_questions_answered_or_past_their_time()
     {
-        Assert.Equal(["LPF-001", "LPF-002", "LPF-003", "LPF-004", "LPF-005", "LPF-006", "LPF-007"], LeasingFunnel.All([], [], [], Now).Select(m => m.Code));
+        FunnelQuestionFact Q(double hoursAgo, double? answeredAfter = null) => new(P, "S-001", "Alpha", Now.AddHours(-hoursAgo), answeredAfter is null ? null : Now.AddHours(-hoursAgo + answeredAfter.Value));
+        var m = LeasingFunnel.QuestionResponse([Q(48, 3), Q(100, 30), Q(48), Q(2)], Now);
+        Assert.Equal((1, 3), (m.Numerator, m.Denominator));
+        Assert.Equal(33.3m, m.Value);
+        Assert.Equal("LPF-008", m.Code);
+    }
+
+    [Fact]
+    public void All_lists_the_eight_measures_in_code_order()
+    {
+        Assert.Equal(["LPF-001", "LPF-002", "LPF-003", "LPF-004", "LPF-005", "LPF-006", "LPF-007", "LPF-008"], LeasingFunnel.All([], [], [], [], Now).Select(m => m.Code));
     }
 
     [Fact]

@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
+import type { ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
 
 /** Campus Living reads and writes. None takes an identifier: "me" is whoever the token says, resolved on the server. */
 export const getLivingMe = (signal?: AbortSignal) => http.get<Envelope<LivingMeData>>('/living/me', { signal })
@@ -48,3 +48,6 @@ export const getInspection = (signal?: AbortSignal) => http.get<Envelope<Inspect
 export const saveInspectionArea = (areaCode: string, body: InspectionSaveRequest) => http.put<Envelope<InspectionData>>(`/living/inspection/${encodeURIComponent(areaCode)}`, body)
 
 export const submitInspection = () => http.post<Envelope<InspectionData>>('/living/inspection/submit')
+
+/** Resource and calendar links and relayed emergency notices that Campus Connect shares for the resident's own property. No identifier: the property comes from the token. */
+export const getLivingConnect = (signal?: AbortSignal) => http.get<Envelope<ConnectRelayShownData>>('/living/connect', { signal })

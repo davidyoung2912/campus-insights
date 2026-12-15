@@ -9,7 +9,8 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { checklistSummary, emptyArrivalText, noticeSummary } from '../domain/familyMoveIn'
 import { formatDay } from '../domain/familyTasks'
 import { useConstituent } from '../hooks/constituentContext'
-import { useFamilyChecklistDone, useFamilyMoveIn } from '../hooks/useFamilyMoveIn'
+import { useFamilyChecklistDone, useFamilyConnect, useFamilyMoveIn } from '../hooks/useFamilyMoveIn'
+import { ConnectRelayView } from '../../../shared/connect/ConnectRelayView'
 
 function useMoveInView() {
   const { me, app } = useConstituent()
@@ -102,9 +103,13 @@ export function FamilyChecklistPage() {
 /** The property's service and emergency notices, kept apart from marketing, with a link to the person's own notification choices. */
 export function FamilyNoticesPage() {
   const { query, appId } = useMoveInView()
+  const { me } = useConstituent()
+  const connect = useFamilyConnect(me?.relationship.id)
   if (!query.data) return <Loading query={query} />
   const d = query.data.data
   return (
+    <>
+    {connect.data && <ConnectRelayView data={connect.data} idPrefix="fam-connect" />}
     <Card labelledBy="family-notices-h">
       <h2 id="family-notices-h">Building notices</h2>
       <p role="status">{noticeSummary(d.notices)}</p>
@@ -112,5 +117,6 @@ export function FamilyNoticesPage() {
       <p className="muted">Notices come from the property team. An offer or advertisement is never shown here.</p>
       <p><Link className="btn btn--secondary" to={`/${appId}/me`}><Bell className="btn__icon" aria-hidden="true" /> Choose how you hear about them</Link></p>
     </Card>
+    </>
   )
 }

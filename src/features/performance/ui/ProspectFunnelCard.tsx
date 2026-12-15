@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getFunnelWork, getProspectFunnel, markLeadContacted, recordTourOutcome } from '../../../shared/api/leasingFunnelEndpoints'
+import { getFunnelWork, getProspectFunnel, markLeadContacted, markQuestionAnswered, recordTourOutcome } from '../../../shared/api/leasingFunnelEndpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { FunnelScorecardData, LeasingFunnelWorkData } from '../../../shared/api/types'
@@ -46,14 +46,15 @@ function FunnelWork() {
     await qc.invalidateQueries({ queryKey: queryKeys.work({ userId, persona: null }, 'prospect-funnel') })
   }
   const contacted = useMutation({ mutationFn: (leadId: string) => markLeadContacted(leadId), onSuccess })
+  const answered = useMutation({ mutationFn: (questionId: string) => markQuestionAnswered(questionId), onSuccess })
   const outcome = useMutation({ mutationFn: (v: { bookingId: string; outcome: 'ATTENDED' | 'NO_SHOW' }) => recordTourOutcome(v.bookingId, v.outcome), onSuccess })
 
   if (query.isError && isApiError(query.error) && query.error.status === 403) return null
   if (query.isPending) return <Skeleton height="4rem" />
   if (query.isError) return <Banner kind="danger" title="The waiting list could not load"><p>{messageOf(query.error)}</p></Banner>
   const w = query.data.data
-  const failure = contacted.error ?? outcome.error
-  const busy = contacted.isPending || outcome.isPending
+  const failure = contacted.error ?? answered.error ?? outcome.error
+  const busy = contacted.isPending || answered.isPending || outcome.isPending
   return (
     <section aria-labelledby="funnel-work-h">
       <h3 id="funnel-work-h">Waiting for a person</h3>
@@ -72,6 +73,21 @@ function FunnelWork() {
             ))}
           </ul>
           {moreWaitingNote(w.leads.length, w.leadsWaiting) && <p className="muted">{moreWaitingNote(w.leads.length, w.leadsWaiting)}</p>}
+        </>
+      )}
+      {w.questions.length > 0 && (
+        <>
+          <h4>Questions from prospects</h4>
+          <ul className="card-list">
+            {w.questions.map((q) => (
+              <li key={q.questionId} className="card-item">
+                <p><strong>{q.givenName}</strong> · {q.propertyName} · {q.topicLabel} · {shortDate(q.createdAtUtc)} · {followUpLabel(q.followUp)}{q.overdue && <span className="family-badge family-badge--bad"> Past the response time</span>}</p>
+                {q.note && <p className="muted">{q.note}</p>}
+                <Button icon={CircleCheck} variant="secondary" disabled={busy} onClick={() => answered.mutate(q.questionId)}>Mark answered</Button>
+              </li>
+            ))}
+          </ul>
+          {moreWaitingNote(w.questions.length, w.questionsWaiting) && <p className="muted">{moreWaitingNote(w.questions.length, w.questionsWaiting)}</p>}
         </>
       )}
       {w.tours.length > 0 && (

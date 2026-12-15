@@ -8,6 +8,7 @@ import { DisplayControls } from '../../../shared/ui/DisplayControls'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useConstituent } from '../hooks/constituentContext'
 import { authProvider } from '../../../shared/auth/instance'
+import { ConnectAgreements } from './ConnectAgreements'
 import { CrewCompany } from './CrewCompany'
 import { FamilyNotifications } from './FamilyNotifications'
 import { LeasingVerifyCard } from './LeasingProspect'
@@ -39,6 +40,7 @@ export default function ConstituentMe() {
         </Card>
         {app.id === 'family' && signedIn && <FamilyNotifications />}
         {app.id === 'crew' && signedIn && <CrewCompany />}
+        {app.id === 'connect' && signedIn && <ConnectAgreements />}
         {app.id === 'leasing' && signedIn && <LeasingVerifyCard />}
         <PagePlan page={me.pages[0]!} />
         <Card labelledBy="cs-display-h">

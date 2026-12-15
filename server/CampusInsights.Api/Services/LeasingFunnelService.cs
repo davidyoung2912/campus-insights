@@ -11,6 +11,7 @@ public interface ILeasingFunnelService
     Task<LeasingFunnelWorkData> WorkAsync(UserRecord user, CancellationToken ct);
     Task<LeasingFunnelWorkData> MarkContactedAsync(UserRecord user, Guid leadId, CancellationToken ct);
     Task<LeasingFunnelWorkData> RecordOutcomeAsync(UserRecord user, Guid bookingId, RecordTourOutcomeRequest request, CancellationToken ct);
+    Task<LeasingFunnelWorkData> MarkQuestionAnsweredAsync(UserRecord user, Guid questionId, CancellationToken ct);
 }
 
 /// <summary>
@@ -21,7 +22,7 @@ public interface ILeasingFunnelService
 public sealed class LeasingFunnelService(ILeasingFunnelStore store, IAuditLog audit, IClock clock) : ILeasingFunnelService
 {
     private const string Note = "These describe what was recorded in Campus Leasing, not why it happened, and none is a target. The application system is simulated, so application figures follow the demonstration's own hand-offs.";
-    private const string WorkNote = "Mark a lead contacted when a person has answered it, and record each tour after its day. Nothing is guessed from the clock: a tour with no outcome stays here until someone records it.";
+    private const string WorkNote = "Mark a lead contacted and a question answered when a person has replied, and record each tour after its day. Nothing is guessed from the clock: a tour with no outcome stays here until someone records it.";
 
     public async Task<ProspectFunnelData> ScopeAsync(UserRecord user, CancellationToken ct)
     {
@@ -31,11 +32,11 @@ public sealed class LeasingFunnelService(ILeasingFunnelStore store, IAuditLog au
         var rows = await store.FactsAsync(user.Id, now, since, today, ct);
         var listings = rows.Listings.Select(l => new FunnelListingFact(l.PropertyId, l.PropertyCode, l.PropertyName,
             LeasingAvailabilityRules.Confidence(l.SnapshotDate is null ? null : DateOnly.FromDateTime(l.SnapshotDate.Value), today) == LeasingAvailabilityRules.Recent)).ToList();
-        var overall = Card(null, "All properties in view", rows.Leads, rows.Tours, listings, now);
-        var ids = rows.Leads.Select(l => (l.PropertyId, l.PropertyCode, l.PropertyName)).Concat(rows.Tours.Select(t => (t.PropertyId, t.PropertyCode, t.PropertyName)))
+        var overall = Card(null, "All properties in view", rows.Leads, rows.Tours, listings, rows.Questions, now);
+        var ids = rows.Leads.Select(l => (l.PropertyId, l.PropertyCode, l.PropertyName)).Concat(rows.Questions.Select(q => (q.PropertyId, q.PropertyCode, q.PropertyName))).Concat(rows.Tours.Select(t => (t.PropertyId, t.PropertyCode, t.PropertyName)))
             .Concat(listings.Select(l => (l.PropertyId, l.PropertyCode, l.PropertyName))).Distinct().OrderBy(p => p.PropertyCode, StringComparer.Ordinal).ToList();
         var properties = ids.Select(p => Card(p.PropertyId, p.PropertyName, rows.Leads.Where(l => l.PropertyId == p.PropertyId).ToList(),
-            rows.Tours.Where(t => t.PropertyId == p.PropertyId).ToList(), listings.Where(l => l.PropertyId == p.PropertyId).ToList(), now)).ToList();
+            rows.Tours.Where(t => t.PropertyId == p.PropertyId).ToList(), listings.Where(l => l.PropertyId == p.PropertyId).ToList(), rows.Questions.Where(q => q.PropertyId == p.PropertyId).ToList(), now)).ToList();
         return new ProspectFunnelData(DateOnly.FromDateTime(since), today, LeasingFunnelParameters.WindowDays, LeasingFunnelParameters.ResponseHours, overall, properties, Note);
     }
 
@@ -47,7 +48,9 @@ public sealed class LeasingFunnelService(ILeasingFunnelStore store, IAuditLog au
             rows.Leads.Select(l => new FunnelLeadWorkData(l.LeadId, l.PropertyId, l.PropertyName, l.GivenName, l.CreatedAtUtc, l.FollowUpCode,
                 LeasingFunnelRules.Overdue(l.CreatedAtUtc, now, LeasingFunnelParameters.ResponseHours))).ToList(),
             rows.Tours.Select(t => new FunnelTourWorkData(t.BookingId, t.PropertyId, t.PropertyName, t.GivenName, DateOnly.FromDateTime(t.SlotDate), LeasingTourRules.TimeLabel(t.SlotTime))).ToList(),
-            rows.LeadsWaiting, rows.ToursWaiting, WorkNote);
+            rows.Questions.Select(q => new FunnelQuestionWorkData(q.QuestionId, q.PropertyId, q.PropertyName, q.GivenName, q.TopicCode, LeasingAnswerRules.TopicLabel(q.TopicCode), q.NoteText, q.CreatedAtUtc, q.FollowUpCode,
+                LeasingFunnelRules.Overdue(q.CreatedAtUtc, now, LeasingFunnelParameters.ResponseHours))).ToList(),
+            rows.LeadsWaiting, rows.ToursWaiting, rows.QuestionsWaiting, WorkNote);
     }
 
     public async Task<LeasingFunnelWorkData> MarkContactedAsync(UserRecord user, Guid leadId, CancellationToken ct)
@@ -58,6 +61,17 @@ public sealed class LeasingFunnelService(ILeasingFunnelStore store, IAuditLog au
             case FunnelChange.WrongState: throw ApiException.Conflict("That lead is already marked contacted.");
         }
         await audit.WriteAsync(user.ExternalSubject, "LEASING_LEAD_CONTACTED", "LeasingLead", leadId, AuditOutcome.Success, new { status = "CONTACTED" }, ct);
+        return await WorkAsync(user, ct);
+    }
+
+    public async Task<LeasingFunnelWorkData> MarkQuestionAnsweredAsync(UserRecord user, Guid questionId, CancellationToken ct)
+    {
+        switch (await store.MarkQuestionAnsweredAsync(user.Id, questionId, clock.UtcNow, ct))
+        {
+            case FunnelChange.NotFound: throw ApiException.NotFound();
+            case FunnelChange.WrongState: throw ApiException.Conflict("That question is already marked answered.");
+        }
+        await audit.WriteAsync(user.ExternalSubject, "LEASING_QUESTION_ANSWERED", "LeasingQuestion", questionId, AuditOutcome.Success, new { status = "ANSWERED" }, ct);
         return await WorkAsync(user, ct);
     }
 
@@ -74,7 +88,7 @@ public sealed class LeasingFunnelService(ILeasingFunnelStore store, IAuditLog au
         return await WorkAsync(user, ct);
     }
 
-    private static FunnelScorecardData Card(Guid? id, string name, IReadOnlyCollection<FunnelLeadFact> leads, IReadOnlyCollection<FunnelTourFact> tours, IReadOnlyCollection<FunnelListingFact> listings, DateTime now) =>
+    private static FunnelScorecardData Card(Guid? id, string name, IReadOnlyCollection<FunnelLeadFact> leads, IReadOnlyCollection<FunnelTourFact> tours, IReadOnlyCollection<FunnelListingFact> listings, IReadOnlyCollection<FunnelQuestionFact> questions, DateTime now) =>
         new(id, name, leads.Count, LeasingFunnel.IsSmallSample(leads.Count),
-            LeasingFunnel.All(leads, tours, listings, now).Select(m => new FunnelMeasureData(m.Code, m.Title, m.Unit, m.Value, m.Numerator, m.Denominator, m.Status, m.Basis)).ToList());
+            LeasingFunnel.All(leads, tours, listings, questions, now).Select(m => new FunnelMeasureData(m.Code, m.Title, m.Unit, m.Value, m.Numerator, m.Denominator, m.Status, m.Basis)).ToList());
 }

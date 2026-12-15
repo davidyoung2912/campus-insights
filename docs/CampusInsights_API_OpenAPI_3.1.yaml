@@ -11094,6 +11094,38 @@ paths:
         '503': *id002
       x-required-permissions:
       - LEASING.MANAGE
+  /api/v1/leasing/funnel/questions/{questionId}/answered:
+    post:
+      summary: "Mark a prospect's question answered"
+      description: "Records that a person has replied to a question a prospect sent from Campus Leasing, and when (LPF-008 reads it). Only a NEW question at a property in the caller's scope; one already answered is 409 and one outside the scope, or with no property, is 404. The reply itself is not stored here. Audited with the question's public id. Answers the refreshed waiting list."
+      operationId: markLeasingQuestionAnswered
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeasingFunnelWorkDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.MANAGE
   /api/v1/leasing/funnel/tours/{bookingId}/outcome:
     post:
       summary: "Record what happened at a staffed tour"
@@ -12339,6 +12371,1049 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VendorDirectoryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/connect/agreements:
+    get:
+      summary: "Your organization's agreements"
+      description: "The signed-in partner person's own organization and its agreements through their own connect relationship (optional relationshipId, a public id, narrows it). Each agreement carries the aggregation level it names, its access state (in force, review due soon, review overdue, suspended or ended), the data products and actions it permits and the projects attached. Entitlements and projects are empty when access is not in force, and a role sees only its own products. The excluded data kinds are listed."
+      operationId: getConnectAgreements
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectAgreementsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/agreements/{agreementId}/summary:
+    get:
+      summary: "Property summary under one agreement"
+      description: "The read-only property summary (CON2) for one of the signed-in partner person's own agreements: rentable, leased and vacant beds and the leased occupancy ratio, with the building breakdown only when the agreement shows one property at a time. Refused (403) unless access is in force, the agreement permits viewing the property summary and the person's role may see it; 404 for an agreement that is not the organization's. A count of fewer than 5 beds is never shown, and a figure that would give one away is hidden too (null with suppressed true). Counts only, never a resident."
+      operationId: getConnectPropertySummary
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectPropertySummaryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/agreements/{agreementId}/scorecard:
+    get:
+      summary: "Live scorecard under one agreement"
+      description: "The agreed measures (CON3) for one of the signed-in partner person's own agreements: rentable, leased and vacant beds and leased occupancy, each with a definition, a source note and the snapshot date it was refreshed from. Refused (403) unless access is in force, the agreement permits viewing the scorecard and the role may see it; 404 for an agreement that is not the organization's. A value that is too small to show, or has no snapshot, is null with a hiddenReason (SUPPRESSED or NO_DATA), never 0. Totals only, never a resident."
+      operationId: getConnectScorecard
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectScorecardDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/agreements/{agreementId}/packages:
+    get:
+      summary: "Approved reporting packages under one agreement"
+      description: "The reporting packages (CON3) a second person has approved for one of the signed-in partner person's own agreements, newest first, each a frozen copy of the scorecard. A draft, a package waiting for approval and a sent-back one are never listed, and nobody is named. Same access checks as the scorecard, for the reporting packages product."
+      operationId: listConnectPackages
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectPackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/agreements/{agreementId}/obligations:
+    get:
+      summary: "Obligations, calendar and records under one agreement"
+      description: "The register (CON4) of one of the signed-in partner person's own agreements: each obligation from the agreement record with its timing, the evidence submitted for it and whether more can be submitted, the shared minutes, decisions and remediation steps, and a calendar of what is still open, soonest first. Complete means status and evidence both complete in the agreement record (P3-001). Only while access is in force, the agreement permits obligations and the role may see them. Nobody is named."
+      operationId: getConnectObligations
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectObligationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/agreements/{agreementId}/obligations/{obligationCode}/evidence:
+    post:
+      summary: "Submit evidence for an obligation"
+      description: "Adds a submission for one obligation: a title (at most 120 plain characters) and a reference code of 3 to 40 letters, digits, dots, dashes and underscores. It is a code, never a link or a file. Needs the agreement to permit submitting evidence for the role. 404 for an obligation the agreement does not have, 409 when the obligation is complete or evidence is already waiting. Audited. Answers the refreshed register."
+      operationId: submitConnectEvidence
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: obligationCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubmitConnectEvidenceRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectObligationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/obligations:
+    get:
+      summary: "Partner registers, for Campus staff"
+      description: "The partner agreements the staff user reaches through the agreement grant, each with its register, calendar and records, evidence waiting for review, and whether a record can be added now. Needs PARTNER.READ."
+      operationId: listConnectObligationsForReview
+      tags:
+      - "Campus Connect"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffObligationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/evidence/{evidenceId}/accept:
+    post:
+      summary: "Accept submitted evidence"
+      description: "Marks a waiting submission accepted. 404 outside the staff user's grants, 409 when it is no longer waiting. Accepting does not change the obligation in the agreement record. Audited. Answers the refreshed list."
+      operationId: acceptConnectEvidence
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: evidenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffObligationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/evidence/{evidenceId}/return:
+    post:
+      summary: "Send submitted evidence back"
+      description: "Sends a waiting submission back with a fixed reason (NOT_READABLE, WRONG_ITEM, INCOMPLETE or OUT_OF_DATE), so a partner never reads free text from staff. 422 without a reason, 404 outside the staff user's grants, 409 when it is no longer waiting. Audited. Answers the refreshed list."
+      operationId: returnConnectEvidence
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: evidenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReturnConnectEvidenceRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffObligationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/agreements/{agreementId}/evidence-room:
+    get:
+      summary: "The evidence room of one agreement"
+      description: "The evidence room (CON6) of one of the signed-in partner person's own agreements: the approved reporting packages with their comments and Campus replies (when the agreement and the role permit packages) and the evidence Campus staff accepted, by title and reference code only. Only while access is in force, the agreement permits the evidence room and the role may see it. Opening the room is recorded by role and time. Nobody is named."
+      operationId: getConnectEvidenceRoom
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRoomDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/agreements/{agreementId}/packages/{packageId}/comments:
+    post:
+      summary: "Comment on an approved package"
+      description: "Adds a short plain note (at most 200 characters, no address or link) to an approved package of the person's own agreement. Needs the COMMENT action on the evidence room. 422 for a bad note, 404 for a package that is not an approved one of the agreement, 409 when three of the person's comments on that package still wait for a reply. Audited. Answers the refreshed room."
+      operationId: addConnectComment
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddConnectCommentRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRoomDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - CONNECT.USE
+  /api/v1/connect/audit:
+    get:
+      summary: "Evidence room audit, for Campus staff"
+      description: "The partner agreements the staff user reaches through the agreement grant, each with its access review standing, the packages published, comments waiting for a reply and the last 30 days of access events (the partner role, what it did and when; never what was read). Needs PARTNER.READ."
+      operationId: getConnectAudit
+      tags:
+      - "Campus Connect"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectAuditDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/comments/{commentId}/reply:
+    post:
+      summary: "Answer a partner comment"
+      description: "Answers a waiting partner comment once, with a short plain note. 404 outside the staff user's grants, 409 when it already has a reply or is not a partner comment, 422 for a bad note. Audited. Answers the refreshed audit."
+      operationId: replyConnectComment
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: commentId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyConnectCommentRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectAuditDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/living/connect:
+    get:
+      summary: "Get what Campus Connect shares with me (Campus Living)"
+      description: "The approved resource and calendar links and the active relayed emergency notices of the partner agreements at the resident's own property, only for agreements whose access is in force and that permit those products. A notice keeps its source, issue time and relay time and carries a freshness label (CURRENT within six hours of being relayed, otherwise EARLIER); it is never a service notice. Empty lists when nothing is shared. No identifier is taken: the property comes from the signed-in resident."
+      operationId: getLivingConnect
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayShownDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/family/connect:
+    get:
+      summary: "Get what Campus Connect shares with me (Campus Family)"
+      description: "The same links and relayed emergency notices, for the property of the signed-in person's own family relationship (the one named, or the oldest). An emergency contact sees notices only, not links. Empty lists when nothing is shared."
+      operationId: getFamilyConnect
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayShownDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/connect/relay:
+    get:
+      summary: "List Campus Connect links and relayed notices for staff"
+      description: "The partner agreements in the staff user's grants with their links (any status) and relayed notices, whether each can take links or notices now and why not, and whether the signed-in user may approve each waiting link (not the person who added it)."
+      operationId: getConnectRelayForStaff
+      tags:
+      - "Campus Connect"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayStaffDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/links:
+    post:
+      summary: "Add a resource or calendar link"
+      description: "Adds a link waiting for approval under one agreement: a kind (RESOURCE or CALENDAR), a title of at most 80 plain characters and a plain https address of a named site (no sign-in details, no other port, no IP address, at most 300 characters). 404 outside the staff user's grants, 409 when access is not in force, resource links are not permitted, or the address is already on the agreement. Audited with the kind only. Answers the refreshed list."
+      operationId: createConnectLink
+      tags:
+      - "Campus Connect"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConnectLinkRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayStaffDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/links/{linkId}/approve:
+    post:
+      summary: "Approve a link"
+      description: "Approves a link waiting for approval so residents and family see it. A second person is required: 409 when the signed-in user added it, or when it is not waiting. 404 outside the staff user's grants. Audited. Answers the refreshed list."
+      operationId: approveConnectLink
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayStaffDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      - REPORTS.APPROVE
+  /api/v1/connect/links/{linkId}/withdraw:
+    post:
+      summary: "Withdraw a link"
+      description: "Withdraws a waiting or approved link so it is no longer shown. 404 outside the staff user's grants, 409 when already withdrawn. Audited. Answers the refreshed list."
+      operationId: withdrawConnectLink
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: linkId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayStaffDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/notices:
+    post:
+      summary: "Relay an emergency notice"
+      description: "Relays a notice from the designated system under one agreement: a category (CLOSURE, WEATHER, SAFETY, OUTAGE), the source (UNIVERSITY_ALERT, CITY_ALERT, PROPERTY_OPS), the source's own short wording of at most 200 plain characters with no email address or link, the source's issue time (not in the future, not older than 72 hours) and an optional end time (after the issue time, within 72 hours of it). The relay time is the server's. 404 outside the staff user's grants, 409 when access is not in force or emergency relay is not permitted. Audited with category and source. Answers the refreshed list."
+      operationId: relayConnectNotice
+      tags:
+      - "Campus Connect"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RelayConnectNoticeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayStaffDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/notices/{noticeId}/clear:
+    post:
+      summary: "Clear a relayed notice"
+      description: "Stops showing a relayed notice, for example when the source has withdrawn it. 404 outside the staff user's grants, 409 when already cleared. Audited. Answers the refreshed list."
+      operationId: clearConnectNotice
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: noticeId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectRelayStaffDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/records:
+    post:
+      summary: "Add minutes, a decision or a remediation step"
+      description: "Adds a record shared with the partner under one agreement: a kind (MINUTES, DECISION or REMEDIATION), an owner side (CAMPUS or PARTNER), a title of at most 120 plain characters, and optionally an obligation code of that agreement, a due date and a note of at most 200 plain characters with no email address or link. 404 outside the staff user's grants, 409 when access is not in force or obligations are not permitted. Audited. Answers the refreshed list."
+      operationId: createConnectRecord
+      tags:
+      - "Campus Connect"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConnectRecordRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffObligationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/records/{recordId}/done:
+    post:
+      summary: "Mark a record done"
+      description: "Closes an open record in the staff user's scope. 404 outside the grants, 409 when it is already done. Audited. Answers the refreshed list."
+      operationId: completeConnectRecord
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffObligationsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/packages:
+    get:
+      summary: "Partner agreements and their packages, for Campus staff"
+      description: "The partner agreements the staff user reaches through the agreement grant, each with its packages in any status, whether a new package can be made (access in force and reporting packages permitted) and why not. Needs PARTNER.READ."
+      operationId: listConnectPackagesForReview
+      tags:
+      - "Campus Connect"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffPackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+    post:
+      summary: "Make a draft reporting package"
+      description: "Freezes the agreed scorecard of one agreement as a draft package (title of at most 120 plain characters). 404 outside the staff user's grants, 409 when access is not in force or reporting packages are not permitted. Audited. Answers the refreshed list."
+      operationId: createConnectPackage
+      tags:
+      - "Campus Connect"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateConnectPackageRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffPackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/packages/{packageId}/submit:
+    post:
+      summary: "Submit a package for approval"
+      description: "Moves a draft or sent-back package to waiting for approval. 409 in any other status. Audited. Answers the refreshed list."
+      operationId: submitConnectPackage
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffPackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+  /api/v1/connect/packages/{packageId}/approve:
+    post:
+      summary: "Approve a package"
+      description: "Approves a package that is waiting for approval, so the partner can see it. Needs REPORTS.APPROVE and someone other than the author (403 otherwise). An optional note of at most 200 plain characters is kept for staff and never shown to a partner. Audited. Answers the refreshed list."
+      operationId: approveConnectPackage
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideConnectPackageRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffPackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      - REPORTS.APPROVE
+  /api/v1/connect/packages/{packageId}/reject:
+    post:
+      summary: "Send a package back"
+      description: "Sends a package that is waiting for approval back to its author, who can submit it again. Same rules as approving. Audited. Answers the refreshed list."
+      operationId: rejectConnectPackage
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideConnectPackageRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectStaffPackagesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PARTNER.READ
+      - REPORTS.APPROVE
+  /api/v1/admin/connect/agreements:
+    get:
+      summary: "List partner agreements"
+      description: "Every partner agreement with its stored status, the state the rules work out, review dates and what it is set up to permit. For the platform administrator."
+      operationId: listConnectAgreements
+      tags:
+      - "Campus Connect"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectAgreementDirectoryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/connect/agreements/{agreementId}/status:
+    post:
+      summary: "Suspend or reinstate a partner agreement"
+      description: "Sets an agreement's hand-set status to ACTIVE or SUSPENDED (ended and review states follow from dates and answer 422). Audited. Returns the directory."
+      operationId: setConnectAgreementStatus
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetConnectStatusRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectAgreementDirectoryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/connect/agreements/{agreementId}/review:
+    post:
+      summary: "Record an access review"
+      description: "Records that the agreement's access was reviewed now and sets the next review date a fixed interval ahead. An agreement whose review is overdue shows nothing to the partner until this is done. Audited. Returns the directory."
+      operationId: recordConnectAgreementReview
+      tags:
+      - "Campus Connect"
+      parameters:
+      - name: agreementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConnectAgreementDirectoryDataEnvelope'
         '400': *id003
         '401': *id004
         '403': *id005
@@ -16438,6 +17513,35 @@ components:
           type: string
       required: [bookingId, propertyId, propertyName, givenName, slotDate, timeLabel]
       additionalProperties: false
+    FunnelQuestionWorkData:
+      type: object
+      properties:
+        questionId:
+          type: string
+          format: uuid
+        propertyId:
+          type: string
+          format: uuid
+        propertyName:
+          type: string
+        givenName:
+          type: string
+        topic:
+          type: string
+        topicLabel:
+          type: string
+        note:
+          type: string
+          nullable: true
+        createdAtUtc:
+          type: string
+          format: date-time
+        followUp:
+          type: string
+        overdue:
+          type: boolean
+      required: [questionId, propertyId, propertyName, givenName, topic, topicLabel, createdAtUtc, followUp, overdue]
+      additionalProperties: false
     LeasingFunnelWorkData:
       type: object
       properties:
@@ -16449,13 +17553,19 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FunnelTourWorkData'
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/FunnelQuestionWorkData'
         leadsWaiting:
           type: integer
         toursWaiting:
           type: integer
+        questionsWaiting:
+          type: integer
         note:
           type: string
-      required: [leads, tours, leadsWaiting, toursWaiting, note]
+      required: [leads, tours, questions, leadsWaiting, toursWaiting, questionsWaiting, note]
       additionalProperties: false
     LeasingFunnelWorkDataEnvelope:
       type: object
@@ -16854,6 +17964,1265 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/VendorDirectoryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectEntitlementData:
+      type: object
+      properties:
+        productCode:
+          type: string
+        productTitle:
+          type: string
+        actionCodes:
+          type: array
+          items:
+            type: string
+        actionTitles:
+          type: array
+          items:
+            type: string
+      required: [productCode, productTitle, actionCodes, actionTitles]
+      additionalProperties: false
+    ConnectProjectData:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+      required: [code, name]
+      additionalProperties: false
+    ConnectAgreementData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        agreementCode:
+          type: string
+        universityName:
+          type: string
+        propertyName:
+          type: string
+        storedStatus:
+          type: string
+          enum: [ACTIVE, SUSPENDED]
+        state:
+          type: string
+          enum: [ACTIVE, REVIEW_DUE, REVIEW_OVERDUE, SUSPENDED, ENDED]
+        stateLabel:
+          type: string
+        inForce:
+          type: boolean
+        reason:
+          type: string
+          nullable: true
+        aggregationLevel:
+          type: string
+          enum: [PROPERTY, AGREEMENT]
+        aggregationLevelTitle:
+          type: string
+        endDate:
+          type: string
+          nullable: true
+          format: date
+        nextReviewDate:
+          type: string
+          format: date
+        lastReviewedOn:
+          type: string
+          nullable: true
+          format: date
+        entitlements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectEntitlementData'
+        projects:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectProjectData'
+      required: [id, organizationName, agreementCode, universityName, propertyName, storedStatus, state, stateLabel, inForce, aggregationLevel, aggregationLevelTitle, nextReviewDate, entitlements, projects]
+      additionalProperties: false
+    ConnectAgreementsData:
+      type: object
+      properties:
+        roleCode:
+          type: string
+        roleName:
+          type: string
+        organizationName:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectAgreementData'
+        excludedData:
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+      required: [roleCode, roleName, organizationName, asOfDate, agreements, excludedData, note]
+      additionalProperties: false
+    ConnectAgreementDirectoryData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectAgreementData'
+      required: [asOfDate, agreements]
+      additionalProperties: false
+    SetConnectStatusRequest:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [ACTIVE, SUSPENDED]
+      additionalProperties: false
+    ConnectCountData:
+      type: object
+      properties:
+        value:
+          type: [integer, 'null']
+        suppressed:
+          type: boolean
+      required: [value, suppressed]
+      additionalProperties: false
+    ConnectBuildingData:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        rentableBeds:
+          $ref: '#/components/schemas/ConnectCountData'
+        leasedBeds:
+          $ref: '#/components/schemas/ConnectCountData'
+        vacantBeds:
+          $ref: '#/components/schemas/ConnectCountData'
+      required: [code, name, rentableBeds, leasedBeds, vacantBeds]
+      additionalProperties: false
+    ConnectPropertySummaryData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        agreementCode:
+          type: string
+        propertyName:
+          type: string
+        aggregationLevel:
+          type: string
+          enum: [PROPERTY, AGREEMENT]
+        aggregationLevelTitle:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        snapshotDate:
+          type: [string, 'null']
+          format: date
+        rentableBeds:
+          $ref: '#/components/schemas/ConnectCountData'
+        leasedBeds:
+          $ref: '#/components/schemas/ConnectCountData'
+        vacantBeds:
+          $ref: '#/components/schemas/ConnectCountData'
+        leasedOccupancy:
+          type: [number, 'null']
+        buildings:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectBuildingData'
+        smallNumberFloor:
+          type: integer
+        suppressionNote:
+          type: string
+        basis:
+          type: string
+      required: [agreementId, agreementCode, propertyName, aggregationLevel, aggregationLevelTitle, asOfDate, snapshotDate, rentableBeds, leasedBeds, vacantBeds, leasedOccupancy, buildings, smallNumberFloor, suppressionNote, basis]
+      additionalProperties: false
+    ConnectPropertySummaryDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectPropertySummaryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectScorecardMeasureData:
+      type: object
+      properties:
+        code:
+          type: string
+          enum: [RENTABLE_BEDS, LEASED_BEDS, VACANT_BEDS, LEASED_OCCUPANCY]
+        name:
+          type: string
+        unit:
+          type: string
+          enum: [BEDS, RATIO]
+        definition:
+          type: string
+        source:
+          type: string
+        value:
+          type: [number, 'null']
+        hiddenReason:
+          type: [string, 'null']
+        refreshedOn:
+          type: [string, 'null']
+          format: date
+      required: [code, name, unit, definition, source, value, hiddenReason, refreshedOn]
+      additionalProperties: false
+    ConnectScorecardData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        agreementCode:
+          type: string
+        propertyName:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        snapshotDate:
+          type: [string, 'null']
+          format: date
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectScorecardMeasureData'
+        smallNumberFloor:
+          type: integer
+        suppressionNote:
+          type: string
+      required: [agreementId, agreementCode, propertyName, asOfDate, snapshotDate, measures, smallNumberFloor, suppressionNote]
+      additionalProperties: false
+    ConnectScorecardDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectScorecardData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectPackageData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        snapshotDate:
+          type: [string, 'null']
+          format: date
+        approvedOn:
+          type: [string, 'null']
+          format: date
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectScorecardMeasureData'
+      required: [id, title, asOfDate, snapshotDate, approvedOn, measures]
+      additionalProperties: false
+    ConnectPackagesData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        agreementCode:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectPackageData'
+        smallNumberFloor:
+          type: integer
+        note:
+          type: string
+      required: [agreementId, agreementCode, asOfDate, packages, smallNumberFloor, note]
+      additionalProperties: false
+    ConnectPackagesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectPackagesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectEvidenceData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        referenceCode:
+          type: string
+        status:
+          type: string
+          enum: [SUBMITTED, ACCEPTED, RETURNED]
+        statusLabel:
+          type: string
+        submittedOn:
+          type: string
+          format: date
+        reviewedOn:
+          type: [string, 'null']
+          format: date
+        returnReason:
+          type: [string, 'null']
+      required: [id, title, referenceCode, status, statusLabel, submittedOn, reviewedOn, returnReason]
+      additionalProperties: false
+    ConnectObligationData:
+      type: object
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+        evidenceStatus:
+          type: string
+        isComplete:
+          type: boolean
+        timing:
+          type: string
+          enum: [DONE, OVERDUE, DUE_SOON, UPCOMING]
+        timingLabel:
+          type: string
+        canSubmitEvidence:
+          type: boolean
+        submitBlockedReason:
+          type: [string, 'null']
+        submissions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectEvidenceData'
+      required: [code, name, dueDate, status, evidenceStatus, isComplete, timing, timingLabel, canSubmitEvidence, submitBlockedReason, submissions]
+      additionalProperties: false
+    ConnectRecordData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [MINUTES, DECISION, REMEDIATION]
+        kindTitle:
+          type: string
+        obligationCode:
+          type: [string, 'null']
+        title:
+          type: string
+        ownerSide:
+          type: string
+          enum: [CAMPUS, PARTNER]
+        ownerTitle:
+          type: string
+        dueDate:
+          type: [string, 'null']
+          format: date
+        note:
+          type: [string, 'null']
+        status:
+          type: string
+          enum: [OPEN, DONE]
+        timing:
+          type: string
+          enum: [DONE, OVERDUE, DUE_SOON, UPCOMING]
+        timingLabel:
+          type: string
+        createdOn:
+          type: string
+          format: date
+        doneOn:
+          type: [string, 'null']
+          format: date
+      required: [id, kind, kindTitle, obligationCode, title, ownerSide, ownerTitle, dueDate, note, status, timing, timingLabel, createdOn, doneOn]
+      additionalProperties: false
+    ConnectCalendarItemData:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        kind:
+          type: string
+          enum: [OBLIGATION, RECORD]
+        title:
+          type: string
+        reference:
+          type: [string, 'null']
+        ownerSide:
+          type: [string, 'null']
+        timing:
+          type: string
+          enum: [DONE, OVERDUE, DUE_SOON, UPCOMING]
+        timingLabel:
+          type: string
+      required: [date, kind, title, reference, ownerSide, timing, timingLabel]
+      additionalProperties: false
+    ConnectObligationCountsData:
+      type: object
+      properties:
+        total:
+          type: integer
+        complete:
+          type: integer
+        overdue:
+          type: integer
+        dueSoon:
+          type: integer
+        waitingForReview:
+          type: integer
+        openRecords:
+          type: integer
+      required: [total, complete, overdue, dueSoon, waitingForReview, openRecords]
+      additionalProperties: false
+    ConnectObligationsData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        agreementCode:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        counts:
+          $ref: '#/components/schemas/ConnectObligationCountsData'
+        obligations:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectObligationData'
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectRecordData'
+        calendar:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectCalendarItemData'
+        note:
+          type: string
+      required: [agreementId, agreementCode, asOfDate, counts, obligations, records, calendar, note]
+      additionalProperties: false
+    ConnectObligationsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectObligationsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectStaffObligationAgreementData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        agreementCode:
+          type: string
+        propertyName:
+          type: string
+        state:
+          type: string
+        stateLabel:
+          type: string
+        canRecord:
+          type: boolean
+        reason:
+          type: [string, 'null']
+        register:
+          $ref: '#/components/schemas/ConnectObligationsData'
+      required: [agreementId, organizationName, agreementCode, propertyName, state, stateLabel, canRecord, reason, register]
+      additionalProperties: false
+    ConnectStaffObligationsData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectStaffObligationAgreementData'
+        note:
+          type: string
+      required: [asOfDate, agreements, note]
+      additionalProperties: false
+    ConnectStaffObligationsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectStaffObligationsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SubmitConnectEvidenceRequest:
+      type: object
+      properties:
+        title:
+          type: [string, 'null']
+          maxLength: 120
+        referenceCode:
+          type: [string, 'null']
+          minLength: 3
+          maxLength: 40
+      additionalProperties: false
+    ReturnConnectEvidenceRequest:
+      type: object
+      properties:
+        reason:
+          type: [string, 'null']
+          enum: [NOT_READABLE, WRONG_ITEM, INCOMPLETE, OUT_OF_DATE, null]
+      additionalProperties: false
+    ConnectCommentData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        side:
+          type: string
+          enum: [PARTNER, CAMPUS]
+        sideLabel:
+          type: string
+        note:
+          type: string
+        on:
+          type: string
+          format: date
+        replyToId:
+          type: [string, 'null']
+          format: uuid
+      required: [id, side, sideLabel, note, on, replyToId]
+      additionalProperties: false
+    ConnectRoomPackageData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        approvedOn:
+          type: [string, 'null']
+          format: date
+        comments:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectCommentData'
+        canComment:
+          type: boolean
+        commentBlockedReason:
+          type: [string, 'null']
+      required: [id, title, asOfDate, approvedOn, comments, canComment, commentBlockedReason]
+      additionalProperties: false
+    ConnectRoomEvidenceData:
+      type: object
+      properties:
+        obligationCode:
+          type: string
+        obligationName:
+          type: string
+        title:
+          type: string
+        referenceCode:
+          type: string
+        reviewedOn:
+          type: string
+          format: date
+      required: [obligationCode, obligationName, title, referenceCode, reviewedOn]
+      additionalProperties: false
+    ConnectRoomData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        agreementCode:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectRoomPackageData'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectRoomEvidenceData'
+        packagesShown:
+          type: boolean
+        note:
+          type: string
+      required: [agreementId, agreementCode, asOfDate, packages, evidence, packagesShown, note]
+      additionalProperties: false
+    ConnectRoomDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectRoomData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AddConnectCommentRequest:
+      type: object
+      properties:
+        note:
+          type: [string, 'null']
+          maxLength: 200
+      required: []
+      additionalProperties: false
+    ReplyConnectCommentRequest:
+      type: object
+      properties:
+        note:
+          type: [string, 'null']
+          maxLength: 200
+      required: []
+      additionalProperties: false
+    ConnectWaitingCommentData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        packageId:
+          type: string
+          format: uuid
+        packageTitle:
+          type: string
+        note:
+          type: string
+        on:
+          type: string
+          format: date
+      required: [id, packageId, packageTitle, note, on]
+      additionalProperties: false
+    ConnectPublicationData:
+      type: object
+      properties:
+        packageId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        approvedOn:
+          type: [string, 'null']
+          format: date
+        approvedByName:
+          type: [string, 'null']
+        comments:
+          type: integer
+      required: [packageId, title, approvedOn, approvedByName, comments]
+      additionalProperties: false
+    ConnectAccessEventData:
+      type: object
+      properties:
+        roleLabel:
+          type: string
+        kindLabel:
+          type: string
+        atUtc:
+          type: string
+          format: date-time
+      required: [roleLabel, kindLabel, atUtc]
+      additionalProperties: false
+    ConnectAuditAgreementData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        agreementCode:
+          type: string
+        propertyName:
+          type: string
+        state:
+          type: string
+        stateLabel:
+          type: string
+        nextReviewDate:
+          type: string
+          format: date
+        lastReviewedOn:
+          type: [string, 'null']
+          format: date
+        reviewStanding:
+          type: string
+        roomOpens:
+          type: integer
+        commentsAdded:
+          type: integer
+        waiting:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectWaitingCommentData'
+        publications:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectPublicationData'
+        events:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectAccessEventData'
+      required: [agreementId, organizationName, agreementCode, propertyName, state, stateLabel, nextReviewDate, lastReviewedOn, reviewStanding, roomOpens, commentsAdded, waiting, publications, events]
+      additionalProperties: false
+    ConnectAuditData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        windowDays:
+          type: integer
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectAuditAgreementData'
+        note:
+          type: string
+      required: [asOfDate, windowDays, agreements, note]
+      additionalProperties: false
+    ConnectAuditDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectAuditData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectLinkShownData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [RESOURCE, CALENDAR]
+        kindTitle:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+        host:
+          type: string
+        source:
+          type: string
+      required:
+      - id
+      - kind
+      - kindTitle
+      - title
+      - url
+      - host
+      - source
+      additionalProperties: false
+    ConnectNoticeShownData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+          enum: [CLOSURE, WEATHER, SAFETY, OUTAGE]
+        categoryTitle:
+          type: string
+        note:
+          type: string
+        sourceCode:
+          type: string
+          enum: [UNIVERSITY_ALERT, CITY_ALERT, PROPERTY_OPS]
+        source:
+          type: string
+        issuedAtUtc:
+          type: string
+          format: date-time
+        relayedAtUtc:
+          type: string
+          format: date-time
+        endsAtUtc:
+          type: [string, 'null']
+          format: date-time
+        freshness:
+          type: string
+          enum: [CURRENT, EARLIER]
+        freshnessLabel:
+          type: string
+      required:
+      - id
+      - category
+      - categoryTitle
+      - note
+      - sourceCode
+      - source
+      - issuedAtUtc
+      - relayedAtUtc
+      - freshness
+      - freshnessLabel
+      additionalProperties: false
+    ConnectRelayShownData:
+      type: object
+      properties:
+        asOfUtc:
+          type: string
+          format: date-time
+        propertyName:
+          type: [string, 'null']
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectNoticeShownData'
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectLinkShownData'
+        linksNote:
+          type: string
+        noticesNote:
+          type: string
+      required:
+      - asOfUtc
+      - notices
+      - links
+      - linksNote
+      - noticesNote
+      additionalProperties: false
+    ConnectRelayShownDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectRelayShownData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectLinkStaffData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [RESOURCE, CALENDAR]
+        kindTitle:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+        host:
+          type: string
+        status:
+          type: string
+          enum: [DRAFT, APPROVED, WITHDRAWN]
+        statusTitle:
+          type: string
+        addedOn:
+          type: string
+          format: date
+        approvedOn:
+          type: [string, 'null']
+          format: date
+        canApprove:
+          type: boolean
+        approveBlockedReason:
+          type: [string, 'null']
+      required:
+      - id
+      - kind
+      - kindTitle
+      - title
+      - url
+      - host
+      - status
+      - statusTitle
+      - addedOn
+      - canApprove
+      additionalProperties: false
+    ConnectNoticeStaffData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        category:
+          type: string
+          enum: [CLOSURE, WEATHER, SAFETY, OUTAGE]
+        categoryTitle:
+          type: string
+        note:
+          type: string
+        sourceCode:
+          type: string
+          enum: [UNIVERSITY_ALERT, CITY_ALERT, PROPERTY_OPS]
+        source:
+          type: string
+        issuedAtUtc:
+          type: string
+          format: date-time
+        relayedAtUtc:
+          type: string
+          format: date-time
+        endsAtUtc:
+          type: [string, 'null']
+          format: date-time
+        status:
+          type: string
+          enum: [ACTIVE, CLEARED]
+        shown:
+          type: boolean
+        freshness:
+          type: string
+          enum: [CURRENT, EARLIER]
+        freshnessLabel:
+          type: string
+      required:
+      - id
+      - category
+      - categoryTitle
+      - note
+      - sourceCode
+      - source
+      - issuedAtUtc
+      - relayedAtUtc
+      - status
+      - shown
+      - freshness
+      - freshnessLabel
+      additionalProperties: false
+    ConnectRelayAgreementData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        agreementCode:
+          type: string
+        propertyName:
+          type: string
+        state:
+          type: string
+        stateLabel:
+          type: string
+        canLink:
+          type: boolean
+        linkReason:
+          type: [string, 'null']
+        canRelay:
+          type: boolean
+        relayReason:
+          type: [string, 'null']
+        links:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectLinkStaffData'
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectNoticeStaffData'
+      required:
+      - agreementId
+      - organizationName
+      - agreementCode
+      - propertyName
+      - state
+      - stateLabel
+      - canLink
+      - canRelay
+      - links
+      - notices
+      additionalProperties: false
+    ConnectRelayStaffData:
+      type: object
+      properties:
+        asOfUtc:
+          type: string
+          format: date-time
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectRelayAgreementData'
+        note:
+          type: string
+      required:
+      - asOfUtc
+      - agreements
+      - note
+      additionalProperties: false
+    ConnectRelayStaffDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectRelayStaffData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CreateConnectLinkRequest:
+      type: object
+      properties:
+        agreementId:
+          type: [string, 'null']
+          format: uuid
+        kind:
+          type: [string, 'null']
+          enum: [RESOURCE, CALENDAR, null]
+        title:
+          type: [string, 'null']
+          maxLength: 80
+        url:
+          type: [string, 'null']
+          maxLength: 300
+      additionalProperties: false
+    RelayConnectNoticeRequest:
+      type: object
+      properties:
+        agreementId:
+          type: [string, 'null']
+          format: uuid
+        category:
+          type: [string, 'null']
+          enum: [CLOSURE, WEATHER, SAFETY, OUTAGE, null]
+        source:
+          type: [string, 'null']
+          enum: [UNIVERSITY_ALERT, CITY_ALERT, PROPERTY_OPS, null]
+        note:
+          type: [string, 'null']
+          maxLength: 200
+        issuedAtUtc:
+          type: [string, 'null']
+          format: date-time
+        endsAtUtc:
+          type: [string, 'null']
+          format: date-time
+      additionalProperties: false
+    CreateConnectRecordRequest:
+      type: object
+      properties:
+        agreementId:
+          type: [string, 'null']
+          format: uuid
+        kind:
+          type: [string, 'null']
+          enum: [MINUTES, DECISION, REMEDIATION, null]
+        ownerSide:
+          type: [string, 'null']
+          enum: [CAMPUS, PARTNER, null]
+        obligationCode:
+          type: [string, 'null']
+        title:
+          type: [string, 'null']
+          maxLength: 120
+        dueDate:
+          type: [string, 'null']
+          format: date
+        note:
+          type: [string, 'null']
+          maxLength: 200
+      additionalProperties: false
+    ConnectStaffPackageData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        asOfDate:
+          type: string
+          format: date
+        snapshotDate:
+          type: [string, 'null']
+          format: date
+        status:
+          type: string
+          enum: [DRAFT, PENDING_APPROVAL, APPROVED, REJECTED]
+        statusLabel:
+          type: string
+        createdByName:
+          type: string
+        createdOn:
+          type: string
+          format: date
+        submittedOn:
+          type: [string, 'null']
+          format: date
+        decidedByName:
+          type: [string, 'null']
+        decidedOn:
+          type: [string, 'null']
+          format: date
+        decisionNote:
+          type: [string, 'null']
+        createdByYou:
+          type: boolean
+        canSubmit:
+          type: boolean
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectScorecardMeasureData'
+      required: [id, title, asOfDate, snapshotDate, status, statusLabel, createdByName, createdOn, submittedOn, decidedByName, decidedOn, decisionNote, createdByYou, canSubmit, measures]
+      additionalProperties: false
+    ConnectStaffAgreementData:
+      type: object
+      properties:
+        agreementId:
+          type: string
+          format: uuid
+        organizationName:
+          type: string
+        agreementCode:
+          type: string
+        propertyName:
+          type: string
+        state:
+          type: string
+        stateLabel:
+          type: string
+        canCreate:
+          type: boolean
+        reason:
+          type: [string, 'null']
+        packages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectStaffPackageData'
+      required: [agreementId, organizationName, agreementCode, propertyName, state, stateLabel, canCreate, reason, packages]
+      additionalProperties: false
+    ConnectStaffPackagesData:
+      type: object
+      properties:
+        asOfDate:
+          type: string
+          format: date
+        agreements:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConnectStaffAgreementData'
+        note:
+          type: string
+      required: [asOfDate, agreements, note]
+      additionalProperties: false
+    ConnectStaffPackagesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectStaffPackagesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CreateConnectPackageRequest:
+      type: object
+      properties:
+        agreementId:
+          type: [string, 'null']
+          format: uuid
+        title:
+          type: [string, 'null']
+          maxLength: 120
+      additionalProperties: false
+    DecideConnectPackageRequest:
+      type: object
+      properties:
+        note:
+          type: [string, 'null']
+          maxLength: 200
+      additionalProperties: false
+    ConnectAgreementsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectAgreementsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ConnectAgreementDirectoryDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ConnectAgreementDirectoryData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
@@ -28668,18 +31037,24 @@ components:
         state:
           type: string
         qualifiedReason:
-          type: [string, 'null']
+          type: string
+          nullable: true
         propertyId:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: uuid
         propertyCode:
-          type: [string, 'null']
+          type: string
+          nullable: true
         propertyName:
-          type: [string, 'null']
+          type: string
+          nullable: true
         entityType:
-          type: [string, 'null']
+          type: string
+          nullable: true
         entityCode:
-          type: [string, 'null']
+          type: string
+          nullable: true
         openedAtUtc:
           type: string
           format: date-time
@@ -28690,7 +31065,8 @@ components:
           type: integer
           format: int32
         audienceClass:
-          type: [string, 'null']
+          type: string
+          nullable: true
       required:
       - id
       - ruleCode
@@ -28726,7 +31102,8 @@ components:
           type: integer
           format: int32
         metricCode:
-          type: [string, 'null']
+          type: string
+          nullable: true
         metricVersion:
           type: [integer, 'null']
           format: int32
@@ -28750,16 +31127,20 @@ components:
         unit:
           type: string
         period:
-          type: [string, 'null']
+          type: string
+          nullable: true
         asOfUtc:
           type: string
           format: date-time
         freshness:
-          type: [string, 'null']
+          type: string
+          nullable: true
         completeness:
-          type: [string, 'null']
+          type: string
+          nullable: true
         limitation:
-          type: [string, 'null']
+          type: string
+          nullable: true
       required:
       - sequence
       - label
@@ -28782,7 +31163,8 @@ components:
       description: "One state change of a finding."
       properties:
         fromState:
-          type: [string, 'null']
+          type: string
+          nullable: true
         toState:
           type: string
         severity:
@@ -28995,20 +31377,25 @@ components:
         stateCode:
           type: string
         ownerRoleCode:
-          type: [string, 'null']
+          type: string
+          nullable: true
         buildPart:
           type: string
         limitation:
-          type: [string, 'null']
+          type: string
+          nullable: true
         versionNumber:
           type: [integer, 'null']
           format: int32
         versionState:
-          type: [string, 'null']
+          type: string
+          nullable: true
         modeCode:
-          type: [string, 'null']
+          type: string
+          nullable: true
         trustPolicy:
-          type: [string, 'null']
+          type: string
+          nullable: true
         evaluating:
           type: boolean
         findingsOpen:
@@ -29018,10 +31405,12 @@ components:
           type: integer
           format: int32
         lastEvaluatedAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
         lastOutcome:
-          type: [string, 'null']
+          type: string
+          nullable: true
       required:
       - ruleCode
       - ruleName
@@ -29234,11 +31623,13 @@ components:
         source:
           type: string
         fileValue:
-          type: [string, 'null']
+          type: string
+          nullable: true
         defaultValue:
           type: string
         changedAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
       required:
       - code
@@ -29301,7 +31692,8 @@ components:
       description: "The new value of a setting. A boolean is true or false; the prepared-steps list is comma-separated kind codes."
       properties:
         value:
-          type: [string, 'null']
+          type: string
+          nullable: true
       required:
       - value
       additionalProperties: false
@@ -29335,7 +31727,8 @@ components:
         personName:
           type: string
         failureText:
-          type: [string, 'null']
+          type: string
+          nullable: true
         createdAtUtc:
           type: string
           format: date-time
@@ -29354,7 +31747,8 @@ components:
         personName:
           type: string
         roleCode:
-          type: [string, 'null']
+          type: string
+          nullable: true
         bell:
           type: integer
           format: int32
@@ -29386,7 +31780,8 @@ components:
           type: integer
           format: int32
         oldestAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
       required:
       - total
@@ -29405,7 +31800,8 @@ components:
           items:
             $ref: '#/components/schemas/MycroftDeliveryCount'
         oldestPendingAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
         failures:
           type: array
@@ -29481,7 +31877,8 @@ components:
           type: string
           format: date-time
         firstSeenAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
         acknowledged:
           type: boolean
@@ -29507,13 +31904,16 @@ components:
           type: string
           format: date-time
         deliveredAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
         readAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
         failureText:
-          type: [string, 'null']
+          type: string
+          nullable: true
       required:
       - personName
       - channelCode
@@ -29586,7 +31986,8 @@ components:
           type: string
           format: date-time
         approvedAtUtc:
-          type: [string, 'null']
+          type: string
+          nullable: true
           format: date-time
       required:
       - versionNumber
@@ -29606,7 +32007,8 @@ components:
         sourceCode:
           type: string
         columnName:
-          type: [string, 'null']
+          type: string
+          nullable: true
         modeCode:
           type: string
       required:
