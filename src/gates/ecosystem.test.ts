@@ -32,6 +32,24 @@ describe('product registry', () => {
   })
 })
 
+describe('ecosystem coverage document', () => {
+  it('has a complete Appendix C row for every constituent app and ticks nothing it cannot back', () => {
+    const doc = read('docs/ecosystem-coverage.md')
+    for (const name of ['Family', 'Crew', 'Leasing', 'Connect']) {
+      const row = doc.split('\n').find((l) => l.startsWith(`| ${name} | yes`) || l.startsWith(`| ${name} | no`))
+      expect(row, name).toBeTruthy()
+      const cells = row!.split('|').slice(2, -1).map((c) => c.trim())
+      expect(cells).toHaveLength(15)
+      for (const c of cells) expect(['yes', 'part', 'no']).toContain(c)
+      // A tick needs its evidence on disk: owners (11), runbook (14), the switch in the settings catalogue (15, never above part until the measures are approved).
+      if (cells[10] === 'yes') expect(existsSync('docs/ecosystem-owners.md')).toBe(true)
+      if (cells[13] === 'yes') expect(existsSync('docs/runbooks/campus-apps.md')).toBe(true)
+      expect(cells[14]).not.toBe('yes')
+      if (cells[14] === 'part') expect(read('server/CampusInsights.Api/Domain/MycroftAdminRules.cs')).toContain('AppCode(')
+    }
+  })
+})
+
 describe('install manifests', () => {
   it('has one per product scoped to its own address', () => {
     for (const id of PRODUCT_IDS.filter((p) => p !== 'insights')) {

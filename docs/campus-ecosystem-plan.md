@@ -37,7 +37,7 @@ Sources: `docs/Campus_Ecosystem_Constituent_Audience_Expansion_Proposal.md` (the
 | CON4 | Campus Connect obligations, evidence and records (section 9) | Built (front end checked with test, lint, tsc, build, api and db checks), awaiting your schema re-run, seed 31 and `dotnet` run |
 | CON5 | Campus Connect resource and calendar links and relayed emergency notices (section 9) | Built (front end checked with test, lint, tsc, build, api and db checks), awaiting your schema re-run, seed 32 and `dotnet` run |
 | CON6 | Campus Connect evidence room, comments and audit (section 9) | Built, awaiting your schema re-run, seed 33 and `dotnet` run; the plan stops here for your review before CE5 |
-| CE5 | Ecosystem close-out: requirements coverage, accessibility, readiness | Not started |
+| CE5 | Ecosystem close-out: requirements coverage, accessibility, readiness | Built (documents and one guard test; awaiting your `dotnet` run for the whole plan). CE5 follow-up (built, awaiting your `dotnet` run): per-app switch (`apps.<app>.enabled`, `AppSwitchMiddleware`, `PermissionFilter`), `docs/ecosystem-owners.md`, `docs/runbooks/campus-apps.md`; items 11 and 14 now yes, 15 part (measures not approved). All four apps stay Preview |
 
 **The order of work is by your instruction: CE1 to CE3 stand all four up with placeholders first, then CE4, then each app one at a time.** CE1 to CE3 are front end only, so they are checked with `npm run test`, `npm run lint`, `npx tsc -b` and `npm run build`; no `dotnet` run and no SQL are needed until CE4.
 

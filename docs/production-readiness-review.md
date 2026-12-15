@@ -76,6 +76,21 @@ Not production ready; this is a review of the slice, not of real data. Nothing i
 | Load, soak and retention sizing with real CDC | OPEN | plan M15 |
 | Accessibility and browser checks of the Mycroft screens | OPEN | not browser-tested by rule; listed in `docs/accessibility-audit.md` for the manual pass |
 
+## Campus Family, Crew, Leasing and Connect (added 2026-12-15, CE5)
+
+Not production ready. Nothing in CE4 to CON6 has been compiled by Claude; the owner runs the schema, seeds 15 to 33, `dotnet build` and `dotnet test`.
+
+| Gate | Status | Evidence |
+|---|---|---|
+| Each audience has its own access domain, permission and token audience | MET (owner runs) | `AccessRules.AudienceAllows`, `ConstituentApiTests` |
+| A person reaches only their own relationship, company or agreement | MET (owner runs) | scoped SQL, `app.fnAllowedAgreement`, per-app rule tests |
+| No internal keys, card or bank fields, free-text partner or resident data | MET | `src/gates/identifiers.test.ts`, `constituents.test.ts`; payment is a reference only |
+| Partner figures suppress small counts; packages need a second person | MET (owner runs) | `ConnectSuppressionTests`, `ConnectScorecardTests` |
+| Per-app switch-off, owner and support playbook | PARTLY | switch in Mycroft, Configuration; `docs/ecosystem-owners.md`, `docs/runbooks/campus-apps.md` (not drilled); success measures not approved |
+| Real identity verification, e-signature, payment, insurance, application systems | OPEN | all simulated; every connection is Proposed |
+| Wording on money, guaranty and legal status read by a person | OPEN | untuned (plan D10) |
+| Accessibility and browser checks | OPEN | listed in `docs/accessibility-audit.md` |
+
 ## Winston (added 2026-12-07)
 
 Not production ready. In place: a fixed tool list with no write path, prepared steps that use the existing endpoints under the person's own permission, per-kind and overall switches (`Winston:Enabled`, `Winston:DisabledKinds`), and counts-only measurement. Outstanding: the `dotnet` build and tests for the latest changes, the schema run for `ops.WinstonProposalCount`, any browser or screen reader check, an evaluation with a model key, and a decision on whether a model may read ownership and legal data.

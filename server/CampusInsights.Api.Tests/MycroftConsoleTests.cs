@@ -69,11 +69,39 @@ public class MycroftAdminRulesTests
     }
 
     [Fact]
+    public void A_campus_app_is_on_unless_switched_off_and_an_unreadable_value_leaves_it_on()
+    {
+        var none = new Dictionary<string, string>();
+        Assert.True(RuntimeSettingRules.AppEnabled(none, "family", null));
+        Assert.False(RuntimeSettingRules.AppEnabled(none, "family", "false"));
+        Assert.True(RuntimeSettingRules.AppEnabled(none, "family", "banana"));
+        Assert.True(RuntimeSettingRules.AppEnabled(new Dictionary<string, string> { [RuntimeSettingRules.AppCode("crew")] = "true" }, "crew", "false"));
+        Assert.False(RuntimeSettingRules.AppEnabled(new Dictionary<string, string> { [RuntimeSettingRules.AppCode("crew")] = "false" }, "crew", null));
+        foreach (var (app, _) in RuntimeSettingRules.SwitchableApps) Assert.NotNull(RuntimeSettingRules.Find(RuntimeSettingRules.AppCode(app)));
+    }
+
+    [Theory]
+    [InlineData("FAMILY", "family")]
+    [InlineData("VENDOR", "crew")]
+    [InlineData("PROSPECT", "leasing")]
+    [InlineData("CONNECT", "connect")]
+    [InlineData("RESIDENT", null)]
+    [InlineData("EMPLOYEE", null)]
+    public void Only_the_four_outside_audiences_have_an_app_switch(string domain, string? app) => Assert.Equal(app, RuntimeSettingRules.AppForDomain(domain));
+
+    [Fact]
+    public void The_public_leasing_prefix_is_the_one_the_endpoints_use()
+    {
+        Assert.True(AppSwitchMiddleware.IsPublicLeasing(new PathString("/api/v1/leasing/public/properties")));
+        Assert.False(AppSwitchMiddleware.IsPublicLeasing(new PathString("/api/v1/leasing/me")));
+    }
+
+    [Fact]
     public void Every_stage_that_can_be_paused_is_a_real_worker_and_has_a_setting()
     {
         foreach (var (stage, _, _) in RuntimeSettingRules.PausableStages)
             Assert.NotNull(RuntimeSettingRules.Find(RuntimeSettingRules.PauseCode(stage)));
-        Assert.Equal(RuntimeSettingRules.PausableStages.Count + 2, RuntimeSettingRules.Editable.Count);
+        Assert.Equal(RuntimeSettingRules.PausableStages.Count + RuntimeSettingRules.SwitchableApps.Count + 2, RuntimeSettingRules.Editable.Count);
     }
 
     [Theory]

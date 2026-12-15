@@ -20,6 +20,7 @@ public static class SettingGroups
     public const string Winston = "WINSTON";
     public const string MycroftSwitches = "MYCROFT_SWITCHES";
     public const string MycroftFile = "MYCROFT_FILE";
+    public const string Apps = "APPS";
 }
 
 /// <summary>One editable setting. <c>ConfigKey</c> is where the same value is set in the server's configuration; the database change wins over it and removing the change returns to it.</summary>
@@ -38,6 +39,19 @@ public static class RuntimeSettingRules
     public const string WinstonDisabledKinds = "winston.disabledKinds";
     public const string PausePrefix = "mycroft.pause.";
     public const int MaxTextLength = 400;
+
+    /// <summary>The Campus apps that can be switched off, by product id (ecosystem plan CE5). Off is checked for the app's own signed-in audience and for Campus Leasing's public routes.</summary>
+    public static readonly IReadOnlyList<(string App, string Title)> SwitchableApps = [("family", "Campus Family"), ("crew", "Campus Crew"), ("leasing", "Campus Leasing"), ("connect", "Campus Connect")];
+    public const string AppsPrefix = "apps.";
+    public static string AppCode(string app) => AppsPrefix + app + ".enabled";
+    public const string AppOffMessage = "This app is switched off for now. Please try again later or contact your property team.";
+
+    /// <summary>True unless the app is switched off: an administrator's change wins, else the configured <c>Apps:&lt;App&gt;:Enabled</c> value, else on. An unreadable value leaves the app on.</summary>
+    public static bool AppEnabled(IReadOnlyDictionary<string, string> overrides, string app, string? configured) =>
+        !(bool.TryParse(overrides.TryGetValue(AppCode(app), out var v) ? v : configured, out var b) && !b);
+
+    /// <summary>The app an access domain belongs to, or null for staff and residents (Campus Living has its own switches).</summary>
+    public static string? AppForDomain(string domain) => AccessRules.AudienceForDomain(domain) switch { "FAMILY" => "family", "CREW" => "crew", "LEASING" => "leasing", "CONNECT" => "connect", _ => null };
 
     /// <summary>The stages an administrator may pause. The simulated capture agent has its own pause button on the Mycroft page.</summary>
     public static readonly IReadOnlyList<(string Stage, string Title, string Effect)> PausableStages =
@@ -59,6 +73,7 @@ public static class RuntimeSettingRules
             new(WinstonEnabled, "Winston is on", "The master switch. Off turns off questions, the briefing and every prepared step.", SettingGroups.Winston, SettingTypes.Bool, true, "Winston:Enabled", "true"),
             new(WinstonDisabledKinds, "Prepared steps switched off", "Kinds of prepared step Winston may not offer, one by one. Winston is otherwise unaffected.", SettingGroups.Winston, SettingTypes.Text, false, "Winston:DisabledKinds", ""),
         };
+        all.AddRange(SwitchableApps.Select(a => new SettingDefinition(AppCode(a.App), a.Title + " is on", "Off stops every signed-in call from " + a.Title + " people" + (a.App == "leasing" ? " and the public property pages, tours and questions" : "") + ". Staff in Campus Insights are not affected and nothing is deleted.", SettingGroups.Apps, SettingTypes.Bool, true, "Apps:" + a.Title.Replace("Campus ", "") + ":Enabled", "true")));
         all.AddRange(PausableStages.Select(s => new SettingDefinition(PauseCode(s.Stage), "Pause " + s.Title.ToLowerInvariant(), s.Effect, SettingGroups.MycroftSwitches, SettingTypes.Bool, true, "Mycroft:Pause:" + s.Stage, "false")));
         return all;
     }

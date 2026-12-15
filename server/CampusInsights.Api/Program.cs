@@ -387,6 +387,7 @@ app.UseSwagger();
 app.UseSwaggerUI(o => o.SwaggerEndpoint("/swagger/v1/swagger.json", "Campus Insights API v1"));
 app.UseCors();
 app.UseMiddleware<DemoMaintenanceMiddleware>();
+app.UseMiddleware<AppSwitchMiddleware>();
 app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();

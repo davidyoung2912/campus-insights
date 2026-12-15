@@ -31,6 +31,10 @@ Record each pass here with the date, tester, tool and version, the routes covere
 
 The docked panel from 1024 px (not modal: check focus moves in, Escape closes it, focus returns, and the page beside it stays usable at 200% zoom), the review-and-confirm step (labels, announced preview and errors), the page walk-through, and the use report table. None of these has been tried in a browser or with a screen reader.
 
+## Campus Family, Crew, Leasing and Connect (added 2026-12-15, CE5)
+
+Covered by the same automated checks (lint, contrast, `accessibility.test.ts`). Not tried in a browser or with a screen reader: the shared constituent shell and its bottom tab bar, the invitation page, the simulated signing and payment dialogs, the Crew field screens on a phone (target size, 2.5.8), the tour time picker, the sample photo pickers, and the Connect scorecard tables (captions, suppressed cells read as words, not blanks). Each app's accent colour is contrast-tested in `contrast.test.ts`.
+
 ## Tool drawer, to include in the manual pass (added 2026-12-07)
 
 Checked in the code only: the drawer reuses `DockPanel` or `Dialog`; focus follows a tool opening and returns to its button; the pin and group buttons keep one name and report pressed or expanded; copy, save and update results are announced.

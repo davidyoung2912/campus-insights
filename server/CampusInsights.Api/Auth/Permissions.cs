@@ -1,5 +1,6 @@
 using CampusInsights.Api.Data;
 using CampusInsights.Api.Domain;
+using CampusInsights.Api.Services;
 
 namespace CampusInsights.Api.Auth;
 
@@ -89,6 +90,9 @@ public sealed class PermissionFilter(string[] codes) : IEndpointFilter
         // only its own app's, and nobody else reaches any of them. An endpoint with no listed permission (any signed-in user) is for staff, so an outside account is refused there too.
         // The domain permission table says the same; this is the second lock.
         if (!AccessRules.AudienceAllows(domain, codes)) throw ApiException.Forbidden();
+        // A switched-off Campus app turns its own audience away with 503 (CE5). Staff are never affected, so an administrator can still see and undo the switch.
+        if (RuntimeSettingRules.AppForDomain(domain) is { } app && !await context.HttpContext.RequestServices.GetRequiredService<IRuntimeSettings>().AppEnabledAsync(app, ct))
+            throw new ApiException(ErrorCodes.Maintenance, RuntimeSettingRules.AppOffMessage, StatusCodes.Status503ServiceUnavailable);
         if (codes.Length > 0)
         {
             var have = await context.HttpContext.RequestServices.GetRequiredService<IAccessService>().PermissionsAsync(ct);

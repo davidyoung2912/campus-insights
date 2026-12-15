@@ -15,6 +15,8 @@ public interface IRuntimeSettings
     /// <summary>Winston's switches as they stand now.</summary>
     Task<WinstonOptions> WinstonAsync(CancellationToken ct);
     Task<bool> StagePausedAsync(string stageCode, CancellationToken ct);
+    /// <summary>False when a Campus app (family, crew, leasing, connect) is switched off.</summary>
+    Task<bool> AppEnabledAsync(string app, CancellationToken ct);
     /// <summary>Forget what was read, so the next read asks the database.</summary>
     void Invalidate();
 }
@@ -53,6 +55,8 @@ public sealed class RuntimeSettings(IServiceScopeFactory scopes, IOptions<Winsto
     }
 
     public async Task<WinstonOptions> WinstonAsync(CancellationToken ct) => RuntimeSettingRules.Winston(await OverridesAsync(ct), file.Value);
+
+    public async Task<bool> AppEnabledAsync(string app, CancellationToken ct) => RuntimeSettingRules.AppEnabled(await OverridesAsync(ct), app, configuration["Apps:" + char.ToUpperInvariant(app[0]) + app[1..] + ":Enabled"]);
 
     public async Task<bool> StagePausedAsync(string stageCode, CancellationToken ct) => RuntimeSettingRules.StagePaused(await OverridesAsync(ct), stageCode, configuration["Mycroft:Pause:" + stageCode]);
 }
