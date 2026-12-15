@@ -1,4 +1,5 @@
 import { useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router'
 import { authProvider } from '../../../shared/auth/instance'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Button } from '../../../shared/ui/Button'
@@ -12,9 +13,11 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 export default function MeScreen() {
   const { user } = useWorkspace()
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
   const signOut = async () => {
     await authProvider.signOut()
     queryClient.clear()
+    void navigate('/sign-in')
   }
   const perms = user?.permissions ?? []
   const has = (p: string) => perms.includes(p)

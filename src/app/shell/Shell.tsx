@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useRef, useState, useMemo } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { authProvider } from '../../shared/auth/instance'
 import { MycroftLive } from '../../shared/mycroft/MycroftLive'
@@ -44,7 +44,8 @@ export function Shell() {
   const { workspace, roles, activePersona, setPersona, status, refetch, user } = useWorkspace()
   const location = useLocation()
   const queryClient = useQueryClient()
-  const signOut = async () => { await authProvider.signOut(); queryClient.clear() }
+  const navigate = useNavigate()
+  const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate('/sign-in') }
   const unread = useUnreadCount()
   const main = useRef<HTMLElement>(null)
   const [help, setHelp] = useState(false)

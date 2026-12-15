@@ -1,5 +1,13 @@
 /* The launcher (features/launcher): six product cards, each one link. Loaded only with the launcher chunk. */
 .page.launcher, main.launcher { max-width: 80rem; margin-inline: auto; }
+.suite-head { text-align: center; margin-bottom: var(--space-4); }
+.suite-head__title { display: flex; align-items: center; justify-content: center; gap: var(--space-4); margin-top: var(--space-4); }
+.suite-head__logo { width: clamp(3.5rem, 10vw, 6rem); height: auto; flex: none; }
+.suite-head__name { margin: 0; font-size: clamp(2.25rem, 7vw, 4rem); font-weight: 800; letter-spacing: 0.12em; line-height: 1.05; color: var(--primary-dark, var(--primary)); }
+.suite-head__tag { margin: var(--space-2) 0 0; font-size: var(--fs-title); font-weight: 700; letter-spacing: 0.16em; color: var(--text); }
+.suite-head__lede { margin: var(--space-2) auto var(--space-4); max-width: 40rem; color: var(--text-muted); font-size: var(--fs-body); }
+.suite-head__bar { min-height: 0; text-align: left; }
+.mk-nav--static { position: static; }
 .launcher__prompt { margin: var(--space-4) 0; text-align: center; font-size: var(--fs-title); font-weight: 700; color: var(--text); }
 .launcher__cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); grid-template-columns: 1fr; }
 @media (min-width: 720px) { .launcher__cards { grid-template-columns: 1fr 1fr; align-items: stretch; } }
@@ -13,12 +21,18 @@
 }
 .launch-card__audience { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 /* Hover lift and glow come from the shared card rule in widgets.css, as on the sign-in persona buttons. */
-.launch-card:hover, .launch-card:focus-visible { border-color: var(--card-accent); background: color-mix(in srgb, var(--card-accent) 28%, var(--bg)); }
+.launch-card:hover, .launch-card:focus-within { border-color: var(--card-accent); background: color-mix(in srgb, var(--card-accent) 28%, var(--bg)); }
 .launch-card__logo { width: min(60vw, 11rem); height: auto; filter: drop-shadow(0 4px 6px rgba(10, 20, 60, 0.3)); }
 .launch-card__name { font-size: var(--fs-display); font-weight: 800; letter-spacing: 0.06em; line-height: 1.1; color: color-mix(in srgb, var(--card-accent) 82%, var(--text)); }
+.launch-card { position: relative; }
+.launch-card__link { color: inherit; text-decoration: none; }
+.launch-card__link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
+.launch-card__link:focus-visible { outline: 3px solid var(--card-accent); outline-offset: 4px; }
+.launch-card__learn { position: relative; z-index: 1; margin-top: auto; }
+.launch-card__slogan { margin-bottom: var(--space-3); }
 .launch-card__tagline { font-size: var(--fs-body); font-weight: 700; letter-spacing: 0.14em; }
 .launch-card__slogan { font-weight: 600; color: var(--text-muted); }
-.launch-card__closing { margin-top: auto; padding-top: var(--space-3); font-weight: 600; font-style: italic; }
+.launch-card__closing { padding-top: var(--space-3); font-weight: 600; font-style: italic; }
 .launcher__footer { margin: var(--space-5) 0 0; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .launch-card { transition: none; } }
 :root[data-motion='reduced'] .launch-card { transition: none; }

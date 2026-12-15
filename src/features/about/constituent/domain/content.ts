@@ -1,4 +1,5 @@
 import { PRODUCTS, type ConstituentId } from '../../../../shared/product/product'
+import { suiteRolePage } from '../../suite/domain/role'
 import type { SitePage } from '../../domain/content'
 import type { SiteConfig } from '../../domain/siteConfig'
 import { PRODUCT_PAGES } from './pages'
@@ -164,6 +165,7 @@ export function constituentPages(id: ConstituentId): readonly SitePage[] {
   const [overview, ...technical] = CONSTITUENT_SITE_PAGES
   return [
     { ...overview!, title: p.tagline.charAt(0) + p.tagline.slice(1).toLowerCase(), summary: OVERVIEWS[id].summary },
+    suiteRolePage(id, p.name),
     ...PRODUCT_PAGES[id].map(({ path, label, title, summary }) => ({ path, label, title, summary })),
     { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },
     { path: 'try', label: 'Try it', title: 'Meet the people', summary: 'Each fictional person, what they see and what they never see.' },

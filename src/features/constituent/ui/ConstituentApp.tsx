@@ -1,4 +1,4 @@
-import { Navigate, Route, Routes } from 'react-router'
+import { Navigate, Route, Routes, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getConstituentMe } from '../../../shared/api/constituentEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
@@ -29,7 +29,8 @@ import FamilyInvite from './FamilyInvite'
 function SignedInFrame({ app, userId }: { app: AppDef; userId: string }) {
   const queryClient = useQueryClient()
   const me = useQuery({ queryKey: queryKeys.constituent({ userId, persona: null }, app.id), queryFn: ({ signal }) => getConstituentMe(app.id, undefined, signal) })
-  const signOut = async () => { await authProvider.signOut(); queryClient.clear() }
+  const navigate = useNavigate()
+  const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate(PRODUCTS[app.id].signInPath) }
   if (me.status === 'pending') return <Splash label={`Opening ${PRODUCTS[app.id].name}`} product={app.id} />
   const data = me.data?.data
   const profile = data ? profileFromServer(app, data.relationship.code, data.tabs, data.pageAccess) : undefined

@@ -1,7 +1,7 @@
 /**
  * The launcher's six cards (Insights, Living, Family, Crew, Leasing, Connect), as data: the words are specified and a test keeps them exact. Names are written as they are shown. Every card has the same parts, so the cards are the same height.
  */
-import { PRODUCTS, PRODUCT_IDS, type ProductId } from '../../../shared/product/product'
+import { CHOOSE_ORDER, LAUNCHER_ACCENTS, PRODUCTS, PRODUCT_IDS, type ProductId } from '../../../shared/product/product'
 
 export interface LauncherCard {
   id: ProductId
@@ -20,12 +20,10 @@ export interface LauncherCard {
 }
 
 /** The order the cards are shown in: Campus Leasing is second, because a visitor with no account is the likeliest to arrive. */
-export const LAUNCHER_ORDER: readonly ProductId[] = ['insights', 'leasing', 'living', 'family', 'crew', 'connect']
+export const LAUNCHER_ORDER: readonly ProductId[] = CHOOSE_ORDER
 
 /** One colour per app, spread around the colour wheel. The name is mixed toward the theme's text colour in the stylesheet, so it stays readable in light, dark and high contrast. */
-export const LAUNCHER_ACCENTS: Readonly<Record<ProductId, string>> = {
-  insights: '#2a5bd7', leasing: '#0f8f8a', living: '#c9972f', family: '#d9473f', crew: '#4c9a2a', connect: '#5f7a99',
-}
+export { LAUNCHER_ACCENTS }
 
 const CARDS: readonly LauncherCard[] = [
   {

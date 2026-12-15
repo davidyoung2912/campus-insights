@@ -35,7 +35,7 @@ export function ConstituentShell() {
   const help = constituentHelp(app, profile, pathname, product.name)
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
-    void navigate('/')
+    void navigate(signedIn ? product.signInPath : '/')
   }
   return (
     <div className="shell living-shell" data-area={tab && tab.area !== 'blue' ? tab.area : undefined} style={{ ['--tab-count' as string]: tabs.length }}>

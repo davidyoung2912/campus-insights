@@ -82,6 +82,21 @@ export function productForPath(pathname: string): ProductId {
   return 'insights'
 }
 
+/** The order the choose-your-app page shows the six apps in; every list of the apps (the About sites, the launcher) follows it. Campus Leasing is second, because a visitor with no account is the likeliest to arrive. */
+export const CHOOSE_ORDER: readonly ProductId[] = ['insights', 'leasing', 'living', 'family', 'crew', 'connect']
+
+/** One colour per app, spread around the colour wheel (the launcher cards and the suite pages use them). */
+export const LAUNCHER_ACCENTS: Readonly<Record<ProductId, string>> = {
+  insights: '#2a5bd7', leasing: '#0f8f8a', living: '#c9972f', family: '#d9473f', crew: '#4c9a2a', connect: '#5f7a99',
+}
+
+/** The Campus One suite pages (the About site for all six apps) live at /one and wear the Campus Living colours. */
+export const SUITE_PATH = '/one'
+export const isSuitePath = (pathname: string): boolean => pathname === SUITE_PATH || pathname.startsWith(`${SUITE_PATH}/`)
+
+/** The product whose colours an address wears: its own, except the suite pages, which use Campus Living's. */
+export const themeProductForPath = (pathname: string): ProductId => (isSuitePath(pathname) ? 'living' : productForPath(pathname))
+
 /** True for a product whose pages are placeholders until it has real accounts (CE4). */
 export const isPreviewProduct = (id: ProductId): boolean => PRODUCTS[id].preview
 

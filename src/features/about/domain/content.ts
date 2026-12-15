@@ -15,11 +15,14 @@ export interface SitePage {
   summary: string
   /** Pages for a technical reader sit apart in the menu, after the rest. */
   group?: 'technical'
+  /** A page that lives at another address (the Campus One menu links to the Campus Insights technical pages). */
+  href?: string
 }
 
 /** The sub pages, in navigation order: what sells the product first, the technical pages last. `path` is relative to /about ('' is the overview). */
 export const SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'Student-housing operating intelligence', summary: 'What Campus Insights is and why it is different.' },
+  { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other five apps do becomes something a team can see, decide and act on.' },
   { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
   { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Thirty-six tools that work from the page you are on.' },

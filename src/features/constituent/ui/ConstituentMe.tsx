@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router'
+import { PRODUCTS } from '../../../shared/product/product'
 import { useQueryClient } from '@tanstack/react-query'
 import { Card } from '../../../shared/ui/Card'
 import { Banner } from '../../../shared/ui/Banner'
@@ -21,7 +22,7 @@ export default function ConstituentMe() {
   const me = app.tabs.find((t) => t.key === 'me')!
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
-    void navigate('/')
+    void navigate(signedIn ? PRODUCTS[app.id].signInPath : '/')
   }
   return (
     <>

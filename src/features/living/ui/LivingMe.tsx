@@ -27,7 +27,7 @@ export default function LivingMe() {
   const { profile, stage } = me
   const next = stage.nextStageCode ? STAGE_LABELS[stage.nextStageCode] : undefined
 
-  const signOut = async () => { await authProvider.signOut(); queryClient.clear() }
+  const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate('/living/sign-in') }
   const moveOn = async () => {
     setBusy(true)
     setProblem('')

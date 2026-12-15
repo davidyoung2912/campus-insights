@@ -1,5 +1,5 @@
 import { useRef } from 'react'
-import { Link, NavLink, Outlet, useLocation } from 'react-router'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { authProvider } from '../../../shared/auth/instance'
 import { useRouteFocus } from '../../../shared/hooks/useRouteFocus'
@@ -42,7 +42,8 @@ export function LivingShell() {
   const tab = activeTab(pathname, tabs)
   const pageKey = findPage(pathname, tabs)?.page.key
   const help = livingHelp({ tabs: [...tabs] }, pathname, pageKey)
-  const signOut = async () => { await authProvider.signOut(); queryClient.clear() }
+  const navigate = useNavigate()
+  const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate('/living/sign-in') }
 
   return (
     <div className="shell living-shell" data-area={areaAttribute(tab)} style={{ ['--tab-count' as string]: tabs.length }}>

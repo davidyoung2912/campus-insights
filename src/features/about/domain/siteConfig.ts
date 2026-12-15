@@ -8,6 +8,8 @@ import { SITE_PAGES, SYNTHETIC_NOTE } from './content'
  */
 export interface SiteConfig {
   product: ProductId
+  /** A mark of the site's own, for a site that is not one product (Campus One); the brand shows it instead of the product logo. */
+  brandLogo?: { logo: string; small: string }
   name: string
   /** The path the site is mounted at, with no trailing slash. */
   basePath: string

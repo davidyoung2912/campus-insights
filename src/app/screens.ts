@@ -64,6 +64,7 @@ export const LivingNotifications = screen(() => import('../features/living/ui/Li
 export const ConstituentApp = screen(() => import('../features/constituent/ui/ConstituentApp'))
 export const LivingSignIn = screen(() => import('../features/living/ui/LivingSignIn'))
 export const ConstituentAboutSite = screen(() => import('../features/about/constituent/ui/ConstituentAboutSite'))
+export const SuiteAbout = screen(() => import('../features/about/suite/ui/SuiteAboutSite'))
 export const LivingAbout = screen(() => import('../features/about/living/ui/LivingAboutSite'))
 /** The widget gallery exists only in development; in a production build this is null and its chunk is not emitted. */
 export const WidgetGallery = import.meta.env.DEV ? screen(() => import('../features/gallery/ui/GalleryScreen')) : null

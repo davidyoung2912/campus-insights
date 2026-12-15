@@ -1,0 +1,3 @@
+import { Compass, House, LayoutGrid, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, Rocket, Radar, Sparkles, ArrowLeftRight, Layers as Stack, type LucideIcon } from '../../../shared/ui/icons'
+
+export const SITE_ICONS: Record<string, LucideIcon> = { '': House, 'campus-one': LayoutGrid, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, mycroft: Radar, charts: ChartColumn, together: MessageSquare, roles: Users, ecosystem: Layers, next: Rocket, architecture: Stack, intelligence: Sparkles, entrata: ArrowLeftRight, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }

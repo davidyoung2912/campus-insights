@@ -1,24 +1,18 @@
-import { createElement, useEffect, useRef, type ReactNode } from 'react'
-import { Link, NavLink, useLocation } from 'react-router'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { Link, useLocation } from 'react-router'
 import { useSession } from '../../../shared/auth/useSession'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Logo } from '../../../shared/ui/Logo'
-import { titleCase } from '../../../shared/ui/titleCase'
 import type { SitePage } from '../domain/content'
 import { nextPage } from '../domain/path'
 import { INSIGHTS_SITE, sitePath, type SiteConfig } from '../domain/siteConfig'
-import { ArrowRight, LogIn, Info, Compass, House, Layers, Users, BadgeCheck, ShieldCheck, Gauge, Play, Calculator, ChartColumn, MessageSquare, Workflow, PiggyBank, Rocket, Radar, Sparkles, ArrowLeftRight, Layers as Stack, type LucideIcon } from '../../../shared/ui/icons'
-
-const SITE_ICONS: Record<string, LucideIcon> = { '': House, product: Layers, story: Workflow, value: PiggyBank, tools: Calculator, mycroft: Radar, charts: ChartColumn, together: MessageSquare, roles: Users, ecosystem: Layers, next: Rocket, architecture: Stack, intelligence: Sparkles, entrata: ArrowLeftRight, trust: BadgeCheck, assistant: Compass, security: ShieldCheck, status: Gauge, demo: Play }
-
-const navItem = (site: SiteConfig, icons: Readonly<Record<string, LucideIcon>>) => (p: SitePage) => (
-  <li key={p.path}><NavLink to={sitePath(site, p.path)} end={p.path !== 'next'} className={p.path === 'next' ? 'mk-nav__link mk-nav__link--next' : 'mk-nav__link'}>{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{titleCase(p.label)}</NavLink></li>
-)
+import { ArrowRight, LogIn, Compass, type LucideIcon } from '../../../shared/ui/icons'
+import { SiteNav } from './SiteNav'
+import { SITE_ICONS } from './siteIcons'
 
 /** The frame of the About site: skip link, brand and page links, the page, and a footer with the call to action and the synthetic-data note. */
 export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_ICONS, hideNext = false }: { page: SitePage; children: ReactNode; /** A page with its own pager (a What's Next concept) hides the shared one. */ hideNext?: boolean; site?: SiteConfig; icons?: Readonly<Record<string, LucideIcon>> }) {
   const APP = site.name
-  const item = navItem(site, icons)
   const session = useSession()
   const { pathname } = useLocation()
   const main = useRef<HTMLElement>(null)
@@ -52,17 +46,11 @@ export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_
       <a className="skip-link" href="#main">Skip to main content</a>
       <header className="mk-head">
         <div className="mk-wrap mk-head__row">
-          <Link to={site.basePath} className="mk-brand" aria-label={`${APP} overview`}><Logo className="mk-brand__logo" size={112} decorative small product={site.product} /><span className="mk-brand__text"><span className="mk-brand__name"><span className="mk-brand__campus">Campus</span> {APP.replace('Campus ', '')}</span><span className="mk-brand__tag">{site.tagline}</span><span className="mk-brand__slogan">{site.slogan}</span></span></Link>
+          <Link to={site.basePath} className="mk-brand" aria-label={`${APP} overview`}>{site.brandLogo ? <img className="mk-brand__logo" src={site.brandLogo.small} alt="" width={112} height={112} /> : <Logo className="mk-brand__logo" size={112} decorative small product={site.product} />}<span className="mk-brand__text"><span className="mk-brand__name"><span className="mk-brand__campus">Campus</span> {APP.replace('Campus ', '')}</span><span className="mk-brand__tag">{site.tagline}</span><span className="mk-brand__slogan">{site.slogan}</span></span></Link>
           <LinkButton icon={LogIn} to={cta.to} className="mk-head__cta">{cta.label}</LinkButton>
         </div>
       </header>
-      <nav className="mk-nav" aria-label="About" ref={nav}>
-        <ul className="mk-wrap mk-nav__list">{site.pages.filter((p) => !p.group).map(item)}</ul>
-        <div className="mk-wrap mk-nav__tech">
-          <span className="mk-nav__label" id="mk-nav-tech">{site.groupLabel}</span>
-          <ul className="mk-nav__list" aria-labelledby="mk-nav-tech">{site.pages.filter((p) => p.group === 'technical').map(item)}</ul>
-        </div>
-      </nav>
+      <SiteNav site={site} icons={icons} navRef={nav} />
       <main id="main" ref={main} tabIndex={-1} className="mk-main">
         {children}
         {next && (

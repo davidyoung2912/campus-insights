@@ -1,0 +1,139 @@
+import { Link } from 'react-router'
+import { LAUNCHER_ACCENTS, PRODUCTS } from '../../../../shared/product/product'
+import { LinkButton } from '../../../../shared/ui/Button'
+import { Compass, Layers, LogIn, Rocket, Users } from '../../../../shared/ui/icons'
+import type { SitePage } from '../../domain/content'
+import { Band, Checklist, Hero, SiteTable, StepList } from '../../ui/Blocks'
+import { NextView } from '../../ui/EnginePages'
+import { HERO_LOGOS } from '../../ui/heroLogos'
+import whatsNext from '../../../../assets/logos/whats-next-logo.webp'
+import {
+  PLATFORM_RULES, SIX_FACES, SUITE_APPS, SUITE_FIGURES, SUITE_FUTURE, SUITE_LEDE, SUITE_NAME, SUITE_NEXT, SUITE_PILLARS, SUITE_PROMISES, SUITE_STORY, type SuiteApp,
+} from '../domain/content'
+
+const Badge = ({ src }: { src: string }) => <img src={src} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />
+
+function Figures() {
+  return (
+    <ul className="mk-figs">
+      {SUITE_FIGURES.map((f) => (
+        <li key={f.label} className="mk-fig"><span className="mk-fig__v">{f.value}</span><span className="mk-fig__l">{f.label}</span><span className="mk-fig__n">{f.note}</span></li>
+      ))}
+    </ul>
+  )
+}
+
+/** One app as a card: who it is for, its line, and the way into its own About site and sign-in. */
+function AppCard({ app }: { app: SuiteApp }) {
+  const p = PRODUCTS[app.id]
+  return (
+    <li className="mk-tile" style={{ borderTop: '0.4rem solid ' + LAUNCHER_ACCENTS[app.id] }}>
+      <h3>{p.name}</h3>
+      <p className="mk-tag">{p.audience}</p>
+      <p>{app.headline}</p>
+      <p><Link to={p.aboutPath}>About {p.shortName}</Link> · <Link to={p.signInPath}>Sign in</Link></p>
+    </li>
+  )
+}
+
+export function SuiteOverview({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="wave" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.overview} />}>
+        <p className="mk-hero__body">{SUITE_NAME} brings the whole of student housing onto one platform. The team runs the portfolio, prospects find a place, residents live in it, families stand behind it, crews keep it ready and partners see it clearly. {SUITE_LEDE}</p>
+        <div className="row">
+          <LinkButton icon={Layers} to="/one/apps" className="mk-hero__btn">Meet the six apps</LinkButton>
+          <LinkButton icon={Compass} to="/" variant="secondary" className="mk-hero__btn">Choose your app</LinkButton>
+        </div>
+      </Hero>
+      <Band id="suite-pillars" title="One community. Every experience." lead="Three ideas behind all six apps.">
+        <ul className="mk-grid mk-grid--3">{SUITE_PILLARS.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+      </Band>
+      <Band id="suite-apps" tone="warm" title="Six apps, one for each person in the story" lead="Each has its own address, its own colours and its own sign-in, and each shows its audience only what it needs.">
+        <ul className="mk-grid mk-grid--3">{SUITE_APPS.map((a) => <AppCard key={a.id} app={a} />)}</ul>
+        <div className="row"><LinkButton icon={Users} to="/one/apps" variant="secondary">See what each one does</LinkButton></div>
+      </Band>
+      <Band id="suite-story" title="One lease year, seen from six sides" lead="The same building, met by seven different people in turn. Each step names the app and says only what it does today.">
+        <StepList steps={SUITE_STORY} />
+      </Band>
+      <Band id="suite-numbers" tone="warm" title="By the numbers" lead="Counted from the code, not estimated. They come from the same data as the Architecture page, which a test checks.">
+        <Figures />
+      </Band>
+      <Band id="suite-promises" title="What every app promises" lead="The promises are built in and tested, not left to goodwill.">
+        <Checklist items={SUITE_PROMISES} />
+        <p className="mk-quote">A person decides. The suite prepares, shows its working and keeps each audience in its own lane.</p>
+      </Band>
+      <Band id="suite-try" tone="warm" title="See it for yourself" lead="Every property, resident, vendor and figure is fictional. Choose an app and look around.">
+        <div className="row">
+          <LinkButton icon={LogIn} to="/">Choose your app</LinkButton>
+          <LinkButton icon={Rocket} to="/one/next" variant="secondary">What is next</LinkButton>
+        </div>
+      </Band>
+    </>
+  )
+}
+
+export function SuiteApps({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.product} />} />
+      {SUITE_APPS.map((a, i) => {
+        const p = PRODUCTS[a.id]
+        return (
+          <Band key={a.id} id={'app-' + a.id} tone={i % 2 === 0 ? undefined : 'warm'} title={p.name} lead={p.tagline + ' · ' + p.slogan}>
+            <p className="mk-tag">{p.audience}</p>
+            <p className="mk-lead">{a.role}</p>
+            <h3 className="mk-h3">What it does today</h3>
+            <Checklist items={a.today} />
+            {a.next.length > 0 && <><h3 className="mk-h3">Still ahead</h3><Checklist items={a.next} /></>}
+            <p className="mk-quote">{p.closing}</p>
+            <div className="row">
+              <LinkButton icon={Compass} to={p.aboutPath} variant="secondary">About {p.shortName}</LinkButton>
+              <LinkButton icon={LogIn} to={p.signInPath}>Sign in to {p.shortName}</LinkButton>
+            </div>
+          </Band>
+        )
+      })}
+    </>
+  )
+}
+
+export function SuitePlatform({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="idea" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.architecture} />}>
+        <div className="row"><LinkButton icon={Layers} to="/one/architecture" className="mk-hero__btn">The full architecture</LinkButton></div>
+      </Hero>
+      <Band id="plat-rules" title="How six audiences share one platform" lead="The apps share data and rules, not access. What keeps them apart is enforced by the database and the API, and tested both ways.">
+        <ul className="mk-grid mk-grid--3">{PLATFORM_RULES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+      </Band>
+      <Band id="plat-faces" tone="warm" title="Six faces, one design system" lead="The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.">
+        <ul className="mk-grid mk-grid--3">{SIX_FACES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
+      </Band>
+      <Band id="plat-see" title="Who sees what, in plain words" lead="A starting point, enforced by the server. Hiding a button is never the control.">
+        <SiteTable caption="What each audience may see" head={['', 'Resident', 'Guarantor or payer', 'Vendor', 'Prospect', 'Partner']} rows={[
+          ['Their own lease and account', 'Yes', 'Only what their relationship covers', 'Never', 'Never', 'Never'],
+          ['Work orders and repairs', 'Their own requests', 'Never', 'Only jobs assigned to them', 'Never', 'Approved summaries only'],
+          ['Availability and rent', 'Never', 'Never', 'Never', 'With the date it was checked', 'Counts as agreed, never under five beds'],
+          ['Internal findings and analysis', 'Never', 'Never', 'Never', 'Never', 'Only approved reports'],
+        ]} />
+      </Band>
+      <Band id="plat-more" tone="warm" title="Go as deep as you like" lead="The technical pages are the same as on the Campus Insights About site, word for word.">
+        <div className="row">
+          <LinkButton icon={Layers} to="/one/architecture" variant="secondary">Architecture</LinkButton>
+          <LinkButton icon={Compass} to="/one/intelligence" variant="secondary">Intelligence</LinkButton>
+          <LinkButton icon={LogIn} to="/one/security" variant="secondary">Security</LinkButton>
+        </div>
+      </Band>
+    </>
+  )
+}
+
+export function SuiteNext({ page }: { page: SitePage }) {
+  return (
+    <>
+      <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<Badge src={whatsNext} />} />
+      <NextView name="Suite" planned={SUITE_NEXT} plannedLead="What the suite still has to deliver, each labelled for how much exists today." future={SUITE_FUTURE} futureLead="Directions the suite could take, each keeping the promises above." />
+    </>
+  )
+}

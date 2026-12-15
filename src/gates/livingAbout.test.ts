@@ -52,7 +52,7 @@ describe('Campus Living About site claims match the code', () => {
   })
   it('has unique pages that the app routes', () => {
     expect(new Set(LIVING_SITE_PAGES.map((p) => p.path)).size).toBe(LIVING_SITE_PAGES.length)
-    expect(LIVING_SITE_PAGES).toHaveLength(13)
+    expect(LIVING_SITE_PAGES).toHaveLength(14)
     expect(PRODUCTS.living.aboutPath).toBe('/living/about')
     expect(read('src/app/App.tsx')).toContain('living/about/*')
     expect(read('src/app/LivingApp.tsx')).toContain('living/about/*')

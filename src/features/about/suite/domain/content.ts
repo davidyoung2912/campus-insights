@@ -1,0 +1,145 @@
+import { CHOOSE_ORDER, PRODUCTS, SUITE_PATH, type ProductId } from '../../../../shared/product/product'
+import type { SitePage } from '../../domain/content'
+import { SITE_PAGES, SYNTHETIC_NOTE } from '../../domain/content'
+import type { Build, Capability } from '../../domain/next'
+import oneLogo from '../../../../assets/logos/campus-one-logo.webp'
+import oneSmall from '../../../../assets/logos/campus-one-small.webp'
+import type { SiteConfig } from '../../domain/siteConfig'
+import { OVERVIEW_FIGURES, PLATFORM_RULES, SIX_FACES } from '../../domain/architecture'
+
+/**
+ * The words of the Campus One About site (/one): the suite of six apps told as one product. As everywhere in the About sites, it describes only what is built, labels anything
+ * else Partly built or Proposed, and names no real company or person. The figures are read from the Architecture page's data, which a gate checks against the code, so the
+ * suite pages cannot disagree with it. src/gates/aboutSuite.test.ts keeps the app order, the labels and the wording honest.
+ */
+
+export const SUITE_NAME = 'Campus One'
+export const SUITE_TAGLINE = 'One community. Every experience.'
+export const SUITE_LEDE = 'One platform. Multiple experiences. Every stakeholder.'
+
+/** The technical pages are the Campus Insights ones with identical content, drawn here inside the Campus One frame (its own header and menu) so the Campus Insights About site is untouched. */
+const TECHNICAL: readonly SitePage[] = SITE_PAGES.filter((p) => p.group === 'technical')
+
+export const SUITE_PAGES: readonly SitePage[] = [
+  { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is six apps on one platform: each person in student housing gets an app of their own, and every app tells the same truth.' },
+  { path: 'apps', label: 'The Apps', title: 'Six apps, one for each person in the story', summary: 'The team, the prospect, the resident, the family, the crew and the partner: who each app is for, what it does today and what comes next.' },
+  { path: 'platform', label: 'One Platform', title: 'Six experiences, one foundation', summary: 'Shared data, shared definitions and shared rules, with a hard wall between audiences, so each app can be simple and all of them can be trusted.' },
+  { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea for the suite is labelled Built, Partly built or Proposed against what the demonstration does today.' },
+  ...TECHNICAL,
+]
+
+export const SUITE_SITE: SiteConfig = {
+  product: 'insights', brandLogo: { logo: oneLogo, small: oneSmall }, name: SUITE_NAME, basePath: SUITE_PATH, tagline: SUITE_TAGLINE.toUpperCase(), slogan: SUITE_LEDE,
+  pages: SUITE_PAGES, endPath: 'next', groupLabel: 'For technical readers',
+  signIn: { to: '/', label: 'Choose your app' }, signedIn: { to: '/', label: 'Open your app' },
+  footer: { title: 'Pick the app that is yours', lead: 'Six apps, one platform. Choose the one for your part in the story, and look around a fictional portfolio.', tourLabel: 'See what comes next' },
+  note: SYNTHETIC_NOTE,
+}
+
+export const suitePageFor = (path: string): SitePage | undefined => SUITE_PAGES.find((p) => p.path === path)
+
+/** Figures drawn from the Architecture data, so there is one source. */
+const fig = (label: string) => OVERVIEW_FIGURES.find((f) => f.label === label)!
+export const SUITE_FIGURES: readonly { value: string; label: string; note: string }[] = [
+  { ...fig('apps'), note: 'for six kinds of person' },
+  { ...fig('access domains'), note: 'a hard wall between audiences' },
+  { ...fig('SQL tables'), note: 'one database, one set of definitions' },
+  { ...fig('API operations'), note: 'one contract behind every app' },
+  { ...fig('role workspaces'), note: 'in Campus Insights alone' },
+  { value: '0', label: 'real records', note: 'every property, person and figure is fictional' },
+].map((f) => ({ value: f.value, label: f.label, note: f.note ?? '' }))
+
+export const SUITE_PILLARS: readonly { title: string; text: string }[] = [
+  { title: 'One platform', text: 'Every app reads the same warehouse, the same definitions and the same audit trail. A bed counted in Leasing is the bed counted in Insights.' },
+  { title: 'Multiple experiences', text: 'A prospect, a resident, a guarantor, a vendor technician, a partner and a regional manager have nothing in common but the building. So each gets an app made for them, and nothing else.' },
+  { title: 'Every stakeholder', text: 'The person who signs, the person who pays, the person who fixes, the person who funds and the person who decides all see their part, at the level their relationship allows.' },
+]
+
+export interface SuiteApp { id: ProductId; role: string; headline: string; today: readonly string[]; next: readonly string[] }
+
+/** What each app does today (built, per the project notes) and what is still ahead, in the order the choose-your-app page shows them. */
+const APPS: Readonly<Record<ProductId, Omit<SuiteApp, 'id'>>> = {
+  insights: {
+    role: 'The team: corporate, regional and property staff, finance, asset, development, partners, investors and legal.',
+    headline: 'Sixteen role workspaces over one fictional portfolio, with a watcher and an assistant.',
+    today: ['A home for each role, built for the decisions that role makes', 'Leasing, occupancy, renewals, pricing, collections, finance, facilities, development, partnerships and risk, each figure with its definition', 'Exceptions that become owned actions, approvals, meetings, reports and forecasts', 'Mycroft watches the data and finds problems while they are small, and Winston explains, guides and prepares the next step'],
+    next: ['A connection to a customer’s own system of record (Proposed)'],
+  },
+  leasing: {
+    role: 'Prospects, applicants and touring families, and the property team that answers them.',
+    headline: 'Browse, tour, apply: with the date every number was checked.',
+    today: ['Published properties with amenities, availability and rent, each with the date it was checked; an unknown count is never shown as zero', 'Approved answers to common questions, and a hand-off of a question to a person', 'Staffed tours that can be moved or cancelled by reference', 'A verified prospect saves places and hands off to the application; a lease report issues a Campus Living invitation', 'For the property team, a funnel from lead to tour to application'],
+    next: ['Self-guided tours (Planned)', 'Roommate exploration (Planned)'],
+  },
+  living: {
+    role: 'Residents, from the weeks before arrival to the day they hand back the keys.',
+    headline: 'One app that follows you through your lease.',
+    today: ['A journey of six lease phases; the server decides which tabs you see', 'Notices and things to confirm, where silence is never taken as agreement', 'Move-in readiness, a booked arrival and an inspection', 'Repairs you can follow, parcels, guest passes, amenity booking and a balance in plain words', 'A household: roommate introductions, an agreement, a chore rota, a packing list and a bill split', 'Events, a moderated board and clubs at your own property'],
+    next: ['Renewal and move-out beyond their first preview page'],
+  },
+  family: {
+    role: 'Guarantors, authorised payers and emergency contacts.',
+    headline: 'Peace of mind, with only what your relationship allows.',
+    today: ['An invitation by link, then a task centre for documents and a simulated signing hand-off', 'Charges and a simulated payment hand-off that records a reference and never an amount or a card', 'Move-in logistics and building notices, with choices over how to be told', 'An emergency contact sees emergency notices only, and emergencies cannot be turned off'],
+    next: ['Review of proof a family member submits (not built)'],
+  },
+  crew: {
+    role: 'Vendors, contractors and turn crews, and the property team that reviews their work.',
+    headline: 'A queue, a checklist, evidence and a clean hand-over.',
+    today: ['A company, its roster and its compliance documents, with state worked out from the dates', 'A work queue: accept, decline with a reason, assign a worker, ask a question', 'Work on site: arrival, checklist, hours and materials, sample pictures and exceptions', 'The property team’s review: accept, send back for rework or reject, with a fixed reason', 'Turn crews working a floor in one phase, and seven performance measures watched by Mycroft'],
+    next: ['Invoices and door credentials come later (Proposed)'],
+  },
+  connect: {
+    role: 'University and partnership representatives, and the property team that reports to them.',
+    headline: 'Aligned on the numbers, at the level an agreement allows.',
+    today: ['Agreements that say what each partner role may view, comment on or submit', 'A property summary in which a count under five beds is never shown', 'An agreed scorecard and approved reporting packages that a second person signed off', 'Obligations with evidence recorded as a title and a reference code, never a link or a file', 'An evidence room with short comments that staff answer once, and an audit of who opened it'],
+    next: ['Partner performance linked to project and asset results (Partly built)'],
+  },
+}
+
+export const SUITE_APPS: readonly SuiteApp[] = CHOOSE_ORDER.map((id) => ({ id, ...APPS[id] }))
+
+export const appName = (id: ProductId): string => PRODUCTS[id].name
+
+export interface Step { title: string; text: string }
+
+/** One lease year across the suite, in the order a person meets it. Each step names an app and says only what that app does today. */
+export const SUITE_STORY: readonly Step[] = [
+  { title: 'A family finds a place', text: 'In Campus Leasing a family browses a property, sees how recently its availability was checked, asks a question and books a staffed tour. Nothing is promised that has not been checked.' },
+  { title: 'A lease is reported, and an invitation follows', text: 'When the application system reports a lease, Campus Leasing issues a Campus Living invitation. The application itself stays in the system that owns it.' },
+  { title: 'A guarantor is brought in', text: 'In Campus Family the guarantor is invited by link, sees only the documents and charges their own relationship covers, and hands off to signing and payment.' },
+  { title: 'The unit is made ready', text: 'Campus Crew turn crews work a floor in one phase, and the property team sees each unit’s readiness on the turn board in Campus Insights before the move-in date.' },
+  { title: 'A resident moves in and settles', text: 'In Campus Living the resident confirms the checklist, books an arrival hour, inspects the room and meets the household. Repairs, parcels and events follow.' },
+  { title: 'A partner sees the same truth', text: 'In Campus Connect a university representative sees an agreed scorecard of bed counts, approved by a second person. Never a resident, and never a count that could identify one.' },
+  { title: 'The team sees it all, and acts', text: 'In Campus Insights the team sees pace, occupancy, turns and receivables. Mycroft finds what slips, Winston explains it, and a person decides.' },
+]
+
+export const SUITE_PROMISES: readonly string[] = [
+  'Every figure comes from one certified calculation, so the apps cannot disagree.',
+  'Each audience reaches only its own endpoints, and the server decides: hiding a button is never the control.',
+  'Each app shows the least it needs. Residents are codes, a vendor sees its own jobs, a partner never sees a count under five.',
+  'Payments, signing and applications stay in the systems that own them. The suite hands off and records a reference.',
+  'A person decides anything that matters. The intelligence prepares; people confirm.',
+  'Everything on screen is fictional, and anything simulated says so.',
+]
+
+export { PLATFORM_RULES, SIX_FACES }
+
+const cap = (key: string, title: string, status: Build, lead: string, items: readonly string[], today: string, missing: string): Capability => ({ key, title, status, lead, items, today, missing })
+const idea = (key: string, title: string, lead: string, items: readonly string[]): Capability => cap(key, title, 'Proposed', lead, items, '', 'Nothing exists yet.')
+
+export const SUITE_NEXT: readonly Capability[] = [
+  cap('O1', 'Working beside a customer’s system of record', 'Proposed', 'Connect Campus One to the systems a customer already runs, rather than replace them.', ['A considerate connection that reads what it needs', 'The customer’s system stays the system of record', 'Every customer-specific fact confirmed with the customer first'], 'The receiving end is built: staging, contracts, lineage, freshness and a change-capture seam, and it is shown on the Entrata page.', 'Any connection to a real system. The demonstration never makes one.'),
+  cap('O2', 'Real hand-offs for money, signing and applications', 'Proposed', 'Replace the simulated hand-offs with the real systems, keeping the rule that the suite records a reference and never holds a card or moves money.', ['Payment, signing and application systems chosen by the customer', 'Status moves only when the system reports it'], 'Simulated hand-offs record a reference, and every screen says so.', 'The real systems.'),
+  cap('O3', 'Notices that are actually delivered', 'Partly built', 'Notices, reminders and tour reminders reach people by the channel they chose.', ['Choices per audience, with emergencies never switchable off', 'A delivery log a person can read'], 'Choices, quiet hours and a delivery log are worked out and shown; nothing is sent.', 'Real delivery, and reminder and expiry jobs.'),
+  cap('O4', 'Partner results linked to project and asset performance', 'Partly built', 'Show a partner how the agreement’s obligations connect to the project and the asset it serves.', ['Obligations, evidence and scorecards are already there', 'A link from partner performance to project and asset results'], 'Agreements, scorecards, obligations and the evidence room are built.', 'The link between partner performance and project or asset results.'),
+  cap('O5', 'One sign-in, several apps', 'Proposed', 'A person who plays more than one part, such as a guarantor who is also a prospect, should not need to juggle accounts.', ['One account that switches between its relationships', 'No mixing of what each relationship may see'], 'Each app has its own sign-in, and a person belongs to one access domain.', 'Switching between apps from one sign-in.'),
+  cap('O6', 'Winston in the other apps', 'Proposed', 'A bounded assistant for the people who are not staff, with the same limits: fixed read-only tools, their own scope and a person confirming.', ['Only after approval for each audience', 'Never over another audience’s data'], 'Winston is for Campus Insights staff only. The other five apps run on rules and approved text.', 'Any assistant outside Campus Insights.'),
+]
+
+export const SUITE_FUTURE: readonly Capability[] = [
+  idea('F1', 'A shared calendar for the lease year', 'One timeline of what is due: tours, move-in, renewal offers, obligations and inspections, for each person’s own part.', ['Each person sees only their own dates', 'Reminders by the channel they chose']),
+  idea('F2', 'Moments that span apps', 'Some moments belong to several people at once, such as move-in day or renewal.', ['A resident, a guarantor and the property team see the same moment from their own side', 'Nothing is shared that a relationship does not allow']),
+  idea('F3', 'A partner’s view of student success', 'Aggregated, consented outcomes for a university partner, always above the suppression floor.', ['Agreed measures only', 'Never resident-level data']),
+  idea('F4', 'An installable suite launcher', 'Install Campus One once and land on the app that is yours.', ['Remembers your apps on this device', 'Never signs anyone in by itself']),
+]
