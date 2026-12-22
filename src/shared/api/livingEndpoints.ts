@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { AnnouncementsData, BillsData, BoardData, ClubsData, EventsData, NewBillRequest, NewPostRequest, PackingData, ReportPostRequest, RsvpRequest, ChoresData, HouseholdAgreementData, HouseholdData, ProposeAgreementRequest, SaveSharingRequest, AmenitiesData, AmenityBookRequest, BalanceData, GuestsData, NewGuestRequest, NewRequestRequest, PackagesData, RateRequestRequest, RequestsData, ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
+import type { LivingRenewalData, LivingRenewalGroupData, RenewalDecisionRequest, AnnouncementsData, BillsData, BoardData, ClubsData, EventsData, NewBillRequest, NewPostRequest, PackingData, ReportPostRequest, RsvpRequest, ChoresData, HouseholdAgreementData, HouseholdData, ProposeAgreementRequest, SaveSharingRequest, AmenitiesData, AmenityBookRequest, BalanceData, GuestsData, NewGuestRequest, NewRequestRequest, PackagesData, RateRequestRequest, RequestsData, ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
 
 /** Campus Living reads and writes. None takes an identifier: "me" is whoever the token says, resolved on the server. */
 export const getLivingMe = (signal?: AbortSignal) => http.get<Envelope<LivingMeData>>('/living/me', { signal })
@@ -96,3 +96,6 @@ export const addBill = (body: NewBillRequest) => http.post<Envelope<BillsData>>(
 export const deleteBill = (id: string) => http.delete<Envelope<BillsData>>(`/living/household/bills/${id}`)
 export const getChores = (signal?: AbortSignal) => http.get<Envelope<ChoresData>>('/living/household/chores', { signal })
 export const markChoreDone = (code: string) => http.post<Envelope<ChoresData>>(`/living/household/chores/${code}/done`)
+export const getRenewalOffer = (signal?: AbortSignal) => http.get<Envelope<LivingRenewalData>>('/living/renewal/offer', { signal })
+export const decideRenewal = (body: RenewalDecisionRequest) => http.post<Envelope<LivingRenewalData>>('/living/renewal/decision', body)
+export const getRenewalGroup = (signal?: AbortSignal) => http.get<Envelope<LivingRenewalGroupData>>('/living/renewal/group', { signal })

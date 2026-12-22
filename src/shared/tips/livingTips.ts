@@ -93,12 +93,12 @@ export const LIVING_TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     'The Help button explains what this page will be for.',
   ],
   'renewal-offer': [
-    'Offer will show your renewal offer and let you answer it. Today this page is a preview.',
-    'Your lease end date and the days left come from your lease record.',
-    'Group and Compare, the other tabs for this phase, are planned.',
-    'No offer is shown yet, so nothing here is a promise about rent.',
-    'Nothing here is saved or sent yet.',
-    'The Help button explains what this page will be for.',
+    'Your offer shows the new rents, the early date and the day it closes.',
+    'Answer early to stay at the lower rate.',
+    'Your answer records what you intend. It does not sign or end a lease.',
+    'You can change your answer until the offer closes.',
+    'Group shows who in your household has answered, never what they said.',
+    'Compare sets staying, transferring, upgrading and moving out side by side.',
   ],
   'move-out-checklist': [
     'Checklist will help you leave your home right. Today this page is a preview.',

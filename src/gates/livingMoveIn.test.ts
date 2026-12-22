@@ -16,7 +16,7 @@ describe('Campus Living CL8 move-in stays in step', () => {
   it('draws every live page the server lists, and only those', () => {
     const drawn = [...(/const LIVE_PAGES[\s\S]*?\n}\n/.exec(tabPage)?.[0] ?? '').matchAll(/^\s+'?([a-z0-9-]+)'?: \(p\)/gm)].map((m) => m[1])
     expect(drawn.sort()).toEqual([...live].sort())
-    expect(live.length).toBe(28)
+    expect(live.length).toBe(31)
   })
 
   it('has one checklist catalogue: the codes in the rules are the codes the schema script and verify accept', () => {

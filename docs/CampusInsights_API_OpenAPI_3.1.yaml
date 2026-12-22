@@ -15764,6 +15764,118 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/renewal/offer:
+    get:
+      summary: "Your renewal offer"
+      description: "The offer with its rents, the early date, the closing date and your answer if you have given one. NONE when no offer has been made. Names no resident."
+      operationId: getLivingRenewalOffer
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingRenewalDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/renewal/decision:
+    post:
+      summary: "Answer your renewal offer"
+      description: "Records what you intend (STAY, TRANSFER, UPGRADE or LEAVE); it signs nothing. Needs the explicit tick and the wording version shown. May be changed until the offer closes; the server works out the rent. A reason is optional and only for LEAVE. 409 when there is no offer or it has closed, 422 otherwise."
+      operationId: decideLivingRenewal
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RenewalDecisionRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingRenewalDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/renewal/group:
+    get:
+      summary: "Who in your household has answered"
+      description: "Names (or Roommate N for someone who has not shared) and whether each has answered. Never what they answered."
+      operationId: getLivingRenewalGroup
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingRenewalGroupDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/analytics/renewals/intentions:
+    get:
+      summary: Get renewal intentions
+      description: What Campus Living residents have said about renewing, as counts for the scope. No resident, home or property is named. An answer is an intention, not a signed renewal. asOfDate is accepted and not applied.
+      operationId: getRenewalIntentions
+      tags:
+      - Renewal Analytics
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RenewalIntentionsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/q_regionId'
+      - $ref: '#/components/parameters/q_marketId'
+      - $ref: '#/components/parameters/q_campusId'
+      - $ref: '#/components/parameters/q_propertyId'
+      - $ref: '#/components/parameters/asOfDate'
   /api/v1/living/household/chores:
     get:
       summary: "Chores this week"
@@ -37759,6 +37871,270 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/HouseholdAgreementData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    RenewalOptionData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        description:
+          type: string
+        monthlyRent:
+          type:
+          - number
+          - 'null'
+      required:
+      - code
+      - label
+      - description
+      - monthlyRent
+      additionalProperties: false
+    RenewalReasonData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required:
+      - code
+      - label
+      additionalProperties: false
+    RenewalDecisionData:
+      type: object
+      properties:
+        answer:
+          type: string
+        answerLabel:
+          type: string
+        monthlyRent:
+          type:
+          - number
+          - 'null'
+        reason:
+          type:
+          - string
+          - 'null'
+        decidedOn:
+          type: string
+          format: date
+      required:
+      - answer
+      - answerLabel
+      - monthlyRent
+      - reason
+      - decidedOn
+      additionalProperties: false
+    RenewalOfferTermsData:
+      type: object
+      properties:
+        offeredOn:
+          type: string
+          format: date
+        earlyBy:
+          type: string
+          format: date
+        earlyDaysLeft:
+          type: integer
+          format: int32
+        closesOn:
+          type: string
+          format: date
+        daysLeft:
+          type: integer
+          format: int32
+        currentRent:
+          type: number
+        earlyRent:
+          type: number
+        standardRent:
+          type: number
+        termMonths:
+          type: integer
+          format: int32
+        newTermStarts:
+          type: string
+          format: date
+      required:
+      - offeredOn
+      - earlyBy
+      - earlyDaysLeft
+      - closesOn
+      - daysLeft
+      - currentRent
+      - earlyRent
+      - standardRent
+      - termMonths
+      - newTermStarts
+      additionalProperties: false
+    LivingRenewalData:
+      type: object
+      properties:
+        status:
+          type: string
+        offer:
+          oneOf:
+          - $ref: '#/components/schemas/RenewalOfferTermsData'
+          - type: 'null'
+        options:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenewalOptionData'
+        decision:
+          oneOf:
+          - $ref: '#/components/schemas/RenewalDecisionData'
+          - type: 'null'
+        canDecide:
+          type: boolean
+        exitReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenewalReasonData'
+        wording:
+          type: string
+        wordingVersion:
+          type: string
+        note:
+          type: string
+      required:
+      - status
+      - offer
+      - options
+      - decision
+      - canDecide
+      - exitReasons
+      - wording
+      - wordingVersion
+      - note
+      additionalProperties: false
+    RenewalDecisionRequest:
+      type: object
+      properties:
+        answer:
+          type: string
+        reason:
+          type:
+          - string
+          - 'null'
+        confirmed:
+          type: boolean
+        wordingVersion:
+          type:
+          - string
+          - 'null'
+      required:
+      - answer
+      - confirmed
+      additionalProperties: false
+    RenewalMemberData:
+      type: object
+      properties:
+        name:
+          type: string
+        isMe:
+          type: boolean
+        answered:
+          type: boolean
+      required:
+      - name
+      - isMe
+      - answered
+      additionalProperties: false
+    LivingRenewalGroupData:
+      type: object
+      properties:
+        hasHousehold:
+          type: boolean
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenewalMemberData'
+        answered:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required:
+      - hasHousehold
+      - people
+      - answered
+      - total
+      - note
+      additionalProperties: false
+    RenewalCountData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        count:
+          type: integer
+          format: int32
+      required:
+      - code
+      - label
+      - count
+      additionalProperties: false
+    RenewalIntentionsData:
+      type: object
+      properties:
+        total:
+          type: integer
+          format: int32
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenewalCountData'
+        exitReasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/RenewalCountData'
+        note:
+          type: string
+      required:
+      - total
+      - answers
+      - exitReasons
+      - note
+      additionalProperties: false
+    LivingRenewalDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LivingRenewalData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    LivingRenewalGroupDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LivingRenewalGroupData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    RenewalIntentionsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/RenewalIntentionsData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

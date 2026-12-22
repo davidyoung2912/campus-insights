@@ -53,6 +53,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeDailyStore Daily { get; } = new();
     public FakeCommunityStore Community { get; } = new();
     public FakeCommunityLifeStore CommunityLife { get; } = new();
+    public FakeLivingRenewalStore LivingRenewal { get; } = new();
     public FakeResidentCommsStore ResidentComms { get; } = new();
     public FakeMycroftAdminStore MycroftAdmin { get; } = new();
     public FakeSimulatorStore Simulator { get; } = new();
@@ -106,6 +107,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Daily.ResidentKey = Living.ResidentKey;
         Community.ResidentKey = Living.ResidentKey;
         CommunityLife.ResidentKey = Living.ResidentKey;
+        LivingRenewal.ResidentKey = Living.ResidentKey;
         foreach (var store in new[] { Investor.Granted, Legal.Granted })
         {
             store[111L] = [InvestorFixtures.Fund];
@@ -189,6 +191,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ICommunityStore>(Community);
             services.RemoveAll<ICommunityLifeStore>();
             services.AddSingleton<ICommunityLifeStore>(CommunityLife);
+            services.RemoveAll<ILivingRenewalStore>();
+            services.AddSingleton<ILivingRenewalStore>(LivingRenewal);
             services.RemoveAll<IResidentCommsStore>();
             services.AddSingleton<IResidentCommsStore>(ResidentComms);
             services.RemoveAll<IMycroftAdminStore>();

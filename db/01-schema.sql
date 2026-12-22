@@ -2914,6 +2914,30 @@ IF OBJECT_ID(N'app.HouseholdBill',N'U') IS NULL CREATE TABLE app.HouseholdBill(
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdBill_Household' AND object_id=OBJECT_ID(N'app.HouseholdBill')) CREATE INDEX IX_HouseholdBill_Household ON app.HouseholdBill(ResidentHouseholdKey);
 GO
+/* CAMPUS LIVING (CL11): renewal. An offer is what one resident is being offered, monthly, counted in days from the day it was made (the RENEWAL_OFFERED milestone). A decision is what the
+   resident says they intend; it never signs or ends a lease, and the reason for leaving is optional. A mark says a roommate without an account has answered, never what. No row carries a
+   public id: a resident reaches their own rows only through app.fnResidentSelf. */
+IF OBJECT_ID(N'app.ResidentRenewalOffer',N'U') IS NULL CREATE TABLE app.ResidentRenewalOffer(
+ ResidentRenewalOfferKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, CurrentRent DECIMAL(9,2) NOT NULL, EarlyRent DECIMAL(9,2) NOT NULL, StandardRent DECIMAL(9,2) NOT NULL,
+ TransferRent DECIMAL(9,2) NOT NULL, UpgradeRent DECIMAL(9,2) NOT NULL, EarlyDays INT NOT NULL, OpenDays INT NOT NULL, TermMonths SMALLINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentRenewalOffer_Profile UNIQUE(ResidentProfileKey),
+ CONSTRAINT FK_ResidentRenewalOffer_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentRenewalOffer_Rent CHECK(CurrentRent>0 AND EarlyRent>0 AND StandardRent>0 AND TransferRent>0 AND UpgradeRent>0),
+ CONSTRAINT CK_ResidentRenewalOffer_Days CHECK(EarlyDays>=0 AND OpenDays>=EarlyDays AND TermMonths>0));
+GO
+IF OBJECT_ID(N'app.ResidentRenewalDecision',N'U') IS NULL CREATE TABLE app.ResidentRenewalDecision(
+ ResidentRenewalDecisionKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, AnswerCode NVARCHAR(10) NOT NULL, MonthlyRent DECIMAL(9,2) NULL, ReasonCode NVARCHAR(20) NULL,
+ WordingVersion NVARCHAR(10) NOT NULL, DecidedDaysAfterOffer INT NOT NULL, DecidedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentRenewalDecision_Profile UNIQUE(ResidentProfileKey),
+ CONSTRAINT FK_ResidentRenewalDecision_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentRenewalDecision_Answer CHECK(AnswerCode IN(N'STAY',N'TRANSFER',N'UPGRADE',N'LEAVE')),
+ CONSTRAINT CK_ResidentRenewalDecision_Reason CHECK(ReasonCode IS NULL OR (AnswerCode=N'LEAVE' AND ReasonCode IN(N'GRADUATING',N'PRICE',N'MAINTENANCE',N'LOCATION',N'ROOMMATES',N'OTHER'))));
+GO
+IF OBJECT_ID(N'app.HouseholdRenewalMark',N'U') IS NULL CREATE TABLE app.HouseholdRenewalMark(
+ HouseholdRenewalMarkKey BIGINT IDENTITY PRIMARY KEY, HouseholdMemberKey BIGINT NOT NULL,
+ CONSTRAINT UQ_HouseholdRenewalMark_Member UNIQUE(HouseholdMemberKey),
+ CONSTRAINT FK_HouseholdRenewalMark_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey));
+GO
 /* MYCROFT (Phase M1, docs/mycroft-plan.md section 6.7). The always-on intelligence behind Winston: registered sources and their captured columns, a durable capture checkpoint, an immutable event
    inbox, rules and their immutable versions, a deduplicated evaluation queue, findings with evidence and history, who may see a finding and what they did with it, delivery, a change feed
    per person, runtime settings, administrator audit, simulator runs, model-use records (counts and hashes only, never prompt or answer text) and demonstration resets.

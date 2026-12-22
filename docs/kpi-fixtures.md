@@ -1097,6 +1097,18 @@ Starting values are in `CommunityLifeParameters` (untuned): at most 6 upcoming R
 - Seed (`db/seed/36-living-community-life.sql`): per property with a demonstration resident, 6 events, 5 announcements, 5 board posts and 5 clubs; 4 packing claims and 4 bills across the two households. `02-verify.sql` checks events = 6 and clubs = 5 per such property, 4 bills and 4 claims.
 - Tests: `CommunityLifeRulesTests`, `CommunityLifeApiTests`, `src/features/living/domain/communityLife.test.ts`, `src/gates/livingMoveIn.test.ts` and `livingAbout.test.ts` (live pages), `aboutArchitecture.test.ts` (tables, API area count).
 
+## 44e. Renewal (Campus Living CL11)
+
+No registry measure and no ratio. The offer's uplifts are seed values, untuned: from the lease's monthly rent, staying costs 2% more if answered within 14 days of the offer and 4.5% more afterwards, another home 3% more, a larger room 14% more; the offer is open 45 days; the term is 12 months. Each is rounded to a whole amount.
+
+- **Rent of an answer:** STAY = early rent up to and including offered + early days, else standard; TRANSFER and UPGRADE = their own figure; LEAVE = none. Worked by the server on the day of the answer; changing the answer uses that day's rate.
+- **Status:** CLOSED after offered + open days, else DECIDED once answered, else OPEN. NONE without an offer.
+- **Hand check** (rent 800.00, offered 1 December 2026): early 816.00 through 15 December, standard 836.00 from 16 December, transfer 824.00, upgrade 912.00, closes after 15 January 2027.
+- **Phase:** answering dates RENEWAL_DECIDED the day after the offer closes, so the resident keeps the renewal pages, and can change the answer, until then.
+- **Intentions** (Insights): counts of answers and leaving reasons for the properties in scope, as they stand today; no resident, home or property is returned.
+- Seed (`db/seed/37-living-renewal.sql`): six offers, Sam's answer (LEAVE, graduating), Chloe's household of four with two roommates who have answered.
+- Tests: `LivingRenewalRulesTests`, `LivingRenewalApiTests`, `src/features/living/domain/renewal.test.ts`.
+
 ## 44c. The household pages (Campus Living CL10a)
 
 Starting values are in `CommunityParameters` (untuned): intro 120 characters, 4 interests. No registry measure and no ratio.

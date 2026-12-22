@@ -154,6 +154,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/37-living-renewal.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

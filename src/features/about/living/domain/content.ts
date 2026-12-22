@@ -13,7 +13,7 @@ export const LIVING_SITE_PAGES: readonly SitePage[] = [
   { path: 'fix', label: 'Fix it fast', title: 'A repair you can follow like a delivery', summary: 'Ask once, see where it is and say how it went. This is planned; here is what it will do.' },
   { path: 'loop', label: 'Always in the loop', title: 'Told what you need to know, when you need it', summary: 'Updates, requests and things to confirm, with limits on how often and when you are bothered.' },
   { path: 'community', label: 'Community', title: 'Find your people', summary: 'Events, roommates and neighbours. Planned; nothing is posted about you without your say.' },
-  { path: 'renew', label: 'Renew and move out', title: 'Stay, switch or go, without surprises', summary: 'Your offer, your roommates\' answers and your deposit, explained. Planned.' },
+  { path: 'renew', label: 'Renew and move out', title: 'Stay, switch or go, without surprises', summary: 'Your offer and your roommates\' answers work in the demonstration. Deposits are planned.' },
   { path: 'guarantors', label: 'Parents and guarantors', title: 'What a guarantor will be able to see', summary: 'Planned, and described here only as a plan.' },
   { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },
   { path: 'try', label: 'Try it', title: 'Meet six residents', summary: 'One resident for each phase of a lease. Pick one and look around.' },
@@ -45,15 +45,16 @@ export const LIVE_ROUTES: readonly string[] = [
   '/living/daily/pay', '/living/daily/fix', '/living/daily/fix/track', '/living/daily/fix/rate', '/living/daily/building', '/living/daily/building/guests', '/living/daily/building/amenities',
   '/living/pre-arrival/roommates', '/living/pre-arrival/roommates/packing', '/living/community/roommates', '/living/community/roommates/chores', '/living/community/roommates/bills',
   '/living/community/events', '/living/community/neighbours', '/living/community/neighbours/board', '/living/community/neighbours/clubs',
+  '/living/renewal/offer', '/living/renewal/group', '/living/renewal/compare',
 ]
 
-/** The pages drawn as read-only previews (the first page of the later four phases). Every other phase page is planned. A gate checks this against the server's catalogue. */
+/** The pages drawn as read-only previews (the first page of the move-out phase). Every other phase page is planned. A gate checks this against the server's catalogue. */
 export const PREVIEW_ROUTES: readonly string[] = [
-  '/living/renewal/offer', '/living/move-out/checklist',
+  '/living/move-out/checklist',
 ]
 
 /** The counts quoted on the Status page; a gate checks them against LivingStageCatalog.cs. */
-export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, live: 28, previews: 2 } as const
+export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, live: 31, previews: 1 } as const
 
 /** What a visitor can do in the app today, apart from the phase pages. */
 export const WORKING: readonly Item[] = [
@@ -64,6 +65,7 @@ export const WORKING: readonly Item[] = [
   { title: 'Your daily routine', text: 'See what you owe and each charge in plain words, report a problem and follow the repair, rate it, collect parcels with a pickup code, make guest passes and book the study room or gym. Nothing is paid, and a guest pass is a code, not a key.', status: 'Working' },
   { title: 'Your household', text: 'Meet the roommates who chose to share a first name, a short intro and a few interests, write a household agreement that everyone confirms, and see whose turn each chore is. It is your household\'s own understanding, not part of anyone\'s lease, and the chore rota is not checked or scored.', status: 'Working' },
   { title: 'Community life', text: 'See events at your building and take a place with any dietary needs, which only you and the host see; read building announcements; add to a board for lost and found, swaps and questions that the property team checks first and neighbours can report; join clubs; claim what to bring from a shared packing list; and keep track of shared bills with an equal split and a short list of who pays whom. Nothing is collected: the bill split is only a record, and neighbours are never named.', status: 'Working' },
+  { title: 'Your renewal', text: 'See your offer with the date it closes and the lower early rate, compare staying, transferring, upgrading and moving out, say which you intend, and see who in your household has answered but never what they said. Nothing is signed or paid, and you can change your answer until the offer closes.', status: 'Working' },
   { title: 'Sign in as one of six residents', text: 'Each is at a different point of the lease, so each sees a different set of tabs.', status: 'Working' },
   { title: 'Navigation that follows your phase', text: 'The server decides which tabs and pages you have from where you are in your lease. A phone shows at most five tabs.', status: 'Working' },
   { title: 'Home and Me', text: 'Home shows where you are and what is next. Me holds your details, settings and a way to replay your introduction.', status: 'Working' },
@@ -74,7 +76,7 @@ export const WORKING: readonly Item[] = [
   { title: 'Move to the next phase', text: 'A demonstration button that moves a resident on a phase, so you can see the whole journey without waiting for a calendar.', status: 'Working' },
 ]
 
-export const PHASE_ITEMS = 'The pages of the first three phases work, and the roommate pages of Pre-Arrival and Community, with events, announcements, the board and clubs. The first page of each later phase is a read-only preview with that resident\'s own dates. Everything else is listed in the navigation, marked Planned, and does nothing yet.'
+export const PHASE_ITEMS = 'The pages of the first three phases work, and the roommate pages of Pre-Arrival and Community, with events, announcements, the board and clubs, and the renewal pages. The first page of the move-out phase is a read-only preview with that resident\'s own dates. Everything else is listed in the navigation, marked Planned, and does nothing yet.'
 
 /* ---------- Overview ---------- */
 
@@ -140,9 +142,9 @@ export const COMMUNITY_ITEMS: readonly Item[] = [
 ]
 
 export const RENEW_ITEMS: readonly Item[] = [
-  { title: 'Your offer', text: 'In plain words, with the date it closes and a way to say yes, no or ask a question first. The first page of this phase is a preview of it.', status: 'Preview' },
-  { title: 'Your roommates\' answers', text: 'See what the people you share with have decided, if they have chosen to share it.', status: 'Planned' },
-  { title: 'Stay, transfer or upgrade', text: 'Compare staying with moving to another home.', status: 'Planned' },
+  { title: 'Your offer', text: 'In plain words, with the date it closes, the lower early rate and a way to say what you intend. It signs nothing.', status: 'Working' },
+  { title: 'Your roommates\' answers', text: 'See who in your household has answered, never what they answered or why.', status: 'Working' },
+  { title: 'Stay, transfer or upgrade', text: 'Compare staying, moving to another home, upgrading and leaving, side by side with today\'s rent.', status: 'Working' },
   { title: 'Checklist and deposit tracker', text: 'A self-audit before you leave, then your deposit followed from move-out to refund, with a way to dispute a deduction.', status: 'Planned' },
 ]
 

@@ -311,6 +311,8 @@ services.AddScoped<ICommunityStore, DapperCommunityStore>();
 services.AddScoped<ICommunityService, CommunityService>();
 services.AddScoped<ICommunityLifeStore, DapperCommunityLifeStore>();
 services.AddScoped<ICommunityLifeService, CommunityLifeService>();
+services.AddScoped<ILivingRenewalStore, DapperLivingRenewalStore>();
+services.AddScoped<ILivingRenewalService, LivingRenewalService>();
 services.AddScoped<IResidentCommsStore, DapperResidentCommsStore>();
 services.AddScoped<IResidentCommsService, ResidentCommsService>();
 services.AddScoped<IAccessService, AccessService>();
@@ -490,6 +492,7 @@ v1.MapMoveInEndpoints();
 v1.MapDailyEndpoints();
 v1.MapCommunityEndpoints();
 v1.MapCommunityLifeEndpoints();
+v1.MapLivingRenewalEndpoints();
 v1.MapResidentCommsEndpoints();
 
 // A start-up line written straight to the console rather than through the logger, so it always shows whatever the log level is (logging is Warning and above).

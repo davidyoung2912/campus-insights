@@ -20,7 +20,8 @@ Sources: `docs/campus-living-100-features-blueprint.md`, `docs/campus-living-stu
 | CL9 | Daily routine: balance and ledger, report, track and rate a repair, parcels, guest passes, amenity booking | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build, api and db checks); the QR generator is not built (see section 10) |
 | CL10a | Community, first part: the household model with consent, roommate introductions, the household agreement and the chore rota | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build, api and db checks) |
 | CL10b | Community, rest: events and RSVP, announcements, the resident board and lost and found, clubs, the shared packing list, bill split | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build, api and db checks) |
-| CL11 to CL12 | Features by lease phase: renewal, move-out | Not started |
+| CL11 | Renewal: the offer with countdown and early rate, stay, transfer, upgrade or leave, the household's progress, the exit reason, intentions in Insights | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build, api and db checks) |
+| CL12 | Move-out | Not started |
 | CL13 | Parity close-out, accessibility, PWA, coverage and readiness documents | Not started |
 
 Out of scope here, by request: Mycroft, Winston and the Hudson concierge (a conversational Hudson). The plan leaves a named slot for each so the follow-up request has somewhere to land (section 4.12). Hudson's **artwork** is in scope.
@@ -409,6 +410,15 @@ Events and RSVP with dietary tags; roommate agreement (a versioned acknowledgeme
 
 ### CL11. Renewal
 The offer with countdown and rate lock, drawn from the existing renewal and pricing models (`Metrics/Renewal*.cs`, `PricingPosition.cs`); roommate group sync (each member decides; the group's state is shown, individuals' reasons are not); stay, transfer and upgrade requests; a decision recorded as an acknowledgement; the exit-intent pulse. Insights sees the intent signals in the renewal views.
+
+**CL11 as built.** `Domain/LivingRenewalRules.cs` (pure), `Data/LivingRenewalStore.cs`, `Services/LivingRenewalService.cs`, `Endpoints/LivingRenewalEndpoints.cs` (`GET /living/renewal/offer`, `POST /living/renewal/decision`, `GET /living/renewal/group`, all `LIVING.USE`; `GET /analytics/renewals/intentions`, `LEASING.READ`). Tables `app.ResidentRenewalOffer|ResidentRenewalDecision|HouseholdRenewalMark`, seed `37-living-renewal.sql`. Live pages `your-offer`, `sync`, `options`; client `features/living/ui/LivingRenewal.tsx`, `domain/renewal.ts`; the intentions card under Renewals and rent in Insights. Fixture: `docs/kpi-fixtures.md` section 44e.
+
+Changed from the plan:
+- **Offers are seeded, not taken from the pricing models.** Nothing in the data holds a per-resident offer, so each is worked out in the seed from the lease's monthly rent with untuned uplifts. No rate card or `Metrics/Renewal*` value is read.
+- **The decision is its own record, not a touchpoint acknowledgement.** It keeps the same rules (explicit tick, wording version, nothing by default) and marks the "decide on your offer" request done.
+- **The group shows only who has answered**, as the seeded status update already promised; no answer is shown to a roommate.
+- **The resident stays in the renewal phase until the offer closes**, and may change the answer until then (RENEWAL_DECIDED is dated the day after).
+- **Not built, recorded:** transfer and upgrade requests are answers for the property team to follow up, with no staff queue; inviting a replacement roommate; signing; reminders; a lapsed offer stays on the page as closed.
 
 ### CL12. Move-out
 Self-audit checklist with a price sheet; schedule the inspection and key return; deposit tracker with itemised deductions, evidence references, and acknowledge or dispute for each item; forwarding address; donation and bulk-trash drop-off locator; utility final-bill reminders; farewell card and the alumni pulse; the move-out stage's effect on the Insights turn board.

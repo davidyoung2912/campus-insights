@@ -140,7 +140,7 @@ export function Renew({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="thinking" kicker="Renew and move out" art={<Badge2 src={HERO_LOGOS.livingRenew} />} />
-      <Band id="renew" title="Two decisions, made calmly" lead="Renewal and move-out are each a phase of their own. Their first pages are previews; the rest is planned."><Items items={RENEW_ITEMS} /></Band>
+      <Band id="renew" title="Two decisions, made calmly" lead="Renewal and move-out are each a phase of their own. Renewal works in the demonstration; move-out is a preview and a plan."><Items items={RENEW_ITEMS} /></Band>
     </>
   )
 }
@@ -233,11 +233,11 @@ export function Status({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="checklist" kicker="Status" art={<Badge2 src={HERO_LOGOS.livingStatus} />} />
-      <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.live} of those pages work (the first two phases), ${c.previews} are previews and the other ${c.pages - c.live - c.previews} are planned.`}>
+      <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.live} of those pages work (the first five phases), ${c.previews} are previews and the other ${c.pages - c.live - c.previews} are planned.`}>
         <p className="muted">Pages that are planned are in the app's navigation so the whole shape is visible, and each says so when opened.</p>
       </Band>
       <Band id="working" tone="warm" title="What works today"><Items items={WORKING} /></Band>
-      <Band id="next" title="What is not built" lead="Reporting and tracking repairs, paying, signing, booking, roommate tools, renewal answers, deposits and guarantor access are planned. Hudson as a conversation, and the assistant on the staff side, are out of scope for now.">
+      <Band id="next" title="What is not built" lead="Paying, signing, move-out, deposits and guarantor access are planned. Hudson as a conversation, and the assistant on the staff side, are out of scope for now.">
         <p className="muted">Where staff will see and act on what residents tell the building is the next piece of work.</p>
       </Band>
     </>

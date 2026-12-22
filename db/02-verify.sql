@@ -209,13 +209,15 @@ SELECT N'ResidentStagesCovered' CheckName,COUNT_BIG(DISTINCT LastSeenStageCode) 
    a resident holds at most one booking (the table enforces it); an inspection of a resident who submitted has all eight areas. */
 SELECT N'LivingDailySeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=4 AND (SELECT COUNT(*) FROM app.Amenity)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRequest
 UNION ALL
-SELECT N'LivingHouseholdsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=2 AND (SELECT COUNT(*) FROM app.HouseholdMember)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentHousehold
+SELECT N'LivingHouseholdsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdMember)=10 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentHousehold
 UNION ALL
 SELECT N'LivingCommunityLifeSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
  AND (SELECT COUNT(*) FROM app.Club)=5*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
  AND (SELECT COUNT(*) FROM app.HouseholdBill)=4 AND (SELECT COUNT(*) FROM app.HouseholdPackingClaim)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.CommunityEvent
 UNION ALL
 SELECT N'MoveInSlotsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=28 THEN N'PASS' ELSE N'FAIL' END Result FROM app.MoveInSlot;
+SELECT N'LivingRenewalSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6 AND (SELECT COUNT(*) FROM app.HouseholdRenewalMark)=2
+ AND EXISTS(SELECT 1 FROM app.ResidentRenewalDecision) THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRenewalOffer;
 SELECT N'ChecklistItemUnknown' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.ResidentChecklist WHERE ItemCode NOT IN(N'confirm-details',N'emergency-contact',N'read-handbook',N'lease-signature',N'payment-setup',N'student-status',N'renters-insurance',N'guarantor');
 SELECT N'InspectionSubmittedWithoutAllAreas' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result

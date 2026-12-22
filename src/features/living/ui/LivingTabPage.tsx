@@ -20,6 +20,7 @@ import LivingNeighbours from './LivingNeighbours'
 import LivingShared from './LivingShared'
 import LivingInspection from './LivingInspection'
 import LivingReadiness from './LivingReadiness'
+import LivingRenewal from './LivingRenewal'
 import LivingSettleIn from './LivingSettleIn'
 import { SubNav } from './LivePage'
 
@@ -109,6 +110,9 @@ const LIVE_PAGES: Readonly<Record<string, (p: { tab: LivingTabData; page: Living
   clubs: (p) => <LivingNeighbours {...p} />,
   packing: (p) => <LivingShared {...p} />,
   bills: (p) => <LivingShared {...p} />,
+  'your-offer': (p) => <LivingRenewal {...p} />,
+  sync: (p) => <LivingRenewal {...p} />,
+  options: (p) => <LivingRenewal {...p} />,
 }
 
 /** A page under one of the current phase's tabs: a working page, a read-only preview, or a plain "not built yet" page. An address outside the phase says so and points the way. */
