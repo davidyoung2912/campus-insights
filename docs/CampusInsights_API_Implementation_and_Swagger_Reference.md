@@ -2072,3 +2072,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `supplychain` (`OPERATIONS.READ`; `GET /dashboards/supplychain`): every action needs `SUPPLY.WORK`; count adjustments, bulk buys and turn orders are approved by a second person with `SUPPLY.APPROVE`.
 
 `campus` (`PORTFOLIO.READ`; `GET /dashboards/campus`): planning and records need `ACTIONS.WRITE`; admissions marketing needs `MARKET.WORK`.
+
+Industry expansion V4 adds nine count rule kinds: `LISTINGS_MISSING_FEES_ABOVE`, `REQUESTS_UNREPLIED_ABOVE`, `PROGRAMME_THIN_ABOVE`, `LOW_REVIEWS_UNANSWERED_ABOVE`, `NETWORK_BREACH_DAYS_ABOVE`, `LIVE_FOBS_ABOVE`, `SERVICE_WORK_LATE_ABOVE`, `URGENT_PART_WAITS_ABOVE`, `LARGE_EVENTS_AHEAD_ABOVE`.

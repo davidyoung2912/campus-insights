@@ -11,7 +11,7 @@ import type { Beat } from './sections'
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
   { value: '40', label: 'working reviews' },
-  { value: '51', label: 'kinds of warning rule' },
+  { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
 ]

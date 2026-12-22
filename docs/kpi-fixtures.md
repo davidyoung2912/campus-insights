@@ -2184,3 +2184,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 114. Campus intelligence (V4l)
 
 `CampusSignalReviewTests`: 15,000 expected is a large event (untuned); 270 deposits of 1,000 admitted against 360 a year before is down nine points.
+
+## 115. V4 exception rules (V4m)
+
+`V4RuleTests`: each of the nine kinds counts, takes a whole number and maps to a duty. Thresholds are untuned starting values.

@@ -68,6 +68,15 @@ public static class ExceptionNotices
         ExceptionRules.LicencesExpiredAbove => ["LEGAL_RISK", "PROPERTY_MANAGER", "REGIONAL_MANAGER"],
         ExceptionRules.UnitIssuesLateAbove => ["FACILITIES", "PROPERTY_MANAGER"],
         ExceptionRules.OpeningItemsLateAbove => ["DEVELOPMENT", "COO", "PROPERTY_MANAGER"],
+        ExceptionRules.ListingsMissingFeesAbove => ["LEASING_MANAGER", "MARKETING"],
+        ExceptionRules.RequestsUnrepliedAbove => ["PROPERTY_MANAGER", "FACILITIES"],
+        ExceptionRules.ProgrammeThinAbove => ["PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+        ExceptionRules.LowReviewsUnansweredAbove => ["MARKETING", "PROPERTY_MANAGER"],
+        ExceptionRules.NetworkBreachDaysAbove => ["FACILITIES", "PROCUREMENT"],
+        ExceptionRules.LiveFobsAbove => ["PROPERTY_MANAGER", "FACILITIES"],
+        ExceptionRules.ServiceWorkLateAbove => ["COO", "REGIONAL_MANAGER"],
+        ExceptionRules.UrgentPartWaitsAbove => ["FACILITIES", "PROCUREMENT"],
+        ExceptionRules.LargeEventsAheadAbove => ["PROPERTY_MANAGER", "FACILITIES"],
         _ => [],
     };
 

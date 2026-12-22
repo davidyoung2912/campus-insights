@@ -90,11 +90,11 @@ for (const st of seed.split(';')) {
       if (sc === -1) return null
     }
   }
-  for (const m of st.matchAll(/\b(?:FROM|JOIN|APPLY)\s+([\w.#]+)(?:\s+AS)?\s+(\w+)/gi)) {
+  for (const m of st.matchAll(/\b(?:FROM|JOIN|APPLY)\s+([\w.#@]+)(?:\s+AS)?\s+(\w+)/gi)) {
     const ref = m[1].toLowerCase()
     bind(m[2], tables.get(ref) ?? ctes.get(ref) ?? null, m.index)
   }
-  for (const m of st.matchAll(/\b(?:FROM|JOIN|APPLY)\s+([\w.#]+)\s*(?=\b(?:ON|WHERE|JOIN|CROSS|LEFT|INNER|GROUP|ORDER|OPTION)\b|$)/gi)) {
+  for (const m of st.matchAll(/\b(?:FROM|JOIN|APPLY)\s+([\w.#@]+)\s*(?=\b(?:ON|WHERE|JOIN|CROSS|LEFT|INNER|GROUP|ORDER|OPTION)\b|$)/gi)) {
     const ref = m[1].toLowerCase()
     bind(ref.split('.').pop(), tables.get(ref) ?? ctes.get(ref) ?? null, m.index)
   }

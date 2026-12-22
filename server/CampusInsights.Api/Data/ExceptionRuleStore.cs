@@ -376,6 +376,63 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db, ICommHub h
                     WHERE f.ForecastDate > i.PlannedDate AND (i.CompletedDate IS NULL OR i.CompletedDate > @asOfDate)
                     GROUP BY o.PropertyKey
                     """, args, ct);
+            case ExceptionRules.ListingsMissingFeesAbove:
+                return await Observed(c, """
+                    SELECT c.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactListingCheck c
+                    WHERE c.CheckedDate = (SELECT MAX(x.CheckedDate) FROM dw.FactListingCheck x WHERE x.PropertyKey = c.PropertyKey AND x.ChannelCode = c.ChannelCode AND x.CheckedDate <= @asOfDate)
+                      AND c.MandatoryShown < (SELECT COUNT(*) FROM dw.FactFee f WHERE f.PropertyKey = c.PropertyKey AND f.IsMandatory = 1)
+                    GROUP BY c.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.RequestsUnrepliedAbove:
+                return await Observed(c, """
+                    SELECT r.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactServiceRequest r
+                    WHERE r.OpenedAtUtc < DATEADD(HOUR, -8, DATEADD(DAY, 1, CAST(@asOfDate AS DATETIME2))) AND r.OpenedAtUtc >= DATEADD(YEAR, -1, CAST(@asOfDate AS DATETIME2))
+                      AND (r.FirstReplyAtUtc IS NULL OR r.FirstReplyAtUtc >= DATEADD(DAY, 1, CAST(@asOfDate AS DATETIME2)))
+                    GROUP BY r.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ProgrammeThinAbove:
+                return await Observed(c, """
+                    SELECT e.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(e.ActualCost) AS Exposure FROM dw.FactProgrammeEvent e
+                    WHERE e.EventDate <= @asOfDate AND e.EventDate > DATEADD(YEAR, -1, @asOfDate) AND e.ActualCost > 0 AND e.Attendance < 15
+                    GROUP BY e.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.LowReviewsUnansweredAbove:
+                return await Observed(c, """
+                    SELECT r.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactPublicReview r
+                    WHERE r.Stars <= 2 AND r.PostedDate <= @asOfDate AND r.PostedDate > DATEADD(DAY, -90, @asOfDate) AND (r.RespondedDate IS NULL OR r.RespondedDate > @asOfDate)
+                    GROUP BY r.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.NetworkBreachDaysAbove:
+                return await Observed(c, """
+                    SELECT d.PropertyKey, COUNT(DISTINCT d.ServiceDate) AS Numerator, NULL AS Denominator, COUNT(DISTINCT d.ServiceDate) * MAX(s.CreditPerDay) AS Exposure
+                    FROM dw.FactNetworkDay d JOIN dw.FactNetworkService s ON s.PropertyKey = d.PropertyKey
+                    WHERE d.ServiceDate <= @asOfDate AND d.ServiceDate > DATEADD(DAY, -30, @asOfDate) AND d.UptimeShare < s.UptimeTarget
+                    GROUP BY d.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.LiveFobsAbove:
+                return await Observed(c, """
+                    SELECT k.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactAccessKey k
+                    WHERE k.KindCode = N'FOB' AND k.MoveOutDate <= @asOfDate AND (k.DeactivatedDate IS NULL OR k.DeactivatedDate > @asOfDate)
+                    GROUP BY k.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ServiceWorkLateAbove:
+                return await Observed(c, """
+                    SELECT w.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactServiceWork w
+                    WHERE w.MonthStartDate = DATEADD(MONTH, -1, DATEFROMPARTS(YEAR(@asOfDate), MONTH(@asOfDate), 1)) AND w.ElapsedHours > w.Volume * w.TargetHours
+                    GROUP BY w.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.UrgentPartWaitsAbove:
+                return await Observed(c, """
+                    SELECT w.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactWaitingWork w
+                    WHERE w.IsUrgent = 1 AND w.SinceDate <= @asOfDate AND (w.ResolvedDate IS NULL OR w.ResolvedDate > @asOfDate)
+                    GROUP BY w.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.LargeEventsAheadAbove:
+                return await Observed(c, """
+                    SELECT p.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactCampusEvent e JOIN dw.DimProperty p ON p.PrimaryCampusKey = e.CampusKey
+                    WHERE e.ExpectedCrowd >= 15000 AND e.EventDate >= @asOfDate AND e.EventDate <= DATEADD(DAY, 60, @asOfDate)
+                    GROUP BY p.PropertyKey
+                    """, args, ct);
             case ExceptionRules.UrgentElectricalAbove:
                 return await Observed(c, """
                     SELECT w.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactWorkOrder w

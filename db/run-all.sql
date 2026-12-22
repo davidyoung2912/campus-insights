@@ -113,6 +113,7 @@
 :r $(DbFolder)/seed/103-v4-controls.sql
 :r $(DbFolder)/seed/104-v4-supplychain.sql
 :r $(DbFolder)/seed/105-v4-campus.sql
+:r $(DbFolder)/seed/106-v4-rules.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

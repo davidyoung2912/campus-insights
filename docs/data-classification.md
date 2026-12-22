@@ -179,3 +179,5 @@ Controls (`dw.FactControl`, `FactControlTest`, `FactControlFinding`): restricted
 Stores and suppliers (`dw.FactStockItem`, `FactSupplierOrder`, `FactTurnKit`, `FactWarrantyCover`, `FactToolAsset`, `FactToolOutage`, `FactWaitingWork`): parts, invented suppliers and counts. No person is named.
 
 Campus intelligence (`dw.FactCampusDate`, `FactHousingRule`, `FactAdmissionSignal`, `FactCampusBedYear`, `FactShuttleDay`, `FactShuttleHour`, `FactPropertyAccess`, `FactCampusEvent`, `FactCampusSafetyMonth`): campus and property level only. Nothing identifies or tracks a student.
+
+V4 exception rules hold counts by property. None reads the conduct, accommodation or control tables.

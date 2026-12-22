@@ -86,6 +86,17 @@ export const RULE_GROUPS: readonly { title: string; rules: readonly { kind: stri
   { title: 'Revenue and protection', rules: [
     { kind: 'LEADS_UNANSWERED_ABOVE', text: 'A lead with no reply' }, { kind: 'RENEWALS_LAPSED_ABOVE', text: 'Renewal offers passing their deadline' }, { kind: 'RENT_UNBILLED_ABOVE', text: 'A rent charge with no bill' }, { kind: 'CHECKS_STALE_ABOVE', text: 'A screening check open for two weeks' }, { kind: 'ARRIVALS_UNCONFIRMED_ABOVE', text: 'Arrivals not confirmed close to move-in' }, { kind: 'DEPOSITS_OVERDUE_ABOVE', text: 'A deposit past its return date' }, { kind: 'PAYMENTS_RETURNED_ABOVE', text: 'Returned rent payments' }, { kind: 'ADDONS_UNBILLED_ABOVE', text: 'An add-on in use and not billed' }, { kind: 'STAY_CONFLICTS_ABOVE', text: 'A short stay held into the turn' }, { kind: 'ARRIVAL_SLOTS_OVER_ABOVE', text: 'A move-in slot over capacity' },
   ] },
+  { title: 'Residents, buildings and the company', rules: [
+    { kind: 'LISTINGS_MISSING_FEES_ABOVE', text: 'A listing leaving out a mandatory fee' },
+    { kind: 'REQUESTS_UNREPLIED_ABOVE', text: 'Resident requests with no reply' },
+    { kind: 'PROGRAMME_THIN_ABOVE', text: 'Paid events that few attended' },
+    { kind: 'LOW_REVIEWS_UNANSWERED_ABOVE', text: 'Low public reviews with no reply' },
+    { kind: 'NETWORK_BREACH_DAYS_ABOVE', text: 'Internet service below its contract' },
+    { kind: 'LIVE_FOBS_ABOVE', text: 'Fobs still live after move-out' },
+    { kind: 'SERVICE_WORK_LATE_ABOVE', text: 'Head office work past its target' },
+    { kind: 'URGENT_PART_WAITS_ABOVE', text: 'Urgent work waiting on a part' },
+    { kind: 'LARGE_EVENTS_AHEAD_ABOVE', text: 'A large campus event ahead' },
+  ] },
   { title: 'Costs, capital and openings', rules: [
     { kind: 'TAX_APPEALS_CLOSING_ABOVE', text: 'Appeal windows closing with nothing filed' },
     { kind: 'RESERVES_SHORT_ABOVE', text: 'A reserve below its requirement' },

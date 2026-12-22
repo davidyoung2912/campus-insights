@@ -68,6 +68,11 @@ public static class ResponsibilityRules
         ExceptionRules.ContinuityLapsedAbove or ExceptionRules.LicencesExpiredAbove => "SAFETY",
         ExceptionRules.EnergyFilingsOverdueAbove => "UTILITIES",
         ExceptionRules.UnitIssuesLateAbove => "MAINTENANCE",
+        ExceptionRules.ListingsMissingFeesAbove or ExceptionRules.ProgrammeThinAbove or ExceptionRules.LowReviewsUnansweredAbove => "LEASING",
+        ExceptionRules.RequestsUnrepliedAbove or ExceptionRules.UrgentPartWaitsAbove => "MAINTENANCE",
+        ExceptionRules.NetworkBreachDaysAbove => "UTILITIES",
+        ExceptionRules.LiveFobsAbove or ExceptionRules.LargeEventsAheadAbove => "SAFETY",
+        ExceptionRules.ServiceWorkLateAbove => "CLOSE",
         _ => exceptionTypeCode switch
         {
             "LEASING_PACE" => "LEASING",

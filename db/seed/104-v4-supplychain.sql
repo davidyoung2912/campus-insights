@@ -33,13 +33,13 @@ BEGIN TRY
   INSERT INTO dw.FactStockItem(ItemCode,PropertyKey,PartCode,PartName,GroupCode,OnHand,ReorderLevel,UnitCost,WeeklyUse,CountedQuantity,CountedDate)
   SELECT N'ST-'+p.PropertyCode+N'-'+t.Code,p.PropertyKey,t.Code,t.Name,t.GroupCode,x.OnHand,CONVERT(int,t.Use1*4)+1,t.Cost,t.Use1,
          x.OnHand-CASE WHEN (p.PropertyKey*7+t.n*3)%11=0 THEN CASE WHEN x.OnHand>4 THEN 4 ELSE x.OnHand END WHEN (p.PropertyKey+t.n)%13=0 THEN -2 ELSE 0 END,CONVERT(date,'20261102')
-  FROM dw.DimProperty p CROSS JOIN @Part t
+  FROM dw.DimProperty p CROSS JOIN @Part AS t
   CROSS APPLY(SELECT CASE WHEN p.PropertyCode IN(N'C-003',N'E-003') AND t.GroupCode IN(N'PAINT',N'FLOORING') THEN 1 ELSE CONVERT(int,t.Use1*(3+(p.PropertyKey+t.n)%7))+1 END OnHand)x;
 
   /* An order a month for each property and part. Gridline is late from mid 2026, and the fan motor price jumps in October 2026. */
   ;WITH M AS(SELECT TOP(21) DATEADD(MONTH,ROW_NUMBER() OVER(ORDER BY (SELECT NULL))-1,CONVERT(date,'20250401')) MonthStart FROM sys.all_columns),
   O AS(SELECT p.PropertyKey,p.PropertyCode,t.n,t.Code,t.GroupCode,t.Supplier,t.Cost,t.Use1,DATEADD(DAY,CONVERT(int,(p.PropertyKey*5+t.n*3)%24),M.MonthStart) Ordered,(p.PropertyKey*31+t.n*17+MONTH(M.MonthStart)) h
-       FROM dw.DimProperty p CROSS JOIN @Part t CROSS JOIN M AS M WHERE (p.PropertyKey+t.n+MONTH(M.MonthStart))%2=0),
+       FROM dw.DimProperty p CROSS JOIN @Part AS t CROSS JOIN M AS M WHERE (p.PropertyKey+t.n+MONTH(M.MonthStart))%2=0),
   P AS(SELECT O.PropertyKey,O.PropertyCode,O.Code,O.GroupCode,O.Supplier,O.Ordered,DATEADD(DAY,7,O.Ordered) Promised,CONVERT(int,O.Use1*5)+2 Quantity,
          CONVERT(decimal(19,4),O.Cost*(CASE WHEN O.Code=N'HV-MOTOR' AND O.Ordered>=CONVERT(date,'20261001') THEN 1.35 ELSE 1+(O.h%5)*0.01 END)) Price,
          DATEADD(DAY,CASE WHEN O.Supplier=N'Gridline Floors (fictional)' AND O.Ordered>=CONVERT(date,'20260601') THEN 12+O.h%14 ELSE 4+O.h%5 END,O.Ordered) Delivered,O.h FROM O AS O)
