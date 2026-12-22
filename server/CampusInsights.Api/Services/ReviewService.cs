@@ -212,6 +212,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "energy" => EnergyReviews.Energy(page, await store.EnergyAsync(scope, ct)),
             "licences" => LicenceReviews.Licences(page, await store.LicencesAsync(scope, ct)),
             "condition" => ConditionReviews.Condition(page, await store.ConditionAsync(scope, ct)),
+            "fees" => FeeReviews.Fee(page, await store.FeeAsync(scope, ct)),
             "openings" => OpeningReviews.Openings(page, await store.OpeningsAsync(scope, ct)),
             _ => throw ApiException.NotFound(),
         };

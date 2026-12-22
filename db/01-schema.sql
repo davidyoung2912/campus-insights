@@ -5560,5 +5560,24 @@ BEGIN
  ALTER TABLE comm.SlackInbox ADD CONSTRAINT CK_SlackInbox_Kind CHECK(KindCode IN(N'INTERACTION',N'EVENT',N'COMMAND',N'SHORTCUT',N'VIEW'));
 END;
 GO
+/* FEES AND PRICE DISCLOSURE (industry expansion V4a, E17). The fee schedule by property, what each listing showed when checked and the disclosure rule by region. Fictional rules. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactFee',N'U') IS NULL CREATE TABLE dw.FactFee(
+ FeeKey BIGINT IDENTITY PRIMARY KEY, FeeCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, FeeTypeCode NVARCHAR(12) NOT NULL, MonthlyAmount DECIMAL(19,4) NOT NULL, IsMandatory BIT NOT NULL,
+ ApprovedDate DATE NULL, YearIncome DECIMAL(19,4) NOT NULL, BilledCount INT NOT NULL, WaivedCount INT NOT NULL, WaivedAmount DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_Fee_Code UNIQUE(FeeCode),
+ CONSTRAINT FK_Fee_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Fee_Type CHECK(FeeTypeCode IN(N'UTILITY',N'TECHNOLOGY',N'AMENITY',N'VALET_TRASH',N'PEST',N'PARKING',N'PET')),
+ CONSTRAINT CK_Fee_Counts CHECK(WaivedCount<=BilledCount));
+IF OBJECT_ID(N'dw.FactListingCheck',N'U') IS NULL CREATE TABLE dw.FactListingCheck(
+ ListingCheckKey BIGINT IDENTITY PRIMARY KEY, CheckCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, ChannelCode NVARCHAR(12) NOT NULL, CheckedDate DATE NOT NULL, AdvertisedRent DECIMAL(19,4) NOT NULL, MandatoryShown INT NOT NULL,
+ CONSTRAINT UQ_ListingCheck_Code UNIQUE(CheckCode),
+ CONSTRAINT FK_ListingCheck_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ListingCheck_Channel CHECK(ChannelCode IN(N'WEBSITE',N'PARTNER_SITE',N'SOCIAL',N'PRINT')));
+IF OBJECT_ID(N'dw.FactDisclosureRule',N'U') IS NULL CREATE TABLE dw.FactDisclosureRule(
+ DisclosureRuleKey BIGINT IDENTITY PRIMARY KEY, RegionKey BIGINT NOT NULL, RequirementCode NVARCHAR(12) NOT NULL, EffectiveDate DATE NOT NULL,
+ CONSTRAINT UQ_DisclosureRule_Region UNIQUE(RegionKey),
+ CONSTRAINT FK_DisclosureRule_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
+ CONSTRAINT CK_DisclosureRule_Requirement CHECK(RequirementCode IN(N'TOTAL_PRICE',N'ITEMISED')));
+GO
 SET NOEXEC OFF;
 GO

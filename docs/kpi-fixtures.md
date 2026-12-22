@@ -2136,3 +2136,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 102. V3 tools (V3k)
 
 `CostToolTests`: a 10,000,000 deal at 6% repriced at 8% is 7,500,000; 1% damage at two sites with 25,000 deductibles keeps 35,000 of 110,000; 25% of 200 deducted is 50. Starting values in `CostToolParameters` are untuned.
+
+## 103. Fees and price disclosure (V4a)
+
+`FeeReviewTests`: a listing showing no mandatory fee where a property has two leaves two out; only the latest check of a channel counts.

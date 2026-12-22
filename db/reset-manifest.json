@@ -382,6 +382,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/94-v4-fees.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

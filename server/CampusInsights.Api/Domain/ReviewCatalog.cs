@@ -71,6 +71,7 @@ public static class ReviewCatalog
         new("licences", "Licences and rules", "Licences, certificates, training coverage and rule changes", PermissionCodes.RiskRead),
         new("condition", "Furniture, pests and water", "Condition by unit, repeat reports and time to clear", PermissionCodes.OperationsRead),
         new("openings", "Opening a new building", "What the date depends on, units ready and signed beds affected", PermissionCodes.PortfolioRead),
+        new("fees", "Fees and price disclosure", "What a resident pays beyond rent, what listings show and what is waived", PermissionCodes.PortfolioRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -334,6 +335,19 @@ public static class ReviewCatalog
         .. Decision("openings", "fallback", PermissionCodes.PlanApprove, "FALLBACK_HOUSING"),
         About("openings", "accept-unit", "Accept the unit", PermissionCodes.ActionsWrite, "UNIT_ACCEPTED", ReviewStatus.Done),
         Create("openings", "notify-leaseholders", "Record that leaseholders were told", PermissionCodes.ActionsWrite, "LEASEHOLDERS_TOLD", ReviewStatus.Done, Text("title", "What they were told")),
+
+        Create("fees", "propose-fee", "Propose a fee", PermissionCodes.CollectionsWork, "FEE_PROPOSAL", ReviewStatus.Pending,
+            Text("title", "What the fee is for"), Number("amount", "A month", 0, 500)),
+        .. Decision("fees", "fee", PermissionCodes.CollectionsApprove, "FEE_PROPOSAL"),
+        About("fees", "approve-record", "Record the approval", PermissionCodes.CollectionsApprove, "FEE_RECORD", ReviewStatus.Done, Text("note", "Approval reference")),
+        About("fees", "propose-retire", "Propose retiring it", PermissionCodes.CollectionsWork, "FEE_RETIRE", ReviewStatus.Pending, Text("note", "Why")),
+        .. Decision("fees", "retire", PermissionCodes.CollectionsApprove, "FEE_RETIRE"),
+        About("fees", "propose-waiver", "Ask to waive", PermissionCodes.CollectionsWork, "FEE_WAIVER_ASK", ReviewStatus.Pending, Text("note", "Why")),
+        .. Decision("fees", "fee-waiver", PermissionCodes.CollectionsApprove, "FEE_WAIVER_ASK"),
+        Create("fees", "record-check", "Record a listing check", PermissionCodes.MarketWork, "LISTING_CHECK", ReviewStatus.Done,
+            Choice("choice", "Result", "ALL_FEES_SHOWN", "FEE_MISSING"), Text("title", "Which listing")),
+        About("fees", "correct-listing", "Correct the listing", PermissionCodes.MarketWork, "LISTING_FIX", ReviewStatus.Open, Date("targetDate", "Fix by")),
+        Move("fees", "close-listing-fix", "Mark corrected", PermissionCodes.MarketWork, "LISTING_FIX", Open, ReviewStatus.Done, Text("note", "What changed")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

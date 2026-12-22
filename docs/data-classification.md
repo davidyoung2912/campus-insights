@@ -155,3 +155,5 @@ Exception rules for the V3 reviews count records and facts per property; an exce
 A technician's unit record holds a unit code, a kind and a short note that asks for no names or contact details. The late-openings read holds counts per property.
 
 Hand-offs about deals, fee disputes and rate hedges stay in the app and post nothing to Slack.
+
+Fees and listings (`dw.FactFee`, `FactListingCheck`, `FactDisclosureRule`): prices and counts by property. No resident is named. Disclosure rules are fictional.
