@@ -9,8 +9,8 @@ public sealed record SlackPost(string ChannelRef, string ClientMessageId, string
 public sealed record SlackIdentity(string WorkspaceRef, string UserRef);
 
 /// <summary>
-/// The one seam to Slack (SIM-01). Nothing outside an implementation knows whether Slack is real. Views, permalinks, channels and the install exchange
-/// are added with the phases that use them.
+/// The one seam to Slack (SIM-01). Nothing outside an implementation knows whether Slack is real. Permalinks and the install exchange are added with
+/// the phases that use them.
 /// </summary>
 public interface ISlackApi
 {
@@ -24,7 +24,13 @@ public interface ISlackApi
     Task<SlackIdentity?> ExchangeCodeAsync(string code, CancellationToken ct);
     /// <summary>conversations.open: the channel for a message to one member. Null when there is no such member.</summary>
     Task<string?> OpenDirectAsync(string userRef, CancellationToken ct);
-    /// <summary>conversations.create. The new channel's reference, or null when it could not be made.</summary>
+    /// <summary>views.open. False when the trigger is unknown, used or older than three seconds.</summary>
+    Task<bool> OpenViewAsync(string triggerId, string viewJson, CancellationToken ct);
+    /// <summary>views.publish: one member's App Home.</summary>
+    Task PublishHomeAsync(string userRef, string viewJson, CancellationToken ct);
+    /// <summary>chat.unfurl: what is shown under the links in one message.</summary>
+    Task<bool> UnfurlAsync(string channelRef, string ts, string unfurlsJson, CancellationToken ct);
+    /// <summary>conversations.create. The new channel's reference, or null when it could not be made (name_taken among the reasons).</summary>
     Task<string?> CreateChannelAsync(string name, CancellationToken ct);
     /// <summary>conversations.archive.</summary>
     Task ArchiveChannelAsync(string channelRef, CancellationToken ct);

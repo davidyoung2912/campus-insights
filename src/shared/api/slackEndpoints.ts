@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { Envelope, SlackBackfill, SlackConnect, SlackConsent, SlackHealth, SlackLink, SlackPress, SlackPreview, SlackReferences, SlackShareRequest, SlackTargets, SlackWorkspace } from './types'
+import type { Envelope, SlackBackfill, SlackConnect, SlackConsent, SlackHealth, SlackLink, SlackPress, SlackPreview, SlackReferences, SlackShareRequest, SlackTargets, SlackViewResult, SlackWorkspace } from './types'
 
 /** The simulated Slack integration (collaboration SL1). Nothing here reaches Slack. */
 const id = encodeURIComponent
@@ -13,8 +13,18 @@ export const setSlackPolicy = (eventCode: string, enabled: boolean, minSeverity:
 export const replaySlackMessage = (outboxId: string) => http.post<Envelope<SlackHealth>>(`${admin}/outbox/${id(outboxId)}/replay`, {})
 export const setSlackInstalled = (installed: boolean) => http.put<Envelope<SlackHealth>>(`${admin}/installation`, { installed })
 
-export const getSlackWorkspace = (channel: string, signal?: AbortSignal) =>
-  http.get<Envelope<SlackWorkspace>>(`/demo/slack/workspace${channel ? `?channel=${id(channel)}` : ''}`, { signal })
+export const getSlackWorkspace = (channel: string, asUserId: string, signal?: AbortSignal) => {
+  const q = new URLSearchParams({ ...(channel ? { channel } : {}), ...(asUserId ? { asUserId } : {}) }).toString()
+  return http.get<Envelope<SlackWorkspace>>(`/demo/slack/workspace${q ? `?${q}` : ''}`, { signal })
+}
+export const saySlack = (channel: string, text: string, asUserId: string | null) => http.post<Envelope<SlackPress>>('/demo/slack/message', { channel, text, asUserId })
+export const runSlackCommand = (channel: string, text: string, asUserId: string | null) => http.post<Envelope<SlackPress>>('/demo/slack/command', { channel, text, asUserId })
+export const runSlackShortcut = (messageId: string, callbackId: string, asUserId: string | null) =>
+  http.post<Envelope<SlackPress>>('/demo/slack/shortcut', { messageId, callbackId, asUserId })
+export const submitSlackView = (values: Record<string, string>, asUserId: string | null) => http.post<Envelope<SlackViewResult>>('/demo/slack/view', { values, asUserId })
+export const closeSlackView = (asUserId: string | null) => http.delete<Envelope<SlackViewResult>>(`/demo/slack/view${asUserId ? `?asUserId=${id(asUserId)}` : ''}`)
+export const openSlackHome = (asUserId: string | null) => http.post<Envelope<SlackPress>>('/demo/slack/home', { asUserId })
+export const addSlackTurnChannel = (propertyId: string, expiresOn: string) => http.post<Envelope<SlackHealth>>(`${admin}/turn-channels`, { propertyId, expiresOn })
 export const setSlackFault = (code: string, remaining: number | null) => http.put<Envelope<SlackWorkspace>>(`/demo/slack/faults/${id(code)}`, { remaining })
 export const clearSlackFaults = () => http.delete<Envelope<SlackWorkspace>>('/demo/slack/faults')
 export const backfillSlack = () => http.post<Envelope<SlackBackfill>>('/demo/slack/backfill', {})

@@ -266,6 +266,8 @@ services.AddScoped<IIncidentStore, DapperIncidentStore>();
 services.AddScoped<IIncidentService, IncidentService>();
 services.AddScoped<IResidentNoticeStore, DapperResidentNoticeStore>();
 services.AddScoped<ISlackIncidentStore, DapperSlackIncidentStore>();
+services.AddScoped<ISlackInteractiveStore, DapperSlackInteractiveStore>();
+services.AddScoped<CampusInsights.Api.Services.Slack.ISlackInteractive, CampusInsights.Api.Services.Slack.SlackInteractive>();
 services.AddScoped<IResidentNoticeService, ResidentNoticeService>();
 services.AddScoped<IEarlyWarningStore, DapperEarlyWarningStore>();
 services.AddScoped<IEarlyWarningService, EarlyWarningService>();

@@ -20,7 +20,7 @@ public interface ISlackActionHandler
 public sealed class SlackActionHandler(ISlackInboundStore inbound, IUserStore users, IIdentityStore identity, IResponsibilityService responsibilities,
     IMycroftFindingService findings, IAuditLog audit, IClock clock) : ISlackActionHandler
 {
-    /// <summary>The reason recorded when a manager takes an item from a named owner: there is no form to type one in until modals (SL4).</summary>
+    /// <summary>The reason recorded when a manager takes an item from a named owner: a button press has no form to type one in.</summary>
     public const string TakenReason = "Taken over from Slack";
 
     public async Task<SlackOutcome> HandleAsync(SlackPress press, CancellationToken ct)
@@ -28,12 +28,9 @@ public sealed class SlackActionHandler(ISlackInboundStore inbound, IUserStore us
         var card = await inbound.CardAsync(press, ct);
         if (card is null) return new(SlackResults.UnknownMessage, null);
         if (!card.AllowActions) return new(SlackResults.NotAllowedHere, null);
-        if (await inbound.LinkedUserAsync(press.WorkspaceRef, press.UserRef, ct) is not { } key) return new(SlackResults.NotLinked, null);
-        var user = await users.FindByIdAsync(key, ct);
-        if (user is null || user.UserStatusCode != "ACTIVE") return new(SlackResults.Inactive, key);
-        // Residents, families, vendors and prospects are not in the workspace.
-        if (AccessRules.AudienceForDomain(user.AccessDomainCode) is not null) return new(SlackResults.Forbidden, key);
-        var permissions = (await identity.PermissionsAsync(key, clock.UtcNow, ct)).ToHashSet(StringComparer.Ordinal);
+        var person = await SlackPeople.ResolveAsync(inbound, users, identity, clock, press.WorkspaceRef, press.UserRef, ct);
+        if (person is not { User: { } user, Refusal: null }) return new(person.Refusal!, person.UserKey);
+        var (permissions, key) = (person.Permissions, user.Id);
 
         var result = await RunAsync(press, card, user, permissions, ct);
         await audit.WriteAsync(user.ExternalSubject, "SLACK_ACTION", "SLACK", press.SubjectId,

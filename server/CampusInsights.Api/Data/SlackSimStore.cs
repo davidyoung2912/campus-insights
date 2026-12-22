@@ -19,9 +19,20 @@ public interface ISlackSimStore
     Task<string?> TakeInboundFaultAsync(CancellationToken ct);
     Task SetFaultAsync(string code, int? remaining, DateTime nowUtc, CancellationToken ct);
     Task ClearFaultsAsync(string? code, CancellationToken ct);
+    /// <summary>What Slack hands a member who runs a command or a shortcut: good once, for three seconds.</summary>
+    /// <summary>A channel's reference by name, or null.</summary>
+    Task<string?> ChannelRefAsync(string name, CancellationToken ct);
+    Task<string> IssueTriggerAsync(string userRef, DateTime nowUtc, CancellationToken ct);
+    /// <summary>The member's open modal and their App Home.</summary>
+    Task<(SlackSimView? Modal, SlackSimView? Home)> ViewsAsync(string userRef, CancellationToken ct);
+    Task SetModalAsync(string viewRef, string viewJson, DateTime nowUtc, CancellationToken ct);
+    Task CloseModalAsync(string userRef, CancellationToken ct);
+    /// <summary>A message a member types. Returns where it landed, or null for a channel that is not there or archived.</summary>
+    Task<SlackSimMessage?> SayAsync(string channelName, string userRef, string text, string blocksJson, DateTime nowUtc, CancellationToken ct);
 }
 
-public sealed record SlackSimMessage(string ChannelRef, string ChannelName, string MessageTs, string BlocksJson);
+public sealed record SlackSimMessage(string ChannelRef, string ChannelName, string MessageTs, string BlocksJson, string FallbackText = "");
+public sealed record SlackSimView(string ViewRef, string ViewJson);
 
 public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISlackSimStore
 {
@@ -52,6 +63,8 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
         public Guid? ReplyTo { get; set; }
         public bool OnlyYou { get; set; }
         public bool Edited { get; set; }
+        public string? Author { get; set; }
+        public string? UnfurlJson { get; set; }
     }
 
     public async Task<(IReadOnlyList<SlackChannelData> Channels, string? Channel, IReadOnlyList<SlackMessageData> Messages, IReadOnlyList<SlackFaultData> Faults)> WorkspaceAsync(
@@ -69,7 +82,8 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
         var chosen = channels.FirstOrDefault(h => h.ChannelName == channel) ?? channels.OrderByDescending(h => h.Messages).ThenBy(h => h.ChannelName, StringComparer.Ordinal).FirstOrDefault();
         List<MessageRow> messages = chosen is null ? [] : (await c.QueryAsync<MessageRow>(new CommandDefinition("""
             SELECT TOP(@MessageLimit) m.PublicId, m.PostedAtUtc, m.FallbackText, m.BlocksJson, p.PublicId AS ReplyTo,
-              CAST(CASE WHEN m.OnlyForUserRef IS NULL THEN 0 ELSE 1 END AS BIT) AS OnlyYou, CAST(CASE WHEN m.UpdatedAtUtc IS NULL THEN 0 ELSE 1 END AS BIT) AS Edited
+              CAST(CASE WHEN m.OnlyForUserRef IS NULL THEN 0 ELSE 1 END AS BIT) AS OnlyYou, CAST(CASE WHEN m.UpdatedAtUtc IS NULL THEN 0 ELSE 1 END AS BIT) AS Edited,
+              (SELECT a.DisplayName FROM slacksim.Member a WHERE a.SlackUserRef = m.AuthorUserRef) AS Author, m.UnfurlJson
             FROM slacksim.Message m LEFT JOIN slacksim.Message p ON p.ChannelRef = m.ChannelRef AND p.MessageTs = m.ThreadTs
             WHERE m.ChannelRef = @ChannelRef AND (m.OnlyForUserRef IS NULL OR m.OnlyForUserRef = @viewer OR @seeAll = 1)
             ORDER BY m.MessageKey DESC
@@ -78,7 +92,7 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
         return (
             channels.Select(h => new SlackChannelData(h.ChannelName, h.HasApp, h.IsArchived, h.Messages)).ToList(),
             chosen?.ChannelName,
-            messages.Select(m => new SlackMessageData(m.PublicId, m.PostedAtUtc, m.FallbackText, m.BlocksJson, m.ReplyTo, m.OnlyYou, m.Edited)).ToList(),
+            messages.Select(m => new SlackMessageData(m.PublicId, m.PostedAtUtc, m.FallbackText, m.BlocksJson, m.ReplyTo, m.OnlyYou, m.Edited, m.Author, m.UnfurlJson)).ToList(),
             faults.Select(f => new SlackFaultData(f.FaultCode, f.Remaining)).ToList());
     }
 
@@ -107,7 +121,7 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
     {
         await using var c = await connections.OpenAsync(ct);
         return await c.QuerySingleOrDefaultAsync<SlackSimMessage>(new CommandDefinition("""
-            SELECT m.ChannelRef, h.ChannelName, m.MessageTs, m.BlocksJson FROM slacksim.Message m JOIN slacksim.Channel h ON h.ChannelRef = m.ChannelRef WHERE m.PublicId = @messageId
+            SELECT m.ChannelRef, h.ChannelName, m.MessageTs, m.BlocksJson, m.FallbackText FROM slacksim.Message m JOIN slacksim.Channel h ON h.ChannelRef = m.ChannelRef WHERE m.PublicId = @messageId
             """, new { messageId }, cancellationToken: ct));
     }
 
@@ -121,6 +135,57 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
             DELETE slacksim.Fault WHERE Remaining <= 0;
             SELECT TOP (1) FaultCode FROM @taken;
             """, cancellationToken: ct));
+    }
+
+    public async Task<string?> ChannelRefAsync(string name, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        return await c.ExecuteScalarAsync<string?>(new CommandDefinition(
+            "SELECT TOP(1) ChannelRef FROM slacksim.Channel WHERE ChannelName = @name AND IsArchived = 0 AND DirectUserRef IS NULL", new { name }, cancellationToken: ct));
+    }
+
+    public async Task<string> IssueTriggerAsync(string userRef, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        var trigger = "TR" + Guid.NewGuid().ToString("N");
+        await c.ExecuteAsync(new CommandDefinition("INSERT slacksim.OpenTrigger(TriggerRef, SlackUserRef, IssuedAtUtc) VALUES(@trigger, @userRef, @nowUtc)",
+            new { trigger, userRef, nowUtc }, cancellationToken: ct));
+        return trigger;
+    }
+
+    public async Task<(SlackSimView? Modal, SlackSimView? Home)> ViewsAsync(string userRef, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        var rows = (await c.QueryAsync<(string KindCode, string ViewRef, string ViewJson)>(new CommandDefinition(
+            "SELECT KindCode, ViewRef, ViewJson FROM slacksim.Screen WHERE SlackUserRef = @userRef", new { userRef }, cancellationToken: ct))).ToList();
+        SlackSimView? Of(string kind) => rows.Where(r => r.KindCode == kind).Select(r => new SlackSimView(r.ViewRef, r.ViewJson)).FirstOrDefault();
+        return (Of("MODAL"), Of("HOME"));
+    }
+
+    public async Task SetModalAsync(string viewRef, string viewJson, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition("UPDATE slacksim.Screen SET ViewJson = @viewJson, UpdatedAtUtc = @nowUtc WHERE ViewRef = @viewRef AND KindCode = N'MODAL'",
+            new { viewRef, viewJson, nowUtc }, cancellationToken: ct));
+    }
+
+    public async Task CloseModalAsync(string userRef, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition("DELETE slacksim.Screen WHERE SlackUserRef = @userRef AND KindCode = N'MODAL'", new { userRef }, cancellationToken: ct));
+    }
+
+    public async Task<SlackSimMessage?> SayAsync(string channelName, string userRef, string text, string blocksJson, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        var micros = (nowUtc - DateTime.UnixEpoch).Ticks / 10;
+        var ts = string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{micros / 1_000_000}.{micros % 1_000_000:D6}");
+        var channelRef = await c.ExecuteScalarAsync<string?>(new CommandDefinition("""
+            INSERT slacksim.Message(ChannelRef, MessageTs, ClientMessageId, FallbackText, BlocksJson, PostedAtUtc, AuthorUserRef)
+            OUTPUT inserted.ChannelRef
+            SELECT TOP(1) ChannelRef, @ts, @client, @text, @blocksJson, @nowUtc, @userRef FROM slacksim.Channel WHERE ChannelName = @channelName AND IsArchived = 0 AND DirectUserRef IS NULL
+            """, new { channelName, ts, client = "U-" + Guid.NewGuid().ToString("N"), text, blocksJson, nowUtc, userRef }, cancellationToken: ct));
+        return channelRef is null ? null : new SlackSimMessage(channelRef, channelName, ts, blocksJson, text);
     }
 
     public async Task SetFaultAsync(string code, int? remaining, DateTime nowUtc, CancellationToken ct)

@@ -79,6 +79,8 @@ DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 GO
 
 /* The simulated Slack workspace */
+DROP TABLE IF EXISTS slacksim.OpenTrigger;
+DROP TABLE IF EXISTS slacksim.Screen;
 DROP TABLE IF EXISTS slacksim.AuthCode;
 DROP TABLE IF EXISTS slacksim.Member;
 DROP TABLE IF EXISTS slacksim.Fault;

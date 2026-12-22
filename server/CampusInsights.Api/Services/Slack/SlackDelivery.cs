@@ -32,6 +32,21 @@ public static class SlackDelivery
     }
 }
 
+/// <summary>Archives temporary channels whose time is up (strategy 10.2).</summary>
+public static class SlackExpiry
+{
+    public static async Task<int> RunAsync(ISlackInteractiveStore store, ISlackApi api, DateTime nowUtc, CancellationToken ct)
+    {
+        var due = await store.ExpiredAsync(nowUtc, ct);
+        foreach (var (key, channelRef) in due)
+        {
+            await api.ArchiveChannelAsync(channelRef, ct);
+            await store.OffAsync(key, nowUtc, ct);
+        }
+        return due.Count;
+    }
+}
+
 /// <summary>Runs the presses that came in, tells cards what changed, and sends what is in the outbox (plan section 6.1). Runs only in simulated mode, and <c>Jobs:SlackDeliveryEnabled</c> = false switches it off (the tests do).</summary>
 public sealed class SlackDeliveryWorker(IServiceScopeFactory scopes, DemoResetGate gate, ILogger<SlackDeliveryWorker> log) : BackgroundService
 {
@@ -49,13 +64,15 @@ public sealed class SlackDeliveryWorker(IServiceScopeFactory scopes, DemoResetGa
                 using var tick = await gate.EnterAsync(stoppingToken);
                 var services = scope.ServiceProvider;
                 // Presses first, so that what they change is told in the same pass.
-                await SlackInbound.RunAsync(services.GetRequiredService<ISlackInboundStore>(), services.GetRequiredService<ISlackActionHandler>(), services.GetRequiredService<ISlackApi>(), services.GetRequiredService<IClock>(), log, stoppingToken);
+                await SlackInbound.RunAsync(services.GetRequiredService<ISlackInboundStore>(), services.GetRequiredService<ISlackActionHandler>(), services.GetRequiredService<ISlackApi>(), services.GetRequiredService<IClock>(), log, services.GetRequiredService<ISlackInteractive>(), stoppingToken);
                 if (services.GetRequiredService<SlackOptions>().Simulated)
                     await services.GetRequiredService<ISlackFollowStore>().FollowAsync(services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
                 if (services.GetRequiredService<SlackOptions>().Simulated && services.GetRequiredService<IClock>().UtcNow.Hour >= SlackRules.DigestHourUtc)
                     await services.GetRequiredService<ISlackDigestStore>().QueueAsync(services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
                 if (services.GetRequiredService<SlackOptions>().Simulated)
                     await services.GetRequiredService<ISlackIncidentStore>().SyncAsync(services.GetRequiredService<ISlackApi>(), services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
+                if (services.GetRequiredService<SlackOptions>().Simulated)
+                    await SlackExpiry.RunAsync(services.GetRequiredService<ISlackInteractiveStore>(), services.GetRequiredService<ISlackApi>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
                 await SlackDelivery.RunAsync(services.GetRequiredService<ISlackOutboxStore>(), services.GetRequiredService<ISlackApi>(), services.GetRequiredService<IClock>(), stoppingToken);
                 failures = 0;
             }

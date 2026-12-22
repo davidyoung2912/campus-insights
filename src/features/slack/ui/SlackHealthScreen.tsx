@@ -1,14 +1,16 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys'
-import { getSlackHealth, replaySlackMessage, setSlackBinding, setSlackInstalled, setSlackPolicy, setSlackSwitch } from '../../../shared/api/slackEndpoints'
+import { addSlackTurnChannel, getSlackHealth, replaySlackMessage, setSlackBinding, setSlackInstalled, setSlackPolicy, setSlackSwitch } from '../../../shared/api/slackEndpoints'
 import type { SlackBinding, SlackHealth, SlackPolicy } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { SelectField } from '../../../shared/ui/Field'
-import { Power, PowerOff, RotateCcw, Send, Settings } from '../../../shared/ui/icons'
+import { Field, SelectField } from '../../../shared/ui/Field'
+import { MessageSquare, Power, PowerOff, RotateCcw, Send, Settings } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
+import { isApiError } from '../../../shared/api/errors'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useSlackChange } from '../hooks/useSlackChange'
 import { SEVERITY_CHOICES, words } from '../../../shared/slack/card'
@@ -72,12 +74,29 @@ function Health({ data }: { data: SlackHealth }) {
         <h2 className="chart__title">What is posted</h2>
         <section className="item-list"><ul>{data.policies.map((p) => <PolicyRow key={p.eventCode} policy={p} />)}</ul></section>
       </Card>
+      {data.turnProperties && <TurnChannel properties={data.turnProperties} />}
       <Card>
         <h2 className="chart__title">Channels</h2>
         <p className="muted">Only these channels can receive anything.</p>
         <section className="item-list"><ul>{data.bindings.map((b) => <BindingRow key={b.bindingId} binding={b} />)}</ul></section>
       </Card>
     </>
+  )
+}
+
+function TurnChannel({ properties }: { properties: NonNullable<SlackHealth['turnProperties']> }) {
+  const [property, setProperty] = useState('')
+  const [ends, setEnds] = useState('')
+  const add = useSlackChange(() => addSlackTurnChannel(property, ends))
+  return (
+    <Card>
+      <h2 className="chart__title">Turn season channel</h2>
+      <p className="muted">Takes one property's turn events and is archived after the end date.</p>
+      <SelectField label="Property" value={property} emptyLabel="Choose a property" options={properties.map((p) => ({ value: p.propertyId, label: p.name }))} onChange={setProperty} />
+      <Field label="Ends on" type="date" value={ends} onChange={(e) => setEnds(e.target.value)} />
+      <div className="work-actions"><Button icon={MessageSquare} variant="secondary" disabled={add.isPending || !property || !ends} onClick={() => add.mutate(undefined)}>Open channel</Button></div>
+      {add.isError && <p role="alert">{isApiError(add.error) ? add.error.message : 'The channel was not opened.'}</p>}
+    </Card>
   )
 }
 

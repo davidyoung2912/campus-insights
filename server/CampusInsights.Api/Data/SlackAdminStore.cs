@@ -144,8 +144,8 @@ public sealed class DapperSlackAdminStore(IDbConnectionFactory connections) : IS
         await using var c = await connections.OpenAsync(ct);
         return (await c.QueryAsync<string>(new CommandDefinition("""
             SELECT b.ChannelName FROM comm.SlackChannelBinding b
-            WHERE @all = 1 OR b.PurposeCode NOT IN(N'PROPERTY', N'REGION')
-              OR (b.PurposeCode = N'PROPERTY' AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) a WHERE a.PropertyKey = b.PropertyKey))
+            WHERE @all = 1 OR b.PurposeCode NOT IN(N'PROPERTY', N'REGION', N'TURN')
+              OR (b.PurposeCode IN(N'PROPERTY', N'TURN') AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) a WHERE a.PropertyKey = b.PropertyKey))
               OR (b.PurposeCode = N'REGION' AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(@userKey, @nowUtc) a JOIN dw.DimProperty p ON p.PropertyKey = a.PropertyKey WHERE p.RegionKey = b.RegionKey))
             """, new { userKey, all, nowUtc }, cancellationToken: ct))).ToHashSet(StringComparer.Ordinal);
     }

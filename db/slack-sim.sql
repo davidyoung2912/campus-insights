@@ -43,11 +43,22 @@ IF OBJECT_ID(N'slacksim.AuthCode',N'U') IS NULL CREATE TABLE slacksim.AuthCode(
  CONSTRAINT UQ_SlackSimAuthCode UNIQUE(CodeHash));
 /* SL3: a direct message is a channel only its member sees. */
 IF COL_LENGTH(N'slacksim.Channel',N'DirectUserRef') IS NULL ALTER TABLE slacksim.Channel ADD DirectUserRef NVARCHAR(64) NULL;
+/* SL4: messages a person types, their link previews, modals and App Home, and the 3-second trigger a modal opens with. */
+IF COL_LENGTH(N'slacksim.Message',N'AuthorUserRef') IS NULL ALTER TABLE slacksim.Message ADD AuthorUserRef NVARCHAR(64) NULL;
+IF COL_LENGTH(N'slacksim.Message',N'UnfurlJson') IS NULL ALTER TABLE slacksim.Message ADD UnfurlJson NVARCHAR(MAX) NULL;
+IF OBJECT_ID(N'slacksim.Screen',N'U') IS NULL CREATE TABLE slacksim.Screen(
+ ViewKey BIGINT IDENTITY PRIMARY KEY, ViewRef NVARCHAR(64) NOT NULL, SlackUserRef NVARCHAR(64) NOT NULL, KindCode NVARCHAR(6) NOT NULL, ViewJson NVARCHAR(MAX) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_SlackSimScreen_Ref UNIQUE(ViewRef), CONSTRAINT UQ_SlackSimScreen_User UNIQUE(SlackUserRef,KindCode), CONSTRAINT CK_SlackSimScreen_Kind CHECK(KindCode IN(N'MODAL',N'HOME')));
+IF OBJECT_ID(N'slacksim.OpenTrigger',N'U') IS NULL CREATE TABLE slacksim.OpenTrigger(
+ TriggerKey BIGINT IDENTITY PRIMARY KEY, TriggerRef NVARCHAR(64) NOT NULL, SlackUserRef NVARCHAR(64) NOT NULL, IssuedAtUtc DATETIME2(3) NOT NULL, UsedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_SlackSimOpenTrigger_Ref UNIQUE(TriggerRef));
 /* SL2 adds the faults on the way in. */
 IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackSimFault_Code' AND definition NOT LIKE N'%BAD_SIGNATURE%') ALTER TABLE slacksim.Fault DROP CONSTRAINT CK_SlackSimFault_Code;
 IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackSimFault_Code')
  ALTER TABLE slacksim.Fault ADD CONSTRAINT CK_SlackSimFault_Code CHECK(FaultCode IN(N'RATE_LIMIT',N'OUTAGE',N'TIMEOUT',N'REVOKED_TOKEN',N'BAD_SIGNATURE',N'OLD_TIMESTAMP',N'DUPLICATE_DELIVERY'));
 GO
+DELETE FROM slacksim.OpenTrigger;
+DELETE FROM slacksim.Screen;
 DELETE FROM slacksim.AuthCode;
 DELETE FROM slacksim.Member;
 DELETE FROM slacksim.Message;

@@ -156,11 +156,11 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'A regional manager can change a region and its properties; the operations lead can change everything.',
   ],
   '/me/slack': [
-    'This is a pretend Slack. Nothing leaves the app.',
+    'This is a pretend Slack. A link pasted here previews only a kind and a reference.',
     'A card names a property, a severity and a reference, never a person or an amount.',
     'Once connected, your own assignments and questions arrive in direct-messages.',    'Share an exception, finding, action or case to a channel from its own page.',
     'Connect your account to press Acknowledge or Assign to me on a card.',
-    'The thread under a card says what changed on the record, from any screen.',
+    'Type /campus help to see what you can ask; shortcuts under a message act on it.',
   ],
   '/me/slack/channels': [
     'Only the channels listed here can receive anything.',
@@ -168,7 +168,7 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Switch posting off to stop every channel at once.',
     'A send with no answer is not repeated by itself. Send it again if it did not arrive.',
     'Raising a severity keeps routine items out of a channel.',
-    'Revoking access holds everything until the app is reinstalled.',
+    'A turn season channel takes turn events until its end date, then is archived.',
   ],
   '/me/notices': [
     'The app list is always on. You choose only what else would reach you.',

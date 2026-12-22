@@ -25510,8 +25510,12 @@ paths:
       operationId: getSlackWorkspace
       tags:
       - Slack (simulated)
-      description: Channels, the chosen channel's messages and the active faults. 404 unless simulated.
+      description: Channels, the chosen channel's messages, the active faults, and the member's open modal and App Home. 404 unless simulated.
       parameters:
+      - name: asUserId
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
       - name: channel
         in: query
         required: false
@@ -25533,6 +25537,215 @@ paths:
         '500': *id001
         '503': *id002
       x-required-permissions: []
+  /api/v1/demo/slack/message:
+    post:
+      summary: Type a message in the simulated workspace
+      operationId: sayInSlack
+      tags:
+      - Slack (simulated)
+      description: A link to a record in it is sent to the receiver as link_shared. Typing as another member needs COMMS.SIMULATE. 404 unless simulated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackMessageRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackPressEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/demo/slack/command:
+    post:
+      summary: Run a /campus command in the simulated workspace
+      operationId: runSlackCommand
+      tags:
+      - Slack (simulated)
+      description: Signs what Slack would send and hands it to the receiver; the reply appears as a message only the asker sees. 404 unless simulated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackMessageRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackPressEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/demo/slack/shortcut:
+    post:
+      summary: Run a shortcut on a message
+      operationId: runSlackShortcut
+      tags:
+      - Slack (simulated)
+      description: One of the three message shortcuts, on a message in a channel you can see. 404 unless simulated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackShortcutRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackPressEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/demo/slack/view:
+    post:
+      summary: Send in the open modal
+      operationId: submitSlackView
+      tags:
+      - Slack (simulated)
+      description: Values are block id to value. Errors come back by block; nothing is changed then. 404 unless simulated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackViewRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackViewResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+    delete:
+      summary: Close the open modal
+      operationId: closeSlackView
+      tags:
+      - Slack (simulated)
+      description: Nothing is sent to the receiver. 404 unless simulated.
+      parameters:
+      - name: asUserId
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackViewResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/demo/slack/home:
+    post:
+      summary: Open App Home
+      operationId: openSlackHome
+      tags:
+      - Slack (simulated)
+      description: Sends app_home_opened; the worker publishes the view within seconds. 404 unless simulated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackHomeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackPressEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/admin/communications/slack/turn-channels:
+    post:
+      summary: Open a turn channel
+      operationId: addSlackTurnChannel
+      tags:
+      - Slack (simulated)
+      description: A temporary channel for one property that takes its turn events and is archived after the end date.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackTurnChannelRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
   /api/v1/demo/slack/press:
     post:
       summary: Press a button in the simulated workspace
@@ -25872,6 +26085,33 @@ paths:
           description: Received.
         '400':
           description: Not a payload this build handles.
+        '401':
+          description: Bad or old signature.
+        '413':
+          description: Too large.
+        '429':
+          description: Too many requests.
+  /integrations/slack/commands:
+    servers:
+    - url: /
+    post:
+      summary: Receive a /campus command
+      operationId: receiveSlackCommand
+      tags:
+      - Slack (simulated)
+      description: Outside /api/v1 and without a sign-in; signature checked over the raw body. The reply only the asker sees is the response body; a command that opens a modal answers empty. 404 unless simulated.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Received, with the reply when there is one.
+        '400':
+          description: Not a command this build handles.
         '401':
           description: Bad or old signature.
         '413':
@@ -31223,6 +31463,12 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SlackProblem'
+        turnProperties:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SlackProperty'
       required:
       - simulated
       - notice
@@ -31271,6 +31517,14 @@ components:
           type: boolean
         edited:
           type: boolean
+        author:
+          type:
+          - string
+          - 'null'
+        preview:
+          type:
+          - string
+          - 'null'
       required:
       - messageId
       - postedAtUtc
@@ -31318,6 +31572,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/SlackMember'
+        modal:
+          type:
+          - string
+          - 'null'
+        home:
+          type:
+          - string
+          - 'null'
       required:
       - notice
       - channels
@@ -31448,6 +31710,114 @@ components:
       required:
       - status
       - deliveries
+      additionalProperties: false
+    SlackProperty:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - propertyId
+      - name
+      additionalProperties: false
+    SlackMessageRequest:
+      type: object
+      properties:
+        channel:
+          type: string
+        text:
+          type: string
+        asUserId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - channel
+      - text
+      additionalProperties: false
+    SlackShortcutRequest:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        callbackId:
+          type: string
+        asUserId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - messageId
+      - callbackId
+      additionalProperties: false
+    SlackViewRequest:
+      type: object
+      properties:
+        values:
+          type: object
+          additionalProperties:
+            type: string
+        asUserId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - values
+      additionalProperties: false
+    SlackViewResult:
+      type: object
+      properties:
+        status:
+          type: integer
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+      required:
+      - status
+      - errors
+      additionalProperties: false
+    SlackViewResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackViewResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackHomeRequest:
+      type: object
+      properties:
+        asUserId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - asUserId
+      additionalProperties: false
+    SlackTurnChannelRequest:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        expiresOn:
+          type: string
+          format: date
+      required:
+      - propertyId
+      - expiresOn
       additionalProperties: false
     SlackLink:
       type: object

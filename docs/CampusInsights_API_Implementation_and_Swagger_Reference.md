@@ -1926,8 +1926,18 @@ Nothing is sent to Slack. `Slack:Mode=Simulated` turns the simulation on; the `/
 | `PUT /api/v1/demo/slack/faults/{faultCode}` | ADMIN.ACCESS | Make the simulation fail |
 | `DELETE /api/v1/demo/slack/faults` | ADMIN.ACCESS | Clear every fault |
 | `POST /api/v1/demo/slack/backfill` | ADMIN.ACCESS | Post cards for current items |
+| `POST /integrations/slack/commands` | signature | Receive a `/campus` command; the reply is the response body (SL4) |
+| `POST /api/v1/demo/slack/message` | as press | Type a message; record links are sent as `link_shared` |
+| `POST /api/v1/demo/slack/command` | as press | Run a `/campus` command |
+| `POST /api/v1/demo/slack/shortcut` | as press | Add to Campus One, make a follow-up or raise a heads-up from a message |
+| `POST /api/v1/demo/slack/view` | as press | Send in the open modal |
+| `DELETE /api/v1/demo/slack/view` | as press | Close the open modal |
+| `POST /api/v1/demo/slack/home` | as press | Open App Home |
+| `POST /api/v1/admin/communications/slack/turn-channels` | ADMIN.ACCESS | Open a temporary turn channel with an end date (at most 400 days, untuned) |
 
 Acting from Slack (SL2): a press is checked by signature (HMAC SHA-256, five-minute window), stored once, and run by the delivery loop as the linked person with their permissions now. Acknowledge and Assign to me are offered only on channels that allow actions. The card and its thread then follow the record. The signing secret is `Slack:SigningSecret` (user-secrets); a simulation without one makes its own per process.
+
+Commands, shortcuts and modals (SL4): run inside the request, because Slack waits three seconds, as the linked person with their permissions now. Lists carry a kind, a reference, a date and a link, never a title. A preview is the same for everyone in the channel; a linked person who can open the record also gets an only-you line with its property and status. Modal actions need the same permission as the screen (PORTFOLIO.READ for a heads-up, ACTIONS.WRITE for a follow-up, INCIDENT.MANAGE for an incident). A copied message is at most 1000 characters (untuned). App Home and previews are done by the worker.
 
 ## Live updates (collaboration C1d)
 

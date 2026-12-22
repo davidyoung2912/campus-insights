@@ -378,6 +378,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/93-turn-channel.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

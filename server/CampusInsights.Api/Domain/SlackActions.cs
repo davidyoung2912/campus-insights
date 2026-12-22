@@ -54,7 +54,15 @@ public sealed record SlackPress(string WorkspaceRef, string UserRef, string Chan
     public string DedupText => $"I:{WorkspaceRef}:{UserRef}:{MessageTs}:{ActionId}:{ActionTs}";
 }
 
-public sealed record SlackEventCall(string Type, string? Challenge, string? EventId, string? WorkspaceRef, string? EventType);
+public sealed record SlackEventCall(string Type, string? Challenge, string? EventId, string? WorkspaceRef, string? EventType)
+{
+    /// <summary>The member an <c>app_home_opened</c> or <c>link_shared</c> is about.</summary>
+    public string? UserRef { get; init; }
+    public string? ChannelRef { get; init; }
+    public string? MessageTs { get; init; }
+    /// <summary>The links of a <c>link_shared</c>, at most three, each short.</summary>
+    public IReadOnlyList<string>? Links { get; init; }
+}
 
 /// <summary>Reads Slack's payload shapes. Anything missing, too long or unexpected gives null. Pure.</summary>
 public static class SlackPayloads
@@ -111,8 +119,14 @@ public static class SlackPayloads
         {
             using var doc = JsonDocument.Parse(json);
             var root = doc.RootElement;
+            var inner = Obj(root, "event");
+            var links = Obj(inner, "links");
             return Str(root, "type") is { } type
-                ? new SlackEventCall(type, Str(root, "challenge", 200), Str(root, "event_id"), Str(root, "team_id"), Str(Obj(root, "event"), "type"))
+                ? new SlackEventCall(type, Str(root, "challenge", 200), Str(root, "event_id"), Str(root, "team_id"), Str(inner, "type"))
+                {
+                    UserRef = Str(inner, "user"), ChannelRef = Str(inner, "channel"), MessageTs = Str(inner, "message_ts"),
+                    Links = links.ValueKind == JsonValueKind.Array ? links.EnumerateArray().Select(l => Str(l, "url", 200)).OfType<string>().Take(3).ToList() : null,
+                }
                 : null;
         }
         catch (JsonException) { return null; }

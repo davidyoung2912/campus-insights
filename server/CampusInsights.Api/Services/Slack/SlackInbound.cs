@@ -11,7 +11,7 @@ public static class SlackInbound
     public const int BatchSize = 10;
     public const int MaxAttempts = 3;
 
-    public static async Task<int> RunAsync(ISlackInboundStore store, ISlackActionHandler handler, ISlackApi api, IClock clock, ILogger log, CancellationToken ct)
+    public static async Task<int> RunAsync(ISlackInboundStore store, ISlackActionHandler handler, ISlackApi api, IClock clock, ILogger log, ISlackInteractive interactive, CancellationToken ct)
     {
         var pending = await store.PendingAsync(BatchSize, ct);
         foreach (var item in pending)
@@ -22,6 +22,8 @@ public static class SlackInbound
                 {
                     var call = JsonSerializer.Deserialize<SlackEventCall>(item.PayloadJson)!;
                     if (call.EventType is "app_uninstalled" or "tokens_revoked") await store.RevokeAsync(call.WorkspaceRef!, clock.UtcNow, ct);
+                    else if (call is { EventType: "app_home_opened", UserRef: { } member }) await interactive.HomeOpenedAsync(call.WorkspaceRef!, member, ct);
+                    else if (call.EventType == "link_shared") await interactive.LinkSharedAsync(call, ct);
                     await store.DoneAsync(item.Key, null, clock.UtcNow, ct);
                     continue;
                 }

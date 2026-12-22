@@ -1,7 +1,10 @@
 /** Turns the stored Block Kit JSON into what the simulated screen draws. It shows what would have been sent, and nothing it does not understand. */
+export interface CardLink { label: string; to: string }
+
 export interface CardView {
   header: string
-  lines: { label: string; value: string }[]
+  /** A line of a section; `links` are the `<address|words>` ones in it, inside this app only. */
+  lines: { label: string; value: string; links?: CardLink[] }[]
   notes: string[]
   links: { label: string; to: string }[]
   /** Buttons that change something: pressing one sends it to the receiver. */
@@ -36,9 +39,16 @@ export function cardView(blocks: string): CardView {
   for (const b of parsed as Block[]) {
     if (b.type === 'header') view.header = textOf(b.text?.text)
     else if (b.type === 'section') {
-      for (const line of textOf(b.text?.text).split('\n')) {
-        const m = /^\*(.+?):\*\s*(.*)$/.exec(line)
-        if (line) view.lines.push(m ? { label: m[1]!, value: m[2]! } : { label: '', value: line })
+      for (const line of (typeof b.text?.text === 'string' ? b.text.text : '').split('\n').map(unescape)) {
+        if (!line) continue
+        const links: CardLink[] = []
+        const words = line.replace(/<([^<>|]+)\|([^<>]+)>/g, (_, url: string, label: string) => {
+          const to = linkPath(url)
+          if (to) links.push({ label, to })
+          return ''
+        }).trim()
+        const m = /^\*(.+?):\*\s*(.*)$/.exec(words)
+        view.lines.push({ ...(m ? { label: m[1]!, value: m[2]! } : { label: '', value: words }), ...(links.length ? { links } : {}) })
       }
     } else if (b.type === 'context') view.notes.push(...(b.elements ?? []).map((e) => textOf(e.text)).filter(Boolean))
     else if (b.type === 'actions') {
@@ -52,6 +62,76 @@ export function cardView(blocks: string): CardView {
   }
   return view
 }
+
+export interface ModalField {
+  id: string
+  label: string
+  kind: 'select' | 'text' | 'date'
+  options: { value: string; label: string }[]
+  multiline: boolean
+  maxLength?: number
+  initial: string
+  optional: boolean
+}
+
+export interface ModalView {
+  title: string
+  /** Null for a view with only words and Close. */
+  submit: string | null
+  close: string
+  fields: ModalField[]
+  notes: CardView['lines']
+}
+
+interface Element { type?: unknown; options?: { text?: Text; value?: unknown }[]; multiline?: unknown; max_length?: unknown; initial_value?: unknown }
+interface ViewJson { title?: Text; submit?: Text; close?: Text; blocks?: (Block & { block_id?: unknown; label?: Text; element?: Element; optional?: unknown })[] }
+
+const parse = (json: string): unknown => {
+  try { return JSON.parse(json) } catch { return null }
+}
+
+/** A stored modal as a form. Null when it is not one. */
+export function modalView(json: string): ModalView | null {
+  const view = parse(json) as ViewJson | null
+  if (!view || !Array.isArray(view.blocks)) return null
+  const fields: ModalField[] = []
+  const notes: CardView['lines'] = []
+  for (const b of view.blocks) {
+    if (b.type === 'input' && typeof b.block_id === 'string' && b.element) {
+      const e = b.element
+      fields.push({
+        id: b.block_id,
+        label: textOf(b.label?.text),
+        kind: e.type === 'static_select' ? 'select' : e.type === 'datepicker' ? 'date' : 'text',
+        options: (e.options ?? []).map((o) => ({ value: typeof o.value === 'string' ? o.value : '', label: textOf(o.text?.text) })),
+        multiline: e.multiline === true,
+        ...(typeof e.max_length === 'number' ? { maxLength: e.max_length } : {}),
+        initial: typeof e.initial_value === 'string' ? e.initial_value : '',
+        optional: b.optional === true,
+      })
+    } else notes.push(...cardView(JSON.stringify([b])).lines)
+  }
+  return { title: textOf(view.title?.text), submit: view.submit ? textOf(view.submit.text) : null, close: textOf(view.close?.text) || 'Close', fields, notes }
+}
+
+/** App Home is a list of blocks, drawn like a card. */
+export function homeView(json: string): CardView {
+  const view = parse(json) as { blocks?: unknown } | null
+  return cardView(JSON.stringify(view?.blocks ?? []))
+}
+
+/** The words shown under the links of a message, from what chat.unfurl was given. */
+export function previewLines(json: string): string[] {
+  const unfurls = parse(json) as Record<string, { blocks?: unknown }> | null
+  if (!unfurls || typeof unfurls !== 'object') return []
+  return Object.values(unfurls).flatMap((u) => cardView(JSON.stringify(u.blocks ?? [])).lines.map((l) => l.value))
+}
+
+export const SHORTCUTS = [
+  { id: 'add_to_campus_one', label: 'Add to Campus One' },
+  { id: 'make_follow_up', label: 'Make a follow-up' },
+  { id: 'raise_heads_up', label: 'Raise a heads-up' },
+]
 
 export const SEVERITY_CHOICES = [
   { value: 'LOW', label: 'Low and above' },

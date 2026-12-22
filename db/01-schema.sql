@@ -5546,7 +5546,18 @@ IF COL_LENGTH(N'comm.SlackChannelBinding',N'IncidentKey') IS NULL ALTER TABLE co
 IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackBinding_Purpose' AND definition NOT LIKE N'%INCIDENT%')
 BEGIN
  ALTER TABLE comm.SlackChannelBinding DROP CONSTRAINT CK_SlackBinding_Purpose;
- ALTER TABLE comm.SlackChannelBinding ADD CONSTRAINT CK_SlackBinding_Purpose CHECK(PurposeCode IN(N'ANNOUNCE',N'CRITICAL',N'TRIAGE',N'REGION',N'PROPERTY',N'DUTY',N'DATA',N'INCIDENT'));
+ ALTER TABLE comm.SlackChannelBinding ADD CONSTRAINT CK_SlackBinding_Purpose CHECK(PurposeCode IN(N'ANNOUNCE',N'CRITICAL',N'TRIAGE',N'REGION',N'PROPERTY',N'DUTY',N'DATA',N'INCIDENT',N'TURN'));
+END;
+/* SL4: temporary turn-season channels, and commands, shortcuts and modals in the inbox. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackBinding_Purpose' AND definition NOT LIKE N'%TURN%')
+BEGIN
+ ALTER TABLE comm.SlackChannelBinding DROP CONSTRAINT CK_SlackBinding_Purpose;
+ ALTER TABLE comm.SlackChannelBinding ADD CONSTRAINT CK_SlackBinding_Purpose CHECK(PurposeCode IN(N'ANNOUNCE',N'CRITICAL',N'TRIAGE',N'REGION',N'PROPERTY',N'DUTY',N'DATA',N'INCIDENT',N'TURN'));
+END;
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackInbox_Kind' AND definition NOT LIKE N'%COMMAND%')
+BEGIN
+ ALTER TABLE comm.SlackInbox DROP CONSTRAINT CK_SlackInbox_Kind;
+ ALTER TABLE comm.SlackInbox ADD CONSTRAINT CK_SlackInbox_Kind CHECK(KindCode IN(N'INTERACTION',N'EVENT',N'COMMAND',N'SHORTCUT',N'VIEW'));
 END;
 GO
 SET NOEXEC OFF;

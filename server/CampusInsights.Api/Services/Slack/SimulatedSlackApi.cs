@@ -24,9 +24,44 @@ public sealed class SimulatedSlackApi(IDbConnectionFactory connections, IClock c
     {
         await using var c = await connections.OpenAsync(ct);
         var channelRef = "C" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
-        await c.ExecuteAsync(new CommandDefinition("INSERT INTO slacksim.Channel(ChannelRef, ChannelName) VALUES(@channelRef, @name)", new { channelRef, name }, cancellationToken: ct));
-        return channelRef;
+        var made = await c.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO slacksim.Channel(ChannelRef, ChannelName)
+            SELECT @channelRef, @name WHERE NOT EXISTS(SELECT 1 FROM slacksim.Channel WHERE ChannelName = @name AND IsArchived = 0)
+            """, new { channelRef, name }, cancellationToken: ct));
+        return made > 0 ? channelRef : null;
     }
+
+    public async Task<bool> OpenViewAsync(string triggerId, string viewJson, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        var now = clock.UtcNow;
+        // A trigger opens one view, within three seconds of being given out.
+        var userRef = await c.ExecuteScalarAsync<string?>(new CommandDefinition("""
+            UPDATE slacksim.OpenTrigger SET UsedAtUtc = @now OUTPUT inserted.SlackUserRef WHERE TriggerRef = @triggerId AND UsedAtUtc IS NULL AND IssuedAtUtc > DATEADD(SECOND, -3, @now)
+            """, new { triggerId, now }, cancellationToken: ct));
+        if (userRef is null) return false;
+        await KeepViewAsync(c, userRef, "MODAL", viewJson, ct);
+        return true;
+    }
+
+    public async Task PublishHomeAsync(string userRef, string viewJson, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        await KeepViewAsync(c, userRef, "HOME", viewJson, ct);
+    }
+
+    public async Task<bool> UnfurlAsync(string channelRef, string ts, string unfurlsJson, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        return await c.ExecuteAsync(new CommandDefinition(
+            "UPDATE slacksim.Message SET UnfurlJson = @unfurlsJson WHERE ChannelRef = @channelRef AND MessageTs = @ts", new { channelRef, ts, unfurlsJson }, cancellationToken: ct)) > 0;
+    }
+
+    private Task KeepViewAsync(DbConnection c, string userRef, string kind, string viewJson, CancellationToken ct)
+        => c.ExecuteAsync(new CommandDefinition("""
+            DELETE slacksim.Screen WHERE SlackUserRef = @userRef AND KindCode = @kind;
+            INSERT slacksim.Screen(ViewRef, SlackUserRef, KindCode, ViewJson, UpdatedAtUtc) VALUES(@viewRef, @userRef, @kind, @viewJson, @now);
+            """, new { viewRef = "V" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant(), userRef, kind, viewJson, now = clock.UtcNow }, cancellationToken: ct));
 
     public async Task ArchiveChannelAsync(string channelRef, CancellationToken ct)
     {

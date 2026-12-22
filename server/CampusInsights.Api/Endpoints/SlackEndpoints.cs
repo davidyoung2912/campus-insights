@@ -22,6 +22,12 @@ public static class SlackEndpoints
         async Task<IResult> Reply<T>(HttpContext http, ICurrentUser current, IClock clock, Func<UserRecord, Task<T>> run, CancellationToken ct)
             => Results.Ok(Envelope.Of(http, clock, await run(await current.LoadAsync(ct)), DataStatuses.Illustrative));
 
+        async Task<IResult> Shared<T>(HttpContext http, ICurrentUser current, IAccessService access, IClock clock, Func<UserRecord, IReadOnlySet<string>, Task<T>> run, CancellationToken ct)
+        {
+            var have = await access.PermissionsAsync(ct);
+            return await Reply(http, current, clock, u => run(u, have), ct);
+        }
+
         v1.MapGet("/admin/communications/slack", (HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
             => Reply(http, cu, clock, _ => s.HealthAsync(ct), ct)).RequirePermission(admin).WithName("getSlackHealth").WithTags(tag);
         v1.MapPut("/admin/communications/slack/switch", (SlackSwitchRequest body, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
@@ -35,10 +41,27 @@ public static class SlackEndpoints
         v1.MapPut("/admin/communications/slack/installation", (SlackInstallationRequest body, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
             => Reply(http, cu, clock, u => s.SetInstalledAsync(u, body, ct), ct)).RequirePermission(admin).WithName("setSlackInstallation").WithTags(tag);
 
-        v1.MapGet("/demo/slack/workspace", async (string? channel, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct) =>
+        v1.MapPost("/admin/communications/slack/turn-channels", (SlackTurnChannelRequest body, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.AddTurnChannelAsync(u, body, ct), ct)).RequirePermission(admin).WithName("addSlackTurnChannel").WithTags(tag);
+
+        // The pretend workspace's own side (SL4): each call is turned into what Slack would send and signed. The service decides who may act.
+        v1.MapPost("/demo/slack/message", (SlackMessageRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.SayAsync(u, have, body, ct), ct)).RequirePermission().WithName("sayInSlack").WithTags(tag);
+        v1.MapPost("/demo/slack/command", (SlackMessageRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.CommandAsync(u, have, body, ct), ct)).RequirePermission().WithName("runSlackCommand").WithTags(tag);
+        v1.MapPost("/demo/slack/shortcut", (SlackShortcutRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.ShortcutAsync(u, have, body, ct), ct)).RequirePermission().WithName("runSlackShortcut").WithTags(tag);
+        v1.MapPost("/demo/slack/view", (SlackViewRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.SubmitAsync(u, have, body, ct), ct)).RequirePermission().WithName("submitSlackView").WithTags(tag);
+        v1.MapDelete("/demo/slack/view", (Guid? asUserId, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.CloseViewAsync(u, have, asUserId, ct), ct)).RequirePermission().WithName("closeSlackView").WithTags(tag);
+        v1.MapPost("/demo/slack/home", (SlackHomeRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.OpenHomeAsync(u, have, body, ct), ct)).RequirePermission().WithName("openSlackHome").WithTags(tag);
+
+        v1.MapGet("/demo/slack/workspace", async (string? channel, Guid? asUserId, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct) =>
         {
             var have = await access.PermissionsAsync(ct);
-            return await Reply(http, cu, clock, u => s.WorkspaceAsync(u, have, channel, ct), ct);
+            return await Reply(http, cu, clock, u => s.WorkspaceAsync(u, have, channel, asUserId, ct), ct);
         }).RequirePermission().WithName("getSlackWorkspace").WithTags(tag);
         v1.MapPost("/demo/slack/press", async (SlackPressRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct) =>
         {
@@ -69,11 +92,6 @@ public static class SlackEndpoints
             => Reply(http, cu, clock, u => s.DisconnectAsync(u, ct), ct)).RequirePermission().WithName("removeSlackLink").WithTags(tag);
 
         // Share to Slack (SL3). The record's own read rule is checked by the service.
-        async Task<IResult> Shared<T>(HttpContext http, ICurrentUser current, IAccessService access, IClock clock, Func<UserRecord, IReadOnlySet<string>, Task<T>> run, CancellationToken ct)
-        {
-            var have = await access.PermissionsAsync(ct);
-            return await Reply(http, current, clock, u => run(u, have), ct);
-        }
         v1.MapGet("/communications/slack/targets", (string subjectType, Guid subjectId, HttpContext http, ICurrentUser cu, IAccessService access, ISlackShareService s, IClock clock, CancellationToken ct)
             => Shared(http, cu, access, clock, (u, have) => s.TargetsAsync(u, have, subjectType, subjectId, ct), ct)).RequirePermission().WithName("getSlackShareTargets").WithTags(tag);
         v1.MapGet("/communications/slack/references", (string subjectType, Guid subjectId, HttpContext http, ICurrentUser cu, IAccessService access, ISlackShareService s, IClock clock, CancellationToken ct)
@@ -103,6 +121,8 @@ public static class SlackEndpoints
             .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithName("receiveSlackInteraction").WithTags(tag);
         app.MapPost("/integrations/slack/events", (HttpRequest request, ISlackReceiver receiver, CancellationToken ct) => Receive(request, receiver.EventAsync, ct))
             .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithName("receiveSlackEvent").WithTags(tag);
+        app.MapPost("/integrations/slack/commands", (HttpRequest request, ISlackReceiver receiver, CancellationToken ct) => Receive(request, receiver.CommandAsync, ct))
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithName("receiveSlackCommand").WithTags(tag);
         return app;
     }
 
@@ -114,6 +134,7 @@ public static class SlackEndpoints
         var read = await request.Body.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
         if (read > SlackReceiver.MaxBodyBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         var answer = await handle(Encoding.UTF8.GetString(buffer, 0, read), request.Headers[SlackSecurity.TimestampHeader], request.Headers[SlackSecurity.SignatureHeader], ct);
-        return answer.Challenge is { } challenge ? Results.Text(challenge) : Results.StatusCode(answer.Status);
+        if (answer.Challenge is { } challenge) return Results.Text(challenge);
+        return answer.Body is { } json ? Results.Content(json, "application/json") : Results.StatusCode(answer.Status);
     }
 }

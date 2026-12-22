@@ -49,6 +49,8 @@ public static class SlackPurposes
     public const string Announce = "ANNOUNCE";
     /// <summary>A temporary channel for one incident (C6).</summary>
     public const string Incident = "INCIDENT";
+    /// <summary>A temporary channel for one property's turn season (SL4).</summary>
+    public const string Turn = "TURN";
 }
 
 public static class SlackStatuses
@@ -186,6 +188,10 @@ public static class SlackRules
         if (category == SlackCategories.Announcement) return usable.Where(b => b.PurposeCode == SlackPurposes.Announce).Take(1).ToList();
         if (category == SlackCategories.Incident) return usable.Where(b => b.PurposeCode == SlackPurposes.Incident && b.IncidentId == subjectId).Take(1).ToList();
         if (category == SlackCategories.Data) return usable.Where(b => b.PurposeCode == SlackPurposes.Data).Take(1).ToList();
+
+        // While a property has a turn channel, its turn events go there.
+        if (AppEvents.Find(kind) is { Duty: "TURNS" } && usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Turn && b.PropertyKey == propertyKey) is { } season)
+            return [season];
 
         // Some app events belong to a team, not a place.
         if (AppEvents.Find(kind) is { DutyChannel: true } app && usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Duty && b.DutyCode == app.Duty) is { } team)

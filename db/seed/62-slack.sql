@@ -25,6 +25,8 @@ BEGIN TRY
  INSERT INTO comm.SlackInstallation(WorkspaceRef,WorkspaceName,AppRef,ScopesText,TokenSecretRef,StatusCode,InstalledByUserKey,InstalledAtUtc)
  SELECT N'T0CAMPUSDEMO',N'Campus One demonstration',N'A0CAMPUSDEMO',N'chat:write',N'secret://slack/demo/bot-token',N'INSTALLED',@owner,@at
  WHERE NOT EXISTS(SELECT 1 FROM comm.SlackInstallation WHERE WorkspaceRef=N'T0CAMPUSDEMO');
+ /* SL4 adds commands, shortcuts, previews and channel management. */
+ UPDATE comm.SlackInstallation SET ScopesText=N'chat:write im:write commands links:read links:write channels:manage' WHERE WorkspaceRef=N'T0CAMPUSDEMO';
  DECLARE @install BIGINT=(SELECT SlackInstallationKey FROM comm.SlackInstallation WHERE WorkspaceRef=N'T0CAMPUSDEMO');
 
  DROP TABLE IF EXISTS #Chan;
