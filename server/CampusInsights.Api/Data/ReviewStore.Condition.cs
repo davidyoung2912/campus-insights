@@ -23,11 +23,11 @@ public sealed class UnitIssueRow
     public DateOnly? ClearedDate { get; set; }
 }
 
-public sealed record ConditionFacts(IReadOnlyList<UnitConditionRow> Units, IReadOnlyList<UnitIssueRow> Issues);
+public sealed record UnitConditionFacts(IReadOnlyList<UnitConditionRow> Units, IReadOnlyList<UnitIssueRow> Issues);
 
 public sealed partial class DapperReviewStore
 {
-    public async Task<ConditionFacts> ConditionAsync(ReviewScope scope, CancellationToken ct)
+    public async Task<UnitConditionFacts> ConditionAsync(ReviewScope scope, CancellationToken ct)
     {
         var units = await Query<UnitConditionRow>(Scoped + """
             SELECT sp.PropertyCode, b.BuildingName, u.UnitCode, u.FloorNumber, f.ConditionCode, f.InstalledDate, f.ReplacementCost
@@ -39,6 +39,6 @@ public sealed partial class DapperReviewStore
             FROM dw.FactUnitIssue i JOIN sp ON sp.PropertyKey = i.PropertyKey JOIN dw.DimUnit u ON u.UnitKey = i.UnitKey
             WHERE i.ReportedDate <= @AsOf AND i.ReportedDate > @TwoYearsAgo
             """, Args(scope), ct);
-        return new ConditionFacts(units, issues);
+        return new UnitConditionFacts(units, issues);
     }
 }

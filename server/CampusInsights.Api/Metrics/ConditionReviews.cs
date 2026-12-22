@@ -24,7 +24,7 @@ public static class ConditionReviews
     private static string Words(string code) => ReviewCatalog.Words(code);
     private static int State(string condition) => condition == "POOR" ? 0 : condition == "FAIR" ? 1 : 2;
 
-    public static BuiltReview Condition(ReviewPage page, ConditionFacts f)
+    public static BuiltReview Condition(ReviewPage page, UnitConditionFacts f)
     {
         var poor = f.Units.Where(u => u.ConditionCode == "POOR").ToList();
         var year = f.Issues.Where(i => i.ReportedDate > page.AsOf.AddMonths(-12)).ToList();

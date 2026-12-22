@@ -37,14 +37,14 @@ public sealed class ComparableSaleRow
     public decimal CapRate { get; set; }
 }
 
-public sealed class HeldRow
+public sealed class DealHeldRow
 {
     public string CampusName { get; set; } = "";
     public int Beds { get; set; }
     public decimal Value { get; set; }
 }
 
-public sealed record DealFacts(IReadOnlyList<DealRow> Deals, IReadOnlyList<DiligenceRow> Diligence, IReadOnlyList<ComparableSaleRow> Comparables, IReadOnlyList<HeldRow> Held);
+public sealed record DealFacts(IReadOnlyList<DealRow> Deals, IReadOnlyList<DiligenceRow> Diligence, IReadOnlyList<ComparableSaleRow> Comparables, IReadOnlyList<DealHeldRow> Held);
 
 public sealed partial class DapperReviewStore
 {
@@ -68,7 +68,7 @@ public sealed partial class DapperReviewStore
             FROM dw.FactComparableSale x JOIN dw.DimCampus c ON c.CampusKey = x.CampusKey
             WHERE x.SaleDate <= @AsOf AND EXISTS(SELECT 1 FROM sp WHERE sp.PrimaryCampusKey = x.CampusKey)
             """, Args(scope), ct);
-        var held = await Query<HeldRow>(Scoped + """
+        var held = await Query<DealHeldRow>(Scoped + """
             SELECT c.CampusName, sp.TotalBedCapacity AS Beds, COALESCE(v.ValueAmount, 0) AS Value
             FROM sp JOIN dw.DimCampus c ON c.CampusKey = sp.PrimaryCampusKey
             OUTER APPLY(SELECT TOP 1 x.ValueAmount FROM dw.FactPropertyValuation x WHERE x.PropertyKey = sp.PropertyKey AND x.ValuationDate <= @AsOf ORDER BY x.ValuationDate DESC) v
