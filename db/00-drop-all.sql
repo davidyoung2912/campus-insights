@@ -75,9 +75,12 @@ DROP FUNCTION IF EXISTS sem.fnExceptionActivity;
 DROP FUNCTION IF EXISTS sem.fnVendorSpend;
 DROP FUNCTION IF EXISTS sem.fnExpenseControl;
 DROP FUNCTION IF EXISTS app.fnResidentSelf;
+DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.ExceptionAssignment;
+DROP TABLE IF EXISTS app.Responsibility;
 DROP TABLE IF EXISTS app.YouSaidUpdate;
 DROP TABLE IF EXISTS app.FindingHandoff;
 DROP TABLE IF EXISTS app.LifecycleRulePause;

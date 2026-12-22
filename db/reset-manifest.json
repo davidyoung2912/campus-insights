@@ -246,6 +246,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/60-responsibility.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

@@ -4589,6 +4589,51 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Time' AND obj
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Resource' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Resource ON audit.AuditEvent(ResourceTypeCode,ResourcePublicId,EventTypeCode,OccurredAtUtc);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Actor' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Actor ON audit.AuditEvent(ActorSubject,OccurredAtUtc);
 GO
+/* RESPONSIBILITY (collaboration C0, docs/collaboration-c0-plan.md). Who answers for a duty at a place, and who owns each exception. Responsibility never grants access:
+   the functions below only choose among people who already see the property. A change ends the current row and adds one, so the history stays. */
+IF OBJECT_ID(N'app.Responsibility',N'U') IS NULL CREATE TABLE app.Responsibility(
+ ResponsibilityKey BIGINT IDENTITY PRIMARY KEY, DutyCode NVARCHAR(20) NOT NULL, ScopeTypeCode NVARCHAR(12) NOT NULL,
+ PropertyKey BIGINT NULL, RegionKey BIGINT NULL, OrganizationKey BIGINT NULL, PrimaryUserKey BIGINT NOT NULL, BackupUserKey BIGINT NULL,
+ EffectiveStartUtc DATETIME2(3) NOT NULL, EffectiveEndUtc DATETIME2(3) NULL, ChangedByUserKey BIGINT NULL,
+ CONSTRAINT FK_Responsibility_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Responsibility_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
+ CONSTRAINT FK_Responsibility_Organization FOREIGN KEY(OrganizationKey) REFERENCES dw.DimOrganization(OrganizationKey),
+ CONSTRAINT FK_Responsibility_Primary FOREIGN KEY(PrimaryUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Responsibility_Backup FOREIGN KEY(BackupUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Responsibility_ChangedBy FOREIGN KEY(ChangedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Responsibility_Duty CHECK(DutyCode IN(N'LEASING',N'RENEWALS',N'TURNS',N'MAINTENANCE',N'COLLECTIONS',N'FRONT_DESK',N'COMMUNITY',N'VENDOR',N'UTILITIES',N'CLOSE',N'SAFETY',N'DATA',N'PARTNER',N'PROJECT',N'GENERAL')),
+ CONSTRAINT CK_Responsibility_Scope CHECK((ScopeTypeCode=N'PROPERTY' AND PropertyKey IS NOT NULL AND RegionKey IS NULL AND OrganizationKey IS NULL)
+   OR (ScopeTypeCode=N'REGION' AND RegionKey IS NOT NULL AND PropertyKey IS NULL AND OrganizationKey IS NULL)
+   OR (ScopeTypeCode=N'ORGANIZATION' AND OrganizationKey IS NOT NULL AND PropertyKey IS NULL AND RegionKey IS NULL)),
+ CONSTRAINT CK_Responsibility_Backup CHECK(BackupUserKey IS NULL OR BackupUserKey<>PrimaryUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Responsibility_Property' AND object_id=OBJECT_ID(N'app.Responsibility')) CREATE UNIQUE INDEX UX_Responsibility_Property ON app.Responsibility(PropertyKey,DutyCode) WHERE PropertyKey IS NOT NULL AND EffectiveEndUtc IS NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Responsibility_Region' AND object_id=OBJECT_ID(N'app.Responsibility')) CREATE UNIQUE INDEX UX_Responsibility_Region ON app.Responsibility(RegionKey,DutyCode) WHERE RegionKey IS NOT NULL AND EffectiveEndUtc IS NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Responsibility_Organization' AND object_id=OBJECT_ID(N'app.Responsibility')) CREATE UNIQUE INDEX UX_Responsibility_Organization ON app.Responsibility(OrganizationKey,DutyCode) WHERE OrganizationKey IS NOT NULL AND EffectiveEndUtc IS NULL;
+GO
+IF OBJECT_ID(N'app.ExceptionAssignment',N'U') IS NULL CREATE TABLE app.ExceptionAssignment(
+ ExceptionAssignmentKey BIGINT IDENTITY PRIMARY KEY, ExceptionKey BIGINT NOT NULL, OwnerUserKey BIGINT NOT NULL, DutyCode NVARCHAR(20) NOT NULL, SourceCode NVARCHAR(12) NOT NULL,
+ ReasonText NVARCHAR(300) NULL, AssignedByUserKey BIGINT NULL, AssignedAtUtc DATETIME2(3) NOT NULL, AcknowledgedAtUtc DATETIME2(3) NULL, EndedAtUtc DATETIME2(3) NULL, EndCode NVARCHAR(12) NULL,
+ CONSTRAINT FK_ExceptionAssignment_Exception FOREIGN KEY(ExceptionKey) REFERENCES app.Exception(ExceptionKey),
+ CONSTRAINT FK_ExceptionAssignment_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ExceptionAssignment_By FOREIGN KEY(AssignedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ExceptionAssignment_Source CHECK(SourceCode IN(N'ROUTED',N'TAKEN',N'REASSIGNED',N'RETURNED')),
+ CONSTRAINT CK_ExceptionAssignment_End CHECK((EndedAtUtc IS NULL AND EndCode IS NULL) OR (EndedAtUtc IS NOT NULL AND EndCode IN(N'REASSIGNED',N'NOT_MINE'))));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ExceptionAssignment_Current' AND object_id=OBJECT_ID(N'app.ExceptionAssignment')) CREATE UNIQUE INDEX UX_ExceptionAssignment_Current ON app.ExceptionAssignment(ExceptionKey) WHERE EndedAtUtc IS NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ExceptionAssignment_Owner' AND object_id=OBJECT_ID(N'app.ExceptionAssignment')) CREATE INDEX IX_ExceptionAssignment_Owner ON app.ExceptionAssignment(OwnerUserKey,EndedAtUtc);
+GO
+/* The people in line for a duty at a property, best first: property, then region, then organization; primary before backup. Only active people who can see the property. */
+CREATE OR ALTER FUNCTION app.fnDutyCandidates(@PropertyKey BIGINT,@DutyCode NVARCHAR(20),@AsOfUtc DATETIME2(3))
+RETURNS TABLE AS RETURN
+ SELECT u.AppUserKey, CAST(s.LevelRank*2+v.BackupRank AS INT) AS CandidateRank, r.ScopeTypeCode, CAST(v.BackupRank AS BIT) AS IsBackup
+ FROM dw.DimProperty p
+ JOIN dw.DimRegion g ON g.RegionKey=p.RegionKey
+ JOIN app.Responsibility r ON r.DutyCode=@DutyCode AND r.EffectiveStartUtc<=@AsOfUtc AND (r.EffectiveEndUtc IS NULL OR r.EffectiveEndUtc>@AsOfUtc)
+   AND (r.PropertyKey=p.PropertyKey OR r.RegionKey=g.RegionKey OR r.OrganizationKey IS NOT NULL)
+ CROSS APPLY(VALUES(CASE r.ScopeTypeCode WHEN N'PROPERTY' THEN 0 WHEN N'REGION' THEN 1 ELSE 2 END))s(LevelRank)
+ CROSS APPLY(VALUES(r.PrimaryUserKey,0),(r.BackupUserKey,1))v(UserKey,BackupRank)
+ JOIN app.AppUser u ON u.AppUserKey=v.UserKey AND u.UserStatusCode=N'ACTIVE'
+ WHERE p.PropertyKey=@PropertyKey AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey,@AsOfUtc) a WHERE a.PropertyKey=p.PropertyKey);
+GO
 /* DATABASE-SIDE CHECKS ADDED AFTER THE FIRST BASELINE (docs/sql-design-review.md, 3c and 2f). An approval is decided by someone other than the person who asked for it; the C# rules already say so
    (AccessRules.MayDecide, StageGates.MayDecide, PropertyStructure.MayDecideTarget, ReportApproval), and these make the table refuse it too, like CK_RateChange_SecondPerson. A snapshot's content is JSON. Adding a
    check validates the rows already there: if one breaks it, the script stops with the constraint's name. */

@@ -41,6 +41,10 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 - "Privacy and my data" (CL13) builds a CSV of the resident's own record on the server, from the same reads as their pages. It leaves out pickup, fast-pass and guest pass codes, holds nothing about another resident and no identifier, is sent `no-store`, and its audit entry carries only the row count. Once downloaded, the file is the resident's to look after.
 - The resident access domain holds `LIVING.*` and nothing else, and no other domain holds it; staff see resident-facing signals only through the touchpoint and request records (CL7), never the resident's own pages.
 
+## Responsibility and exception owners (collaboration C0)
+
+`app.Responsibility` and `app.ExceptionAssignment` hold which staff member answers for a duty or an exception, and a short reason when one is passed on. Internal: seen only by staff who can already see the property, never by an outside audience, never exported, never cached by the service worker. A reason is free text of at most 300 characters and must not name a resident or prospect.
+
 ## Offline behaviour
 
 - The app shell opens offline (navigations fall back to `index.html`), shows a persistent "You are offline" note, and loads no figures. Figures load again when the connection returns.
