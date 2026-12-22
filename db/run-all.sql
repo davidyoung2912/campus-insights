@@ -97,6 +97,7 @@
 :r $(DbFolder)/seed/87-v3-energy.sql
 :r $(DbFolder)/seed/88-v3-licences.sql
 :r $(DbFolder)/seed/89-v3-condition.sql
+:r $(DbFolder)/seed/90-v3-openings.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

@@ -366,6 +366,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/90-v3-openings.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

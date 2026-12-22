@@ -70,6 +70,7 @@ public static class ReviewCatalog
         new("energy", "Energy and sustainability", "Energy against limits, waste and reduction projects", PermissionCodes.OperationsRead),
         new("licences", "Licences and rules", "Licences, certificates, training coverage and rule changes", PermissionCodes.RiskRead),
         new("condition", "Furniture, pests and water", "Condition by unit, repeat reports and time to clear", PermissionCodes.OperationsRead),
+        new("openings", "Opening a new building", "What the date depends on, units ready and signed beds affected", PermissionCodes.PortfolioRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -325,6 +326,14 @@ public static class ReviewCatalog
         About("condition", "hold-unit", "Hold from assignment", PermissionCodes.ActionsWrite, "UNIT_HOLD", ReviewStatus.Open),
         Move("condition", "release-unit", "Release the unit", PermissionCodes.ActionsWrite, "UNIT_HOLD", Open, ReviewStatus.Done),
         About("condition", "confirm-clearance", "Confirm clearance", PermissionCodes.ActionsWrite, "CLEARANCE", ReviewStatus.Done, Text("note", "Evidence reference")),
+
+        About("openings", "close-item", "Close with evidence", PermissionCodes.PlanWork, "ITEM_CLOSED", ReviewStatus.Done, Text("note", "Evidence reference")),
+        About("openings", "declare-risk", "Declare the date at risk", PermissionCodes.PlanWork, "DATE_AT_RISK", ReviewStatus.Pending, Text("note", "Why, and what would recover it")),
+        .. Decision("openings", "risk", PermissionCodes.PlanApprove, "DATE_AT_RISK"),
+        About("openings", "propose-fallback", "Propose fallback housing", PermissionCodes.PlanWork, "FALLBACK_HOUSING", ReviewStatus.Pending, Number("secondAmount", "Cost", 0, 2000000), Text("note", "Where and for how long")),
+        .. Decision("openings", "fallback", PermissionCodes.PlanApprove, "FALLBACK_HOUSING"),
+        About("openings", "accept-unit", "Accept the unit", PermissionCodes.ActionsWrite, "UNIT_ACCEPTED", ReviewStatus.Done),
+        Create("openings", "notify-leaseholders", "Record that leaseholders were told", PermissionCodes.ActionsWrite, "LEASEHOLDERS_TOLD", ReviewStatus.Done, Text("title", "What they were told")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

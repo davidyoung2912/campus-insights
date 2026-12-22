@@ -2119,3 +2119,12 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 |---|---|---|
 | Days open | reported 11 November, open; cleared 15 November | 20, late; 4, not late |
 | Replacement year | installed 2023; installed 2016 | 2030; 2026 |
+
+## 100. Opening a new building (V3i, E27)
+
+`OpeningReviewTests`.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Critical chain | move-in waits for fire (+10), furniture (+40) and network (+5), each on the shell | move-in, furniture, shell |
+| Signed beds affected | opening 1 August; units of 2 beds forecast 10 August, 20 July, and ready already | 2 |

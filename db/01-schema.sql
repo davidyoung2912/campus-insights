@@ -5441,5 +5441,29 @@ IF OBJECT_ID(N'dw.FactUnitIssue',N'U') IS NULL CREATE TABLE dw.FactUnitIssue(
  CONSTRAINT CK_UnitIssue_Code CHECK(IssueCode IN(N'PEST',N'LEAK',N'MOULD')),
  CONSTRAINT CK_UnitIssue_Dates CHECK(ClearedDate IS NULL OR ClearedDate>=ReportedDate));
 GO
+/* OPENING A NEW BUILDING (industry expansion V3i, E27). A programme of dependent items with their forecasts over time, the units to be handed over and the punch list. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactOpening',N'U') IS NULL CREATE TABLE dw.FactOpening(
+ OpeningKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, ProjectKey BIGINT NOT NULL, PlannedOpenDate DATE NOT NULL,
+ CONSTRAINT UQ_Opening_Project UNIQUE(ProjectKey),
+ CONSTRAINT FK_Opening_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Opening_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey));
+IF OBJECT_ID(N'dw.FactOpeningItem',N'U') IS NULL CREATE TABLE dw.FactOpeningItem(
+ OpeningItemKey BIGINT IDENTITY PRIMARY KEY, OpeningKey BIGINT NOT NULL, ItemCode NVARCHAR(16) NOT NULL, WorkstreamCode NVARCHAR(16) NOT NULL, Title NVARCHAR(120) NOT NULL, DependsOn NVARCHAR(200) NOT NULL,
+ StartDate DATE NOT NULL, PlannedDate DATE NOT NULL, CompletedDate DATE NULL,
+ CONSTRAINT UQ_OpeningItem UNIQUE(OpeningKey,ItemCode),
+ CONSTRAINT FK_OpeningItem_Opening FOREIGN KEY(OpeningKey) REFERENCES dw.FactOpening(OpeningKey));
+IF OBJECT_ID(N'dw.FactOpeningForecast',N'U') IS NULL CREATE TABLE dw.FactOpeningForecast(
+ OpeningForecastKey BIGINT IDENTITY PRIMARY KEY, OpeningItemKey BIGINT NOT NULL, ForecastOn DATE NOT NULL, ForecastDate DATE NOT NULL,
+ CONSTRAINT UQ_OpeningForecast UNIQUE(OpeningItemKey,ForecastOn),
+ CONSTRAINT FK_OpeningForecast_Item FOREIGN KEY(OpeningItemKey) REFERENCES dw.FactOpeningItem(OpeningItemKey));
+IF OBJECT_ID(N'dw.FactOpeningUnit',N'U') IS NULL CREATE TABLE dw.FactOpeningUnit(
+ OpeningUnitKey BIGINT IDENTITY PRIMARY KEY, OpeningKey BIGINT NOT NULL, UnitLabel NVARCHAR(16) NOT NULL, FloorNumber TINYINT NOT NULL, ForecastReadyDate DATE NOT NULL, ReadyDate DATE NULL, SignedBeds INT NOT NULL,
+ CONSTRAINT UQ_OpeningUnit UNIQUE(OpeningKey,UnitLabel),
+ CONSTRAINT FK_OpeningUnit_Opening FOREIGN KEY(OpeningKey) REFERENCES dw.FactOpening(OpeningKey));
+IF OBJECT_ID(N'dw.FactPunchWeek',N'U') IS NULL CREATE TABLE dw.FactPunchWeek(
+ PunchWeekKey BIGINT IDENTITY PRIMARY KEY, OpeningKey BIGINT NOT NULL, WeekStart DATE NOT NULL, OpenItems INT NOT NULL,
+ CONSTRAINT UQ_PunchWeek UNIQUE(OpeningKey,WeekStart),
+ CONSTRAINT FK_PunchWeek_Opening FOREIGN KEY(OpeningKey) REFERENCES dw.FactOpening(OpeningKey));
+GO
 SET NOEXEC OFF;
 GO

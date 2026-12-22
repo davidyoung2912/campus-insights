@@ -136,3 +136,12 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 - The request metrics view (`GET /api/v1/ops/request-metrics`, `demo.dataadmin`) is in memory and resets when the API restarts.
 
 - Moving the date changes leasing pace, signed leases, occupancy and the ledger. Prospects, applications, marketing spend, work orders, turns, resident balances and receivables stop at 1 December 2026, so they age or read as stale. Nothing responds to decisions made in the app.
+
+## The August the building was not ready (industry expansion V3)
+
+1. Sign in as the development lead and open Reviews, then Opening a new building. The second phase at Summit Commons was planned for 1 August 2027.
+2. The critical path runs through the furniture delivery. Point at the forecast: move-in is now later than planned, and the bar that moved is furniture.
+3. Open "Units not ready by the opening". The signed beds affected are the figure at the top: these are people with a lease.
+4. Declare the date at risk on the furniture item and say what would recover it. Sign in as a second person to approve it.
+5. Propose fallback housing for a unit with signed beds, with its cost. It waits for a second person too.
+6. Record that leaseholders were told. Say plainly that the app sends nothing.

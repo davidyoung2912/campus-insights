@@ -2014,3 +2014,5 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `licences` (`RISK.READ`; `GET /dashboards/licences`): every action needs `RISK.WORK`.
 
 `condition` (`OPERATIONS.READ`; `GET /dashboards/condition`): every action needs `ACTIONS.WRITE`.
+
+`openings` (`PORTFOLIO.READ`; `GET /dashboards/openings`): `close-item`, `declare-risk` and `propose-fallback` need `PLAN.WORK`; their approvals need `PLAN.APPROVE` and a second person; `accept-unit` and `notify-leaseholders` need `ACTIONS.WRITE`. Nothing is sent to a leaseholder.

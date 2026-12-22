@@ -143,3 +143,5 @@ Energy (`dw.FactEnergyYear`, `FactWaste`, `FactEnergyProject`): building totals 
 Licences and rules (`dw.FactLicence`, `FactTrainingCoverage`, `FactRuleChange`): dates and counts by role. No person is named and no training record is held.
 
 Furniture and unit reports (`dw.FactFurniture`, `FactUnitIssue`): a unit code and coded report kinds. No resident, health detail or free text.
+
+Openings (`dw.FactOpening*`, `FactPunchWeek`): programme items, forecasts, unit labels and counts of signed beds. No leaseholder is named.
