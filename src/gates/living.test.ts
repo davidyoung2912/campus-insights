@@ -39,6 +39,15 @@ describe('client and catalogue agree', () => {
   it('gives every tab route a tip id only when it has tips', () => {
     for (const t of tabs) expect(livingTipId(t.route) !== null, t.key).toBe(t.key in LIVING_TIP_CATALOGUE)
   })
+  it('gives every page route six tips', () => {
+    expect(pages.length).toBeGreaterThan(tabs.length)
+    for (const p of pages) {
+      const route = p.landing ? `/living/${p.stage}/${p.tab}` : `/living/${p.stage}/${p.tab}/${p.key}`
+      const id = livingTipId(route)
+      expect(id, route).not.toBeNull()
+      expect(LIVING_TIP_CATALOGUE[id!]?.length, route).toBeGreaterThanOrEqual(6)
+    }
+  })
   it('uses a colour area the client knows', () => {
     for (const t of tabs) expect(['blue', 'teal', 'pink', 'gold', 'plum'], t.key).toContain(t.area)
   })

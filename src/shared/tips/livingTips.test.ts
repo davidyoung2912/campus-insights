@@ -12,10 +12,13 @@ describe('livingTipId', () => {
     expect(livingTipId('/living/updates')).toBe('updates')
     expect(livingTipId('/living/updates/0a1b2c3d-0000-4000-8000-0123456789ab')).toBe('update-detail')
     expect(livingTipId('/living/daily/pay')).toBe('daily-pay')
+    expect(livingTipId('/living/welcome')).toBe('welcome')
+    expect(livingTipId('/living/daily/fix')).toBe('daily-fix')
+    expect(livingTipId('/living/daily/fix/track')).toBe('daily-fix-track')
   })
-  it('gives no tip to a tab or address without a catalogue entry', () => {
-    expect(livingTipId('/living/daily/fix')).toBeNull()
-    expect(livingTipId('/living/daily/fix/track')).toBeNull()
+  it('gives no tip to an address without a catalogue entry', () => {
+    expect(livingTipId('/living/daily/nothing')).toBeNull()
+    expect(livingTipId('/living/daily/fix/nothing')).toBeNull()
     expect(livingTipId('/performance')).toBeNull()
   })
 })

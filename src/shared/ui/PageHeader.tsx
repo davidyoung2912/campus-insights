@@ -13,12 +13,14 @@ interface PageHeaderProps {
   subtext?: string
   /** Show the Back button (every screen except the tab landing pages). */
   back?: boolean
+  /** For an app whose tips are not found from the address (`suiteTips.ts`). An id with no tips draws no card. */
+  tipId?: string
   /** The icon shown before the title: the icon of the tab the screen belongs to. */
   icon?: ComponentType<{ 'aria-hidden'?: boolean | 'true' | 'false'; className?: string }>
 }
 
 /** The coloured bar at the top of every screen. Its colour is the shell's `data-area`. */
-export function PageHeader({ title, subtext, back, icon: Icon }: PageHeaderProps) {
+export function PageHeader({ title, subtext, back, icon: Icon, tipId }: PageHeaderProps) {
   const navigate = useNavigate()
   const home = useProduct().homePath
   // The wiggle plays once per visit to a screen: the first time the pointer enters the header after arriving.
@@ -46,7 +48,7 @@ export function PageHeader({ title, subtext, back, icon: Icon }: PageHeaderProps
         )}
       </header>
     </div>
-    <TipCard />
+    <TipCard tipId={tipId} />
     </>
   )
 }

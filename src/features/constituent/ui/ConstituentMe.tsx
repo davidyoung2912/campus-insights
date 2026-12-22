@@ -7,6 +7,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { ArrowLeft, BookOpen, CircleUser, ListChecks, LogIn, LogOut, Settings, Users } from '../../../shared/ui/icons'
 import { LinkList } from '../../../shared/ui/LinkList'
+import { tipKey } from '../../../domain/constituentApps/tipKey'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useConstituent } from '../hooks/constituentContext'
 import { choosePersona, previewKey } from '../../../shared/constituent/personaChoice'
@@ -31,7 +32,7 @@ export default function ConstituentMe() {
   }
   return (
     <>
-      <PageHeader title="Me" subtext={meBlurb} icon={CircleUser} />
+      <PageHeader title="Me" subtext={meBlurb} icon={CircleUser} tipId={tipKey(app, profile.code, 'me', 'me')} />
       <div className="page">
         <Card labelledBy="cs-me-h">
           <h2 id="cs-me-h">{app.relationshipHeading}: {profile.name}</h2>

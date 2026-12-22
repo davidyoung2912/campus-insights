@@ -37,6 +37,11 @@ export default function LivingWelcome() {
       </>
     )
   }
+  const features = intro.features.map((f) => {
+    const found = findPage(f.route, me.tabs)
+    return { ...f, status: found ? STATUS[found.page.availability] : f.route === '/living/updates' ? null : 'Planned' }
+  })
+  const unfinished = features.some((f) => f.status)
   const title = me.phaseChanged ? `You are now in ${me.stage.label}` : `Your phase: ${me.stage.label}`
   return (
     <>
@@ -47,7 +52,7 @@ export default function LivingWelcome() {
             <div>
               <h2 id="lw-intro">{title}</h2>
               {intro.intro.map((p) => <p key={p}>{p}</p>)}
-              <p className="muted">Everything you will see is fictional and synthetic: the buildings, people and dates. Pages marked Preview or Planned are not working yet.</p>
+              <p className="muted">Everything you will see is fictional and synthetic: the buildings, people and dates.{unfinished && ' Pages marked Preview or Planned are not working yet.'}</p>
               <Button icon={House} onClick={() => void proceed()}>Go to my Home</Button>
             </div>
             <Companion pose={me.phaseChanged ? 'celebrate' : intro.pose} size={200} className="persona__art" />
@@ -73,17 +78,13 @@ export default function LivingWelcome() {
         <section aria-labelledby="lw-features">
           <h2 id="lw-features">How Campus Living meets those needs</h2>
           <ul className="persona__features">
-            {intro.features.map((f) => {
-              const found = findPage(f.route, me.tabs)
-              const status = found ? STATUS[found.page.availability] : f.route === '/living/updates' ? null : 'Planned'
-              return (
-                <li key={f.title} className="persona__feature">
-                  <h3>{f.title}</h3>
-                  <p>{f.text}</p>
-                  <p className="persona__where">Find it in: <Link to={f.route}><strong>{f.page}</strong></Link>{status && <> <span className="badge badge--neutral">{status}</span></>}</p>
-                </li>
-              )
-            })}
+            {features.map((f) => (
+              <li key={f.title} className="persona__feature">
+                <h3>{f.title}</h3>
+                <p>{f.text}</p>
+                <p className="persona__where">Find it in: <Link to={f.route}><strong>{f.page}</strong></Link>{f.status && <> <span className="badge badge--neutral">{f.status}</span></>}</p>
+              </li>
+            ))}
           </ul>
         </section>
 

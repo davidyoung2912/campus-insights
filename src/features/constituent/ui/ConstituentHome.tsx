@@ -1,6 +1,7 @@
 import { Link } from 'react-router'
 import { Card } from '../../../shared/ui/Card'
 import { Lock } from '../../../shared/ui/icons'
+import { tipKey } from '../../../domain/constituentApps/tipKey'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { canReachTab, homeTab, pagesFor, tabRoute } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
@@ -31,7 +32,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
   const others = app.tabs.filter((t) => t.key !== 'home' && t.key !== 'me' && (!profile.lockedCards || canReachTab(profile, t.key) || profile.lockedCards.includes(t.key)))
   return (
     <>
-      <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} />
+      <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} tipId={current && tipKey(app, profile.code, 'home', current.key)} />
       <div className="page">
         <Card labelledBy="cs-rel-h">
           <h2 id="cs-rel-h">{profile.name}</h2>

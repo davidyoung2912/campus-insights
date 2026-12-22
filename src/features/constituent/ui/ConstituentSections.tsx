@@ -1,6 +1,7 @@
 import { Card } from '../../../shared/ui/Card'
 import { ListChecks, Settings } from '../../../shared/ui/icons'
 import { LinkList } from '../../../shared/ui/LinkList'
+import { tipKey } from '../../../domain/constituentApps/tipKey'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { appBase, pagesFor, tabRoute, tabsFor } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
@@ -11,7 +12,7 @@ export default function ConstituentSections() {
   const { app, profile } = useConstituent()
   return (
     <>
-      <PageHeader title="All sections" subtext={`Every page open to ${profile.name}`} icon={ListChecks} back />
+      <PageHeader title="All sections" subtext={`Every page open to ${profile.name}`} icon={ListChecks} back tipId={tipKey(app, profile.code, 'me', 'sections')} />
       <div className="page">
         {tabsFor(app, profile).map((tab) => (
           <Card key={tab.key} labelledBy={`cs-sect-${tab.key}`}>

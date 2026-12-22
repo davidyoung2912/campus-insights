@@ -13,6 +13,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import { saveBlob } from '../../../shared/ui/download'
 import { FOLLOW_UPS } from '../domain/leasingBrowse'
 import { tourCalendar } from '../domain/leasingCalendar'
+import { findTab, pagesFor, tabRoute } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { useLeasingProspectTours } from '../hooks/useLeasingProspect'
 import {
@@ -259,7 +260,9 @@ function FindForm({ onFound }: { onFound: (b: TourBookingData, email: string) =>
 
 export function LeasingTourPage() {
   const [shown, setShown] = useState<{ booking: TourBookingData; email: string } | null>(null)
-  const { signedIn, profile } = useConstituent()
+  const { app, signedIn, profile } = useConstituent()
+  const tourTab = findTab(app, 'tour')
+  const selfGuided = !!tourTab && pagesFor(profile, tourTab).some((p) => p.key === 'self')
   if (shown) {
     return (
       <>
@@ -275,7 +278,8 @@ export function LeasingTourPage() {
       <BookForm onBooked={open} />
       <FindForm onFound={open} />
       <Banner kind="info" title="Self-guided tours">
-        <p>Self-guided tours are planned only for properties that can support them safely, with a person always available instead. They are not part of this demonstration.</p>
+        <p>Only some properties support a self-guided tour, and a staffed tour is always offered instead. Access is simulated and opens no door.</p>
+        {selfGuided && <p><LinkButton icon={ArrowRight} to={tabRoute(app, tourTab, 'self')} variant="secondary">Check a booked tour</LinkButton></p>}
       </Banner>
     </>
   )

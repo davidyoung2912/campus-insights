@@ -20,6 +20,4 @@ export const LIVING_WORDS: readonly Word[] = [
   { term: 'On hold', meaning: 'A deposit amount that is not agreed yet, because you disputed it or have not answered.' },
   { term: 'Early rate', meaning: 'The renewal price offered until a set date; after it, the standard rate applies.' },
   { term: 'Household', meaning: 'You and the people you share your home with. A roommate is named only if they choose to share their first name.' },
-  { term: 'Preview', meaning: 'A page that shows what it will do but does not work yet.' },
-  { term: 'Planned', meaning: 'A page or idea that is not built yet.' },
 ]
