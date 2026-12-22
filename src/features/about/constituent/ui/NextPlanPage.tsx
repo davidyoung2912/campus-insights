@@ -6,6 +6,7 @@ import { PRODUCTS } from '../../../../shared/product/product'
 import { VisionLadder } from '../../suite/ui/VisionLadder'
 import { isVisionApp, VISION_PATH } from '../../suite/domain/vision'
 import type { SitePage } from '../../domain/content'
+import { HERO_LOGOS } from '../../ui/heroLogos'
 import { BUILD_LABELS, buildCounts, NEXT_PLANS, type Build, type NextProduct } from '../domain/next'
 
 const ICON: Record<Build, LucideIcon> = { Built: BadgeCheck, 'Partly built': Gauge, Proposed: Lightbulb }
@@ -18,12 +19,12 @@ function BuildBadge({ status }: { status: Build }) {
 }
 
 /** What's Next for one app (Living, Family, Crew, Leasing or Connect): every item labelled Built, Partly built or Proposed against what the demonstration does today. */
-export function NextPlanPage({ id, page, statusPath, logo }: { id: NextProduct; page: SitePage; statusPath: string; logo?: string }) {
+export function NextPlanPage({ id, page, statusPath }: { id: NextProduct; page: SitePage; statusPath: string }) {
   const plan = NEXT_PLANS[id]
   const n = buildCounts(plan)
   return (
     <>
-      <Hero page={page} pose="idea" kicker="What's Next" logo={logo}>
+      <Hero page={page} pose="idea" kicker="What's Next" logo={HERO_LOGOS.next}>
         <p className="mk-hero__body">{plan.summary}</p>
       </Hero>
       {isVisionApp(id) && <VisionLadder here="next" links={{ today: PRODUCTS[id].aboutPath, vision: PRODUCTS[id].aboutPath + '/' + VISION_PATH }} />}

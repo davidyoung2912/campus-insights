@@ -9,7 +9,7 @@ import { SiteTable } from '../../ui/Blocks'
 import { Tabs } from '../../ui/Tabs'
 import { NextPlanPage } from '../../constituent/ui/NextPlanPage'
 import type { SitePage } from '../../domain/content'
-import { LIVING_ACCOUNTS } from '../../../../shared/living/livingAccounts'
+import { LIVING_ACCOUNTS, LIVING_ROLE_ACCOUNTS } from '../../../../shared/living/livingAccounts'
 import { chosenLivingState } from '../../../../shared/living/livingChosen'
 import { LIVING_INTROS } from '../../../../shared/living/livingIntros'
 import {
@@ -174,6 +174,17 @@ export function Try({ page }: { page: SitePage }) {
           ))}
         </ul>
         <p className="row"><LinkButton icon={CircleUser} to={living.signInPath}>Go to sign in</LinkButton></p>
+      </Band>
+      <Band id="team" tone="warm" title="A roommate and the team" lead="A roommate and three people who work for the community. Each sees only their own role. On the sign-in page they are under Demonstration Roommate and Team.">
+        <ul className="mk-grid">
+          {LIVING_ROLE_ACCOUNTS.map((a) => (
+            <li key={a.username} className="mk-tile">
+              <p className="mk-tag">{a.role}</p>
+              <h3>{a.name}</h3>
+              <p>{a.story}</p>
+            </li>
+          ))}
+        </ul>
       </Band>
     </>
   )

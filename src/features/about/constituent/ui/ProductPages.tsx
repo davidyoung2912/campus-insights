@@ -5,7 +5,7 @@ import { CircleUser, LogIn } from '../../../../shared/ui/icons'
 import { useSession } from '../../../../shared/auth/useSession'
 import { Band, Checklist, Hero, SiteTable } from '../../ui/Blocks'
 import type { SitePage } from '../../domain/content'
-import { PRODUCT_LOGOS } from '../../ui/heroLogos'
+import { HERO_LOGOS, PRODUCT_LOGOS } from '../../ui/heroLogos'
 import { PRODUCT_PAGES, TRY_PEOPLE, type Band as BandData, type ProductPageData } from '../domain/pages'
 import { OVERVIEWS, type Item } from '../domain/content'
 
@@ -54,7 +54,7 @@ export function Try({ id, page }: { id: AppId; page: SitePage }) {
   const people = TRY_PEOPLE[id]
   return (
     <>
-      <Hero page={page} pose="wave" kicker="Try it" />
+      <Hero page={page} pose="wave" kicker="Try it" logo={HERO_LOGOS.demo} />
       <Band id="people" title={`Meet ${people.length === 1 ? 'the demonstration person' : 'the demonstration people'}`} lead="Each is fictional and sees something different. The sign-in page signs in with one tap, so nothing is entered by hand.">
         {session && <p className="muted">You are signed in. Sign out first to try another person.</p>}
         <ul className="mk-grid">

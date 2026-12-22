@@ -13,6 +13,7 @@ import teamwork from '../../../assets/logos/teamwork-logo.webp'
 import roles from '../../../assets/logos/roles-logo.webp'
 import value from '../../../assets/logos/value-logo.webp'
 import tryIt from '../../../assets/logos/try-it-logo.webp'
+import whatsNext from '../../../assets/logos/whats-next-logo.webp'
 import trust from '../../../assets/logos/trust-logo.webp'
 import security from '../../../assets/logos/security-logo.webp'
 import insightsStatus from '../../../assets/logos/campus-insights-status-logo.webp'
@@ -75,7 +76,7 @@ import safetyPrevent from '../../../assets/logos/safety-prevent-learn-logo.webp'
 
 /** The badge each About page shows in its banner, chosen by page. Campus Living pages with no matching badge keep Hudson in a pose. */
 export const HERO_LOGOS = {
-  overview: overviewLogo, story: storyLogo, architecture: architectureLogo, intelligence: intelligenceLogo, entrata: entrataLogo, product: products, tools, mycroft, charts: insightCharts, assistant: winston, together: teamwork, roles, value, demo: tryIt, trust, security, status: insightsStatus,
+  overview: overviewLogo, story: storyLogo, architecture: architectureLogo, intelligence: intelligenceLogo, entrata: entrataLogo, product: products, tools, mycroft, charts: insightCharts, assistant: winston, together: teamwork, roles, value, demo: tryIt, next: whatsNext, trust, security, status: insightsStatus,
   livingOverview: welcomeHome, livingJourney: moveIn, livingFix: maintenance, livingLoop: mailPackages,
   family: hereForYou, crew: readyToRoll, leasing: findYourPlace, connect: betterTogether,
   capital: capitalMark, projects: projectsMark, talent: talentMark, marketplace: marketplaceMark, safety: safetyMark,
