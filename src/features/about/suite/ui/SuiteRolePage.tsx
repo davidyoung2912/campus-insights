@@ -34,7 +34,7 @@ export function SuiteRolePage({ id, page }: { id: ProductId; page: SitePage }) {
       <Band id="suite-proof" tone="warm" title="Proof, not promises">
         <Checklist items={role.proof} />
         <div className="row">
-          <LinkButton icon={Layers} to="/one/apps" variant="secondary">See all six apps</LinkButton>
+          <LinkButton icon={Layers} to="/one/apps" variant="secondary">See all the apps</LinkButton>
           <LinkButton icon={LogIn} to="/" variant="secondary">Choose your app</LinkButton>
         </div>
       </Band>

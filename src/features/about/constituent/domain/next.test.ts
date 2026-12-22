@@ -3,7 +3,7 @@ import { BUILD_LABELS, buildCounts, NEXT_PLANS } from './next'
 
 describe('What\'s Next for the apps other than Campus Insights', () => {
   it('covers Living, Family, Crew, Leasing and Connect', () => {
-    expect(Object.keys(NEXT_PLANS).sort()).toEqual(['connect', 'crew', 'family', 'leasing', 'living'])
+    expect(Object.keys(NEXT_PLANS).sort()).toEqual(['capital', 'connect', 'crew', 'family', 'leasing', 'living', 'marketplace', 'projects', 'safety', 'talent'])
   })
   it('labels every item and keeps the label consistent with its notes', () => {
     for (const [id, plan] of Object.entries(NEXT_PLANS)) for (const h of plan.horizons) for (const i of h.items) {

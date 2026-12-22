@@ -16,7 +16,7 @@ import { constituentTabIcon } from '../shell/constituentIcons'
  * records it as seen on this device (never on a server) and opens Home. A preview, like everything else here, and it says so.
  */
 export default function ConstituentWelcome() {
-  const { app, profile, signedIn } = useConstituent()
+  const { app, profile, signedIn, preview } = useConstituent()
   const navigate = useNavigate()
   const product = PRODUCTS[app.id]
   const go = () => { markConstituentIntroSeen(app.id, profile.code); void navigate(product.homePath, { replace: true }) }
@@ -32,12 +32,15 @@ export default function ConstituentWelcome() {
               <p>{product.slogan} {product.closing}</p>
               <p>You are looking at it as <strong>{profile.name}</strong>: {profile.story.toLowerCase()}.</p>
               <p>{profile.welcome.intro}</p>
-              <p className="muted">This is a demonstration: every person and figure is fictional.</p>
-              <Button icon={House} onClick={go}>{signedIn ? 'Go to my Home' : 'Start browsing'}</Button>
+              <p className="muted">This is a demonstration: every person and figure is fictional.{preview ? ' The pages are placeholders until the functionality is added.' : ''}</p>
+              <Button icon={House} onClick={go}>{signedIn || preview ? 'Go to my Home' : 'Start browsing'}</Button>
             </div>
             <Companion pose="wave" size={200} className="persona__art" />
           </div>
         </Card>
+        {profile.goals && profile.goals.length > 0 && (
+          <Card labelledBy="cs-w-goals"><h2 id="cs-w-goals">What you are working towards</h2><ul>{profile.goals.map((x) => <li key={x}>{x}</li>)}</ul></Card>
+        )}
         <Card labelledBy="cs-w-first"><h2 id="cs-w-first">Your first steps</h2><ol>{profile.welcome.firstSteps.map((x) => <li key={x}>{x}</li>)}</ol></Card>
         <div className="persona__pair">
           <Card labelledBy="cs-w-in"><h2 id="cs-w-in">What you can do</h2><ul>{profile.includes.map((x) => <li key={x}>{x}</li>)}</ul></Card>

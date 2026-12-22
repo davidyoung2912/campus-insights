@@ -6,7 +6,7 @@ describe('productForPath', () => {
     for (const p of ['/living', '/living/', '/living/sign-in', '/living/about/privacy', '/living/pay']) expect(productForPath(p)).toBe('living')
   })
   it('gives each new product its own address space, matched on a whole path segment', () => {
-    for (const id of ['family', 'crew', 'leasing', 'connect'] as const) {
+    for (const id of ['family', 'crew', 'leasing', 'connect', 'capital', 'projects', 'talent', 'marketplace', 'safety'] as const) {
       expect(productForPath(`/${id}`)).toBe(id)
       expect(productForPath(`/${id}/sign-in`)).toBe(id)
       expect(productForPath(`/${id}x`)).toBe('insights')

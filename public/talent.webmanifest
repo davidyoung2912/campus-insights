@@ -1,0 +1,26 @@
+{
+  "name": "Campus Talent",
+  "short_name": "Talent",
+  "description": "Campus Talent, a placeholder preview of a proposed Campus One app, demonstrated on fictional data.",
+  "id": "/talent/",
+  "start_url": "/talent/",
+  "scope": "/talent/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#712653",
+  "theme_color": "#712653",
+  "icons": [
+    {
+      "src": "/talent-icon-192.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/talent-icon-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

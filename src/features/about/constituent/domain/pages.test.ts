@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { CONSTITUENT_IDS, PRODUCTS } from '../../../../shared/product/product'
+import { APP_IDS, PRODUCTS } from '../../../../shared/product/product'
 import { constituentPages, constituentSite } from './content'
-import { APPS } from '../../../constituent/domain/apps'
+import { ALL_APPS as APPS } from '../../../constituent/domain/allApps'
 import { PRODUCT_PAGES, TRY_PEOPLE } from './pages'
 import { PRODUCT_LOGOS } from '../../ui/heroLogos'
 
@@ -9,7 +9,7 @@ const REAL = /Entrata|Yardi|RealPage|University of|State University|FERPA/i
 
 describe('Campus Family, Crew, Leasing and Connect product pages', () => {
   it('gives each app four product pages, What\'s Next and Try it before the technical pages', () => {
-    for (const id of CONSTITUENT_IDS) {
+    for (const id of APP_IDS) {
       expect(PRODUCT_PAGES[id], id).toHaveLength(4)
       const paths = constituentPages(id).map((p) => p.path)
       expect(new Set(paths).size).toBe(paths.length)
@@ -20,10 +20,10 @@ describe('Campus Family, Crew, Leasing and Connect product pages', () => {
     }
   })
   it('has a badge for every product page', () => {
-    for (const id of CONSTITUENT_IDS) expect(Object.keys(PRODUCT_LOGOS[id]).sort(), id).toEqual(PRODUCT_PAGES[id].map((p) => p.path).sort())
+    for (const id of APP_IDS) expect(Object.keys(PRODUCT_LOGOS[id]).sort(), id).toEqual(PRODUCT_PAGES[id].map((p) => p.path).sort())
   })
   it('gives every band something to show, and every item an honest label', () => {
-    for (const id of CONSTITUENT_IDS) for (const page of PRODUCT_PAGES[id]) {
+    for (const id of APP_IDS) for (const page of PRODUCT_PAGES[id]) {
       expect(page.bands.length, page.path).toBeGreaterThan(1)
       for (const b of page.bands) {
         expect([b.items, b.steps, b.table, b.list].filter(Boolean).length, `${id}/${page.path}/${b.id}`).toBeGreaterThan(0)
@@ -32,7 +32,7 @@ describe('Campus Family, Crew, Leasing and Connect product pages', () => {
     }
   })
   it('offers the same people as the app does', () => {
-    for (const id of CONSTITUENT_IDS) expect(TRY_PEOPLE[id].map((p) => p.name), id).toEqual(APPS[id].profiles.map((p) => p.name))
+    for (const id of APP_IDS) expect(TRY_PEOPLE[id].map((p) => p.name), id).toEqual(APPS[id].profiles.map((p) => p.name))
   })
   it('names no real company, university or person', () => {
     expect(JSON.stringify([PRODUCT_PAGES, TRY_PEOPLE])).not.toMatch(REAL)

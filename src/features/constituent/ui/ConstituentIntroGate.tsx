@@ -8,7 +8,7 @@ import { useConstituent } from '../hooks/constituentContext'
  * that opens to everyone (nobody signed in) gets the visitor introduction once, the same way. A convenience only: nothing here is a permission.
  */
 export function ConstituentIntroGate({ children }: { children: ReactNode }) {
-  const { app, profile, signedIn } = useConstituent()
-  if ((signedIn || app.publicEntry) && !constituentIntroSeen(app.id, profile.code)) return <Navigate to={`/${app.id}/welcome`} replace />
+  const { app, profile, signedIn, preview } = useConstituent()
+  if ((signedIn || preview || app.publicEntry) && !constituentIntroSeen(app.id, profile.code)) return <Navigate to={`/${app.id}/welcome`} replace />
   return <>{children}</>
 }

@@ -216,7 +216,7 @@ function Overview() {
       <Band id="arch-numbers" tone="warm" title="By the numbers" lead="Counted from the code, not estimated. A test fails if any figure here runs ahead of what is built.">
         <Figures figs={OVERVIEW_FIGURES} />
       </Band>
-      <Band id="arch-apps" title="One platform, six apps" lead="Staff, residents, families, vendors, prospects and partners each get an app of their own, built on the same data and the same rules.">
+      <Band id="arch-apps" title="One platform, many apps" lead="Staff, residents, families, vendors, prospects and partners each get an app of their own, built on the same data and the same rules. Five more apps are proposed and shown as previews.">
         <SiteTable caption={PLATFORM_APPS.caption} head={PLATFORM_APPS.head} rows={PLATFORM_APPS.rows} />
         <ul className="mk-grid mk-grid--3">{PLATFORM_RULES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>

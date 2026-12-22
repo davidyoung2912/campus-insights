@@ -15,6 +15,7 @@ import { tabForPath, tabRoute, tabsFor } from '../domain/apps'
 import { constituentHelp } from '../domain/helpTopics'
 import { SearchAndHelp } from '../../../shared/helper/SearchAndHelp'
 import { useConstituent } from '../hooks/constituentContext'
+import { choosePersona } from '../../../shared/constituent/personaChoice'
 import { authProvider } from '../../../shared/auth/instance'
 import { constituentTabIcon } from './constituentIcons'
 
@@ -23,7 +24,7 @@ import { constituentTabIcon } from './constituentIcons'
  * bar on a phone, a left rail from 1024px) and the page. The preview strip says plainly that the pages are placeholders.
  */
 export function ConstituentShell() {
-  const { app, profile, signedIn } = useConstituent()
+  const { app, profile, signedIn, preview } = useConstituent()
   const queryClient = useQueryClient()
   const product = PRODUCTS[app.id]
   const { pathname } = useLocation()
@@ -36,7 +37,8 @@ export function ConstituentShell() {
   const help = constituentHelp(app, profile, pathname, product.name)
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
-    void navigate(signedIn ? product.signInPath : '/')
+    if (preview) choosePersona(app.id, null)
+    void navigate(signedIn || preview ? product.signInPath : '/')
   }
   return (
     <div className="shell living-shell" data-area={tab && tab.area !== 'blue' ? tab.area : undefined} style={{ ['--tab-count' as string]: tabs.length }}>
@@ -50,7 +52,7 @@ export function ConstituentShell() {
             <ToolsButton slot={tools} />
             <SearchAndHelp appName={product.name} aboutPath={product.aboutPath} help={help} />
             <Link className="topbar__btn" to={`/${app.id}/me`} aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
-            <button type="button" className="topbar__btn" aria-label={signedIn ? 'Sign out' : 'Leave'} title={signedIn ? 'Sign out' : 'Leave'} onClick={() => void leave()}><LogOut aria-hidden="true" /></button>
+            <button type="button" className="topbar__btn" aria-label={signedIn || preview ? 'Sign out' : 'Leave'} title={signedIn || preview ? 'Sign out' : 'Leave'} onClick={() => void leave()}><LogOut aria-hidden="true" /></button>
           </div>
         </header>
       </div>

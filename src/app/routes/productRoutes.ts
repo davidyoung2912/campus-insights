@@ -1,4 +1,4 @@
-import { CONSTITUENT_IDS, PRODUCTS, productForPath, type ProductId } from '../../shared/product/product'
+import { APP_IDS, PRODUCTS, productForPath, type ProductId } from '../../shared/product/product'
 
 /** What a signed-out address shows. The About sites and the four preview products (CE1: a start page; CE2: placeholder apps) are matched by their own routes. */
 export type SignedOutPage = 'launcher' | 'insights-sign-in' | 'living-sign-in'
@@ -21,8 +21,8 @@ export function signedOutRoute(pathname: string): RouteDecision {
   return { kind: 'redirect', to: '/' }
 }
 
-/** True for an address in one of the four preview products (/family, /crew, /leasing, /connect and below). They are open to everyone until CE4 gives them accounts. */
-export const isPreviewAddress = (pathname: string): boolean => (CONSTITUENT_IDS as readonly string[]).includes(productForPath(clean(pathname)))
+/** True for an address in one of the preview and proposed products (/family, /crew, /capital and the rest, and below). They are open to everyone until CE4 gives them accounts. */
+export const isPreviewAddress = (pathname: string): boolean => (APP_IDS as readonly string[]).includes(productForPath(clean(pathname)))
 
 /**
  * Where someone already signed in is sent from an address that is not theirs, or null to stay. `product` is the product the account belongs to.

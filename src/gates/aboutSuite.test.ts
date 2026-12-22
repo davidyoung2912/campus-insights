@@ -5,10 +5,10 @@ import { LAUNCHER_CARDS } from '../features/launcher/domain/launcher'
 import { LIVING_SITE_PAGES } from '../features/about/living/domain/content'
 import { constituentPages } from '../features/about/constituent/domain/content'
 import { SUITE_ROLES, SUITE_ROLE_PATH } from '../features/about/suite/domain/role'
-import { CHOOSE_ORDER, PRODUCT_IDS, isSuitePath, productForPath, themeProductForPath } from '../shared/product/product'
+import { APP_IDS, CHOOSE_ORDER, PRODUCT_IDS, isSuitePath, productForPath, themeProductForPath } from '../shared/product/product'
 
 describe('the Campus One About site', () => {
-  it('lists the six apps in the order the choose-your-app page shows them', () => {
+  it('lists every app in the order the choose-your-app page shows them', () => {
     expect(SUITE_APPS.map((a) => a.id)).toEqual(LAUNCHER_CARDS.map((c) => c.id))
     expect([...CHOOSE_ORDER].sort()).toEqual([...PRODUCT_IDS].sort())
   })
@@ -23,7 +23,7 @@ describe('the Campus One About site', () => {
   })
   it('gives every app a Campus One page right after its Overview', () => {
     expect(Object.keys(SUITE_ROLES).sort()).toEqual([...PRODUCT_IDS].sort())
-    const sets = [SITE_PAGES, LIVING_SITE_PAGES, ...(['family', 'crew', 'leasing', 'connect'] as const).map((id) => constituentPages(id))]
+    const sets = [SITE_PAGES, LIVING_SITE_PAGES, ...APP_IDS.map((id) => constituentPages(id))]
     for (const pages of sets) { expect(pages[1]?.path).toBe(SUITE_ROLE_PATH); expect(pages[1]?.label).toBe('Campus One') }
     for (const r of Object.values(SUITE_ROLES)) { expect(r.gives.length).toBeGreaterThanOrEqual(3); expect(r.with.length).toBeGreaterThanOrEqual(2); expect(JSON.stringify(r)).not.toMatch(/\bAI\b|language model/) }
   })

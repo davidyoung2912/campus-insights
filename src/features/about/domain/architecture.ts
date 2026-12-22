@@ -202,7 +202,7 @@ export const ERDS: readonly Erd[] = [
 
 export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '289', label: 'SQL tables', note: 'in seven schemas, plus a semantic layer of views and functions' },
-  { value: '6', label: 'apps', note: 'Insights, Living, Family, Crew, Leasing and Connect, on one platform' },
+  { value: '11', label: 'apps', note: 'Insights, Living, Family, Crew, Leasing and Connect, on one platform' },
   { value: '9', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '500+', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
   { value: '500+', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
@@ -477,7 +477,7 @@ export const API_QUALITY: readonly string[] = [
 /* ============================== UX ============================== */
 
 export const UX_FIGURES: readonly Fig[] = [
-  { value: '6', label: 'apps', note: 'each with its own address, install and colour' },
+  { value: '11', label: 'apps', note: 'each with its own address, install and colour' },
   { value: '75+', label: 'screens', note: 'each its own lazy chunk' },
   { value: '37', label: 'feature folders' },
   { value: '300+', label: 'React components' },
@@ -616,10 +616,10 @@ export const SWAGGER_STEPS: readonly string[] = [
   'Everything behind the API is synthetic. No real company, tenant, resident or financial record is held anywhere.',
 ]
 
-/* ============================== One platform, six apps ============================== */
+/* ============================== One platform, many apps ============================== */
 
 export const PLATFORM_APPS: DetailTable = {
-  caption: 'The six apps and who each is for',
+  caption: 'The apps and who each is for',
   head: ['App', 'For', 'Address and access', 'What it does today'],
   rows: [
     ['Campus Insights', 'Corporate, regional and property teams, investors, partners and data administrators', 'Staff address; access domains employee, investor, university partner and platform administrator', 'Analytics, work, forecasts, reports, Mycroft and Winston: the product the rest of this page describes.'],
@@ -628,6 +628,11 @@ export const PLATFORM_APPS: DetailTable = {
     ['Campus Family', 'Guarantors, authorised payers and emergency contacts', '/family; family domain; FAMILY.USE', 'Invitation by link, tasks and documents, money, move-in and notices, each limited to what the person’s own relationship covers.'],
     ['Campus Crew', 'Vendors, contractors and turn crews', '/crew; vendor domain; CREW.USE', 'A work queue, the work on site, turn crews and performance, and the property team’s review of finished work.'],
     ['Campus Connect', 'University and partnership representatives', '/connect; connect domain; CONNECT.USE', 'Agreements, an agreed scorecard, approved reporting packages, obligations and evidence, and an evidence room.'],
+    ['Campus Capital', 'Investors, partners, lenders and capital teams', '/capital; proposed: no accounts or access domain yet', 'A preview: personas, introductions and placeholder pages. Nothing is read or saved.'],
+    ['Campus Projects', 'Development, construction and receiving-operations teams', '/projects; proposed: no accounts or access domain yet', 'A preview: personas, introductions and placeholder pages. Nothing is read or saved.'],
+    ['Campus Talent', 'Candidates, employees, managers and HR', '/talent; proposed: no accounts or access domain yet', 'A preview: personas, introductions and placeholder pages. Nothing is read or saved.'],
+    ['Campus Marketplace', 'Residents, supporters, service providers and partners', '/marketplace; proposed: no accounts or access domain yet', 'A preview: personas, introductions and placeholder pages. Nothing is read or saved.'],
+    ['Campus Safety', 'Residents, staff, responders and emergency contacts', '/safety; proposed: no accounts or access domain yet', 'A preview: personas, introductions and placeholder pages. Nothing is read or saved.'],
   ],
 }
 
@@ -641,7 +646,7 @@ export const PLATFORM_RULES: readonly Tile[] = [
 ]
 
 export const SIX_FACES: readonly Tile[] = [
-  { title: 'Shared bones', text: 'The same tokens, themes, type, icons, dialogs, tables and accessibility rules, so a fix or a refinement reaches all six apps at once.' },
+  { title: 'Shared bones', text: 'The same tokens, themes, type, icons, dialogs, tables and accessibility rules, so a fix or a refinement reaches every app at once.' },
   { title: 'Its own colour', text: 'Each app carries its launcher colour as its primary colour in all three themes, so sign-in, About and the app frame match the card you chose. Every pair is contrast-tested.' },
   { title: 'Its own install', text: 'Each app has its own manifest and address space, so it installs on a phone as itself and opens straight into the right place.' },
   { title: 'A companion', text: 'Campus Insights has the owl, and Campus Living has Hudson, so a tip or an empty state sounds like the app you are in.' },
@@ -801,6 +806,6 @@ export const UX_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'screens', label: 'Screens', icon: 'table', blocks: [
     { kind: 'table', table: SCREEN_GROUPS },
-    note('Five more apps share this code base and this API, chosen on a launcher page before sign-in. Each has its own address, colours and install, and a test keeps Campus Living’s client from ever calling an Insights endpoint.'),
+    note('Ten more apps share this code base, five working against this API and five proposed previews, all chosen on a launcher page before sign-in. Each has its own address, colours and install, and a test keeps Campus Living’s client from ever calling an Insights endpoint.'),
   ] },
 ]

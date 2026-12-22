@@ -2,13 +2,14 @@ import { CHOOSE_ORDER, PRODUCTS, SUITE_PATH, type ProductId } from '../../../../
 import type { SitePage } from '../../domain/content'
 import { SITE_PAGES, SYNTHETIC_NOTE } from '../../domain/content'
 import type { Build, Capability } from '../../domain/next'
+import { EXTENDED_SUITE } from '../../constituent/domain/extended/suite'
 import oneLogo from '../../../../assets/logos/campus-one-logo.webp'
 import oneSmall from '../../../../assets/logos/campus-one-small.webp'
 import type { SiteConfig } from '../../domain/siteConfig'
 import { OVERVIEW_FIGURES, PLATFORM_RULES, SIX_FACES } from '../../domain/architecture'
 
 /**
- * The words of the Campus One About site (/one): the suite of six apps told as one product. As everywhere in the About sites, it describes only what is built, labels anything
+ * The words of the Campus One About site (/one): the suite told as one product: six working apps and five proposed ones. As everywhere in the About sites, it describes only what is built, labels anything
  * else Partly built or Proposed, and names no real company or person. The figures are read from the Architecture page's data, which a gate checks against the code, so the
  * suite pages cannot disagree with it. src/gates/aboutSuite.test.ts keeps the app order, the labels and the wording honest.
  */
@@ -21,9 +22,9 @@ export const SUITE_LEDE = 'One platform. Multiple experiences. Every stakeholder
 const TECHNICAL: readonly SitePage[] = SITE_PAGES.filter((p) => p.group === 'technical')
 
 export const SUITE_PAGES: readonly SitePage[] = [
-  { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is six apps on one platform: each person in student housing gets an app of their own, and every app tells the same truth.' },
-  { path: 'apps', label: 'The Apps', title: 'Six apps, one for each person in the story', summary: 'The team, the prospect, the resident, the family, the crew and the partner: who each app is for, what it does today and what comes next.' },
-  { path: 'platform', label: 'One Platform', title: 'Six experiences, one foundation', summary: 'Shared data, shared definitions and shared rules, with a hard wall between audiences, so each app can be simple and all of them can be trusted.' },
+  { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: six working apps and five proposed ones, so each person gets an app of their own and every app tells the same truth.' },
+  { path: 'apps', label: 'The Apps', title: 'An app for each person in the story', summary: 'Six working apps and five proposed ones: who each is for, what it does today and what comes next.' },
+  { path: 'platform', label: 'One Platform', title: 'Many experiences, one foundation', summary: 'Shared data, shared definitions and shared rules, with a hard wall between audiences, so each app can be simple and all of them can be trusted.' },
   { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea for the suite is labelled Built, Partly built or Proposed against what the demonstration does today.' },
   ...TECHNICAL,
 ]
@@ -32,7 +33,7 @@ export const SUITE_SITE: SiteConfig = {
   product: 'insights', brandLogo: { logo: oneLogo, small: oneSmall }, name: SUITE_NAME, basePath: SUITE_PATH, tagline: SUITE_TAGLINE.toUpperCase(), slogan: SUITE_LEDE,
   pages: SUITE_PAGES, endPath: 'next', groupLabel: 'For technical readers',
   signIn: { to: '/', label: 'Choose your app' }, signedIn: { to: '/', label: 'Open your app' },
-  footer: { title: 'Pick the app that is yours', lead: 'Six apps, one platform. Choose the one for your part in the story, and look around a fictional portfolio.', tourLabel: 'See what comes next' },
+  footer: { title: 'Pick the app that is yours', lead: 'One platform. Choose the app for your part in the story, and look around a fictional portfolio.', tourLabel: 'See what comes next' },
   note: SYNTHETIC_NOTE,
 }
 
@@ -41,7 +42,7 @@ export const suitePageFor = (path: string): SitePage | undefined => SUITE_PAGES.
 /** Figures drawn from the Architecture data, so there is one source. */
 const fig = (label: string) => OVERVIEW_FIGURES.find((f) => f.label === label)!
 export const SUITE_FIGURES: readonly { value: string; label: string; note: string }[] = [
-  { ...fig('apps'), note: 'for six kinds of person' },
+  { ...fig('apps'), note: 'six working, five proposed' },
   { ...fig('access domains'), note: 'a hard wall between audiences' },
   { ...fig('SQL tables'), note: 'one database, one set of definitions' },
   { ...fig('API operations'), note: 'one contract behind every app' },
@@ -59,6 +60,7 @@ export interface SuiteApp { id: ProductId; role: string; headline: string; today
 
 /** What each app does today (built, per the project notes) and what is still ahead, in the order the choose-your-app page shows them. */
 const APPS: Readonly<Record<ProductId, Omit<SuiteApp, 'id'>>> = {
+  ...EXTENDED_SUITE,
   insights: {
     role: 'The team: corporate, regional and property staff, finance, asset, development, partners, investors and legal.',
     headline: 'Sixteen role workspaces over one fictional portfolio, with a watcher and an assistant.',

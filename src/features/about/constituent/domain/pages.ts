@@ -1,4 +1,5 @@
-import type { ConstituentId } from '../../../../shared/product/product'
+import type { AppId } from '../../../../shared/product/product'
+import { EXTENDED_PRODUCT_PAGES, EXTENDED_TRY_PEOPLE } from './extended'
 import type { Availability, Item } from './content'
 
 /**
@@ -34,7 +35,8 @@ export interface ProductPageData {
 const w = (title: string, text: string): Item => ({ title, text, status: 'Working' })
 const p = (title: string, text: string): Item => ({ title, text, status: 'Planned' })
 
-export const PRODUCT_PAGES: Readonly<Record<ConstituentId, readonly ProductPageData[]>> = {
+export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> = {
+  ...EXTENDED_PRODUCT_PAGES,
   family: [
     {
       path: 'relationships', label: 'Your relationship', title: 'You see what your relationship covers', summary: 'A guarantor, an authorized payer and an emergency contact each get a different, smaller view.', kicker: 'Your relationship', pose: 'wave',
@@ -357,7 +359,8 @@ export const PRODUCT_PAGES: Readonly<Record<ConstituentId, readonly ProductPageD
 export interface TryPerson { name: string; story: string; intro: string; sees: readonly string[]; never: readonly string[] }
 
 /** The fictional people each app offers, with what each sees and never sees. A test keeps the names in step with the app's profiles (`features/constituent/domain/apps.ts`). */
-export const TRY_PEOPLE: Readonly<Record<ConstituentId, readonly TryPerson[]>> = {
+export const TRY_PEOPLE: Readonly<Record<AppId, readonly TryPerson[]>> = {
+  ...EXTENDED_TRY_PEOPLE,
   family: [
     { name: 'Guarantor', story: 'Guarantor on one lease', intro: 'Guarantees one lease and is asked to sign, send proof and help on move-in day.', sees: ['Tasks and deadlines', 'The guaranty and proof of insurance', 'The charges the guaranty covers', 'Move-in steps and property notices'], never: ['The resident\'s maintenance, messages or community life', 'Charges that are not the guarantor\'s'] },
     { name: 'Authorized payer', story: 'Pays specific charges only', intro: 'Named to pay certain charges and nothing else.', sees: ['The charges they are named to pay', 'A simulated hosted page to pay them'], never: ['Documents and move-in steps', 'Any detail of the resident\'s day to day'] },

@@ -1,6 +1,6 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { CONSTITUENT_IDS, PRODUCT_IDS, PRODUCTS } from '../shared/product/product'
+import { APP_IDS, CONSTITUENT_IDS, EXTENSION_IDS, PRODUCT_IDS, PRODUCTS } from '../shared/product/product'
 import { PRODUCT_LOGOS } from '../shared/product/productLogos'
 
 /** Keeps the product registry, install manifests, themes and routes in step (docs/campus-ecosystem-plan.md, CE1). */
@@ -28,7 +28,7 @@ describe('product registry', () => {
     }
   })
   it('keeps the four new products labelled Preview while their pages are placeholders', () => {
-    for (const id of CONSTITUENT_IDS) expect(PRODUCTS[id].preview, id).toBe(true)
+    for (const id of APP_IDS) expect(PRODUCTS[id].preview, id).toBe(true)
   })
 })
 
@@ -81,6 +81,11 @@ describe('routes', () => {
     const app = read('src/app/App.tsx')
     const shell = app.slice(app.indexOf('<Route element={<Shell />}>'), app.indexOf('</Route>', app.indexOf('<Route element={<Shell />}>')))
     for (const id of CONSTITUENT_IDS) expect(shell, id).not.toMatch(new RegExp(`path="${id}[/"]`))
+  })
+  it('mounts every proposed app and its About site', () => {
+    const preview = read('src/app/PreviewProductRoutes.tsx')
+    expect(preview).toContain('EXTENSION_IDS.map')
+    expect(EXTENSION_IDS).toHaveLength(5)
   })
   it('reaches the server only through the typed client and the one session, never with fetch or the old preview store', () => {
     const files = [...readdirSync('src/features/constituent', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f)).map((f) => `src/features/constituent/${f}`), 'src/app/PreviewProductRoutes.tsx']

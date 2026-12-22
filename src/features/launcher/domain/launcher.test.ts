@@ -3,8 +3,8 @@ import { PRODUCT_IDS, PRODUCTS } from '../../../shared/product/product'
 import { LAUNCHER_ACCENTS, LAUNCHER_CARDS } from './launcher'
 
 describe('launcher cards', () => {
-  it('shows all six products with Campus Leasing second, each card leading to its sign-in', () => {
-    expect(LAUNCHER_CARDS.map((c) => c.id)).toEqual(['insights', 'leasing', 'living', 'family', 'crew', 'connect'])
+  it('shows every product with Campus Leasing second, each card leading to its sign-in', () => {
+    expect(LAUNCHER_CARDS.map((c) => c.id)).toEqual(['insights', 'leasing', 'living', 'family', 'crew', 'connect', 'capital', 'projects', 'talent', 'marketplace', 'safety'])
     expect([...LAUNCHER_CARDS.map((c) => c.id)].sort()).toEqual([...PRODUCT_IDS].sort())
     for (const c of LAUNCHER_CARDS) {
       expect(c.to).toBe(PRODUCTS[c.id].signInPath)

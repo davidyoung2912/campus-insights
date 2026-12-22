@@ -1,4 +1,5 @@
 import type { ProductId } from '../../../../shared/product/product'
+import { EXTENDED_NEXT } from './extended'
 
 /**
  * What's Next for Campus Living, Family, Crew, Leasing and Connect, as data (Campus Insights has its own in `about/domain/next.ts`). Each item carries a Build label that says what
@@ -43,6 +44,7 @@ export const buildCounts = (plan: NextPlan): Record<Build, number> => {
 const item = (title: string, status: Build, text: string, today: string, missing: string): NextItem => ({ title, status, text, today, missing })
 
 export const NEXT_PLANS: Readonly<Record<NextProduct, NextPlan>> = {
+  ...EXTENDED_NEXT,
   living: {
     summary: 'What is built across the six phases of a lease, what is a preview and what comes next.',
     principle: 'The order follows the lease: the earliest phases came first, so the later ones are previews or ideas.',

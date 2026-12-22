@@ -19,7 +19,7 @@ describe('the four app definitions', () => {
       for (const p of tab.pages) {
         expect(p.intro.length, p.key).toBeGreaterThan(10)
         expect(p.willDo.length, p.key).toBeGreaterThanOrEqual(2)
-        expect(p.phase, p.key).toMatch(new RegExp(`^${{ family: 'FAM', crew: 'CRW', leasing: 'LSG', connect: 'CON' }[app.id]}\\d$`))
+        expect(p.phase, p.key).toMatch(new RegExp(`^${{ family: 'FAM', crew: 'CRW', leasing: 'LSG', connect: 'CON' }[app.id as 'family']}\\d$`))
         expect(p.source, p.key).toMatch(/^\d/)
         expect(['Preview', 'Planned']).toContain(p.status)
       }

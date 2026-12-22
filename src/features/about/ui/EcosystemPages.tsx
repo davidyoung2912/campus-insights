@@ -13,7 +13,7 @@ export function Ecosystem({ page }: { page: SitePage }) {
       <Hero page={page} pose="presenting" kicker="The Campus apps" logo={HERO_LOGOS.product}>
         <div className="row"><LinkButton icon={LogIn} to="/" className="mk-hero__btn">Choose an app</LinkButton></div>
       </Hero>
-      <Band id="eco-apps" title="Six apps, one platform" lead="Each audience gets its own address, its own install and its own navigation, over shared design and shared safeguards.">
+      <Band id="eco-apps" title="One platform, many apps" lead="Each audience gets its own address, its own install and its own navigation, over shared design and shared safeguards.">
         <ul className="mk-grid">
           {ECOSYSTEM.map((a) => {
             const p = PRODUCTS[a.id]

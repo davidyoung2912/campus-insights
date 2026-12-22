@@ -1,0 +1,26 @@
+{
+  "name": "Campus Safety",
+  "short_name": "Safety",
+  "description": "Campus Safety, a placeholder preview of a proposed Campus One app, demonstrated on fictional data.",
+  "id": "/safety/",
+  "start_url": "/safety/",
+  "scope": "/safety/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#495009",
+  "theme_color": "#495009",
+  "icons": [
+    {
+      "src": "/safety-icon-192.webp",
+      "sizes": "192x192",
+      "type": "image/webp",
+      "purpose": "any"
+    },
+    {
+      "src": "/safety-icon-512.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
+      "purpose": "any"
+    }
+  ]
+}

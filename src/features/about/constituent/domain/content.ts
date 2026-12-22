@@ -1,4 +1,5 @@
-import { PRODUCTS, type ConstituentId } from '../../../../shared/product/product'
+import { PRODUCTS, type AppId } from '../../../../shared/product/product'
+import { EXTENDED_OVERVIEWS, EXTENDED_TECHNICAL } from './extended'
 import { suiteRolePage } from '../../suite/domain/role'
 import type { SitePage } from '../../domain/content'
 import type { SiteConfig } from '../../domain/siteConfig'
@@ -18,7 +19,8 @@ export const CONSTITUENT_SITE_PAGES: readonly SitePage[] = [
 ] as const
 
 /** Per-app words for the technical pages, beside the shared ones in ConstituentPages. */
-export const TECHNICAL: Readonly<Record<ConstituentId, { audienceNote: string; trust: readonly string[] }>> = {
+export const TECHNICAL: Readonly<Record<AppId, { audienceNote: string; trust: readonly string[] }>> = {
+  ...EXTENDED_TECHNICAL,
   family: { audienceNote: 'Family accounts are their own access domain: a family account cannot reach the property team\'s screens, and no staff account reaches Family.', trust: ['A task, document or charge always says its status and where that status came from.', 'A payment page is a simulated stand-in that records a reference. It never shows a card or bank field.', 'A notice says who it is from and when, and an emergency is never mixed with an offer.'] },
   crew: { audienceNote: 'Crew accounts are their own access domain, and a company sees only its own jobs, workers and batches. A technician sees only the jobs assigned to them.', trust: ['A scorecard measure is a ratio of sums, and one with nothing behind it says so instead of showing zero.', 'Evidence is a sample code in this demonstration, never a file.', 'Review decisions are kept with a reason, so a measure can be traced to what happened.'] },
   leasing: { audienceNote: 'A visitor needs no account and reaches only public pages. Saved choices need a verified email, and no resident or lease data is ever shown.', trust: ['Availability and rent carry an as-of date and a label for how recent the count is.', 'An unknown count is shown as unknown, never as zero, and rent is the rate card alone, never an all-in price.', 'Approved answers never promise a price, discount or lease term, and a person is always offered.'] },
@@ -42,7 +44,8 @@ export interface ConstituentOverview {
   faq: readonly { q: string; a: string }[]
 }
 
-export const OVERVIEWS: Readonly<Record<ConstituentId, ConstituentOverview>> = {
+export const OVERVIEWS: Readonly<Record<AppId, ConstituentOverview>> = {
+  ...EXTENDED_OVERVIEWS,
   family: {
     summary: 'The tasks, payments and move-in news a guarantor, payer or emergency contact is asked for, and nothing more than their relationship allows.',
     intro: 'Campus Family is for the people behind a resident. What you see depends on your relationship: a guarantor, an authorized payer and an emergency contact each get a different, smaller view.',
@@ -160,7 +163,7 @@ export const OVERVIEWS: Readonly<Record<ConstituentId, ConstituentOverview>> = {
 export const CONSTITUENT_NOTE = 'is a standalone demonstration. Every person, company, property, university and figure in it is fictional and synthetic, every connection to another system is simulated, and it connects to no real company or system.'
 
 /** The pages of one app's About site, in menu order: Overview, product pages, What's Next, Try it, then the technical group. */
-export function constituentPages(id: ConstituentId): readonly SitePage[] {
+export function constituentPages(id: AppId): readonly SitePage[] {
   const p = PRODUCTS[id]
   const [overview, ...technical] = CONSTITUENT_SITE_PAGES
   return [
@@ -173,7 +176,7 @@ export function constituentPages(id: ConstituentId): readonly SitePage[] {
   ]
 }
 
-export function constituentSite(id: ConstituentId): SiteConfig {
+export function constituentSite(id: AppId): SiteConfig {
   const p = PRODUCTS[id]
   return {
     product: id, name: p.name, basePath: p.aboutPath, tagline: p.tagline, slogan: p.slogan,

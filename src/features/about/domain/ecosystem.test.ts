@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { PRODUCT_IDS, PRODUCTS } from '../../../shared/product/product'
+import { isExtension, PRODUCT_IDS, PRODUCTS } from '../../../shared/product/product'
 import { ECOSYSTEM, ECOSYSTEM_ACCESS, ECOSYSTEM_RULES } from './ecosystem'
 
 describe('About ecosystem data', () => {
   it('covers every product once, in the chooser order', () => {
     expect(ECOSYSTEM.map((a) => a.id)).toEqual(PRODUCT_IDS)
   })
-  it('labels a preview product as at most partly built, and never built', () => {
-    for (const a of ECOSYSTEM) if (PRODUCTS[a.id].preview) expect(a.status, a.id).toBe('Partly built')
+  it('labels a preview product as at most partly built, and a proposed app as proposed', () => {
+    for (const a of ECOSYSTEM) if (PRODUCTS[a.id].preview) expect(a.status, a.id).toBe(isExtension(a.id) ? 'Proposed' : 'Partly built')
     for (const a of ECOSYSTEM) if (!PRODUCTS[a.id].preview) expect(a.status, a.id).toBe('Built')
   })
   it('gives every row a full set of words and a table that lines up', () => {

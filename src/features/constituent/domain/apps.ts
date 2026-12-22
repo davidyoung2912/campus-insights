@@ -1,78 +1,15 @@
 import type { ConstituentId } from '../../../shared/product/product'
-import type { CompanionPose } from '../../../shared/ui/companionPoses'
+import { page, type AppDef, type PageDef, type ProfileDef, type TabDef } from '../../../domain/constituentApps/types'
+
+export { page }
+export type { AppDef, PageDef, ProfileDef, TabDef } from '../../../domain/constituentApps/types'
+export type { PageStatus, TabArea } from '../../../domain/constituentApps/types'
 
 /**
  * The four new products as data (docs/campus-ecosystem-plan.md, CE2): tabs, pages, demonstration profiles and the words of every placeholder page. Framework-free, so
  * it is tested in node. A new app, tab or page is an entry here; the shell, the sign-in page and the placeholder page draw from it. Every page is a plan: nothing here
  * is data about a real person, company or university, and every integration it mentions is simulated.
  */
-
-/** Preview: the page shape is shown but nothing behind it works. Planned: not in the first version at all. */
-export type PageStatus = 'Preview' | 'Planned'
-
-/** The colour area of a tab (the same set Campus Living uses). */
-export type TabArea = 'blue' | 'gold' | 'teal' | 'pink' | 'plum'
-
-export interface PageDef {
-  key: string
-  label: string
-  /** One sentence on what the page is for. */
-  intro: string
-  /** What the page will let a person do, from the proposal. */
-  willDo: readonly string[]
-  status: PageStatus
-  /** The build phase of the plan that delivers it, for example FAM2. */
-  phase: string
-  /** The section of docs/Campus_Ecosystem_Constituent_Audience_Expansion_Proposal.md it comes from. */
-  source: string
-  pose: CompanionPose
-}
-
-export interface TabDef {
-  key: string
-  label: string
-  area: TabArea
-  /** The first page is the tab's landing page (at the tab's own address). */
-  pages: readonly PageDef[]
-  /** One sentence for the tab card on Home. */
-  blurb: string
-}
-
-export interface ProfileDef {
-  code: string
-  name: string
-  /** One line on who this is, shown on the sign-in button. */
-  story: string
-  /** The tab keys this relationship reaches. Home and Me are always reachable. */
-  tabs: readonly string[]
-  /** Where a tab shows only some of its pages: tab key to page keys. */
-  pageAccess?: Readonly<Record<string, readonly string[]>>
-  /** The first-visit introduction for this relationship: who they are here, and the first three things to do. */
-  welcome: { intro: string; firstSteps: readonly string[] }
-  includes: readonly string[]
-  excludes: readonly string[]
-  /** What a tab this profile cannot reach says. */
-  lockedNote: string
-}
-
-export interface AppDef {
-  id: ConstituentId
-  /** What Home says under the heading. */
-  homeIntro: string
-  /** What the Me page calls the relationship card. */
-  relationshipHeading: string
-  /** True for an app that opens without signing in (Campus Leasing): its first profile is the default. */
-  publicEntry: boolean
-  /** Words for the Learn More page: what the app will do, in a few lines. */
-  summary: readonly string[]
-  /** What is true of the app today. */
-  today: string
-  tabs: readonly TabDef[]
-  profiles: readonly ProfileDef[]
-}
-
-const page = (key: string, label: string, intro: string, willDo: readonly string[], phase: string, source: string, pose: CompanionPose, status: PageStatus = 'Preview'): PageDef =>
-  ({ key, label, intro, willDo, status, phase, source, pose })
 
 const TODAY = 'Every page is a placeholder that shows where it will sit. Nothing is saved, sent or connected to a real system, and every person and figure in the demonstration is fictional.'
 

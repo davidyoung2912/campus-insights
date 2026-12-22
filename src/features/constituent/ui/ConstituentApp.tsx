@@ -4,14 +4,18 @@ import { getConstituentMe } from '../../../shared/api/constituentEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { authProvider } from '../../../shared/auth/instance'
 import { useSession } from '../../../shared/auth/useSession'
-import { PRODUCTS, productForDomain, type ConstituentId } from '../../../shared/product/product'
+import { useChosenPersona } from '../../../shared/constituent/personaChoice'
+import { isExtension, PRODUCTS, productForDomain, type AppId, type ConstituentId, type ExtensionId } from '../../../shared/product/product'
 import { useProduct } from '../../../shared/product/useProduct'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { LogOut, RotateCcw } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { Splash } from '../../../shared/ui/Splash'
-import { APPS, defaultProfile, profileFromServer, type AppDef } from '../domain/apps'
+import { APPS, defaultProfile, findProfile, profileFromServer, type AppDef } from '../domain/apps'
+import { EXTENDED_APPS } from '../../../domain/constituentApps'
+import { ALL_APPS } from '../domain/allApps'
+import { ProposedSignIn } from './ProposedSignIn'
 import { ConstituentContext } from '../hooks/constituentContext'
 import { ConstituentShell } from '../shell/ConstituentShell'
 import '../../../styles/constituent.css'
@@ -28,7 +32,7 @@ import FamilyInvite from './FamilyInvite'
 /** Loads the signed-in person's own relationship (`GET /<app>/me`) and draws the frame for it. It mounts only for an account of this app, so it is gone at sign-out. */
 function SignedInFrame({ app, userId }: { app: AppDef; userId: string }) {
   const queryClient = useQueryClient()
-  const me = useQuery({ queryKey: queryKeys.constituent({ userId, persona: null }, app.id), queryFn: ({ signal }) => getConstituentMe(app.id, undefined, signal) })
+  const me = useQuery({ queryKey: queryKeys.constituent({ userId, persona: null }, app.id), queryFn: ({ signal }) => getConstituentMe(app.id as ConstituentId, undefined, signal) })
   const navigate = useNavigate()
   const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate(PRODUCTS[app.id].signInPath) }
   if (me.status === 'pending') return <Splash label={`Opening ${PRODUCTS[app.id].name}`} product={app.id} />
@@ -71,18 +75,30 @@ function Frame({ id }: { id: ConstituentId }) {
   )
 }
 
+/** A proposed app has no accounts: the persona chosen on its sign-in page draws the frame, and without one the sign-in page is shown. */
+function PreviewFrame({ id }: { id: ExtensionId }) {
+  const app = EXTENDED_APPS[id]
+  const profile = findProfile(app, useChosenPersona(id))
+  if (!profile) return <Navigate to={PRODUCTS[id].signInPath} replace />
+  return (
+    <ConstituentContext.Provider value={{ app, profile, signedIn: false, preview: true }}>
+      <ConstituentShell />
+    </ConstituentContext.Provider>
+  )
+}
+
 /**
- * One lazy chunk for Campus Family, Crew, Leasing and Connect, mounted at /<id>/* (app/PreviewProductRoutes.tsx). The app comes from the address, so one component serves all
- * four. The pages are still placeholders (docs/campus-ecosystem-plan.md); the sign-in and the relationship behind them are real.
+ * One lazy chunk for Campus Family, Crew, Leasing and Connect and the five proposed apps, mounted at /<id>/* (app/PreviewProductRoutes.tsx). The app comes from the address, so one component serves all
+ * of them. The pages are still placeholders (docs/campus-ecosystem-plan.md); the sign-in and the relationship behind them are real.
  */
 export default function ConstituentApp() {
-  const id = useProduct().id as ConstituentId
-  const app = APPS[id]
+  const id = useProduct().id as AppId
+  const app = ALL_APPS[id]
   return (
     <Routes>
-      <Route path="sign-in" element={<ConstituentSignIn app={app} />} />
+      <Route path="sign-in" element={isExtension(id) ? <ProposedSignIn app={app} /> : <ConstituentSignIn app={app} />} />
       {id === 'family' && <Route path="invite/:token" element={<FamilyInvite />} />}
-      <Route element={<Frame id={id} />}>
+      <Route element={isExtension(id) ? <PreviewFrame id={id} /> : <Frame id={id} />}>
         <Route index element={<ConstituentIntroGate><ConstituentHome /></ConstituentIntroGate>} />
         <Route path="welcome" element={<ConstituentWelcome />} />
         <Route path="me" element={<ConstituentMe />} />

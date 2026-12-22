@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { PRODUCTS, type ConstituentId } from '../../../../shared/product/product'
+import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { LinkButton } from '../../../../shared/ui/Button'
 import { CircleUser, LogIn } from '../../../../shared/ui/icons'
 import { useSession } from '../../../../shared/auth/useSession'
@@ -33,7 +33,7 @@ function BandView({ b }: { b: BandData }) {
 }
 
 /** One product page of a Campus Family, Crew, Leasing or Connect About site, drawn from `PRODUCT_PAGES`. */
-export function ProductPage({ id, page }: { id: ConstituentId; page: SitePage }) {
+export function ProductPage({ id, page }: { id: AppId; page: SitePage }) {
   const data: ProductPageData | undefined = PRODUCT_PAGES[id].find((p) => p.path === page.path)
   if (!data) return null
   return (
@@ -48,7 +48,7 @@ export function ProductPage({ id, page }: { id: ConstituentId; page: SitePage })
 }
 
 /** Try it: each fictional person, what they see and what they never see. Sign-in takes one tap per person. */
-export function Try({ id, page }: { id: ConstituentId; page: SitePage }) {
+export function Try({ id, page }: { id: AppId; page: SitePage }) {
   const product = PRODUCTS[id]
   const session = useSession()
   const people = TRY_PEOPLE[id]

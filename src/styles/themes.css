@@ -316,3 +316,128 @@
   --header-start: #14181f;
   --header-end: #27313e;
 }
+
+/* Campus Capital (violet): the accent of its choose-your-app card. */
+:root[data-product='capital'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #4c3589;
+  --primary-dark: #2a1d4b;
+  --primary-bright: #5e4995;
+  --link: #4c3589;
+  --focus: #4c3589;
+  --brand-tint: #e4e1ed;
+  --sky-tint: #f1eff6;
+  --header-start: #2a1d4b;
+  --header-end: #5e4995;
+}
+
+:root[data-product='capital'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #a793dc;
+  --primary-dark: #c1b3e7;
+  --primary-bright: #9684c6;
+  --link: #a793dc;
+  --focus: #a793dc;
+  --brand-tint: #181230;
+  --sky-tint: #110d25;
+  --header-start: #160f27;
+  --header-end: #291d4a;
+}
+
+/* Campus Projects (orange): the accent of its choose-your-app card. */
+:root[data-product='projects'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #7a3d11;
+  --primary-dark: #432209;
+  --primary-bright: #875029;
+  --link: #7a3d11;
+  --focus: #7a3d11;
+  --brand-tint: #ebe2db;
+  --sky-tint: #f4efec;
+  --header-start: #432209;
+  --header-end: #875029;
+}
+
+:root[data-product='projects'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #e4a578;
+  --primary-dark: #ecc0a1;
+  --primary-bright: #cd956c;
+  --link: #e4a578;
+  --focus: #e4a578;
+  --brand-tint: #2a1712;
+  --sky-tint: #1e1111;
+  --header-start: #2a1506;
+  --header-end: #50280b;
+}
+
+/* Campus Talent (magenta): the accent of its choose-your-app card. */
+:root[data-product='talent'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #712653;
+  --primary-dark: #3e152e;
+  --primary-bright: #7f3c64;
+  --link: #712653;
+  --focus: #712653;
+  --brand-tint: #eadee5;
+  --sky-tint: #f4eef1;
+  --header-start: #3e152e;
+  --header-end: #7f3c64;
+}
+
+:root[data-product='talent'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #da8dbc;
+  --primary-dark: #e5afd0;
+  --primary-bright: #c47fa9;
+  --link: #da8dbc;
+  --focus: #da8dbc;
+  --brand-tint: #271026;
+  --sky-tint: #1c0c1e;
+  --header-start: #270d1d;
+  --header-end: #4a1936;
+}
+
+/* Campus Marketplace (cerulean): the accent of its choose-your-app card. */
+:root[data-product='marketplace'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #084e6b;
+  --primary-dark: #042b3b;
+  --primary-bright: #21607a;
+  --link: #084e6b;
+  --focus: #084e6b;
+  --brand-tint: #dae4e9;
+  --sky-tint: #ebf1f3;
+  --header-start: #042b3b;
+  --header-end: #21607a;
+}
+
+:root[data-product='marketplace'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #6eb6d4;
+  --primary-dark: #9acce1;
+  --primary-bright: #63a4bf;
+  --link: #6eb6d4;
+  --focus: #6eb6d4;
+  --brand-tint: #071c2d;
+  --sky-tint: #061423;
+  --header-start: #031b25;
+  --header-end: #053346;
+}
+
+/* Campus Safety (olive): the accent of its choose-your-app card. */
+:root[data-product='safety'][data-theme='light']:not([data-contrast='high']) {
+  --primary: #495009;
+  --primary-dark: #282c05;
+  --primary-bright: #5b6222;
+  --link: #495009;
+  --focus: #495009;
+  --brand-tint: #e4e5da;
+  --sky-tint: #f0f1eb;
+  --header-start: #282c05;
+  --header-end: #5b6222;
+}
+
+:root[data-product='safety'][data-theme='dark']:not([data-contrast='high']) {
+  --primary: #b1b970;
+  --primary-dark: #c8ce9b;
+  --primary-bright: #9fa765;
+  --link: #b1b970;
+  --focus: #b1b970;
+  --brand-tint: #1b1d0f;
+  --sky-tint: #13150f;
+  --header-start: #191c03;
+  --header-end: #303406;
+}

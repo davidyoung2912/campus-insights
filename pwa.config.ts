@@ -7,7 +7,7 @@ import type { VitePWAOptions } from 'vite-plugin-pwa'
  */
 export const pwaOptions: Partial<VitePWAOptions> = {
   registerType: 'prompt',
-  includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'living-icon-192.webp', 'living-icon-512.webp', ...['family', 'crew', 'leasing', 'connect'].flatMap((a) => [`${a}-icon-192.webp`, `${a}-icon-512.webp`])],
+  includeAssets: ['favicon.svg', 'apple-touch-icon.png', 'living-icon-192.webp', 'living-icon-512.webp', ...['family', 'crew', 'leasing', 'connect', 'capital', 'projects', 'talent', 'marketplace', 'safety'].flatMap((a) => [`${a}-icon-192.webp`, `${a}-icon-512.webp`])],
   workbox: {
     globPatterns: ['**/*.{js,css,html,svg,png,webp,woff2,webmanifest}'],
     // Offline navigations open the app shell, which says it is offline; API calls are never answered from the worker.

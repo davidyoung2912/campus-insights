@@ -44,18 +44,18 @@ export function SuiteOverview({ page }: { page: SitePage }) {
       <Hero page={page} pose="wave" kicker={SUITE_NAME} art={<Badge src={oneLogo} />}>
         <p className="mk-hero__body">{SUITE_NAME} brings the whole of student housing onto one platform. The team runs the portfolio, prospects find a place, residents live in it, families stand behind it, crews keep it ready and partners see it clearly. {SUITE_LEDE}</p>
         <div className="row">
-          <LinkButton icon={Layers} to="/one/apps" className="mk-hero__btn">Meet the six apps</LinkButton>
+          <LinkButton icon={Layers} to="/one/apps" className="mk-hero__btn">Meet the apps</LinkButton>
           <LinkButton icon={Compass} to="/" variant="secondary" className="mk-hero__btn">Choose your app</LinkButton>
         </div>
       </Hero>
-      <Band id="suite-pillars" title="One community. Every experience." lead="Three ideas behind all six apps.">
+      <Band id="suite-pillars" title="One community. Every experience." lead="Three ideas behind every app.">
         <ul className="mk-grid mk-grid--3">{SUITE_PILLARS.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
-      <Band id="suite-apps" tone="warm" title="Six apps, one for each person in the story" lead="Each has its own address, its own colours and its own sign-in, and each shows its audience only what it needs.">
+      <Band id="suite-apps" tone="warm" title="An app for each person in the story" lead="Each has its own address, its own colours and its own sign-in, and each shows its audience only what it needs. Capital, Projects, Talent, Marketplace and Safety are proposed: their pages are placeholders.">
         <ul className="mk-grid mk-grid--3">{SUITE_APPS.map((a) => <AppCard key={a.id} app={a} />)}</ul>
         <div className="row"><LinkButton icon={Users} to="/one/apps" variant="secondary">See what each one does</LinkButton></div>
       </Band>
-      <Band id="suite-story" title="One lease year, seen from six sides" lead="The same building, met by seven different people in turn. Each step names the app and says only what it does today.">
+      <Band id="suite-story" title="One lease year, seen from every side" lead="The same building, met by seven different people in turn. Each step names the app and says only what it does today.">
         <StepList steps={SUITE_STORY} />
       </Band>
       <Band id="suite-numbers" tone="warm" title="By the numbers" lead="Counted from the code, not estimated. They come from the same data as the Architecture page, which a test checks.">
@@ -106,10 +106,10 @@ export function SuitePlatform({ page }: { page: SitePage }) {
       <Hero page={page} pose="idea" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.architecture} />}>
         <div className="row"><LinkButton icon={Layers} to="/one/architecture" className="mk-hero__btn">The full architecture</LinkButton></div>
       </Hero>
-      <Band id="plat-rules" title="How six audiences share one platform" lead="The apps share data and rules, not access. What keeps them apart is enforced by the database and the API, and tested both ways.">
+      <Band id="plat-rules" title="How many audiences share one platform" lead="The apps share data and rules, not access. What keeps them apart is enforced by the database and the API, and tested both ways.">
         <ul className="mk-grid mk-grid--3">{PLATFORM_RULES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
-      <Band id="plat-faces" tone="warm" title="Six faces, one design system" lead="The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.">
+      <Band id="plat-faces" tone="warm" title="Many faces, one design system" lead="The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.">
         <ul className="mk-grid mk-grid--3">{SIX_FACES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
       <Band id="plat-see" title="Who sees what, in plain words" lead="A starting point, enforced by the server. Hiding a button is never the control.">

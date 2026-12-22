@@ -1,4 +1,5 @@
 import type { ProductId } from '../../../../shared/product/product'
+import { EXTENDED_ROLES } from '../../constituent/domain/extended/suite'
 
 /**
  * How each app contributes to Campus One, for the "Campus One" page of each app's About site. Every line describes something built (the project notes name the files), or says
@@ -29,6 +30,7 @@ export const suiteRolePage = (id: ProductId, name: string): { path: string; labe
 })
 
 export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
+  ...EXTENDED_ROLES,
   insights: {
     line: 'The control room: where everything the other five apps do becomes something a team can see, decide and act on.',
     detail: 'Sixteen fictional properties, 11,000 beds and nine campuses sit behind one warehouse. Leasing, occupancy, finance, facilities, partnerships and development each have a dashboard for the role that owns it, and every figure shows its definition, how fresh it is, and whether it is final or provisional.',

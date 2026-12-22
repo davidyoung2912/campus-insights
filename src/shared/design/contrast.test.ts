@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CONSTITUENT_THEME_COLORS } from '../product/product'
+import { APP_IDS, CONSTITUENT_THEME_COLORS } from '../product/product'
 import { CONTRAST_NAMES, THEME_NAMES, parseRules, resolvePalette } from './palettes'
 import { PAIRS, contrastFailures, contrastRatio, luminanceOf } from './contrast'
 
@@ -76,7 +76,7 @@ describe('theme stylesheet', () => {
 })
 
 describe('Campus app palettes', () => {
-  for (const id of ['family', 'crew', 'leasing', 'connect'] as const) {
+  for (const id of APP_IDS) {
     for (const theme of THEME_NAMES) {
       it(`${id}, ${theme} theme: every pair meets its minimum and the theme colour is the primary`, () => {
         const p = resolvePalette(css, theme, 'standard', id)

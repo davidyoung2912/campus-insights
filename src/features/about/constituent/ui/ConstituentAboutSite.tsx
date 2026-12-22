@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router'
 import { useProduct } from '../../../../shared/product/useProduct'
-import { PRODUCTS, type ConstituentId } from '../../../../shared/product/product'
+import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { NotFound } from '../../../../shared/ui/NotFound'
 import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, type LucideIcon } from '../../../../shared/ui/icons'
 import { SiteLayout } from '../../ui/SiteLayout'
@@ -16,12 +16,15 @@ const ICONS: Readonly<Record<string, LucideIcon>> = {
   relationships: Users, tasks: ClipboardCheck, money: Wallet, movein: KeyRound,
   queue: Truck, field: Wrench, review: HardHat, scorecards: Gauge,
   browse: Search, tours: MapPin, ask: MessageSquare, apply: FileText,
+  access: KeyRound, reporting: BookOpen, activity: Wallet, oversight: ShieldCheck, governance: ClipboardCheck, controls: CalendarDays, handover: HardHat, lifecycle: MapPin,
+  onboarding: Users, learning: BookOpen, workforce: CalendarDays, privacy: ShieldCheck, catalog: Search, orders: Truck, providers: Handshake, support: MessageSquare,
+  prepare: ClipboardCheck, report: MessageSquare, respond: Users, prevent: Lightbulb,
   agreements: Handshake, measures: BookOpen, obligations: CalendarDays, room: DoorOpen,
 }
 
-/** The About site of Campus Family, Crew, Leasing and Connect, mounted at /<app>/about/* inside each app's routes. The app comes from the address. It holds no API data. */
+/** The About site of Campus Family, Crew, Leasing, Connect and the five proposed apps, mounted at /<app>/about/* inside each app's routes. The app comes from the address. It holds no API data. */
 export default function ConstituentAboutSite() {
-  const id = useProduct().id as ConstituentId
+  const id = useProduct().id as AppId
   const site = constituentSite(id)
   const home = site.pages[0]!
   const page = (path: string) => site.pages.find((x) => x.path === path) ?? home

@@ -2,14 +2,23 @@
  * The products served by one app: Campus Insights (staff), Campus Living (residents) and the four constituent products (Family, Crew, Leasing, Connect). Framework-free,
  * so it runs in node tests. The URL decides the product (everything Living is under /living, and so on), so the brand can never disagree with the page. Logo files are in `productLogos.ts`.
  */
-export type ProductId = 'insights' | 'living' | 'family' | 'crew' | 'leasing' | 'connect'
+export type ProductId = 'insights' | 'living' | ConstituentId | ExtensionId
 
 /** Every product, in the order the choose-your-app page shows them. */
-export const PRODUCT_IDS: readonly ProductId[] = ['insights', 'living', 'family', 'crew', 'leasing', 'connect']
+export const PRODUCT_IDS: readonly ProductId[] = ['insights', 'living', 'family', 'crew', 'leasing', 'connect', 'capital', 'projects', 'talent', 'marketplace', 'safety']
 
 /** The four products stood up after Campus Insights and Campus Living (docs/campus-ecosystem-plan.md). Each has its own address space under /<id>. */
 export type ConstituentId = 'family' | 'crew' | 'leasing' | 'connect'
 export const CONSTITUENT_IDS: readonly ConstituentId[] = ['family', 'crew', 'leasing', 'connect']
+
+/** The five proposed apps (docs/CampusOne_Extended_Enterprise_Applications_Functional_Requirements.md). Front end only: a persona is chosen on the sign-in page, with no account yet. */
+export type ExtensionId = 'capital' | 'projects' | 'talent' | 'marketplace' | 'safety'
+export const EXTENSION_IDS: readonly ExtensionId[] = ['capital', 'projects', 'talent', 'marketplace', 'safety']
+
+/** Every app drawn by the constituent frame: the four with accounts and the five proposed. */
+export type AppId = ConstituentId | ExtensionId
+export const APP_IDS: readonly AppId[] = [...CONSTITUENT_IDS, ...EXTENSION_IDS]
+export const isExtension = (id: string): id is ExtensionId => (EXTENSION_IDS as readonly string[]).includes(id)
 
 export interface Product {
   id: ProductId
@@ -36,8 +45,9 @@ export interface Product {
   placeholderArt: boolean
 }
 
-/** The browser chrome colour of each constituent product: its primary colour in themes.css (a test keeps them equal). */
-export const CONSTITUENT_THEME_COLORS: Readonly<Record<ConstituentId, string>> = {
+/** The browser chrome colour of each constituent and proposed product: its primary colour in themes.css (a test keeps them equal). */
+export const CONSTITUENT_THEME_COLORS: Readonly<Record<AppId, string>> = {
+  capital: '#4c3589', projects: '#7a3d11', talent: '#712653', marketplace: '#084e6b', safety: '#495009',
   family: '#8e2e2a',
   crew: '#2d5918',
   leasing: '#0f5854',
@@ -45,7 +55,7 @@ export const CONSTITUENT_THEME_COLORS: Readonly<Record<ConstituentId, string>> =
 }
 
 /** A constituent product's entry. Every one lives under /<id>, installs on its own, has its own colour and marks and is a preview until CE4. */
-function constituent(id: ConstituentId, name: string, shortName: string, tagline: string, slogan: string, audience: string, closing: string): Product {
+function constituent(id: AppId, name: string, shortName: string, tagline: string, slogan: string, audience: string, closing: string): Product {
   return {
     id, name, shortName, tagline, slogan, audience, closing, aboutPath: `/${id}/about`, signInPath: `/${id}/sign-in`, homePath: `/${id}`,
     themeColor: CONSTITUENT_THEME_COLORS[id], manifest: `/${id}.webmanifest`, companion: 'hudson', preview: true, placeholderArt: false,
@@ -71,6 +81,16 @@ export const PRODUCTS: Readonly<Record<ProductId, Product>> = {
     'Find what fits. Feel the place. Finish your application.'),
   connect: constituent('connect', 'Campus Connect', 'Connect', 'PARTNER INSIGHT, SIMPLIFIED', 'Align. Govern. Report.', 'For university and P3 partners',
     'Agree what counts. Account for commitments. Advance together.'),
+  capital: constituent('capital', 'Campus Capital', 'Capital', 'CAPITAL CONFIDENCE, SIMPLIFIED', 'Report. Review. Decide.', 'For investors, partners and lenders',
+    'Publish what is approved. See risk early. Keep the record.'),
+  projects: constituent('projects', 'Campus Projects', 'Projects', 'PROJECT CERTAINTY, SIMPLIFIED', 'Plan. Build. Hand over.', 'For development and construction teams',
+    'Deliver the right asset, on time, ready to operate.'),
+  talent: constituent('talent', 'Campus Talent', 'Talent', 'WORKFORCE CAPABILITY, SIMPLIFIED', 'Join. Learn. Grow.', 'For candidates, employees and managers',
+    'Ready on day one. Supported every day after.'),
+  marketplace: constituent('marketplace', 'Campus Marketplace', 'Marketplace', 'TRUSTED SERVICES, SIMPLIFIED', 'Discover. Book. Enjoy.', 'For residents and service providers',
+    'Clear terms. Reliable fulfilment. Always optional.'),
+  safety: constituent('safety', 'Campus Safety', 'Safety', 'SAFETY READINESS, SIMPLIFIED', 'Prepare. Report. Respond.', 'For residents, staff and responders',
+    'Know what to do. Speak up. Learn and prevent.'),
 }
 
 /** The address prefix of every product but Campus Insights, which owns every other address. */
@@ -83,11 +103,12 @@ export function productForPath(pathname: string): ProductId {
 }
 
 /** The order the choose-your-app page shows the six apps in; every list of the apps (the About sites, the launcher) follows it. Campus Leasing is second, because a visitor with no account is the likeliest to arrive. */
-export const CHOOSE_ORDER: readonly ProductId[] = ['insights', 'leasing', 'living', 'family', 'crew', 'connect']
+export const CHOOSE_ORDER: readonly ProductId[] = ['insights', 'leasing', 'living', 'family', 'crew', 'connect', 'capital', 'projects', 'talent', 'marketplace', 'safety']
 
 /** One colour per app, spread around the colour wheel (the launcher cards and the suite pages use them). */
 export const LAUNCHER_ACCENTS: Readonly<Record<ProductId, string>> = {
   insights: '#2a5bd7', leasing: '#0f8f8a', living: '#c9972f', family: '#d9473f', crew: '#4c9a2a', connect: '#5f7a99',
+  capital: '#6d4bc4', projects: '#d2691e', talent: '#c2418f', marketplace: '#0e86b8', safety: '#7d8a10',
 }
 
 /** The Campus One suite pages (the About site for all six apps) live at /one and wear the Campus Living colours. */
