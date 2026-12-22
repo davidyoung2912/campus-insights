@@ -54,6 +54,8 @@ public sealed class SlackDeliveryWorker(IServiceScopeFactory scopes, DemoResetGa
                     await services.GetRequiredService<ISlackFollowStore>().FollowAsync(services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
                 if (services.GetRequiredService<SlackOptions>().Simulated && services.GetRequiredService<IClock>().UtcNow.Hour >= SlackRules.DigestHourUtc)
                     await services.GetRequiredService<ISlackDigestStore>().QueueAsync(services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
+                if (services.GetRequiredService<SlackOptions>().Simulated)
+                    await services.GetRequiredService<ISlackIncidentStore>().SyncAsync(services.GetRequiredService<ISlackApi>(), services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
                 await SlackDelivery.RunAsync(services.GetRequiredService<ISlackOutboxStore>(), services.GetRequiredService<ISlackApi>(), services.GetRequiredService<IClock>(), stoppingToken);
                 failures = 0;
             }

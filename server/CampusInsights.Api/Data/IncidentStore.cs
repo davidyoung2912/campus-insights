@@ -181,10 +181,13 @@ public sealed class DapperIncidentStore(IDbConnectionFactory db, ICommHub hub) :
         if (told.Count == 0) return;
         var domains = (await c.QueryAsync<Told>(new CommandDefinition("SELECT AppUserKey AS [Key], AccessDomainCode AS Domain FROM app.AppUser WHERE AppUserKey IN @told", new { told }, tx, cancellationToken: ct)))
             .GroupBy(u => u.Domain);
+        var (propertyKey, severity) = await c.QuerySingleAsync<(long?, string)>(new CommandDefinition("""
+            SELECT (SELECT MIN(p.PropertyKey) FROM app.IncidentProperty p WHERE p.IncidentKey = i.IncidentKey), i.SeverityCode FROM app.Incident i WHERE i.PublicId = @id
+            """, new { id }, tx, cancellationToken: ct));
         foreach (var group in domains)
             await hub.PublishAsync(c, tx, new CommMessage(code, group.Select(u => u.Key).ToList(), title, text, now)
             {
-                SubjectId = id, Route = RouteFor(group.Key, id), ActorUserKey = actor, DedupText = dedup is null ? null : $"{dedup}:{group.Key}",
+                SubjectId = id, PropertyKey = propertyKey, Severity = severity, Route = RouteFor(group.Key, id), ActorUserKey = actor, DedupText = dedup is null ? null : $"{dedup}:{group.Key}",
             }, ct);
     }
 
@@ -233,7 +236,7 @@ public sealed class DapperIncidentStore(IDbConnectionFactory db, ICommHub hub) :
 
         await WriteLogAsync(c, tx, key, userKey, "DECLARED", title, now, ct);
         var text = $"{IncidentRules.Reference(id)}: {IncidentRules.TypeLabel(r.Type!)}";
-        await TellAsync(c, tx, holders, "INCIDENT_DECLARED", id, "An incident was declared and you hold a role", text, userKey, null, now, ct);
+        await TellAsync(c, tx, holders, "INCIDENT_DECLARED", id, "An incident was declared and you hold a role", text, null, null, now, ct);
         await TellAsync(c, tx, asked, "INCIDENT_CHECK", id, "Are you reachable and safe to work?", text, userKey, null, now, ct);
         await tx.CommitAsync(ct);
         return id;
@@ -374,7 +377,7 @@ public sealed class DapperIncidentStore(IDbConnectionFactory db, ICommHub hub) :
         {
             await WriteLogAsync(c, tx, incident.Key, userKey, "STOOD_DOWN", "The incident was stood down", now, ct);
             var told = (await c.QueryAsync<long>(new CommandDefinition("SELECT AppUserKey FROM app.IncidentCheck WHERE IncidentKey = @Key", new { incident.Key }, tx, cancellationToken: ct))).ToList();
-            await TellAsync(c, tx, told, "INCIDENT_STOOD_DOWN", incident.Id, "An incident was stood down", IncidentRules.Reference(incident.Id), userKey, null, now, ct);
+            await TellAsync(c, tx, told, "INCIDENT_STOOD_DOWN", incident.Id, "An incident was stood down", IncidentRules.Reference(incident.Id), null, null, now, ct);
         }
         await tx.CommitAsync(ct);
     }
@@ -426,7 +429,7 @@ public sealed class DapperIncidentStore(IDbConnectionFactory db, ICommHub hub) :
             if (IncidentRules.ReportLate(i.State, i.ReportDueAtUtc, flagged, now))
             {
                 await c.ExecuteAsync(new CommandDefinition("UPDATE app.Incident SET ReportFlaggedAtUtc = @now WHERE IncidentKey = @Key", new { i.Key, now }, tx, cancellationToken: ct));
-                await TellAsync(c, tx, [i.LeadKey], "SITREP_DUE", i.Id, "A situation report is late", IncidentRules.Reference(i.Id), null, null, now, ct);
+                await TellAsync(c, tx, [i.LeadKey], "SITREP_DUE", i.Id, "A situation report is late", IncidentRules.Reference(i.Id), null, $"SITREP:{i.Id:N}:{i.ReportDueAtUtc:yyyyMMddHHmm}", now, ct);
                 told++;
             }
             // An urgent resident report at an affected property reaches the lead once. The log remembers it by the request's public id.

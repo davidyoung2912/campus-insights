@@ -19,6 +19,11 @@ public static class SlackCardKinds
     /// <summary>Early warning (C5). Posted once, like other work.</summary>
     public const string KnockOn = "KNOCK_ON";
     public const string HeadsUp = "HEADS_UP";
+    /// <summary>Incident cards (C6). They go only to the incident's own channel.</summary>
+    public const string IncidentDeclared = "INCIDENT_DECLARED";
+    public const string ReportLate = "SITREP_DUE";
+    public const string ResidentSafety = "RESIDENT_SAFETY";
+    public const string StoodDown = "INCIDENT_STOOD_DOWN";
 }
 
 public static class SlackCategories
@@ -30,6 +35,7 @@ public static class SlackCategories
     public const string Work = "WORK";
     /// <summary>A staff announcement somebody chose to post (C4). Posted once, to the announcements channel.</summary>
     public const string Announcement = "ANNOUNCEMENT";
+    public const string Incident = "INCIDENT";
 }
 
 public static class SlackPurposes
@@ -41,6 +47,8 @@ public static class SlackPurposes
     public const string Data = "DATA";
     public const string Duty = "DUTY";
     public const string Announce = "ANNOUNCE";
+    /// <summary>A temporary channel for one incident (C6).</summary>
+    public const string Incident = "INCIDENT";
 }
 
 public static class SlackStatuses
@@ -53,7 +61,7 @@ public static class SlackStatuses
 }
 
 /// <summary>An approved channel (SLK-021). Keys stay inside the data layer and these rules.</summary>
-public sealed record SlackBinding(long Key, string PurposeCode, long? RegionKey, long? PropertyKey, IReadOnlySet<string> Categories, string? MinSeverity, DateTime? ExpiresAtUtc, bool Active, string? DutyCode = null);
+public sealed record SlackBinding(long Key, string PurposeCode, long? RegionKey, long? PropertyKey, IReadOnlySet<string> Categories, string? MinSeverity, DateTime? ExpiresAtUtc, bool Active, string? DutyCode = null, Guid? IncidentId = null);
 
 /// <summary>An administrator's override for one event (SLK-020). No row means the catalogue's default.</summary>
 public sealed record SlackPolicy(bool Enabled, string? MinSeverity);
@@ -92,6 +100,10 @@ public static class SlackRules
         "KNOCKON_RAISED" => SlackCardKinds.KnockOn,
         "HEADSUP_RAISED" => SlackCardKinds.HeadsUp,
         "ANNOUNCEMENT" or "ANNOUNCEMENT_CONFIRM" => SlackCardKinds.Announcement,
+        "INCIDENT_DECLARED" => SlackCardKinds.IncidentDeclared,
+        "SITREP_DUE" => SlackCardKinds.ReportLate,
+        "RESIDENT_SAFETY" => SlackCardKinds.ResidentSafety,
+        "INCIDENT_STOOD_DOWN" => SlackCardKinds.StoodDown,
         // Events from the other apps (SL3) keep their event code as the card kind.
         _ => AppEvents.Find(eventCode)?.Code,
     };
@@ -102,6 +114,7 @@ public static class SlackRules
         SlackCardKinds.DataFeed => SlackCategories.Data,
         SlackCardKinds.Handoff or SlackCardKinds.KnockOn or SlackCardKinds.HeadsUp => SlackCategories.Work,
         SlackCardKinds.Announcement => SlackCategories.Announcement,
+        SlackCardKinds.IncidentDeclared or SlackCardKinds.ReportLate or SlackCardKinds.ResidentSafety or SlackCardKinds.StoodDown => SlackCategories.Incident,
         _ => AppEvents.Find(kind) is null ? SlackCategories.Exception : SlackCategories.Work,
     };
 
@@ -166,11 +179,12 @@ public static class SlackRules
     /// <summary>
     /// The property's channel, else its region's, else triage. A critical finding also goes to the critical channel. Data problems go to the data channel.
     /// </summary>
-    public static IReadOnlyList<SlackBinding> Choose(string kind, string? severity, long? propertyKey, long? regionKey, IReadOnlyList<SlackBinding> bindings, DateTime nowUtc)
+    public static IReadOnlyList<SlackBinding> Choose(string kind, string? severity, long? propertyKey, long? regionKey, IReadOnlyList<SlackBinding> bindings, DateTime nowUtc, Guid? subjectId = null)
     {
         var category = CategoryOf(kind);
         var usable = bindings.Where(b => Takes(b, category, severity, nowUtc)).OrderBy(b => b.Key).ToList();
         if (category == SlackCategories.Announcement) return usable.Where(b => b.PurposeCode == SlackPurposes.Announce).Take(1).ToList();
+        if (category == SlackCategories.Incident) return usable.Where(b => b.PurposeCode == SlackPurposes.Incident && b.IncidentId == subjectId).Take(1).ToList();
         if (category == SlackCategories.Data) return usable.Where(b => b.PurposeCode == SlackPurposes.Data).Take(1).ToList();
 
         // Some app events belong to a team, not a place.
@@ -192,7 +206,7 @@ public static class SlackRules
 
     public static string Reference(string kind, Guid? subjectId)
     {
-        var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", SlackCategories.Work => "WK", SlackCategories.Announcement => "AN", _ => "EX" };
+        var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", SlackCategories.Work => "WK", SlackCategories.Announcement => "AN", SlackCategories.Incident => "INC", _ => "EX" };
         return subjectId is { } id ? $"{prefix}-{id.ToString("N")[..8].ToUpperInvariant()}" : prefix;
     }
 
@@ -203,6 +217,7 @@ public static class SlackRules
         SlackCardKinds.ExceptionRaised or SlackCardKinds.ExceptionOverdue when subjectId is { } id => $"/work/exceptions/{id:D}",
         SlackCardKinds.Announcement when subjectId is { } id => $"/work/announcements/{id:D}",
         SlackCardKinds.KnockOn or SlackCardKinds.HeadsUp => "/work/ahead",
+        SlackCardKinds.IncidentDeclared or SlackCardKinds.ReportLate or SlackCardKinds.ResidentSafety or SlackCardKinds.StoodDown when subjectId is { } id => $"/work/incidents/{id:D}",
         _ => "/work",
     };
 
@@ -215,6 +230,10 @@ public static class SlackRules
         SlackCardKinds.Announcement => "A staff announcement was published.",
         SlackCardKinds.KnockOn => "Something may affect your work.",
         SlackCardKinds.HeadsUp => "A heads-up was raised.",
+        SlackCardKinds.IncidentDeclared => "An incident was declared.",
+        SlackCardKinds.ReportLate => "A situation report is late.",
+        SlackCardKinds.ResidentSafety => "An urgent resident report came in.",
+        SlackCardKinds.StoodDown => "The incident was stood down.",
         _ => AppEvents.Find(kind)?.Headline ?? "A data feed needs attention.",
     };
 

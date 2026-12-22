@@ -20,6 +20,20 @@ public sealed class SimulatedSlackApi(IDbConnectionFactory connections, IClock c
         public bool HasApp { get; set; }
     }
 
+    public async Task<string?> CreateChannelAsync(string name, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        var channelRef = "C" + Guid.NewGuid().ToString("N")[..10].ToUpperInvariant();
+        await c.ExecuteAsync(new CommandDefinition("INSERT INTO slacksim.Channel(ChannelRef, ChannelName) VALUES(@channelRef, @name)", new { channelRef, name }, cancellationToken: ct));
+        return channelRef;
+    }
+
+    public async Task ArchiveChannelAsync(string channelRef, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        await c.ExecuteAsync(new CommandDefinition("UPDATE slacksim.Channel SET IsArchived = 1 WHERE ChannelRef = @channelRef", new { channelRef }, cancellationToken: ct));
+    }
+
     public async Task<SlackReply> PostMessageAsync(SlackPost post, CancellationToken ct)
     {
         await using var c = await connections.OpenAsync(ct);

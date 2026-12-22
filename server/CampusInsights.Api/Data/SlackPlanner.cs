@@ -22,6 +22,7 @@ internal static class SlackPlanner
         public long Key { get; set; }
         public string PurposeCode { get; set; } = "";
         public long? RegionKey { get; set; }
+        public Guid? IncidentId { get; set; }
         public long? PropertyKey { get; set; }
         public string CategoriesText { get; set; } = "";
         public string? MinSeverityCode { get; set; }
@@ -73,23 +74,24 @@ internal static class SlackPlanner
         var property = key is null ? null : await c.QuerySingleOrDefaultAsync<PropertyRow>(new CommandDefinition(
             "SELECT PropertyKey, RegionKey, PropertyCode, PropertyName FROM dw.DimProperty WHERE PropertyKey = @key", new { key }, t, cancellationToken: ct));
         var rows = (await c.QueryAsync<BindingRow>(new CommandDefinition("""
-            SELECT SlackChannelBindingKey AS [Key], PurposeCode, RegionKey, PropertyKey, CategoriesText, MinSeverityCode, ExpiresAtUtc, StatusCode, AllowActions, DutyCode
+            SELECT SlackChannelBindingKey AS [Key], PurposeCode, RegionKey, PropertyKey, CategoriesText, MinSeverityCode, ExpiresAtUtc, StatusCode, AllowActions, DutyCode,
+              (SELECT i.PublicId FROM app.Incident i WHERE i.IncidentKey = comm.SlackChannelBinding.IncidentKey) AS IncidentId
             FROM comm.SlackChannelBinding WHERE SlackInstallationKey = @installation
             """, new { installation }, t, cancellationToken: ct))).ToList();
         var actions = rows.Where(b => b.AllowActions).Select(b => b.Key).ToHashSet();
         var bindings = rows.Select(b => new SlackBinding(b.Key, b.PurposeCode, b.RegionKey, b.PropertyKey,
                 b.CategoriesText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal),
-                b.MinSeverityCode, b.ExpiresAtUtc, b.StatusCode == "ACTIVE", b.DutyCode))
+                b.MinSeverityCode, b.ExpiresAtUtc, b.StatusCode == "ACTIVE", b.DutyCode, b.IncidentId))
             .ToList();
 
-        var chosen = SlackRules.Choose(kind, severity, property?.PropertyKey, property?.RegionKey, bindings, message.Now);
+        var chosen = SlackRules.Choose(kind, severity, property?.PropertyKey, property?.RegionKey, bindings, message.Now, message.SubjectId);
         if (chosen.Count == 0) return;
         var facts = new SlackCardFacts(kind, property?.PropertyCode, property?.PropertyName, severity, message.SubjectId, message.Now, message.Count);
         foreach (var binding in chosen)
         {
             var card = SlackRules.Compose(facts, options.AppBaseUrl, actions.Contains(binding.Key), stage);
             // A counted event comes round again each week, so its card is known by the event, not only the record.
-            var dedup = (AppEvents.Find(kind) is not null || kind is SlackCardKinds.KnockOn or SlackCardKinds.HeadsUp) && message.DedupText is { } own ? $"{own}:{binding.Key}" : SlackRules.DedupText(kind, message.SubjectId, binding.Key);
+            var dedup = (AppEvents.Find(kind) is not null || kind is SlackCardKinds.KnockOn or SlackCardKinds.HeadsUp or SlackCardKinds.ReportLate or SlackCardKinds.ResidentSafety) && message.DedupText is { } own ? $"{own}:{binding.Key}" : SlackRules.DedupText(kind, message.SubjectId, binding.Key);
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT comm.SlackOutbox(SlackInstallationKey, SlackChannelBindingKey, EventKey, CardKindCode, SubjectPublicId, DedupText, FallbackText, BlocksJson, TemplateVersion, StateText, NextAttemptAtUtc, CreatedAtUtc)
                 SELECT @installation, @BindingKey, @eventKey, @kind, @SubjectId, @dedup, @FallbackText, @BlocksJson, @Version, @state, @Now, @Now

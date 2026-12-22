@@ -265,6 +265,7 @@ services.AddScoped<IDayService, DayService>();
 services.AddScoped<IIncidentStore, DapperIncidentStore>();
 services.AddScoped<IIncidentService, IncidentService>();
 services.AddScoped<IResidentNoticeStore, DapperResidentNoticeStore>();
+services.AddScoped<ISlackIncidentStore, DapperSlackIncidentStore>();
 services.AddScoped<IResidentNoticeService, ResidentNoticeService>();
 services.AddScoped<IEarlyWarningStore, DapperEarlyWarningStore>();
 services.AddScoped<IEarlyWarningService, EarlyWarningService>();

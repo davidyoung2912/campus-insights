@@ -52,6 +52,21 @@ public class IncidentRulesTests
     }
 
     [Fact]
+    public void Incident_cards_go_only_to_that_incidents_channel()
+    {
+        var mine = Guid.NewGuid();
+        var categories = new HashSet<string> { SlackCategories.Incident };
+        var bindings = new[]
+        {
+            new SlackBinding(1, SlackPurposes.Incident, null, null, categories, null, null, true, null, Guid.NewGuid()),
+            new SlackBinding(2, SlackPurposes.Incident, null, null, categories, null, null, true, null, mine),
+        };
+        var kind = SlackRules.KindOf("INCIDENT_DECLARED")!;
+        Assert.Equal(2, Assert.Single(SlackRules.Choose(kind, "CRITICAL", null, null, bindings, Now, mine)).Key);
+        Assert.Empty(SlackRules.Choose(kind, "CRITICAL", null, null, bindings, Now, Guid.NewGuid()));
+    }
+
+    [Fact]
     public void A_notice_keeps_every_required_part()
     {
         var parts = new Dictionary<string, string> { ["WHAT"] = "Hot water", ["WHEN"] = "Tonight 8 to 11", ["MEANWHILE"] = "Use the gym showers." };

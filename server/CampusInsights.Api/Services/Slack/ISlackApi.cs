@@ -24,6 +24,10 @@ public interface ISlackApi
     Task<SlackIdentity?> ExchangeCodeAsync(string code, CancellationToken ct);
     /// <summary>conversations.open: the channel for a message to one member. Null when there is no such member.</summary>
     Task<string?> OpenDirectAsync(string userRef, CancellationToken ct);
+    /// <summary>conversations.create. The new channel's reference, or null when it could not be made.</summary>
+    Task<string?> CreateChannelAsync(string name, CancellationToken ct);
+    /// <summary>conversations.archive.</summary>
+    Task ArchiveChannelAsync(string channelRef, CancellationToken ct);
     /// <summary>auth.test.</summary>
     Task<SlackReply> AuthTestAsync(CancellationToken ct);
 }
