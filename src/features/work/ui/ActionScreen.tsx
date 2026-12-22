@@ -1,3 +1,4 @@
+import { WhoWasTold } from './WhoWasTold'
 import { useState } from 'react'
 import { FollowButton } from '../../../shared/follow/FollowButton'
 import { useParams } from 'react-router'
@@ -96,6 +97,7 @@ function ActionBody({ id }: { id: string }) {
         <ActionOutcomeCard actionId={id} />
         <ActionCollaboration actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <FollowThrough actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
+        <WhoWasTold subjectType="ACTION" subjectId={id} />
         <Card>
           <form className="form-flow" onSubmit={send}>
             <div className="field">

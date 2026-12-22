@@ -14,6 +14,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { groupGaps, nameList, rowsFor } from '../logic/coverage'
+import { WorkMeasuresCard } from './WorkMeasuresCard'
 
 type Scope = ResponsibilityOverview['scopes'][number]
 type Row = ReturnType<typeof rowsFor>[number]
@@ -22,7 +23,7 @@ const KIND: Readonly<Record<string, string>> = { ORGANIZATION: 'Organization', R
 
 /** Who answers for each duty at a place, and the duties with nobody, or nobody behind them. */
 export default function ResponsibilityScreen() {
-  const { owner } = useWorkspace()
+  const { owner, user } = useWorkspace()
   const key = queryKeys.work(owner, 'responsibilities')
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getResponsibilities(signal) })
   const [picked, setPicked] = useState('')
@@ -77,6 +78,7 @@ export default function ResponsibilityScreen() {
             </Card>
           </>
         )}
+        {user?.permissions.includes('RESPONSIBILITY.MANAGE') && <WorkMeasuresCard />}
         {editing && scope && <EditDialog scope={scope} row={editing} queryKey={key} onClose={() => setEditing(null)} />}
       </div>
     </>

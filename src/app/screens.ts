@@ -22,6 +22,7 @@ export const Maintenance = screen(() => import('../features/turns/ui/Maintenance
 export const ResidentComms = screen(() => import('../features/residentcomms/ui/ResidentCommsScreen'))
 export const Reviews = screen(() => import('../features/reviews/ui/ReviewsScreen'))
 export const Review = screen(() => import('../features/reviews/ui/ReviewScreen'))
+export const Notices = screen(() => import('../features/work/ui/NoticesScreen'))
 export const Approvals = screen(() => import('../features/work/ui/ApprovalsScreen'))
 export const Snapshots = screen(() => import('../features/reports/ui/SnapshotsScreen'))
 export const Work = screen(() => import('../features/work/ui/WorkScreen'))

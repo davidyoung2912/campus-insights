@@ -5,7 +5,7 @@ import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus } from '../../../shared/ui/icons'
+import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox } from '../../../shared/ui/icons'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
@@ -14,6 +14,7 @@ import { readDraftException } from '../../../shared/winston/draftState'
 import { hasOutcomeCheck } from '../../../shared/widgets/logic/recommendation'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { NotificationList } from '../../../shared/notifications/NotificationList'
+import { InboxSection } from './InboxSection'
 import { ExceptionRow } from './ExceptionRow'
 import { TeamQueue } from './TeamQueue'
 import { NewActionDialog } from './NewActionDialog'
@@ -21,11 +22,12 @@ import { PlaybookDialog } from './PlaybookDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
 
-const TAB_ICONS: Record<Tab, LucideIcon> = { actions: ListChecks, exceptions: TriangleAlert, notifications: Bell }
+const TAB_ICONS: Record<Tab, LucideIcon> = { inbox: Inbox, actions: ListChecks, exceptions: TriangleAlert, notifications: Bell }
 const ACTION_VIEW_ICONS: Record<ActionViewKey, LucideIcon> = { mine: CircleUser, property: Layers, overdue: AlarmClock, blocked: Ban, done: CircleCheck }
 
-type Tab = 'actions' | 'exceptions' | 'notifications'
+type Tab = 'inbox' | 'actions' | 'exceptions' | 'notifications'
 const TABS: readonly { key: Tab; label: string }[] = [
+  { key: 'inbox', label: 'Inbox' },
   { key: 'actions', label: 'Actions' },
   { key: 'exceptions', label: 'Exceptions' },
   { key: 'notifications', label: 'Notifications' },
@@ -54,7 +56,7 @@ const readDraft = ({ key, state }: { key: string; state: unknown }) => {
  */
 export default function WorkScreen() {
   const [params] = useSearchParams()
-  const tab = TABS.find((t) => t.key === params.get('tab'))?.key ?? 'actions'
+  const asked = TABS.find((t) => t.key === params.get('tab'))?.key
   const view = actionViewFrom(params.get('view'))
   // A drafted title can arrive from Ask Winston in router state, or an empty form from a quick task: open the dialog, once. The person still reviews and saves.
   const location = useLocation()
@@ -71,6 +73,8 @@ export default function WorkScreen() {
     } else setDraft({ ...draft, key: location.key })
   }
   const [raising, setRaising] = useState(false)
+  // The inbox answers first. A link to an action view, or a drafted step, still opens the actions.
+  const tab: Tab = asked ?? (params.has('view') || draftTitle !== undefined || draftException !== undefined || draft.blank ? 'actions' : 'inbox')
   const navigate = useNavigate()
   return (
     <>
@@ -81,6 +85,7 @@ export default function WorkScreen() {
         <nav aria-label="Work sections" className="subnav">
           {TABS.map((t) => <Link key={t.key} to={`/work?tab=${t.key}`} replace aria-current={t.key === tab ? 'page' : undefined} className="subnav__link">{createElement(TAB_ICONS[t.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{t.label}</Link>)}
         </nav>
+        {tab === 'inbox' && <InboxSection />}
         {tab === 'actions' && (
           <>
             <div className="work-toolbar">

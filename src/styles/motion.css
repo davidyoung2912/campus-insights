@@ -51,7 +51,7 @@
 @media (prefers-reduced-motion: no-preference) {
   :root:not([data-motion='reduced']) :is(.btn, .chip, .subnav__link, .mk-nav__link, .context-bar__chip, .page-header__back, .task, .chart__drill-filter, .persona-card__pick, .sheet-list a, .sheet-list button, .chart-menu__list button):not(:disabled, [aria-disabled='true']) {
     & svg { overflow: visible; transform-origin: center; animation: ico-idle 3.4s ease-in-out infinite; animation-delay: var(--ico-delay, 0s) !important; }
-    & :is(.lucide-arrow-right, .lucide-chevron-right, .lucide-send, .lucide-play, .lucide-door-open, .lucide-truck) { animation: ico-nudge 1.8s ease-in-out infinite; }
+    & :is(.lucide-arrow-right, .lucide-inbox, .lucide-chevron-right, .lucide-send, .lucide-play, .lucide-door-open, .lucide-truck) { animation: ico-nudge 1.8s ease-in-out infinite; }
     & :is(.lucide-arrow-left, .lucide-chevron-left, .lucide-log-out) { animation: ico-nudge-back 1.9s ease-in-out infinite; }
     & :is(.lucide-arrow-up, .lucide-chevron-up, .lucide-arrow-down, .lucide-chevron-down, .lucide-copy, .lucide-pin, .lucide-map-pin, .lucide-message-circle-question-mark, .lucide-message-square, .lucide-archive-arrow-up, .lucide-circle-question-mark) { animation: ico-bob 1.8s ease-in-out infinite; }
     & :is(.lucide-refresh-cw) { animation: ico-spin 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite; }

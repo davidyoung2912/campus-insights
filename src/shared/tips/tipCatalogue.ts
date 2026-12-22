@@ -155,6 +155,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Changing a name moves no open exception. Reassign it from the exception itself.',
     'A regional manager can change a region and its properties; the operations lead can change everything.',
   ],
+  '/me/notices': [
+    'The app list is always on. You choose only what else would reach you.',
+    'Email is simulated here: it is recorded and never sent.',
+    'Quiet hours hold the outward channels, not the app list.',
+    'A cover person can only be someone who already sees your properties.',
+    'While you are away, new work goes to your cover and says so.',
+    'Mute a record from its own page, and unmute it here.',
+  ],
   '/me/team': [
     'The team page is one place for a property’s or a region’s shared work.',
     'Choose a region, then a property, to narrow what is listed.',

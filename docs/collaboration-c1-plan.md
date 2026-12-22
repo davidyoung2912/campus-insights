@@ -8,7 +8,7 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C1; requi
 | C1b | Publisher in the writer's transaction (HUB-02, 04, 05, 08); ownership, exception, action and finding writers moved (HUB-06); missed-target escalation | built (not compiled; C# tests not run) |
 | C1c | Inbox API: four lanes, row actions, remind, cover, preferences, delivery activity, measures (MYW-01..08, HUB-07) | built (not compiled; C# tests not run) |
 | C1d | `/hubs/live` and the change cursor (LIV-01..03) | built (not compiled; C# tests not run) |
-| C1e | Screens: inbox, preferences, cover, coverage of targets | not started |
+| C1e | Screens: inbox, preferences, cover, coverage of targets | built (not checked in a browser; C# catalogue entry not compiled) |
 | C1f | Living and Leasing staff inboxes, constituent Updates list, cross-app hand-off (MYW-09, 10, RSP-08) | not started |
 
 ## Summary
@@ -58,3 +58,13 @@ None. Working hours and time zone are starting values.
 - C1d: `GET /me/changes` is open to every audience (`RequireAnyAudience`), the one exception to the product wall; it returns only the caller's rows.
 - C1d: hints cover what the hub publishes (a new notice). A row that changes without a notice is picked up on the next normal read.
 - C1d: no schema change.
+
+## C1e as built
+
+- Work tab: an Inbox section, first and the default (`/work` with `view` or a draft still opens Actions). Four lanes and Snoozed; row actions call each record's own endpoint.
+- `/me/notices` "Notices and cover": outward choices, quiet hours, mutes, cover and what went to cover.
+- Action and exception screens: who was told (HUB-07) and mute.
+- "Coverage of targets" is read as the 8.4 measures (owned share, acknowledged within target): a card on Responsibilities for `RESPONSIBILITY.MANAGE`.
+- Framework-free rules in `features/work/logic/inbox.ts` and `noticeSettings.ts`, tested. No server change.
+- Changed: "Hand off" from a row opens the record, where the list of people for that property is.
+- Not on screen: the daily and Monday summaries (`/me/inbox/summary`, MYW-07). Bulk action is "Mark all read" only (MYW-08).

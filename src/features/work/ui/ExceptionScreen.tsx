@@ -15,6 +15,7 @@ import { useException, useWorkMutation } from '../hooks/useWork'
 import { isGuid, moveLabel, nextExceptionStatuses } from '../logic/workRules'
 import { ExceptionOwnerCard } from './ExceptionOwnerCard'
 import { NewActionDialog } from './NewActionDialog'
+import { WhoWasTold } from './WhoWasTold'
 import { ActionRow, LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
 import { moveIcon } from './moveIcon'
@@ -70,6 +71,7 @@ function ExceptionBody({ id }: { id: string }) {
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
         <ExceptionOwnerCard exceptionId={e.exceptionId} propertyId={e.propertyId} closed={e.statusCode === 'RESOLVED' || e.statusCode === 'DISMISSED'} />
+        <WhoWasTold subjectType="EXCEPTION" subjectId={e.exceptionId} />
         <section className="item-list">
           <h3 className="chart__title">Actions for this exception</h3>
           {(e.actions ?? []).length === 0 ? <p className="muted">None yet.</p> : <ul>{(e.actions ?? []).map((a) => <ActionRow key={a.actionId} a={a} />)}</ul>}
