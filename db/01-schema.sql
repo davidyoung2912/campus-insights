@@ -5344,5 +5344,31 @@ IF OBJECT_ID(N'dw.FactComparableSale',N'U') IS NULL CREATE TABLE dw.FactComparab
  CONSTRAINT UQ_ComparableSale_Code UNIQUE(SaleCode),
  CONSTRAINT FK_ComparableSale_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
 GO
+/* MANAGEMENT AGREEMENTS AND OWNER SERVICES (industry expansion V3d, E12). Fictional owners: fees, monthly service results, onboarding tasks and owner requests as codes. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactAgreement',N'U') IS NULL CREATE TABLE dw.FactAgreement(
+ AgreementKey BIGINT IDENTITY PRIMARY KEY, AgreementCode NVARCHAR(20) NOT NULL, PropertyKey BIGINT NOT NULL, OwnerName NVARCHAR(120) NOT NULL, FeePercent DECIMAL(7,4) NOT NULL,
+ StartDate DATE NOT NULL, EndDate DATE NOT NULL, NoticeDays INT NOT NULL,
+ CONSTRAINT UQ_Agreement_Code UNIQUE(AgreementCode),
+ CONSTRAINT FK_Agreement_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Agreement_Dates CHECK(EndDate>StartDate));
+IF OBJECT_ID(N'dw.FactAgreementFee',N'U') IS NULL CREATE TABLE dw.FactAgreementFee(
+ AgreementFeeKey BIGINT IDENTITY PRIMARY KEY, AgreementKey BIGINT NOT NULL, MonthStart DATE NOT NULL, BaseFee DECIMAL(19,4) NOT NULL, IncentiveFee DECIMAL(19,4) NOT NULL, Deduction DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_AgreementFee UNIQUE(AgreementKey,MonthStart),
+ CONSTRAINT FK_AgreementFee_Agreement FOREIGN KEY(AgreementKey) REFERENCES dw.FactAgreement(AgreementKey));
+IF OBJECT_ID(N'dw.FactServiceResult',N'U') IS NULL CREATE TABLE dw.FactServiceResult(
+ ServiceResultKey BIGINT IDENTITY PRIMARY KEY, AgreementKey BIGINT NOT NULL, MonthStart DATE NOT NULL, MeasureCode NVARCHAR(20) NOT NULL, Actual DECIMAL(9,6) NOT NULL, Threshold DECIMAL(9,6) NOT NULL,
+ HigherIsBetter BIT NOT NULL, Deduction DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_ServiceResult UNIQUE(AgreementKey,MonthStart,MeasureCode),
+ CONSTRAINT FK_ServiceResult_Agreement FOREIGN KEY(AgreementKey) REFERENCES dw.FactAgreement(AgreementKey),
+ CONSTRAINT CK_ServiceResult_Measure CHECK(MeasureCode IN(N'OCCUPANCY',N'ORDERS_ON_TIME',N'COLLECTIONS',N'RESIDENT_SCORE')));
+IF OBJECT_ID(N'dw.FactOnboardingTask',N'U') IS NULL CREATE TABLE dw.FactOnboardingTask(
+ OnboardingTaskKey BIGINT IDENTITY PRIMARY KEY, AgreementKey BIGINT NOT NULL, TaskCode NVARCHAR(16) NOT NULL, Title NVARCHAR(120) NOT NULL, DueDate DATE NOT NULL, CompletedDate DATE NULL,
+ CONSTRAINT UQ_OnboardingTask UNIQUE(AgreementKey,TaskCode),
+ CONSTRAINT FK_OnboardingTask_Agreement FOREIGN KEY(AgreementKey) REFERENCES dw.FactAgreement(AgreementKey));
+IF OBJECT_ID(N'dw.FactOwnerRequest',N'U') IS NULL CREATE TABLE dw.FactOwnerRequest(
+ OwnerRequestKey BIGINT IDENTITY PRIMARY KEY, RequestCode NVARCHAR(30) NOT NULL, AgreementKey BIGINT NOT NULL, TopicCode NVARCHAR(20) NOT NULL, RaisedDate DATE NOT NULL, DueDate DATE NOT NULL, AnsweredDate DATE NULL,
+ CONSTRAINT UQ_OwnerRequest_Code UNIQUE(RequestCode),
+ CONSTRAINT FK_OwnerRequest_Agreement FOREIGN KEY(AgreementKey) REFERENCES dw.FactAgreement(AgreementKey));
+GO
 SET NOEXEC OFF;
 GO

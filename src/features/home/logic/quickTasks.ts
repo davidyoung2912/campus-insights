@@ -71,6 +71,7 @@ export const PAGE_TASKS: readonly PageTask[] = [
   page('review-tax', 'Property tax', 'finance', '/reviews/tax', ['FINANCE.READ']),
   page('review-cash', 'Cash and reserves', 'finance', '/reviews/cash', ['FINANCE.READ']),
   page('review-deals', 'Acquisitions and disposals', 'finance', '/reviews/deals', ['DEALS.READ']),
+  page('review-agreements', 'Management agreements', 'finance', '/reviews/agreements', ['PORTFOLIO.READ']),
   page('review-risk', 'Risk and insurance', 'governance', '/reviews/risk', ['RISK.READ']),
   page('approvals', 'My approvals', 'approvals', '/work/approvals', ['PORTFOLIO.READ']),
   page('reports', 'Reports', 'reports', '/me/reports', ['REPORTS.EXPORT']),

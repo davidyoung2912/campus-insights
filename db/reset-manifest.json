@@ -346,6 +346,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/85-v3-agreements.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

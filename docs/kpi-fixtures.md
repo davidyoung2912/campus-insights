@@ -2071,3 +2071,13 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 | Value, cap rate up 0.5 point | the same | 18,461,538 |
 | Index to portfolio | 500 against 400; no portfolio | 125; UNAVAILABLE |
 | Campus share | 200 held and 100 target, 900 held in all | 30% |
+
+## 95. Management agreements (V3d, E12)
+
+`AgreementReviewTests`. Starting values (close within 2% of the threshold, notice warning 90 days) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| State | 97% and 91% against 90% or more; 12% against 10% or less | met, close, missed |
+| Share of measures met | the three | 66.67% |
+| Give notice by | ends 30 June 2027, 90 days | 1 April 2027 |

@@ -133,3 +133,5 @@ Property tax (`dw.FactTaxAssessment`) holds assessed values, rates and appeal da
 Cash, reserves and hedges (`dw.FactCashWeek`, `dw.FactReserve`, `dw.FactRateHedge`): weekly totals and caps against a property and owning entity. No account number, bank or payment instruction, and the app moves no money.
 
 Deals (`dw.FactDeal`, `FactDealStage`, `FactDealDiligence`, `FactComparableSale`) are restricted: their own permissions (`DEALS.READ|WORK|APPROVE`), fictional targets, no counterparty or person. Scoped by an anchor property.
+
+Management agreements (`dw.FactAgreement*`, `FactServiceResult`, `FactOnboardingTask`, `FactOwnerRequest`): fictional owners, fees, service results and request topics as codes. No contract text or contact.

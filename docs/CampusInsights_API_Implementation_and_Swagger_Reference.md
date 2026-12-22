@@ -2004,3 +2004,5 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `cash` (`FINANCE.READ`; `GET /dashboards/cash`): `propose-transfer`, `request-draw`, `start-hedge`, `close-hedge` and `explain-week` need `PLAN.WORK`; `approve-*` and `reject-*` need `PLAN.APPROVE` and a second person. No action moves money.
 
 `deals` (`DEALS.READ`; `GET /dashboards/deals`): `add-deal`, `advance-stage`, `assign-diligence`, `submit-committee` and the close steps need `DEALS.WORK`; `approve-deal` and `reject-deal` need `DEALS.APPROVE` and a second person.
+
+`agreements` (`PORTFOLIO.READ`; `GET /dashboards/agreements`): every action needs `ACTIONS.WRITE`.

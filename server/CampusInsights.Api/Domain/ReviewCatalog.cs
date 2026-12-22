@@ -65,6 +65,7 @@ public static class ReviewCatalog
         new("tax", "Property tax", "Assessments, bills against budget and appeal deadlines", PermissionCodes.FinanceRead),
         new("cash", "Cash and reserves", "Weekly cash, reserve requirements and rate hedges", PermissionCodes.FinanceRead),
         new("deals", "Acquisitions and disposals", "The pipeline, underwriting, diligence and committee decisions", PermissionCodes.DealsRead),
+        new("agreements", "Management agreements", "Fees, service measures, onboarding and owner requests", PermissionCodes.PortfolioRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -281,6 +282,15 @@ public static class ReviewCatalog
         Move("deals", "close-diligence", "Mark checked", PermissionCodes.DealsWork, "DILIGENCE_TASK", Open, ReviewStatus.Done, Text("note", "Evidence reference")),
         About("deals", "submit-committee", "Submit to committee", PermissionCodes.DealsWork, "DEAL_DECISION", ReviewStatus.Pending, Text("note", "What is recommended")),
         .. Decision("deals", "deal", PermissionCodes.DealsApprove, "DEAL_DECISION"),
+
+        About("agreements", "record-result", "Record a service result", PermissionCodes.ActionsWrite, "SERVICE_RESULT", ReviewStatus.Done, Text("note", "What was found")),
+        About("agreements", "accept-deduction", "Accept the deduction", PermissionCodes.ActionsWrite, "DEDUCTION_ACCEPTED", ReviewStatus.Done),
+        About("agreements", "contest-deduction", "Contest the deduction", PermissionCodes.ActionsWrite, "DEDUCTION_DISPUTE", ReviewStatus.Open, Text("note", "Why")),
+        Move("agreements", "close-dispute", "Record the outcome", PermissionCodes.ActionsWrite, "DEDUCTION_DISPUTE", Open, ReviewStatus.Done, Choice("choice", "Outcome", "UPHELD", "REDUCED", "WITHDRAWN")),
+        About("agreements", "answer-request", "Answer the request", PermissionCodes.ActionsWrite, "OWNER_ANSWER", ReviewStatus.Done, Text("note", "What was sent")),
+        About("agreements", "complete-task", "Mark done", PermissionCodes.ActionsWrite, "ONBOARDING_DONE", ReviewStatus.Done),
+        About("agreements", "open-renewal", "Open a renewal", PermissionCodes.ActionsWrite, "AGREEMENT_RENEWAL", ReviewStatus.Open, Date("targetDate", "Decide by")),
+        Move("agreements", "close-agreement-renewal", "Mark decided", PermissionCodes.ActionsWrite, "AGREEMENT_RENEWAL", Open, ReviewStatus.Done),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

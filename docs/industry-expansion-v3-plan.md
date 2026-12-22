@@ -7,7 +7,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5, 7.1 and 9). 
 | V3a | E9 Property tax and assessments | `tax` | built; front end checked, C# and SQL not run |
 | V3b | E10 Cash, reserves and rate hedges | `cash` | built; front end checked, C# and SQL not run |
 | V3c | E11 Acquisitions and disposals | `deals` | built; front end checked, C# and SQL not run |
-| V3d | E12 Management agreements and owner services | `agreements` | to do |
+| V3d | E12 Management agreements and owner services | `agreements` | built; front end checked, C# and SQL not run |
 | V3e | E13 Weather, emergencies and continuity | `emergencies` | to do |
 | V3f | E14 Energy performance | `energy` | to do |
 | V3g | E15 Licences, permits, training and rule changes | `licences` | to do |
