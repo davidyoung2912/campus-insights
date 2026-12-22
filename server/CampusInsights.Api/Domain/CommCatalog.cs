@@ -91,7 +91,7 @@ public static class CommCatalog
         E("EXPORT_READY", "Your report is ready", "REPORT", Attention.Info, Redaction.InAppOnly),
         E("TARGET_DECISION", "A target was decided", "TARGET", Attention.Info, Redaction.InAppOnly),
         E("REVIEW_HANDOFF", "Work handed over from a review", "REVIEW_RECORD", Attention.ByDate),
-        E("REVIEW_HANDOFF_PRIVATE", "Account work handed over from a review", "REVIEW_RECORD", Attention.ByDate, Redaction.InAppOnly),
+        E("REVIEW_HANDOFF_PRIVATE", "Private work handed over from a review", "REVIEW_RECORD", Attention.ByDate, Redaction.InAppOnly),
         E("RESIDENT_RECOVERY", "A resident asked for follow-up", "REQUEST", Attention.ByDate, source: Living, duty: "MAINTENANCE"),
         E("RESIDENT_OVERDUE", "Resident requests are overdue", "PROPERTY", Attention.ByDate, Redaction.CountOnly, Living, "MAINTENANCE"),
         E("DESK_HANDOFF", "A front desk hand-over", "DESK_HANDOFF", Attention.ByDate, source: Living, duty: "FRONT_DESK"),

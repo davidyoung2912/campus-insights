@@ -3,7 +3,7 @@ namespace CampusInsights.Api.Domain;
 /// <summary>A record on one review that leaves work for someone else (industry expansion V2m; collaboration plan section 5).</summary>
 /// <param name="Kind">The review record kind.</param>
 /// <param name="Duty">Who is told: the holder of this duty at the property.</param>
-/// <param name="Private">Kept in the app only, because it concerns one account's money.</param>
+/// <param name="Private">Kept in the app only, because it concerns one account's money, a deal or a fee dispute.</param>
 public sealed record ReviewHandoff(string Review, string Kind, string Duty, string Headline, bool Private = false)
 {
     public string EventCode => Private ? ReviewHandoffs.PrivateEvent : ReviewHandoffs.Event;
@@ -32,6 +32,18 @@ public static class ReviewHandoffs
         new("addons", "ADDON_ASK", "FRONT_DESK", "A resident asked for an add-on"),
         new("shortstays", "TURN_CONFLICT", "TURNS", "A summer block runs into the turn"),
         new("movedays", "MOVE_ISSUE", "MAINTENANCE", "A move-in fault was raised"),
+        new("cash", "HEDGE_RENEWAL", "CLOSE", "A rate hedge renewal was started", Private: true),
+        new("deals", "DILIGENCE_TASK", "PROJECT", "Deal diligence was assigned", Private: true),
+        new("agreements", "DEDUCTION_DISPUTE", "PARTNER", "A management fee deduction is contested", Private: true),
+        new("emergencies", "INCIDENT_ROOM", "SAFETY", "An incident checklist was opened"),
+        new("emergencies", "BED_RELOCATION", "FRONT_DESK", "Residents were moved after an event"),
+        new("energy", "CAPITAL_ASK", "PROJECT", "An energy project was sent to capital"),
+        new("licences", "LICENCE_RENEWAL", "SAFETY", "A licence renewal was started"),
+        new("licences", "TRAINING_ASSIGNED", "SAFETY", "Training was assigned"),
+        new("condition", "TREATMENT", "MAINTENANCE", "A unit needs a treatment visit"),
+        new("condition", "UNIT_HOLD", "LEASING", "A unit is held from assignment"),
+        new("condition", "FURNITURE_ORDER", "VENDOR", "Furniture needs ordering"),
+        new("openings", "UNIT_ACCEPTED", "TURNS", "A new unit was accepted for move-in"),
     ];
 
     public static ReviewHandoff? Find(string review, string kind) => All.FirstOrDefault(h => h.Review == review && h.Kind == kind);

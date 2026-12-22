@@ -2132,3 +2132,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 101. V3 exception rules (V3j)
 
 `V3RuleTests`: each of the nine kinds counts, takes a whole number and maps to a duty. Thresholds are untuned starting values.
+
+## 102. V3 tools (V3k)
+
+`CostToolTests`: a 10,000,000 deal at 6% repriced at 8% is 7,500,000; 1% damage at two sites with 25,000 deductibles keeps 35,000 of 110,000; 25% of 200 deducted is 50. Starting values in `CostToolParameters` are untuned.

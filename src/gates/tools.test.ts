@@ -16,7 +16,7 @@ const codeOf = new Map([...read('server/CampusInsights.Api/Auth/Permissions.cs')
 const seed = read('db/seed/01-synthetic-seed.sql')
 // The first seed grants in one block; the expansion seeds add their own permissions with the same shape of WHERE.
 const grantBlock = [seed.slice(seed.indexOf('INSERT INTO app.RolePermission'), seed.indexOf('INSERT INTO app.AppUser')),
-  read('db/seed/02-collaboration.sql'), read('db/seed/05-supply-utilities.sql'), read('db/seed/68-v2-screening.sql')].join('\n')
+  read('db/seed/02-collaboration.sql'), read('db/seed/05-supply-utilities.sql'), read('db/seed/68-v2-screening.sql'), read('db/seed/84-v3-deals.sql')].join('\n')
 
 const grants = new Map<string, Set<string>>()
 const quoted = (text: string) => [...text.matchAll(/N'([^']+)'/g)].map((m) => m[1]!)

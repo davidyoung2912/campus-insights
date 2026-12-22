@@ -145,3 +145,9 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 4. Declare the date at risk on the furniture item and say what would recover it. Sign in as a second person to approve it.
 5. Propose fallback housing for a unit with signed beds, with its cost. It waits for a second person too.
 6. Record that leaseholders were told. Say plainly that the app sends nothing.
+
+## Costs, capital and compliance (industry expansion V3)
+
+- Finance: Property tax shows W-001 reassessed; open Tools and run Appeal value. Cash and hedges shows the floor and the cap expiring; run Cash stress.
+- Risk: Weather and continuity shows the S-003 storm; run Storm loss. Licences and training lists what has expired.
+- Hand-offs: start a licence renewal, then sign in as the person holding the safety duty and open the bell.

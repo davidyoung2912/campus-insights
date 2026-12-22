@@ -426,7 +426,7 @@ public class ToolApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         ["demo.analyst"] = ["FORECAST.MANAGE", "LEASING.READ", "OPERATIONS.READ", "PORTFOLIO.READ", "SCREENING.READ"],
         ["demo.cfo"] = ["COLLECTIONS.WORK", "FINANCE.READ", "PORTFOLIO.READ"],
-        ["demo.development"] = ["FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
+        ["demo.development"] = ["DEALS.READ", "FINANCE.READ", "OPERATIONS.READ", "PORTFOLIO.READ"],
         ["demo.investor"] = ["INVESTOR.READ"],
         ["demo.dataadmin"] = ["ADMIN.DATA"],
     };

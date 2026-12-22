@@ -28,7 +28,7 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 6;
+    public const int Version = 7;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
@@ -299,6 +299,52 @@ public static class ToolCatalog
             ["FACILITIES", "PROPERTY_MANAGER", "COO"],
             ["review-movedays"],
             [new("perStaffHour", "Arrivals one person handles an hour", ToolInputKinds.Number, 1m, 100m)]),
+
+        T("appeal-value", "Appeal value", "What a lower assessed value would save.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE", "ASSET_MANAGER"],
+            ["review-tax"],
+            [new("reductionPercent", "Value reduction (%)", ToolInputKinds.Number, 0m, 50m), new("feePercent", "Fee on the saving (%)", ToolInputKinds.Number, 0m, 100m)]),
+        T("cash-stress", "Cash stress", "Cash in thirteen weeks if receipts fall.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE", "ASSET_MANAGER"],
+            ["review-cash"],
+            [new("receiptsDownPercent", "Receipts lower by (%)", ToolInputKinds.Number, 0m, 100m)]),
+        T("deal-price", "Price at a cap rate", "What the deals are worth at your cap rate.",
+            [PermissionCodes.DealsRead],
+            ["ASSET_MANAGER", "DEVELOPMENT", "EXECUTIVE", "FINANCE"],
+            ["review-deals"],
+            [new("capRatePercent", "Cap rate (%)", ToolInputKinds.Number, 1m, 20m, "Starts at the quoted average.")]),
+        T("fee-at-risk", "Fees kept", "What avoiding deductions would keep.",
+            [PermissionCodes.PortfolioRead],
+            ["COO", "REGIONAL_MANAGER"],
+            ["review-agreements"],
+            [new("avoidPercent", "Share of deductions avoided (%)", ToolInputKinds.Number, 0m, 100m)]),
+        T("storm-loss", "Storm loss", "What a loss would cost us under the deductibles.",
+            [PermissionCodes.RiskRead],
+            ["COO", "EXECUTIVE", "LEGAL_RISK", "PROPERTY_MANAGER"],
+            ["review-emergencies"],
+            [new("damagePercent", "Damage, share of insured value (%)", ToolInputKinds.Number, 0m, 100m)]),
+        T("energy-penalty", "Energy penalty", "What using less would do to the estimate.",
+            [PermissionCodes.OperationsRead],
+            ["FACILITIES", "ASSET_MANAGER"],
+            ["review-energy"],
+            [new("cutPercent", "Energy used less (%)", ToolInputKinds.Number, 0m, 60m)]),
+        T("licence-runway", "Renewal runway", "Renewals and training to work in a set time.",
+            [PermissionCodes.RiskRead],
+            ["LEGAL_RISK", "PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-licences"],
+            [new("days", "Days ahead", ToolInputKinds.Number, 1m, 730m)]),
+        T("replace-budget", "Replacement budget", "Furniture due in the years ahead.",
+            [PermissionCodes.OperationsRead],
+            ["FACILITIES", "PROPERTY_MANAGER", "PROCUREMENT"],
+            ["review-condition"],
+            [new("years", "Years ahead", ToolInputKinds.Number, 1m, 5m)]),
+        T("opening-slip", "Opening slip", "Beds and fallback cost if units slip further.",
+            [PermissionCodes.PortfolioRead],
+            ["DEVELOPMENT", "COO", "LEASING_MANAGER", "PROPERTY_MANAGER"],
+            ["review-openings"],
+            [new("extraDays", "Further days late", ToolInputKinds.Number, 0m, 180m), new("nightlyCost", "Fallback cost a bed a night", ToolInputKinds.Number, 1m, 1000m)]),
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));

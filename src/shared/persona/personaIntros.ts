@@ -36,6 +36,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Fill the portfolio to target every term, with early warning when pace slips', 'Never be surprised in a meeting by a number someone else can contradict', 'Know the three things that need you today'],
     needs: ['One briefing I can read in a minute, in sentences, not widgets', 'Every number to say how current and how certain it is', 'To see movements that are material and skip the noise', 'A way to turn a worry into an action with an owner'],
     features: [
+      { title: 'Deals, risk and openings', text: 'The deal pipeline, what a storm would cost under the deductibles and whether the next building opens on time.', where: 'Me, then Reviews' },
       { title: 'The executive cockpit', text: 'A briefing whose sentences print the same certified numbers as the cards beneath it, a portfolio scorecard and an occupancy trend, so the words and the figures can never disagree.', where: 'Home' },
       { title: 'Material movements', text: 'The changes large enough to matter, ranked, with the property behind each one. Open one and you are in the detail.', where: 'Home' },
       { title: 'Exceptions and actions', text: 'A rules engine raises exceptions from the numbers. Turn one into an action with an owner, a due date, comments and notifications, and follow it to done.', where: 'Home and Work' },
@@ -56,6 +57,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Every unit ready when the lease starts', 'Backlogs shrinking, not hiding', 'A single list of what needs a decision today'],
     needs: ['A ranked list of properties needing attention, with the reason', 'Work orders counted honestly, including the ones past their target', 'To compare properties like for like', 'Actions with owners and a trail'],
     features: [
+      { title: 'Agreements, emergencies and openings', text: 'Service measures owed to owners, events by property and the items an opening waits on.', where: 'Me, then Reviews' },
       { title: 'Properties needing attention', text: 'The operations cockpit ranks the properties that need you, with the measure that put them there, so triage starts with the answer.', where: 'Home' },
       { title: 'Facilities in one place', text: 'Open work orders, how many are past target, SLA on completed work, unit turns and the availability exposure they create. Open work past its target stays in the backlog; it is never quietly dropped.', where: 'Facilities' },
       { title: 'Property comparison', text: 'Compare properties on the same definitions, with the prior year at the same point, and open any one for the detail.', where: 'Home and Performance' },
@@ -75,6 +77,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['A bridge from budget to actual that reconciles to the dollar', 'Forecasts that get better, with the proof', 'Cash collected on time, and a view of what is coming'],
     needs: ['Parts that add up to the total, always', 'To know when a figure is provisional and why', 'Ledger-level detail without resident or transaction identity', 'Forecast accuracy and bias scored honestly'],
     features: [
+      { title: 'Tax and cash', text: 'Appeal windows before they close, cash week by week against its floor and hedges about to lapse.', where: 'Me, then Reviews' },
       { title: 'Revenue protected', text: 'Leases billed short of their contract, returned payments, cash by week and deposits, each decided by a second person where money changes.', where: 'Me, then Reviews' },
       { title: 'Resident collections', text: 'Balances by age, how they moved in 30 days, and write-offs that need a second person.', where: 'Finance' },
       { title: 'The finance briefing and basis line', text: 'Home opens on finance KPIs with a basis line that states the period, currency, budget version and certification of everything shown.', where: 'Home' },
@@ -96,6 +99,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['No asset drifts for a quarter without someone noticing', 'Plans that are met, or missed with a clear explanation', 'Owner reporting that reconciles first time'],
     needs: ['An early, rule-based watchlist, not a gut feel', 'NOI and its drivers side by side with leasing', 'Underwriting against actuals, honestly flagged where data is a best guess', 'Growth measured on the same definitions as everything else'],
     features: [
+      { title: 'Capital and owners', text: 'Tax assessments, reserves, deals in progress and energy limits, each with a tool to try a change.', where: 'Me, then Reviews' },
       { title: 'Asset workspace', text: 'NOI against budget, the basis for each figure, a trend, and the asset watchlist, all as your home page and as its own tab.', where: 'Home and Assets' },
       { title: 'The asset watchlist', text: 'A pure rule over finance results surfaces assets that need attention, so the list is explainable and consistent every time.', where: 'Assets' },
       { title: 'Investment measures', text: 'Underwriting NOI, plan milestones, valuation, debt service and project benefit measured against actuals. Where the data is a synthetic best guess it says so.', where: 'Assets' },
@@ -136,6 +140,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Full by move-in, with no last-minute scramble', 'Fewer cancellations, faster conversion', 'No work order ageing unseen'],
     needs: ['My property, clearly, without other properties cluttering the screen', 'Pace against target and last year', 'To know what to do next', 'Honest figures I can repeat to my regional manager'],
     features: [
+      { title: 'Licences, units and openings', text: 'Renewals due at your property, units to hold or treat and signed beds affected by a late building.', where: 'Me, then Reviews' },
       { title: 'Turns, maintenance and collections', text: 'See which units may miss move-in, triage open work and chase past-due accounts, shown as codes and units rather than names.', where: 'Quick tasks' },
       { title: 'Property performance', text: 'Pace, funnel, occupancy and readiness for your property, with prior-cycle comparison and a definition one tap from every figure.', where: 'Performance' },
       { title: 'Scoped to you', text: 'You see your property and nothing else. Paste the address of one outside your scope and the answer is Not available to you, revealing nothing about it.', where: 'Everywhere' },
@@ -233,6 +238,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Backlog down and ageing under control', 'SLA met on completed work', 'No unit unready on its start date'],
     needs: ['A backlog that includes work past its target', 'Turns and readiness against the calendar', 'Which properties are worst, and why', 'Owners and a trail for each fix'],
     features: [
+      { title: 'Energy, condition and emergencies', text: 'Properties over an energy limit, units with pests, water or mould, and continuity drills.', where: 'Me, then Reviews' },
       { title: 'Turn board and maintenance', text: 'Move turns through their stages, triage work orders and plan preventive visits and replacements.', where: 'Facilities' },
       { title: 'The facilities briefing', text: 'Open work orders, how many are past target and SLA on completed work, as your home page and as its own tab.', where: 'Home and Facilities' },
       { title: 'Backlog by age', text: 'Work orders counted by how long they have waited. Open work past its target stays in the backlog; the SLA rate covers completed work only.', where: 'Facilities' },
@@ -271,6 +277,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['Forecast at completion that is believed', 'Critical milestones that are never a surprise', 'Gates passed on evidence, not on hope'],
     needs: ['Project cost and schedule in one view', 'Underwriting against actual, honestly', 'A gate process with evidence and a second approver', 'Visibility limited to my projects'],
     features: [
+      { title: 'Deals and the opening', text: 'Diligence that is overdue, and what the new building’s opening date depends on.', where: 'Me, then Reviews' },
       { title: 'Development workspace', text: 'Capital project cost and schedule, critical milestones and a project table, as Home and as its own tab.', where: 'Home and Projects' },
       { title: 'Forecast at completion', text: 'DEV measures for cost and schedule, with forecast at completion shown as a floor, so it is never over-promised.', where: 'Projects' },
       { title: 'Underwriting versus actual', text: 'A comparison of what was underwritten with what is happening, project by project.', where: 'Projects' },
@@ -325,6 +332,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['No obligation lapses unseen', 'Sensitive reports reviewed before release', 'A register that can be shown to an auditor'],
     needs: ['A single register with owners, dates and statuses', 'Evidence status, not the documents themselves', 'Approval rights for reports that leave the building', 'Confidential names handled correctly'],
     features: [
+      { title: 'Licences, training and rules', text: 'Licences expiring, training below the floor and rule changes not yet assessed.', where: 'Me, then Reviews' },
       { title: 'The obligation register', text: 'Open and overdue obligations with owner, category, due date and evidence status, as Home and as its own tab. It holds dates, owners and statuses only, never document content.', where: 'Home and Legal' },
       { title: 'Ownership view', text: 'The ownership position beside the register, scoped to the vehicles you are granted, with amounts kept per currency.', where: 'Ownership' },
       { title: 'Report approval', text: 'Approve or reject reports before any export, with separation of duties: the author never approves their own.', where: 'Me' },
@@ -581,22 +589,22 @@ export const winstonFor = (code: string): readonly string[] => [
 
 /** The calculating tools listed "For your role" in the Tools drawer, by name; a test keeps this in step with the server's catalogue. */
 export const ROLE_TOOLS: Readonly<Record<string, readonly string[]>> = {
-  EXECUTIVE: ['Beds to target', 'Quick what-if', 'Compare properties', 'Beds per student'],
-  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Overtime or hire', 'Move weekend staffing'],
-  FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if', 'Payment plan', 'Refinance check', 'Billing put-right', 'Deposit deadline clock', 'Thirteen-week cash'],
-  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet', 'Rate change check', 'Repair or replace', 'Utility saving', 'Beds per student', 'Refinance check', 'Renewal offer price', 'Billing put-right', 'Thirteen-week cash', 'Add-on price'],
-  REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Overtime or hire', 'Billing put-right', 'Re-let value', 'Deposit deadline clock', 'Add-on price'],
-  PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Bed filling', 'Deposit deadline clock', 'Add-on price', 'Summer block', 'Move weekend staffing'],
-  LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if', 'Rate change check', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Summer block'],
+  EXECUTIVE: ['Beds to target', 'Quick what-if', 'Compare properties', 'Beds per student', 'Price at a cap rate', 'Storm loss'],
+  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Overtime or hire', 'Move weekend staffing', 'Fees kept', 'Storm loss', 'Opening slip'],
+  FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if', 'Payment plan', 'Refinance check', 'Billing put-right', 'Deposit deadline clock', 'Thirteen-week cash', 'Appeal value', 'Cash stress', 'Price at a cap rate'],
+  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet', 'Rate change check', 'Repair or replace', 'Utility saving', 'Beds per student', 'Refinance check', 'Renewal offer price', 'Billing put-right', 'Thirteen-week cash', 'Add-on price', 'Appeal value', 'Cash stress', 'Price at a cap rate', 'Energy penalty'],
+  REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Overtime or hire', 'Billing put-right', 'Re-let value', 'Deposit deadline clock', 'Add-on price', 'Fees kept', 'Renewal runway'],
+  PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Bed filling', 'Deposit deadline clock', 'Add-on price', 'Summer block', 'Move weekend staffing', 'Storm loss', 'Renewal runway', 'Replacement budget', 'Opening slip'],
+  LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if', 'Rate change check', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Summer block', 'Opening slip'],
   ANALYST: ['Funnel back-solver', 'Quick what-if', 'Compare properties'],
   MARKETING: ['Funnel back-solver', 'Move marketing budget', 'Beds per student'],
   UNIVERSITY_PARTNERSHIP: ['Deadline radar', 'Beds per student'],
-  FACILITIES: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Move weekend staffing'],
-  PROCUREMENT: ['Variance commentary', 'Vendor review sheet', 'Deadline radar', 'Contract renewal'],
-  DEVELOPMENT: ['Budget headroom', 'Gate readiness', 'Deadline radar', 'Beds per student'],
+  FACILITIES: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Move weekend staffing', 'Energy penalty', 'Replacement budget'],
+  PROCUREMENT: ['Variance commentary', 'Vendor review sheet', 'Deadline radar', 'Contract renewal', 'Replacement budget'],
+  DEVELOPMENT: ['Budget headroom', 'Gate readiness', 'Deadline radar', 'Beds per student', 'Price at a cap rate', 'Opening slip'],
   INVESTOR_REPORTING: ['Capital position'],
   DATA_ADMIN: ['What does this dataset touch?'],
-  LEGAL_RISK: ['Deadline radar', 'Capital position'],
+  LEGAL_RISK: ['Deadline radar', 'Capital position', 'Storm loss', 'Renewal runway'],
 }
 
 /** What the Tools drawer does for a role. */

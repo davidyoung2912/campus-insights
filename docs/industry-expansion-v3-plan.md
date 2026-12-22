@@ -14,7 +14,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5, 7.1 and 9). 
 | V3h | E16 Furniture, pests, water and mould | `condition` | built; front end checked, C# and SQL not run |
 | V3i | E27 Opening a new building, and the showcase demo script (parent 7.1) | `openings` | built; front end checked, C# and SQL not run |
 | V3j | Exception rules; screens in other apps | | built; front end checked, C# and SQL not run |
-| V3k | Deep pass: tools, Winston entries, introductions, demo lines, hub events | | to do, after your database step, `dotnet` run and a look |
+| V3k | Deep pass: tools, Winston entries, introductions, demo lines, hub events | | built; front end checked, C# and SQL not run |
 
 ## Summary
 
@@ -57,3 +57,4 @@ None blocking.
 - V3i: the opening date range is a spread chart of each workstream’s finish against the planned opening, not a fan. The programme covers the C-004 second phase only.
 - V3j: nine count rules, three on (tax appeal windows, expired licences, late openings).
 - V3j other apps: a Crew technician records a treatment or replacement on a unit job, and the leasing manager sees late openings with signed beds. Punch items are not worked in Crew: the programme holds weekly punch counts only, with no items to close. Residents already report through existing requests.
+- V3k: one tool a domain over the review's own facts. Hand-offs reuse the two V2 events, so no new seed or Slack change was needed; those about deals, fee disputes and hedges stay in the app. Conversations already anchor on review records. Count-only digests, incident channels and announcements with confirmation (collaboration C6) are not built here.
