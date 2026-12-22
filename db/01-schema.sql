@@ -5465,5 +5465,89 @@ IF OBJECT_ID(N'dw.FactPunchWeek',N'U') IS NULL CREATE TABLE dw.FactPunchWeek(
  CONSTRAINT UQ_PunchWeek UNIQUE(OpeningKey,WeekStart),
  CONSTRAINT FK_PunchWeek_Opening FOREIGN KEY(OpeningKey) REFERENCES dw.FactOpening(OpeningKey));
 GO
+/* INCIDENT COMMAND AND RESIDENT NOTICES (collaboration C6, docs/collaboration-c6-plan.md). Not an alarm system. The log is append only; "reachable and safe" holds no location. */
+IF OBJECT_ID(N'app.Incident',N'U') IS NULL CREATE TABLE app.Incident(
+ IncidentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), TypeCode NVARCHAR(12) NOT NULL, SeverityCode NVARCHAR(10) NOT NULL, Title NVARCHAR(80) NOT NULL, StateCode NVARCHAR(12) NOT NULL,
+ DeclaredByUserKey BIGINT NOT NULL, DeclaredAtUtc DATETIME2(3) NOT NULL, ReportDueAtUtc DATETIME2(3) NULL, ReportFlaggedAtUtc DATETIME2(3) NULL, StoodDownAtUtc DATETIME2(3) NULL, ClosedAtUtc DATETIME2(3) NULL,
+ StatusText NVARCHAR(160) NULL, StatusStateCode NVARCHAR(10) NULL, StatusByUserKey BIGINT NULL, StatusApprovedByUserKey BIGINT NULL, StatusAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Incident_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Incident_DeclaredBy FOREIGN KEY(DeclaredByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Incident_StatusBy FOREIGN KEY(StatusByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Incident_StatusApprovedBy FOREIGN KEY(StatusApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Incident_Type CHECK(TypeCode IN(N'STORM',N'FLOOD',N'FIRE',N'HEAT',N'WINTER',N'POWER',N'LEAK',N'OUTAGE',N'OTHER')),
+ CONSTRAINT CK_Incident_Severity CHECK(SeverityCode IN(N'CRITICAL',N'SERIOUS',N'MINOR')),
+ CONSTRAINT CK_Incident_State CHECK(StateCode IN(N'OPEN',N'STOOD_DOWN',N'CLOSED')),
+ CONSTRAINT CK_Incident_StatusState CHECK(StatusStateCode IS NULL OR StatusStateCode IN(N'DRAFT',N'APPROVED')),
+ CONSTRAINT CK_Incident_StatusSeparation CHECK(StatusApprovedByUserKey IS NULL OR StatusApprovedByUserKey<>StatusByUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Incident_State' AND object_id=OBJECT_ID(N'app.Incident')) CREATE INDEX IX_Incident_State ON app.Incident(StateCode,DeclaredAtUtc);
+IF OBJECT_ID(N'app.IncidentProperty',N'U') IS NULL CREATE TABLE app.IncidentProperty(
+ IncidentPropertyKey BIGINT IDENTITY PRIMARY KEY, IncidentKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ CONSTRAINT UQ_IncidentProperty UNIQUE(IncidentKey,PropertyKey),
+ CONSTRAINT FK_IncidentProperty_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_IncidentProperty_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'app.IncidentRole',N'U') IS NULL CREATE TABLE app.IncidentRole(
+ IncidentRoleKey BIGINT IDENTITY PRIMARY KEY, IncidentKey BIGINT NOT NULL, RoleCode NVARCHAR(14) NOT NULL, AppUserKey BIGINT NOT NULL, OfferedToUserKey BIGINT NULL, OfferedAtUtc DATETIME2(3) NULL, SinceUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_IncidentRole UNIQUE(IncidentKey,RoleCode),
+ CONSTRAINT FK_IncidentRole_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_IncidentRole_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_IncidentRole_Offered FOREIGN KEY(OfferedToUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_IncidentRole_Code CHECK(RoleCode IN(N'LEAD',N'OPERATIONS',N'COMMUNICATIONS',N'RECORDS')));
+IF OBJECT_ID(N'app.IncidentLogEntry',N'U') IS NULL CREATE TABLE app.IncidentLogEntry(
+ IncidentLogEntryKey BIGINT IDENTITY PRIMARY KEY, IncidentKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, BodyText NVARCHAR(300) NOT NULL, ByUserKey BIGINT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_IncidentLog_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_IncidentLog_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_IncidentLog_Kind CHECK(KindCode IN(N'DECLARED',N'NOTE',N'ROLE',N'REPORT',N'TASK',N'STATUS',N'SEVERITY',N'STOOD_DOWN',N'REVIEW',N'ESCALATION')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_IncidentLog_Incident' AND object_id=OBJECT_ID(N'app.IncidentLogEntry')) CREATE INDEX IX_IncidentLog_Incident ON app.IncidentLogEntry(IncidentKey,IncidentLogEntryKey);
+IF OBJECT_ID(N'app.SituationReport',N'U') IS NULL CREATE TABLE app.SituationReport(
+ SituationReportKey BIGINT IDENTITY PRIMARY KEY, IncidentKey BIGINT NOT NULL, ReportNumber INT NOT NULL, HappeningText NVARCHAR(400) NOT NULL, DoingText NVARCHAR(400) NOT NULL, NextText NVARCHAR(400) NOT NULL,
+ ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_SituationReport UNIQUE(IncidentKey,ReportNumber),
+ CONSTRAINT FK_SituationReport_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_SituationReport_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+/* PhaseCode AFTER is a follow-up from the after-action review (INC-07). */
+IF OBJECT_ID(N'app.IncidentTask',N'U') IS NULL CREATE TABLE app.IncidentTask(
+ IncidentTaskKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), IncidentKey BIGINT NOT NULL, PhaseCode NVARCHAR(8) NOT NULL, StepCode NVARCHAR(30) NULL, RoleCode NVARCHAR(14) NOT NULL, Title NVARCHAR(120) NOT NULL,
+ AssigneeUserKey BIGINT NULL, DueDate DATE NULL, DoneByUserKey BIGINT NULL, DoneAtUtc DATETIME2(3) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_IncidentTask_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_IncidentTask_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_IncidentTask_Assignee FOREIGN KEY(AssigneeUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_IncidentTask_DoneBy FOREIGN KEY(DoneByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_IncidentTask_Phase CHECK(PhaseCode IN(N'DURING',N'AFTER')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_IncidentTask_Incident' AND object_id=OBJECT_ID(N'app.IncidentTask')) CREATE INDEX IX_IncidentTask_Incident ON app.IncidentTask(IncidentKey);
+IF OBJECT_ID(N'app.IncidentCheck',N'U') IS NULL CREATE TABLE app.IncidentCheck(
+ IncidentCheckKey BIGINT IDENTITY PRIMARY KEY, IncidentKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, AskedAtUtc DATETIME2(3) NOT NULL, AnsweredAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_IncidentCheck UNIQUE(IncidentKey,AppUserKey),
+ CONSTRAINT FK_IncidentCheck_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_IncidentCheck_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.IncidentReview',N'U') IS NULL CREATE TABLE app.IncidentReview(
+ IncidentReviewKey BIGINT IDENTITY PRIMARY KEY, IncidentKey BIGINT NOT NULL, WentWellText NVARCHAR(600) NOT NULL, ToChangeText NVARCHAR(600) NOT NULL, PlaybookText NVARCHAR(600) NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_IncidentReview UNIQUE(IncidentKey),
+ CONSTRAINT FK_IncidentReview_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_IncidentReview_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+/* RES-01..05. Composed from required parts, sent to residents' updates through the touchpoint store, always approved by a second person. */
+IF OBJECT_ID(N'app.ResidentNotice',N'U') IS NULL CREATE TABLE app.ResidentNotice(
+ ResidentNoticeKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, IncidentKey BIGINT NULL, TemplateCode NVARCHAR(12) NOT NULL,
+ AudienceKind NVARCHAR(10) NOT NULL, AudienceCode NVARCHAR(40) NULL, TitleText NVARCHAR(80) NOT NULL, BodyText NVARCHAR(400) NOT NULL, FamilyCopy BIT NOT NULL DEFAULT(0), StateCode NVARCHAR(10) NOT NULL,
+ ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, SentCount INT NULL,
+ CONSTRAINT UQ_ResidentNotice_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ResidentNotice_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_ResidentNotice_Incident FOREIGN KEY(IncidentKey) REFERENCES app.Incident(IncidentKey),
+ CONSTRAINT FK_ResidentNotice_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ResidentNotice_DecidedBy FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ResidentNotice_Template CHECK(TemplateCode IN(N'ENTRY',N'OUTAGE',N'MOVEIN',N'DEPOSIT',N'RENEWAL',N'INCIDENT')),
+ CONSTRAINT CK_ResidentNotice_Audience CHECK(AudienceKind IN(N'UNIT',N'BUILDING',N'PHASE',N'PROPERTY')),
+ CONSTRAINT CK_ResidentNotice_Code CHECK((AudienceKind=N'PROPERTY' AND AudienceCode IS NULL) OR (AudienceKind<>N'PROPERTY' AND AudienceCode IS NOT NULL)),
+ CONSTRAINT CK_ResidentNotice_Family CHECK(FamilyCopy=0 OR AudienceKind=N'PROPERTY'),
+ CONSTRAINT CK_ResidentNotice_State CHECK(StateCode IN(N'PENDING',N'PUBLISHED',N'RETURNED',N'WITHDRAWN')),
+ CONSTRAINT CK_ResidentNotice_Separation CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>ByUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ResidentNotice_Property' AND object_id=OBJECT_ID(N'app.ResidentNotice')) CREATE INDEX IX_ResidentNotice_Property ON app.ResidentNotice(PropertyKey,StateCode,CreatedAtUtc);
+/* One temporary Slack channel per incident, archived at review (SLK-055: never the only route). */
+IF COL_LENGTH(N'comm.SlackChannelBinding',N'IncidentKey') IS NULL ALTER TABLE comm.SlackChannelBinding ADD IncidentKey BIGINT NULL CONSTRAINT FK_SlackBinding_Incident FOREIGN KEY REFERENCES app.Incident(IncidentKey);
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackBinding_Purpose' AND definition NOT LIKE N'%INCIDENT%')
+BEGIN
+ ALTER TABLE comm.SlackChannelBinding DROP CONSTRAINT CK_SlackBinding_Purpose;
+ ALTER TABLE comm.SlackChannelBinding ADD CONSTRAINT CK_SlackBinding_Purpose CHECK(PurposeCode IN(N'ANNOUNCE',N'CRITICAL',N'TRIAGE',N'REGION',N'PROPERTY',N'DUTY',N'DATA',N'INCIDENT'));
+END;
+GO
 SET NOEXEC OFF;
 GO

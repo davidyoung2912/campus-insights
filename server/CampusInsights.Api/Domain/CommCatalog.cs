@@ -113,6 +113,14 @@ public static class CommCatalog
         E("CYCLE_STEP_OVERDUE", "A cycle step is late", "CYCLE_STEP", Attention.ByDate),
         E("COMMENTARY_SUBMITTED", "Commentary is waiting for your review", "COMMENTARY", Attention.ByDate, Redaction.InAppOnly),
         E("COMMENTARY_RETURNED", "Your commentary was returned with a question", "COMMENTARY", Attention.ByDate, Redaction.InAppOnly),
+        E("INCIDENT_DECLARED", "An incident was declared", "INCIDENT", Attention.Now),
+        E("INCIDENT_ROLE", "An incident role is being handed to you", "INCIDENT", Attention.Now),
+        E("INCIDENT_CHECK", "Are you reachable and safe to work?", "INCIDENT", Attention.Now),
+        E("SITREP_DUE", "A situation report is late", "INCIDENT", Attention.Now),
+        E("INCIDENT_STATUS_APPROVAL", "A status line is waiting for approval", "INCIDENT", Attention.ByDate),
+        E("INCIDENT_STOOD_DOWN", "An incident was stood down", "INCIDENT", Attention.Info),
+        E("RESIDENT_SAFETY", "An urgent resident report during an incident", "INCIDENT", Attention.Now, source: Living),
+        E("RESIDENT_NOTICE_APPROVAL", "A resident notice is waiting for approval", "RESIDENT_NOTICE", Attention.ByDate),
         E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
     ];
 
