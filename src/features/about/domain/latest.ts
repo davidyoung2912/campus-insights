@@ -128,6 +128,7 @@ export const PREPARED_STEPS: readonly string[] = [
 export const ACTION_POINTS: readonly Point[] = [
   { icon: 'users', title: 'One owner, many hands', text: 'Helpers, watchers, a checklist and mentions, offering only people who can already see the property.' },
   { icon: 'flow', title: 'Hand-offs that are accepted', text: 'Pass work to a colleague who accepts or returns it, or send it to a team queue to be claimed.' },
+  { icon: 'flow', title: 'An owner for every open exception', text: 'A new exception goes to the person who answers for that duty at that property. They acknowledge it or say it is not theirs, and places with nobody are listed.' },
   { icon: 'badge', title: 'Ask, escalate, record', text: 'Ask a colleague a question on the action, escalate it, and read the whole history in one place.' },
   { icon: 'chart', title: 'Did it work?', text: 'Follow a measure from the day work starts and look again at 30 and 90 days.' },
   { icon: 'actions', title: 'One playbook, many properties', text: 'Raise the same action at up to twenty properties at once, tied together by one playbook code.' },
