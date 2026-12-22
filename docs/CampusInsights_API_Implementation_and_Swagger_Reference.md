@@ -2010,3 +2010,5 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `emergencies` (`RISK.READ`; `GET /dashboards/emergencies`): every action needs `RISK.WORK`. It is not emergency dispatch.
 
 `energy` (`OPERATIONS.READ`; `GET /dashboards/energy`): every action needs `ACTIONS.WRITE`.
+
+`licences` (`RISK.READ`; `GET /dashboards/licences`): every action needs `RISK.WORK`.

@@ -358,6 +358,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/88-v3-licences.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

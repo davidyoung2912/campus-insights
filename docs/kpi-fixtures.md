@@ -2101,3 +2101,12 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 | Intensity | 5,500,000 kBtu over 100,000 sq ft; no area | 55; UNAVAILABLE |
 | Estimated penalty | 55 against 52 on 100,000 sq ft | 75,000 |
 | Under or no limit | 50 against 52; no limit | 0 |
+
+## 98. Licences, training and rule changes (V3g, E15)
+
+`LicenceReviewTests`, as of 1 December 2026. Starting values (expiring within 90 days, coverage floor 90%, rules 90 days out) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| State | expires 30 November; 1 March; 2 March | expired; expiring; current |
+| Coverage | 9 of 12; 14 of 12; 0 of 0 | 75%; 100%; UNAVAILABLE |

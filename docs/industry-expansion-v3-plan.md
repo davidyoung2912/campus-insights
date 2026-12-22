@@ -10,7 +10,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5, 7.1 and 9). 
 | V3d | E12 Management agreements and owner services | `agreements` | built; front end checked, C# and SQL not run |
 | V3e | E13 Weather, emergencies and continuity | `emergencies` | built; front end checked, C# and SQL not run |
 | V3f | E14 Energy performance | `energy` | built; front end checked, C# and SQL not run |
-| V3g | E15 Licences, permits, training and rule changes | `licences` | to do |
+| V3g | E15 Licences, permits, training and rule changes | `licences` | built; front end checked, C# and SQL not run |
 | V3h | E16 Furniture, pests, water and mould | `condition` | to do |
 | V3i | E27 Opening a new building, and the showcase demo script (parent 7.1) | `openings` | to do |
 | V3j | Exception rules; screens in other apps | | to do |

@@ -291,3 +291,4 @@ V2i to V2k (`addons`, `shortstays`, `movedays`): `dw.FactAddOnInventory|FactAddO
 - Expansion V3d (E12 agreements): review `agreements` (`Metrics/AgreementReviews.cs`, `Data/ReviewStore.Agreements.cs`, `dw.FactAgreement*`, seed 85; fixtures section 95).
 - Expansion V3e (E13 emergencies): review `emergencies` (`Metrics/EmergencyReviews.cs`, `Data/ReviewStore.Emergencies.cs`, `dw.FactEmergencyEvent` and three more, seed 86; fixtures section 96). Living and Family notices are collaboration C6.
 - Expansion V3f (E14 energy): review `energy` (`Metrics/EnergyReviews.cs`, `Data/ReviewStore.Energy.cs`, `dw.FactEnergyYear`, `FactWaste`, `FactEnergyProject`, seed 87; reads `dw.FactUtilityReading`; fixtures section 97).
+- Expansion V3g (E15 licences): review `licences` (`Metrics/LicenceReviews.cs`, `Data/ReviewStore.Licences.cs`, `dw.FactLicence`, `FactTrainingCoverage`, `FactRuleChange`, seed 88; fixtures section 98).

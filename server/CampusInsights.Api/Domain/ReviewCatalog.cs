@@ -68,6 +68,7 @@ public static class ReviewCatalog
         new("agreements", "Management agreements", "Fees, service measures, onboarding and owner requests", PermissionCodes.PortfolioRead),
         new("emergencies", "Emergencies and continuity", "Exposure, events, beds out of use, plans and drills", PermissionCodes.RiskRead),
         new("energy", "Energy and sustainability", "Energy against limits, waste and reduction projects", PermissionCodes.OperationsRead),
+        new("licences", "Licences and rules", "Licences, certificates, training coverage and rule changes", PermissionCodes.RiskRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -308,6 +309,13 @@ public static class ReviewCatalog
         Move("energy", "close-capital", "Record the answer", PermissionCodes.ActionsWrite, "CAPITAL_ASK", Open, ReviewStatus.Done, Choice("choice", "Answer", "APPROVED_TO_PLAN", "DEFERRED", "DECLINED")),
         About("energy", "record-savings", "Record verified savings", PermissionCodes.ActionsWrite, "VERIFIED_SAVING", ReviewStatus.Done, Number("amount", "Saved a year", 0, 10000000), Text("note", "Evidence reference")) with { KeepSubject = false },
         About("energy", "file-benchmark", "Record the filing", PermissionCodes.ActionsWrite, "BENCHMARK_FILED", ReviewStatus.Done, Text("note", "Filing reference")),
+
+        About("licences", "renew-licence", "Start renewal", PermissionCodes.RiskWork, "LICENCE_RENEWAL", ReviewStatus.Open, Date("targetDate", "Submit by")),
+        Move("licences", "mark-licence-renewed", "Mark renewed", PermissionCodes.RiskWork, "LICENCE_RENEWAL", Open, ReviewStatus.Done, Text("note", "Reference")),
+        About("licences", "assign-training", "Assign training", PermissionCodes.RiskWork, "TRAINING_ASSIGNED", ReviewStatus.Open, Date("targetDate", "Complete by")),
+        Move("licences", "close-training", "Mark covered", PermissionCodes.RiskWork, "TRAINING_ASSIGNED", Open, ReviewStatus.Done),
+        About("licences", "assess-rule", "Record the assessment", PermissionCodes.RiskWork, "RULE_ASSESSMENT", ReviewStatus.Done, Choice("choice", "Outcome", "NO_CHANGE", "CHANGE_NEEDED"), Text("note", "What it means here")),
+        About("licences", "sign-off", "Sign off the property", PermissionCodes.RiskWork, "SITE_SIGN_OFF", ReviewStatus.Done, Text("note", "Basis")) with { KeepSubject = false },
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

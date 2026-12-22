@@ -139,3 +139,5 @@ Management agreements (`dw.FactAgreement*`, `FactServiceResult`, `FactOnboarding
 Emergencies (`dw.FactEmergencyEvent`, `FactEventDay`, `FactHazardExposure`, `FactContinuityPlan`): events, beds and amounts per property. No person affected is named, and the app sends no alert.
 
 Energy (`dw.FactEnergyYear`, `FactWaste`, `FactEnergyProject`): building totals a year. No resident or unit consumption. Limits are fictional.
+
+Licences and rules (`dw.FactLicence`, `FactTrainingCoverage`, `FactRuleChange`): dates and counts by role. No person is named and no training record is held.

@@ -5409,5 +5409,22 @@ IF OBJECT_ID(N'dw.FactEnergyProject',N'U') IS NULL CREATE TABLE dw.FactEnergyPro
  CONSTRAINT UQ_EnergyProject_Code UNIQUE(ProjectCode),
  CONSTRAINT FK_EnergyProject_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 GO
+/* LICENCES, TRAINING AND RULE CHANGES (industry expansion V3g, E15). Fictional dates and counts; no person's training record. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactLicence',N'U') IS NULL CREATE TABLE dw.FactLicence(
+ LicenceKey BIGINT IDENTITY PRIMARY KEY, LicenceCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(12) NOT NULL, IssuedDate DATE NOT NULL, ExpiryDate DATE NOT NULL,
+ CONSTRAINT UQ_Licence_Code UNIQUE(LicenceCode),
+ CONSTRAINT FK_Licence_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Licence_Type CHECK(TypeCode IN(N'RENTAL',N'ELEVATOR',N'FIRE',N'BOILER',N'POOL')),
+ CONSTRAINT CK_Licence_Dates CHECK(ExpiryDate>IssuedDate));
+IF OBJECT_ID(N'dw.FactTrainingCoverage',N'U') IS NULL CREATE TABLE dw.FactTrainingCoverage(
+ TrainingCoverageKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, CourseCode NVARCHAR(20) NOT NULL, AsOfDate DATE NOT NULL, RoleCount INT NOT NULL, TrainedCount INT NOT NULL,
+ CONSTRAINT UQ_TrainingCoverage UNIQUE(PropertyKey,CourseCode,AsOfDate),
+ CONSTRAINT FK_TrainingCoverage_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_TrainingCoverage_Counts CHECK(RoleCount>=0 AND TrainedCount>=0));
+IF OBJECT_ID(N'dw.FactRuleChange',N'U') IS NULL CREATE TABLE dw.FactRuleChange(
+ RuleChangeKey BIGINT IDENTITY PRIMARY KEY, RuleCode NVARCHAR(20) NOT NULL, RegionKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, PublishedDate DATE NOT NULL, EffectiveDate DATE NOT NULL, AssessedDate DATE NULL,
+ CONSTRAINT UQ_RuleChange_Code UNIQUE(RuleCode),
+ CONSTRAINT FK_RuleChange_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey));
+GO
 SET NOEXEC OFF;
 GO
