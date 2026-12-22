@@ -2110,3 +2110,12 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 |---|---|---|
 | State | expires 30 November; 1 March; 2 March | expired; expiring; current |
 | Coverage | 9 of 12; 14 of 12; 0 of 0 | 75%; 100%; UNAVAILABLE |
+
+## 99. Furniture, pests, water and mould (V3h, E16)
+
+`ConditionReviewTests`, as of 1 December 2026. Starting values (7-year life, late after 14 days, repeat at 2 reports) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Days open | reported 11 November, open; cleared 15 November | 20, late; 4, not late |
+| Replacement year | installed 2023; installed 2016 | 2030; 2026 |

@@ -5426,5 +5426,20 @@ IF OBJECT_ID(N'dw.FactRuleChange',N'U') IS NULL CREATE TABLE dw.FactRuleChange(
  CONSTRAINT UQ_RuleChange_Code UNIQUE(RuleCode),
  CONSTRAINT FK_RuleChange_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey));
 GO
+/* FURNITURE, PESTS, WATER AND MOULD (industry expansion V3h, E16). The state of each unit's furniture and coded reports about a unit. No resident is named. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactFurniture',N'U') IS NULL CREATE TABLE dw.FactFurniture(
+ FurnitureKey BIGINT IDENTITY PRIMARY KEY, UnitKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ConditionCode NVARCHAR(8) NOT NULL, InstalledDate DATE NOT NULL, ReplacementCost DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_Furniture_Unit UNIQUE(UnitKey),
+ CONSTRAINT FK_Furniture_Unit FOREIGN KEY(UnitKey) REFERENCES dw.DimUnit(UnitKey),
+ CONSTRAINT FK_Furniture_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Furniture_Condition CHECK(ConditionCode IN(N'GOOD',N'FAIR',N'POOR')));
+IF OBJECT_ID(N'dw.FactUnitIssue',N'U') IS NULL CREATE TABLE dw.FactUnitIssue(
+ UnitIssueKey BIGINT IDENTITY PRIMARY KEY, ReportCode NVARCHAR(30) NOT NULL, UnitKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, IssueCode NVARCHAR(8) NOT NULL, ReportedDate DATE NOT NULL, ClearedDate DATE NULL,
+ CONSTRAINT UQ_UnitIssue_Code UNIQUE(ReportCode),
+ CONSTRAINT FK_UnitIssue_Unit FOREIGN KEY(UnitKey) REFERENCES dw.DimUnit(UnitKey),
+ CONSTRAINT FK_UnitIssue_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_UnitIssue_Code CHECK(IssueCode IN(N'PEST',N'LEAK',N'MOULD')),
+ CONSTRAINT CK_UnitIssue_Dates CHECK(ClearedDate IS NULL OR ClearedDate>=ReportedDate));
+GO
 SET NOEXEC OFF;
 GO

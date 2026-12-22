@@ -2012,3 +2012,5 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `energy` (`OPERATIONS.READ`; `GET /dashboards/energy`): every action needs `ACTIONS.WRITE`.
 
 `licences` (`RISK.READ`; `GET /dashboards/licences`): every action needs `RISK.WORK`.
+
+`condition` (`OPERATIONS.READ`; `GET /dashboards/condition`): every action needs `ACTIONS.WRITE`.

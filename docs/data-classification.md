@@ -141,3 +141,5 @@ Emergencies (`dw.FactEmergencyEvent`, `FactEventDay`, `FactHazardExposure`, `Fac
 Energy (`dw.FactEnergyYear`, `FactWaste`, `FactEnergyProject`): building totals a year. No resident or unit consumption. Limits are fictional.
 
 Licences and rules (`dw.FactLicence`, `FactTrainingCoverage`, `FactRuleChange`): dates and counts by role. No person is named and no training record is held.
+
+Furniture and unit reports (`dw.FactFurniture`, `FactUnitIssue`): a unit code and coded report kinds. No resident, health detail or free text.

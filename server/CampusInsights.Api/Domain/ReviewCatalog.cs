@@ -69,6 +69,7 @@ public static class ReviewCatalog
         new("emergencies", "Emergencies and continuity", "Exposure, events, beds out of use, plans and drills", PermissionCodes.RiskRead),
         new("energy", "Energy and sustainability", "Energy against limits, waste and reduction projects", PermissionCodes.OperationsRead),
         new("licences", "Licences and rules", "Licences, certificates, training coverage and rule changes", PermissionCodes.RiskRead),
+        new("condition", "Furniture, pests and water", "Condition by unit, repeat reports and time to clear", PermissionCodes.OperationsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -316,6 +317,14 @@ public static class ReviewCatalog
         Move("licences", "close-training", "Mark covered", PermissionCodes.RiskWork, "TRAINING_ASSIGNED", Open, ReviewStatus.Done),
         About("licences", "assess-rule", "Record the assessment", PermissionCodes.RiskWork, "RULE_ASSESSMENT", ReviewStatus.Done, Choice("choice", "Outcome", "NO_CHANGE", "CHANGE_NEEDED"), Text("note", "What it means here")),
         About("licences", "sign-off", "Sign off the property", PermissionCodes.RiskWork, "SITE_SIGN_OFF", ReviewStatus.Done, Text("note", "Basis")) with { KeepSubject = false },
+
+        About("condition", "order-replacement", "Order replacement", PermissionCodes.ActionsWrite, "FURNITURE_ORDER", ReviewStatus.Open, Date("targetDate", "Needed by")),
+        Move("condition", "close-order", "Mark delivered", PermissionCodes.ActionsWrite, "FURNITURE_ORDER", Open, ReviewStatus.Done),
+        About("condition", "schedule-treatment", "Schedule treatment", PermissionCodes.ActionsWrite, "TREATMENT", ReviewStatus.Open, Date("targetDate", "Visit date")),
+        Move("condition", "close-treatment", "Mark treated", PermissionCodes.ActionsWrite, "TREATMENT", Open, ReviewStatus.Done, Text("note", "What was done")),
+        About("condition", "hold-unit", "Hold from assignment", PermissionCodes.ActionsWrite, "UNIT_HOLD", ReviewStatus.Open),
+        Move("condition", "release-unit", "Release the unit", PermissionCodes.ActionsWrite, "UNIT_HOLD", Open, ReviewStatus.Done),
+        About("condition", "confirm-clearance", "Confirm clearance", PermissionCodes.ActionsWrite, "CLEARANCE", ReviewStatus.Done, Text("note", "Evidence reference")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);
