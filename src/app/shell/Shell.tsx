@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { authProvider } from '../../shared/auth/instance'
 import { MycroftLive } from '../../shared/mycroft/MycroftLive'
+import { LiveUpdates } from '../../shared/live/LiveUpdates'
 import { useWorkspace } from '../../shared/workspace/useWorkspace'
 import { useLatest } from '../../shared/hooks/useLatest'
 import { useWinstonPages } from '../../features/assistant/hooks/useAssistant'
@@ -180,6 +181,7 @@ export function Shell() {
       {/* The pull tab on the right edge, from 1024px (hidden below, and while the slot is in use). The top-bar button does the same. */}
       <button type="button" className="tool-tab" aria-expanded={toolsOpen} onClick={toggleTools}><PencilRuler aria-hidden="true" /> <span>Tools</span></button>
       <MycroftLive />
+      <LiveUpdates />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
       {commands && <CommandBar onClose={() => setCommands(false)} />}
       {help && <HelpSheet onClose={() => setHelp(false)} />}

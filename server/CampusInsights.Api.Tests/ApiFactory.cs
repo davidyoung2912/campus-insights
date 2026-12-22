@@ -72,6 +72,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeMycroftConsoleStore MycroftConsole { get; } = new();
     public FakeFindingReader MycroftFindings { get; } = new();
     public FakeChangeStore MycroftChanges { get; } = new();
+    public FakeCommChangeStore CommChanges { get; } = new();
 
     public ApiFactory()
     {
@@ -157,6 +158,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Auth:LoginAttemptsPerMinute", "1000");
         builder.UseSetting("Jobs:RunnerEnabled", "false");
         builder.UseSetting("Jobs:ExceptionRulesEnabled", "false");
+        builder.UseSetting("Jobs:LiveHintsEnabled", "false"); // tests push hints themselves
         builder.UseSetting("Mycroft:Enabled", "false"); // no capture workers in tests
         builder.UseSetting("Ai:Enabled", "false"); // the offline assistant answers; no test reaches the paid model
         builder.UseSetting("RateLimit:RequestsPerMinute", "100000");
@@ -265,6 +267,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IMycroftFindingReader>(MycroftFindings);
             services.RemoveAll<IMycroftChangeStore>();
             services.AddSingleton<IMycroftChangeStore>(MycroftChanges);
+            services.RemoveAll<ICommChangeStore>();
+            services.AddSingleton<ICommChangeStore>(CommChanges);
             services.RemoveAll<IMycroftHostStore>();
             services.AddSingleton<IMycroftHostStore, FakeHostStore>();
             services.RemoveAll<IChangeCaptureProvider>();

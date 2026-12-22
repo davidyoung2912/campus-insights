@@ -100,7 +100,7 @@ public sealed class AccessService(ICurrentUser current, IIdentityStore identity,
     }
 }
 
-public sealed class PermissionFilter(string[] codes) : IEndpointFilter
+public sealed class PermissionFilter(string[] codes, bool anyAudience = false) : IEndpointFilter
 {
     public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
     {
@@ -109,7 +109,7 @@ public sealed class PermissionFilter(string[] codes) : IEndpointFilter
         // The products stay apart (Campus Living plan 4.4, Campus ecosystem plan CE4): a resident reaches only LIVING.* endpoints, a family, vendor, prospect or partner-portal account
         // only its own app's, and nobody else reaches any of them. An endpoint with no listed permission (any signed-in user) is for staff, so an outside account is refused there too.
         // The domain permission table says the same; this is the second lock.
-        if (!AccessRules.AudienceAllows(domain, codes)) throw ApiException.Forbidden();
+        if (!anyAudience && !AccessRules.AudienceAllows(domain, codes)) throw ApiException.Forbidden();
         // A switched-off Campus app turns its own audience away with 503 (CE5). Staff are never affected, so an administrator can still see and undo the switch.
         if (RuntimeSettingRules.AppForDomain(domain) is { } app && !await context.HttpContext.RequestServices.GetRequiredService<IRuntimeSettings>().AppEnabledAsync(app, ct))
             throw new ApiException(ErrorCodes.Maintenance, RuntimeSettingRules.AppOffMessage, StatusCodes.Status503ServiceUnavailable);
@@ -127,4 +127,11 @@ public static class PermissionExtensions
     /// <summary>Requires every listed permission. With none listed, any signed-in user may call it. Authorization is enforced here, on the server; client route guards are only UX.</summary>
     public static RouteHandlerBuilder RequirePermission(this RouteHandlerBuilder builder, params string[] codes)
         => builder.WithMetadata(new PermissionMetadata(codes)).AddEndpointFilter(new PermissionFilter(codes));
+
+    /// <summary>
+    /// Any signed-in person of any app, staff or not. Only for a route that returns the caller's own rows and nothing of any product (the live change cursor,
+    /// collaboration C1d). A switched-off Campus app is still refused.
+    /// </summary>
+    public static RouteHandlerBuilder RequireAnyAudience(this RouteHandlerBuilder builder)
+        => builder.WithMetadata(new PermissionMetadata([])).AddEndpointFilter(new PermissionFilter([], anyAudience: true));
 }

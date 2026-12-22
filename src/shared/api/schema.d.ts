@@ -13804,6 +13804,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/changes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What changed for me since my cursor
+         * @description The durable change feed behind /hubs/live. Every signed-in audience may call it and reads only its own rows. With no cursor the list is empty and the cursor means 'from now'. The cursor is opaque. A page of up to 100; more=true means ask again.
+         */
+        get: operations["listMyChanges"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/communications/measures": {
         parameters: {
             query?: never;
@@ -24406,6 +24426,23 @@ export interface components {
         };
         MycroftChangeFeedEnvelope: {
             data: components["schemas"]["MycroftChangeFeed"];
+            meta: components["schemas"]["ResponseMeta"];
+        };
+        LiveChange: {
+            kind: string;
+            /** Format: uuid */
+            subjectId?: string | null;
+            /** Format: date-time */
+            atUtc: string;
+        };
+        LiveChangeFeed: {
+            items: components["schemas"]["LiveChange"][];
+            /** @description Opaque. Send it back as 'after'. */
+            cursor: string;
+            more: boolean;
+        };
+        LiveChangeFeedEnvelope: {
+            data: components["schemas"]["LiveChangeFeed"];
             meta: components["schemas"]["ResponseMeta"];
         };
         /** @description The result of acknowledging a finding. */
@@ -104393,6 +104430,83 @@ export interface operations {
             };
             /** @description Valid JSON but semantically invalid request. */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    listMyChanges: {
+        parameters: {
+            query?: {
+                /** @description The cursor the last answer gave. A value the server did not issue is a 400. */
+                after?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LiveChangeFeedEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Missing or invalid JWT access token. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Authenticated caller lacks permission. */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1883,4 +1883,14 @@ The inbox is built from live records. Acting on a row uses the record's own endp
 | `GET /api/v1/communications/activity/{entityType}/{entityId}` | PORTFOLIO.READ | Was this person told |
 | `GET /api/v1/communications/measures` | RESPONSIBILITY.MANAGE | Get collaboration measures |
 
+## Live updates (collaboration C1d)
+
+`/hubs/live` is one SignalR hub for every signed-in app. It pushes one message, `changed`, with `kind` and `subjectId` (a public id), to the person concerned only. It takes the access token in the query string (`/hubs` paths only) and closes at token expiry and at sign-out. A switched-off Campus app cannot connect. `/hubs/mycroft` is unchanged.
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/me/changes?after=` | Any signed-in audience, own rows only | What changed since the cursor |
+
+A missed hint loses nothing: the cursor is the guarantee. Starting values, untuned: 100 changes a page, the server looks for new rows every 2 seconds, and `Jobs:LiveHintsEnabled=false` switches the pushing off.
+
 Starting values, untuned: an action due more than 7 days ahead is Coming up; a snooze lasts at most 14 days; cover runs at most 60 days; measures look back 30 days (at most 90).

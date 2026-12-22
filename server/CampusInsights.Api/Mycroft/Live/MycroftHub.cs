@@ -21,7 +21,7 @@ public interface IMycroftConnections
     int Count { get; }
 }
 
-public sealed class MycroftConnections : IMycroftConnections
+public class MycroftConnections : IMycroftConnections
 {
     private sealed record Entry(HubCallerContext Context, Guid UserId, DateTime ExpiresAtUtc);
     private readonly ConcurrentDictionary<string, Entry> items = new(StringComparer.Ordinal);
