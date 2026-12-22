@@ -1998,3 +1998,5 @@ The horizon is computed on each read. Alerts are raised by the hourly job.
 ### Entries from other apps (industry expansion V2l)
 
 `GET` and `POST /living/asks` (`LIVING.USE`): what a resident can ask of the office and what they have asked. `POST /leasing/me/group-enquiry` (`LEASING.USE`): a group or short-stay enquiry about a listed property. `POST /leasing/team/leads/{leadId}/lost` (`LEASINGTEAM.LEADS`): why a lead did not go ahead. Each files a record on the matching Insights review.
+
+Industry expansion V3 adds reviews behind the same two routes, each with a Home dashboard. `tax` (`FINANCE.READ`; `GET /dashboards/tax`): `log-notice`, `propose-appeal`, `record-result` and `update-accrual` need `PLAN.WORK`; `approve-appeal` and `reject-appeal` need `PLAN.APPROVE` and a second person.

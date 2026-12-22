@@ -10,7 +10,7 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
-  { value: '19', label: 'working reviews' },
+  { value: '20', label: 'working reviews' },
   { value: '42', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
@@ -82,6 +82,7 @@ export const REVIEW_CARDS: readonly ReviewCard[] = [
   { code: 'experience', icon: 'marketing', title: 'Campaigns and residents', see: 'Campaign results, survey scores and why residents leave.', act: ['Plan, launch or pause a campaign', 'Move budget, with approval', 'Start a recovery plan'] },
   { code: 'capital', icon: 'asset', title: 'Capital and debt', see: 'Requests, change orders, contingency and loan covenants.', act: ['Submit, rank and approve capital', 'Decide a change order or draw', 'Sign a covenant certificate'] },
   { code: 'close', icon: 'badge', title: 'Budget and close', see: 'Month close, variances to explain and next year’s budget.', act: ['Complete close tasks', 'Explain a variance', 'Submit, review and approve a budget, three people'] },
+  { code: 'tax', icon: 'finance', title: 'Property tax', see: 'Each assessment, the bill that follows, the budget gap and the appeal window.', act: ['Log a notice', 'Propose an appeal for a second person', 'Update the accrual'] },
   { code: 'people', icon: 'users', title: 'Staffing', see: 'Vacancies, overtime and workload by role, never by name.', act: ['Open a requisition', 'Ask for and approve overtime', 'Plan seasonal staffing'] },
   { code: 'risk', icon: 'shield', title: 'Risk and insurance', see: 'Incidents, inspections, policies and the risk register.', act: ['Add a corrective action', 'Close it with an evidence reference', 'Start a policy renewal'] },
 ]

@@ -62,6 +62,7 @@ public static class ReviewCatalog
         new("close", "Budget and close", "Month close, variances to explain and next year's budget", PermissionCodes.PlanWork),
         new("people", "Staffing", "Vacancies, overtime and workload by role", PermissionCodes.OperationsRead),
         new("risk", "Risk and insurance", "Incidents, inspections, policies and the risk register", PermissionCodes.RiskRead),
+        new("tax", "Property tax", "Assessments, bills against budget and appeal deadlines", PermissionCodes.FinanceRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -255,6 +256,13 @@ public static class ReviewCatalog
         About("risk", "renew-policy", "Start renewal", PermissionCodes.RiskWork, "POLICY_RENEWAL", ReviewStatus.Open),
         Move("risk", "mark-renewed", "Mark renewed", PermissionCodes.RiskWork, "POLICY_RENEWAL", Open, ReviewStatus.Done),
         About("risk", "review-risk", "Record review", PermissionCodes.RiskWork, "RISK_REVIEW", ReviewStatus.Done, Text("note", "What was decided"), Date("targetDate", "Next review")),
+
+        About("tax", "log-notice", "Log the notice", PermissionCodes.PlanWork, "TAX_NOTICE", ReviewStatus.Done, Text("note", "Notice reference")) with { KeepSubject = false },
+        About("tax", "propose-appeal", "Propose an appeal", PermissionCodes.PlanWork, "TAX_APPEAL", ReviewStatus.Pending, Text("note", "Grounds for it")),
+        .. Decision("tax", "appeal", PermissionCodes.PlanApprove, "TAX_APPEAL"),
+        Move("tax", "record-result", "Record the result", PermissionCodes.PlanWork, "TAX_APPEAL", [ReviewStatus.Approved], ReviewStatus.Done,
+            Choice("choice", "Result", "WON", "SETTLED", "LOST"), Number("secondAmount", "Agreed value", 0, 500000000, required: false)),
+        About("tax", "update-accrual", "Update the accrual", PermissionCodes.PlanWork, "TAX_ACCRUAL", ReviewStatus.Done, Number("amount", "Accrual for the year", 0, 50000000)) with { KeepSubject = false },
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

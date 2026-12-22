@@ -204,6 +204,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "close" => PlanReviews.Close(page, await store.CloseAsync(scope, ct)),
             "people" => WorkforceRiskReviews.People(page, await store.PeopleAsync(scope, ct)),
             "risk" => WorkforceRiskReviews.Risk(page, await store.RiskAsync(scope, ct)),
+            "tax" => TaxReviews.Tax(page, await store.TaxAsync(scope, ct)),
             _ => throw ApiException.NotFound(),
         };
         return new Page(built, scope, properties, records);

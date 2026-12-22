@@ -72,6 +72,10 @@ public static class WorklistDashboardEndpoints
             => Review("movedays", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.OperationsRead).WithName("getMoveDaysDashboard").WithTags(tag);
 
+        v1.MapGet("/dashboards/tax", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("tax", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.FinanceRead).WithName("getTaxDashboard").WithTags(tag);
+
         v1.MapGet("/dashboards/contracts", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("contracts", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.FinanceRead).WithName("getContractsDashboard").WithTags(tag);

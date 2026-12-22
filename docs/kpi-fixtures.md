@@ -2038,3 +2038,13 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 | The same with nothing answered | 0 answered | UNAVAILABLE, never 0 |
 | Load by week | 2 late turn items, 1 today (2026-12-22), 4 in seven days | 3 in the week of 2026-12-21, 4 in the next |
 | Readiness | late; else will miss; else no owner; else no activity; else on track | the first that applies |
+
+## 92. Property tax (V3a, E9)
+
+`TaxReviewTests`. Starting values (cut 4/10/16%, fee 35/25/15%, 1/2/3 years, sharp rise 10%) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Expected bill | 10,000,000 at 1.3% | 130,000 |
+| Appeal value, middle case | 10% cut, 25% fee, 2 years | 19,500 |
+| Appeal value, high case | 16% cut, 15% fee, 3 years | 53,040 |

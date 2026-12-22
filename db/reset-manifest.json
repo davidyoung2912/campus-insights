@@ -334,6 +334,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/82-v3-tax.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

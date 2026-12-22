@@ -5291,5 +5291,14 @@ IF OBJECT_ID(N'app.PartnerPackBlock',N'U') IS NULL CREATE TABLE app.PartnerPackB
  CONSTRAINT FK_PartnerPackBlock_Commentary FOREIGN KEY(CommentaryKey) REFERENCES app.Commentary(CommentaryKey),
  CONSTRAINT FK_PartnerPackBlock_User FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
+/* PROPERTY TAX (industry expansion V3a, E9). One assessment a property a year, its appeal window and what came of an appeal. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactTaxAssessment',N'U') IS NULL CREATE TABLE dw.FactTaxAssessment(
+ TaxAssessmentKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, TaxYear INT NOT NULL, AssessedValue DECIMAL(19,4) NOT NULL, TaxRate DECIMAL(9,6) NOT NULL, BudgetTax DECIMAL(19,4) NOT NULL,
+ NoticeDate DATE NOT NULL, AppealDeadline DATE NOT NULL, PaymentDueDate DATE NOT NULL, FiledDate DATE NULL, DecidedDate DATE NULL, ResultCode NVARCHAR(12) NULL, ReducedValue DECIMAL(19,4) NULL,
+ CONSTRAINT UQ_TaxAssessment_Year UNIQUE(PropertyKey,TaxYear),
+ CONSTRAINT FK_TaxAssessment_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_TaxAssessment_Result CHECK(ResultCode IS NULL OR ResultCode IN(N'WON',N'SETTLED',N'LOST')),
+ CONSTRAINT CK_TaxAssessment_Dates CHECK(AppealDeadline>=NoticeDate));
+GO
 SET NOEXEC OFF;
 GO

@@ -123,3 +123,9 @@ Screening (`dw.FactApplicationCheck`) is restricted: its own permissions (`SCREE
 ### V2 entries from other apps (V2l)
 
 Residents' asks (arrival, cancellation, roommate preferences, room change, add-ons), prospects' group enquiries and the desk's lost-lead reasons are `app.ReviewRecord` rows. A resident sees only their own; staff see those of properties in their scope. Notes and organisation names are not written to the audit log. All synthetic.
+
+## Industry expansion V3 data
+
+All synthetic. New facts are read-only to the API; what a person records is an `app.ReviewRecord` row. Never cached by the service worker.
+
+Property tax (`dw.FactTaxAssessment`) holds assessed values, rates and appeal dates per property: no payment detail and no tax identifier.
