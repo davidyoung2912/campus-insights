@@ -27,16 +27,16 @@ export { LAUNCHER_ACCENTS }
 
 const CARDS: readonly LauncherCard[] = [
   {
-    id: 'insights', to: '/sign-in', name: 'CAMPUS INSIGHTS', tagline: 'THE INSIGHTS ENGINE', slogan: 'See More. Understand More. Do More.',
-    closing: 'From data to discovery. From discovery to decisions. From decisions to results.', accent: LAUNCHER_ACCENTS.insights, audience: 'For the team', preview: false,
+    id: 'insights', to: '/sign-in', name: 'Campus Insights', tagline: 'THE INSIGHTS ENGINE', slogan: 'See More. Understand More. Do More.',
+    closing: 'Detect what matters. Decide what’s next. Deliver results.', accent: LAUNCHER_ACCENTS.insights, audience: 'For the team', preview: false,
   },
   {
-    id: 'living', to: '/living/sign-in', name: 'CAMPUS LIVING', tagline: 'YOUR PLACE, SIMPLIFIED', slogan: 'Tap. Solve. Relax.',
-    closing: 'From keys to comfort. From comfort to community. From community to home.', accent: LAUNCHER_ACCENTS.living, audience: 'For residents', preview: false,
+    id: 'living', to: '/living/sign-in', name: 'Campus Living', tagline: 'YOUR PLACE, SIMPLIFIED', slogan: 'Tap. Solve. Relax.',
+    closing: 'Settle in with ease. Sort what’s due. Stay connected.', accent: LAUNCHER_ACCENTS.living, audience: 'For residents', preview: false,
   },
   ...PRODUCT_IDS.filter((id) => PRODUCTS[id].preview).map((id): LauncherCard => {
     const p = PRODUCTS[id]
-    return { id, to: p.signInPath, name: p.name.toUpperCase(), tagline: p.tagline, slogan: p.slogan, closing: p.closing, accent: LAUNCHER_ACCENTS[id], audience: p.audience, preview: true }
+    return { id, to: p.signInPath, name: p.name, tagline: p.tagline, slogan: p.slogan, closing: p.closing, accent: LAUNCHER_ACCENTS[id], audience: p.audience, preview: true }
   }),
 ]
 

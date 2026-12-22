@@ -15,20 +15,20 @@ describe('launcher cards', () => {
   })
   it('has the specified words for the four new products', () => {
     const byId = (id: string) => LAUNCHER_CARDS.find((c) => c.id === id)!
-    expect(byId('family')).toMatchObject({ name: 'CAMPUS FAMILY', tagline: 'PEACE OF MIND, SIMPLIFIED', slogan: 'Connected. Informed. Assured.', closing: 'From move-in day to milestones. From milestones to peace of mind. From peace of mind to home.' })
-    expect(byId('crew')).toMatchObject({ name: 'CAMPUS CREW', tagline: 'PROPERTY OPS, SIMPLIFIED', slogan: 'Tap. Complete. Done.', closing: 'From walk-throughs to work orders. From work orders to fixes. From fixes to five-star living.' })
-    expect(byId('leasing')).toMatchObject({ name: 'CAMPUS LEASING', tagline: 'FINDING YOUR PLACE, SIMPLIFIED', slogan: 'Browse. Tour. Apply.', closing: 'From live availability to tours. From tours to your application. From application to home.' })
-    expect(byId('connect')).toMatchObject({ name: 'CAMPUS CONNECT', tagline: 'PARTNER INSIGHT, SIMPLIFIED', slogan: 'Align. Govern. Report.', closing: 'From shared metrics to clarity. From clarity to alignment. From alignment to student success.' })
+    expect(byId('family')).toMatchObject({ name: 'Campus Family', tagline: 'PEACE OF MIND, SIMPLIFIED', slogan: 'Connected. Informed. Assured.', closing: 'Stay informed. Step in when needed. Support their success.' })
+    expect(byId('crew')).toMatchObject({ name: 'Campus Crew', tagline: 'PROPERTY OPS, SIMPLIFIED', slogan: 'Tap. Complete. Done.', closing: 'Claim the job. Complete it right. Close it out.' })
+    expect(byId('leasing')).toMatchObject({ name: 'Campus Leasing', tagline: 'FINDING YOUR PLACE, SIMPLIFIED', slogan: 'Browse. Tour. Apply.', closing: 'Find what fits. Feel the place. Finish your application.' })
+    expect(byId('connect')).toMatchObject({ name: 'Campus Connect', tagline: 'PARTNER INSIGHT, SIMPLIFIED', slogan: 'Align. Govern. Report.', closing: 'Agree what counts. Account for commitments. Advance together.' })
   })
   const insights = LAUNCHER_CARDS.find((c) => c.id === 'insights')
   const living = LAUNCHER_CARDS.find((c) => c.id === 'living')
   it('has the specified Campus Insights words', () => {
-    expect(insights).toMatchObject({ name: 'CAMPUS INSIGHTS', tagline: 'THE INSIGHTS ENGINE', slogan: 'See More. Understand More. Do More.', to: '/sign-in' })
-    expect(insights!.closing).toBe('From data to discovery. From discovery to decisions. From decisions to results.')
+    expect(insights).toMatchObject({ name: 'Campus Insights', tagline: 'THE INSIGHTS ENGINE', slogan: 'See More. Understand More. Do More.', to: '/sign-in' })
+    expect(insights!.closing).toBe('Detect what matters. Decide what’s next. Deliver results.')
   })
   it('has the specified Campus Living words', () => {
-    expect(living).toMatchObject({ name: 'CAMPUS LIVING', tagline: 'YOUR PLACE, SIMPLIFIED', slogan: 'Tap. Solve. Relax.', to: '/living/sign-in' })
-    expect(living!.closing).toBe('From keys to comfort. From comfort to community. From community to home.')
+    expect(living).toMatchObject({ name: 'Campus Living', tagline: 'YOUR PLACE, SIMPLIFIED', slogan: 'Tap. Solve. Relax.', to: '/living/sign-in' })
+    expect(living!.closing).toBe('Settle in with ease. Sort what’s due. Stay connected.')
   })
   it('gives every card the same parts, so the cards are the same height', () => {
     for (const c of LAUNCHER_CARDS) expect(Object.keys(c).sort()).toEqual(['accent', 'audience', 'closing', 'id', 'name', 'preview', 'slogan', 'tagline', 'to'])

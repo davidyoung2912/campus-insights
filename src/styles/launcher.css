@@ -3,36 +3,50 @@
 .suite-head { text-align: center; margin-bottom: var(--space-4); }
 .suite-head__title { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-2) var(--space-4); margin-top: var(--space-4); max-width: 100%; }
 .suite-head__logo { width: clamp(5rem, 16vw, 9rem); height: auto; flex: none; filter: drop-shadow(0 4px 6px rgb(10 20 60 / 0.3)); }
-.suite-head__name { margin: 0; padding-inline-start: 0.12em; min-width: 0; font-size: clamp(2.25rem, 7vw, 4rem); font-weight: 800; letter-spacing: 0.12em; line-height: 1.05; color: var(--primary-dark, var(--primary)); }
+/* The names are set like the About header's (.mk-brand__name): mixed case, heavy and slightly tight. */
+.suite-head__name { margin: 0; min-width: 0; font-size: clamp(2.25rem, 7vw, 4rem); font-weight: 800; letter-spacing: -0.02em; line-height: 1.05; color: var(--primary); }
+.suite-head__campus { color: var(--primary-dark); }
 .suite-head__tag { margin: var(--space-2) auto 0; max-width: none; padding-inline-start: 0.16em; text-align: center; font-size: var(--fs-title); font-weight: 700; letter-spacing: 0.16em; color: var(--text); }
 .suite-head__lede { margin: var(--space-2) auto var(--space-4); width: fit-content; text-align: center; max-width: 40rem; color: var(--text-muted); font-size: var(--fs-body); }
 .suite-head__bar { min-height: 0; text-align: left; }
 .mk-nav--static { position: static; }
-.launcher__prompt { margin: var(--space-4) 0; text-align: center; font-size: var(--fs-title); font-weight: 700; color: var(--text); }
-.launcher__cards { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); grid-template-columns: 1fr; }
-@media (min-width: 720px) { .launcher__cards { grid-template-columns: 1fr 1fr; align-items: stretch; } }
-@media (min-width: 1100px) { .launcher__cards { grid-template-columns: repeat(3, 1fr); } }
+.launcher__prompt { margin: var(--space-4) auto; text-align: center; font-size: var(--fs-title); font-weight: 700; color: var(--text); }
+/* Cards are drawn at about three quarters of full size, so four fit a row. Fewer columns are capped in width, so a card keeps its shape. */
+.launcher__cards { list-style: none; margin: 0 auto; padding: 0; display: grid; gap: var(--space-4); grid-template-columns: 1fr; max-width: 20rem; }
+@media (min-width: 560px) { .launcher__cards { grid-template-columns: 1fr 1fr; align-items: stretch; max-width: 40rem; } }
+@media (min-width: 1000px) { .launcher__cards { grid-template-columns: repeat(4, 1fr); max-width: none; } }
 .launcher__cards > li { display: flex; }
 .launch-card {
-  display: flex; flex-direction: column; align-items: center; gap: var(--space-2); width: 100%; box-sizing: border-box; padding: var(--space-5); text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 100%; box-sizing: border-box; padding: var(--space-4); text-align: center; font-size: var(--fs-caption);
   --card-accent: var(--primary); /* set per card from launcher.ts */
-  color: var(--text); text-decoration: none; background: color-mix(in srgb, var(--card-accent) 16%, var(--bg)); border: 2px solid color-mix(in srgb, var(--card-accent) 45%, var(--border)); border-top: 0.5rem solid var(--card-accent); border-radius: var(--radius-card);
+  color: var(--text); text-decoration: none; background: color-mix(in srgb, var(--card-accent) 16%, var(--bg)); border: 2px solid color-mix(in srgb, var(--card-accent) 45%, var(--border)); border-top: 0.375rem solid var(--card-accent); border-radius: var(--radius-card);
   box-shadow: 0 2px 6px rgba(2, 2, 21, 0.12); transition: transform var(--t-mid, 200ms) var(--ease, ease), box-shadow var(--t-mid, 200ms) var(--ease, ease);
 }
-.launch-card__audience { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
+.launch-card__audience { display: inline-flex; align-items: center; gap: var(--space-2); font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--text-muted); }
 /* Hover lift and glow come from the shared card rule in widgets.css, as on the sign-in persona buttons. */
 .launch-card:hover, .launch-card:focus-within { border-color: var(--card-accent); background: color-mix(in srgb, var(--card-accent) 28%, var(--bg)); }
-.launch-card__logo { width: min(60vw, 11rem); height: auto; filter: drop-shadow(0 4px 6px rgba(10, 20, 60, 0.3)); }
-.launch-card__name { font-size: var(--fs-display); font-weight: 800; letter-spacing: 0.06em; line-height: 1.1; color: color-mix(in srgb, var(--card-accent) 82%, var(--text)); }
+.launch-card__logo { width: min(50vw, 8.25rem); height: auto; filter: drop-shadow(0 4px 6px rgba(10, 20, 60, 0.3)); }
+.launch-card__name { font-size: calc(var(--fs-display) * 0.75); font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; color: color-mix(in srgb, var(--card-accent) 82%, var(--text)); }
 .launch-card { position: relative; }
 .launch-card__link { color: inherit; text-decoration: none; }
 .launch-card__link::after { content: ''; position: absolute; inset: 0; border-radius: var(--radius-card); }
 .launch-card__link:focus-visible { outline: 3px solid var(--card-accent); outline-offset: 4px; }
 .launch-card__learn { position: relative; z-index: 1; margin-top: auto; }
-.launch-card__slogan { margin-bottom: var(--space-3); }
-.launch-card__tagline { font-size: var(--fs-body); font-weight: 700; letter-spacing: 0.14em; }
+.launch-card__slogan { margin-bottom: var(--space-2); }
+.launch-card__tagline { font-size: var(--fs-caption); font-weight: 700; letter-spacing: 0.14em; }
 .launch-card__slogan { font-weight: 600; color: var(--text-muted); }
-.launch-card__closing { padding-top: var(--space-3); font-weight: 600; font-style: italic; }
+.launch-card__closing { padding-top: var(--space-2); font-weight: 600; font-style: italic; }
+/* Phones: the same card, smaller again (about three quarters of the size above). */
+@media (max-width: 559px) {
+  .launcher__cards { max-width: 15rem; gap: var(--space-3); }
+  .launch-card { padding: var(--space-3); gap: 0.125rem; font-size: 0.75rem; }
+  .launch-card__logo { width: 6rem; }
+  .launch-card__name { font-size: calc(var(--fs-display) * 0.625); }
+  .launch-card__audience, .launch-card__tagline, .launch-card__slogan, .launch-card__closing { font-size: 0.75rem; }
+  .launch-card__slogan { margin-bottom: var(--space-1); }
+  .launch-card__closing { padding-top: var(--space-1); }
+  .launch-card__learn { font-size: var(--fs-caption); }
+}
 .launcher__footer { margin: var(--space-5) 0 0; text-align: center; }
 @media (prefers-reduced-motion: reduce) { .launch-card { transition: none; } }
 :root[data-motion='reduced'] .launch-card { transition: none; }

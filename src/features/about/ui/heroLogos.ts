@@ -1,3 +1,4 @@
+import type { ConstituentId } from '../../../shared/product/product'
 import overviewLogo from '../../../assets/logos/campus-insights-overview-logo.webp'
 import storyLogo from '../../../assets/logos/story-logo.webp'
 import architectureLogo from '../../../assets/logos/architecture-logo.webp'
@@ -29,6 +30,22 @@ import hereForYou from '../../../assets/logos/here-for-you-logo.webp'
 import readyToRoll from '../../../assets/logos/ready-to-roll-logo.webp'
 import findYourPlace from '../../../assets/logos/find-your-place-logo.webp'
 import betterTogether from '../../../assets/logos/better-together-logo.webp'
+import familyYourRelationship from '../../../assets/logos/family-your-relationship-logo.webp'
+import familyTasksDocuments from '../../../assets/logos/family-tasks-documents-logo.webp'
+import familyChargesPaying from '../../../assets/logos/family-charges-paying-logo.webp'
+import familyMoveInNotices from '../../../assets/logos/family-move-in-notices-logo.webp'
+import crewWorkQueue from '../../../assets/logos/crew-work-queue-logo.webp'
+import crewInTheField from '../../../assets/logos/crew-in-the-field-logo.webp'
+import crewReviewTurnCrews from '../../../assets/logos/crew-review-turn-crews-logo.webp'
+import crewScorecards from '../../../assets/logos/crew-scorecards-logo.webp'
+import leasingBrowseCompare from '../../../assets/logos/leasing-browse-compare-logo.webp'
+import leasingTours from '../../../assets/logos/leasing-tours-logo.webp'
+import leasingQuestionsHandoff from '../../../assets/logos/leasing-questions-handoff-logo.webp'
+import leasingSaveApply from '../../../assets/logos/leasing-save-apply-logo.webp'
+import connectAgreementsAccess from '../../../assets/logos/connect-agreements-access-logo.webp'
+import connectScorecardsReports from '../../../assets/logos/connect-scorecards-reports-logo.webp'
+import connectObligationsEvidence from '../../../assets/logos/connect-obligations-evidence-logo.webp'
+import connectEvidenceRoomNotices from '../../../assets/logos/connect-evidence-room-notices-logo.webp'
 
 /** The badge each About page shows in its banner, chosen by page. Campus Living pages with no matching badge keep Hudson in a pose. */
 export const HERO_LOGOS = {
@@ -37,3 +54,11 @@ export const HERO_LOGOS = {
   family: hereForYou, crew: readyToRoll, leasing: findYourPlace, connect: betterTogether,
   livingCommunity: community, livingRenew: moveOut, livingGuarantors: guarantors, livingTry, livingPrivacy, livingStatus,
 } as const
+
+/** The badge of each Campus Family, Crew, Leasing and Connect product page, by app and page path. */
+export const PRODUCT_LOGOS: Readonly<Record<ConstituentId, Readonly<Record<string, string>>>> = {
+  family: { relationships: familyYourRelationship, tasks: familyTasksDocuments, money: familyChargesPaying, movein: familyMoveInNotices },
+  crew: { queue: crewWorkQueue, field: crewInTheField, review: crewReviewTurnCrews, scorecards: crewScorecards },
+  leasing: { browse: leasingBrowseCompare, tours: leasingTours, ask: leasingQuestionsHandoff, apply: leasingSaveApply },
+  connect: { agreements: connectAgreementsAccess, measures: connectScorecardsReports, obligations: connectObligationsEvidence, room: connectEvidenceRoomNotices },
+}

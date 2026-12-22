@@ -108,11 +108,11 @@ Card content, as specified:
 - MYCROFT: Intelligence & Detection
 - INSIGHT CHARTS: Analytics & Decisions
 - WINSTON: Guidance & Assistance
-- From data to discovery. From discovery to decisions. From decisions to results.
+- Detect what matters. Decide what’s next. Deliver results.
 
 **Campus Living**: the Campus Living logo prominently centred at the top, then
 - CAMPUS LIVING / YOUR PLACE, SIMPLIFIED / Tap. Solve. Relax.
-- From keys to comfort. From comfort to community. From community to home.
+- Settle in with ease. Sort what’s due. Stay connected.
 
 The three product marks on the Insights card (`mycroft-logo`, `insight-charts-logo`, `winston-logo`) are already in `src/assets/logos/`; the plan uses them small beside each line. The Living logo exists at 320 px and needs a 512 px master (section 9). The page has one h1 (visually hidden: "Choose Campus Insights or Campus Living"), a one-line prompt ("Choose where you are headed."), and a footer line that says every person and figure is fictional. The Insights card goes to `/sign-in`, the Living card to `/living/sign-in`.
 

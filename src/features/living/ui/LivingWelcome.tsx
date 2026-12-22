@@ -1,4 +1,6 @@
 import { Link, useNavigate } from 'react-router'
+import { HudsonIntroCards } from '../../../shared/helper/HudsonIntroCards'
+import { PRODUCTS } from '../../../shared/product/product'
 import { markPhaseSeen } from '../../../shared/api/livingEndpoints'
 import { markLivingIntroSeen } from '../../../shared/welcome/livingIntro'
 import { Button } from '../../../shared/ui/Button'
@@ -84,6 +86,8 @@ export default function LivingWelcome() {
             })}
           </ul>
         </section>
+
+        <HudsonIntroCards appName={PRODUCTS.living.name} />
 
         <div className="persona__go">
           <Button icon={House} onClick={() => void proceed()}>Go to my Home</Button>

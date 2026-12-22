@@ -81,7 +81,7 @@ What this means: the registry, route table, sign-in check, head hook, palettes a
 | Id and address | `family`, `/family` | `crew`, `/crew` | `leasing`, `/leasing` | `connect`, `/connect` |
 | Tagline | PEACE OF MIND, SIMPLIFIED | PROPERTY OPS, SIMPLIFIED | FINDING YOUR PLACE, SIMPLIFIED | PARTNER INSIGHT, SIMPLIFIED |
 | Slogan | Connected. Informed. Assured. | Tap. Complete. Done. | Browse. Tour. Apply. | Align. Govern. Report. |
-| Closing line | From move-in day to milestones. From milestones to peace of mind. From peace of mind to home. | From walk-throughs to work orders. From work orders to fixes. From fixes to five-star living. | From live availability to tours. From tours to your application. From application to home. | From shared metrics to clarity. From clarity to alignment. From alignment to student success. |
+| Closing line | Stay informed. Step in when needed. Support their success. | Claim the job. Complete it right. Close it out. | Find what fits. Feel the place. Finish your application. | Agree what counts. Account for commitments. Advance together. |
 | Who | Guarantors, authorized payers, family (proposal 5) | Vendors, contractors, turn crews (6) | Prospects, applicants, touring families (8) | University and P3 partners (7) |
 | Relationship to Living | A contained expansion: Living's design and, later, its resident link (proposal 1.2, 1.4) | Separate field app | Public-first funnel that converts into Living onboarding | Separate partner portal over curated Insights data |
 | Companion (placeholder) | Hudson, waving | Hudson, maintenance | Hudson, keys | Hudson, calendar |

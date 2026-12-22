@@ -56,21 +56,21 @@ export const PRODUCTS: Readonly<Record<ProductId, Product>> = {
   insights: {
     id: 'insights', name: 'Campus Insights', shortName: 'Insights', tagline: 'The Insights Engine', slogan: 'See More. Understand More. Do More.',
     aboutPath: '/about', signInPath: '/sign-in', homePath: '/', themeColor: '#003595', manifest: '/manifest.webmanifest', companion: 'owl',
-    audience: 'For the team', closing: 'From data to discovery. From discovery to decisions. From decisions to results.', preview: false, placeholderArt: false,
+    audience: 'For the team', closing: 'Detect what matters. Decide what’s next. Deliver results.', preview: false, placeholderArt: false,
   },
   living: {
     id: 'living', name: 'Campus Living', shortName: 'Living', tagline: 'Your Place, Simplified', slogan: 'Tap. Solve. Relax.',
     aboutPath: '/living/about', signInPath: '/living/sign-in', homePath: '/living', themeColor: '#14284b', manifest: '/living.webmanifest', companion: 'hudson',
-    audience: 'For residents', closing: 'From keys to comfort. From comfort to community. From community to home.', preview: false, placeholderArt: false,
+    audience: 'For residents', closing: 'Settle in with ease. Sort what’s due. Stay connected.', preview: false, placeholderArt: false,
   },
   family: constituent('family', 'Campus Family', 'Family', 'PEACE OF MIND, SIMPLIFIED', 'Connected. Informed. Assured.', 'For families and guarantors',
-    'From move-in day to milestones. From milestones to peace of mind. From peace of mind to home.'),
+    'Stay informed. Step in when needed. Support their success.'),
   crew: constituent('crew', 'Campus Crew', 'Crew', 'PROPERTY OPS, SIMPLIFIED', 'Tap. Complete. Done.', 'For vendors and turn crews',
-    'From walk-throughs to work orders. From work orders to fixes. From fixes to five-star living.'),
+    'Claim the job. Complete it right. Close it out.'),
   leasing: constituent('leasing', 'Campus Leasing', 'Leasing', 'FINDING YOUR PLACE, SIMPLIFIED', 'Browse. Tour. Apply.', 'For prospects and touring families',
-    'From live availability to tours. From tours to your application. From application to home.'),
+    'Find what fits. Feel the place. Finish your application.'),
   connect: constituent('connect', 'Campus Connect', 'Connect', 'PARTNER INSIGHT, SIMPLIFIED', 'Align. Govern. Report.', 'For university and P3 partners',
-    'From shared metrics to clarity. From clarity to alignment. From alignment to student success.'),
+    'Agree what counts. Account for commitments. Advance together.'),
 }
 
 /** The address prefix of every product but Campus Insights, which owns every other address. */

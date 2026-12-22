@@ -3,6 +3,7 @@ import { CONSTITUENT_IDS, PRODUCTS } from '../../../../shared/product/product'
 import { constituentPages, constituentSite } from './content'
 import { APPS } from '../../../constituent/domain/apps'
 import { PRODUCT_PAGES, TRY_PEOPLE } from './pages'
+import { PRODUCT_LOGOS } from '../../ui/heroLogos'
 
 const REAL = /Entrata|Yardi|RealPage|University of|State University|FERPA/i
 
@@ -17,6 +18,9 @@ describe('Campus Family, Crew, Leasing and Connect product pages', () => {
       expect(constituentSite(id).endPath).toBe('try')
       expect(constituentSite(id).basePath).toBe(PRODUCTS[id].aboutPath)
     }
+  })
+  it('has a badge for every product page', () => {
+    for (const id of CONSTITUENT_IDS) expect(Object.keys(PRODUCT_LOGOS[id]).sort(), id).toEqual(PRODUCT_PAGES[id].map((p) => p.path).sort())
   })
   it('gives every band something to show, and every item an honest label', () => {
     for (const id of CONSTITUENT_IDS) for (const page of PRODUCT_PAGES[id]) {

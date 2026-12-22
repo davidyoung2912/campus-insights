@@ -5,6 +5,7 @@ import { CircleUser, LogIn } from '../../../../shared/ui/icons'
 import { useSession } from '../../../../shared/auth/useSession'
 import { Band, Checklist, Hero, SiteTable } from '../../ui/Blocks'
 import type { SitePage } from '../../domain/content'
+import { PRODUCT_LOGOS } from '../../ui/heroLogos'
 import { PRODUCT_PAGES, TRY_PEOPLE, type Band as BandData, type ProductPageData } from '../domain/pages'
 import { OVERVIEWS, type Item } from '../domain/content'
 
@@ -37,7 +38,7 @@ export function ProductPage({ id, page }: { id: ConstituentId; page: SitePage })
   if (!data) return null
   return (
     <>
-      <Hero page={page} pose={data.pose} kicker={data.kicker} />
+      <Hero page={page} pose={data.pose} kicker={data.kicker} logo={PRODUCT_LOGOS[id][data.path]} />
       {data.bands.map((b) => <BandView key={b.id} b={b} />)}
       <Band id="more" title="Keep reading">
         <p>See <Link to={`${PRODUCTS[id].aboutPath}/status`}>Status</Link> for everything that works and everything that does not, and <Link to={`${PRODUCTS[id].aboutPath}/next`}>What's Next</Link> for what comes after.</p>

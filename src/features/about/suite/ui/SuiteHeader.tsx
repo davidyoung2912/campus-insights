@@ -8,7 +8,7 @@ export default function SuiteHeader() {
     <header className="suite-head">
       <div className="suite-head__title">
         <img className="suite-head__logo" src={SUITE_SITE.brandLogo?.logo} alt="" width={96} height={96} />
-        <h1 className="suite-head__name">{SUITE_NAME.toUpperCase()}</h1>
+        <h1 className="suite-head__name"><span className="suite-head__campus">Campus</span> {SUITE_NAME.replace('Campus ', '')}</h1>
       </div>
       <p className="suite-head__tag">{SUITE_TAGLINE.toUpperCase()}</p>
       <p className="suite-head__lede">{SUITE_LEDE}</p>
