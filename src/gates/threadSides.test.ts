@@ -9,7 +9,7 @@ const api = walk('server/CampusInsights.Api').filter((f) => f.endsWith('.cs') &&
 
 describe('conversation sides', () => {
   it('keeps staff threads in the staff stores', () => {
-    const allowed = ['ActionStore.cs', 'DemoResetStore.cs', 'MycroftFindingReadStore.cs', 'TeamworkStore.cs', 'ThreadShared.cs', 'ThreadSql.cs', 'ThreadStore.cs']
+    const allowed = ['ActionStore.cs', 'DemoResetStore.cs', 'MycroftFindingReadStore.cs', 'PlaceStore.cs', 'TeamworkStore.cs', 'ThreadShared.cs', 'ThreadSql.cs', 'ThreadStore.cs']
     const users = api.filter((f) => /\bcomm\.(Thread|ThreadRead|Message|MessageRevision|Mention|Reaction)\b|ThreadSql\./.test(readFileSync(f, 'utf8'))).map((f) => basename(f))
     expect(users.filter((f) => !allowed.includes(f))).toEqual([])
     expect(users).toContain('ThreadStore.cs')

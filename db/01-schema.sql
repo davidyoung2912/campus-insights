@@ -4958,6 +4958,97 @@ IF OBJECT_ID(N'app.FigureQuestionTarget',N'U') IS NULL CREATE TABLE app.FigureQu
  CONSTRAINT FK_FigureQuestionTarget_Question FOREIGN KEY(FigureQuestionKey) REFERENCES app.FigureQuestion(FigureQuestionKey),
  CONSTRAINT FK_FigureQuestionTarget_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
+/* PLACE PAGES, ANNOUNCEMENTS AND THE SITE TEAM'S DAY (collaboration C4, docs/collaboration-c4-plan.md). Who belongs to a place is read from access, never stored. */
+IF OBJECT_ID(N'app.Room',N'U') IS NULL CREATE TABLE app.Room(
+ RoomKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), KindCode NVARCHAR(8) NOT NULL, PropertyKey BIGINT NULL, RegionKey BIGINT NULL, DutyCode NVARCHAR(20) NULL, ProjectKey BIGINT NULL,
+ ArchivedAtUtc DATETIME2(3) NULL, ArchivedByUserKey BIGINT NULL,
+ CONSTRAINT UQ_Room_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Room_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Room_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
+ CONSTRAINT FK_Room_Project FOREIGN KEY(ProjectKey) REFERENCES dw.DimProject(ProjectKey),
+ CONSTRAINT FK_Room_ArchivedBy FOREIGN KEY(ArchivedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Room_Kind CHECK((KindCode=N'PROPERTY' AND PropertyKey IS NOT NULL AND RegionKey IS NULL AND DutyCode IS NULL AND ProjectKey IS NULL)
+   OR (KindCode=N'REGION' AND RegionKey IS NOT NULL AND PropertyKey IS NULL AND DutyCode IS NULL AND ProjectKey IS NULL)
+   OR (KindCode=N'DUTY' AND DutyCode IS NOT NULL AND PropertyKey IS NULL AND RegionKey IS NULL AND ProjectKey IS NULL)
+   OR (KindCode=N'PROJECT' AND ProjectKey IS NOT NULL AND PropertyKey IS NULL AND RegionKey IS NULL AND DutyCode IS NULL)),
+ CONSTRAINT CK_Room_Archive CHECK(ArchivedAtUtc IS NULL OR KindCode=N'PROJECT')
+);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Room_Property' AND object_id=OBJECT_ID(N'app.Room')) CREATE UNIQUE INDEX UX_Room_Property ON app.Room(PropertyKey) WHERE PropertyKey IS NOT NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Room_Region' AND object_id=OBJECT_ID(N'app.Room')) CREATE UNIQUE INDEX UX_Room_Region ON app.Room(RegionKey) WHERE RegionKey IS NOT NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Room_Duty' AND object_id=OBJECT_ID(N'app.Room')) CREATE UNIQUE INDEX UX_Room_Duty ON app.Room(DutyCode) WHERE DutyCode IS NOT NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Room_Project' AND object_id=OBJECT_ID(N'app.Room')) CREATE UNIQUE INDEX UX_Room_Project ON app.Room(ProjectKey) WHERE ProjectKey IS NOT NULL;
+IF OBJECT_ID(N'app.RoomThread',N'U') IS NULL CREATE TABLE app.RoomThread(
+ RoomThreadKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RoomKey BIGINT NOT NULL, TypeCode NVARCHAR(10) NOT NULL, Title NVARCHAR(80) NOT NULL,
+ StartedByUserKey BIGINT NOT NULL, StartedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_RoomThread_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_RoomThread_Room FOREIGN KEY(RoomKey) REFERENCES app.Room(RoomKey),
+ CONSTRAINT FK_RoomThread_StartedBy FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_RoomThread_Type CHECK(TypeCode IN(N'QUESTION',N'UPDATE',N'IDEA',N'PROBLEM'))
+);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_RoomThread_Room' AND object_id=OBJECT_ID(N'app.RoomThread')) CREATE INDEX IX_RoomThread_Room ON app.RoomThread(RoomKey,StartedAtUtc);
+IF OBJECT_ID(N'app.Announcement',N'U') IS NULL CREATE TABLE app.Announcement(
+ AnnouncementKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AudienceCode NVARCHAR(10) NOT NULL, ScopeTypeCode NVARCHAR(12) NOT NULL, PropertyKey BIGINT NULL, RegionKey BIGINT NULL, DutyCode NVARCHAR(20) NULL,
+ Title NVARCHAR(80) NOT NULL, BodyText NVARCHAR(400) NOT NULL, EffectiveDate DATE NOT NULL, ExpiryDate DATE NOT NULL, NeedsConfirm BIT NOT NULL DEFAULT(0), SourceTypeCode NVARCHAR(10) NULL, SourceText NVARCHAR(120) NULL,
+ PostToSlack BIT NOT NULL DEFAULT(0), StateCode NVARCHAR(10) NOT NULL, ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, RemindedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Announcement_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Announcement_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Announcement_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
+ CONSTRAINT FK_Announcement_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Announcement_DecidedBy FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Announcement_Audience CHECK(AudienceCode IN(N'STAFF',N'RESIDENTS',N'FAMILIES')),
+ CONSTRAINT CK_Announcement_Scope CHECK((ScopeTypeCode=N'PROPERTY' AND PropertyKey IS NOT NULL AND RegionKey IS NULL)
+   OR (ScopeTypeCode=N'REGION' AND RegionKey IS NOT NULL AND PropertyKey IS NULL) OR (ScopeTypeCode=N'COMPANY' AND PropertyKey IS NULL AND RegionKey IS NULL)),
+ CONSTRAINT CK_Announcement_State CHECK(StateCode IN(N'PENDING',N'PUBLISHED',N'RETURNED',N'WITHDRAWN')),
+ CONSTRAINT CK_Announcement_Dates CHECK(ExpiryDate>=EffectiveDate),
+ CONSTRAINT CK_Announcement_StaffOnly CHECK(AudienceCode=N'STAFF' OR (NeedsConfirm=0 AND PostToSlack=0 AND DutyCode IS NULL)),
+ CONSTRAINT CK_Announcement_Source CHECK(SourceTypeCode IS NULL OR SourceTypeCode IN(N'RULE',N'FEE',N'RATE',N'PLAYBOOK')),
+ CONSTRAINT CK_Announcement_Separation CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>ByUserKey)
+);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Announcement_State' AND object_id=OBJECT_ID(N'app.Announcement')) CREATE INDEX IX_Announcement_State ON app.Announcement(StateCode,ExpiryDate);
+IF OBJECT_ID(N'app.Acknowledgement',N'U') IS NULL CREATE TABLE app.Acknowledgement(
+ AcknowledgementKey BIGINT IDENTITY PRIMARY KEY, AnnouncementKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, PropertyKey BIGINT NULL, AskedAtUtc DATETIME2(3) NOT NULL, ConfirmedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Acknowledgement UNIQUE(AnnouncementKey,AppUserKey),
+ CONSTRAINT FK_Acknowledgement_Announcement FOREIGN KEY(AnnouncementKey) REFERENCES app.Announcement(AnnouncementKey),
+ CONSTRAINT FK_Acknowledgement_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Acknowledgement_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Acknowledgement_User' AND object_id=OBJECT_ID(N'app.Acknowledgement')) CREATE INDEX IX_Acknowledgement_User ON app.Acknowledgement(AppUserKey,ConfirmedAtUtc);
+IF OBJECT_ID(N'app.AnnouncementQuestion',N'U') IS NULL CREATE TABLE app.AnnouncementQuestion(
+ AnnouncementQuestionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AnnouncementKey BIGINT NOT NULL, QuestionText NVARCHAR(300) NOT NULL, AskedByUserKey BIGINT NOT NULL, AskedAtUtc DATETIME2(3) NOT NULL,
+ AnswerText NVARCHAR(600) NULL, AnsweredByUserKey BIGINT NULL, AnsweredAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_AnnouncementQuestion_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_AnnouncementQuestion_Announcement FOREIGN KEY(AnnouncementKey) REFERENCES app.Announcement(AnnouncementKey),
+ CONSTRAINT FK_AnnouncementQuestion_AskedBy FOREIGN KEY(AskedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_AnnouncementQuestion_AnsweredBy FOREIGN KEY(AnsweredByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AnnouncementQuestion' AND object_id=OBJECT_ID(N'app.AnnouncementQuestion')) CREATE INDEX IX_AnnouncementQuestion ON app.AnnouncementQuestion(AnnouncementKey);
+IF OBJECT_ID(N'app.DayEntry',N'U') IS NULL CREATE TABLE app.DayEntry(
+ DayEntryKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(10) NOT NULL, DutyCode NVARCHAR(20) NOT NULL, UnitCode NVARCHAR(20) NULL,
+ BodyText NVARCHAR(300) NOT NULL, DueDate DATE NOT NULL, ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ToUserKey BIGINT NULL, AcknowledgedByUserKey BIGINT NULL, AcknowledgedAtUtc DATETIME2(3) NULL,
+ DoneByUserKey BIGINT NULL, DoneAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_DayEntry_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_DayEntry_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DayEntry_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DayEntry_To FOREIGN KEY(ToUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DayEntry_AcknowledgedBy FOREIGN KEY(AcknowledgedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DayEntry_DoneBy FOREIGN KEY(DoneByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DayEntry_Type CHECK(TypeCode IN(N'NOTE',N'PROMISE',N'HANDOVER')),
+ CONSTRAINT CK_DayEntry_Ack CHECK(AcknowledgedByUserKey IS NULL OR AcknowledgedByUserKey<>ByUserKey)
+);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DayEntry_Property' AND object_id=OBJECT_ID(N'app.DayEntry')) CREATE INDEX IX_DayEntry_Property ON app.DayEntry(PropertyKey,DueDate);
+IF OBJECT_ID(N'app.Checklist',N'U') IS NULL CREATE TABLE app.Checklist(
+ ChecklistKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, Title NVARCHAR(120) NOT NULL, CadenceCode NVARCHAR(8) NOT NULL, DutyCode NVARCHAR(20) NOT NULL,
+ StartDate DATE NOT NULL, AddedByUserKey BIGINT NOT NULL, RemovedDate DATE NULL,
+ CONSTRAINT UQ_Checklist_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Checklist_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Checklist_AddedBy FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Checklist_Cadence CHECK(CadenceCode IN(N'DAILY',N'WEEKLY'))
+);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Checklist_Property' AND object_id=OBJECT_ID(N'app.Checklist')) CREATE INDEX IX_Checklist_Property ON app.Checklist(PropertyKey);
+IF OBJECT_ID(N'app.ChecklistTick',N'U') IS NULL CREATE TABLE app.ChecklistTick(
+ ChecklistTickKey BIGINT IDENTITY PRIMARY KEY, ChecklistKey BIGINT NOT NULL, PeriodDate DATE NOT NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ChecklistTick UNIQUE(ChecklistKey,PeriodDate),
+ CONSTRAINT FK_ChecklistTick_Checklist FOREIGN KEY(ChecklistKey) REFERENCES app.Checklist(ChecklistKey),
+ CONSTRAINT FK_ChecklistTick_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
 /* LEAD DESK (industry expansion V2a, E25). Contact history and lost reasons over the warehouse prospects: codes only, no names or message text. Read-only to the API. */
 IF OBJECT_ID(N'dw.FactLeadContact',N'U') IS NULL CREATE TABLE dw.FactLeadContact(
  LeadContactKey BIGINT IDENTITY PRIMARY KEY, ProspectKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ContactAtUtc DATETIME2(3) NOT NULL,

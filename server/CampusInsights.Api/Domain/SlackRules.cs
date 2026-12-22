@@ -11,6 +11,7 @@ public static class SlackCardKinds
     public const string Finding = "FINDING";
     public const string DataFeed = "DATA_FEED";
     public const string Handoff = "REVIEW_HANDOFF";
+    public const string Announcement = "ANNOUNCEMENT";
 }
 
 public static class SlackCategories
@@ -20,6 +21,8 @@ public static class SlackCategories
     public const string Data = "DATA";
     /// <summary>Work handed over from a review. It has no state to follow, so its card is posted once.</summary>
     public const string Work = "WORK";
+    /// <summary>A staff announcement somebody chose to post (C4). Posted once, to the announcements channel.</summary>
+    public const string Announcement = "ANNOUNCEMENT";
 }
 
 public static class SlackPurposes
@@ -29,6 +32,7 @@ public static class SlackPurposes
     public const string Region = "REGION";
     public const string Property = "PROPERTY";
     public const string Data = "DATA";
+    public const string Announce = "ANNOUNCE";
 }
 
 public static class SlackStatuses
@@ -77,6 +81,7 @@ public static class SlackRules
         "MYCROFT_FINDING" => SlackCardKinds.Finding,
         "DATA_FEED" => SlackCardKinds.DataFeed,
         "REVIEW_HANDOFF" => SlackCardKinds.Handoff,
+        "ANNOUNCEMENT" or "ANNOUNCEMENT_CONFIRM" => SlackCardKinds.Announcement,
         _ => null,
     };
 
@@ -85,6 +90,7 @@ public static class SlackRules
         SlackCardKinds.Finding => SlackCategories.Finding,
         SlackCardKinds.DataFeed => SlackCategories.Data,
         SlackCardKinds.Handoff => SlackCategories.Work,
+        SlackCardKinds.Announcement => SlackCategories.Announcement,
         _ => SlackCategories.Exception,
     };
 
@@ -111,6 +117,7 @@ public static class SlackRules
     {
         var category = CategoryOf(kind);
         var usable = bindings.Where(b => Takes(b, category, severity, nowUtc)).OrderBy(b => b.Key).ToList();
+        if (category == SlackCategories.Announcement) return usable.Where(b => b.PurposeCode == SlackPurposes.Announce).Take(1).ToList();
         if (category == SlackCategories.Data) return usable.Where(b => b.PurposeCode == SlackPurposes.Data).Take(1).ToList();
 
         var home = (propertyKey is null ? null : usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Property && b.PropertyKey == propertyKey))
@@ -128,7 +135,7 @@ public static class SlackRules
 
     public static string Reference(string kind, Guid? subjectId)
     {
-        var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", SlackCategories.Work => "WK", _ => "EX" };
+        var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", SlackCategories.Work => "WK", SlackCategories.Announcement => "AN", _ => "EX" };
         return subjectId is { } id ? $"{prefix}-{id.ToString("N")[..8].ToUpperInvariant()}" : prefix;
     }
 
@@ -137,6 +144,7 @@ public static class SlackRules
     {
         SlackCardKinds.Finding when subjectId is { } id => $"/findings/{id:D}",
         SlackCardKinds.ExceptionRaised or SlackCardKinds.ExceptionOverdue when subjectId is { } id => $"/work/exceptions/{id:D}",
+        SlackCardKinds.Announcement when subjectId is { } id => $"/work/announcements/{id:D}",
         _ => "/work",
     };
 
@@ -146,6 +154,7 @@ public static class SlackRules
         SlackCardKinds.ExceptionOverdue => "An exception missed its response time.",
         SlackCardKinds.Finding => "Mycroft has a finding.",
         SlackCardKinds.Handoff => "Work was handed over from a review.",
+        SlackCardKinds.Announcement => "A staff announcement was published.",
         _ => "A data feed needs attention.",
     };
 

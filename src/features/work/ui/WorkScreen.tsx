@@ -5,7 +5,7 @@ import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox, FolderOpen } from '../../../shared/ui/icons'
+import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin } from '../../../shared/ui/icons'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
@@ -82,7 +82,12 @@ export default function WorkScreen() {
     <>
       <PageHeader title="Work" subtext="Actions, exceptions and follow-ups" icon={ListChecks} />
       <div className="page">
-        <RelatedPages pages={[{ to: '/work/approvals', label: 'Waiting for my approval', icon: ThumbsUp, permission: 'PORTFOLIO.READ' }]} />
+        <RelatedPages pages={[
+          { to: '/work/day', label: 'The day', icon: CalendarCheck, permission: 'PORTFOLIO.READ' },
+          { to: '/work/announcements', label: 'Announcements', icon: Megaphone, permission: 'PORTFOLIO.READ' },
+          { to: '/work/places', label: 'Places', icon: MapPin, permission: 'PORTFOLIO.READ' },
+          { to: '/work/approvals', label: 'Waiting for my approval', icon: ThumbsUp, permission: 'PORTFOLIO.READ' },
+        ]} />
         <TeamQueue />
         <nav aria-label="Work sections" className="subnav">
           {TABS.map((t) => <Link key={t.key} to={`/work?tab=${t.key}`} replace aria-current={t.key === tab ? 'page' : undefined} className="subnav__link">{createElement(TAB_ICONS[t.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{t.label}</Link>)}

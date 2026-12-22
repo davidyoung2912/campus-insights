@@ -16,6 +16,7 @@ import '../../../styles/constituent.css'
 import { ConstituentSignIn } from './ConstituentSignIn'
 import { SignedInFrame } from './ConstituentFrame'
 import { PAGE_ROUTES } from './pageRoutes'
+import { TeamAnnouncements } from './TeamCoordination'
 import FamilyInvite from './FamilyInvite'
 import LeasingInvite from './LeasingInvite'
 import LeasingLanding from './LeasingLanding'
@@ -85,6 +86,7 @@ export default function ConstituentApp() {
       {id === 'leasing' && <Route path="invite/:token" element={<LeasingInvite />} />}
       {id === 'leasing' && <Route path="landing/:code" element={<LeasingLanding />} />}
       <Route element={isExtension(id) ? <PreviewFrame id={id} /> : <Frame id={id} />}>
+        {id === 'leasing' && <Route path="team/announcements" element={<TeamAnnouncements base="/leasing/team" />} />}
         {PAGE_ROUTES}
       </Route>
     </Routes>

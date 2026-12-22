@@ -240,6 +240,13 @@ Rules: a thread grants no access; no audience store touches `comm` threads (`gat
 
 Expansion V1 (industry plan; checkpoint `docs/industry-expansion-v1-plan.md`): 37 charts over loaded data. Server: `Services/{Finance,Asset,Leasing,Occupancy,Facilities}Charts.cs` (pure; the widgets gate scans `*Charts.cs` too), further charts in `Metrics/WorklistCharts.cs`, `SupplyReviews.cs`, `WorkforceRiskReviews.cs`; optional fields on the result records carry the new counts (`FinanceResult.PropertyAccounts`, `FacilitiesFacts.Shapes`, `ContractFacts.Orders`, `PricingSheet.RateHistory|Spread`); `GET /analytics/occupancy/inventory-regions`. Client: every chart kind is a chart widget (`shared/widgets/logic/widgetModel.ts`), `features/performance/ui/RegionInventoryCard.tsx`. Tests `*ViewsTests.cs`; fixtures `docs/kpi-fixtures.md` sections 76 to 80.
 
+## Collaboration C4: place pages, announcements, the day
+
+Plan `collaboration-c4-plan.md`. Tables `app.Room`, `.RoomThread`, `.Announcement`, `.Acknowledgement`, `.AnnouncementQuestion`, `.DayEntry`, `.Checklist`, `.ChecklistTick`; seed `78-coordination.sql`.
+Server: `Domain/{Room,Announcement,Day}Rules.cs` (tests `CommunityCoordinationRulesTests.cs`); `Data/{Place,Announcement,Day}Store.cs`; `Services/{Place,Announcement,Day}Service.cs`; `Endpoints/{Place,Announcement,Day}Endpoints.cs` (`/places`, `/announcements`, `/day`, and the team routes under `/living/team` and `/leasing/team`). Place conversations are thread subject `ROOM_THREAD`; an archived page's threads are read only (`ThreadSubject.Closed`). Announcement cards go to the ANNOUNCE Slack channel only when chosen (`CommMessage.NoSlack`).
+Client: `features/work/ui/{Places,Place,PlaceThread,Announcements,Day}Screen.tsx` (`/work/places`, `/work/announcements`, `/work/day`), `shared/coordination/` (announcement and day views, used by the team apps too), `features/constituent/ui/TeamCoordination.tsx`, `shared/api/coordinationEndpoints.ts`. Proposed apps: `about/constituent/domain/extended/coordination.ts`; reserved event names `CommCatalog.Reserved`.
+Rules: place membership is read from access, never stored; a resident or family announcement is written to the store they already read and is never posted to Slack or asked to be confirmed; company-wide and outward ones need a second person; coverage is shown by property, never by person; a day book entry names a unit, never a resident.
+
 ## Collaboration C3: cases, blockers, questions on figures
 
 Plan `collaboration-c3-plan.md`. Tables `app.CaseFile`, `.CaseLink`, `.CaseParticipant`, `.CaseEvent`, `app.Blocker`, `app.FigureQuestion`, `.FigureQuestionTarget`; seed `64-cases.sql`.

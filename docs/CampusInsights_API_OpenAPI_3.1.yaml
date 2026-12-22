@@ -12,6 +12,12 @@ servers:
 - url: https://api.example.invalid
   description: Placeholder deployment URL; replace per environment
 tags:
+- name: Places
+  description: Place pages and their titled conversations.
+- name: Announcements
+  description: Announcements, confirmations and questions.
+- name: Day
+  description: The site team's morning board, day book and checks.
 - name: Cases
   description: Cases, blockers and questions on figures.
 - name: Inbox
@@ -26710,6 +26716,994 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/FigureAnswerRequest'
+  /api/v1/places:
+    get:
+      summary: "Places the person belongs to"
+      operationId: listPlaces
+      tags:
+      - Places
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/places/page:
+    get:
+      summary: "The front page of a place"
+      operationId: getPlacePage
+      tags:
+      - Places
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacePageEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: kind, in: query, required: true, schema: { type: string } }
+      - { name: placeId, in: query, required: false, schema: { type: string, format: uuid } }
+      - { name: dutyCode, in: query, required: false, schema: { type: string } }
+  /api/v1/places/threads/{threadId}:
+    get:
+      summary: "One titled conversation and its place"
+      operationId: getPlaceThread
+      tags:
+      - Places
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceThreadHeaderEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: threadId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/places/threads:
+    post:
+      summary: "Start a titled conversation"
+      operationId: startPlaceThread
+      tags:
+      - Places
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlaceThreadHeaderEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceThreadRequest'
+  /api/v1/places/archive:
+    post:
+      summary: "Archive a project page"
+      operationId: archivePlace
+      tags:
+      - Places
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PlacePageEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceArchiveRequest'
+  /api/v1/announcements:
+    get:
+      summary: "Announcements for and by the person"
+      operationId: listAnnouncements
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Write an announcement"
+      operationId: createAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementRequest'
+  /api/v1/announcements/{announcementId}:
+    get:
+      summary: "One announcement"
+      operationId: getAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/announcements/{announcementId}/decision:
+    post:
+      summary: "Approve or return, by a second person"
+      operationId: decideAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementDecisionRequest'
+  /api/v1/announcements/{announcementId}/remind:
+    post:
+      summary: "Remind those who have not confirmed"
+      operationId: remindAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/announcements/{announcementId}/withdraw:
+    post:
+      summary: "Withdraw"
+      operationId: withdrawAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/announcements/{announcementId}/questions/{questionId}/answer:
+    put:
+      summary: "Answer a question for everyone"
+      operationId: answerAnnouncementQuestion
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: questionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementAnswerRequest'
+  /api/v1/announcements/{announcementId}/confirm:
+    post:
+      summary: "Confirm it was read"
+      operationId: confirmAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/announcements/{announcementId}/questions:
+    post:
+      summary: "Ask a question"
+      operationId: askAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementQuestionRequest'
+  /api/v1/living/team/announcements:
+    get:
+      summary: "Announcements for the Living team"
+      operationId: listLivingAnnouncements
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/living/team/announcements/{announcementId}:
+    get:
+      summary: "One announcement"
+      operationId: getLivingAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/team/announcements/{announcementId}/confirm:
+    post:
+      summary: "Confirm it was read"
+      operationId: confirmLivingAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/team/announcements/{announcementId}/questions:
+    post:
+      summary: "Ask a question"
+      operationId: askLivingAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementQuestionRequest'
+  /api/v1/leasing/team/announcements:
+    get:
+      summary: "Announcements for the Leasing team"
+      operationId: listLeasingAnnouncements
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/leasing/team/announcements/{announcementId}:
+    get:
+      summary: "One announcement"
+      operationId: getLeasingAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/leasing/team/announcements/{announcementId}/confirm:
+    post:
+      summary: "Confirm it was read"
+      operationId: confirmLeasingAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/leasing/team/announcements/{announcementId}/questions:
+    post:
+      summary: "Ask a question"
+      operationId: askLeasingAnnouncement
+      tags:
+      - Announcements
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AnnouncementDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: announcementId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnnouncementQuestionRequest'
+  /api/v1/day:
+    get:
+      summary: "The morning board and day book for a property"
+      operationId: getDayBoard
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: propertyId, in: query, required: false, schema: { type: string, format: uuid } }
+  /api/v1/day/entries:
+    post:
+      summary: "Add to the day book"
+      operationId: addDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayEntryRequest'
+  /api/v1/day/entries/{entryId}/pass:
+    post:
+      summary: "Pass an entry to another duty"
+      operationId: passDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayPassRequest'
+  /api/v1/day/entries/{entryId}/acknowledge:
+    post:
+      summary: "Acknowledge an entry passed to you"
+      operationId: acknowledgeDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/day/entries/{entryId}/done:
+    post:
+      summary: "Mark an entry done"
+      operationId: finishDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/day/checks:
+    post:
+      summary: "Add a recurring check"
+      operationId: addDayCheck
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayCheckRequest'
+  /api/v1/day/checks/{checkId}/tick:
+    put:
+      summary: "Tick or untick a check"
+      operationId: tickDayCheck
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayTickRequest'
+  /api/v1/day/checks/{checkId}:
+    delete:
+      summary: "Remove a check"
+      operationId: removeDayCheck
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/team/day:
+    get:
+      summary: "The morning board and day book for a property"
+      operationId: getLivingDayBoard
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: propertyId, in: query, required: false, schema: { type: string, format: uuid } }
+  /api/v1/living/team/day/entries:
+    post:
+      summary: "Add to the day book"
+      operationId: addLivingDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayEntryRequest'
+  /api/v1/living/team/day/entries/{entryId}/pass:
+    post:
+      summary: "Pass an entry to another duty"
+      operationId: passLivingDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayPassRequest'
+  /api/v1/living/team/day/entries/{entryId}/acknowledge:
+    post:
+      summary: "Acknowledge an entry passed to you"
+      operationId: acknowledgeLivingDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/team/day/entries/{entryId}/done:
+    post:
+      summary: "Mark an entry done"
+      operationId: finishLivingDayEntry
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: entryId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/team/day/checks:
+    post:
+      summary: "Add a recurring check"
+      operationId: addLivingDayCheck
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayCheckRequest'
+  /api/v1/living/team/day/checks/{checkId}/tick:
+    put:
+      summary: "Tick or untick a check"
+      operationId: tickLivingDayCheck
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DayTickRequest'
+  /api/v1/living/team/day/checks/{checkId}:
+    delete:
+      summary: "Remove a check"
+      operationId: removeLivingDayCheck
+      tags:
+      - Day
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DayBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: checkId, in: path, required: true, schema: { type: string, format: uuid } }
 components:
   securitySchemes:
     bearerAuth:
@@ -27183,6 +28177,389 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    PlaceSummary:
+      type: object
+      properties:
+        kind: { type: string }
+        id: { type: string, format: uuid }
+        dutyCode: { type: string }
+        name: { type: string }
+        conversations: { type: integer }
+        lastAtUtc: { type: string, format: date-time }
+        archived: { type: boolean }
+      required: [kind, name, conversations, archived]
+    PlaceList:
+      type: object
+      properties:
+        places: { type: array, items: { $ref: '#/components/schemas/PlaceSummary' } }
+        threadTypes: { type: array, items: { $ref: '#/components/schemas/PlaceThreadType' } }
+      required: [places, threadTypes]
+    PlaceThreadType:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+      required: [code, label]
+    PlacePerson:
+      type: object
+      properties:
+        dutyCode: { type: string }
+        dutyLabel: { type: string }
+        placeName: { type: string }
+        name: { type: string }
+        backupName: { type: string }
+      required: [dutyCode, dutyLabel, placeName, name]
+    PlaceCase:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        stage: { type: string }
+        propertyName: { type: string }
+        nextDate: { type: string, format: date }
+      required: [id, title, stage, propertyName]
+    PlaceDate:
+      type: object
+      properties:
+        kind: { type: string }
+        title: { type: string }
+        date: { type: string, format: date }
+        route: { type: string }
+      required: [kind, title, date, route]
+    PlaceNote:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string }
+        authorName: { type: string }
+        createdAtUtc: { type: string, format: date-time }
+      required: [id, text, authorName, createdAtUtc]
+    PlaceThread:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        startedByName: { type: string }
+        startedAtUtc: { type: string, format: date-time }
+        messages: { type: integer }
+        lastAtUtc: { type: string, format: date-time }
+      required: [id, type, title, startedByName, startedAtUtc, messages]
+    PlacePage:
+      type: object
+      properties:
+        place: { $ref: '#/components/schemas/PlaceSummary' }
+        canPost: { type: boolean }
+        canArchive: { type: boolean }
+        people: { type: array, items: { $ref: '#/components/schemas/PlacePerson' } }
+        cases: { type: array, items: { $ref: '#/components/schemas/PlaceCase' } }
+        dates: { type: array, items: { $ref: '#/components/schemas/PlaceDate' } }
+        notes: { type: array, items: { $ref: '#/components/schemas/PlaceNote' } }
+        slackChannels: { type: array, items: { type: string } }
+        threads: { type: array, items: { $ref: '#/components/schemas/PlaceThread' } }
+      required: [place, canPost, canArchive, people, cases, dates, notes, slackChannels, threads]
+    PlaceThreadRequest:
+      type: object
+      properties:
+        kind: { type: string }
+        placeId: { type: string, format: uuid }
+        dutyCode: { type: string }
+        type: { type: string }
+        title: { type: string }
+    PlaceArchiveRequest:
+      type: object
+      properties:
+        placeId: { type: string, format: uuid }
+      required: [placeId]
+    PlaceThreadHeader:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        title: { type: string }
+        canPost: { type: boolean }
+        place: { $ref: '#/components/schemas/PlaceSummary' }
+      required: [id, type, title, canPost, place]
+    AnnouncementSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        audience: { type: string }
+        scope: { type: string }
+        scopeName: { type: string }
+        title: { type: string }
+        effectiveDate: { type: string, format: date }
+        expiryDate: { type: string, format: date }
+        state: { type: string }
+        byName: { type: string }
+        needsConfirm: { type: boolean }
+        mustConfirm: { type: boolean }
+        confirmed: { type: boolean }
+        canDecide: { type: boolean }
+        mine: { type: boolean }
+      required: [id, audience, scope, scopeName, title, effectiveDate, expiryDate, state, byName, needsConfirm, mustConfirm, confirmed, canDecide, mine]
+    AnnouncementPlace:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    AnnouncementOption:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+      required: [code, label]
+    AnnouncementList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AnnouncementSummary' } }
+        canCompose: { type: boolean }
+        canCompanyWide: { type: boolean }
+        properties: { type: array, items: { $ref: '#/components/schemas/AnnouncementPlace' } }
+        regions: { type: array, items: { $ref: '#/components/schemas/AnnouncementPlace' } }
+        duties: { type: array, items: { $ref: '#/components/schemas/AnnouncementOption' } }
+        sources: { type: array, items: { $ref: '#/components/schemas/AnnouncementOption' } }
+      required: [items, canCompose, canCompanyWide, properties, regions, duties, sources]
+    AnnouncementCoverage:
+      type: object
+      properties:
+        placeName: { type: string }
+        asked: { type: integer }
+        confirmed: { type: integer }
+        percent: { type: integer }
+      required: [placeName, asked, confirmed, percent]
+    AnnouncementQuestionData:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string }
+        askedAtUtc: { type: string, format: date-time }
+        answer: { type: string }
+        answeredByName: { type: string }
+        mine: { type: boolean }
+        canAnswer: { type: boolean }
+      required: [id, text, askedAtUtc, mine, canAnswer]
+    AnnouncementDetail:
+      type: object
+      properties:
+        announcement: { $ref: '#/components/schemas/AnnouncementSummary' }
+        body: { type: string }
+        sourceType: { type: string }
+        sourceText: { type: string }
+        postToSlack: { type: boolean }
+        dutyLabel: { type: string }
+        canAsk: { type: boolean }
+        canRemind: { type: boolean }
+        canWithdraw: { type: boolean }
+        coverage: { type: array, items: { $ref: '#/components/schemas/AnnouncementCoverage' } }
+        questions: { type: array, items: { $ref: '#/components/schemas/AnnouncementQuestionData' } }
+      required: [announcement, body, postToSlack, canAsk, canRemind, canWithdraw, coverage, questions]
+    AnnouncementRequest:
+      type: object
+      properties:
+        audience: { type: string }
+        scope: { type: string }
+        propertyId: { type: string, format: uuid }
+        regionId: { type: string, format: uuid }
+        dutyCode: { type: string }
+        title: { type: string }
+        body: { type: string }
+        effectiveDate: { type: string, format: date }
+        expiryDate: { type: string, format: date }
+        needsConfirm: { type: boolean }
+        postToSlack: { type: boolean }
+        sourceType: { type: string }
+        sourceText: { type: string }
+      required: [needsConfirm, postToSlack]
+    AnnouncementDecisionRequest:
+      type: object
+      properties:
+        approve: { type: boolean }
+      required: [approve]
+    AnnouncementQuestionRequest:
+      type: object
+      properties:
+        text: { type: string }
+    AnnouncementAnswerRequest:
+      type: object
+      properties:
+        text: { type: string }
+    DayPlace:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    DayChoice:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+      required: [code, label]
+    DayPerson:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    DayArrivals:
+      type: object
+      properties:
+        booked: { type: integer }
+        arrived: { type: integer }
+      required: [booked, arrived]
+    DayTour:
+      type: object
+      properties:
+        time: { type: string, format: time }
+        visitors: { type: integer }
+      required: [time, visitors]
+    DayWork:
+      type: object
+      properties:
+        code: { type: string }
+        priority: { type: string }
+        category: { type: string }
+        summary: { type: string }
+        vendorStatus: { type: string }
+      required: [code, priority, category, summary]
+    DayVisit:
+      type: object
+      properties:
+        workOrderCode: { type: string }
+        window: { type: string }
+        status: { type: string }
+      required: [workOrderCode, window, status]
+    DayDeadline:
+      type: object
+      properties:
+        title: { type: string }
+        dueDate: { type: string, format: date }
+        overdue: { type: boolean }
+      required: [title, dueDate, overdue]
+    DayCover:
+      type: object
+      properties:
+        awayName: { type: string }
+        coverName: { type: string }
+        until: { type: string, format: date }
+      required: [awayName, coverName, until]
+    DayEntryData:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        type: { type: string }
+        dutyCode: { type: string }
+        dutyLabel: { type: string }
+        unitCode: { type: string }
+        text: { type: string }
+        dueDate: { type: string, format: date }
+        byName: { type: string }
+        createdAtUtc: { type: string, format: date-time }
+        toName: { type: string }
+        acknowledgedByName: { type: string }
+        acknowledgedAtUtc: { type: string, format: date-time }
+        done: { type: boolean }
+        overdue: { type: boolean }
+        canAcknowledge: { type: boolean }
+      required: [id, type, dutyCode, dutyLabel, text, dueDate, byName, createdAtUtc, done, overdue, canAcknowledge]
+    DayCheck:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        cadence: { type: string }
+        dutyCode: { type: string }
+        dutyLabel: { type: string }
+        ticked: { type: boolean }
+        tickedByName: { type: string }
+        missedDate: { type: string, format: date }
+      required: [id, title, cadence, dutyCode, dutyLabel, ticked]
+    DayBoard:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        date: { type: string, format: date }
+        properties: { type: array, items: { $ref: '#/components/schemas/DayPlace' } }
+        canWrite: { type: boolean }
+        arrivals: { $ref: '#/components/schemas/DayArrivals' }
+        tours: { type: array, items: { $ref: '#/components/schemas/DayTour' } }
+        urgent: { type: array, items: { $ref: '#/components/schemas/DayWork' } }
+        visits: { type: array, items: { $ref: '#/components/schemas/DayVisit' } }
+        deadlines: { type: array, items: { $ref: '#/components/schemas/DayDeadline' } }
+        cover: { type: array, items: { $ref: '#/components/schemas/DayCover' } }
+        entries: { type: array, items: { $ref: '#/components/schemas/DayEntryData' } }
+        checks: { type: array, items: { $ref: '#/components/schemas/DayCheck' } }
+        duties: { type: array, items: { $ref: '#/components/schemas/DayChoice' } }
+        entryTypes: { type: array, items: { $ref: '#/components/schemas/DayChoice' } }
+        people: { type: array, items: { $ref: '#/components/schemas/DayPerson' } }
+      required: [propertyId, propertyName, date, properties, canWrite, arrivals, tours, urgent, visits, deadlines, cover, entries, checks, duties, entryTypes, people]
+    DayEntryRequest:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        type: { type: string }
+        dutyCode: { type: string }
+        unitCode: { type: string }
+        text: { type: string }
+        dueDate: { type: string, format: date }
+      required: [propertyId]
+    DayPassRequest:
+      type: object
+      properties:
+        dutyCode: { type: string }
+        userId: { type: string, format: uuid }
+    DayCheckRequest:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        title: { type: string }
+        cadence: { type: string }
+        dutyCode: { type: string }
+      required: [propertyId]
+    DayTickRequest:
+      type: object
+      properties:
+        done: { type: boolean }
+      required: [done]
+    PlaceListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/PlaceList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    PlacePageEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/PlacePage' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    PlaceThreadHeaderEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/PlaceThreadHeader' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    AnnouncementListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/AnnouncementList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    AnnouncementDetailEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/AnnouncementDetail' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    DayBoardEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/DayBoard' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
     AskChoiceData:
       type: object
       required: [code, label]

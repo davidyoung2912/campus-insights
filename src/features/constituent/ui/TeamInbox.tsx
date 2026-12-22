@@ -6,7 +6,7 @@ import { inAppRoute } from '../../../shared/handoffs/handoff'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ArrowRight, RotateCcw, Send } from '../../../shared/ui/icons'
+import { ArrowRight, CalendarCheck, Megaphone, RotateCcw, Send } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useTeamInbox } from '../hooks/useTeamInbox'
 
@@ -26,6 +26,10 @@ export default function TeamInbox({ app }: { app: TeamApp }) {
   return (
     <Card labelledBy="cs-inbox-h">
       <h2 id="cs-inbox-h">Inbox</h2>
+      <div className="work-actions">
+        {app === 'living' && <LinkButton icon={CalendarCheck} variant="secondary" to="/living/team/day">The day</LinkButton>}
+        <LinkButton icon={Megaphone} variant="secondary" to={app === 'living' ? '/living/team/announcements' : '/leasing/team/announcements'}>Announcements</LinkButton>
+      </div>
       {query.isPending && <PageLoading label="Loading your inbox" />}
       {query.isError && (
         <Banner kind="warning" title="Your inbox could not load" action={<Button icon={RotateCcw} variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>

@@ -2,6 +2,7 @@ import type { ExtensionId } from '../../../../../shared/product/product'
 import { EXTENDED_APPS } from '../../../../../domain/constituentApps'
 import { EXTENSION_IDS } from '../../../../../shared/product/product'
 import { CAPITAL_ABOUT } from './capital'
+import { coordinationBand } from './coordination'
 import { MARKETPLACE_ABOUT } from './marketplace'
 import { PROJECTS_ABOUT } from './projects'
 import { SAFETY_ABOUT } from './safety'
@@ -16,6 +17,7 @@ const byExtension = <T>(pick: (about: ExtendedAbout, id: ExtensionId) => T): Rea
 
 export const EXTENDED_TECHNICAL = byExtension((a) => a.technical)
 export const EXTENDED_OVERVIEWS = byExtension((a, id) => ({ ...a.overview, people: EXTENDED_APPS[id].profiles.map(({ name, story }) => ({ name, story })) }))
-export const EXTENDED_PRODUCT_PAGES = byExtension((a) => a.pages)
+// The coordination band closes each app's first page.
+export const EXTENDED_PRODUCT_PAGES = byExtension((a, id) => a.pages.map((page, i) => (i === 0 ? { ...page, bands: [...page.bands, coordinationBand(id)] } : page)))
 export const EXTENDED_TRY_PEOPLE = byExtension((_, id) => EXTENDED_APPS[id].profiles.map((p) => ({ name: p.name, story: p.story, intro: p.welcome.intro, sees: p.includes, never: p.excludes })))
 export const EXTENDED_NEXT = byExtension((a) => a.next)

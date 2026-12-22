@@ -21,6 +21,8 @@ public sealed class ThreadSubject
     public string Mark { get; set; } = "";
     public long? OwnerKey { get; set; }
     public long? SecondOwnerKey { get; set; }
+    /// <summary>An archived place page: read only.</summary>
+    public bool Closed { get; set; }
 }
 
 public sealed class ThreadMessageRef
@@ -78,6 +80,8 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
                 OR EXISTS(SELECT 1 FROM app.ReportDefinition r WHERE r.ReportDefinitionKey = a.ReportDefinitionKey AND (r.AppUserKey = u.AppUserKey
                   OR EXISTS(SELECT 1 FROM app.ReportRecipient rr WHERE rr.ReportDefinitionKey = r.ReportDefinitionKey AND rr.RecipientUserKey = u.AppUserKey AND rr.StatusCode = N'APPROVED'))))))
         AND (@Type <> N'CONNECT_PACKAGE' OR EXISTS(SELECT 1 FROM app.fnAllowedAgreement(u.AppUserKey, @now) aa WHERE aa.PartnershipAgreementKey = @RecordKey))
+        AND (@Type <> N'ROOM_THREAD' OR EXISTS(SELECT 1 FROM app.RoomThread rt JOIN app.Room rm ON rm.RoomKey = rt.RoomKey WHERE rt.RoomThreadKey = @RecordKey
+              AND (rm.RegionKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) ra JOIN dw.DimProperty rg ON rg.PropertyKey = ra.PropertyKey WHERE rg.RegionKey = rm.RegionKey))))
         AND (@PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = @PropertyKey))
         AND (@PropertyKey IS NOT NULL OR @ProjectKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProject(u.AppUserKey, @now) ap WHERE ap.ProjectKey = @ProjectKey))
         """;
@@ -95,6 +99,11 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Property or ThreadSubjects.Chart => "SELECT p.PropertyKey AS RecordKey, p.PropertyKey, p.PropertyName AS Title FROM dw.DimProperty p WHERE p.PublicId = @id",
         ThreadSubjects.Project => "SELECT pr.ProjectKey AS RecordKey, pr.ProjectKey, pr.ProjectName AS Title FROM dw.DimProject pr WHERE pr.PublicId = @id",
         ThreadSubjects.Case => "SELECT k.CaseFileKey AS RecordKey, k.PropertyKey, k.Title, k.LeadUserKey AS OwnerKey, k.TurnUserKey AS SecondOwnerKey FROM app.CaseFile k WHERE k.PublicId = @id",
+        ThreadSubjects.RoomThread => """
+            SELECT rt.RoomThreadKey AS RecordKey, rm.PropertyKey, rm.ProjectKey, rt.Title, rt.StartedByUserKey AS OwnerKey,
+              CAST(CASE WHEN rm.ArchivedAtUtc IS NULL THEN 0 ELSE 1 END AS BIT) AS Closed
+            FROM app.RoomThread rt JOIN app.Room rm ON rm.RoomKey = rt.RoomKey WHERE rt.PublicId = @id
+            """,
         ThreadSubjects.ResidentRequest => """
             SELECT q.ResidentRequestKey AS RecordKey, a.PropertyKey, N'A repair request' AS Title FROM app.ResidentRequest q
             JOIN app.ResidentProfile rp ON rp.ResidentProfileKey = q.ResidentProfileKey JOIN dw.DimResidentAccount a ON a.ResidentAccountKey = rp.ResidentAccountKey
@@ -111,6 +120,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
     {
         ThreadSubjects.Finding => Auth.PermissionCodes.MycroftRead,
         ThreadSubjects.Project => Auth.PermissionCodes.FinanceRead,
+        ThreadSubjects.RoomThread when s.ProjectKey is not null => Auth.PermissionCodes.FinanceRead,
         ThreadSubjects.Review => ReviewCatalog.All.First(r => r.Code == s.ReviewCode).ReadPermission,
         ThreadSubjects.ResidentRequest => Auth.PermissionCodes.LivingDeskUse,
         ThreadSubjects.CrewJob => Auth.PermissionCodes.OperationsRead,
@@ -129,6 +139,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Review => $"/reviews/{s.ReviewCode}",
         ThreadSubjects.Property or ThreadSubjects.Chart => $"/performance/properties/{s.Id:D}",
         ThreadSubjects.Case => $"/work/cases/{s.Id:D}",
+        ThreadSubjects.RoomThread => $"/work/places/threads/{s.Id:D}",
         ThreadSubjects.ResidentRequest => "/living/team/desk",
         ThreadSubjects.CrewJob => "/crew-review",
         ThreadSubjects.ConnectPackage => "/partnerships",

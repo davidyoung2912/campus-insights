@@ -1952,6 +1952,20 @@ Staff only. A case belongs to one property and grants nothing: each linked recor
 
 `PATCH` of an action to BLOCKED is refused (409) when it has no open blocker.
 
+## Places, announcements and the day (collaboration C4)
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/places`, `/places/page`, `/places/threads/{threadId}` | PORTFOLIO.READ; a project also FINANCE.READ and its own grant | The places a person belongs to, a place's front page, one titled conversation |
+| `POST /api/v1/places/threads`; `/places/archive` | PORTFOLIO.READ; ACTIONS.WRITE | Start a conversation (messages use `/threads` with subject `ROOM_THREAD`); archive a project page |
+| `GET /api/v1/announcements`, `/{announcementId}`; `POST .../confirm`, `.../questions` | PORTFOLIO.READ, and it was addressed to you | Read, confirm, ask |
+| `POST /api/v1/announcements`, `.../decision`, `.../remind`, `.../withdraw`; `PUT .../questions/{questionId}/answer` | ACTIONS.WRITE and access to the whole scope | Write, approve by a second person, remind, withdraw, answer |
+| `/api/v1/living/team/announcements...`, `/api/v1/leasing/team/announcements...` | LIVINGTEAM.USE, LEASINGTEAM.USE | The same reading side for those apps |
+| `GET /api/v1/day`; `GET /api/v1/living/team/day` | PORTFOLIO.READ; LIVINGTEAM.USE | The morning board and day book for one property |
+| `POST .../day/entries`, `.../pass`, `.../acknowledge`, `.../done`, `.../checks`; `PUT .../tick`; `DELETE .../checks/{checkId}` | ACTIONS.WRITE; LIVINGTEAM.USE | Keep the day book and checks |
+
+Residents and families never call these: an announcement for them is written to the announcement or notice store they already read.
+
 ### Entries from other apps (industry expansion V2l)
 
 `GET` and `POST /living/asks` (`LIVING.USE`): what a resident can ask of the office and what they have asked. `POST /leasing/me/group-enquiry` (`LEASING.USE`): a group or short-stay enquiry about a listed property. `POST /leasing/team/leads/{leadId}/lost` (`LEASINGTEAM.LEADS`): why a lead did not go ahead. Each files a record on the matching Insights review.

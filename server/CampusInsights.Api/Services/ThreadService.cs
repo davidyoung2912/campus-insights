@@ -103,7 +103,7 @@ public sealed class ThreadService(IThreadStore store, IClock clock, IAuditLog au
 
     /// <summary>Writing on an action needs the same permission as before threads.</summary>
     private static bool CanPost(ThreadSubject subject, IReadOnlySet<string> have) =>
-        subject.Type != ThreadSubjects.Action || have.Contains(PermissionCodes.ActionsWrite);
+        !subject.Closed && (subject.Type != ThreadSubjects.Action || have.Contains(PermissionCodes.ActionsWrite));
 
     private async Task<ThreadSubject> SubjectAsync(UserRecord user, IReadOnlySet<string> have, string? type, Guid id, string? mark, CancellationToken ct)
     {
@@ -126,6 +126,7 @@ public sealed class ThreadService(IThreadStore store, IClock clock, IAuditLog au
     private async Task<(ThreadMessageRef, ThreadSubject)> OwnMessageAsync(UserRecord user, IReadOnlySet<string> have, Guid messageId, CancellationToken ct)
     {
         var (message, subject) = await MessageAsync(user, have, messageId, ct);
+        if (subject.Closed) throw ApiException.Conflict("This page is archived and read only.");
         return ThreadRules.CanChange(message.AuthorKey, user.Id, message.Withdrawn) ? (message, subject) : throw ApiException.Forbidden("Only its author can change a message that has not been withdrawn.");
     }
 

@@ -15,6 +15,8 @@ public sealed record CommMessage(string Code, IReadOnlyCollection<long> Recipien
     public long? ActorUserKey { get; init; }
     /// <summary>A second publication with the same text makes nothing.</summary>
     public string? DedupText { get; init; }
+    /// <summary>The writer chose not to post this one to Slack.</summary>
+    public bool NoSlack { get; init; }
 }
 
 /// <summary>
@@ -117,7 +119,7 @@ public sealed class CommHub(IClock clock, SlackOptions slack) : ICommHub
             }, t, cancellationToken: ct));
 
         // Slack is a channel, not a person: one card per change however many were told (collaboration SL1).
-        if (!switches.Off.Contains($"EVENT:{type.Code}") && !switches.Off.Contains($"APP:{type.SourceApp}") && !switches.Off.Contains($"CHANNEL:{NotificationChannels.Slack}"))
+        if (!message.NoSlack && !switches.Off.Contains($"EVENT:{type.Code}") && !switches.Off.Contains($"APP:{type.SourceApp}") && !switches.Off.Contains($"CHANNEL:{NotificationChannels.Slack}"))
             await SlackPlanner.PlanAsync(c, t, slack, type, message, eventKey, property?.Key, ct);
 
         foreach (var d in deliveries)

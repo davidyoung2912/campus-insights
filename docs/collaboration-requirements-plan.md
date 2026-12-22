@@ -8,7 +8,7 @@
 | C2 | One conversation system, internal and shared threads, chart comments, live updates | XL | additive, one carry-over | built (SQL and C# not run): `collaboration-c2-plan.md` |
 | SL2 | Slack account linking, signed buttons, commands into Campus One, thread updates | L | additive | built (SQL and C# not run): `collaboration-sl2-plan.md` |
 | C3 | Cases, blockers, ask about a number | L | additive | built (.NET build and tests pass; SQL not confirmed run): `collaboration-c3-plan.md` |
-| C4 | Place pages, announcements, the site team's day | L | additive | proposed |
+| C4 | Place pages, announcements, the site team's day | L | additive | built; .NET build and tests pass: `collaboration-c4-plan.md` |
 | SL3 | Events from every app, Share to Slack, preferences, digests | L | additive | proposed |
 | C5 | Early warning: horizon, knock-on alerts, heads-ups, projected exceptions | L | additive | proposed |
 | C6 | Incident command and resident notices | L | additive | proposed |

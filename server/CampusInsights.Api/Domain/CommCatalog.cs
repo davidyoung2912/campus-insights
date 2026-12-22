@@ -68,6 +68,14 @@ public static class CommCatalog
         E("BLOCKER_CLEARED", "What you were waiting on is cleared", "BLOCKER", Attention.Info, Redaction.InAppOnly),
         E("FIGURE_QUESTION", "A question about a figure", "QUESTION", Attention.ByDate, Redaction.InAppOnly),
         E("FIGURE_ANSWERED", "Your question about a figure was answered", "QUESTION", Attention.Info, Redaction.InAppOnly),
+        E("ANNOUNCEMENT", "An announcement", "ANNOUNCEMENT", Attention.Info),
+        E("ANNOUNCEMENT_CONFIRM", "Please read and confirm", "ANNOUNCEMENT", Attention.ByDate),
+        E("ANNOUNCEMENT_APPROVAL", "An announcement needs a second person", "ANNOUNCEMENT", Attention.ByDate),
+        E("ANNOUNCEMENT_RETURNED", "Your announcement was returned", "ANNOUNCEMENT", Attention.ByDate),
+        E("ANNOUNCEMENT_QUESTION", "A question about your announcement", "ANNOUNCEMENT", Attention.ByDate, Redaction.InAppOnly),
+        E("ANNOUNCEMENT_ANSWERED", "Your question about an announcement was answered", "ANNOUNCEMENT", Attention.Info, Redaction.InAppOnly),
+        E("DAY_PASSED", "Something in the day book was passed to you", "DAY_ENTRY", Attention.ByDate, Redaction.InAppOnly),
+        E("DAY_ACKNOWLEDGED", "Your day book entry was acknowledged", "DAY_ENTRY", Attention.Info, Redaction.InAppOnly),
         E("MYCROFT_FINDING", "A finding for you", "FINDING", Attention.ByDate, source: Mycroft),
         E("NOTE_MENTION", "You were mentioned in a note", "NOTE", Attention.ByDate, Redaction.InAppOnly),
         E("NOTE_REPLY", "A reply to your note", "NOTE", Attention.Info, Redaction.InAppOnly),
@@ -80,6 +88,13 @@ public static class CommCatalog
         E("REVIEW_HANDOFF", "Work handed over from a review", "REVIEW_RECORD", Attention.ByDate),
         E("REVIEW_HANDOFF_PRIVATE", "Account work handed over from a review", "REVIEW_RECORD", Attention.ByDate, Redaction.InAppOnly),
         E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
+    ];
+
+    /// <summary>Names held for the five proposed apps (C4). Nothing raises them and they are not events until an app has accounts.</summary>
+    public static readonly IReadOnlyList<string> Reserved =
+    [
+        "CAPITAL_PACK_PUBLISHED", "CAPITAL_DECISION_NEEDED", "PROJECT_GATE_WAITING", "PROJECT_SLIPPED", "TALENT_GAP_OPENED", "TALENT_TRAINING_DUE",
+        "MARKET_ORDER_LATE", "MARKET_ITEM_RECALLED", "SAFETY_REPORT_MADE", "SAFETY_CHECK_MISSED",
     ];
 
     private static readonly Dictionary<string, CommEventType> ByCode = Events.ToDictionary(e => e.Code, StringComparer.Ordinal);
