@@ -60,6 +60,12 @@ public static class PermissionCodes
     public const string HouseholdUse = "HOUSEHOLD.USE";
     /// <summary>Campus Living's own staff (LVP1). Held only by the LIVING_STAFF access domain.</summary>
     public const string LivingTeamUse = "LIVINGTEAM.USE";
+    /// <summary>The front desk's own pages (LVP4), held only by the front desk role.</summary>
+    public const string LivingDeskUse = "LIVINGDESK.USE";
+    /// <summary>The community assistant's own pages (LVP5), held only by that role.</summary>
+    public const string LivingAssistantUse = "LIVINGASSIST.USE";
+    /// <summary>The community manager's own pages (LVP6), held only by that role.</summary>
+    public const string LivingManageUse = "LIVINGMANAGE.USE";
     /// <summary>Campus Living, the staff side (CL7): read how residents are being talked to, and send a templated notice or request. Held by employee roles only.</summary>
     public const string ResidentCommsRead = "RESIDENTCOMMS.READ";
     public const string ResidentCommsSend = "RESIDENTCOMMS.SEND";

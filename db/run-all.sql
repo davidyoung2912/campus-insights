@@ -58,6 +58,9 @@
 :r $(DbFolder)/seed/48-living-personas.sql
 :r $(DbFolder)/seed/49-living-resident-gaps.sql
 :r $(DbFolder)/seed/50-living-household.sql
+:r $(DbFolder)/seed/51-living-desk.sql
+:r $(DbFolder)/seed/52-living-assistant.sql
+:r $(DbFolder)/seed/53-living-manager.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

@@ -241,6 +241,7 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         var outcome = await store.BookAmenityAsync(user.Id, request.AmenityId, request.Date, request.StartMinute, DailyParameters.MaxUpcomingBookings, today, ct);
         switch (outcome)
         {
+            case AmenityOutcome.Closed: throw ApiException.Conflict("That amenity is closed on that day. Pick another.");
             case AmenityOutcome.NoSuchAmenity: throw ApiException.NotFound("That amenity time is not available.");
             case AmenityOutcome.Full: throw ApiException.Conflict("That time is full. Pick another.");
             case AmenityOutcome.AlreadyBooked: throw ApiException.Conflict("You already have this amenity that day.");
@@ -267,6 +268,7 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         var outcome = await store.JoinWaitlistAsync(user.Id, request.AmenityId, request.Date, request.StartMinute, DailyParameters.MaxWaitlist, today, ct);
         switch (outcome)
         {
+            case WaitOutcome.Closed: throw ApiException.Conflict("That amenity is closed on that day. Pick another.");
             case WaitOutcome.NoSuchAmenity: throw ApiException.NotFound("That amenity time is not available.");
             case WaitOutcome.NotFull: throw ApiException.Conflict("That time has a place. Book it instead.");
             case WaitOutcome.AlreadyWaiting: throw ApiException.Conflict("You are already on the waitlist for that time.");

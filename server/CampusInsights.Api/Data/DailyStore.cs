@@ -20,8 +20,8 @@ public sealed record AmenityRead(IReadOnlyList<AmenityRow> Amenities, IReadOnlyL
 
 public enum GuestOutcome { Added, TooMany }
 public enum NoteOutcome { Added, NotFound, TooMany }
-public enum WaitOutcome { Joined, NoSuchAmenity, NotFull, AlreadyWaiting, AlreadyBooked, TooMany }
-public enum AmenityOutcome { Booked, NoSuchAmenity, Full, AlreadyBooked, TooMany }
+public enum WaitOutcome { Joined, NoSuchAmenity, NotFull, AlreadyWaiting, AlreadyBooked, TooMany, Closed }
+public enum AmenityOutcome { Booked, NoSuchAmenity, Full, AlreadyBooked, TooMany, Closed }
 
 /// <summary>
 /// The daily routine's data (Campus Living CL9). Every read and write goes through <c>app.fnResidentSelf</c>, so "me" is the token and a resident can never name another resident's row.
@@ -261,6 +261,7 @@ public sealed class DapperDailyStore(IDbConnectionFactory db) : IDailyStore
             SELECT COUNT(*) FROM app.AmenityBooking b WHERE b.AmenityKey = @key AND b.ResidentProfileKey = @profile AND b.CancelledAtUtc IS NULL
               AND COALESCE(b.BookDate, DATEADD(DAY, b.OffsetDays, @today)) = @date
             """, new { key = a.Key, profile, today, date }, tx, cancellationToken: ct));
+        if (await c.QuerySingleAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM app.AmenityClosure WHERE AmenityKey = @key AND EndedAtUtc IS NULL AND @date BETWEEN FromDate AND ToDate", new { key = a.Key, date }, tx, cancellationToken: ct)) > 0) return AmenityOutcome.Closed;
         if (same > 0) return AmenityOutcome.AlreadyBooked;
         var upcoming = await c.QuerySingleAsync<int>(new CommandDefinition("""
             SELECT COUNT(*) FROM app.AmenityBooking b WHERE b.ResidentProfileKey = @profile AND b.CancelledAtUtc IS NULL
@@ -338,6 +339,7 @@ public sealed class DapperDailyStore(IDbConnectionFactory db) : IDailyStore
             new { amenityId, property = me.Property }, tx, cancellationToken: ct));
         if (a is null || !Domain.AmenityRules.SlotStarts(a.OpenMinute, a.CloseMinute, a.SlotMinutes).Contains(start)) return WaitOutcome.NoSuchAmenity;
         var args = new { key = a.Key, profile = me.Profile, today, date, start };
+        if (await c.QuerySingleAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM app.AmenityClosure WHERE AmenityKey = @key AND EndedAtUtc IS NULL AND @date BETWEEN FromDate AND ToDate", args, tx, cancellationToken: ct)) > 0) return WaitOutcome.Closed;
         var counts = await c.QuerySingleAsync<(int Taken, int Mine, int Already, int Held)>(new CommandDefinition("""
             SELECT
               (SELECT COUNT(*) FROM app.AmenityBooking b WHERE b.AmenityKey = @key AND b.CancelledAtUtc IS NULL AND b.StartMinute = @start AND COALESCE(b.BookDate, DATEADD(DAY, b.OffsetDays, @today)) = @date),

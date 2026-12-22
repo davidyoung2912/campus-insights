@@ -78,6 +78,30 @@ DROP FUNCTION IF EXISTS app.fnResidentSelf;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.YouSaidUpdate;
+DROP TABLE IF EXISTS app.FindingHandoff;
+DROP TABLE IF EXISTS app.LifecycleRulePause;
+DROP TABLE IF EXISTS app.ManagerPulse;
+DROP TABLE IF EXISTS app.AmenityClosure;
+DROP TABLE IF EXISTS app.ServiceDirectoryEntry;
+DROP TABLE IF EXISTS app.ConcernRoute;
+DROP TABLE IF EXISTS app.StaffAnnouncement;
+DROP TABLE IF EXISTS app.CommonAreaInspection;
+DROP TABLE IF EXISTS app.EventAttendance;
+DROP TABLE IF EXISTS app.EventCheckInCode;
+DROP TABLE IF EXISTS app.StaffEventStep;
+DROP TABLE IF EXISTS app.StaffTraining;
+DROP TABLE IF EXISTS app.StaffDutyStep;
+DROP TABLE IF EXISTS app.StaffDuty;
+DROP TABLE IF EXISTS app.StaffShiftRequest;
+DROP TABLE IF EXISTS app.StaffShift;
+DROP TABLE IF EXISTS app.StaffAppointment;
+DROP TABLE IF EXISTS app.DeskAccessLog;
+DROP TABLE IF EXISTS app.DeskHandoff;
+DROP TABLE IF EXISTS app.DeskNoticeFlag;
+DROP TABLE IF EXISTS app.DeskGuestArrival;
+DROP TABLE IF EXISTS app.DeskQuestion;
+DROP TABLE IF EXISTS app.DeskCallback;
 DROP TABLE IF EXISTS app.HouseholdAccessLog;
 DROP TABLE IF EXISTS app.HouseholdArrival;
 DROP TABLE IF EXISTS app.HouseholdObservation;

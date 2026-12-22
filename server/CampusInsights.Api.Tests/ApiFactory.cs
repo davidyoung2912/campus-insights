@@ -53,6 +53,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeDailyStore Daily { get; } = new();
     public FakeCommunityStore Community { get; } = new();
     public FakeHouseholdStore Household { get; } = new();
+    public FakeDeskStore Desk { get; } = new();
+    public FakeAssistantStore Assistant { get; } = new();
+    public FakeLivingManagerStore Manager { get; } = new();
     public FakeCommunityLifeStore CommunityLife { get; } = new();
     public FakeLivingRenewalStore LivingRenewal { get; } = new();
     public FakeMoveOutStore MoveOut { get; } = new();
@@ -102,9 +105,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             ("a7777777-7777-7777-7777-777777777777", "demo.leasing.manager", "LSG_TEAM", "LEASING_STAFF", "leasing", "LEASING_MANAGER", null, null),
             ("a8888888-8888-8888-8888-888888888888", "demo.leasing.marketing", "LSG_TEAM", "LEASING_STAFF", "leasing", "MARKETING_MANAGER", null, null),
             ("b1111111-1111-1111-1111-111111111111", "demo.living.roommate", "LVG_ROOMMATE", "HOUSEHOLD", "living", "ROOMMATE", null, null),
-            ("b2222222-2222-2222-2222-222222222222", "demo.living.assistant", "LVG_TEAM", "LIVING_STAFF", "living", "COMMUNITY_ASSISTANT", null, null),
-            ("b3333333-3333-3333-3333-333333333333", "demo.living.manager", "LVG_TEAM", "LIVING_STAFF", "living", "COMMUNITY_MANAGER", null, null),
-            ("b4444444-4444-4444-4444-444444444444", "demo.living.desk", "LVG_TEAM", "LIVING_STAFF", "living", "FRONT_DESK", null, null),
+            ("b2222222-2222-2222-2222-222222222222", "demo.living.assistant", "LVG_ASSIST", "LIVING_STAFF", "living", "COMMUNITY_ASSISTANT", null, null),
+            ("b3333333-3333-3333-3333-333333333333", "demo.living.manager", "LVG_MANAGE", "LIVING_STAFF", "living", "COMMUNITY_MANAGER", null, null),
+            ("b4444444-4444-4444-4444-444444444444", "demo.living.desk", "LVG_DESK", "LIVING_STAFF", "living", "FRONT_DESK", null, null),
             ("d1111111-1111-1111-1111-111111111111", "demo.connect.director", "CONNECT_PARTNER", "CONNECT", "connect", "DIRECTOR", "Valley University Housing Office", null),
         })
         {
@@ -205,6 +208,12 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ICommunityStore>(Community);
             services.RemoveAll<IHouseholdStore>();
             services.AddSingleton<IHouseholdStore>(Household);
+            services.RemoveAll<IDeskStore>();
+            services.AddSingleton<IDeskStore>(Desk);
+            services.RemoveAll<IAssistantStore>();
+            services.AddSingleton<IAssistantStore>(Assistant);
+            services.RemoveAll<ILivingManagerStore>();
+            services.AddSingleton<ILivingManagerStore>(Manager);
             services.RemoveAll<ICommunityLifeStore>();
             services.AddSingleton<ICommunityLifeStore>(CommunityLife);
             services.RemoveAll<ILivingRenewalStore>();

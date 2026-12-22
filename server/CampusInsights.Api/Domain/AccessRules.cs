@@ -45,7 +45,7 @@ public static class AccessRules
         "LEASINGTEAM.USE" or "LEASINGTEAM.LEADS" or "LEASINGTEAM.TOURS" or "LEASINGTEAM.MANAGE" or "LEASINGTEAM.MARKETING" => "LEASING_TEAM",
         "CONNECT.USE" => "CONNECT",
         "HOUSEHOLD.USE" => "HOUSEHOLD",
-        "LIVINGTEAM.USE" => "LIVING_TEAM",
+        "LIVINGTEAM.USE" or "LIVINGDESK.USE" or "LIVINGASSIST.USE" or "LIVINGMANAGE.USE" => "LIVING_TEAM",
         _ => code.StartsWith("LIVING.", StringComparison.Ordinal) ? "LIVING" : null,
     };
 

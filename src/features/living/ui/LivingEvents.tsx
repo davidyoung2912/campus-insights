@@ -1,10 +1,13 @@
+import { useMutation } from '@tanstack/react-query'
 import { useId, useState } from 'react'
+import { checkInLivingEvent } from '../../../shared/api/livingAssistantEndpoints'
 import { isApiError } from '../../../shared/api/errors'
 import type { EventData, EventsData } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { CalendarCheck, X } from '../../../shared/ui/icons'
+import { Field } from '../../../shared/ui/Field'
+import { CalendarCheck, Check, X } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, eventWhen, groupByDate, labelsOf, spotsText, toggleDiet } from '../domain/communityLife'
 import { longDate } from '../domain/livingNav'
@@ -45,7 +48,22 @@ function EventItem({ e, data, busy, onRsvp, onCancel }: { e: EventData; data: Ev
           </div>
         </form>
       )}
+      {e.date === data.today && <CheckIn e={e} />}
     </li>
+  )
+}
+
+/** The code staff show at today's event. Each person is counted once; staff see the count only. */
+function CheckIn({ e }: { e: EventData }) {
+  const check = useMutation({ mutationFn: (code: string) => checkInLivingEvent(e.id, code) })
+  const [code, setCode] = useState('')
+  return (
+    <form className="form-flow" onSubmit={(ev) => { ev.preventDefault(); check.mutate(code, { onSuccess: () => setCode('') }) }}>
+      <Field label={`Check-in code for ${e.title}`} value={code} maxLength={6} onChange={(ev) => setCode(ev.target.value)} />
+      <Button icon={Check} type="submit" variant="secondary" disabled={code.trim().length !== 6 || check.isPending}>Check in</Button>
+      {check.data && <p role="status">{check.data.data.message}</p>}
+      {check.error && <p role="alert" className="field__error">{(isApiError(check.error) ? Object.values(check.error.fieldErrors ?? {})[0]?.[0] : undefined) ?? 'That did not go through.'}</p>}
+    </form>
   )
 }
 

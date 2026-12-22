@@ -211,9 +211,9 @@ SELECT N'LivingDailySeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_B
 UNION ALL
 SELECT N'LivingHouseholdsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdMember)=10 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentHousehold
 UNION ALL
-SELECT N'LivingHouseholdSharesSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdTask)=3 THEN N'PASS' ELSE N'FAIL' END Result FROM app.HouseholdShare;
+SELECT N'LivingHouseholdSharesSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdTask)=3 THEN N'PASS' ELSE N'FAIL' END Result FROM app.HouseholdShare
 UNION ALL
-SELECT N'LivingCommunityLifeSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
+SELECT N'LivingCommunityLifeSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)+(SELECT COUNT(*) FROM app.StaffAppointment)
  AND (SELECT COUNT(*) FROM app.Club)=5*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
  AND (SELECT COUNT(*) FROM app.HouseholdBill)=4 AND (SELECT COUNT(*) FROM app.HouseholdPackingClaim)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.CommunityEvent
 UNION ALL

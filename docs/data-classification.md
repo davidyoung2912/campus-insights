@@ -55,6 +55,8 @@ The worker uses `registerType: 'prompt'`: a new version downloads in the backgro
 ## Enforcement
 
 - `pwa.config.ts` is the one place the worker is configured. `src/gates/pwa.test.ts` fails if a `runtimeCaching` rule or an `importScripts` file appears, if `/api/` stops being denied, or if the precache patterns could match data files.
+- Campus Living community assistant (LVP5): one half-done common-area inspection may be kept on the device, per account, holding the area, list version and fine-or-problem answers only. No typed text, photo or name; it is removed when sent or discarded and the server checks it again on submit. No API response is cached.
+- Campus Living community manager (LVP6): aggregates with a minimum group of 5, and no resident name. An escalated callback shows a unit number; a recovery reason and a low-rating note are the resident's own words to the team. Nothing is kept on the device and no API response is cached.
 - `deviceStorage.ts` is the only way to reach browser storage (checked by the architecture gate).
 - The CSP allows only the app's own origin plus the configured API origin (`vite.config.ts`).
 

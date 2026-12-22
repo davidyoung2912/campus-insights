@@ -210,6 +210,18 @@
       "kind": "seed"
     },
     {
+      "file": "seed/51-living-desk.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/52-living-assistant.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/53-living-manager.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

@@ -16727,6 +16727,1685 @@ paths:
         '503': *id002
       x-required-permissions:
       - HOUSEHOLD.USE
+  /api/v1/living/team/manager/workspace:
+    get:
+      summary: "Get the community manager workspace"
+      description: "Get the community manager workspace. Community manager only, at one of the manager's own properties."
+      operationId: getLivingManagerWorkspace
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/directory:
+    post:
+      summary: "Draft a service directory entry"
+      description: "Draft a service directory entry. Community manager only, at one of the manager's own properties."
+      operationId: addLivingManagerEntry
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLivingManagerEntryRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/directory/{entryId}/approve:
+    post:
+      summary: "Approve a service directory entry"
+      description: "Approve a service directory entry. Community manager only, at one of the manager's own properties."
+      operationId: approveLivingManagerEntry
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: entryId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/events:
+    post:
+      summary: "Publish a community event"
+      description: "Publish a community event. Community manager only, at one of the manager's own properties."
+      operationId: addLivingManagerEvent
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLivingManagerEventRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/events/{eventId}/cancel:
+    post:
+      summary: "Cancel a community event"
+      description: "Cancel a community event. Community manager only, at one of the manager's own properties."
+      operationId: cancelLivingManagerEvent
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/closures:
+    post:
+      summary: "Close an amenity for a period"
+      description: "Close an amenity for a period. Community manager only, at one of the manager's own properties."
+      operationId: addLivingManagerClosure
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLivingManagerClosureRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/closures/{closureId}/end:
+    post:
+      summary: "Reopen an amenity"
+      description: "Reopen an amenity. Community manager only, at one of the manager's own properties."
+      operationId: endLivingManagerClosure
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: closureId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/recovery/{caseId}/reply:
+    post:
+      summary: "Reply to a recovery case"
+      description: "Reply to a recovery case. Community manager only, at one of the manager's own properties."
+      operationId: replyLivingManagerRecovery
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: caseId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReplyLivingManagerRecoveryRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/callbacks/{callbackId}/complete:
+    post:
+      summary: "Complete an escalated callback"
+      description: "Complete an escalated callback. Community manager only, at one of the manager's own properties."
+      operationId: completeLivingManagerCallback
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: callbackId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/pulses:
+    post:
+      summary: "Ask residents a question"
+      description: "Ask residents a question. Community manager only, at one of the manager's own properties."
+      operationId: addLivingManagerPulse
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLivingManagerPulseRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/duties:
+    post:
+      summary: "Assign a task to the community assistant"
+      description: "Assign a task to the community assistant. Community manager only, at one of the manager's own properties."
+      operationId: addLivingManagerDuty
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLivingManagerDutyRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/shift-requests/{shiftId}/decision:
+    post:
+      summary: "Decide a swap or absence request"
+      description: "Decide a swap or absence request. Community manager only, at one of the manager's own properties."
+      operationId: decideLivingManagerShiftRequest
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: shiftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideLivingManagerShiftRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/handoffs/{handoffId}/acknowledge:
+    post:
+      summary: "Acknowledge a handoff"
+      description: "Acknowledge a handoff. Community manager only, at one of the manager's own properties."
+      operationId: acknowledgeLivingManagerHandoff
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: handoffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/announcements/{announcementId}/decision:
+    post:
+      summary: "Approve or return an announcement"
+      description: "Approve or return an announcement. Community manager only, at one of the manager's own properties."
+      operationId: decideLivingManagerAnnouncement
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: announcementId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DecideLivingManagerAnnouncementRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/lifecycle/{ruleCode}:
+    put:
+      summary: "Pause or resume a lifecycle rule"
+      description: "Pause or resume a lifecycle rule. Community manager only, at one of the manager's own properties."
+      operationId: setLivingManagerLifecycleRule
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: ruleCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetLivingManagerLifecycleRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/findings/{findingCode}/handoff:
+    post:
+      summary: "Hand a finding to an owner"
+      description: "Hand a finding to an owner. Community manager only, at one of the manager's own properties."
+      operationId: handLivingManagerFinding
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: findingCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HandLivingManagerFindingRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/updates:
+    post:
+      summary: "Draft a You said, we did update"
+      description: "Draft a You said, we did update. Community manager only, at one of the manager's own properties."
+      operationId: addLivingManagerUpdate
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddLivingManagerUpdateRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/updates/{updateId}/publish:
+    post:
+      summary: "Publish a You said, we did update"
+      description: "Publish a You said, we did update. Community manager only, at one of the manager's own properties."
+      operationId: publishLivingManagerUpdate
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: updateId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LivingManagerWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/manager/export:
+    get:
+      summary: "Resident experience measures as CSV"
+      operationId: downloadLivingManagerMeasures
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: propertyId
+        in: query
+        schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGMANAGE.USE
+  /api/v1/living/team/assistant/workspace:
+    get:
+      summary: "Get the community assistant workspace"
+      description: "Get the community assistant workspace. Community assistant only; the property is the caller's own appointment."
+      operationId: getAssistantWorkspace
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/shifts/{shiftId}/acknowledge:
+    post:
+      summary: "Acknowledge a shift"
+      description: "Acknowledge a shift. Community assistant only; the property is the caller's own appointment."
+      operationId: acknowledgeAssistantShift
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: shiftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/shifts/{shiftId}/requests:
+    post:
+      summary: "Ask to swap or report an absence"
+      description: "Ask to swap or report an absence. Community assistant only; the property is the caller's own appointment."
+      operationId: requestAssistantShiftChange
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: shiftId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssistantShiftRequestRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/duties/{dutyId}/steps/{stepId}/done:
+    post:
+      summary: "Tick a duty step"
+      description: "Tick a duty step. Community assistant only; the property is the caller's own appointment."
+      operationId: completeAssistantDutyStep
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: dutyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: stepId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/duties/{dutyId}/complete:
+    post:
+      summary: "Complete a duty"
+      description: "Complete a duty. Community assistant only; the property is the caller's own appointment."
+      operationId: completeAssistantDuty
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: dutyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CompleteAssistantDutyRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/duties/{dutyId}/escalate:
+    post:
+      summary: "Escalate a duty"
+      description: "Escalate a duty. Community assistant only; the property is the caller's own appointment."
+      operationId: escalateAssistantDuty
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: dutyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EscalateAssistantDutyRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/events/{eventId}/steps/{stepCode}:
+    put:
+      summary: "Set an event setup step"
+      description: "Set an event setup step. Community assistant only; the property is the caller's own appointment."
+      operationId: setAssistantEventStep
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: stepCode
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetAssistantEventStepRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/events/{eventId}/code:
+    post:
+      summary: "Make a new event check-in code"
+      description: "Make a new event check-in code. Community assistant only; the property is the caller's own appointment."
+      operationId: newAssistantCheckInCode
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/inspections:
+    post:
+      summary: "Record a common-area inspection"
+      description: "Record a common-area inspection. Community assistant only; the property is the caller's own appointment."
+      operationId: addAssistantInspection
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddAssistantInspectionRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/announcements:
+    post:
+      summary: "Draft an announcement for approval"
+      description: "Draft an announcement for approval. Community assistant only; the property is the caller's own appointment."
+      operationId: addAssistantAnnouncement
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddAssistantAnnouncementRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/concerns:
+    post:
+      summary: "Route a concern"
+      description: "Route a concern. Community assistant only; the property is the caller's own appointment."
+      operationId: addAssistantConcern
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddAssistantConcernRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/handoffs:
+    post:
+      summary: "Add a handoff"
+      description: "Add a handoff. Community assistant only; the property is the caller's own appointment."
+      operationId: addAssistantHandoff
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddAssistantHandoffRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/team/assistant/handoffs/{handoffId}/acknowledge:
+    post:
+      summary: "Acknowledge a handoff"
+      description: "Acknowledge a handoff. Community assistant only; the property is the caller's own appointment."
+      operationId: acknowledgeAssistantHandoff
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: handoffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AssistantWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGASSIST.USE
+  /api/v1/living/community/events/{eventId}/check-in:
+    post:
+      summary: "Check in to an event with its code"
+      description: "Check in to an event with its code. The resident's own profile, today's events at their property only."
+      operationId: checkInLivingEvent
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: eventId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventCheckInRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EventCheckInDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/team/desk/workspace:
+    get:
+      summary: "Get the front desk workspace"
+      description: "Get the front desk workspace. Front desk only; the property is the caller's own assignment."
+      operationId: getDeskWorkspace
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/lookup:
+    post:
+      summary: "Look up a resident (logged)"
+      description: "Look up a resident (logged). Front desk only; the property is the caller's own assignment."
+      operationId: lookupDeskResident
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskLookupRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskLookupDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/packages:
+    post:
+      summary: "Take in a parcel"
+      description: "Take in a parcel. Front desk only; the property is the caller's own assignment."
+      operationId: addDeskPackage
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDeskPackageRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/packages/{packageId}/release:
+    post:
+      summary: "Release a parcel against its pickup code"
+      description: "Release a parcel against its pickup code. Front desk only; the property is the caller's own assignment."
+      operationId: releaseDeskPackage
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: packageId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseDeskPackageRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/package-issues/{issueId}/resolve:
+    post:
+      summary: "Answer a parcel problem"
+      description: "Answer a parcel problem. Front desk only; the property is the caller's own assignment."
+      operationId: resolveDeskPackageIssue
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: issueId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResolveDeskPackageIssueRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/guests/check:
+    post:
+      summary: "Check a guest pass"
+      description: "Check a guest pass. Front desk only; the property is the caller's own assignment."
+      operationId: checkDeskGuest
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckDeskGuestRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/questions:
+    post:
+      summary: "Record and route a question"
+      description: "Record and route a question. Front desk only; the property is the caller's own assignment."
+      operationId: addDeskQuestion
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDeskQuestionRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/questions/{questionId}/close:
+    post:
+      summary: "Close a question"
+      description: "Close a question. Front desk only; the property is the caller's own assignment."
+      operationId: closeDeskQuestion
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: questionId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/requests/{requestId}/comments:
+    post:
+      summary: "Comment on a repair request"
+      description: "Comment on a repair request. Front desk only; the property is the caller's own assignment."
+      operationId: addDeskRequestComment
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: requestId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDeskRequestCommentRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/notice-flags:
+    post:
+      summary: "Flag a missing or contradictory notice"
+      description: "Flag a missing or contradictory notice. Front desk only; the property is the caller's own assignment."
+      operationId: addDeskNoticeFlag
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDeskNoticeFlagRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/bookings/{bookingId}/arrive:
+    post:
+      summary: "Mark an amenity arrival"
+      description: "Mark an amenity arrival. Front desk only; the property is the caller's own assignment."
+      operationId: arriveDeskBooking
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/bookings/{bookingId}/release:
+    post:
+      summary: "Release an amenity booking"
+      description: "Release an amenity booking. Front desk only; the property is the caller's own assignment."
+      operationId: releaseDeskBooking
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: bookingId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/callbacks:
+    post:
+      summary: "Record a callback request"
+      description: "Record a callback request. Front desk only; the property is the caller's own assignment."
+      operationId: addDeskCallback
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDeskCallbackRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/callbacks/{callbackId}/outcome:
+    post:
+      summary: "Record a callback outcome"
+      description: "Record a callback outcome. Front desk only; the property is the caller's own assignment."
+      operationId: setDeskCallbackOutcome
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: callbackId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeskCallbackOutcomeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/handoffs:
+    post:
+      summary: "Add a shift handoff"
+      description: "Add a shift handoff. Front desk only; the property is the caller's own assignment."
+      operationId: addDeskHandoff
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddDeskHandoffRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/handoffs/{handoffId}/acknowledge:
+    post:
+      summary: "Acknowledge a handoff"
+      description: "Acknowledge a handoff. Front desk only; the property is the caller's own assignment."
+      operationId: acknowledgeDeskHandoff
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: handoffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskWorkspaceDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
   /api/v1/living/household-member/workspace:
     get:
       summary: "Get my household workspace"
@@ -20540,6 +22219,855 @@ components:
       - id
       - code
       - name
+      additionalProperties: false
+    DeskChoiceData:
+      type: object
+      required: [code, label]
+      properties:
+        code: {type: string}
+        label: {type: string}
+    DeskQueueData:
+      type: object
+      required: [kind, title, detail, priority, owner]
+      properties:
+        kind: {type: string}
+        title: {type: string}
+        detail: {type: string}
+        priority: {type: string}
+        owner: {type: string}
+    DeskPackageData:
+      type: object
+      required: [id, resident, unit, carrier, shelf, received, daysHeld, issueId, issue]
+      properties:
+        id: {type: string, format: uuid}
+        resident: {type: string}
+        unit: {type: string}
+        carrier: {type: string}
+        shelf: {type: [string, 'null']}
+        received: {type: string, format: date}
+        daysHeld: {type: integer}
+        issueId: {type: [string, 'null'], format: uuid}
+        issue: {type: [string, 'null']}
+    DeskGuestData:
+      type: object
+      required: [guest, visit, nights, arrived]
+      properties:
+        guest: {type: string}
+        visit: {type: string, format: date}
+        nights: {type: integer}
+        arrived: {type: boolean}
+    AssistantChoiceData:
+      type: object
+      required: [code, label]
+      properties:
+        code: {type: string}
+        label: {type: string}
+    AssistantAssignmentData:
+      type: object
+      required: [role, start, end, daysLeft, onDuty, endsWith]
+      properties:
+        role: {type: string}
+        start: {type: string, format: date}
+        end: {type: string, format: date}
+        daysLeft: {type: integer, format: int32}
+        onDuty: {type: boolean}
+        endsWith: {type: array, items: {type: string}}
+    AssistantShiftData:
+      type: object
+      required: [id, date, time, role, acknowledged, request]
+      properties:
+        id: {type: string, format: uuid}
+        date: {type: string, format: date}
+        time: {type: string}
+        role: {type: string}
+        acknowledged: {type: boolean}
+        request: {type: [string, 'null']}
+    AssistantCoverData:
+      type: object
+      required: [name, date, time, role]
+      properties:
+        name: {type: string}
+        date: {type: string, format: date}
+        time: {type: string}
+        role: {type: string}
+    AssistantStepData:
+      type: object
+      required: [id, text, done]
+      properties:
+        id: {type: string, format: uuid}
+        text: {type: string}
+        done: {type: boolean}
+    LivingManagerChoiceData:
+      type: object
+      required: [code, label]
+      properties:
+        code: {type: string}
+        label: {type: string}
+    LivingManagerPropertyData:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+    LivingManagerDirectoryData:
+      type: object
+      required: [id, title, detail, owner, effective, review, state, reviewDue]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        detail: {type: string}
+        owner: {type: string}
+        effective: {type: string, format: date}
+        review: {type: string, format: date}
+        state: {type: string}
+        reviewDue: {type: boolean}
+    LivingManagerEventData:
+      type: object
+      required: [id, kind, title, place, date, time, going, capacity, cancelled]
+      properties:
+        id: {type: string, format: uuid}
+        kind: {type: string}
+        title: {type: string}
+        place: {type: string}
+        date: {type: string, format: date}
+        time: {type: string}
+        going: {type: integer, format: int32}
+        capacity: {type: [integer, 'null'], format: int32}
+        cancelled: {type: boolean}
+    LivingManagerClosureData:
+      type: object
+      required: [id, from, to, reason]
+      properties:
+        id: {type: string, format: uuid}
+        from: {type: string, format: date}
+        to: {type: string, format: date}
+        reason: {type: string}
+    LivingManagerAmenityData:
+      type: object
+      required: [id, name, capacity, bookingsAhead, waiting, released, closures]
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        capacity: {type: integer, format: int32}
+        bookingsAhead: {type: integer, format: int32}
+        waiting: {type: integer, format: int32}
+        released: {type: integer, format: int32}
+        closures: {type: array, items: {$ref: '#/components/schemas/LivingManagerClosureData'}}
+    LivingManagerRecoveryData:
+      type: object
+      required: [id, category, reason, opened, daysOpen, state, reply]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        reason: {type: string}
+        opened: {type: string, format: date}
+        daysOpen: {type: integer, format: int32}
+        state: {type: string}
+        reply: {type: [string, 'null']}
+    LivingManagerLowRatingData:
+      type: object
+      required: [category, rating, note, reported]
+      properties:
+        category: {type: string}
+        rating: {type: integer, format: int32}
+        note: {type: [string, 'null']}
+        reported: {type: string, format: date}
+    LivingManagerCallbackData:
+      type: object
+      required: [id, topic, unit, urgency, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        topic: {type: string}
+        unit: {type: string}
+        urgency: {type: string}
+        atUtc: {type: string, format: date-time}
+    LivingManagerPulseData:
+      type: object
+      required: [id, question, atUtc, sent, answered, responsePercent, averageRating]
+      properties:
+        id: {type: string, format: uuid}
+        question: {type: string}
+        atUtc: {type: string, format: date-time}
+        sent: {type: integer, format: int32}
+        answered: {type: string}
+        responsePercent: {type: [integer, 'null'], format: int32}
+        averageRating: {type: [number, 'null']}
+    LivingManagerDutyData:
+      type: object
+      required: [id, title, place, due, dueTime, state, escalationNote, evidence]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        place: {type: string}
+        due: {type: string, format: date}
+        dueTime: {type: string}
+        state: {type: string}
+        escalationNote: {type: [string, 'null']}
+        evidence: {type: [string, 'null']}
+    LivingManagerShiftRequestData:
+      type: object
+      required: [shiftId, name, date, time, kind, note, state]
+      properties:
+        shiftId: {type: string, format: uuid}
+        name: {type: string}
+        date: {type: string, format: date}
+        time: {type: string}
+        kind: {type: string}
+        note: {type: string}
+        state: {type: string}
+    LivingManagerHandoffData:
+      type: object
+      required: [id, priority, text, from, acknowledgedBy, canAcknowledge, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        priority: {type: string}
+        text: {type: string}
+        from: {type: string}
+        acknowledgedBy: {type: [string, 'null']}
+        canAcknowledge: {type: boolean}
+        atUtc: {type: string, format: date-time}
+    LivingManagerConcernData:
+      type: object
+      required: [id, category, place, urgency, danger, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        place: {type: string}
+        urgency: {type: string}
+        danger: {type: boolean}
+        atUtc: {type: string, format: date-time}
+    LivingManagerAnnouncementData:
+      type: object
+      required: [id, title, body, audience, state, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        body: {type: string}
+        audience: {type: string}
+        state: {type: string}
+        atUtc: {type: string, format: date-time}
+    LivingManagerNoticeFlagData:
+      type: object
+      required: [kind, notice, note, atUtc]
+      properties:
+        kind: {type: string}
+        notice: {type: [string, 'null']}
+        note: {type: string}
+        atUtc: {type: string, format: date-time}
+    LivingManagerBroadcastData:
+      type: object
+      required: [title, state, audienceSize, atUtc]
+      properties:
+        title: {type: string}
+        state: {type: string}
+        audienceSize: {type: integer, format: int32}
+        atUtc: {type: string, format: date-time}
+    LivingManagerLifecycleData:
+      type: object
+      required: [code, label, daysBefore, anchor, suppression, paused, due]
+      properties:
+        code: {type: string}
+        label: {type: string}
+        daysBefore: {type: integer, format: int32}
+        anchor: {type: string}
+        suppression: {type: string}
+        paused: {type: boolean}
+        due: {type: string}
+    LivingManagerPatternData:
+      type: object
+      required: [source, label, count]
+      properties:
+        source: {type: string}
+        label: {type: string}
+        count: {type: string}
+    LivingManagerFindingData:
+      type: object
+      required: [code, title, basis, handedTo]
+      properties:
+        code: {type: string}
+        title: {type: string}
+        basis: {type: string}
+        handedTo: {type: [string, 'null']}
+    LivingManagerActionData:
+      type: object
+      required: [id, label]
+      properties:
+        id: {type: string, format: uuid}
+        label: {type: string}
+    LivingManagerUpdateData:
+      type: object
+      required: [id, youSaid, weDid, action, state]
+      properties:
+        id: {type: string, format: uuid}
+        youSaid: {type: string}
+        weDid: {type: string}
+        action: {type: string}
+        state: {type: string}
+    LivingManagerMeasureData:
+      type: object
+      required: [label, value, definition]
+      properties:
+        label: {type: string}
+        value: {type: string}
+        definition: {type: string}
+    LivingManagerWorkspaceData:
+      type: object
+      required: [propertyId, propertyName, properties, staffName, asOf, directory, eventKinds, events, closureReasons, amenities, recovery, lowRatings, callbacks, pulses, assistantName, duties, shiftRequests, handoffs, concerns, announcements, noticeFlags, broadcasts, lifecycle, patterns, findings, findingOwners, completedActions, updates, measures, note]
+      properties:
+        propertyId: {type: string, format: uuid}
+        propertyName: {type: string}
+        properties: {type: array, items: {$ref: '#/components/schemas/LivingManagerPropertyData'}}
+        staffName: {type: string}
+        asOf: {type: string, format: date}
+        directory: {type: array, items: {$ref: '#/components/schemas/LivingManagerDirectoryData'}}
+        eventKinds: {type: array, items: {$ref: '#/components/schemas/LivingManagerChoiceData'}}
+        events: {type: array, items: {$ref: '#/components/schemas/LivingManagerEventData'}}
+        closureReasons: {type: array, items: {$ref: '#/components/schemas/LivingManagerChoiceData'}}
+        amenities: {type: array, items: {$ref: '#/components/schemas/LivingManagerAmenityData'}}
+        recovery: {type: array, items: {$ref: '#/components/schemas/LivingManagerRecoveryData'}}
+        lowRatings: {type: array, items: {$ref: '#/components/schemas/LivingManagerLowRatingData'}}
+        callbacks: {type: array, items: {$ref: '#/components/schemas/LivingManagerCallbackData'}}
+        pulses: {type: array, items: {$ref: '#/components/schemas/LivingManagerPulseData'}}
+        assistantName: {type: [string, 'null']}
+        duties: {type: array, items: {$ref: '#/components/schemas/LivingManagerDutyData'}}
+        shiftRequests: {type: array, items: {$ref: '#/components/schemas/LivingManagerShiftRequestData'}}
+        handoffs: {type: array, items: {$ref: '#/components/schemas/LivingManagerHandoffData'}}
+        concerns: {type: array, items: {$ref: '#/components/schemas/LivingManagerConcernData'}}
+        announcements: {type: array, items: {$ref: '#/components/schemas/LivingManagerAnnouncementData'}}
+        noticeFlags: {type: array, items: {$ref: '#/components/schemas/LivingManagerNoticeFlagData'}}
+        broadcasts: {type: array, items: {$ref: '#/components/schemas/LivingManagerBroadcastData'}}
+        lifecycle: {type: array, items: {$ref: '#/components/schemas/LivingManagerLifecycleData'}}
+        patterns: {type: array, items: {$ref: '#/components/schemas/LivingManagerPatternData'}}
+        findings: {type: array, items: {$ref: '#/components/schemas/LivingManagerFindingData'}}
+        findingOwners: {type: array, items: {$ref: '#/components/schemas/LivingManagerChoiceData'}}
+        completedActions: {type: array, items: {$ref: '#/components/schemas/LivingManagerActionData'}}
+        updates: {type: array, items: {$ref: '#/components/schemas/LivingManagerUpdateData'}}
+        measures: {type: array, items: {$ref: '#/components/schemas/LivingManagerMeasureData'}}
+        note: {type: string}
+    AddLivingManagerEntryRequest:
+      type: object
+      properties:
+        title: {type: [string, 'null']}
+        detail: {type: [string, 'null']}
+        owner: {type: [string, 'null']}
+        effective: {type: [string, 'null'], format: date}
+        review: {type: [string, 'null'], format: date}
+    AddLivingManagerEventRequest:
+      type: object
+      properties:
+        kind: {type: [string, 'null']}
+        title: {type: [string, 'null']}
+        detail: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        date: {type: [string, 'null'], format: date}
+        startMinute: {type: integer, format: int32}
+        durationMinutes: {type: integer, format: int32}
+        capacity: {type: [integer, 'null'], format: int32}
+    AddLivingManagerClosureRequest:
+      type: object
+      properties:
+        amenityId: {type: string, format: uuid}
+        from: {type: [string, 'null'], format: date}
+        to: {type: [string, 'null'], format: date}
+        reason: {type: [string, 'null']}
+    ReplyLivingManagerRecoveryRequest:
+      type: object
+      properties:
+        reply: {type: [string, 'null']}
+        close: {type: boolean}
+    AddLivingManagerPulseRequest:
+      type: object
+      properties:
+        question: {type: [string, 'null']}
+    AddLivingManagerDutyRequest:
+      type: object
+      properties:
+        title: {type: [string, 'null']}
+        purpose: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        due: {type: [string, 'null'], format: date}
+        dueMinute: {type: integer, format: int32}
+        evidenceRequired: {type: boolean}
+    DecideLivingManagerShiftRequest:
+      type: object
+      properties:
+        decision: {type: [string, 'null']}
+    DecideLivingManagerAnnouncementRequest:
+      type: object
+      properties:
+        approve: {type: boolean}
+    SetLivingManagerLifecycleRequest:
+      type: object
+      properties:
+        paused: {type: boolean}
+    HandLivingManagerFindingRequest:
+      type: object
+      properties:
+        owner: {type: [string, 'null']}
+    AddLivingManagerUpdateRequest:
+      type: object
+      properties:
+        youSaid: {type: [string, 'null']}
+        weDid: {type: [string, 'null']}
+        actionId: {type: string, format: uuid}
+    LivingManagerWorkspaceDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/LivingManagerWorkspaceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    AssistantDutyData:
+      type: object
+      required: [id, title, purpose, place, due, dueTime, safety, escalation, evidenceRequired, state, overdue, blocked, steps]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        purpose: {type: string}
+        place: {type: string}
+        due: {type: string, format: date}
+        dueTime: {type: string}
+        safety: {type: string}
+        escalation: {type: string}
+        evidenceRequired: {type: boolean}
+        state: {type: string}
+        overdue: {type: boolean}
+        blocked: {type: [string, 'null']}
+        steps: {type: array, items: {$ref: '#/components/schemas/AssistantStepData'}}
+    AssistantEventStepData:
+      type: object
+      required: [code, phase, label, done, exception]
+      properties:
+        code: {type: string}
+        phase: {type: string}
+        label: {type: string}
+        done: {type: boolean}
+        exception: {type: [string, 'null']}
+    AssistantEventData:
+      type: object
+      required: [id, title, place, date, time, today, going, capacity, attended, code, codeExpiresUtc, steps]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        place: {type: string}
+        date: {type: string, format: date}
+        time: {type: string}
+        today: {type: boolean}
+        going: {type: integer, format: int32}
+        capacity: {type: [integer, 'null'], format: int32}
+        attended: {type: integer, format: int32}
+        code: {type: [string, 'null']}
+        codeExpiresUtc: {type: [string, 'null'], format: date-time}
+        steps: {type: array, items: {$ref: '#/components/schemas/AssistantEventStepData'}}
+    AssistantAreaData:
+      type: object
+      required: [code, label, items]
+      properties:
+        code: {type: string}
+        label: {type: string}
+        items: {type: array, items: {$ref: '#/components/schemas/AssistantChoiceData'}}
+    AssistantInspectionData:
+      type: object
+      required: [id, area, atUtc, failed, note, photo, filedReference]
+      properties:
+        id: {type: string, format: uuid}
+        area: {type: string}
+        atUtc: {type: string, format: date-time}
+        failed: {type: array, items: {type: string}}
+        note: {type: [string, 'null']}
+        photo: {type: [string, 'null']}
+        filedReference: {type: [string, 'null']}
+    AssistantTemplateData:
+      type: object
+      required: [code, title, body]
+      properties:
+        code: {type: string}
+        title: {type: string}
+        body: {type: string}
+    AssistantAnnouncementData:
+      type: object
+      required: [id, title, body, audience, state, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        title: {type: string}
+        body: {type: string}
+        audience: {type: string}
+        state: {type: string}
+        atUtc: {type: string, format: date-time}
+    AssistantConcernCategoryData:
+      type: object
+      required: [code, label, routeTo]
+      properties:
+        code: {type: string}
+        label: {type: string}
+        routeTo: {type: string}
+    AssistantConcernData:
+      type: object
+      required: [id, category, place, urgency, danger, routeTo, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        place: {type: string}
+        urgency: {type: string}
+        danger: {type: boolean}
+        routeTo: {type: string}
+        atUtc: {type: string, format: date-time}
+    AssistantHandoffData:
+      type: object
+      required: [id, priority, text, from, acknowledgedBy, canAcknowledge, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        priority: {type: string}
+        text: {type: string}
+        from: {type: string}
+        acknowledgedBy: {type: [string, 'null']}
+        canAcknowledge: {type: boolean}
+        atUtc: {type: string, format: date-time}
+    AssistantTrainingData:
+      type: object
+      required: [course, version, completed, expires, state, validatedBy, certification]
+      properties:
+        course: {type: string}
+        version: {type: string}
+        completed: {type: [string, 'null'], format: date}
+        expires: {type: [string, 'null'], format: date}
+        state: {type: string}
+        validatedBy: {type: [string, 'null']}
+        certification: {type: boolean}
+    AssistantWorkspaceData:
+      type: object
+      required: [propertyName, staffName, assignment, shifts, team, duties, events, listVersion, areas, photos, inspections, templates, audiences, announcements, concernCategories, places, concernUrgencies, concerns, handoffs, training, shiftRequestKinds, priorities, note]
+      properties:
+        propertyName: {type: string}
+        staffName: {type: string}
+        assignment: {$ref: '#/components/schemas/AssistantAssignmentData'}
+        shifts: {type: array, items: {$ref: '#/components/schemas/AssistantShiftData'}}
+        team: {type: array, items: {$ref: '#/components/schemas/AssistantCoverData'}}
+        duties: {type: array, items: {$ref: '#/components/schemas/AssistantDutyData'}}
+        events: {type: array, items: {$ref: '#/components/schemas/AssistantEventData'}}
+        listVersion: {type: integer, format: int32}
+        areas: {type: array, items: {$ref: '#/components/schemas/AssistantAreaData'}}
+        photos: {type: array, items: {$ref: '#/components/schemas/AssistantChoiceData'}}
+        inspections: {type: array, items: {$ref: '#/components/schemas/AssistantInspectionData'}}
+        templates: {type: array, items: {$ref: '#/components/schemas/AssistantTemplateData'}}
+        audiences: {type: array, items: {$ref: '#/components/schemas/AssistantChoiceData'}}
+        announcements: {type: array, items: {$ref: '#/components/schemas/AssistantAnnouncementData'}}
+        concernCategories: {type: array, items: {$ref: '#/components/schemas/AssistantConcernCategoryData'}}
+        places: {type: array, items: {$ref: '#/components/schemas/AssistantChoiceData'}}
+        concernUrgencies: {type: array, items: {$ref: '#/components/schemas/AssistantChoiceData'}}
+        concerns: {type: array, items: {$ref: '#/components/schemas/AssistantConcernData'}}
+        handoffs: {type: array, items: {$ref: '#/components/schemas/AssistantHandoffData'}}
+        training: {type: array, items: {$ref: '#/components/schemas/AssistantTrainingData'}}
+        shiftRequestKinds: {type: array, items: {$ref: '#/components/schemas/AssistantChoiceData'}}
+        priorities: {type: array, items: {$ref: '#/components/schemas/AssistantChoiceData'}}
+        note: {type: string}
+    AssistantShiftRequestRequest:
+      type: object
+      properties:
+        kind: {type: [string, 'null']}
+        note: {type: [string, 'null']}
+    CompleteAssistantDutyRequest:
+      type: object
+      properties:
+        evidenceReference: {type: [string, 'null']}
+    EscalateAssistantDutyRequest:
+      type: object
+      properties:
+        note: {type: [string, 'null']}
+    SetAssistantEventStepRequest:
+      type: object
+      properties:
+        done: {type: boolean}
+        exception: {type: [string, 'null']}
+    AddAssistantInspectionRequest:
+      type: object
+      properties:
+        area: {type: [string, 'null']}
+        listVersion: {type: integer, format: int32}
+        passed: {type: [array, 'null'], items: {type: string}}
+        failed: {type: [array, 'null'], items: {type: string}}
+        note: {type: [string, 'null']}
+        photoCode: {type: [string, 'null']}
+    AddAssistantAnnouncementRequest:
+      type: object
+      properties:
+        template: {type: [string, 'null']}
+        audience: {type: [string, 'null']}
+    AddAssistantConcernRequest:
+      type: object
+      properties:
+        category: {type: [string, 'null']}
+        place: {type: [string, 'null']}
+        urgency: {type: [string, 'null']}
+        danger: {type: boolean}
+    AddAssistantHandoffRequest:
+      type: object
+      properties:
+        priority: {type: [string, 'null']}
+        text: {type: [string, 'null']}
+    EventCheckInRequest:
+      type: object
+      properties:
+        code: {type: [string, 'null']}
+    EventCheckInData:
+      type: object
+      required: [message]
+      properties:
+        message: {type: string}
+    DeskCategoryData:
+      type: object
+      required: [code, label, answer, routeTo, sensitive]
+      properties:
+        code: {type: string}
+        label: {type: string}
+        answer: {type: string}
+        routeTo: {type: string}
+        sensitive: {type: boolean}
+    DeskQuestionData:
+      type: object
+      required: [id, category, routeTo, summary, resident, closed, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        routeTo: {type: string}
+        summary: {type: [string, 'null']}
+        resident: {type: [string, 'null']}
+        closed: {type: boolean}
+        atUtc: {type: string, format: date-time}
+    DeskNoticeData:
+      type: object
+      required: [id, category, title, body, posted, flagged]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        title: {type: string}
+        body: {type: string}
+        posted: {type: string, format: date}
+        flagged: {type: boolean}
+    DeskFlagData:
+      type: object
+      required: [kind, note, atUtc]
+      properties:
+        kind: {type: string}
+        note: {type: string}
+        atUtc: {type: string, format: date-time}
+    DeskBookingData:
+      type: object
+      required: [id, amenity, time, capacity, resident, arrived, released, rules]
+      properties:
+        id: {type: string, format: uuid}
+        amenity: {type: string}
+        time: {type: string}
+        capacity: {type: integer}
+        resident: {type: string}
+        arrived: {type: boolean}
+        released: {type: boolean}
+        rules: {type: [string, 'null']}
+    DeskRouteData:
+      type: object
+      required: [kind, title, contact, scope, steps, openNow]
+      properties:
+        kind: {type: string}
+        title: {type: string}
+        contact: {type: string}
+        scope: {type: string}
+        steps: {type: string}
+        openNow: {type: boolean}
+    DeskCallbackData:
+      type: object
+      required: [id, resident, unit, topic, method, urgency, window, state, owner, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        resident: {type: string}
+        unit: {type: string}
+        topic: {type: string}
+        method: {type: string}
+        urgency: {type: string}
+        window: {type: string}
+        state: {type: string}
+        owner: {type: string}
+        atUtc: {type: string, format: date-time}
+    DeskHandoffData:
+      type: object
+      required: [id, priority, text, from, acknowledgedBy, canAcknowledge, atUtc]
+      properties:
+        id: {type: string, format: uuid}
+        priority: {type: string}
+        text: {type: string}
+        from: {type: string}
+        acknowledgedBy: {type: [string, 'null']}
+        canAcknowledge: {type: boolean}
+        atUtc: {type: string, format: date-time}
+    DeskCountData:
+      type: object
+      required: [label, count]
+      properties:
+        label: {type: string}
+        count: {type: string}
+    DeskSummaryData:
+      type: object
+      required: [questions, medianFirstResponseMinutes, unacknowledgedHandoffs, packageIssues, note]
+      properties:
+        questions: {type: array, items: {$ref: '#/components/schemas/DeskCountData'}}
+        medianFirstResponseMinutes: {type: [integer, 'null']}
+        unacknowledgedHandoffs: {type: integer}
+        packageIssues: {type: integer}
+        note: {type: string}
+    DeskWorkspaceData:
+      type: object
+      required: [propertyName, staffName, queue, packages, guests, guestGuidance, categories, questions, notices, flags, bookings, directory, callbacks, handoffs, summary, carriers, methods, urgencies, windows, outcomes, priorities, flagKinds, note]
+      properties:
+        propertyName: {type: string}
+        staffName: {type: string}
+        queue: {type: array, items: {$ref: '#/components/schemas/DeskQueueData'}}
+        packages: {type: array, items: {$ref: '#/components/schemas/DeskPackageData'}}
+        guests: {type: array, items: {$ref: '#/components/schemas/DeskGuestData'}}
+        guestGuidance: {type: array, items: {type: string}}
+        categories: {type: array, items: {$ref: '#/components/schemas/DeskCategoryData'}}
+        questions: {type: array, items: {$ref: '#/components/schemas/DeskQuestionData'}}
+        notices: {type: array, items: {$ref: '#/components/schemas/DeskNoticeData'}}
+        flags: {type: array, items: {$ref: '#/components/schemas/DeskFlagData'}}
+        bookings: {type: array, items: {$ref: '#/components/schemas/DeskBookingData'}}
+        directory: {type: array, items: {$ref: '#/components/schemas/DeskRouteData'}}
+        callbacks: {type: array, items: {$ref: '#/components/schemas/DeskCallbackData'}}
+        handoffs: {type: array, items: {$ref: '#/components/schemas/DeskHandoffData'}}
+        summary: {$ref: '#/components/schemas/DeskSummaryData'}
+        carriers: {type: array, items: {$ref: '#/components/schemas/DeskChoiceData'}}
+        methods: {type: array, items: {$ref: '#/components/schemas/DeskChoiceData'}}
+        urgencies: {type: array, items: {$ref: '#/components/schemas/DeskChoiceData'}}
+        windows: {type: array, items: {$ref: '#/components/schemas/DeskChoiceData'}}
+        outcomes: {type: array, items: {$ref: '#/components/schemas/DeskChoiceData'}}
+        priorities: {type: array, items: {$ref: '#/components/schemas/DeskChoiceData'}}
+        flagKinds: {type: array, items: {$ref: '#/components/schemas/DeskChoiceData'}}
+        note: {type: string}
+    DeskRequestData:
+      type: object
+      required: [id, category, status, reported, contact]
+      properties:
+        id: {type: string, format: uuid}
+        category: {type: string}
+        status: {type: string}
+        reported: {type: string, format: date}
+        contact: {type: string}
+    DeskResidentData:
+      type: object
+      required: [ref, name, unit, state, requests]
+      properties:
+        ref: {type: string, format: uuid}
+        name: {type: string}
+        unit: {type: string}
+        state: {type: string}
+        requests: {type: array, items: {$ref: '#/components/schemas/DeskRequestData'}}
+    DeskLookupData:
+      type: object
+      required: [residents, note]
+      properties:
+        residents: {type: array, items: {$ref: '#/components/schemas/DeskResidentData'}}
+        note: {type: string}
+    DeskLookupRequest:
+      type: object
+      properties:
+        term: {type: [string, 'null']}
+    AddDeskPackageRequest:
+      type: object
+      properties:
+        residentRef: {type: string, format: uuid}
+        carrier: {type: [string, 'null']}
+        labelReference: {type: [string, 'null']}
+        shelf: {type: [string, 'null']}
+    ReleaseDeskPackageRequest:
+      type: object
+      properties:
+        pickupCode: {type: [string, 'null']}
+    ResolveDeskPackageIssueRequest:
+      type: object
+      properties:
+        reply: {type: [string, 'null']}
+    CheckDeskGuestRequest:
+      type: object
+      properties:
+        passCode: {type: [string, 'null']}
+    AddDeskQuestionRequest:
+      type: object
+      properties:
+        category: {type: [string, 'null']}
+        summary: {type: [string, 'null']}
+        residentRef: {type: [string, 'null'], format: uuid}
+    AddDeskRequestCommentRequest:
+      type: object
+      properties:
+        text: {type: [string, 'null']}
+        contact: {type: [string, 'null']}
+    AddDeskNoticeFlagRequest:
+      type: object
+      properties:
+        kind: {type: [string, 'null']}
+        noticeId: {type: [string, 'null'], format: uuid}
+        note: {type: [string, 'null']}
+    AddDeskCallbackRequest:
+      type: object
+      properties:
+        residentRef: {type: string, format: uuid}
+        topic: {type: [string, 'null']}
+        method: {type: [string, 'null']}
+        urgency: {type: [string, 'null']}
+        window: {type: [string, 'null']}
+    DeskCallbackOutcomeRequest:
+      type: object
+      properties:
+        outcome: {type: [string, 'null']}
+    AddDeskHandoffRequest:
+      type: object
+      properties:
+        priority: {type: [string, 'null']}
+        text: {type: [string, 'null']}
+    AssistantWorkspaceDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/AssistantWorkspaceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    EventCheckInDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/EventCheckInData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DeskWorkspaceDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DeskWorkspaceData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DeskLookupDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DeskLookupData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
       additionalProperties: false
     HouseholdMemberData:
       type: object

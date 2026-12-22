@@ -4230,6 +4230,183 @@ IF OBJECT_ID(N'app.HouseholdAccessLog',N'U') IS NULL CREATE TABLE app.HouseholdA
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdAccessLog_Member' AND object_id=OBJECT_ID(N'app.HouseholdAccessLog')) CREATE INDEX IX_HouseholdAccessLog_Member ON app.HouseholdAccessLog(HouseholdMemberKey,OccurredAtUtc);
 GO
+/* CAMPUS LIVING (LVP4): the front desk (docs/campus-living-personas-plan.md). Everything is scoped to a property, reached through the desk account's own assignment (app.fnAllowedProperty). A resident
+   is shown as a preferred name and a unit; lookups are logged. PublicId on ResidentProfile is how the desk names the resident it has just looked up. */
+IF COL_LENGTH(N'app.ResidentProfile',N'PublicId') IS NULL ALTER TABLE app.ResidentProfile ADD PublicId UNIQUEIDENTIFIER NOT NULL CONSTRAINT DF_ResidentProfile_PublicId DEFAULT NEWID();
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ResidentProfile_PublicId' AND object_id=OBJECT_ID(N'app.ResidentProfile')) CREATE UNIQUE INDEX UX_ResidentProfile_PublicId ON app.ResidentProfile(PublicId);
+GO
+IF COL_LENGTH(N'app.ResidentPackage',N'LabelReference') IS NULL ALTER TABLE app.ResidentPackage ADD LabelReference NVARCHAR(20) NULL;
+IF COL_LENGTH(N'app.AmenityBooking',N'ReleasedAtUtc') IS NULL ALTER TABLE app.AmenityBooking ADD ReleasedAtUtc DATETIME2(3) NULL;
+GO
+IF OBJECT_ID(N'app.DeskCallback',N'U') IS NULL CREATE TABLE app.DeskCallback(
+ DeskCallbackKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, ResidentProfileKey BIGINT NOT NULL,
+ TopicCode NVARCHAR(12) NOT NULL, MethodCode NVARCHAR(10) NOT NULL, UrgencyCode NVARCHAR(10) NOT NULL, WindowCode NVARCHAR(10) NOT NULL, StateCode NVARCHAR(10) NOT NULL, OwnerUserKey BIGINT NOT NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL, FirstAttemptedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_DeskCallback_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_DeskCallback_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DeskCallback_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_DeskCallback_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DeskCallback_State CHECK(StateCode IN(N'OPEN',N'ATTEMPTED',N'COMPLETED',N'ESCALATED')));
+IF OBJECT_ID(N'app.DeskQuestion',N'U') IS NULL CREATE TABLE app.DeskQuestion(
+ DeskQuestionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, CategoryCode NVARCHAR(12) NOT NULL, SummaryText NVARCHAR(100) NULL,
+ ResidentProfileKey BIGINT NULL, ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ClosedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_DeskQuestion_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_DeskQuestion_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DeskQuestion_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_DeskQuestion_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DeskQuestion_Sensitive CHECK(CategoryCode NOT IN(N'SAFETY',N'BILLING') OR SummaryText IS NULL));
+IF OBJECT_ID(N'app.DeskGuestArrival',N'U') IS NULL CREATE TABLE app.DeskGuestArrival(
+ DeskGuestArrivalKey BIGINT IDENTITY PRIMARY KEY, GuestPassKey BIGINT NOT NULL, ByUserKey BIGINT NOT NULL, ArrivedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_DeskGuestArrival_Pass UNIQUE(GuestPassKey),
+ CONSTRAINT FK_DeskGuestArrival_Pass FOREIGN KEY(GuestPassKey) REFERENCES app.GuestPass(GuestPassKey),
+ CONSTRAINT FK_DeskGuestArrival_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.DeskNoticeFlag',N'U') IS NULL CREATE TABLE app.DeskNoticeFlag(
+ DeskNoticeFlagKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, PropertyAnnouncementKey BIGINT NULL, KindCode NVARCHAR(13) NOT NULL, NoteText NVARCHAR(200) NOT NULL,
+ ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_DeskNoticeFlag_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DeskNoticeFlag_Notice FOREIGN KEY(PropertyAnnouncementKey) REFERENCES app.PropertyAnnouncement(PropertyAnnouncementKey),
+ CONSTRAINT FK_DeskNoticeFlag_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DeskNoticeFlag_Kind CHECK(KindCode IN(N'MISSING',N'CONTRADICTORY')));
+IF OBJECT_ID(N'app.DeskHandoff',N'U') IS NULL CREATE TABLE app.DeskHandoff(
+ DeskHandoffKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, PriorityCode NVARCHAR(8) NOT NULL, BodyText NVARCHAR(300) NOT NULL,
+ FromUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, AcknowledgedByUserKey BIGINT NULL, AcknowledgedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_DeskHandoff_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_DeskHandoff_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DeskHandoff_From FOREIGN KEY(FromUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DeskHandoff_Ack FOREIGN KEY(AcknowledgedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DeskHandoff_Priority CHECK(PriorityCode IN(N'NORMAL',N'HIGH')),
+ CONSTRAINT CK_DeskHandoff_Ack CHECK(AcknowledgedByUserKey IS NULL OR AcknowledgedByUserKey<>FromUserKey));
+IF OBJECT_ID(N'app.DeskAccessLog',N'U') IS NULL CREATE TABLE app.DeskAccessLog(
+ DeskAccessLogKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ActionCode NVARCHAR(20) NOT NULL, OccurredAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_DeskAccessLog_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DeskAccessLog_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DeskCallback_Property' AND object_id=OBJECT_ID(N'app.DeskCallback')) CREATE INDEX IX_DeskCallback_Property ON app.DeskCallback(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DeskQuestion_Property' AND object_id=OBJECT_ID(N'app.DeskQuestion')) CREATE INDEX IX_DeskQuestion_Property ON app.DeskQuestion(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DeskHandoff_Property' AND object_id=OBJECT_ID(N'app.DeskHandoff')) CREATE INDEX IX_DeskHandoff_Property ON app.DeskHandoff(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DeskAccessLog_User' AND object_id=OBJECT_ID(N'app.DeskAccessLog')) CREATE INDEX IX_DeskAccessLog_User ON app.DeskAccessLog(AppUserKey,OccurredAtUtc);
+GO
+/* CAMPUS LIVING (LVP5): the community assistant (docs/campus-living-personas-plan.md). Everything is scoped to the property of a current appointment. A concern keeps no free text, an announcement is
+   never sent, and attendance is only ever shown as a count. */
+IF OBJECT_ID(N'app.StaffAppointment',N'U') IS NULL CREATE TABLE app.StaffAppointment(
+ StaffAppointmentKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, StartDate DATE NOT NULL, EndDate DATE NULL, EndOffsetDays INT NULL,
+ CONSTRAINT UQ_StaffAppointment_User UNIQUE(AppUserKey),
+ CONSTRAINT FK_StaffAppointment_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_StaffAppointment_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_StaffAppointment_End CHECK((EndDate IS NOT NULL AND EndOffsetDays IS NULL) OR (EndDate IS NULL AND EndOffsetDays IS NOT NULL)));
+IF OBJECT_ID(N'app.StaffShift',N'U') IS NULL CREATE TABLE app.StaffShift(
+ StaffShiftKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, AppUserKey BIGINT NULL, StaffName NVARCHAR(60) NOT NULL,
+ ShiftDate DATE NULL, OffsetDays INT NULL, StartMinute INT NOT NULL, EndMinute INT NOT NULL, RoleText NVARCHAR(60) NOT NULL, AcknowledgedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_StaffShift_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_StaffShift_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_StaffShift_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_StaffShift_When CHECK((ShiftDate IS NOT NULL AND OffsetDays IS NULL) OR (ShiftDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_StaffShift_Time CHECK(StartMinute BETWEEN 0 AND 1439 AND EndMinute BETWEEN 1 AND 1440 AND EndMinute>StartMinute));
+IF OBJECT_ID(N'app.StaffShiftRequest',N'U') IS NULL CREATE TABLE app.StaffShiftRequest(
+ StaffShiftRequestKey BIGINT IDENTITY PRIMARY KEY, StaffShiftKey BIGINT NOT NULL, KindCode NVARCHAR(8) NOT NULL, NoteText NVARCHAR(200) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_StaffShiftRequest_Shift UNIQUE(StaffShiftKey),
+ CONSTRAINT FK_StaffShiftRequest_Shift FOREIGN KEY(StaffShiftKey) REFERENCES app.StaffShift(StaffShiftKey),
+ CONSTRAINT CK_StaffShiftRequest_Kind CHECK(KindCode IN(N'SWAP',N'ABSENCE')));
+IF OBJECT_ID(N'app.StaffDuty',N'U') IS NULL CREATE TABLE app.StaffDuty(
+ StaffDutyKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, AssigneeUserKey BIGINT NOT NULL,
+ Title NVARCHAR(80) NOT NULL, PurposeText NVARCHAR(200) NOT NULL, PlaceText NVARCHAR(40) NOT NULL, DueDate DATE NULL, OffsetDays INT NULL, DueMinute INT NOT NULL,
+ SafetyText NVARCHAR(200) NOT NULL, EscalationText NVARCHAR(200) NOT NULL, EvidenceRequired BIT NOT NULL DEFAULT(0), CourseCode NVARCHAR(20) NULL, StateCode NVARCHAR(10) NOT NULL,
+ EvidenceRef NVARCHAR(20) NULL, EscalationNote NVARCHAR(200) NULL, ClosedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_StaffDuty_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_StaffDuty_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_StaffDuty_User FOREIGN KEY(AssigneeUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_StaffDuty_When CHECK((DueDate IS NOT NULL AND OffsetDays IS NULL) OR (DueDate IS NULL AND OffsetDays IS NOT NULL)),
+ CONSTRAINT CK_StaffDuty_State CHECK(StateCode IN(N'OPEN',N'DONE',N'ESCALATED')));
+IF OBJECT_ID(N'app.StaffDutyStep',N'U') IS NULL CREATE TABLE app.StaffDutyStep(
+ StaffDutyStepKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), StaffDutyKey BIGINT NOT NULL, StepNo INT NOT NULL, StepText NVARCHAR(120) NOT NULL, DoneAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_StaffDutyStep_PublicId UNIQUE(PublicId), CONSTRAINT UQ_StaffDutyStep_No UNIQUE(StaffDutyKey,StepNo),
+ CONSTRAINT FK_StaffDutyStep_Duty FOREIGN KEY(StaffDutyKey) REFERENCES app.StaffDuty(StaffDutyKey));
+IF OBJECT_ID(N'app.StaffTraining',N'U') IS NULL CREATE TABLE app.StaffTraining(
+ StaffTrainingKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, CourseCode NVARCHAR(20) NOT NULL, CourseVersion NVARCHAR(10) NOT NULL,
+ CompletedDate DATE NULL, CompletedOffsetDays INT NULL, ExpiresDate DATE NULL, ExpiresOffsetDays INT NULL, ValidatedByText NVARCHAR(60) NULL,
+ CONSTRAINT UQ_StaffTraining_Course UNIQUE(AppUserKey,CourseCode),
+ CONSTRAINT FK_StaffTraining_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.StaffEventStep',N'U') IS NULL CREATE TABLE app.StaffEventStep(
+ StaffEventStepKey BIGINT IDENTITY PRIMARY KEY, CommunityEventKey BIGINT NOT NULL, StepCode NVARCHAR(12) NOT NULL, ByUserKey BIGINT NOT NULL, DoneAtUtc DATETIME2(3) NOT NULL, ExceptionText NVARCHAR(200) NULL,
+ CONSTRAINT UQ_StaffEventStep UNIQUE(CommunityEventKey,StepCode),
+ CONSTRAINT FK_StaffEventStep_Event FOREIGN KEY(CommunityEventKey) REFERENCES app.CommunityEvent(CommunityEventKey),
+ CONSTRAINT FK_StaffEventStep_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.EventCheckInCode',N'U') IS NULL CREATE TABLE app.EventCheckInCode(
+ EventCheckInCodeKey BIGINT IDENTITY PRIMARY KEY, CommunityEventKey BIGINT NOT NULL, CodeText NVARCHAR(8) NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL, ByUserKey BIGINT NOT NULL,
+ CONSTRAINT UQ_EventCheckInCode_Event UNIQUE(CommunityEventKey),
+ CONSTRAINT FK_EventCheckInCode_Event FOREIGN KEY(CommunityEventKey) REFERENCES app.CommunityEvent(CommunityEventKey),
+ CONSTRAINT FK_EventCheckInCode_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.EventAttendance',N'U') IS NULL CREATE TABLE app.EventAttendance(
+ EventAttendanceKey BIGINT IDENTITY PRIMARY KEY, CommunityEventKey BIGINT NOT NULL, ResidentProfileKey BIGINT NOT NULL, CheckedInAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_EventAttendance UNIQUE(CommunityEventKey,ResidentProfileKey),
+ CONSTRAINT FK_EventAttendance_Event FOREIGN KEY(CommunityEventKey) REFERENCES app.CommunityEvent(CommunityEventKey),
+ CONSTRAINT FK_EventAttendance_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey));
+IF OBJECT_ID(N'app.CommonAreaInspection',N'U') IS NULL CREATE TABLE app.CommonAreaInspection(
+ CommonAreaInspectionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, ByUserKey BIGINT NOT NULL, AreaCode NVARCHAR(12) NOT NULL, ListVersion INT NOT NULL,
+ PassedCodes NVARCHAR(200) NOT NULL, FailedCodes NVARCHAR(200) NOT NULL, NoteText NVARCHAR(200) NULL, PhotoCode NVARCHAR(30) NULL, FiledRef NVARCHAR(12) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CommonAreaInspection_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_CommonAreaInspection_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_CommonAreaInspection_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.StaffAnnouncement',N'U') IS NULL CREATE TABLE app.StaffAnnouncement(
+ StaffAnnouncementKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, ByUserKey BIGINT NOT NULL, TemplateCode NVARCHAR(20) NOT NULL, AudienceCode NVARCHAR(10) NOT NULL,
+ Title NVARCHAR(80) NOT NULL, BodyText NVARCHAR(400) NOT NULL, StateCode NVARCHAR(10) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_StaffAnnouncement_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_StaffAnnouncement_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_StaffAnnouncement_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_StaffAnnouncement_State CHECK(StateCode IN(N'PENDING',N'APPROVED',N'RETURNED')));
+IF OBJECT_ID(N'app.ConcernRoute',N'U') IS NULL CREATE TABLE app.ConcernRoute(
+ ConcernRouteKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, ByUserKey BIGINT NOT NULL, CategoryCode NVARCHAR(12) NOT NULL, PlaceCode NVARCHAR(12) NOT NULL,
+ UrgencyCode NVARCHAR(8) NOT NULL, Danger BIT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ConcernRoute_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ConcernRoute_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_ConcernRoute_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_StaffShift_Property' AND object_id=OBJECT_ID(N'app.StaffShift')) CREATE INDEX IX_StaffShift_Property ON app.StaffShift(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_StaffDuty_Assignee' AND object_id=OBJECT_ID(N'app.StaffDuty')) CREATE INDEX IX_StaffDuty_Assignee ON app.StaffDuty(AssigneeUserKey);
+GO
+/* CAMPUS LIVING (LVP6): the community manager (docs/campus-living-personas-plan.md). Everything is scoped to one of the manager's own properties. Measures and patterns are counts; small groups are not shown. */
+IF OBJECT_ID(N'app.ServiceDirectoryEntry',N'U') IS NULL CREATE TABLE app.ServiceDirectoryEntry(
+ ServiceDirectoryEntryKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, Title NVARCHAR(80) NOT NULL, DetailText NVARCHAR(200) NOT NULL,
+ OwnerText NVARCHAR(60) NOT NULL, EffectiveDate DATE NOT NULL, ReviewDate DATE NOT NULL, StateCode NVARCHAR(10) NOT NULL, ApprovedByUserKey BIGINT NULL, ApprovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ServiceDirectoryEntry_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ServiceDirectoryEntry_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_ServiceDirectoryEntry_User FOREIGN KEY(ApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_ServiceDirectoryEntry_State CHECK(StateCode IN(N'DRAFT',N'APPROVED')),
+ CONSTRAINT CK_ServiceDirectoryEntry_Review CHECK(ReviewDate>EffectiveDate));
+IF OBJECT_ID(N'app.AmenityClosure',N'U') IS NULL CREATE TABLE app.AmenityClosure(
+ AmenityClosureKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AmenityKey BIGINT NOT NULL, FromDate DATE NOT NULL, ToDate DATE NOT NULL, ReasonCode NVARCHAR(10) NOT NULL,
+ ByUserKey BIGINT NOT NULL, EndedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_AmenityClosure_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_AmenityClosure_Amenity FOREIGN KEY(AmenityKey) REFERENCES app.Amenity(AmenityKey),
+ CONSTRAINT FK_AmenityClosure_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_AmenityClosure_Dates CHECK(ToDate>=FromDate));
+IF OBJECT_ID(N'app.ManagerPulse',N'U') IS NULL CREATE TABLE app.ManagerPulse(
+ ManagerPulseKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, TemplateCode NVARCHAR(40) NOT NULL, QuestionText NVARCHAR(120) NOT NULL,
+ ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ManagerPulse_PublicId UNIQUE(PublicId), CONSTRAINT UQ_ManagerPulse_Template UNIQUE(TemplateCode),
+ CONSTRAINT FK_ManagerPulse_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_ManagerPulse_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.LifecycleRulePause',N'U') IS NULL CREATE TABLE app.LifecycleRulePause(
+ LifecycleRulePauseKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, RuleCode NVARCHAR(10) NOT NULL, ByUserKey BIGINT NOT NULL,
+ CONSTRAINT UQ_LifecycleRulePause UNIQUE(PropertyKey,RuleCode),
+ CONSTRAINT FK_LifecycleRulePause_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LifecycleRulePause_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.FindingHandoff',N'U') IS NULL CREATE TABLE app.FindingHandoff(
+ FindingHandoffKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, FindingCode NVARCHAR(40) NOT NULL, OwnerCode NVARCHAR(12) NOT NULL, ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_FindingHandoff UNIQUE(PropertyKey,FindingCode),
+ CONSTRAINT FK_FindingHandoff_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_FindingHandoff_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.YouSaidUpdate',N'U') IS NULL CREATE TABLE app.YouSaidUpdate(
+ YouSaidUpdateKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, YouSaidText NVARCHAR(200) NOT NULL, WeDidText NVARCHAR(200) NOT NULL,
+ ActionKind NVARCHAR(10) NOT NULL, ActionPublicId UNIQUEIDENTIFIER NOT NULL, StateCode NVARCHAR(10) NOT NULL, ByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_YouSaidUpdate_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_YouSaidUpdate_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_YouSaidUpdate_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_YouSaidUpdate_Kind CHECK(ActionKind IN(N'RECOVERY',N'DUTY')),
+ CONSTRAINT CK_YouSaidUpdate_State CHECK(StateCode IN(N'DRAFT',N'PUBLISHED')));
+IF COL_LENGTH(N'app.StaffShiftRequest',N'DecisionCode') IS NULL ALTER TABLE app.StaffShiftRequest ADD DecisionCode NVARCHAR(10) NULL, DecidedByUserKey BIGINT NULL CONSTRAINT FK_StaffShiftRequest_Decider REFERENCES app.AppUser(AppUserKey), DecidedAtUtc DATETIME2(3) NULL;
+GO
 /* Audit lookups by time, by what was touched and by who. */
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Time' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Time ON audit.AuditEvent(OccurredAtUtc DESC);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Resource' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Resource ON audit.AuditEvent(ResourceTypeCode,ResourcePublicId,EventTypeCode,OccurredAtUtc);

@@ -150,6 +150,14 @@ Client: `LivingFix`, `LivingBuilding`, `LivingEvents`, `LivingSettleIn` (keys), 
 
 Server: `HouseholdMemberEndpoints`, `HouseholdService`, `HouseholdStore`, `RoommateRules`; tests `HouseholdApiTests`, `FakeHouseholdStore`. Client: `features/constituent/ui/LivingHouseholdPages.tsx` (by feature id), `domain/livingHousehold.ts`, `hooks/useLivingHousehold.ts`, `shared/api/livingHouseholdEndpoints.ts`. Database: `app.HouseholdShare`, `HouseholdTask`, `HouseholdTaskNote`, `HouseholdObservation`, `HouseholdArrival`, `HouseholdAccessLog`; seed 50. Plan: `campus-living-personas-plan.md`.
 
+## Campus Living front desk (LVP4)
+
+Server: `LivingDeskEndpoints` (`/living/team/desk/*`, `LIVINGDESK.USE`), `DeskService`, `DeskStore`, `DeskRules`, `DeskContracts`; tests `DeskApiTests`, `FakeDeskStore`. Client: `features/constituent/ui/LivingDeskPages.tsx` (by feature id), `domain/livingDesk.ts`, `hooks/useLivingDesk.ts`, `shared/api/livingDeskEndpoints.ts`. Database: `app.DeskCallback`, `DeskQuestion`, `DeskGuestArrival`, `DeskNoticeFlag`, `DeskHandoff`, `DeskAccessLog`; seed 51.
+
+## Campus Living community assistant (LVP5)
+
+Server: `LivingAssistantEndpoints` (`/living/team/assistant/*`, `LIVINGASSIST.USE`, plus the resident's `/living/community/events/{id}/check-in`), `AssistantService`, `AssistantStore`, `AssistantRules`, `AssistantContracts`; tests `AssistantApiTests`, `FakeAssistantStore`. Client: `features/constituent/ui/LivingAssistantPages.tsx` (by feature id), `ui/staffParts.tsx` (shared with the desk), `domain/livingAssistant.ts` (the device draft), `hooks/useLivingAssistant.ts`, `shared/api/livingAssistantEndpoints.ts`; check-in box in `features/living/ui/LivingEvents.tsx`. Database: `app.Staff*`, `EventCheckInCode`, `EventAttendance`, `CommonAreaInspection`, `ConcernRoute`; seed 52 (handoffs reuse `app.DeskHandoff`).
+
 ## Sign-in account groups
 
 Every sign-in page lists its demonstration accounts in titled, described groups (`shared/ui/AccountGroup.tsx`); Campus Living keeps its own two sections. Campus Insights: `DEMO_ACCOUNT_GROUPS` in `shared/auth/demoAccounts.ts`, also used by the About site's Roles page. Family, Crew, Leasing, Connect and the five proposed apps: `AppDef.groups`. Gate: `gates/accountGroups.test.ts` (each account in exactly one group). Front end only. Order: the app's main audience group first, then those who serve or oversee them; within a group, workflow or journey order where there is one, otherwise most senior first.
@@ -171,3 +179,10 @@ Source: `docs/CampusOne_North_Star_Future_Operating_System_Vision.md`. A vision,
 - Left out on purpose: company and competitor names, business model, ownership, executive questions, scorecard, month ranges. The five further concepts (section 12) are a short "Further out" list (`VISION_FURTHER`).
 - Renamed from the document: "Autonomous Readiness" is "Coordinated Readiness".
 - Gate: `src/gates/aboutVision.test.ts`.
+
+## Campus Living community manager (LVP6)
+
+- Server: `LivingManager{Rules,Contracts,Store,Service,Endpoints}` (`/living/team/manager/*`, `LIVINGMANAGE.USE`; the unprefixed `Manager*` names belong to Campus Leasing); tests `LivingManagerApiTests`, `FakeLivingManagerStore`. Seed `53-living-manager.sql`.
+- Tables: `app.ServiceDirectoryEntry`, `AmenityClosure`, `ManagerPulse`, `LifecycleRulePause`, `FindingHandoff`, `YouSaidUpdate`; `StaffShiftRequest` decision columns.
+- Client: `LivingManagerPages.tsx`, `hooks/useLivingManager.ts` (holds the chosen property), `domain/livingManager.ts`.
+- Crosses into other areas: `DailyStore` refuses a booking or waitlist place on a closed day; a pulse is a `ResidentTouchpoint` with template `MGRP_*` (not in `TouchpointCatalog`); approved building announcements and published updates are `PropertyAnnouncement` rows; the assistant sees a shift decision.

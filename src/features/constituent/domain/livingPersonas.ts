@@ -60,7 +60,7 @@ export const LIVING_TEAM_APP: AppDef = {
   id: 'living', base: '/living/team', publicEntry: false, relationshipHeading: 'Your role',
   homeIntro: `You work for the property’s Campus Living team, at the properties assigned to you. ${SIGNED_IN}`,
   summary: ['Look after the resident experience with only the information each role needs.'],
-  today: 'The accounts are real; their pages are placeholders until they are built.',
+  today: 'The front desk, community assistant and community manager pages work on demonstration data.',
   tabs: [
     HOME,
     tab('LV03', 'shift', 'Shift', 'teal', 'Staff mode, schedule and duties.', [1, 2, 3]),

@@ -6,12 +6,12 @@ Plan for the five Campus Living personas of `docs/CampusOne_Complete_Persona_12_
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| LVP1 | Identity foundation: two access domains, four accounts, relationships, property scope, menus and a page per feature, previews removed | Built (front end checked with test, lint, tsc, build, api and db checks), awaiting your database step and `dotnet` run |
-| LVP2 | Resident (LV01) gaps | Built (front end checked with test, lint, tsc, build, api and db checks), awaiting your database step and `dotnet` run |
-| LVP3 | Roommate (LV02) | Built (front end checked with test, lint, tsc, build, api and db checks), awaiting your database step and `dotnet` run |
-| LVP4 | Front desk coordinator (LV05) | Not started |
-| LVP5 | Community assistant (LV03) | Not started |
-| LVP6 | Community manager (LV04) | Not started |
+| LVP1 | Identity foundation: two access domains, four accounts, relationships, property scope, menus and a page per feature, previews removed | Built; `dotnet` build and database scripts passed |
+| LVP2 | Resident (LV01) gaps | Built; `dotnet` build and database scripts passed |
+| LVP3 | Roommate (LV02) | Built; `dotnet` build and database scripts passed |
+| LVP4 | Front desk coordinator (LV05) | Built; `dotnet` build and database scripts passed |
+| LVP5 | Community assistant (LV03) | Built; `dotnet` build and database scripts passed |
+| LVP6 | Community manager (LV04) | Built; `dotnet` build and database scripts passed |
 | LVP7 | Close-out: coverage check, accessibility, runbook, About labels, load profile | Not started |
 
 ## 1. Summary
@@ -189,4 +189,66 @@ Each phase is one commit: schema and seed, API with OpenAPI and reference, clien
 - Changed: a member who has not shared their card is "Roommate N", including the leaseholder.
 - Changed: "Return (demonstration)" after leaving, so the account can be shown again.
 - Starting values, untuned: `RoommateRules`.
+- Not checked: nothing in the .NET or SQL has been compiled or run, and no page has been looked at in a browser.
+
+### LVP4
+
+- LV05-01 to LV05-12 work from one `GET /living/team/desk/workspace`, plus a logged resident lookup (`POST .../lookup`). Six tables, `ResidentProfile.PublicId`, `ResidentPackage.LabelReference` and `AmenityBooking.ReleasedAtUtc`; seed `51-living-desk.sql`; rules and words in `Domain/DeskRules.cs`.
+- Added: permission `LIVINGDESK.USE`, held only by the front desk role, so the assistant and manager cannot use the desk.
+- Changed: the lookup takes an exact preferred name or unit number only; a lookup result is how a parcel, callback or comment names a resident.
+- Changed: outage notices show what a notice holds (category, words, date). Notices have no affected-area or next-update field, so none is shown; a restoration time is never made up.
+- Changed: the desk's parcel replies, request comments and pickups show on the resident's pages. A released booking is marked for the desk only; the resident's page does not yet show it.
+- For LVP5 and LVP6: handoffs, routed questions and notice flags have no assistant or manager read yet.
+- Starting values, untuned: `DeskRules` (lengths, the after-hours hours and fictional contacts, minimum group 5). "Staffed now" uses the server's UTC time of day, not a property time zone.
+- Not checked: nothing in the .NET or SQL has been compiled or run, and no page has been looked at in a browser.
+
+### LVP5
+
+Built the way LVP4 is (`Desk*` files are the template): permission `LIVINGASSIST.USE` (assistant role only), routes `/living/team/assistant/*`, one `GET /workspace` that every write returns again, `Assistant{Contracts,Rules,Store,Service}`, `LivingAssistantEndpoints`, `AssistantApiTests` with `FakeAssistantStore`, client `LivingAssistantPages.tsx`, seed `52-living-assistant.sql`.
+
+| Feature | Design |
+| --- | --- |
+| 01 | Staff-mode indicator, assignment and appointment; switching is sign out and in (D1) |
+| 02 | `app.StaffShift`, `StaffShiftRequest` (swap or absence, pending only; the schedule never changes) |
+| 03, 11 | `app.StaffDuty`, `StaffDutyStep`, `StaffTraining`; a duty needing a course that is missing or expired is refused |
+| 04 | `app.StaffEventStep` over `app.CommunityEvent`; step list in `AssistantRules`; counts only, no attendee names |
+| 05 | `app.EventCheckInCode` (rotating, today's events), `EventAttendance` (one per resident); resident route `POST /living/me/events/{eventId}/check-in` |
+| 06, 10 | `app.CommonAreaInspection`; a failed item is filed to maintenance on that record (a repair request needs a resident, so it is not one). Device draft of the checklist codes only, revalidated by list version |
+| 07 | `app.StaffAnnouncement` from templates; stays "Waiting for approval" until the manager pages (LVP6); nothing is sent |
+| 08 | `app.ConcernRoute`: category, place, urgency, danger. No free text |
+| 09 | Reuses `app.DeskHandoff`; supervisor review comes with LVP6 |
+| 12 | `app.StaffAppointment` with an end date; after it every assistant route is refused |
+
+- Added: permission `LIVINGASSIST.USE`, twelve tables, seed `52-living-assistant.sql` (which also adds one event dated today), and a check-in code box on the resident's Events page on the day of an event (the LV01-09 part held over from LVP2).
+- Changed: a failed common-area item is filed with a reference on the inspection record, not as a repair request, which needs a resident.
+- Changed: announcements wait for approval and nothing can approve them until the manager pages exist. Supervisor review of handoffs and swap or absence requests also has no screen yet. All three are for LVP6, with assigning duties (LV04-06).
+- Changed: the switch to resident mode is a link to Me to sign out (D1).
+- Starting values, untuned: `AssistantRules` (note lengths, 10-minute codes, 30 days of events). Times of day use the server's UTC time, as the desk does.
+- Not checked: nothing in the .NET or SQL has been compiled or run, and no page has been looked at in a browser.
+- Fixed in passing: a stray semicolon from LVP3 in `02-verify.sql` that cut its union in two.
+
+### LVP6
+
+Built the way LVP5 is: permission `LIVINGMANAGE.USE` (manager role only), routes `/living/team/manager/*`, one `GET /workspace` that every write returns again, seed `53-living-manager.sql`, a property picker across the manager's four properties.
+
+| Feature | Design |
+| --- | --- |
+| 01 | `app.ServiceDirectoryEntry`: owner, effective and review dates, draft then approved |
+| 02 | Events written to `app.CommunityEvent`, so residents see them at once; cancel |
+| 03 | Bookings, waitlist and releases per amenity; `app.AmenityClosure` stops new bookings |
+| 04 | Reply to and close recovery cases, low ratings, complete escalated callbacks |
+| 05 | A question becomes an in-app pulse for each current resident; counts and response rate |
+| 06 | Assign duties to the appointed assistant, decide shift requests, acknowledge handoffs, read routed concerns |
+| 07 | Approve or return assistant announcements; desk notice flags; CL7 messages, read only |
+| 08 | Three lease-date rules with suppression and pause; who is due in 30 days; nothing sent |
+| 09 | Counts over 90 days from repairs, parcels, concerns, desk questions and inspections |
+| 10 | Rule-based findings handed to an owner once; Mycroft stays out (D3) |
+| 11 | `app.YouSaidUpdate` linked to a done duty or closed case; publishing posts a notice |
+| 12 | Seven defined measures with an as-of date; CSV from the server |
+
+- Changed: a directory entry is staff-only; no resident page reads it yet. Events have no eligibility rule (whole property).
+- Changed: the manager approves their own directory entries, as there is one manager.
+- Changed: a closure does not cancel bookings already made, and the resident's page does not mark the closed day; the booking is refused with a message.
+- Changed: approving a shift request records the answer but does not change the schedule. A floor announcement is approved but not posted, as notices have no floor.
+- Starting values, untuned: `LivingManagerRules`.
 - Not checked: nothing in the .NET or SQL has been compiled or run, and no page has been looked at in a browser.
