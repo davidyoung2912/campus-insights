@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { getAction, getException, listActionAssignees, listActionComments, listActions, listExceptions } from '../../../shared/api/endpoints'
+import { getAction, getException, getExceptionPlan, listActionAssignees, listActionComments, listActions, listExceptions } from '../../../shared/api/endpoints'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
@@ -48,6 +48,12 @@ export function useAssignees(propertyId: string) {
 export function useException(id: string) {
   const { owner } = useWorkspace()
   return useQuery({ queryKey: queryKeys.work(owner, 'exception', { id }), queryFn: ({ signal }) => getException(id, signal) })
+}
+
+/** The suggested plan of the rule that raised an exception; asked for only where a rule did. */
+export function useExceptionPlan(id: string, raisedByRule: boolean) {
+  const { owner } = useWorkspace()
+  return useQuery({ queryKey: queryKeys.work(owner, 'exception-plan', { id }), queryFn: ({ signal }) => getExceptionPlan(id, signal), enabled: raisedByRule })
 }
 
 /** A write. Any success refreshes every work list and record (one key prefix), so a status change shows everywhere at once. */

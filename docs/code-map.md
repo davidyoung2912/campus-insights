@@ -344,3 +344,5 @@ Plan `collaboration-sl5-plan.md`. A share (`comm.SlackExternalShare`, seed 109) 
 ## Industry expansion V5 (plan `docs/industry-expansion-v5-plan.md`)
 
 V5a opportunity board: review `opportunities`. `Metrics/OpportunityReviews.cs` (pure; `Find` then `Board`), loader `Data/ReviewStore.Opportunities.cs` (beds against target only), sources loaded per permission in `ReviewService.OpportunitySourcesAsync`, `ReviewLine.Link` opens the source review. Fixtures: section 116.
+
+V5b rule playbooks ("suggested plan", not the roll-out `features/work/logic/playbook.ts` nor `app.Playbook`): `Domain/RulePlans.cs` (one plan per rule kind, gated by `RulePlanTests`), `GET /exceptions/{id}/plan`, `NewActionDialog` prop `plan`.

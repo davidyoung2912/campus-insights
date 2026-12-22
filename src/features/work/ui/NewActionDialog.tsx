@@ -1,7 +1,8 @@
 import { useRef, useState } from 'react'
 import { createAction, watchActionOutcome } from '../../../shared/api/endpoints'
+import { addChecklistItem } from '../../../shared/api/expansionEndpoints'
 import { isApiError } from '../../../shared/api/errors'
-import type { ActionCreateRequest, ActionItem, Level } from '../../../shared/api/types'
+import type { ActionCreateRequest, ActionItem, ExceptionPlan, Level } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
@@ -31,18 +32,24 @@ interface Props {
   draftDue?: string
   /** The measure this step re-measures. When present the person can leave the watch on; the server reads the baseline itself. */
   watch?: { metricCode: string; playbookCode?: string }
+  /** The drafted answer to the rule that raised the exception. It fills the form; the steps chosen are saved as the action's checklist. */
+  plan?: ExceptionPlan
 }
 
 /** Create an action. The title, priority and property are required; the owner can be you, nobody, or anyone who can see the property. */
-export function NewActionDialog({ onClose, onCreated, fromException, draftTitle, draftDetails, draftDue, watch }: Props) {
+export function NewActionDialog({ onClose, onCreated, fromException, draftTitle, draftDetails, draftDue, watch, plan }: Props) {
   const { filters, selection, user } = useWorkspace()
   const properties = filters?.properties ?? []
-  const [title, setTitle] = useState(fromException ? `Follow up: ${fromException.title}`.slice(0, 200) : (draftTitle ?? '').slice(0, 200))
-  const [description, setDescription] = useState((draftDetails ?? '').slice(0, 2000))
+  const [title, setTitle] = useState((plan ? plan.title : fromException ? `Follow up: ${fromException.title}` : (draftTitle ?? '')).slice(0, 200))
+  const [description, setDescription] = useState((plan?.details ?? draftDetails ?? '').slice(0, 2000))
   const [priority, setPriority] = useState<Level>('MEDIUM')
-  const [dueDate, setDueDate] = useState(draftDue && isValidDueDate(draftDue, todayIso()) ? draftDue : '')
+  const [dueDate, setDueDate] = useState(() => {
+    const due = plan?.dueDate ?? draftDue
+    return due && isValidDueDate(due, todayIso()) ? due : ''
+  })
   const [propertyId, setPropertyId] = useState(fromException?.propertyId ?? selection?.propertyId ?? '')
-  const [assignee, setAssignee] = useState<string>(ME)
+  const [assignee, setAssignee] = useState<string>(plan?.ownerUserId && plan.ownerUserId !== user?.userId ? plan.ownerUserId : ME)
+  const [skipped, setSkipped] = useState<ReadonlySet<string>>(new Set())
   const [initiative, setInitiative] = useState('')
   const [planGoal, setPlanGoal] = useState('')
   const [expected, setExpected] = useState('')
@@ -52,6 +59,9 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle,
   const idempotencyKey = useRef(newId())
   const [errors, setErrors] = useState<Record<string, string>>({})
   const create = useWorkMutation((body: ActionCreateRequest) => createAction(body, idempotencyKey.current))
+  // An owner who cannot be given work at this property falls back to the person drafting.
+  const unknownOwner = assignee !== ME && assignee !== NOBODY && assignees.data !== undefined && !assignees.data.data.some((p) => p.userId === assignee)
+  const chosen = unknownOwner ? ME : assignee
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -65,11 +75,15 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle,
     setErrors(found)
     if (Object.keys(found).length || !amount.ok) return
     create.mutate(
-      { initiativeCode: initiative.trim() || undefined, planGoal: planGoal.trim() || undefined, expectedOutcomeAmount: amount.value, title: title.trim(), description: description.trim() || undefined, priorityCode: priority, dueDate: dueDate || undefined, propertyId, exceptionId: fromException?.exceptionId, assignedToUserId: assignee === ME ? user?.userId : assignee === NOBODY ? undefined : assignee },
+      { initiativeCode: initiative.trim() || undefined, planGoal: planGoal.trim() || undefined, expectedOutcomeAmount: amount.value, title: title.trim(), description: description.trim() || undefined, priorityCode: priority, dueDate: dueDate || undefined, propertyId, exceptionId: fromException?.exceptionId, assignedToUserId: chosen === ME ? user?.userId : chosen === NOBODY ? undefined : chosen },
       {
         onSuccess: async (r) => {
           // The watch is a second, separate write. If it fails the action still exists and its page says it is not being watched.
           if (watch && watching) await watchActionOutcome(r.data.actionId, watch).catch(() => undefined)
+          // Added one at a time to keep their order. A step that fails to save can be typed on the action's page.
+          for (const step of plan?.steps ?? []) {
+            if (!skipped.has(step)) await addChecklistItem(r.data.actionId, step).catch(() => undefined)
+          }
           onCreated(r.data)
         },
       },
@@ -96,7 +110,7 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle,
         <Field label="Expected financial outcome" hint="Optional, in the property's currency." value={expected} onChange={(e) => setExpected(e.target.value)} error={errors.expected} />
         <SelectField
           label="Owner"
-          value={assignee}
+          value={chosen}
           options={[
             { value: ME, label: 'Me' },
             { value: NOBODY, label: 'Not assigned' },
@@ -104,6 +118,16 @@ export function NewActionDialog({ onClose, onCreated, fromException, draftTitle,
           ]}
           onChange={setAssignee}
         />
+        {plan && (
+          <fieldset className="field">
+            <legend>Checklist</legend>
+            {plan.steps.map((step) => (
+              <label key={step} className="field__check">
+                <input type="checkbox" checked={!skipped.has(step)} onChange={(e) => setSkipped((s) => new Set(e.target.checked ? [...s].filter((x) => x !== step) : [...s, step]))} /> {step}
+              </label>
+            ))}
+          </fieldset>
+        )}
         {watch && (
           <label className="field__check">
             <input type="checkbox" checked={watching} onChange={(e) => setWatching(e.target.checked)} /> Re-measure {watch.metricCode} when the review period ends and record whether the gap closed

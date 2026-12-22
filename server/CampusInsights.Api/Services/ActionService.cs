@@ -16,6 +16,7 @@ public interface IWorkReader
 public interface IActionService : IWorkReader
 {
     Task<ExceptionDetail> GetExceptionAsync(UserRecord user, Guid exceptionId, CancellationToken ct);
+    Task<ExceptionPlan> GetExceptionPlanAsync(UserRecord user, Guid exceptionId, CancellationToken ct);
     Task<ExceptionDetail> CreateExceptionAsync(UserRecord user, ExceptionCreateRequest request, CancellationToken ct);
     Task<ExceptionDetail> UpdateExceptionAsync(UserRecord user, Guid exceptionId, ExceptionUpdateRequest request, CancellationToken ct);
 
@@ -57,6 +58,14 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
     {
         var row = await store.ExceptionAsync(user.Id, clock.UtcNow, exceptionId, ct) ?? throw ApiException.NotFound();
         return await DetailAsync(user, row, ct);
+    }
+
+    public async Task<ExceptionPlan> GetExceptionPlanAsync(UserRecord user, Guid exceptionId, CancellationToken ct)
+    {
+        var row = await store.ExceptionAsync(user.Id, clock.UtcNow, exceptionId, ct) ?? throw ApiException.NotFound();
+        var plan = RulePlans.For(row.RuleKindCode) ?? throw ApiException.NotFound();
+        var title = row.PropertyName is null ? plan.Title : $"{plan.Title}: {row.PropertyName}";
+        return new ExceptionPlan(title, $"{row.Title}. Watch afterwards: {plan.Watch}.", Today().AddDays(plan.DueDays), plan.Steps, plan.Watch, plan.ReviewCode, row.OwnerUserId, row.OwnerName);
     }
 
     public async Task<ExceptionDetail> CreateExceptionAsync(UserRecord user, ExceptionCreateRequest r, CancellationToken ct)

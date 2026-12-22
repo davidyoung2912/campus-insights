@@ -25,6 +25,8 @@ public sealed class ExceptionRow
     public decimal? ObservedValue { get; set; }
     public decimal? ThresholdValue { get; set; }
     public string? OwnerName { get; set; }
+    public string? RuleKindCode { get; set; }
+    public Guid? OwnerUserId { get; set; }
 }
 
 public sealed class ActionRow
@@ -143,7 +145,8 @@ public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : I
     private const string ExceptionColumns = """
         SELECT e.PublicId AS ExceptionId, e.ExceptionCode, e.ExceptionTypeCode, e.SeverityCode, e.StatusCode, p.PublicId AS PropertyId, p.PropertyName, e.MetricCode,
                e.Title, e.Description, e.EstimatedExposure, cur.CurrencyCode, e.DetectedAtUtc, e.ResolvedAtUtc,
-               rl.RuleCode, rl.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue, ow.DisplayName AS OwnerName
+               rl.RuleCode, rl.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue, ow.DisplayName AS OwnerName,
+               rl.RuleKindCode, ow.PublicId AS OwnerUserId
         """;
 
     private const string ActionFrom = """

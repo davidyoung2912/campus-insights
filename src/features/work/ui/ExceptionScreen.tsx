@@ -14,7 +14,7 @@ import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatValue, isNumber } from '../../../shared/widgets/logic/format'
 import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
-import { useException, useWorkMutation } from '../hooks/useWork'
+import { useException, useExceptionPlan, useWorkMutation } from '../hooks/useWork'
 import { isGuid, moveLabel, nextExceptionStatuses } from '../logic/workRules'
 import { ExceptionOwnerCard } from './ExceptionOwnerCard'
 import { NewActionDialog } from './NewActionDialog'
@@ -36,6 +36,8 @@ function ExceptionBody({ id }: { id: string }) {
   const [note, setNote] = useState('')
   const [creating, setCreating] = useState(false)
   const [draft, setDraft] = useState('')
+  const [planned, setPlanned] = useState(false)
+  const plan = useExceptionPlan(id, !!query.data?.data.ruleCode)
   const move = useWorkMutation((statusCode: ExceptionStatus) => updateException(id, { statusCode, note: note.trim() || undefined }))
   const header = <PageHeader title="Exception" subtext="What was found and what is being done" back icon={ListChecks} />
   if (query.isPending || query.isError) {
@@ -69,6 +71,9 @@ function ExceptionBody({ id }: { id: string }) {
             {nextExceptionStatuses(e.statusCode).map((to) => (
               <Button icon={moveIcon(to)} key={to} variant={to === 'RESOLVED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => move.mutate(to, { onSuccess: () => setNote('') })}>{moveLabel(e.statusCode, to)}</Button>
             ))}
+            {plan.data && e.statusCode !== 'RESOLVED' && e.statusCode !== 'DISMISSED' && (
+              <Button variant="secondary" icon={ListChecks} onClick={() => { setPlanned(true); setCreating(true) }}>Draft the suggested plan</Button>
+            )}
             <Button variant="tertiary" icon={Plus} onClick={() => setCreating(true)}>New action</Button>
             <AskWinstonButton question={EXCEPTIONS_QUESTION} about="open exceptions at this property" propertyId={e.propertyId} label="Ask Winston about exceptions here" />
           </div>
@@ -85,7 +90,7 @@ function ExceptionBody({ id }: { id: string }) {
           <h3 className="chart__title">Actions for this exception</h3>
           {(e.actions ?? []).length === 0 ? <p className="muted">None yet.</p> : <ul>{(e.actions ?? []).map((a) => <ActionRow key={a.actionId} a={a} />)}</ul>}
         </section>
-        {creating && <NewActionDialog draftDetails={draft} fromException={{ exceptionId: e.exceptionId, propertyId: e.propertyId, title: e.title }} onClose={() => { setCreating(false); setDraft('') }} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
+        {creating && <NewActionDialog draftDetails={draft} fromException={{ exceptionId: e.exceptionId, propertyId: e.propertyId, title: e.title }} plan={planned ? plan.data?.data : undefined} onClose={() => { setCreating(false); setDraft(''); setPlanned(false) }} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>
   )

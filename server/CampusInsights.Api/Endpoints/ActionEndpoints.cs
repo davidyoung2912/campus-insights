@@ -34,6 +34,10 @@ public static class ActionEndpoints
             => Results.Ok(Envelope.Of(http, clock, await svc.GetExceptionAsync(await current.LoadAsync(ct), exceptionId, ct), DataStatuses.Illustrative)))
             .RequirePermission(read).WithName("getException").WithTags(tag);
 
+        v1.MapGet("/exceptions/{exceptionId:guid}/plan", async (Guid exceptionId, HttpContext http, ICurrentUser current, IActionService svc, IClock clock, CancellationToken ct)
+            => Results.Ok(Envelope.Of(http, clock, await svc.GetExceptionPlanAsync(await current.LoadAsync(ct), exceptionId, ct), DataStatuses.Illustrative)))
+            .RequirePermission(read).WithName("getExceptionPlan").WithTags(tag);
+
         v1.MapPost("/exceptions", async (ExceptionCreateRequest body, HttpContext http, ICurrentUser current, IActionService svc, IIdempotencyGuard idem, IClock clock, CancellationToken ct) =>
         {
             var user = await current.LoadAsync(ct);

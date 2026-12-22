@@ -9,6 +9,9 @@ public sealed record ExceptionDetail(Guid ExceptionId, string ExceptionCode, str
     IReadOnlyList<string> EvidenceLinks, IReadOnlyList<ActionSummary> Actions,
     string? RuleCode = null, string? RuleName = null, DateOnly? PeriodMonthStartDate = null, decimal? ObservedValue = null, decimal? ThresholdValue = null, string? OwnerName = null);
 
+/// <summary>A drafted action for a rule's exception. Nothing is created until a person saves it.</summary>
+public sealed record ExceptionPlan(string Title, string Details, DateOnly DueDate, IReadOnlyList<string> Steps, string Watch, string? ReviewCode, Guid? OwnerUserId, string? OwnerName);
+
 public sealed record ActionItem(Guid ActionId, string ActionCode, Guid? ExceptionId, Guid? PropertyId, string? PropertyName, Guid? AssignedToUserId, string? AssignedToName,
     Guid CreatedByUserId, string Title, string? Description, string PriorityCode, string StatusCode, DateOnly? DueDate, DateTime CreatedAtUtc, DateTime? CompletedAtUtc, bool IsOverdue,
     string? InitiativeCode = null, string? PlanGoal = null, decimal? ExpectedOutcomeAmount = null, decimal? ActualOutcomeAmount = null, string? OutcomeNote = null, Guid? ReportId = null);
