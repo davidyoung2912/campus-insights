@@ -1934,6 +1934,10 @@ Nothing is sent to Slack. `Slack:Mode=Simulated` turns the simulation on; the `/
 | `DELETE /api/v1/demo/slack/view` | as press | Close the open modal |
 | `POST /api/v1/demo/slack/home` | as press | Open App Home |
 | `POST /api/v1/admin/communications/slack/turn-channels` | ADMIN.ACCESS | Open a temporary turn channel with an end date (at most 400 days, untuned) |
+| `GET /api/v1/communications/slack/external` | ADMIN.ACCESS or COMMS.EXTERNAL_APPROVE | Channels shared with a vendor or university partner, simulated (SL5) |
+| `POST /api/v1/communications/slack/external` | ADMIN.ACCESS | Ask for a shared channel: organisation, NOTICE or TEXT, end date (at most 365 days, untuned) |
+| `POST /api/v1/communications/slack/external/{shareId}/approve` | COMMS.EXTERNAL_APPROVE | A second person opens it |
+| `POST /api/v1/communications/slack/external/{shareId}/revoke` | ADMIN.ACCESS or COMMS.EXTERNAL_APPROVE | End it; unsent cards are removed |
 
 Acting from Slack (SL2): a press is checked by signature (HMAC SHA-256, five-minute window), stored once, and run by the delivery loop as the linked person with their permissions now. Acknowledge and Assign to me are offered only on channels that allow actions. The card and its thread then follow the record. The signing secret is `Slack:SigningSecret` (user-secrets); a simulation without one makes its own per process.
 

@@ -44,7 +44,7 @@ public sealed class DapperSlackOutboxStore(IDbConnectionFactory connections) : I
             FROM(SELECT o.SlackOutboxKey AS [Key], o.SlackInstallationKey AS InstallationKey, o.PublicId AS OutboxId, COALESCE(b.ChannelRef, N'') AS ChannelRef, o.DirectUserRef, o.FallbackText, o.BlocksJson, o.CardKindCode,
                    o.SubjectPublicId AS SubjectId, o.AttemptCount, o.MethodCode, o.ThreadTs, o.TargetTs, o.StateText, ROW_NUMBER() OVER(PARTITION BY o.SlackChannelBindingKey, o.DirectUserRef ORDER BY o.SlackOutboxKey) AS Turn
                  FROM comm.SlackOutbox o LEFT JOIN comm.SlackChannelBinding b ON b.SlackChannelBindingKey = o.SlackChannelBindingKey
-                 WHERE o.StatusCode = N'PENDING' AND o.NextAttemptAtUtc <= @nowUtc AND (b.StatusCode = N'ACTIVE' OR (o.SlackChannelBindingKey IS NULL AND EXISTS(
+                 WHERE o.StatusCode = N'PENDING' AND o.NextAttemptAtUtc <= @nowUtc AND (b.AllowExternal IS NULL OR b.AllowExternal = 0 OR b.ExpiresAtUtc > @nowUtc) AND (b.StatusCode = N'ACTIVE' OR (o.SlackChannelBindingKey IS NULL AND EXISTS(
                        SELECT 1 FROM comm.SlackUserLink k WHERE k.SlackUserRef = o.DirectUserRef AND k.StatusCode = N'ACTIVE')))
                    AND NOT EXISTS(SELECT 1 FROM comm.Switch s WHERE s.ScopeCode = N'CHANNEL' AND s.TargetCode = N'SLACK')) d
             WHERE d.Turn = 1 ORDER BY d.[Key]
@@ -62,7 +62,7 @@ public sealed class DapperSlackOutboxStore(IDbConnectionFactory connections) : I
             """, new { next.StatusCode, next.AttemptCount, next.NextAttemptAtUtc, next.ErrorCode, messageTs, nowUtc, row.Key }, t, cancellationToken: ct));
         // Only a card is remembered; a reply or a rewrite belongs to the card it answers.
         if (next.StatusCode == SlackStatuses.Sent && messageTs is not null && row.MethodCode == "POST"
-            && row.CardKindCode is not (SlackCardKinds.Direct or SlackCardKinds.Digest or SlackCardKinds.Share))
+            && row.CardKindCode is not (SlackCardKinds.Direct or SlackCardKinds.Digest or SlackCardKinds.Share or SlackCardKinds.Connect))
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT comm.SlackMessageReference(SlackInstallationKey, ChannelRef, MessageTs, SubjectTypeCode, SubjectPublicId, PurposeCode, StateText, CreatedAtUtc)
                 SELECT @InstallationKey, @ChannelRef, @messageTs, @subjectType, @SubjectId, @CardKindCode, @StateText, @nowUtc

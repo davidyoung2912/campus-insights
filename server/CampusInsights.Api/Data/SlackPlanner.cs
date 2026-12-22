@@ -30,6 +30,7 @@ internal static class SlackPlanner
         public string StatusCode { get; set; } = "";
         public bool AllowActions { get; set; }
         public string? DutyCode { get; set; }
+        public bool AllowExternal { get; set; }
     }
 
     private sealed class PolicyRow
@@ -74,14 +75,14 @@ internal static class SlackPlanner
         var property = key is null ? null : await c.QuerySingleOrDefaultAsync<PropertyRow>(new CommandDefinition(
             "SELECT PropertyKey, RegionKey, PropertyCode, PropertyName FROM dw.DimProperty WHERE PropertyKey = @key", new { key }, t, cancellationToken: ct));
         var rows = (await c.QueryAsync<BindingRow>(new CommandDefinition("""
-            SELECT SlackChannelBindingKey AS [Key], PurposeCode, RegionKey, PropertyKey, CategoriesText, MinSeverityCode, ExpiresAtUtc, StatusCode, AllowActions, DutyCode,
+            SELECT SlackChannelBindingKey AS [Key], PurposeCode, RegionKey, PropertyKey, CategoriesText, MinSeverityCode, ExpiresAtUtc, StatusCode, AllowActions, DutyCode, AllowExternal,
               (SELECT i.PublicId FROM app.Incident i WHERE i.IncidentKey = comm.SlackChannelBinding.IncidentKey) AS IncidentId
             FROM comm.SlackChannelBinding WHERE SlackInstallationKey = @installation
             """, new { installation }, t, cancellationToken: ct))).ToList();
         var actions = rows.Where(b => b.AllowActions).Select(b => b.Key).ToHashSet();
         var bindings = rows.Select(b => new SlackBinding(b.Key, b.PurposeCode, b.RegionKey, b.PropertyKey,
                 b.CategoriesText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToHashSet(StringComparer.Ordinal),
-                b.MinSeverityCode, b.ExpiresAtUtc, b.StatusCode == "ACTIVE", b.DutyCode, b.IncidentId))
+                b.MinSeverityCode, b.ExpiresAtUtc, b.StatusCode == "ACTIVE", b.DutyCode, b.IncidentId, b.AllowExternal))
             .ToList();
 
         var chosen = SlackRules.Choose(kind, severity, property?.PropertyKey, property?.RegionKey, bindings, message.Now, message.SubjectId);

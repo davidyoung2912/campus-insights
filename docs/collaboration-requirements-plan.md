@@ -16,7 +16,7 @@
 | SL4 | `/campus` commands, shortcuts, modals, App Home, link previews, temporary channels | M | small | proposed |
 | C8 | Meetings that carry themselves, decisions, committees, approvals that do not stall | M | additive | built; builds and runs: `collaboration-c8-plan.md` |
 | C9 | Shared work with vendors, universities and owners, through the apps they already have | L | additive | built; builds and runs: `collaboration-c9-plan.md` |
-| SL5 | Simulated Slack Connect for one vendor and one university | M | small | proposed |
+| SL5 | Simulated Slack Connect for one vendor and one university | M | small | built (SQL and C# not run): `collaboration-sl5-plan.md` |
 | C10 | Handover, knowledge, Winston as coordinator, collaboration health | M | additive | proposed |
 
 Date: 2026-12-22, third round. The open decisions were settled the same day (section 11). Nothing here is built. Everything stays synthetic and standalone: no email, text message, push message or Slack message leaves the app. Pain points and benefits are design assumptions about a fictional operator, to be validated with real users before any claim of value.

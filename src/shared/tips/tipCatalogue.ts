@@ -162,6 +162,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Connect your account to press Acknowledge or Assign to me on a card.',
     'Type /campus help to see what you can ask; shortcuts under a message act on it.',
   ],
+  '/me/slack/shared': [
+    'A shared channel is off until a second person approves it.',
+    'Only what is published outward is posted to it.',
+    'Ending a share turns the channel off and removes unsent cards.',
+    'A share with words included posts what was published, so read the preview.',
+    'Campus Crew and Campus Connect work the same with or without a shared channel.',
+    'A share ends by itself after its end date; ask again to renew it.',
+  ],
   '/me/slack/channels': [
     'Only the channels listed here can receive anything.',
     'A card goes to the property channel, else the region, else triage.',

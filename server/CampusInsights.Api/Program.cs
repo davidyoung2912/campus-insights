@@ -291,6 +291,8 @@ services.AddScoped<ISlackLinkStore, DapperSlackLinkStore>();
 services.AddScoped<ISlackFollowStore, DapperSlackFollowStore>();
 services.AddScoped<ISlackDigestStore, DapperSlackDigestStore>();
 services.AddScoped<ISlackShareStore, DapperSlackShareStore>();
+services.AddScoped<ISlackConnectStore, DapperSlackConnectStore>();
+services.AddScoped<CampusInsights.Api.Services.Slack.ISlackConnectService, CampusInsights.Api.Services.Slack.SlackConnectService>();
 services.AddScoped<CampusInsights.Api.Services.Slack.ISlackShareService, CampusInsights.Api.Services.Slack.SlackShareService>();
 services.AddScoped<CampusInsights.Api.Services.Slack.ISlackReceiver, CampusInsights.Api.Services.Slack.SlackReceiver>();
 services.AddScoped<CampusInsights.Api.Services.Slack.ISlackActionHandler, CampusInsights.Api.Services.Slack.SlackActionHandler>();

@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { Envelope, SlackBackfill, SlackConnect, SlackConsent, SlackHealth, SlackLink, SlackPress, SlackPreview, SlackReferences, SlackShareRequest, SlackTargets, SlackViewResult, SlackWorkspace } from './types'
+import type { Envelope, SlackBackfill, SlackConnect, SlackConsent, SlackExternal, SlackHealth, SlackLink, SlackPress, SlackPreview, SlackReferences, SlackShareRequest, SlackTargets, SlackViewResult, SlackWorkspace } from './types'
 
 /** The simulated Slack integration (collaboration SL1). Nothing here reaches Slack. */
 const id = encodeURIComponent
@@ -13,8 +13,8 @@ export const setSlackPolicy = (eventCode: string, enabled: boolean, minSeverity:
 export const replaySlackMessage = (outboxId: string) => http.post<Envelope<SlackHealth>>(`${admin}/outbox/${id(outboxId)}/replay`, {})
 export const setSlackInstalled = (installed: boolean) => http.put<Envelope<SlackHealth>>(`${admin}/installation`, { installed })
 
-export const getSlackWorkspace = (channel: string, asUserId: string, signal?: AbortSignal) => {
-  const q = new URLSearchParams({ ...(channel ? { channel } : {}), ...(asUserId ? { asUserId } : {}) }).toString()
+export const getSlackWorkspace = (channel: string, asUserId: string, asShareId: string, signal?: AbortSignal) => {
+  const q = new URLSearchParams({ ...(channel ? { channel } : {}), ...(asUserId ? { asUserId } : {}), ...(asShareId ? { asShareId } : {}) }).toString()
   return http.get<Envelope<SlackWorkspace>>(`/demo/slack/workspace${q ? `?${q}` : ''}`, { signal })
 }
 export const saySlack = (channel: string, text: string, asUserId: string | null) => http.post<Envelope<SlackPress>>('/demo/slack/message', { channel, text, asUserId })
@@ -30,6 +30,12 @@ export const clearSlackFaults = () => http.delete<Envelope<SlackWorkspace>>('/de
 export const backfillSlack = () => http.post<Envelope<SlackBackfill>>('/demo/slack/backfill', {})
 export const pressSlackButton = (messageId: string, actionId: string, asUserId: string | null) =>
   http.post<Envelope<SlackPress>>('/demo/slack/press', { messageId, actionId, asUserId })
+
+const external = '/communications/slack/external'
+export const getSlackExternal = (signal?: AbortSignal) => http.get<Envelope<SlackExternal>>(external, { signal })
+export const proposeSlackExternal = (organisationId: string, scope: string, expiresOn: string) => http.post<Envelope<SlackExternal>>(external, { organisationId, scope, expiresOn })
+export const approveSlackExternal = (shareId: string) => http.post<Envelope<SlackExternal>>(`${external}/${id(shareId)}/approve`, {})
+export const revokeSlackExternal = (shareId: string) => http.post<Envelope<SlackExternal>>(`${external}/${id(shareId)}/revoke`, {})
 
 const link = '/communications/slack/link'
 export const getSlackLink = (signal?: AbortSignal) => http.get<Envelope<SlackLink>>(link, { signal })

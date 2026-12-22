@@ -5862,5 +5862,30 @@ IF OBJECT_ID(N'app.PublicationNote',N'U') IS NULL CREATE TABLE app.PublicationNo
  CONSTRAINT CK_PublicationNote_Side CHECK(SideCode IN(N'OWNER',N'CAMPUS')));
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_PublicationNote_Publication' AND object_id=OBJECT_ID(N'app.PublicationNote')) CREATE INDEX IX_PublicationNote_Publication ON app.PublicationNote(PublicationKey);
 GO
+/* SLACK CONNECT, SIMULATED (collaboration SL5, docs/collaboration-sl5-plan.md). A channel shared with one vendor or university partner. Off until a second person approves it. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackBinding_Purpose' AND definition NOT LIKE N'%CONNECT%')
+BEGIN
+ ALTER TABLE comm.SlackChannelBinding DROP CONSTRAINT CK_SlackBinding_Purpose;
+ ALTER TABLE comm.SlackChannelBinding ADD CONSTRAINT CK_SlackBinding_Purpose CHECK(PurposeCode IN(N'ANNOUNCE',N'CRITICAL',N'TRIAGE',N'REGION',N'PROPERTY',N'DUTY',N'DATA',N'INCIDENT',N'TURN',N'CONNECT'));
+END
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackBinding_External')
+ ALTER TABLE comm.SlackChannelBinding ADD CONSTRAINT CK_SlackBinding_External CHECK((PurposeCode=N'CONNECT' AND AllowExternal=1 AND AllowActions=0) OR (PurposeCode<>N'CONNECT' AND AllowExternal=0));
+IF OBJECT_ID(N'comm.SlackExternalShare',N'U') IS NULL CREATE TABLE comm.SlackExternalShare(
+ SlackExternalShareKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), SlackInstallationKey BIGINT NOT NULL, OrganizationKey BIGINT NOT NULL, ChannelName NVARCHAR(128) NOT NULL,
+ SlackChannelBindingKey BIGINT NULL, ScopeCode NVARCHAR(6) NOT NULL, StatusCode NVARCHAR(8) NOT NULL, ExpiresOn DATE NOT NULL, RequestedByUserKey BIGINT NOT NULL, RequestedAtUtc DATETIME2(3) NOT NULL,
+ DecidedByUserKey BIGINT NULL, DecidedAtUtc DATETIME2(3) NULL, RevokedByUserKey BIGINT NULL, RevokedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_SlackExternalShare_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_SlackExternalShare_Installation FOREIGN KEY(SlackInstallationKey) REFERENCES comm.SlackInstallation(SlackInstallationKey),
+ CONSTRAINT FK_SlackExternalShare_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
+ CONSTRAINT FK_SlackExternalShare_Binding FOREIGN KEY(SlackChannelBindingKey) REFERENCES comm.SlackChannelBinding(SlackChannelBindingKey),
+ CONSTRAINT FK_SlackExternalShare_RequestedBy FOREIGN KEY(RequestedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_SlackExternalShare_DecidedBy FOREIGN KEY(DecidedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_SlackExternalShare_RevokedBy FOREIGN KEY(RevokedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_SlackExternalShare_Scope CHECK(ScopeCode IN(N'NOTICE',N'TEXT')),
+ CONSTRAINT CK_SlackExternalShare_Status CHECK(StatusCode IN(N'PROPOSED',N'APPROVED',N'REVOKED')),
+ CONSTRAINT CK_SlackExternalShare_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>RequestedByUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SlackExternalShare_Organization' AND object_id=OBJECT_ID(N'comm.SlackExternalShare')) CREATE INDEX IX_SlackExternalShare_Organization ON comm.SlackExternalShare(OrganizationKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SlackExternalShare_Binding' AND object_id=OBJECT_ID(N'comm.SlackExternalShare')) CREATE INDEX IX_SlackExternalShare_Binding ON comm.SlackExternalShare(SlackChannelBindingKey);
+GO
 SET NOEXEC OFF;
 GO

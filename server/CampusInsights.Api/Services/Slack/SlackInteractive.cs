@@ -28,7 +28,7 @@ public interface ISlackInteractive
 /// </summary>
 public sealed class SlackInteractive(ISlackInteractiveStore store, ISlackInboundStore inbound, IUserStore users, IIdentityStore identity, IInboxStore inbox,
     ICollaborationStore collaboration, IReviewStore reviews, IResponsibilityService responsibilities, IActionService actions, IEarlyWarningService warnings,
-    IIncidentService incidents, IThreadService threads, IThreadStore threadStore, ISlackApi api, SlackOptions options, IAuditLog audit, IClock clock) : ISlackInteractive
+    IIncidentService incidents, IThreadService threads, IThreadStore threadStore, ISlackApi api, SlackOptions options, IAuditLog audit, IClock clock, ISlackConnectStore connect) : ISlackInteractive
 {
     private const string Slow = "That took too long to open. Run it again.";
     private const string NoPlaces = "You have no property to choose. Nothing was changed.";
@@ -38,6 +38,8 @@ public sealed class SlackInteractive(ISlackInteractiveStore store, ISlackInbound
         if (!await store.ClaimAsync("COMMAND", $"C:{command.WorkspaceRef}:{command.TriggerId}", clock.UtcNow, ct)) return null;
         var person = await PersonAsync(command.WorkspaceRef, command.UserRef, ct);
         if (person is not { User: { } user }) return Refused(person);
+        // A shared channel is the other organisation's too (SL5).
+        if (await connect.IsSharedChannelAsync(command.ChannelRef, ct)) return Say("Campus One does not answer in channels shared with another organisation.");
         var have = person.Permissions;
         try
         {
@@ -175,7 +177,7 @@ public sealed class SlackInteractive(ISlackInteractiveStore store, ISlackInbound
     {
         if (call is not { WorkspaceRef: { } workspace, ChannelRef: { } channel, MessageTs: { } ts, UserRef: { } userRef }) return;
         var links = (call.Links ?? []).Select(u => SlackInteractiveRules.Link(u, options.AppBaseUrl)).OfType<SlackRecordLink>().Take(SlackInteractiveRules.MaxLinks).ToList();
-        if (links.Count == 0) return;
+        if (links.Count == 0 || await connect.IsSharedChannelAsync(channel, ct)) return;
         // The same for everyone in the channel, whoever posted the link (strategy 5.5).
         await api.UnfurlAsync(channel, ts, SlackInteractiveRules.Unfurls(links, options.AppBaseUrl), ct);
 

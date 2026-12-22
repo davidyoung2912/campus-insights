@@ -442,6 +442,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/109-sl5-connect.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

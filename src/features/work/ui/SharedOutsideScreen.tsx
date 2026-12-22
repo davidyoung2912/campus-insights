@@ -146,6 +146,7 @@ function Compose({ target, data, onDone }: { target: PublicationTarget; data: Pu
       {shown && (
         <Dialog title="As they will see it" subtext={shown.audienceName} icon={Eye} onClose={() => { preview.reset(); send.reset() }}>
           <PublicationBody item={shown.item} />
+          {shown.sharedChannel && <p className="muted">{shown.sharedChannel}</p>}
           {send.isError && <p role="alert" className="field__error">{coordinationProblem(send.error)}</p>}
           <div className="button-row">
             <Button icon={Send} disabled={send.isPending} onClick={() => send.mutate()}>Publish</Button>

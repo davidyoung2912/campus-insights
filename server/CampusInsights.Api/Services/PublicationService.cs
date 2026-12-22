@@ -23,7 +23,7 @@ public interface IPublicationService
 /// Publishing outward (collaboration C9). Staff see only the vendor jobs, packages and vehicles in their own scope and permission; anything else is "not found". Nothing is published
 /// by default: the text is written for the other side, shown as they will see it, then published. An owner sees only the publications of the vehicles they hold.
 /// </summary>
-public sealed class PublicationService(IPublicationStore store, IFollowThroughService snapshots, IAuditLog audit, IClock clock) : IPublicationService
+public sealed class PublicationService(IPublicationStore store, IFollowThroughService snapshots, IAuditLog audit, IClock clock, Slack.ISlackConnectService connect) : IPublicationService
 {
     private const string Note = "Nothing is shared until you publish it. A publication can be withdrawn, and both are recorded. Nothing is sent by email or text: people read it in their own app.";
     private const string Approved = "APPROVED";
@@ -122,7 +122,7 @@ public sealed class PublicationService(IPublicationStore store, IFollowThroughSe
     {
         var (target, p, content) = await CheckAsync(user, have, request, ct);
         return new PublicationPreview(target.AudienceName, new PublicationData(null, "Campus staff", true, p.Title, p.Text, clock.UtcNow, false, p.ReplyBy, p.AsOfDate,
-            content?.Columns, content?.Rows, null, null, [], false));
+            content?.Columns, content?.Rows, null, null, [], false), await connect.PreviewAsync(p.Kind, p.TargetId, ct));
     }
 
     public async Task<ExchangeData> PublishAsync(UserRecord user, IReadOnlySet<string> have, PublishRequest request, CancellationToken ct)
@@ -131,6 +131,7 @@ public sealed class PublicationService(IPublicationStore store, IFollowThroughSe
         var id = await store.InsertAsync(user.Id, clock.UtcNow, publication, ct);
         // The text is not copied into the audit event.
         await audit.WriteAsync(user.ExternalSubject, "PUBLICATION_PUBLISHED", target.Kind, target.Id, AuditOutcome.Success, new { publicationId = id }, ct);
+        await connect.PublishedAsync(id, publication.Kind, publication.TargetId, publication.Text, publication.ReplyBy, ct);
         return await ExchangeAsync(user, have, target.Kind, target.Id, ct);
     }
 
@@ -145,6 +146,7 @@ public sealed class PublicationService(IPublicationStore store, IFollowThroughSe
     {
         var p = await InScopeAsync(user, have, publicationId, ct);
         if (!await store.WithdrawAsync(user.Id, clock.UtcNow, publicationId, ct)) throw ApiException.Conflict("This was already withdrawn.");
+        await connect.WithdrawnAsync(publicationId, ct);
         await audit.WriteAsync(user.ExternalSubject, "PUBLICATION_WITHDRAWN", p.Kind, p.TargetId, AuditOutcome.Success, new { publicationId }, ct);
         return await ExchangeAsync(user, have, p.Kind, p.TargetId, ct);
     }

@@ -116,6 +116,7 @@
 :r $(DbFolder)/seed/106-v4-rules.sql
 :r $(DbFolder)/seed/107-c8-meetings.sql
 :r $(DbFolder)/seed/108-c9-shared.sql
+:r $(DbFolder)/seed/109-sl5-connect.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

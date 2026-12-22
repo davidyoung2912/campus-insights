@@ -23,7 +23,8 @@ export default function SlackScreen() {
   const { owner } = useWorkspace()
   const [channel, setChannel] = useState('')
   const [actAs, setActAs] = useState('')
-  const query = useQuery({ queryKey: queryKeys.work(owner, 'slack', 'workspace', channel, actAs), queryFn: ({ signal }) => getSlackWorkspace(channel, actAs, signal), refetchInterval: 4000 })
+  const [viewAs, setViewAs] = useState('')
+  const query = useQuery({ queryKey: queryKeys.work(owner, 'slack', 'workspace', channel, actAs, viewAs), queryFn: ({ signal }) => getSlackWorkspace(channel, actAs, viewAs, signal), refetchInterval: 4000 })
   return (
     <>
       <PageHeader title="Slack (simulated)" subtext="Nothing is sent to Slack" back icon={MessageSquare} />
@@ -34,14 +35,18 @@ export default function SlackScreen() {
             <p>{isApiError(query.error) && query.error.code === 'notFound' ? 'The simulation is switched off on this server.' : 'Something went wrong. Try again.'}</p>
           </Banner>
         )}
-        <SlackAccount />
-        {query.data && <Workspace data={query.data.data} onChannel={setChannel} actAs={actAs} onActAs={setActAs} />}
+        {!viewAs && <SlackAccount />}
+        {query.data && <Workspace data={query.data.data} onChannel={setChannel} actAs={actAs} onActAs={setActAs} viewAs={viewAs} onViewAs={setViewAs} />}
       </div>
     </>
   )
 }
 
-function Workspace({ data, onChannel, actAs, onActAs }: { data: SlackWorkspace; onChannel: (name: string) => void; actAs: string; onActAs: (userId: string) => void }) {
+function Workspace({ data, onChannel, actAs, onActAs, viewAs, onViewAs }: { data: SlackWorkspace; onChannel: (name: string) => void; actAs: string; onActAs: (userId: string) => void; viewAs: string; onViewAs: (shareId: string) => void }) {
+  const { user } = useWorkspace()
+  const canApprove = user?.permissions.includes('COMMS.EXTERNAL_APPROVE') ?? false
+  const outside = viewAs !== ''
+  const shared = data.channels.find((c) => c.name === data.channel)?.sharedWith
   const backfill = useSlackChange(() => backfillSlack())
   const digest = useSlackChange(() => sendSlackDigests())
   const fault = useSlackChange((code: string) => setSlackFault(code, 1))
@@ -74,14 +79,21 @@ function Workspace({ data, onChannel, actAs, onActAs }: { data: SlackWorkspace; 
             {digest.isSuccess ? `${digest.data.data.cards} summaries queued.` : ''}{digest.isError ? 'The summaries were not queued.' : ''}</p>
         </>
       )}
-      {data.actAs.length > 0 && (
+      {canApprove && !data.canSteer && !outside && (
+        <div className="work-actions"><LinkButton icon={MessageSquare} variant="secondary" to="/me/slack/shared">Shared channels</LinkButton></div>
+      )}
+      {(data.viewAs?.length ?? 0) > 0 && (
+        <SelectField label="See the workspace as" value={viewAs} emptyLabel="Campus One staff" options={(data.viewAs ?? []).map((o) => ({ value: o.userId, label: o.name }))} onChange={onViewAs} />
+      )}
+      {outside && <Banner kind="warning" title="Seen from outside"><p>This is all the other organisation can see: the channel shared with it.</p></Banner>}
+      {data.actAs.length > 0 && !outside && (
         <SelectField label="Press buttons as" value={actAs} emptyLabel="Myself" options={data.actAs.map((m) => ({ value: m.userId, label: m.name }))} onChange={onActAs} />
       )}
       <div className="work-actions" role="group" aria-label="Channels">
-        <button type="button" className="chip" aria-pressed={showHome} onClick={() => { setShowHome(!showHome); if (!showHome) home.mutate(undefined) }}>
+        {!outside && <button type="button" className="chip" aria-pressed={showHome} onClick={() => { setShowHome(!showHome); if (!showHome) home.mutate(undefined) }}>
           <House className="btn__icon" aria-hidden="true" />
           App Home
-        </button>
+        </button>}
         {data.channels.map((c) => (
           <button type="button" className="chip" key={c.name} aria-pressed={!showHome && c.name === data.channel} onClick={() => { setShowHome(false); onChannel(c.name) }}>
             <MessageSquare className="btn__icon" aria-hidden="true" />
@@ -96,24 +108,25 @@ function Workspace({ data, onChannel, actAs, onActAs }: { data: SlackWorkspace; 
         {(submit.isError || close.isError) && 'The form was not sent.'}
         {home.isError && 'App Home was not opened.'}
       </p>
-      {showHome && <AppHome view={data.home} />}
-      {!showHome && <Card>
+      {showHome && !outside && <AppHome view={data.home} />}
+      {(!showHome || outside) && <Card>
         <h2 className="chart__title">{data.channel ? `#${data.channel}` : 'No channel'}</h2>
+        {shared && <p className="muted">Shared with {shared}. Only published updates are posted here, and nothing written here is read by Campus One.</p>}
         {data.messages.length === 0 ? <p>Nothing has been posted here.</p> : (
           <section className="item-list"><ul>
             {threads(data.messages).map((t) => (
               <li className="item" key={t.message.messageId}>
-                <Message message={t.message} busy={press.isPending || shortcut.isPending} onPress={onPress} onShortcut={onShortcut} />
+                <Message readOnly={outside} message={t.message} busy={press.isPending || shortcut.isPending} onPress={onPress} onShortcut={onShortcut} />
                 {t.replies.length > 0 && (
                   <ul className="slack-thread" aria-label="Replies">
-                    {t.replies.map((r) => <li key={r.messageId}><Message message={r} busy={press.isPending || shortcut.isPending} onPress={onPress} onShortcut={onShortcut} /></li>)}
+                    {t.replies.map((r) => <li key={r.messageId}><Message readOnly={outside} message={r} busy={press.isPending || shortcut.isPending} onPress={onPress} onShortcut={onShortcut} /></li>)}
                   </ul>
                 )}
               </li>
             ))}
           </ul></section>
         )}
-        {data.channel && data.channel !== 'direct-messages' && <Composer channel={data.channel} actAs={actAs} />}
+        {!outside && data.channel && data.channel !== 'direct-messages' && <Composer channel={data.channel} actAs={actAs} />}
       </Card>}
       {modal && <SlackModal key={data.modal} view={modal} errors={errors} busy={submit.isPending} onSubmit={(v) => submit.mutate(v)} onClose={() => close.mutate(undefined)} />}
       {data.canSteer && (
@@ -175,7 +188,8 @@ function AppHome({ view }: { view?: string | null }) {
   )
 }
 
-function Message({ message, busy, onPress, onShortcut }: {
+function Message({ message, busy, readOnly, onPress, onShortcut }: {
+  readOnly: boolean
   message: SlackMessage
   busy: boolean
   onPress: (messageId: string, actionId: string) => void
@@ -190,18 +204,18 @@ function Message({ message, busy, onPress, onShortcut }: {
       {message.preview && previewLines(message.preview).map((l) => <p className="muted" key={l}>Preview: {l}</p>)}
       {card.notes.map((n) => <p className="muted" key={n}>{n}</p>)}
       {(message.onlyYou || message.edited) && <p className="muted">{message.onlyYou ? 'Only visible to the person who asked.' : 'Updated since it was posted.'}</p>}
-      <div className="work-actions">
+      {!readOnly && <div className="work-actions">
         {card.actions.map((a) => (
           <Button key={a.actionId} icon={a.actionId.endsWith('assign_to_me') ? UserPlus : Check} variant="secondary" disabled={busy} onClick={() => onPress(message.messageId, a.actionId)}>{a.label}</Button>
         ))}
         {card.links.map((l) => <Link className="btn btn--secondary" key={l.to} to={l.to}><ExternalLink className="btn__icon" aria-hidden="true" />{l.label}</Link>)}
-      </div>
-      <details>
+      </div>}
+      {!readOnly && <details>
         <summary>Shortcuts</summary>
         <div className="work-actions">
           {SHORTCUTS.map((s) => <Button key={s.id} icon={s.id === 'add_to_campus_one' ? MessageSquare : s.id === 'make_follow_up' ? Check : TriangleAlert} variant="secondary" disabled={busy} onClick={() => onShortcut(message.messageId, s.id)}>{s.label}</Button>)}
         </div>
-      </details>
+      </details>}
     </>
   )
 }

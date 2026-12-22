@@ -24,6 +24,8 @@ public static class PermissionCodes
     public const string AdminAccess = "ADMIN.ACCESS";
     /// <summary>Press a button in the simulated Slack as another member (collaboration SL2, SIM-06). Demonstration only.</summary>
     public const string CommsSimulate = "COMMS.SIMULATE";
+    /// <summary>Approving a Slack channel shared with another organisation (SL5).</summary>
+    public const string CommsExternalApprove = "COMMS.EXTERNAL_APPROVE";
     public const string PartnerRead = "PARTNER.READ";
     public const string InvestorRead = "INVESTOR.READ";
     public const string LegalRead = "LEGAL.READ";

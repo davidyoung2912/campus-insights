@@ -12,7 +12,7 @@ public sealed record PublicationData(
     IReadOnlyList<string>? Columns, IReadOnlyList<IReadOnlyList<string>>? Rows, DateTime? AcknowledgedAtUtc, string? AcknowledgedByName, IReadOnlyList<PublicationNoteData> Notes, bool CanWithdraw);
 public sealed record ExchangeData(PublicationTarget Target, IReadOnlyList<PublicationData> Items);
 /// <summary>Exactly what the other side will read (EXT-01).</summary>
-public sealed record PublicationPreview(string AudienceName, PublicationData Item);
+public sealed record PublicationPreview(string AudienceName, PublicationData Item, string? SharedChannel = null);
 
 public sealed record OwnerPublication(string VehicleName, PublicationData Item, bool CanAcknowledge, string? ReplyNote);
 public sealed record OwnerPublicationsData(IReadOnlyList<OwnerPublication> Items);

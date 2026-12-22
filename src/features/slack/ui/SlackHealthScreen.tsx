@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router'
 import { useQuery } from '@tanstack/react-query'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { addSlackTurnChannel, getSlackHealth, replaySlackMessage, setSlackBinding, setSlackInstalled, setSlackPolicy, setSlackSwitch } from '../../../shared/api/slackEndpoints'
@@ -119,9 +120,11 @@ function PolicyRow({ policy }: { policy: SlackPolicy }) {
 function BindingRow({ binding }: { binding: SlackBinding }) {
   const save = useSlackChange((next: { status: string; min: string | null; actions: boolean }) => setSlackBinding(binding.bindingId, next.status, next.min, next.actions))
   const on = binding.status === 'ACTIVE'
+  const shared = binding.purpose === 'CONNECT'
   return (
     <li className="item">
-      <div className="item-row">
+      {shared && <><p className="item__title">#{binding.channel}</p><p className="muted">Shared with another organisation. <Link to="/me/slack/shared">Change it under Shared channels.</Link></p></>}
+      {!shared && <><div className="item-row">
         <span>#{binding.channel}</span>
         <Button icon={on ? PowerOff : Power} variant="secondary" disabled={save.isPending} aria-label={`${on ? 'Turn off' : 'Turn on'} #${binding.channel}`}
           onClick={() => save.mutate({ status: on ? 'OFF' : 'ACTIVE', min: binding.minSeverity ?? null, actions: binding.allowActions })}>{on ? 'Turn off' : 'Turn on'}</Button>
@@ -130,7 +133,7 @@ function BindingRow({ binding }: { binding: SlackBinding }) {
       </div>
       <p className="item__meta"><span>{words(binding.purpose)}{binding.scope ? ` ${binding.scope}` : ''}</span><span>{on ? 'On' : 'Off'}</span><span>{binding.pending} waiting</span><span>{binding.failed} failed</span></p>
       <SelectField label={`Severity for #${binding.channel}`} value={binding.minSeverity ?? ''} emptyLabel="Any severity" options={SEVERITY_CHOICES}
-        onChange={(v) => save.mutate({ status: binding.status, min: v || null, actions: binding.allowActions })} />
+        onChange={(v) => save.mutate({ status: binding.status, min: v || null, actions: binding.allowActions })} /></>}
       {save.isError && <p role="alert">Not saved.</p>}
     </li>
   )

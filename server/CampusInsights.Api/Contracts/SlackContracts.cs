@@ -9,14 +9,14 @@ public sealed record SlackHealthData(bool Simulated, string Notice, bool Switche
     IReadOnlyList<SlackBindingData> Bindings, IReadOnlyList<SlackPolicyData> Policies, IReadOnlyList<SlackProblemData> Problems, IReadOnlyList<SlackPropertyData>? TurnProperties = null);
 public sealed record SlackPropertyData(Guid PropertyId, string Name);
 
-public sealed record SlackChannelData(string Name, bool HasApp, bool Archived, int Messages);
+public sealed record SlackChannelData(string Name, bool HasApp, bool Archived, int Messages, string? SharedWith = null);
 /// <summary><paramref name="Blocks"/> is the Block Kit JSON exactly as it would have been sent. <paramref name="ReplyTo"/> is the message a thread reply sits under.</summary>
 public sealed record SlackMessageData(Guid MessageId, DateTime PostedAtUtc, string Text, string Blocks, Guid? ReplyTo, bool OnlyYou, bool Edited, string? Author = null, string? Preview = null);
 public sealed record SlackMemberData(Guid UserId, string Name);
 public sealed record SlackFaultData(string Code, int? Remaining);
 /// <summary><paramref name="CanSteer"/>: may see every channel and set faults. <paramref name="ActAs"/> is empty unless the person may press as another member.</summary>
 public sealed record SlackWorkspaceData(string Notice, IReadOnlyList<SlackChannelData> Channels, string? Channel, IReadOnlyList<SlackMessageData> Messages, IReadOnlyList<SlackFaultData> Faults,
-    bool CanSteer, IReadOnlyList<SlackMemberData> ActAs, string? Modal = null, string? Home = null);
+    bool CanSteer, IReadOnlyList<SlackMemberData> ActAs, string? Modal = null, string? Home = null, IReadOnlyList<SlackMemberData>? ViewAs = null);
 public sealed record SlackBackfillData(int Cards);
 
 /// <summary>Sharing a record (SL3). <see cref="RequestId"/> makes a second send of the same share do nothing.</summary>
@@ -51,3 +51,10 @@ public sealed record SlackHomeRequest(Guid? AsUserId);
 public sealed record SlackTurnChannelRequest(Guid? PropertyId, DateOnly? ExpiresOn);
 public sealed record SlackStateRequest(string? State);
 public sealed record SlackCompleteRequest(string? State, string? Code);
+
+/// <summary>A Slack channel shared with an outside organisation. <see cref="Status"/> is PROPOSED, APPROVED, REVOKED or ENDED.</summary>
+public sealed record SlackExternalView(Guid ShareId, string Organisation, string OrganisationType, string Channel, string Scope, string Status, DateOnly ExpiresOn,
+    string RequestedBy, string? DecidedBy, string? RevokedBy, bool CanApprove, bool CanRevoke);
+public sealed record SlackExternalOrganisation(Guid OrganisationId, string Name, string Type);
+public sealed record SlackExternalData(string Notice, IReadOnlyList<SlackExternalView> Shares, IReadOnlyList<SlackExternalOrganisation> Organisations, bool CanPropose, DateOnly LatestEnd);
+public sealed record SlackExternalRequest(Guid OrganisationId, string? Scope, DateOnly? ExpiresOn);

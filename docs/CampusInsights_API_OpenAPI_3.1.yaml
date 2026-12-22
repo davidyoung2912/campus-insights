@@ -25915,14 +25915,131 @@ paths:
         '503': *id002
       x-required-permissions:
       - ADMIN.ACCESS
+  /api/v1/communications/slack/external:
+    get:
+      summary: List channels shared with other organisations
+      operationId: getSlackExternal
+      tags:
+      - Slack (simulated)
+      description: For a platform administrator or an approver. Each share says who asked, who decided and whether it has ended.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackExternalEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+    post:
+      summary: Ask for a shared channel
+      operationId: proposeSlackExternal
+      tags:
+      - Slack (simulated)
+      description: A vendor or university partner, a data scope (NOTICE or TEXT) and an end date. Nothing is posted until a different person approves.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackExternalRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackExternalEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/communications/slack/external/{shareId}/approve:
+    post:
+      summary: Approve a shared channel
+      operationId: approveSlackExternal
+      tags:
+      - Slack (simulated)
+      description: A second person opens the channel. 409 when the asker approves, or when it is no longer waiting.
+      parameters:
+      - name: shareId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackExternalEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - COMMS.EXTERNAL_APPROVE
+  /api/v1/communications/slack/external/{shareId}/revoke:
+    post:
+      summary: End a shared channel
+      operationId: revokeSlackExternal
+      tags:
+      - Slack (simulated)
+      description: The channel is turned off and unsent cards are removed. A platform administrator or an approver.
+      parameters:
+      - name: shareId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackExternalEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
   /api/v1/demo/slack/workspace:
     get:
       summary: Get the simulated workspace
       operationId: getSlackWorkspace
       tags:
       - Slack (simulated)
-      description: Channels, the chosen channel's messages, the active faults, and the member's open modal and App Home. 404 unless simulated.
+      description: Channels, the chosen channel's messages, the active faults, and the member's open modal and App Home. With asShareId (COMMS.SIMULATE) only what that outside organisation sees. 404 unless simulated.
       parameters:
+      - name: asShareId
+        in: query
+        required: false
+        schema: {type: string, format: uuid}
       - name: asUserId
         in: query
         required: false
@@ -32543,6 +32660,10 @@ components:
           type: boolean
         messages:
           type: integer
+        sharedWith:
+          type:
+          - string
+          - 'null'
       required:
       - name
       - hasApp
@@ -32634,6 +32755,12 @@ components:
           type:
           - string
           - 'null'
+        viewAs:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/SlackMember'
       required:
       - notice
       - channels
@@ -32719,6 +32846,118 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/SlackWorkspace'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackExternalShare:
+      type: object
+      properties:
+        shareId:
+          type: string
+          format: uuid
+        organisation:
+          type: string
+        organisationType:
+          type: string
+        channel:
+          type: string
+        scope:
+          type: string
+        status:
+          type: string
+        expiresOn:
+          type: string
+          format: date
+        requestedBy:
+          type: string
+        decidedBy:
+          type:
+          - string
+          - 'null'
+        revokedBy:
+          type:
+          - string
+          - 'null'
+        canApprove:
+          type: boolean
+        canRevoke:
+          type: boolean
+      required:
+      - shareId
+      - organisation
+      - organisationType
+      - channel
+      - scope
+      - status
+      - expiresOn
+      - requestedBy
+      - canApprove
+      - canRevoke
+      additionalProperties: false
+    SlackExternalOrganisation:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+      required:
+      - organisationId
+      - name
+      - type
+      additionalProperties: false
+    SlackExternal:
+      type: object
+      properties:
+        notice:
+          type: string
+        shares:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackExternalShare'
+        organisations:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackExternalOrganisation'
+        canPropose:
+          type: boolean
+        latestEnd:
+          type: string
+          format: date
+      required:
+      - notice
+      - shares
+      - organisations
+      - canPropose
+      - latestEnd
+      additionalProperties: false
+    SlackExternalRequest:
+      type: object
+      properties:
+        organisationId:
+          type: string
+          format: uuid
+        scope:
+          type: string
+        expiresOn:
+          type: string
+          format: date
+      required:
+      - organisationId
+      - scope
+      - expiresOn
+      additionalProperties: false
+    SlackExternalEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackExternal'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:
@@ -61659,7 +61898,7 @@ components:
     PublicationNoteData: {"type":"object","properties":{"fromName":{"type":"string"},"fromStaff":{"type":"boolean"},"text":{"type":"string"},"atUtc":{"type":"string","format":"date-time"}},"required":["fromName","fromStaff","text","atUtc"]}
     PublicationData: {"type":"object","properties":{"id":{"type":"string","format":"uuid"},"fromName":{"type":"string"},"fromStaff":{"type":"boolean"},"title":{"type":"string"},"text":{"type":"string"},"atUtc":{"type":"string","format":"date-time"},"withdrawn":{"type":"boolean"},"replyBy":{"type":"string","format":"date"},"asOfDate":{"type":"string","format":"date"},"columns":{"type":"array","items":{"type":"string"}},"rows":{"type":"array","items":{"type":"array","items":{"type":"string"}}},"acknowledgedAtUtc":{"type":"string","format":"date-time"},"acknowledgedByName":{"type":"string"},"notes":{"type":"array","items":{"$ref":"#/components/schemas/PublicationNoteData"}},"canWithdraw":{"type":"boolean"}},"required":["fromName","fromStaff","text","atUtc","withdrawn","notes","canWithdraw"]}
     ExchangeData: {"type":"object","properties":{"target":{"$ref":"#/components/schemas/PublicationTarget"},"items":{"type":"array","items":{"$ref":"#/components/schemas/PublicationData"}}},"required":["target","items"]}
-    PublicationPreview: {"type":"object","properties":{"audienceName":{"type":"string"},"item":{"$ref":"#/components/schemas/PublicationData"}},"required":["audienceName","item"]}
+    PublicationPreview: {"type":"object","properties":{"audienceName":{"type":"string"},"item":{"$ref":"#/components/schemas/PublicationData"},"sharedChannel":{"type":["string","null"]}},"required":["audienceName","item"]}
     OwnerPublication: {"type":"object","properties":{"vehicleName":{"type":"string"},"item":{"$ref":"#/components/schemas/PublicationData"},"canAcknowledge":{"type":"boolean"},"replyNote":{"type":"string"}},"required":["vehicleName","item","canAcknowledge"]}
     OwnerPublicationsData: {"type":"object","properties":{"items":{"type":"array","items":{"$ref":"#/components/schemas/OwnerPublication"}}},"required":["items"]}
     PublishRequest: {"type":"object","properties":{"kind":{"type":"string"},"targetId":{"type":"string","format":"uuid"},"title":{"type":"string"},"text":{"type":"string"},"replyBy":{"type":"string","format":"date"},"snapshotId":{"type":"string","format":"uuid"}},"required":["kind","targetId","text"]}

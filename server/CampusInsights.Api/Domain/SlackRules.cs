@@ -10,6 +10,8 @@ public static class SlackCardKinds
     public const string Direct = "DIRECT";
     public const string Digest = "DIGEST";
     public const string Share = "SHARE";
+    /// <summary>An update in a channel shared with another organisation (SL5). Never followed, and takes no action.</summary>
+    public const string Connect = "CONNECT";
     public const string ExceptionRaised = "EXCEPTION_RAISED";
     public const string ExceptionOverdue = "EXCEPTION_OVERDUE";
     public const string Finding = "FINDING";
@@ -51,6 +53,8 @@ public static class SlackPurposes
     public const string Incident = "INCIDENT";
     /// <summary>A temporary channel for one property's turn season (SL4).</summary>
     public const string Turn = "TURN";
+    /// <summary>A channel shared with a vendor or a university partner (SL5). Nothing internal is routed to it.</summary>
+    public const string Connect = "CONNECT";
 }
 
 public static class SlackStatuses
@@ -63,7 +67,7 @@ public static class SlackStatuses
 }
 
 /// <summary>An approved channel (SLK-021). Keys stay inside the data layer and these rules.</summary>
-public sealed record SlackBinding(long Key, string PurposeCode, long? RegionKey, long? PropertyKey, IReadOnlySet<string> Categories, string? MinSeverity, DateTime? ExpiresAtUtc, bool Active, string? DutyCode = null, Guid? IncidentId = null);
+public sealed record SlackBinding(long Key, string PurposeCode, long? RegionKey, long? PropertyKey, IReadOnlySet<string> Categories, string? MinSeverity, DateTime? ExpiresAtUtc, bool Active, string? DutyCode = null, Guid? IncidentId = null, bool External = false);
 
 /// <summary>An administrator's override for one event (SLK-020). No row means the catalogue's default.</summary>
 public sealed record SlackPolicy(bool Enabled, string? MinSeverity);
@@ -176,7 +180,7 @@ public static class SlackRules
         => policy is null || (policy.Enabled && SeverityRank(severity) >= SeverityRank(policy.MinSeverity));
 
     private static bool Takes(SlackBinding b, string category, string? severity, DateTime nowUtc)
-        => b.Active && (b.ExpiresAtUtc is null || b.ExpiresAtUtc > nowUtc) && b.Categories.Contains(category) && SeverityRank(severity) >= SeverityRank(b.MinSeverity);
+        => b.Active && !b.External && (b.ExpiresAtUtc is null || b.ExpiresAtUtc > nowUtc) && b.Categories.Contains(category) && SeverityRank(severity) >= SeverityRank(b.MinSeverity);
 
     /// <summary>
     /// The property's channel, else its region's, else triage. A critical finding also goes to the critical channel. Data problems go to the data channel.
@@ -212,6 +216,7 @@ public static class SlackRules
 
     public static string Reference(string kind, Guid? subjectId)
     {
+        if (kind == SlackCardKinds.Connect) return subjectId is { } publication ? SlackConnectRules.Reference(publication) : "PB";
         var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", SlackCategories.Work => "WK", SlackCategories.Announcement => "AN", SlackCategories.Incident => "INC", _ => "EX" };
         return subjectId is { } id ? $"{prefix}-{id.ToString("N")[..8].ToUpperInvariant()}" : prefix;
     }
@@ -244,7 +249,7 @@ public static class SlackRules
     };
 
     /// <summary>Slack's own escaping for text inside a block.</summary>
-    private static string Escape(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+    internal static string Escape(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
 
     /// <summary>Block Kit JSON with a text fallback (SLK-022). <paramref name="baseUrl"/> makes the link absolute; empty keeps the in-app route.</summary>
     public static SlackCard Compose(SlackCardFacts facts, string baseUrl, bool allowActions = false, string stage = SlackStates.Open)

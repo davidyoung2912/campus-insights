@@ -40,6 +40,7 @@ public sealed class DapperSlackShareStore(IDbConnectionFactory connections) : IS
         var rows = await c.QueryAsync<ChannelRow>(new CommandDefinition("""
             SELECT b.PublicId, b.ChannelName, b.SlackChannelBindingKey AS [Key], b.PurposeCode, b.RegionKey, b.PropertyKey, b.ExpiresAtUtc, b.StatusCode
             FROM comm.SlackChannelBinding b JOIN comm.SlackInstallation i ON i.SlackInstallationKey = b.SlackInstallationKey AND i.StatusCode = N'INSTALLED'
+            WHERE b.AllowExternal = 0
             ORDER BY b.ChannelName
             """, cancellationToken: ct));
         return rows.Select(r => new SlackTarget(r.PublicId, r.ChannelName,

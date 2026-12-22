@@ -336,3 +336,7 @@ Rules: not an alarm system, and the screens say so; a status line and a notice n
 - Readers: vendor jobs (`CrewJobStore` unions publications into the messages), Connect evidence room (`ConnectRoomStore.CommentsAsync`), staff thread panel (`ThreadShared`), owner section on `/investor` (`features/investor/ui/OwnerShared.tsx`).
 - Screens: `features/work/ui/SharedOutsideScreen.tsx` (`/work/shared-outside`), `shared/publications/`.
 - Rule: a new outside audience reads publications through its own endpoint, never `/publications`, and staff text reaches it only by being published.
+
+## Collaboration SL5: simulated Slack Connect
+
+Plan `collaboration-sl5-plan.md`. A share (`comm.SlackExternalShare`, seed 109) is proposed with ADMIN.ACCESS and approved by a different person with COMMS.EXTERNAL_APPROVE; approval makes a `CONNECT` binding with `AllowExternal`. Rules `Domain/SlackConnectRules.cs` (tests `SlackConnectTests.cs`), `Data/SlackConnectStore.cs`, `Services/Slack/SlackConnectService.cs`, screen `/me/slack/shared`. Only C9 publications post (`PublicationService` calls the service on publish, preview and withdraw). Isolation: `SlackRules` routing and Share to Slack skip external bindings, the generic channel switch refuses them, no `/campus` and no unfurl in them; a new way of posting must skip them too.

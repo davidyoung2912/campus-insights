@@ -15,7 +15,7 @@ public interface ISlackAdminService
     Task<SlackHealthData> SetPolicyAsync(UserRecord user, string eventCode, SlackPolicyRequest body, CancellationToken ct);
     Task<SlackHealthData> ReplayAsync(UserRecord user, Guid outboxId, CancellationToken ct);
     Task<SlackHealthData> SetInstalledAsync(UserRecord user, SlackInstallationRequest body, CancellationToken ct);
-    Task<SlackWorkspaceData> WorkspaceAsync(UserRecord user, IReadOnlySet<string> permissions, string? channel, Guid? asUserId, CancellationToken ct);
+    Task<SlackWorkspaceData> WorkspaceAsync(UserRecord user, IReadOnlySet<string> permissions, string? channel, Guid? asUserId, CancellationToken ct, Guid? asShareId = null);
     Task<SlackPressData> SayAsync(UserRecord user, IReadOnlySet<string> permissions, SlackMessageRequest request, CancellationToken ct);
     Task<SlackPressData> CommandAsync(UserRecord user, IReadOnlySet<string> permissions, SlackMessageRequest request, CancellationToken ct);
     Task<SlackPressData> ShortcutAsync(UserRecord user, IReadOnlySet<string> permissions, SlackShortcutRequest request, CancellationToken ct);
@@ -33,7 +33,7 @@ public interface ISlackAdminService
 
 /// <summary>Running the integration and the demonstration workspace (collaboration SL1). Every change is audited.</summary>
 public sealed class SlackAdminService(ISlackAdminStore admin, ISlackSimStore sim, ISlackReceiver receiver, ISlackDigestStore digests, ISlackInteractiveStore interactive, ISlackApi api,
-    SlackOptions options, IAuditLog audit, IClock clock) : ISlackAdminService
+    SlackOptions options, IAuditLog audit, IClock clock, ISlackConnectStore connect) : ISlackAdminService
 {
     public const string Notice = "Simulated: nothing is sent to Slack.";
     public const string OffNotice = "Slack is switched off on this server. Set Slack:Mode to Simulated to turn the simulation on.";
@@ -64,6 +64,8 @@ public sealed class SlackAdminService(ISlackAdminStore admin, ISlackSimStore sim
     {
         if (body.Status is not ("ACTIVE" or "OFF")) throw ApiException.Invalid("status must be ACTIVE or OFF.");
         var severity = Severity(body.MinSeverity);
+        // A shared channel is opened and ended only by its approval (SL5).
+        if (await connect.IsSharedBindingAsync(bindingId, ct)) throw ApiException.Conflict("This channel is shared with another organisation. Change it under Slack Connect.");
         if (!await admin.SetBindingAsync(bindingId, body.Status, severity, body.AllowActions, clock.UtcNow, ct)) throw ApiException.NotFound();
         await AuditAsync(user, "SLACK_BINDING", bindingId, new { status = body.Status, minSeverity = severity, allowActions = body.AllowActions }, ct);
         return await HealthAsync(ct);
@@ -95,16 +97,29 @@ public sealed class SlackAdminService(ISlackAdminStore admin, ISlackSimStore sim
     }
 
     /// <summary>A staff account's own view; a platform administrator sees every channel (plan decision 12).</summary>
-    public async Task<SlackWorkspaceData> WorkspaceAsync(UserRecord user, IReadOnlySet<string> permissions, string? channel, Guid? asUserId, CancellationToken ct)
+    public async Task<SlackWorkspaceData> WorkspaceAsync(UserRecord user, IReadOnlySet<string> permissions, string? channel, Guid? asUserId, CancellationToken ct, Guid? asShareId = null)
     {
         RequireSimulation();
         var all = RequireViewer(permissions);
+        var shared = (await connect.ListAsync(ct)).Where(s => s.ChannelRef is not null && SlackConnectRules.InForce(s.StatusCode, DateOnly.FromDateTime(s.ExpiresOn), clock.Today, s.OrganisationActive)).ToList();
+        var canSimulate = permissions.Contains(PermissionCodes.CommsSimulate);
+        IReadOnlyList<SlackMemberData> viewAs = canSimulate ? shared.Select(s => new SlackMemberData(s.Id, s.Organisation)).ToList() : [];
+        SlackChannelData Marked(SlackChannelData h) => h with { SharedWith = shared.FirstOrDefault(s => s.ChannelName == h.Name)?.Organisation };
+        // As the other organisation sees it (SLK-042): its own shared channel, and nothing else of the workspace.
+        if (asShareId is { } shareId)
+        {
+            if (!canSimulate) throw ApiException.Forbidden();
+            var share = shared.FirstOrDefault(s => s.Id == shareId) ?? throw ApiException.NotFound();
+            var only = new HashSet<string>(StringComparer.Ordinal) { share.ChannelName };
+            var (outer, open, said, _) = await sim.WorkspaceAsync(share.ChannelName, only, Guid.Empty, false, ct);
+            return new SlackWorkspaceData(Notice, outer.Select(Marked).ToList(), open, said, [], false, [], ViewAs: viewAs);
+        }
         var viewer = await MemberAsync(user, permissions, asUserId, required: false, ct);
         var (modal, home) = viewer is null ? (null, null) : await sim.ViewsAsync(viewer, ct);
         var visible = await admin.VisibleChannelsAsync(user.Id, all, clock.UtcNow, ct);
         var (channels, chosen, messages, faults) = await sim.WorkspaceAsync(channel, visible, user.PublicId, all, ct);
         IReadOnlyList<SlackMemberData> actAs = permissions.Contains(PermissionCodes.CommsSimulate) ? await sim.MembersAsync(ct) : [];
-        return new SlackWorkspaceData(Notice, channels, chosen, messages, faults, all, actAs, modal?.ViewJson, home?.ViewJson);
+        return new SlackWorkspaceData(Notice, channels.Select(Marked).ToList(), chosen, messages, faults, all, actAs, modal?.ViewJson, home?.ViewJson, viewAs);
     }
 
     /// <summary>
