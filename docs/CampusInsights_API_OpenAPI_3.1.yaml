@@ -12,6 +12,8 @@ servers:
 - url: https://api.example.invalid
   description: Placeholder deployment URL; replace per environment
 tags:
+- name: Inbox
+  description: One inbox, notice choices, cover, delivery activity and measures.
 - name: System
   description: Liveness/readiness and service metadata.
 - name: Identity & Workspace
@@ -23404,6 +23406,502 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVINGDESK.USE
+  /api/v1/me/inbox:
+    get:
+      summary: Get my inbox
+      operationId: getInbox
+      tags:
+      - Inbox
+      description: Needs me, waiting on others, coming up and for information, built from live records; each item is in exactly one lane.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/inbox/summary:
+    get:
+      summary: Summarise my inbox
+      operationId: getInboxSummary
+      tags:
+      - Inbox
+      description: DAILY or MONDAY counts and first titles, by fixed rules. Nothing is sent.
+      parameters:
+      - name: kind
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxSummaryEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/inbox/snoozes:
+    post:
+      summary: Snooze an inbox row
+      operationId: snoozeInboxRow
+      tags:
+      - Inbox
+      description: At most 14 days (untuned). A critical item cannot be snoozed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SnoozeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/inbox/snoozes/{subjectType}/{subjectId}:
+    delete:
+      summary: Wake a snoozed row
+      operationId: unsnoozeInboxRow
+      tags:
+      - Inbox
+      description: Ends the snooze.
+      parameters:
+      - name: subjectType
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subjectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/inbox/reminders:
+    post:
+      summary: Remind the person a row waits on
+      operationId: sendInboxReminder
+      tags:
+      - Inbox
+      description: Once per item per business day.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RemindRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RemindResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/inbox/read:
+    post:
+      summary: Mark notices read
+      operationId: markInboxRead
+      tags:
+      - Inbox
+      description: Up to 100 of the caller's own notices. Approvals are never bulk.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReadManyRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReadManyResultEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/communications/preferences:
+    get:
+      summary: Get my notice choices
+      operationId: getCommPreferences
+      tags:
+      - Inbox
+      description: Outward channels (simulated), quiet hours and mutes. The app list is always on.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommSettingsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+    put:
+      summary: Save my notice choices
+      operationId: saveCommPreferences
+      tags:
+      - Inbox
+      description: Replaces the choices and quiet hours.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommSettingsRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommSettingsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/communications/mutes:
+    post:
+      summary: Mute a record or place
+      operationId: muteSubject
+      tags:
+      - Inbox
+      description: Items that need action are still shown in the app.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommMute'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommSettingsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/communications/mutes/{subjectType}/{subjectId}:
+    delete:
+      summary: Unmute a record or place
+      operationId: unmuteSubject
+      tags:
+      - Inbox
+      description: Removes the mute.
+      parameters:
+      - name: subjectType
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: subjectId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommSettingsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/cover:
+    get:
+      summary: Get my cover
+      operationId: getCover
+      tags:
+      - Inbox
+      description: My absences, whom I cover today and who may cover me.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+    post:
+      summary: Set cover while away
+      operationId: addCover
+      tags:
+      - Inbox
+      description: The cover person already sees one of the caller's properties.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CoverRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/cover/{absenceId}:
+    delete:
+      summary: Cancel cover
+      operationId: cancelCover
+      tags:
+      - Inbox
+      description: Ends one of the caller's own absences.
+      parameters:
+      - name: absenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/me/cover/{absenceId}/summary:
+    get:
+      summary: What went to my cover
+      operationId: getCoverSummary
+      tags:
+      - Inbox
+      description: Items routed to the cover person during one absence.
+      parameters:
+      - name: absenceId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CoverSummaryEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/communications/activity/{entityType}/{entityId}:
+    get:
+      summary: Was this person told
+      operationId: getDeliveryActivity
+      tags:
+      - Inbox
+      description: Who, when, channel and outcome for a record; never message text. A map manager sees all, others what they raised.
+      parameters:
+      - name: entityType
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: entityId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveryActivityListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/communications/measures:
+    get:
+      summary: Get collaboration measures
+      operationId: getCommMeasures
+      tags:
+      - Inbox
+      description: Process measures as ratios of sums; unavailable without a denominator. They never rank people.
+      parameters:
+      - name: days
+        in: query
+        required: false
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CommMeasuresEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - RESPONSIBILITY.MANAGE
 components:
   securitySchemes:
     bearerAuth:
@@ -23877,6 +24375,570 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    InboxRow:
+      type: object
+      properties:
+        lane:
+          type: string
+        sourceCode:
+          type: string
+        subjectType:
+          type: string
+        subjectId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        rowId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        title:
+          type: string
+        place:
+          type:
+          - string
+          - 'null'
+        severity:
+          type:
+          - string
+          - 'null'
+        dueDate:
+          type:
+          - string
+          - 'null'
+          format: date
+        dueAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        sinceUtc:
+          type: string
+          format: date-time
+        waitingCount:
+          type: integer
+        withName:
+          type:
+          - string
+          - 'null'
+        reason:
+          type: string
+        route:
+          type: string
+        actions:
+          type: array
+          items:
+            type: string
+        notificationIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+        snoozedUntilUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - lane
+      - sourceCode
+      - subjectType
+      - title
+      - sinceUtc
+      - waitingCount
+      - reason
+      - route
+      - actions
+      - notificationIds
+      additionalProperties: false
+    Inbox:
+      type: object
+      properties:
+        needsMe:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxRow'
+        waiting:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxRow'
+        comingUp:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxRow'
+        info:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxRow'
+        snoozed:
+          type: array
+          items:
+            $ref: '#/components/schemas/InboxRow'
+      required:
+      - needsMe
+      - waiting
+      - comingUp
+      - info
+      - snoozed
+      additionalProperties: false
+    InboxSummary:
+      type: object
+      properties:
+        kindCode:
+          type: string
+        date:
+          type: string
+          format: date
+        needsMe:
+          type: integer
+        overdue:
+          type: integer
+        waiting:
+          type: integer
+        comingUp:
+          type: integer
+        updates:
+          type: integer
+        first:
+          type: array
+          items:
+            type: string
+      required:
+      - kindCode
+      - date
+      - needsMe
+      - overdue
+      - waiting
+      - comingUp
+      - updates
+      - first
+      additionalProperties: false
+    SnoozeRequest:
+      type: object
+      properties:
+        subjectType:
+          type: string
+        subjectId:
+          type: string
+          format: uuid
+        untilUtc:
+          type: string
+          format: date-time
+      required:
+      - subjectType
+      - subjectId
+      - untilUtc
+      additionalProperties: false
+    RemindRequest:
+      type: object
+      properties:
+        sourceCode:
+          type: string
+        rowId:
+          type: string
+          format: uuid
+      required:
+      - sourceCode
+      - rowId
+      additionalProperties: false
+    RemindResult:
+      type: object
+      properties:
+        name:
+          type: string
+      required:
+      - name
+      additionalProperties: false
+    ReadManyRequest:
+      type: object
+      properties:
+        notificationIds:
+          type: array
+          items:
+            type: string
+            format: uuid
+      required:
+      - notificationIds
+      additionalProperties: false
+    ReadManyResult:
+      type: object
+      properties:
+        read:
+          type: integer
+      required:
+      - read
+      additionalProperties: false
+    CommPreference:
+      type: object
+      properties:
+        kindCode:
+          type: string
+        channelCode:
+          type: string
+        modeCode:
+          type: string
+      required:
+      - kindCode
+      - channelCode
+      - modeCode
+      additionalProperties: false
+    CommKind:
+      type: object
+      properties:
+        kindCode:
+          type: string
+        label:
+          type: string
+      required:
+      - kindCode
+      - label
+      additionalProperties: false
+    CommMute:
+      type: object
+      properties:
+        subjectType:
+          type: string
+        subjectId:
+          type: string
+          format: uuid
+      required:
+      - subjectType
+      - subjectId
+      additionalProperties: false
+    CommSettings:
+      type: object
+      properties:
+        kinds:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommKind'
+        channels:
+          type: array
+          items:
+            type: string
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommPreference'
+        quietStartMinute:
+          type:
+          - integer
+          - 'null'
+        quietEndMinute:
+          type:
+          - integer
+          - 'null'
+        mutes:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommMute'
+      required:
+      - kinds
+      - channels
+      - preferences
+      - mutes
+      additionalProperties: false
+    CommSettingsRequest:
+      type: object
+      properties:
+        preferences:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommPreference'
+        quietStartMinute:
+          type:
+          - integer
+          - 'null'
+        quietEndMinute:
+          type:
+          - integer
+          - 'null'
+      required:
+      - preferences
+      additionalProperties: false
+    Absence:
+      type: object
+      properties:
+        absenceId:
+          type: string
+          format: uuid
+        coverName:
+          type: string
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        cancelled:
+          type: boolean
+      required:
+      - absenceId
+      - coverName
+      - startDate
+      - endDate
+      - cancelled
+      additionalProperties: false
+    CoverFor:
+      type: object
+      properties:
+        name:
+          type: string
+        endDate:
+          type: string
+          format: date
+      required:
+      - name
+      - endDate
+      additionalProperties: false
+    CoverPerson:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type: string
+      required:
+      - userId
+      - displayName
+      additionalProperties: false
+    Cover:
+      type: object
+      properties:
+        absences:
+          type: array
+          items:
+            $ref: '#/components/schemas/Absence'
+        coveringFor:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoverFor'
+        people:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoverPerson'
+      required:
+      - absences
+      - coveringFor
+      - people
+      additionalProperties: false
+    CoverRequest:
+      type: object
+      properties:
+        coverUserId:
+          type: string
+          format: uuid
+        startDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+      required:
+      - coverUserId
+      - startDate
+      - endDate
+      additionalProperties: false
+    CoveredItem:
+      type: object
+      properties:
+        title:
+          type: string
+        coverName:
+          type: string
+        occurredAtUtc:
+          type: string
+          format: date-time
+        route:
+          type:
+          - string
+          - 'null'
+      required:
+      - title
+      - coverName
+      - occurredAtUtc
+      additionalProperties: false
+    CoverSummary:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/CoveredItem'
+      required:
+      - items
+      additionalProperties: false
+    DeliveryActivity:
+      type: object
+      properties:
+        name:
+          type: string
+        eventLabel:
+          type: string
+        occurredAtUtc:
+          type: string
+          format: date-time
+        channelCode:
+          type: string
+        outcomeCode:
+          type: string
+        simulated:
+          type: boolean
+        reasonCode:
+          type: string
+      required:
+      - name
+      - eventLabel
+      - occurredAtUtc
+      - channelCode
+      - outcomeCode
+      - simulated
+      - reasonCode
+      additionalProperties: false
+    CommMeasure:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        definition:
+          type: string
+        unit:
+          type: string
+        value:
+          type:
+          - number
+          - 'null'
+        numerator:
+          type: number
+        denominator:
+          type: number
+      required:
+      - code
+      - label
+      - definition
+      - unit
+      - numerator
+      - denominator
+      additionalProperties: false
+    CommMeasures:
+      type: object
+      properties:
+        days:
+          type: integer
+        measures:
+          type: array
+          items:
+            $ref: '#/components/schemas/CommMeasure'
+      required:
+      - days
+      - measures
+      additionalProperties: false
+    InboxEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Inbox'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    InboxSummaryEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/InboxSummary'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    RemindResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/RemindResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ReadManyResultEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ReadManyResult'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CommSettingsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CommSettings'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CoverEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/Cover'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CoverSummaryEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CoverSummary'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DeliveryActivityListEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeliveryActivity'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CommMeasuresEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/CommMeasures'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
     ReviewSummary:
       type: object
       properties:

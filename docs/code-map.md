@@ -205,6 +205,7 @@ Page tips in the constituent frame (front end only, not checked in a browser): a
 
 - Plan and status: `collaboration-c1-plan.md`.
 - Server: `Domain/{CommCatalog,CommRouting,ResponseTargets}.cs`; `Data/CommHub.cs` is the only writer of bell rows (`gates/commCatalog.test.ts`). A new notice needs a catalogue entry. Missed response times: `ResponsibilityStore.SweepMissedAsync`, run by `ExceptionRuleRunner`.
+- C1c inbox: `Domain/{InboxRules,CommSettingsRules,CommMeasures}.cs`, `Data/InboxStore.cs`, `Services/InboxService.cs`, `Endpoints/InboxEndpoints.cs` (`/me/inbox`, `/me/cover`, `/communications/{preferences,mutes,activity,measures}`). Lanes come from live records plus unread bell rows; no screen yet (C1e). Fixtures: `kpi-fixtures.md` section 75.
 - Database: schema `comm` (Event, Delivery, Preference, StaffSetting, ChangeFeed, Switch), `app.Absence`, `app.Mute`; `seed/61-communication.sql`.
 
 ## Collaboration C0: responsibility, exception owners, sharing and notices

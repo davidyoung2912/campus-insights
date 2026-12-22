@@ -1859,3 +1859,28 @@ Who answers for a duty at a property, region or the whole organization, and who 
 | `POST .../ownership/assign` | ACTIONS.WRITE | The owner or a map manager moves it; anyone takes an ownerless one |
 
 Raising an exception routes it to the next person in line. The owner gets an `EXCEPTION_OWNER` notice (action needed); others are told for information. Exception lists and details carry `ownerName`.
+
+## Inbox, notice choices and cover (collaboration C1c)
+
+The inbox is built from live records. Acting on a row uses the record's own endpoint (acknowledge, answer, decide a hand-off, approve). Every route is the caller's own, except delivery activity and measures.
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/me/inbox` | PORTFOLIO.READ | Get my inbox |
+| `GET /api/v1/me/inbox/summary` | PORTFOLIO.READ | Summarise my inbox |
+| `POST /api/v1/me/inbox/snoozes` | PORTFOLIO.READ | Snooze an inbox row |
+| `DELETE /api/v1/me/inbox/snoozes/{subjectType}/{subjectId}` | PORTFOLIO.READ | Wake a snoozed row |
+| `POST /api/v1/me/inbox/reminders` | PORTFOLIO.READ | Remind the person a row waits on |
+| `POST /api/v1/me/inbox/read` | PORTFOLIO.READ | Mark notices read |
+| `GET /api/v1/communications/preferences` | PORTFOLIO.READ | Get my notice choices |
+| `PUT /api/v1/communications/preferences` | PORTFOLIO.READ | Save my notice choices |
+| `POST /api/v1/communications/mutes` | PORTFOLIO.READ | Mute a record or place |
+| `DELETE /api/v1/communications/mutes/{subjectType}/{subjectId}` | PORTFOLIO.READ | Unmute a record or place |
+| `GET /api/v1/me/cover` | PORTFOLIO.READ | Get my cover |
+| `POST /api/v1/me/cover` | PORTFOLIO.READ | Set cover while away |
+| `DELETE /api/v1/me/cover/{absenceId}` | PORTFOLIO.READ | Cancel cover |
+| `GET /api/v1/me/cover/{absenceId}/summary` | PORTFOLIO.READ | What went to my cover |
+| `GET /api/v1/communications/activity/{entityType}/{entityId}` | PORTFOLIO.READ | Was this person told |
+| `GET /api/v1/communications/measures` | RESPONSIBILITY.MANAGE | Get collaboration measures |
+
+Starting values, untuned: an action due more than 7 days ahead is Coming up; a snooze lasts at most 14 days; cover runs at most 60 days; measures look back 30 days (at most 90).

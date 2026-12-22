@@ -42,6 +42,8 @@ public static class CommCatalog
         E("EXCEPTION_OVERDUE", "An exception missed its response time", "EXCEPTION", Attention.Now),
         E("EXCEPTION", "New exception, for information", "EXCEPTION", Attention.Info),
         E("EXCEPTION_SUMMARY", "Several new exceptions", "EXCEPTION", Attention.Info, Redaction.CountOnly),
+        E("REMINDER_EXCEPTION", "A reminder about an exception", "EXCEPTION", Attention.ByDate),
+        E("REMINDER_ACTION", "A reminder that something is waiting on you", "ACTION", Attention.ByDate),
         E("DATA_FEED", "A data feed needs attention", "DATASET", Attention.Info, duty: "DATA"),
         E("ACTION_ASSIGNED", "An action was assigned to you", "ACTION", Attention.ByDate),
         E("ACTION_COMMENT", "New comment on an action", "ACTION", Attention.Info, Redaction.InAppOnly),

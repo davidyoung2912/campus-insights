@@ -1856,3 +1856,16 @@ Rules in `Domain/LeasingMarketingRules.cs`, tests in `LeasingMarketingRulesTests
 | Second person | author decides own record | refused |
 
 Seed 47 gives, for the East region: campaign `FALL-SEARCH-E1` with spend of 1,250 and 1,420 and 59 source-reported leads against 2 forms; one unknown code `SPRNG-FLYER`; a second listing version at E-001 waiting for review; a running title trial with 84 and 79 views (too few at 200).
+
+## 75. Collaboration measures (C1c)
+
+Rules in `Domain/CommMeasures.cs`, tests in `InboxRulesTests.cs`. As of 22 December 2026 12:00 UTC, 30 days. Response times are the untuned values of `Domain/ResponseTargets.cs`.
+
+| Measure | Inputs | Expected |
+| --- | --- | --- |
+| Open exceptions with an owner | 6 of 8 | 75% |
+| Acknowledged within target | four HIGH assignments: acknowledged in 2 hours; acknowledged after 70 hours; 7 days old and unacknowledged; just made | 1 of 3 (the new one is not yet judged) |
+| Hours to acknowledge | 2 and 70 hours | 36 |
+| Notices per person per day | 60 notices, 4 people, 30 days | 0.5 |
+| Notices needing action | 15 of 60 | 25% |
+| Questions answered | none asked | unavailable, not 0 |

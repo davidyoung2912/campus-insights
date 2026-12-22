@@ -1426,6 +1426,19 @@ Evidence: the hand-calculated fixtures in `docs/kpi-fixtures.md` sections 6 to 1
 
 ---
 
+## Collaboration process measures (C1c)
+
+Each is a ratio of sums over the caller's properties; without a denominator it is unavailable. They describe how work moves, never rank people and show no proven benefit in the demonstration. Fixtures: `kpi-fixtures.md` section 75.
+
+| Code | Definition | Unit |
+|---|---|---|
+| OWNED_EXCEPTION_SHARE | Open exceptions with a current owner / open exceptions, now | ratio |
+| ACK_WITHIN_TARGET_SHARE | Assignments acknowledged by their response time / assignments acknowledged or past it, made in the period | ratio |
+| HOURS_TO_ACKNOWLEDGE | Clock hours from assignment to acknowledgement / acknowledged assignments | hours |
+| NOTICES_PER_PERSON_DAY | In-app notices / (people told x days in the period) | count |
+| ACTION_NOTICE_SHARE | Notices asking for action / in-app notices | ratio |
+| QUESTIONS_ANSWERED_SHARE | Questions asked in the period with an answer / questions asked | ratio |
+
 ## Document control
 
 | Attribute | Value |

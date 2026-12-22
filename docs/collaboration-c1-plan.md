@@ -6,7 +6,7 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C1; requi
 |---|---|---|
 | C1a | `comm` schema, `app.Absence`, `app.Mute`, seed 61; pure rules and tests: event catalogue (HUB-01), routing (HUB-03, ATT-01, 03, 04), response targets (RSP-05) | built (C# tests and SQL not run) |
 | C1b | Publisher in the writer's transaction (HUB-02, 04, 05, 08); ownership, exception, action and finding writers moved (HUB-06); missed-target escalation | built (not compiled; C# tests not run) |
-| C1c | Inbox API: four lanes, row actions, remind, cover, preferences, delivery activity, measures (MYW-01..08, HUB-07) | not started |
+| C1c | Inbox API: four lanes, row actions, remind, cover, preferences, delivery activity, measures (MYW-01..08, HUB-07) | built (not compiled; C# tests not run) |
 | C1d | `/hubs/live` and the change cursor (LIV-01..03) | not started |
 | C1e | Screens: inbox, preferences, cover, coverage of targets | not started |
 | C1f | Living and Leasing staff inboxes, constituent Updates list, cross-app hand-off (MYW-09, 10, RSP-08) | not started |
@@ -50,3 +50,7 @@ None. Working hours and time zone are starting values.
 - Seed 61 acknowledges the older seeded assignments away from E-001, so the first sweep does not pass on everything.
 
 - Added `comm.Switch` (HUB-08) and `comm.StaffSetting` (quiet hours) to the indicative tables.
+- C1c: preferences cover outward channels and quiet hours only; the app list is always on, so there is no app setting to turn off. Email is the one outward channel until SL1.
+- Rows are acted on through each record's own endpoint; approvals open their screen rather than being approved from the row. Cycle steps and outside replies are not inbox sources yet (no cycle steps exist before C7).
+- "Days blocked by kind" and "approval and decision age" wait for blockers (C3) and decisions; the other measures of 8.4 that need them are not shown.
+- No schema change: reminders use `comm.Event` deduplication, snooze and mute use `app.Mute`. A summary on return is what `comm.Delivery` sent to the cover person.

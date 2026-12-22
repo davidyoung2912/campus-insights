@@ -26,6 +26,8 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   EXCEPTION: record('/work/exceptions', 'Open the exception'),
   EXCEPTION_OWNER: record('/work/exceptions', 'Open the exception'),
   EXCEPTION_OVERDUE: record('/work/exceptions', 'Open the exception'),
+  REMINDER_EXCEPTION: record('/work/exceptions', 'Open the exception'),
+  REMINDER_ACTION: record('/work/actions', 'Open the action'),
   EXCEPTION_SUMMARY: page('/work?tab=exceptions', 'Open exceptions'),
   DATA_FEED: page('/me/data-health#sect-data-health-datasets', 'Open datasets'),
   ACCESS_DELEGATION: page('/me/access#sect-access-review', 'Open access review'),
@@ -49,7 +51,7 @@ export const notificationLink = (n: { typeCode: string; relatedEntityId?: string
 }
 
 /** Notices that ask the reader to do something (RSP-06); every other notice is for information. */
-const ACTION_NEEDED: ReadonlySet<string> = new Set(['EXCEPTION_OWNER', 'EXCEPTION_OVERDUE', 'ACTION_ASSIGNED', 'ACTION_REQUEST', 'ACTION_HANDOFF', 'HANDOFF_RETURNED'])
+const ACTION_NEEDED: ReadonlySet<string> = new Set(['EXCEPTION_OWNER', 'EXCEPTION_OVERDUE', 'ACTION_ASSIGNED', 'ACTION_REQUEST', 'ACTION_HANDOFF', 'HANDOFF_RETURNED', 'REMINDER_EXCEPTION', 'REMINDER_ACTION'])
 
 export const actionNeeded = (typeCode: string): boolean => ACTION_NEEDED.has(typeCode)
 
