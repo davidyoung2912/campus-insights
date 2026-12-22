@@ -174,6 +174,8 @@ services.AddScoped<IScreenTables, ScreenTables>();
 services.AddScoped<IExportService, ExportService>();
 if (builder.Configuration.GetValue("Jobs:RunnerEnabled", true)) services.AddHostedService<ExportJobRunner>();
 if (builder.Configuration.GetValue("Jobs:ExceptionRulesEnabled", true)) services.AddHostedService<ExceptionRuleRunner>();
+services.AddScoped<IAppEventStore, DapperAppEventStore>();
+if (builder.Configuration.GetValue("Jobs:AppEventsEnabled", true)) services.AddHostedService<AppEventRunner>();
 
 // Mycroft (M2): the capture stage. The provider is the simulation unless Mycroft:Capture:Provider is Cdc; the workers start only when Mycroft:Enabled is true (the tests turn it off).
 services.AddOptions<MycroftOptions>().BindConfiguration(MycroftOptions.Section);
@@ -268,6 +270,9 @@ services.AddScoped<ISlackSimStore, DapperSlackSimStore>();
 services.AddScoped<ISlackInboundStore, DapperSlackInboundStore>();
 services.AddScoped<ISlackLinkStore, DapperSlackLinkStore>();
 services.AddScoped<ISlackFollowStore, DapperSlackFollowStore>();
+services.AddScoped<ISlackDigestStore, DapperSlackDigestStore>();
+services.AddScoped<ISlackShareStore, DapperSlackShareStore>();
+services.AddScoped<CampusInsights.Api.Services.Slack.ISlackShareService, CampusInsights.Api.Services.Slack.SlackShareService>();
 services.AddScoped<CampusInsights.Api.Services.Slack.ISlackReceiver, CampusInsights.Api.Services.Slack.SlackReceiver>();
 services.AddScoped<CampusInsights.Api.Services.Slack.ISlackActionHandler, CampusInsights.Api.Services.Slack.SlackActionHandler>();
 services.AddScoped<CampusInsights.Api.Services.Slack.ISlackLinkService, CampusInsights.Api.Services.Slack.SlackLinkService>();

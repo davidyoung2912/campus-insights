@@ -20,10 +20,12 @@ public interface ISlackAdminService
     Task<SlackWorkspaceData> SetFaultAsync(UserRecord user, IReadOnlySet<string> permissions, string faultCode, SlackFaultRequest body, CancellationToken ct);
     Task<SlackWorkspaceData> ClearFaultsAsync(UserRecord user, IReadOnlySet<string> permissions, CancellationToken ct);
     Task<SlackBackfillData> BackfillAsync(UserRecord user, CancellationToken ct);
+    /// <summary>Sends the daily summaries without waiting for the hour, for a demonstration.</summary>
+    Task<SlackBackfillData> DigestAsync(UserRecord user, CancellationToken ct);
 }
 
 /// <summary>Running the integration and the demonstration workspace (collaboration SL1). Every change is audited.</summary>
-public sealed class SlackAdminService(ISlackAdminStore admin, ISlackSimStore sim, ISlackReceiver receiver, SlackOptions options, IAuditLog audit, IClock clock) : ISlackAdminService
+public sealed class SlackAdminService(ISlackAdminStore admin, ISlackSimStore sim, ISlackReceiver receiver, ISlackDigestStore digests, SlackOptions options, IAuditLog audit, IClock clock) : ISlackAdminService
 {
     public const string Notice = "Simulated: nothing is sent to Slack.";
     public const string OffNotice = "Slack is switched off on this server. Set Slack:Mode to Simulated to turn the simulation on.";
@@ -151,6 +153,14 @@ public sealed class SlackAdminService(ISlackAdminStore admin, ISlackSimStore sim
         RequireSimulation();
         var cards = await admin.BackfillAsync(options, clock.UtcNow, ct);
         await AuditAsync(user, "SLACK_SIM_BACKFILL", null, new { cards }, ct);
+        return new SlackBackfillData(cards);
+    }
+
+    public async Task<SlackBackfillData> DigestAsync(UserRecord user, CancellationToken ct)
+    {
+        RequireSimulation();
+        var cards = await digests.QueueAsync(options, clock.UtcNow, ct);
+        await AuditAsync(user, "SLACK_SIM_DIGEST", null, new { cards }, ct);
         return new SlackBackfillData(cards);
     }
 

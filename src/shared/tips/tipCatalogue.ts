@@ -158,8 +158,7 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
   '/me/slack': [
     'This is a pretend Slack. Nothing leaves the app.',
     'A card names a property, a severity and a reference, never a person or an amount.',
-    'Post current items fills the channels from what is open now.',
-    'Make the next send fail to see how the retry behaves.',
+    'Once connected, your own assignments and questions arrive in direct-messages.',    'Share an exception, finding, action or case to a channel from its own page.',
     'Connect your account to press Acknowledge or Assign to me on a card.',
     'The thread under a card says what changed on the record, from any screen.',
   ],

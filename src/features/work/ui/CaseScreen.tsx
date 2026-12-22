@@ -17,6 +17,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { formatDate, formatValue } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
+import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
 import { useWorkMutation } from '../hooks/useWork'
 import { kindLabel, needsCause, OUTCOMES, outcomeLabel, stageLabel, STAGES, timelineKinds } from '../logic/cases'
 import { problemText } from '../logic/problemText'
@@ -95,6 +96,7 @@ function CaseBody({ id }: { id: string }) {
           {edit && <AddPerson c={c} busy={change.isPending} onAdd={(userId, dutyCode) => run(() => addCaseParticipant(id, { userId, dutyCode }))} onOffer={(userId) => run(() => offerCaseLead(id, userId))} />}
         </Card>
 
+        <ShareToSlack subjectType="CASE" subjectId={id} />
         <ThreadPanel subjectType="CASE" subjectId={id} />
         <Timeline c={c} />
       </div>

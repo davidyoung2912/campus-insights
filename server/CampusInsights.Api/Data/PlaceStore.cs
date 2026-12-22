@@ -166,7 +166,7 @@ public sealed class DapperPlaceStore(IDbConnectionFactory db) : IPlaceStore
               SELECT N'CASE', k.PublicId, k.Title, k.NextDate FROM app.CaseFile k
               WHERE k.StageCode <> N'CLOSED' AND k.NextDate BETWEEN @today AND @until AND k.PropertyKey IN(SELECT PropertyKey FROM covered)) d
             ORDER BY d.Date, d.Title
-            """, args, cancellationToken: ct))).Select(d => new PlaceDate(d.Kind, d.Title, d.Date, d.Kind == "ACTION" ? $"/actions/{d.Id:D}" : $"/work/cases/{d.Id:D}")).ToList();
+            """, args, cancellationToken: ct))).Select(d => new PlaceDate(d.Kind, d.Title, d.Date, d.Kind == "ACTION" ? $"/work/actions/{d.Id:D}" : $"/work/cases/{d.Id:D}")).ToList();
 
         // Notes pinned to a property the page covers (a report's private notes are never here).
         var notes = place.PropertyKey is null ? [] : (await c.QueryAsync<(Guid Id, string Text, string Author, DateTime At)>(new CommandDefinition("""

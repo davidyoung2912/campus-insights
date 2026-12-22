@@ -4791,6 +4791,12 @@ IF COL_LENGTH(N'comm.SlackOutbox',N'TargetTs') IS NULL ALTER TABLE comm.SlackOut
 IF COL_LENGTH(N'comm.SlackOutbox',N'StateText') IS NULL ALTER TABLE comm.SlackOutbox ADD StateText NVARCHAR(80) NULL;
 IF COL_LENGTH(N'comm.SlackMessageReference',N'StateText') IS NULL ALTER TABLE comm.SlackMessageReference ADD StateText NVARCHAR(80) NULL;
 IF COL_LENGTH(N'comm.SlackMessageReference',N'UpdateCount') IS NULL ALTER TABLE comm.SlackMessageReference ADD UpdateCount INT NOT NULL CONSTRAINT DF_SlackMessageRef_Updates DEFAULT(0);
+/* SL3: a direct message or a shared record has no channel binding and may have no event. A direct message names the member; the channel is opened when it is sent. */
+IF COLUMNPROPERTY(OBJECT_ID(N'comm.SlackOutbox'),N'SlackChannelBindingKey','AllowsNull')=0 ALTER TABLE comm.SlackOutbox ALTER COLUMN SlackChannelBindingKey BIGINT NULL;
+IF COLUMNPROPERTY(OBJECT_ID(N'comm.SlackOutbox'),N'EventKey','AllowsNull')=0 ALTER TABLE comm.SlackOutbox ALTER COLUMN EventKey BIGINT NULL;
+IF COL_LENGTH(N'comm.SlackOutbox',N'DirectUserRef') IS NULL ALTER TABLE comm.SlackOutbox ADD DirectUserRef NVARCHAR(64) NULL;
+IF COL_LENGTH(N'comm.SlackOutbox',N'SharedByUserKey') IS NULL ALTER TABLE comm.SlackOutbox ADD SharedByUserKey BIGINT NULL;
+IF COL_LENGTH(N'comm.SlackOutbox',N'SharedSubjectType') IS NULL ALTER TABLE comm.SlackOutbox ADD SharedSubjectType NVARCHAR(20) NULL;
 /* SL2: a Slack member and the person they are here, proved from a signed-in session. No email is matched or stored. */
 IF OBJECT_ID(N'comm.SlackUserLink',N'U') IS NULL CREATE TABLE comm.SlackUserLink(
  SlackUserLinkKey BIGINT IDENTITY PRIMARY KEY, SlackInstallationKey BIGINT NOT NULL, SlackUserRef NVARCHAR(64) NOT NULL, AppUserKey BIGINT NOT NULL, LinkMethodCode NVARCHAR(12) NOT NULL,

@@ -24,6 +24,7 @@ import { FollowThrough } from './FollowThrough'
 import { ActionOutcomeCard } from './ActionOutcomeCard'
 import { ShareButton } from '../../../shared/share/ShareButton'
 import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
+import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
 import { NewActionDialog } from './NewActionDialog'
 import { BlockerCard } from './BlockerCard'
 import { CasesCard } from './CasesCard'
@@ -96,6 +97,7 @@ function ActionBody({ id }: { id: string }) {
         <CasesCard source={{ type: 'ACTION', id, title: a.title }} />
         <ActionCollaboration actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <FollowThrough actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
+        <ShareToSlack subjectType="ACTION" subjectId={id} />
         <WhoWasTold subjectType="ACTION" subjectId={id} />
         <Card>
           <ThreadPanel subjectType="ACTION" subjectId={id} onMakeAction={(m) => setDraft(m.text ?? '')} />

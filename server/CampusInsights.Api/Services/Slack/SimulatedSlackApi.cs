@@ -61,6 +61,18 @@ public sealed class SimulatedSlackApi(IDbConnectionFactory connections, IClock c
         return userRef is null ? null : new SlackIdentity(DapperSlackSimStore.WorkspaceRef, userRef);
     }
 
+    public async Task<string?> OpenDirectAsync(string userRef, CancellationToken ct)
+    {
+        await using var c = await connections.OpenAsync(ct);
+        return await c.ExecuteScalarAsync<string?>(new CommandDefinition("""
+            DECLARE @ref NVARCHAR(64) = N'D' + @userRef;
+            INSERT slacksim.Channel(ChannelRef, ChannelName, DirectUserRef)
+            SELECT @ref, N'direct-' + m.SlackUserRef, m.SlackUserRef FROM slacksim.Member m
+            WHERE m.SlackUserRef = @userRef AND NOT EXISTS(SELECT 1 FROM slacksim.Channel WHERE ChannelRef = @ref);
+            SELECT ChannelRef FROM slacksim.Channel WHERE ChannelRef = @ref;
+            """, new { userRef }, cancellationToken: ct));
+    }
+
     private static SlackReply? Refusal(string? fault) => fault switch
     {
         "REVOKED_TOKEN" => new SlackReply(false, Error: "token_revoked"),

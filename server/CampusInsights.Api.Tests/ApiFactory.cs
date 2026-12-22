@@ -160,6 +160,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         builder.UseSetting("Jobs:ExceptionRulesEnabled", "false");
         builder.UseSetting("Jobs:LiveHintsEnabled", "false"); // tests push hints themselves
         builder.UseSetting("Jobs:SlackDeliveryEnabled", "false"); // no delivery loop in tests
+        builder.UseSetting("Jobs:AppEventsEnabled", "false");
         builder.UseSetting("Mycroft:Enabled", "false"); // no capture workers in tests
         builder.UseSetting("Ai:Enabled", "false"); // the offline assistant answers; no test reaches the paid model
         builder.UseSetting("RateLimit:RequestsPerMinute", "100000");

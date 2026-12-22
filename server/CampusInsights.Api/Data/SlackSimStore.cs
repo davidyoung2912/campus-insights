@@ -30,6 +30,8 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
 
     /// <summary>Untuned: the newest messages shown for a channel.</summary>
     public const int MessageLimit = 50;
+    /// <summary>What a member's own direct messages are called on the screen.</summary>
+    public const string DirectName = "direct-messages";
 
     private sealed class ChannelRow
     {
@@ -38,6 +40,7 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
         public bool HasApp { get; set; }
         public bool IsArchived { get; set; }
         public int Messages { get; set; }
+        public string? DirectUserRef { get; set; }
     }
 
     private sealed class MessageRow
@@ -57,9 +60,11 @@ public sealed class DapperSlackSimStore(IDbConnectionFactory connections) : ISla
         await using var c = await connections.OpenAsync(ct);
         var viewer = await c.ExecuteScalarAsync<string?>(new CommandDefinition("SELECT SlackUserRef FROM slacksim.Member WHERE AppUserPublicId = @viewerId", new { viewerId }, cancellationToken: ct));
         var channels = (await c.QueryAsync<ChannelRow>(new CommandDefinition("""
-            SELECT h.ChannelRef, h.ChannelName, h.HasApp, h.IsArchived, (SELECT COUNT(*) FROM slacksim.Message m WHERE m.ChannelRef = h.ChannelRef AND m.OnlyForUserRef IS NULL) AS Messages
+            SELECT h.ChannelRef, h.ChannelName, h.HasApp, h.IsArchived, h.DirectUserRef, (SELECT COUNT(*) FROM slacksim.Message m WHERE m.ChannelRef = h.ChannelRef AND m.OnlyForUserRef IS NULL) AS Messages
             FROM slacksim.Channel h ORDER BY h.ChannelName
-            """, cancellationToken: ct))).Where(h => visible.Contains(h.ChannelName)).ToList();
+            """, cancellationToken: ct))).Where(h => h.DirectUserRef is null ? visible.Contains(h.ChannelName) : h.DirectUserRef == viewer).ToList();
+        // A direct message is only its member's, whoever else may see every channel.
+        foreach (var own in channels.Where(h => h.DirectUserRef is not null)) own.ChannelName = DirectName;
         // The busiest channel first, so the screen opens on something to see.
         var chosen = channels.FirstOrDefault(h => h.ChannelName == channel) ?? channels.OrderByDescending(h => h.Messages).ThenBy(h => h.ChannelName, StringComparer.Ordinal).FirstOrDefault();
         List<MessageRow> messages = chosen is null ? [] : (await c.QueryAsync<MessageRow>(new CommandDefinition("""

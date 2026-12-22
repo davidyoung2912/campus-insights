@@ -41,6 +41,8 @@ IF OBJECT_ID(N'slacksim.Member',N'U') IS NULL CREATE TABLE slacksim.Member(
 IF OBJECT_ID(N'slacksim.AuthCode',N'U') IS NULL CREATE TABLE slacksim.AuthCode(
  AuthCodeKey BIGINT IDENTITY PRIMARY KEY, CodeHash BINARY(32) NOT NULL, SlackUserRef NVARCHAR(64) NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL, UsedAtUtc DATETIME2(3) NULL,
  CONSTRAINT UQ_SlackSimAuthCode UNIQUE(CodeHash));
+/* SL3: a direct message is a channel only its member sees. */
+IF COL_LENGTH(N'slacksim.Channel',N'DirectUserRef') IS NULL ALTER TABLE slacksim.Channel ADD DirectUserRef NVARCHAR(64) NULL;
 /* SL2 adds the faults on the way in. */
 IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackSimFault_Code' AND definition NOT LIKE N'%BAD_SIGNATURE%') ALTER TABLE slacksim.Fault DROP CONSTRAINT CK_SlackSimFault_Code;
 IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_SlackSimFault_Code')

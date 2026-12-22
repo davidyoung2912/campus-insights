@@ -3,6 +3,10 @@ import type { CommSettings, CommSettingsRequest, DeliveryActivity } from '../../
 /** Notice choices, and delivery lines: framework-free. */
 export const ALL_KINDS = '*'
 export const EMAIL = 'EMAIL'
+export const SLACK = 'SLACK'
+
+/** The kinds that can come as a Slack direct message; the server's `SlackRules.DirectEvents`. */
+export const DIRECT_KINDS: readonly string[] = ['ACTION_ASSIGNED', 'ACTION_HANDOFF', 'ACTION_REQUEST', 'THREAD_QUESTION', 'DUTY_HANDOFF', 'CASE_LEAD_OFFER', 'EXCEPTION_OWNER']
 
 export const MODE_CHOICES: readonly { value: string; label: string }[] = [
   { value: 'NOW', label: 'As it happens' },
@@ -10,9 +14,9 @@ export const MODE_CHOICES: readonly { value: string; label: string }[] = [
   { value: 'OFF', label: 'Off' },
 ]
 
-/** The chosen mode by kind, for one channel. A kind with no choice follows the one for everything, which is Off until chosen. */
-export const modesOf = (settings: CommSettings): Record<string, string> =>
-  Object.fromEntries(settings.preferences.filter((p) => p.channelCode === EMAIL).map((p) => [p.kindCode, p.modeCode]))
+/** The chosen mode by kind, for one channel. A kind with no choice follows the one for everything: until chosen, email is off and Slack is as it happens. */
+export const modesOf = (settings: CommSettings, channel: string = EMAIL): Record<string, string> =>
+  Object.fromEntries(settings.preferences.filter((p) => p.channelCode === channel).map((p) => [p.kindCode, p.modeCode]))
 
 export const minutesToTime = (minutes: number | null | undefined): string =>
   minutes == null ? '' : `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`
@@ -23,9 +27,11 @@ export const timeToMinutes = (time: string): number | null => {
 }
 
 /** The whole choice set is saved at once: an empty mode leaves that kind without a choice. */
-export function settingsRequest(modes: Readonly<Record<string, string>>, start: string, end: string): CommSettingsRequest {
+export function settingsRequest(modes: Readonly<Record<string, string>>, start: string, end: string, slackModes: Readonly<Record<string, string>> = {}): CommSettingsRequest {
+  const of = (channelCode: string, chosen: Readonly<Record<string, string>>) =>
+    Object.entries(chosen).filter(([, mode]) => mode !== '').map(([kindCode, modeCode]) => ({ kindCode, channelCode, modeCode }))
   return {
-    preferences: Object.entries(modes).filter(([, mode]) => mode !== '').map(([kindCode, modeCode]) => ({ kindCode, channelCode: EMAIL, modeCode })),
+    preferences: [...of(EMAIL, modes), ...of(SLACK, slackModes)],
     quietStartMinute: timeToMinutes(start),
     quietEndMinute: timeToMinutes(end),
   }

@@ -134,7 +134,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
     {
         ThreadSubjects.Exception => $"/work/exceptions/{s.Id:D}",
         ThreadSubjects.Finding => $"/mycroft/findings/{s.Id:D}",
-        ThreadSubjects.Action => $"/actions/{s.Id:D}",
+        ThreadSubjects.Action => $"/work/actions/{s.Id:D}",
         ThreadSubjects.Note => $"/me/team?propertyId={s.PropertyId:D}&note={s.Id:D}",
         ThreadSubjects.Review => $"/reviews/{s.ReviewCode}",
         ThreadSubjects.Property or ThreadSubjects.Chart => $"/performance/properties/{s.Id:D}",

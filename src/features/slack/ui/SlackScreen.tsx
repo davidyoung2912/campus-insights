@@ -3,7 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import { queryKeys } from '../../../shared/api/queryKeys'
-import { backfillSlack, clearSlackFaults, getSlackWorkspace, pressSlackButton, setSlackFault } from '../../../shared/api/slackEndpoints'
+import { backfillSlack, clearSlackFaults, getSlackWorkspace, pressSlackButton, sendSlackDigests, setSlackFault } from '../../../shared/api/slackEndpoints'
 import type { SlackMessage, SlackWorkspace } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -14,7 +14,7 @@ import { SelectField } from '../../../shared/ui/Field'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useSlackChange } from '../hooks/useSlackChange'
-import { cardView, FAULTS, threads } from '../logic/card'
+import { cardView, FAULTS, threads } from '../../../shared/slack/card'
 import { SlackAccount } from './SlackAccount'
 
 /** The pretend Slack (SIM-03 and 04): your own Slack account, and each card drawn from the stored JSON in our own design. Nothing is sent to Slack. */
@@ -41,6 +41,7 @@ export default function SlackScreen() {
 
 function Workspace({ data, onChannel }: { data: SlackWorkspace; onChannel: (name: string) => void }) {
   const backfill = useSlackChange(() => backfillSlack())
+  const digest = useSlackChange(() => sendSlackDigests())
   const fault = useSlackChange((code: string) => setSlackFault(code, 1))
   const clear = useSlackChange(() => clearSlackFaults())
   const [actAs, setActAs] = useState('')
@@ -54,8 +55,10 @@ function Workspace({ data, onChannel }: { data: SlackWorkspace; onChannel: (name
           <div className="work-actions">
             <LinkButton icon={Settings} variant="secondary" to="/me/slack/channels">Channels and health</LinkButton>
             <Button icon={Send} variant="secondary" disabled={backfill.isPending} onClick={() => backfill.mutate(undefined)}>Post current items</Button>
+            <Button icon={Send} variant="secondary" disabled={digest.isPending} onClick={() => digest.mutate(undefined)}>Send daily summaries</Button>
           </div>
-          <p className="muted" role="status">{backfill.isSuccess ? `${backfill.data.data.cards} cards queued.` : ''}{backfill.isError ? 'The cards were not queued.' : ''}</p>
+          <p className="muted" role="status">{backfill.isSuccess ? `${backfill.data.data.cards} cards queued.` : ''}{backfill.isError ? 'The cards were not queued.' : ''}
+            {digest.isSuccess ? `${digest.data.data.cards} summaries queued.` : ''}{digest.isError ? 'The summaries were not queued.' : ''}</p>
         </>
       )}
       {data.actAs.length > 0 && (

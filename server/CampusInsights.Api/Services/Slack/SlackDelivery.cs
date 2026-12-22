@@ -17,6 +17,7 @@ public static class SlackDelivery
         var tried = 0;
         foreach (var row in due)
         {
+            if (row.ChannelRef.Length == 0 && row.DirectUserRef is { } member) row.ChannelRef = await api.OpenDirectAsync(member, ct) ?? "";
             var reply = row.MethodCode == "UPDATE" && row.TargetTs is { } target
                 ? await api.UpdateMessageAsync(row.ToPost(), target, ct)
                 : await api.PostMessageAsync(row.ToPost(), ct);
@@ -51,6 +52,8 @@ public sealed class SlackDeliveryWorker(IServiceScopeFactory scopes, DemoResetGa
                 await SlackInbound.RunAsync(services.GetRequiredService<ISlackInboundStore>(), services.GetRequiredService<ISlackActionHandler>(), services.GetRequiredService<ISlackApi>(), services.GetRequiredService<IClock>(), log, stoppingToken);
                 if (services.GetRequiredService<SlackOptions>().Simulated)
                     await services.GetRequiredService<ISlackFollowStore>().FollowAsync(services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
+                if (services.GetRequiredService<SlackOptions>().Simulated && services.GetRequiredService<IClock>().UtcNow.Hour >= SlackRules.DigestHourUtc)
+                    await services.GetRequiredService<ISlackDigestStore>().QueueAsync(services.GetRequiredService<SlackOptions>(), services.GetRequiredService<IClock>().UtcNow, stoppingToken);
                 await SlackDelivery.RunAsync(services.GetRequiredService<ISlackOutboxStore>(), services.GetRequiredService<ISlackApi>(), services.GetRequiredService<IClock>(), stoppingToken);
                 failures = 0;
             }

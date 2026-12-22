@@ -13,7 +13,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useWorkMutation } from '../hooks/useWork'
 import { inAppRoute } from '../logic/inbox'
-import { ALL_KINDS, MODE_CHOICES, minutesToTime, modesOf, muteRoute, settingsRequest, timeToMinutes } from '../logic/noticeSettings'
+import { ALL_KINDS, DIRECT_KINDS, MODE_CHOICES, SLACK, minutesToTime, modesOf, muteRoute, settingsRequest, timeToMinutes } from '../logic/noticeSettings'
 import { problemText } from '../logic/problemText'
 import { QueryGate } from './WorkParts'
 
@@ -92,22 +92,29 @@ function Covered({ absenceId }: { absenceId: string }) {
 
 function ChoiceCards({ data }: { data: CommSettings }) {
   const [modes, setModes] = useState(() => modesOf(data))
+  const [slackModes, setSlackModes] = useState(() => modesOf(data, SLACK))
   const [start, setStart] = useState(() => minutesToTime(data.quietStartMinute))
   const [end, setEnd] = useState(() => minutesToTime(data.quietEndMinute))
-  const save = useWorkMutation(() => saveCommSettings(settingsRequest(modes, start, end)))
+  const save = useWorkMutation(() => saveCommSettings(settingsRequest(modes, start, end, slackModes)))
   const unmute = useWorkMutation((m: { subjectType: string; subjectId: string }) => unmuteSubject(m.subjectType, m.subjectId))
   const half = (timeToMinutes(start) === null) !== (timeToMinutes(end) === null)
   const set = (kind: string) => (mode: string) => setModes({ ...modes, [kind]: mode })
+  const setSlack = (kind: string) => (mode: string) => setSlackModes({ ...slackModes, [kind]: mode })
   return (
     <>
       <Card>
-        <h2 className="chart__title">Email and quiet hours</h2>
-        <p className="muted">The app list is always on. Email is simulated: it is recorded and never sent.</p>
+        <h2 className="chart__title">Email, Slack and quiet hours</h2>
+        <p className="muted">The app list is always on. Email and Slack are simulated: they are recorded and never sent.</p>
         <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (!half) save.mutate(undefined) }}>
           <SelectField label="Email me" value={modes[ALL_KINDS] ?? 'OFF'} options={MODE_CHOICES} onChange={set(ALL_KINDS)} />
           <details>
             <summary>Choose by kind</summary>
             {data.kinds.map((k) => <SelectField key={k.kindCode} label={k.label} value={modes[k.kindCode] ?? ''} emptyLabel="As above" options={MODE_CHOICES} onChange={set(k.kindCode)} />)}
+          </details>
+          <SelectField label="Slack me my assignments and questions" value={slackModes[ALL_KINDS] ?? 'NOW'} options={MODE_CHOICES} onChange={setSlack(ALL_KINDS)} />
+          <details>
+            <summary>Slack by kind</summary>
+            {data.kinds.filter((k) => DIRECT_KINDS.includes(k.kindCode)).map((k) => <SelectField key={k.kindCode} label={k.label} value={slackModes[k.kindCode] ?? ''} emptyLabel="As above" options={MODE_CHOICES} onChange={setSlack(k.kindCode)} />)}
           </details>
           <Field label="Quiet from (UTC)" type="time" value={start} onChange={(e) => setStart(e.target.value)} />
           <Field label="Quiet until (UTC)" type="time" value={end} onChange={(e) => setEnd(e.target.value)} error={half ? 'Give both a start and an end, or neither.' : undefined} />

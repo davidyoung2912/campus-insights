@@ -322,6 +322,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/79-sl3-channels.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

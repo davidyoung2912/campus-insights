@@ -113,7 +113,7 @@ public sealed class DapperSlackAdminStore(IDbConnectionFactory connections) : IS
         var policies = (await c.QueryAsync<PolicyRow>(new CommandDefinition("SELECT EventCode, IsEnabled, MinSeverityCode FROM comm.NotificationPolicy", cancellationToken: ct)))
             .ToDictionary(p => p.EventCode, StringComparer.Ordinal);
         var problems = await c.QueryAsync<ProblemRow>(new CommandDefinition("""
-            SELECT TOP(@ProblemLimit) o.PublicId, b.ChannelName, o.CardKindCode, o.SubjectPublicId, o.StatusCode, o.AttemptCount, o.LastErrorCode, o.CreatedAtUtc
+            SELECT TOP(@ProblemLimit) o.PublicId, COALESCE(b.ChannelName, N'direct message') AS ChannelName, o.CardKindCode, o.SubjectPublicId, o.StatusCode, o.AttemptCount, o.LastErrorCode, o.CreatedAtUtc
             FROM comm.SlackOutbox o JOIN comm.SlackChannelBinding b ON b.SlackChannelBindingKey = o.SlackChannelBindingKey
             WHERE o.StatusCode IN(N'FAILED', N'UNCONFIRMED') OR (o.StatusCode = N'PENDING' AND o.LastErrorCode IS NOT NULL)
             ORDER BY o.SlackOutboxKey DESC

@@ -86,6 +86,7 @@
 :r $(DbFolder)/seed/76-v2-rules.sql
 :r $(DbFolder)/seed/77-v2-handoff-slack.sql
 :r $(DbFolder)/seed/78-coordination.sql
+:r $(DbFolder)/seed/79-sl3-channels.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

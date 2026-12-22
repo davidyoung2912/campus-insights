@@ -14,6 +14,8 @@ public sealed record CommRecipient
     /// <summary>Chosen channel modes by channel code; a missing channel takes the default.</summary>
     public IReadOnlyDictionary<string, string> Modes { get; init; } = new Dictionary<string, string>();
     public QuietHours? Quiet { get; init; }
+    /// <summary>They have linked a Slack account, so a direct message can reach them (SL3).</summary>
+    public bool SlackLinked { get; init; }
 }
 
 public sealed record CommDelivery(long UserKey, string Channel, string Outcome, bool Simulated, string ReasonCode, long? CoveringForUserKey = null);
@@ -117,6 +119,18 @@ public static class CommRouting
                     : (DeliveryOutcomes.Sent, CommReasons.Addressed);
                 deliveries.Add(new CommDelivery(target, channel, outcome, true, why));
             }
+
+            // Slack is on by default for a person's own assignments and questions, once they have linked (SL3).
+            if (!person.SlackLinked || !SlackRules.DirectEvents.Contains(type.Code)) continue;
+            var choice = person.Modes.GetValueOrDefault(NotificationChannels.Slack, CommModes.AsItHappens);
+            if (choice == CommModes.Off) continue;
+            var (slackOutcome, slackWhy) =
+                eventOff || switches.Off.Contains($"CHANNEL:{NotificationChannels.Slack}") ? (CommOutcomes.Suppressed, CommReasons.SwitchedOff)
+                : person.Muted && !now ? (CommOutcomes.Suppressed, CommReasons.Muted)
+                : choice == CommModes.Daily ? (CommOutcomes.Queued, CommReasons.Digest)
+                : !now && person.Quiet is { } rest && NotificationRules.IsQuiet(rest, minuteOfDay) ? (DeliveryOutcomes.HeldQuietHours, CommReasons.Quiet)
+                : (DeliveryOutcomes.Sent, CommReasons.Addressed);
+            deliveries.Add(new CommDelivery(target, NotificationChannels.Slack, slackOutcome, true, slackWhy));
         }
         return deliveries;
     }

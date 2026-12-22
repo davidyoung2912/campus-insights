@@ -13,6 +13,7 @@ import { ListChecks, Plus } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { formatValue, isNumber } from '../../../shared/widgets/logic/format'
+import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
 import { useException, useWorkMutation } from '../hooks/useWork'
 import { isGuid, moveLabel, nextExceptionStatuses } from '../logic/workRules'
 import { ExceptionOwnerCard } from './ExceptionOwnerCard'
@@ -75,6 +76,7 @@ function ExceptionBody({ id }: { id: string }) {
         </Card>
         <ExceptionOwnerCard exceptionId={e.exceptionId} propertyId={e.propertyId} closed={e.statusCode === 'RESOLVED' || e.statusCode === 'DISMISSED'} />
         <CasesCard source={{ type: 'EXCEPTION', id: e.exceptionId, title: e.title }} />
+        <ShareToSlack subjectType="EXCEPTION" subjectId={e.exceptionId} />
         <WhoWasTold subjectType="EXCEPTION" subjectId={e.exceptionId} />
         <Card>
           <ThreadPanel subjectType="EXCEPTION" subjectId={e.exceptionId} onMakeAction={(m) => { setDraft(m.text ?? ''); setCreating(true) }} />

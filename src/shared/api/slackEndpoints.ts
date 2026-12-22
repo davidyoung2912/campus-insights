@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { Envelope, SlackBackfill, SlackConnect, SlackConsent, SlackHealth, SlackLink, SlackPress, SlackWorkspace } from './types'
+import type { Envelope, SlackBackfill, SlackConnect, SlackConsent, SlackHealth, SlackLink, SlackPress, SlackPreview, SlackReferences, SlackShareRequest, SlackTargets, SlackWorkspace } from './types'
 
 /** The simulated Slack integration (collaboration SL1). Nothing here reaches Slack. */
 const id = encodeURIComponent
@@ -27,3 +27,11 @@ export const startSlackLink = () => http.post<Envelope<SlackConnect>>(`${link}/s
 export const consentSlack = (state: string) => http.post<Envelope<SlackConsent>>('/demo/slack/consent', { state })
 export const completeSlackLink = (state: string, code: string) => http.post<Envelope<SlackLink>>(`${link}/complete`, { state, code })
 export const removeSlackLink = () => http.delete<Envelope<SlackLink>>(link)
+
+const share = '/communications/slack'
+const about = (subjectType: string, subjectId: string) => `subjectType=${id(subjectType)}&subjectId=${id(subjectId)}`
+export const getSlackTargets = (subjectType: string, subjectId: string, signal?: AbortSignal) => http.get<Envelope<SlackTargets>>(`${share}/targets?${about(subjectType, subjectId)}`, { signal })
+export const getSlackReferences = (subjectType: string, subjectId: string, signal?: AbortSignal) => http.get<Envelope<SlackReferences>>(`${share}/references?${about(subjectType, subjectId)}`, { signal })
+export const previewSlackShare = (body: SlackShareRequest) => http.post<Envelope<SlackPreview>>(`${share}/share/preview`, body)
+export const shareToSlack = (body: SlackShareRequest) => http.post<Envelope<SlackReferences>>(`${share}/share`, body)
+export const sendSlackDigests = () => http.post<Envelope<SlackBackfill>>('/demo/slack/digest', {})

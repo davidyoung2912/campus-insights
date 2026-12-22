@@ -10,6 +10,7 @@ import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { AskWinstonButton } from '../../../shared/winston/AskWinstonButton'
 import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
+import { ShareToSlack } from '../../../shared/slack/ShareToSlack'
 import { useFinding, useFindingActions } from '../hooks/useFinding'
 import { FINDING_QUESTION, actionDraftTitle, canAcknowledge, evidenceNote, reasonText, readingText, recoveredAt, standing, textProblem } from '../logic/findingModel'
 import { findingStateView, severityView } from '../logic/mycroftModel'
@@ -118,6 +119,7 @@ export default function FindingScreen() {
             </ul>
           </section>
         )}
+        <ShareToSlack subjectType="FINDING" subjectId={findingId} />
         <ThreadPanel subjectType="FINDING" subjectId={findingId} title="Comments" />
 
         {d.you.canAssign && d.people.length > 0 && (

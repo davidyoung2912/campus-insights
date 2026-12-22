@@ -17,6 +17,8 @@ public sealed record CommMessage(string Code, IReadOnlyCollection<long> Recipien
     public string? DedupText { get; init; }
     /// <summary>The writer chose not to post this one to Slack.</summary>
     public bool NoSlack { get; init; }
+    /// <summary>For an event that is a number of things; it is all a card says about them.</summary>
+    public int? Count { get; init; }
 }
 
 /// <summary>
@@ -42,6 +44,7 @@ public sealed class CommHub(IClock clock, SlackOptions slack) : ICommHub
         public bool CoverCanSee { get; set; }
         public short? QuietStartMinute { get; set; }
         public short? QuietEndMinute { get; set; }
+        public string? SlackUserRef { get; set; }
     }
 
     private sealed class PreferenceRow
@@ -85,7 +88,8 @@ public sealed class CommHub(IClock clock, SlackOptions slack) : ICommHub
                     AND (m.SubjectPublicId = @subjectId OR (m.SubjectTypeCode = N'PROPERTY' AND m.SubjectPublicId = @propertyId))) THEN 1 ELSE 0 END AS BIT) AS Muted,
               cv.CoverUserKey,
               CAST(CASE WHEN w.UserStatusCode = N'ACTIVE' AND (EXISTS(SELECT 1 FROM app.fnAllowedProperty(w.AppUserKey, @now) al WHERE al.PropertyKey = @propertyKey)) THEN 1 ELSE 0 END AS BIT) AS CoverCanSee,
-              s.QuietStartMinute, s.QuietEndMinute
+              s.QuietStartMinute, s.QuietEndMinute,
+              (SELECT TOP(1) k.SlackUserRef FROM comm.SlackUserLink k WHERE k.AppUserKey = u.AppUserKey AND k.StatusCode = N'ACTIVE') AS SlackUserRef
             FROM app.AppUser u
             OUTER APPLY(SELECT TOP(1) a.CoverUserKey FROM app.Absence a WHERE a.AppUserKey = u.AppUserKey AND a.CancelledAtUtc IS NULL AND a.StartDate <= @today AND a.EndDate >= @today ORDER BY a.StartDate DESC) cv
             LEFT JOIN app.AppUser w ON w.AppUserKey = cv.CoverUserKey
@@ -100,7 +104,7 @@ public sealed class CommHub(IClock clock, SlackOptions slack) : ICommHub
 
         var recipients = people.Select(p => new CommRecipient
         {
-            UserKey = p.UserKey, CanSee = p.CanSee, Muted = p.Muted, CoverUserKey = p.CoverUserKey, CoverCanSee = p.CoverCanSee,
+            UserKey = p.UserKey, SlackLinked = slack.Simulated && p.SlackUserRef is not null, CanSee = p.CanSee, Muted = p.Muted, CoverUserKey = p.CoverUserKey, CoverCanSee = p.CoverCanSee,
             // A choice for this event beats a choice for everything.
             Modes = preferences[p.UserKey].GroupBy(x => x.ChannelCode).ToDictionary(g => g.Key, g => (g.FirstOrDefault(x => x.KindCode == type.Code) ?? g.First()).ModeCode),
             Quiet = p.QuietStartMinute is { } start && p.QuietEndMinute is { } end ? new QuietHours(start, end) : null,
@@ -124,6 +128,12 @@ public sealed class CommHub(IClock clock, SlackOptions slack) : ICommHub
 
         foreach (var d in deliveries)
         {
+            if (d.Channel == NotificationChannels.Slack && d.Outcome is DeliveryOutcomes.Sent or DeliveryOutcomes.HeldQuietHours
+                && people.FirstOrDefault(p => p.UserKey == d.UserKey) is { SlackUserRef: { } userRef } person)
+            {
+                var quiet = d.Outcome == DeliveryOutcomes.HeldQuietHours && person.QuietStartMinute is { } from && person.QuietEndMinute is { } to ? new QuietHours(from, to) : null;
+                await SlackPlanner.DirectAsync(c, t, slack, type, message, eventKey, userRef, SlackRules.AfterQuiet(message.Now, quiet), ct);
+            }
             long? notificationKey = null;
             if (d.Channel == NotificationChannels.InApp && d.Outcome == DeliveryOutcomes.Sent)
             {

@@ -437,5 +437,5 @@ public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : I
             """, new { assigneeId, propertyKey, now }, tx, cancellationToken: ct));
 
     private Task NotifyAsync(System.Data.Common.DbConnection c, System.Data.Common.DbTransaction tx, long toUserKey, string type, string title, string summary, Guid actionId, long? propertyKey, DateTime now, CancellationToken ct)
-        => hub.PublishAsync(c, tx, new CommMessage(type, [toUserKey], title, summary, now) { SubjectId = actionId, PropertyKey = propertyKey, Route = $"/actions/{actionId:D}" }, ct);
+        => hub.PublishAsync(c, tx, new CommMessage(type, [toUserKey], title, summary, now) { SubjectId = actionId, PropertyKey = propertyKey, Route = $"/work/actions/{actionId:D}" }, ct);
 }

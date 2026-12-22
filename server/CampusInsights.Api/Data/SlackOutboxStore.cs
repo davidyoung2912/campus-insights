@@ -21,6 +21,8 @@ public sealed class SlackDue
     public string? ThreadTs { get; set; }
     public string? TargetTs { get; set; }
     public string? StateText { get; set; }
+    /// <summary>Set for a direct message; <see cref="ChannelRef"/> is then empty until it is opened.</summary>
+    public string? DirectUserRef { get; set; }
 
     public SlackPost ToPost() => new(ChannelRef, OutboxId.ToString("D"), FallbackText, BlocksJson, ThreadTs);
 }
@@ -38,11 +40,12 @@ public sealed class DapperSlackOutboxStore(IDbConnectionFactory connections) : I
     {
         await using var c = await connections.OpenAsync(ct);
         return (await c.QueryAsync<SlackDue>(new CommandDefinition("""
-            SELECT TOP(@max) d.[Key], d.InstallationKey, d.OutboxId, d.ChannelRef, d.FallbackText, d.BlocksJson, d.CardKindCode, d.SubjectId, d.AttemptCount, d.MethodCode, d.ThreadTs, d.TargetTs, d.StateText
-            FROM(SELECT o.SlackOutboxKey AS [Key], o.SlackInstallationKey AS InstallationKey, o.PublicId AS OutboxId, b.ChannelRef, o.FallbackText, o.BlocksJson, o.CardKindCode,
-                   o.SubjectPublicId AS SubjectId, o.AttemptCount, o.MethodCode, o.ThreadTs, o.TargetTs, o.StateText, ROW_NUMBER() OVER(PARTITION BY o.SlackChannelBindingKey ORDER BY o.SlackOutboxKey) AS Turn
-                 FROM comm.SlackOutbox o JOIN comm.SlackChannelBinding b ON b.SlackChannelBindingKey = o.SlackChannelBindingKey
-                 WHERE o.StatusCode = N'PENDING' AND o.NextAttemptAtUtc <= @nowUtc AND b.StatusCode = N'ACTIVE'
+            SELECT TOP(@max) d.[Key], d.InstallationKey, d.OutboxId, d.ChannelRef, d.FallbackText, d.BlocksJson, d.CardKindCode, d.SubjectId, d.AttemptCount, d.MethodCode, d.ThreadTs, d.TargetTs, d.StateText, d.DirectUserRef
+            FROM(SELECT o.SlackOutboxKey AS [Key], o.SlackInstallationKey AS InstallationKey, o.PublicId AS OutboxId, COALESCE(b.ChannelRef, N'') AS ChannelRef, o.DirectUserRef, o.FallbackText, o.BlocksJson, o.CardKindCode,
+                   o.SubjectPublicId AS SubjectId, o.AttemptCount, o.MethodCode, o.ThreadTs, o.TargetTs, o.StateText, ROW_NUMBER() OVER(PARTITION BY o.SlackChannelBindingKey, o.DirectUserRef ORDER BY o.SlackOutboxKey) AS Turn
+                 FROM comm.SlackOutbox o LEFT JOIN comm.SlackChannelBinding b ON b.SlackChannelBindingKey = o.SlackChannelBindingKey
+                 WHERE o.StatusCode = N'PENDING' AND o.NextAttemptAtUtc <= @nowUtc AND (b.StatusCode = N'ACTIVE' OR (o.SlackChannelBindingKey IS NULL AND EXISTS(
+                       SELECT 1 FROM comm.SlackUserLink k WHERE k.SlackUserRef = o.DirectUserRef AND k.StatusCode = N'ACTIVE')))
                    AND NOT EXISTS(SELECT 1 FROM comm.Switch s WHERE s.ScopeCode = N'CHANNEL' AND s.TargetCode = N'SLACK')) d
             WHERE d.Turn = 1 ORDER BY d.[Key]
             """, new { nowUtc, max }, cancellationToken: ct))).ToList();
@@ -58,7 +61,8 @@ public sealed class DapperSlackOutboxStore(IDbConnectionFactory connections) : I
             WHERE SlackOutboxKey = @Key AND StatusCode = N'PENDING'
             """, new { next.StatusCode, next.AttemptCount, next.NextAttemptAtUtc, next.ErrorCode, messageTs, nowUtc, row.Key }, t, cancellationToken: ct));
         // Only a card is remembered; a reply or a rewrite belongs to the card it answers.
-        if (next.StatusCode == SlackStatuses.Sent && messageTs is not null && row.MethodCode == "POST")
+        if (next.StatusCode == SlackStatuses.Sent && messageTs is not null && row.MethodCode == "POST"
+            && row.CardKindCode is not (SlackCardKinds.Direct or SlackCardKinds.Digest or SlackCardKinds.Share))
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT comm.SlackMessageReference(SlackInstallationKey, ChannelRef, MessageTs, SubjectTypeCode, SubjectPublicId, PurposeCode, StateText, CreatedAtUtc)
                 SELECT @InstallationKey, @ChannelRef, @messageTs, @subjectType, @SubjectId, @CardKindCode, @StateText, @nowUtc

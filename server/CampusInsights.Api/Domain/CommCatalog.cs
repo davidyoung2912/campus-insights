@@ -32,6 +32,11 @@ public static class CommCatalog
 {
     public const string Insights = "INSIGHTS";
     public const string Mycroft = "MYCROFT";
+    public const string Living = "LIVING";
+    public const string Crew = "CREW";
+    public const string Connect = "CONNECT";
+    public const string Leasing = "LEASING";
+    public const string Family = "FAMILY";
 
     private static CommEventType E(string code, string label, string subject, string attention, string redaction = Redaction.Reference, string source = Insights, string? duty = null)
         => new(code, label, source, subject, attention, duty, redaction);
@@ -87,6 +92,19 @@ public static class CommCatalog
         E("TARGET_DECISION", "A target was decided", "TARGET", Attention.Info, Redaction.InAppOnly),
         E("REVIEW_HANDOFF", "Work handed over from a review", "REVIEW_RECORD", Attention.ByDate),
         E("REVIEW_HANDOFF_PRIVATE", "Account work handed over from a review", "REVIEW_RECORD", Attention.ByDate, Redaction.InAppOnly),
+        E("RESIDENT_RECOVERY", "A resident asked for follow-up", "REQUEST", Attention.ByDate, source: Living, duty: "MAINTENANCE"),
+        E("RESIDENT_OVERDUE", "Resident requests are overdue", "PROPERTY", Attention.ByDate, Redaction.CountOnly, Living, "MAINTENANCE"),
+        E("DESK_HANDOFF", "A front desk hand-over", "DESK_HANDOFF", Attention.ByDate, source: Living, duty: "FRONT_DESK"),
+        E("TURN_AT_RISK", "Units may not be ready", "PROPERTY", Attention.ByDate, Redaction.CountOnly, duty: "TURNS"),
+        E("TURN_MISSED", "Units missed their move-in date", "PROPERTY", Attention.ByDate, Redaction.CountOnly, duty: "TURNS"),
+        E("VENDOR_COMPLETION", "Vendor work to review", "CREW_JOB", Attention.ByDate, source: Crew, duty: "MAINTENANCE"),
+        E("VENDOR_BLOCKED", "A vendor visit is blocked", "CREW_JOB", Attention.ByDate, source: Crew, duty: "MAINTENANCE"),
+        E("VENDOR_DOCS", "Vendor documents expiring", "ORGANIZATION", Attention.Info, Redaction.CountOnly, Crew, "VENDOR"),
+        E("PARTNER_COMMENT", "A partner commented", "CONNECT_PACKAGE", Attention.ByDate, source: Connect, duty: "PARTNER"),
+        E("PARTNER_MILESTONE", "Partnership follow-ups due", "ORGANIZATION", Attention.Info, Redaction.CountOnly, Connect, "PARTNER"),
+        E("LEAD_FOLLOWUP", "Prospect follow-ups overdue", "PROPERTY", Attention.Info, Redaction.CountOnly, Leasing, "LEASING"),
+        E("RENEWAL_DEADLINE", "Renewal offers near their deadline", "PROPERTY", Attention.Info, Redaction.CountOnly, Leasing, "RENEWALS"),
+        E("GUARANTOR_OVERDUE", "Guarantor tasks overdue", "PROPERTY", Attention.Info, Redaction.CountOnly, Family, "COLLECTIONS"),
         E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
     ];
 

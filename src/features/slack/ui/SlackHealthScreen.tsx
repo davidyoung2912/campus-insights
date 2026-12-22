@@ -11,7 +11,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useSlackChange } from '../hooks/useSlackChange'
-import { SEVERITY_CHOICES, words } from '../logic/card'
+import { SEVERITY_CHOICES, words } from '../../../shared/slack/card'
 
 /** Health, channel bindings and event policies of the simulated integration, for a platform administrator. */
 export default function SlackHealthScreen() {

@@ -11,6 +11,12 @@ describe('notice settings', () => {
   it('saves only the choices that were made', () => {
     expect(settingsRequest({ '*': 'DAILY', ACTION_MENTION: '' }, '', '')).toEqual({ preferences: [{ kindCode: '*', channelCode: 'EMAIL', modeCode: 'DAILY' }], quietStartMinute: null, quietEndMinute: null })
   })
+  it('keeps the email and Slack choices apart', () => {
+    expect(settingsRequest({ '*': 'OFF' }, '', '', { '*': 'DAILY' }).preferences).toEqual([
+      { kindCode: '*', channelCode: 'EMAIL', modeCode: 'OFF' },
+      { kindCode: '*', channelCode: 'SLACK', modeCode: 'DAILY' },
+    ])
+  })
   it('says a simulated delivery was not sent', () => {
     expect(deliveryText({ name: 'A', eventLabel: 'E', occurredAtUtc: '2026-12-14T09:00:00Z', channelCode: 'EMAIL', outcomeCode: 'SENT', simulated: true, reasonCode: 'OWNER' })).toBe('Email: sent (simulated, not sent)')
   })

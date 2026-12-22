@@ -1916,6 +1916,11 @@ Nothing is sent to Slack. `Slack:Mode=Simulated` turns the simulation on; the `/
 | `POST /api/v1/communications/slack/link/start` | staff | Make a one-time state (ten minutes, untuned) |
 | `POST /api/v1/communications/slack/link/complete` | staff | Exchange the code; the state must be your own |
 | `DELETE /api/v1/communications/slack/link` | staff | Disconnect |
+| `GET /api/v1/communications/slack/targets` | staff, record's read rule | Channels this record can be shared to |
+| `GET /api/v1/communications/slack/references` | staff, record's read rule | Cards and shares about the record, in channels you can see |
+| `POST /api/v1/communications/slack/share/preview` | staff, record's read rule | The exact card before sending |
+| `POST /api/v1/communications/slack/share` | staff, record's read rule | Queue the share (note at most 200 characters, untuned) |
+| `POST /api/v1/demo/slack/digest` | ADMIN.ACCESS | Send the held daily summaries now (demonstration) |
 | `POST /integrations/slack/interactions` | signature | Receive a press (form-encoded, outside `/api/v1`) |
 | `POST /integrations/slack/events` | signature | Receive an event or the URL check |
 | `PUT /api/v1/demo/slack/faults/{faultCode}` | ADMIN.ACCESS | Make the simulation fail |

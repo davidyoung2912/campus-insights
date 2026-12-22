@@ -6,6 +6,10 @@ namespace CampusInsights.Api.Domain;
 /// <summary>The kinds of card SL1 posts (plan section 6.5). Several events can make one kind.</summary>
 public static class SlackCardKinds
 {
+    /// <summary>A direct message, a daily summary and a shared record (SL3). None of them is followed or has buttons that act.</summary>
+    public const string Direct = "DIRECT";
+    public const string Digest = "DIGEST";
+    public const string Share = "SHARE";
     public const string ExceptionRaised = "EXCEPTION_RAISED";
     public const string ExceptionOverdue = "EXCEPTION_OVERDUE";
     public const string Finding = "FINDING";
@@ -32,6 +36,7 @@ public static class SlackPurposes
     public const string Region = "REGION";
     public const string Property = "PROPERTY";
     public const string Data = "DATA";
+    public const string Duty = "DUTY";
     public const string Announce = "ANNOUNCE";
 }
 
@@ -45,7 +50,7 @@ public static class SlackStatuses
 }
 
 /// <summary>An approved channel (SLK-021). Keys stay inside the data layer and these rules.</summary>
-public sealed record SlackBinding(long Key, string PurposeCode, long? RegionKey, long? PropertyKey, IReadOnlySet<string> Categories, string? MinSeverity, DateTime? ExpiresAtUtc, bool Active);
+public sealed record SlackBinding(long Key, string PurposeCode, long? RegionKey, long? PropertyKey, IReadOnlySet<string> Categories, string? MinSeverity, DateTime? ExpiresAtUtc, bool Active, string? DutyCode = null);
 
 /// <summary>An administrator's override for one event (SLK-020). No row means the catalogue's default.</summary>
 public sealed record SlackPolicy(bool Enabled, string? MinSeverity);
@@ -53,7 +58,7 @@ public sealed record SlackPolicy(bool Enabled, string? MinSeverity);
 /// <summary>
 /// Everything a card may say (SLK-027). There is deliberately no title, summary, person or amount here: what is not passed in cannot leave the app.
 /// </summary>
-public sealed record SlackCardFacts(string Kind, string? PropertyCode, string? PropertyName, string? SeverityCode, Guid? SubjectId, DateTime AsOfUtc);
+public sealed record SlackCardFacts(string Kind, string? PropertyCode, string? PropertyName, string? SeverityCode, Guid? SubjectId, DateTime AsOfUtc, int? Count = null);
 
 public sealed record SlackCard(string FallbackText, string BlocksJson);
 
@@ -82,7 +87,8 @@ public static class SlackRules
         "DATA_FEED" => SlackCardKinds.DataFeed,
         "REVIEW_HANDOFF" => SlackCardKinds.Handoff,
         "ANNOUNCEMENT" or "ANNOUNCEMENT_CONFIRM" => SlackCardKinds.Announcement,
-        _ => null,
+        // Events from the other apps (SL3) keep their event code as the card kind.
+        _ => AppEvents.Find(eventCode)?.Code,
     };
 
     public static string CategoryOf(string kind) => kind switch
@@ -91,8 +97,50 @@ public static class SlackRules
         SlackCardKinds.DataFeed => SlackCategories.Data,
         SlackCardKinds.Handoff => SlackCategories.Work,
         SlackCardKinds.Announcement => SlackCategories.Announcement,
-        _ => SlackCategories.Exception,
+        _ => AppEvents.Find(kind) is null ? SlackCategories.Exception : SlackCategories.Work,
     };
+
+    /// <summary>A person's own assignments and questions (SL3). The message says only that something is waiting, so even an in-app-only event sends no content.</summary>
+    public static readonly IReadOnlySet<string> DirectEvents = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "ACTION_ASSIGNED", "ACTION_HANDOFF", "ACTION_REQUEST", "THREAD_QUESTION", "DUTY_HANDOFF", "CASE_LEAD_OFFER", "EXCEPTION_OWNER",
+    };
+
+    /// <summary>Untuned: the hour (UTC) after which the daily summary is sent.</summary>
+    public const int DigestHourUtc = 13;
+
+    /// <summary>When a direct message may go: now, or when the person's quiet hours end.</summary>
+    public static DateTime AfterQuiet(DateTime nowUtc, QuietHours? quiet)
+    {
+        if (quiet is not { } q || !NotificationRules.IsQuiet(q, nowUtc.Hour * 60 + nowUtc.Minute)) return nowUtc;
+        var minute = nowUtc.Hour * 60 + nowUtc.Minute;
+        return nowUtc.Date.AddMinutes(minute).AddMinutes(((q.EndMinute - minute) % 1440 + 1440) % 1440);
+    }
+
+    private static SlackCard Short(string headline, IReadOnlyList<string> lines, string url, DateTime nowUtc)
+    {
+        var blocks = new List<object> { new { type = "header", text = new { type = "plain_text", text = $"Campus One | {headline}" } } };
+        if (lines.Count > 0) blocks.Add(new { type = "section", text = new { type = "mrkdwn", text = string.Join("\n", lines) } });
+        blocks.Add(new { type = "context", elements = new object[] { new { type = "mrkdwn", text = $"As of {nowUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC. Details are in Campus One." } } });
+        blocks.Add(new { type = "actions", elements = new object[] { new { type = "button", action_id = SlackActionIds.Open, text = new { type = "plain_text", text = "Open" }, url } } });
+        return new SlackCard(headline, JsonSerializer.Serialize(blocks));
+    }
+
+    /// <summary>A direct message: the event's catalogue label, a reference and a link. No title, name or text of the record.</summary>
+    public static SlackCard Direct(CommEventType type, Guid? subjectId, string? route, string baseUrl, DateTime nowUtc)
+    {
+        var reference = subjectId is { } id ? $"*Reference:* {id.ToString("N")[..8].ToUpperInvariant()}" : null;
+        return Short($"{type.Label}.", reference is null ? [] : [reference], baseUrl.TrimEnd('/') + (route ?? "/work"), nowUtc);
+    }
+
+    /// <summary>The daily summary: how many of each kind are waiting.</summary>
+    public static SlackCard Digest(IReadOnlyList<(string Label, int Count)> kinds, string baseUrl, DateTime nowUtc)
+    {
+        var total = kinds.Sum(k => k.Count);
+        var lines = kinds.OrderByDescending(k => k.Count).ThenBy(k => k.Label, StringComparer.Ordinal)
+            .Select(k => string.Create(CultureInfo.InvariantCulture, $"• {Escape(k.Label)}: {k.Count}")).ToList();
+        return Short(string.Create(CultureInfo.InvariantCulture, $"Daily summary: {total} waiting."), lines, baseUrl.TrimEnd('/') + "/work", nowUtc);
+    }
 
     /// <summary>One scale over the severity words used by exceptions and findings. No severity ranks lowest.</summary>
     public static int SeverityRank(string? code) => code switch
@@ -119,6 +167,10 @@ public static class SlackRules
         var usable = bindings.Where(b => Takes(b, category, severity, nowUtc)).OrderBy(b => b.Key).ToList();
         if (category == SlackCategories.Announcement) return usable.Where(b => b.PurposeCode == SlackPurposes.Announce).Take(1).ToList();
         if (category == SlackCategories.Data) return usable.Where(b => b.PurposeCode == SlackPurposes.Data).Take(1).ToList();
+
+        // Some app events belong to a team, not a place.
+        if (AppEvents.Find(kind) is { DutyChannel: true } app && usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Duty && b.DutyCode == app.Duty) is { } team)
+            return [team];
 
         var home = (propertyKey is null ? null : usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Property && b.PropertyKey == propertyKey))
             ?? (regionKey is null ? null : usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Region && b.RegionKey == regionKey))
@@ -155,7 +207,7 @@ public static class SlackRules
         SlackCardKinds.Finding => "Mycroft has a finding.",
         SlackCardKinds.Handoff => "Work was handed over from a review.",
         SlackCardKinds.Announcement => "A staff announcement was published.",
-        _ => "A data feed needs attention.",
+        _ => AppEvents.Find(kind)?.Headline ?? "A data feed needs attention.",
     };
 
     /// <summary>Slack's own escaping for text inside a block.</summary>
@@ -169,6 +221,7 @@ public static class SlackRules
         var fields = new List<string>();
         if (facts.PropertyCode is { } code) fields.Add($"*Property:* {Escape(facts.PropertyName ?? code)} ({Escape(code)})");
         if (facts.SeverityCode is { } severity) fields.Add($"*Severity:* {Escape(severity)}");
+        if (facts.Count is { } count) fields.Add(string.Create(CultureInfo.InvariantCulture, $"*Count:* {count}"));
         fields.Add($"*Reference:* {reference}");
 
         var url = baseUrl.TrimEnd('/') + Route(facts.Kind, facts.SubjectId);

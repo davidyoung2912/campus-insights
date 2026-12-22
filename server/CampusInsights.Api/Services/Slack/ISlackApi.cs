@@ -22,6 +22,8 @@ public interface ISlackApi
     Task<SlackReply> PostEphemeralAsync(SlackPost post, string userRef, CancellationToken ct);
     /// <summary>The account-link code exchange. Null when the code is unknown, used or old.</summary>
     Task<SlackIdentity?> ExchangeCodeAsync(string code, CancellationToken ct);
+    /// <summary>conversations.open: the channel for a message to one member. Null when there is no such member.</summary>
+    Task<string?> OpenDirectAsync(string userRef, CancellationToken ct);
     /// <summary>auth.test.</summary>
     Task<SlackReply> AuthTestAsync(CancellationToken ct);
 }

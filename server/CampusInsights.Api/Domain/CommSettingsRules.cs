@@ -7,8 +7,8 @@ public static class CommSettingsRules
     public const int MaxCoverDays = 60;
     public const string AllKinds = "*";
 
-    /// <summary>The app list cannot be turned off, so only outward channels are chosen. Slack joins in SL1.</summary>
-    public static readonly IReadOnlyList<string> Channels = [NotificationChannels.Email];
+    /// <summary>The app list cannot be turned off, so only outward channels are chosen.</summary>
+    public static readonly IReadOnlyList<string> Channels = [NotificationChannels.Email, NotificationChannels.Slack];
     public static readonly IReadOnlyList<string> MuteSubjects = ["PROPERTY", "ACTION", "EXCEPTION", "FINDING", "NOTE"];
     public static readonly IReadOnlyList<string> SnoozeSubjects = ["ACTION", "EXCEPTION", "FINDING"];
 

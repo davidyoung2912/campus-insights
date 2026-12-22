@@ -18,6 +18,15 @@ public sealed record SlackWorkspaceData(string Notice, IReadOnlyList<SlackChanne
     bool CanSteer, IReadOnlyList<SlackMemberData> ActAs);
 public sealed record SlackBackfillData(int Cards);
 
+/// <summary>Sharing a record (SL3). <see cref="RequestId"/> makes a second send of the same share do nothing.</summary>
+public sealed record SlackShareRequest(string SubjectType, Guid SubjectId, Guid ChannelId, string? Note, Guid? RequestId);
+public sealed record SlackTargetData(Guid ChannelId, string Name, string Purpose);
+public sealed record SlackTargetsData(string Notice, IReadOnlyList<SlackTargetData> Channels);
+public sealed record SlackPreviewData(string Channel, string FallbackText, string BlocksJson);
+/// <summary>One message about a record in a channel the reader can see.</summary>
+public sealed record SlackReferenceData(string Channel, bool Shared, string? SharedBy, string Status, DateTime At);
+public sealed record SlackReferencesData(string Notice, IReadOnlyList<SlackReferenceData> Messages);
+
 public sealed record SlackSwitchRequest(bool Off);
 public sealed record SlackBindingRequest(string? Status, string? MinSeverity, bool? AllowActions = null);
 public sealed record SlackPolicyRequest(bool Enabled, string? MinSeverity);

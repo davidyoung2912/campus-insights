@@ -68,8 +68,26 @@ public static class SlackEndpoints
         v1.MapDelete("/communications/slack/link", (HttpContext http, ICurrentUser cu, ISlackLinkService s, IClock clock, CancellationToken ct)
             => Reply(http, cu, clock, u => s.DisconnectAsync(u, ct), ct)).RequirePermission().WithName("removeSlackLink").WithTags(tag);
 
+        // Share to Slack (SL3). The record's own read rule is checked by the service.
+        async Task<IResult> Shared<T>(HttpContext http, ICurrentUser current, IAccessService access, IClock clock, Func<UserRecord, IReadOnlySet<string>, Task<T>> run, CancellationToken ct)
+        {
+            var have = await access.PermissionsAsync(ct);
+            return await Reply(http, current, clock, u => run(u, have), ct);
+        }
+        v1.MapGet("/communications/slack/targets", (string subjectType, Guid subjectId, HttpContext http, ICurrentUser cu, IAccessService access, ISlackShareService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.TargetsAsync(u, have, subjectType, subjectId, ct), ct)).RequirePermission().WithName("getSlackShareTargets").WithTags(tag);
+        v1.MapGet("/communications/slack/references", (string subjectType, Guid subjectId, HttpContext http, ICurrentUser cu, IAccessService access, ISlackShareService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.ReferencesAsync(u, have, subjectType, subjectId, ct), ct)).RequirePermission().WithName("getSlackReferences").WithTags(tag);
+        v1.MapPost("/communications/slack/share/preview", (SlackShareRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackShareService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.PreviewAsync(u, have, body, ct), ct)).RequirePermission().WithName("previewSlackShare").WithTags(tag);
+        v1.MapPost("/communications/slack/share", (SlackShareRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackShareService s, IClock clock, CancellationToken ct)
+            => Shared(http, cu, access, clock, (u, have) => s.ShareAsync(u, have, body, ct), ct)).RequirePermission().WithName("shareToSlack").WithTags(tag);
+
         v1.MapPost("/demo/slack/backfill", (HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
             => Reply(http, cu, clock, u => s.BackfillAsync(u, ct), ct)).RequirePermission(admin).WithName("backfillSlack").WithTags(tag);
+
+        v1.MapPost("/demo/slack/digest", (HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.DigestAsync(u, ct), ct)).RequirePermission(admin).WithName("sendSlackDigests").WithTags(tag);
 
         return v1;
     }

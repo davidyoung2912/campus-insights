@@ -52,6 +52,8 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 
 ### Simulated Slack (collaboration SL1)
 
+SL3 adds: events from the other apps, whose cards carry a headline, a property, a reference and, for standing conditions, a count (never a resident, prospect, guarantor, unit or amount); direct messages that say only which kind of thing is waiting, with a reference and a link; a daily summary of counts by kind; and shares, where the sharer's name (staff) and their own note of at most 200 characters are the only free text, shown to them before sending and kept in `comm.SlackOutbox`, never in the audit log.
+
 `comm.SlackInstallation`, `comm.SlackChannelBinding`, `comm.NotificationPolicy`, `comm.SlackOutbox` and `comm.SlackMessageReference` are internal and administrator-only. No token is stored, only the name of where one would be kept. A card carries only its kind, a property code and name, a severity, a short reference, the as-of time and an in-app link: never a title, a person, an amount or any free text. The `slacksim` tables hold what would have been sent and exist on demonstration databases only.
 
 SL2 adds `comm.SlackUserLink` (which workspace member is which person; no email address), `comm.SlackLinkState` (a hash of a one-time value), `comm.SlackInbox` (a press cut down to ids and the button, never message text) and `comm.SlackInteractionReceipt` (who pressed what and what came of it). Internal. A person sees only their own link. The signing secret comes from user-secrets and is never stored or logged. `slacksim.Member` holds staff display names for the pretend workspace. Retention of the inbox and receipts is not set yet (untuned).
