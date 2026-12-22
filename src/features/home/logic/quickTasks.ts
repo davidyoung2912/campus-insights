@@ -83,6 +83,7 @@ export const PAGE_TASKS: readonly PageTask[] = [
   page('review-conduct', 'Conduct and community standards', 'governance', '/reviews/conduct', ['CONDUCT.READ']),
   page('review-accommodations', 'Accommodation requests', 'governance', '/reviews/accommodations', ['ACCOMMODATION.READ']),
   page('review-network', 'Internet and building technology', 'facilities', '/reviews/network', ['OPERATIONS.READ']),
+  page('review-access', 'Access, keys and site security', 'facilities', '/reviews/access', ['OPERATIONS.READ']),
   page('review-openings', 'Opening a new building', 'facilities', '/reviews/openings', ['PORTFOLIO.READ']),
   page('review-risk', 'Risk and insurance', 'governance', '/reviews/risk', ['RISK.READ']),
   page('approvals', 'My approvals', 'approvals', '/work/approvals', ['PORTFOLIO.READ']),

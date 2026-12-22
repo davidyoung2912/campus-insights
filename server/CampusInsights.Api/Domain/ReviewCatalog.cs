@@ -78,6 +78,7 @@ public static class ReviewCatalog
         new("conduct", "Conduct and community standards", "Coded violations, notices, outcomes and follow-ups by building", PermissionCodes.ConductRead),
         new("accommodations", "Accommodation requests", "Where each request is, what is due and what was recorded", PermissionCodes.AccommodationRead),
         new("network", "Internet and building technology", "Uptime and speed by building, tickets by cause and credits due", PermissionCodes.OperationsRead),
+        new("access", "Access, keys and site security", "Door and camera faults, lockouts, keys not returned and patrol cover", PermissionCodes.OperationsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -399,6 +400,13 @@ public static class ReviewCatalog
         About("network", "plan-upgrade", "Plan an upgrade", PermissionCodes.ActionsWrite, "NETWORK_UPGRADE", ReviewStatus.Open, Date("targetDate", "By")),
         Move("network", "close-upgrade", "Mark done", PermissionCodes.ActionsWrite, "NETWORK_UPGRADE", Open, ReviewStatus.Done),
         About("network", "send-network-notice", "Record a resident notice", PermissionCodes.ActionsWrite, "NETWORK_NOTICE", ReviewStatus.Done, Text("note", "What residents were told")) with { KeepSubject = false },
+
+        About("access", "deactivate-fob", "Deactivate the fob record", PermissionCodes.ActionsWrite, "FOB_DEACTIVATE", ReviewStatus.Done),
+        About("access", "charge-replacement", "Ask to charge a replacement", PermissionCodes.ActionsWrite, "KEY_CHARGE", ReviewStatus.Pending, Number("amount", "Charge", 0, 500)),
+        .. Decision("access", "key-charge", PermissionCodes.CollectionsApprove, "KEY_CHARGE"),
+        About("access", "raise-fault", "Raise the fault", PermissionCodes.ActionsWrite, "SITE_FAULT", ReviewStatus.Open, Date("targetDate", "Repair by")),
+        Move("access", "close-fault", "Mark repaired", PermissionCodes.ActionsWrite, "SITE_FAULT", Open, ReviewStatus.Done, Text("note", "What was done")),
+        Create("access", "adjust-patrol", "Adjust patrol cover", PermissionCodes.ActionsWrite, "PATROL_CHANGE", ReviewStatus.Done, Number("amount", "Hours a week", 0, 168), Text("title", "Why")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

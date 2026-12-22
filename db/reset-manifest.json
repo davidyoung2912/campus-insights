@@ -410,6 +410,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/101-v4-access.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

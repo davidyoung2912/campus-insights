@@ -2062,3 +2062,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `accommodations` (`ACCOMMODATION.READ`; `GET /dashboards/accommodations`): restricted by `ACCOMMODATION.READ`; work needs `ACCOMMODATION.WORK` and a decision is approved by a second person with `ACCOMMODATION.DECIDE`.
 
 `network` (`OPERATIONS.READ`; `GET /dashboards/network`): tickets, upgrades and notices need `ACTIONS.WRITE`; credits need `SUPPLY.WORK`.
+
+`access` (`OPERATIONS.READ`; `GET /dashboards/access`): every action needs `ACTIONS.WRITE`; a replacement charge is approved by a second person with `COLLECTIONS.APPROVE`.

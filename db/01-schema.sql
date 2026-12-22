@@ -5644,5 +5644,29 @@ IF OBJECT_ID(N'dw.FactNetworkTicket',N'U') IS NULL CREATE TABLE dw.FactNetworkTi
  CONSTRAINT FK_NetworkTicket_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_NetworkTicket_Cause CHECK(CauseCode IN(N'OUTAGE',N'SLOW',N'WIFI',N'HARDWARE',N'ACCOUNT')));
 GO
+/* ACCESS, KEYS AND SITE SECURITY (industry expansion V4h, E24). Places on a schematic site, their faults, lockout times, keys by status and patrol hours. No record of who went where. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactSiteSpot',N'U') IS NULL CREATE TABLE dw.FactSiteSpot(
+ SiteSpotKey BIGINT IDENTITY PRIMARY KEY, SpotCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(8) NOT NULL, SpotName NVARCHAR(40) NOT NULL, PlanX INT NOT NULL, PlanY INT NOT NULL,
+ CONSTRAINT UQ_SiteSpot_Code UNIQUE(SpotCode),
+ CONSTRAINT FK_SiteSpot_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_SiteSpot_Kind CHECK(KindCode IN(N'DOOR',N'CAMERA',N'LIGHT')));
+IF OBJECT_ID(N'dw.FactSiteFault',N'U') IS NULL CREATE TABLE dw.FactSiteFault(
+ SiteFaultKey BIGINT IDENTITY PRIMARY KEY, FaultCode NVARCHAR(30) NOT NULL, SiteSpotKey BIGINT NOT NULL, OpenedDate DATE NOT NULL, ClosedDate DATE NULL,
+ CONSTRAINT UQ_SiteFault_Code UNIQUE(FaultCode),
+ CONSTRAINT FK_SiteFault_Spot FOREIGN KEY(SiteSpotKey) REFERENCES dw.FactSiteSpot(SiteSpotKey),
+ CONSTRAINT CK_SiteFault_Dates CHECK(ClosedDate IS NULL OR ClosedDate>=OpenedDate));
+IF OBJECT_ID(N'dw.FactLockout',N'U') IS NULL CREATE TABLE dw.FactLockout(
+ LockoutKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, OccurredAtUtc DATETIME2(0) NOT NULL,
+ CONSTRAINT FK_Lockout_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactAccessKey',N'U') IS NULL CREATE TABLE dw.FactAccessKey(
+ AccessKeyKey BIGINT IDENTITY PRIMARY KEY, KeyCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(4) NOT NULL, MoveOutDate DATE NOT NULL, ReturnedDate DATE NULL, DeactivatedDate DATE NULL,
+ CONSTRAINT UQ_AccessKey_Code UNIQUE(KeyCode),
+ CONSTRAINT FK_AccessKey_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_AccessKey_Kind CHECK(KindCode IN(N'KEY',N'FOB')));
+IF OBJECT_ID(N'dw.FactPatrolWeek',N'U') IS NULL CREATE TABLE dw.FactPatrolWeek(
+ PatrolWeekKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, WeekStartDate DATE NOT NULL, PlannedHours INT NOT NULL, DoneHours INT NOT NULL,
+ CONSTRAINT UQ_PatrolWeek UNIQUE(PropertyKey,WeekStartDate),
+ CONSTRAINT FK_PatrolWeek_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
 SET NOEXEC OFF;
 GO

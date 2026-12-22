@@ -2164,3 +2164,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 109. Internet and building technology (V4g)
 
 `NetworkReviewTests`: against a 99.5% target, 99.5% is up, 99% is below target and 80% is out (out below 95%, untuned).
+
+## 110. Access, keys and site security (V4h)
+
+`AccessReviewTests`: a place never faulted has nothing open; only a fob (not a key) with no deactivation is live.

@@ -108,6 +108,7 @@
 :r $(DbFolder)/seed/98-v4-conduct.sql
 :r $(DbFolder)/seed/99-v4-accommodations.sql
 :r $(DbFolder)/seed/100-v4-network.sql
+:r $(DbFolder)/seed/101-v4-access.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql
