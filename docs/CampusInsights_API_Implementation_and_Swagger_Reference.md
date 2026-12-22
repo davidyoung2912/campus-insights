@@ -2016,3 +2016,5 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `condition` (`OPERATIONS.READ`; `GET /dashboards/condition`): every action needs `ACTIONS.WRITE`.
 
 `openings` (`PORTFOLIO.READ`; `GET /dashboards/openings`): `close-item`, `declare-risk` and `propose-fallback` need `PLAN.WORK`; their approvals need `PLAN.APPROVE` and a second person; `accept-unit` and `notify-leaseholders` need `ACTIONS.WRITE`. Nothing is sent to a leaseholder.
+
+Nine exception rule kinds cover the V3 reviews, three on by default.

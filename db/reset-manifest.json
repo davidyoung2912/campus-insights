@@ -370,6 +370,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/91-v3-rules.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

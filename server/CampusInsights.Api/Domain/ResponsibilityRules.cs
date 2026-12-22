@@ -62,6 +62,12 @@ public static class ResponsibilityRules
         ExceptionRules.RenewalsLapsedAbove => "RENEWALS",
         ExceptionRules.RentUnbilledAbove or ExceptionRules.DepositsOverdueAbove or ExceptionRules.PaymentsReturnedAbove or ExceptionRules.AddOnsUnbilledAbove => "COLLECTIONS",
         ExceptionRules.StayConflictsAbove or ExceptionRules.ArrivalSlotsOverAbove => "TURNS",
+        ExceptionRules.TaxAppealsClosingAbove or ExceptionRules.ReservesShortAbove => "CLOSE",
+        ExceptionRules.DiligenceOverdueAbove or ExceptionRules.OpeningItemsLateAbove => "PROJECT",
+        ExceptionRules.ServiceMeasuresMissedAbove => "PARTNER",
+        ExceptionRules.ContinuityLapsedAbove or ExceptionRules.LicencesExpiredAbove => "SAFETY",
+        ExceptionRules.EnergyFilingsOverdueAbove => "UTILITIES",
+        ExceptionRules.UnitIssuesLateAbove => "MAINTENANCE",
         _ => exceptionTypeCode switch
         {
             "LEASING_PACE" => "LEASING",

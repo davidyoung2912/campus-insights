@@ -320,6 +320,62 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db, ICommHub h
                       AND (SELECT COUNT(*) FROM dw.FactArrival a WHERE a.PropertyKey = s.PropertyKey AND a.SlotStart = s.SlotStart AND a.BookedDate <= @asOfDate) > s.Capacity
                     GROUP BY s.PropertyKey
                     """, args, ct);
+            case ExceptionRules.TaxAppealsClosingAbove:
+                return await Observed(c, """
+                    SELECT t.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(t.AssessedValue * t.TaxRate) AS Exposure FROM dw.FactTaxAssessment t
+                    WHERE t.NoticeDate <= @asOfDate AND t.AppealDeadline >= @asOfDate AND t.AppealDeadline <= DATEADD(DAY, 30, @asOfDate) AND (t.FiledDate IS NULL OR t.FiledDate > @asOfDate)
+                    GROUP BY t.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ReservesShortAbove:
+                return await Observed(c, """
+                    SELECT r.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(r.RequiredAmount - r.BalanceAmount) AS Exposure FROM dw.FactReserve r
+                    WHERE r.BalanceAmount < r.RequiredAmount AND r.AsOfDate = (SELECT MAX(x.AsOfDate) FROM dw.FactReserve x WHERE x.PropertyKey = r.PropertyKey AND x.ReserveCode = r.ReserveCode AND x.AsOfDate <= @asOfDate)
+                    GROUP BY r.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.DiligenceOverdueAbove:
+                return await Observed(c, """
+                    SELECT d.AnchorPropertyKey AS PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactDealDiligence i JOIN dw.FactDeal d ON d.DealKey = i.DealKey
+                    WHERE i.OpenedDate <= @asOfDate AND i.DueDate < @asOfDate AND (i.CompletedDate IS NULL OR i.CompletedDate > @asOfDate)
+                      AND NOT EXISTS(SELECT 1 FROM dw.FactDealStage s WHERE s.DealKey = d.DealKey AND s.EnteredDate <= @asOfDate AND s.StageCode IN(N'CLOSED', N'DROPPED'))
+                    GROUP BY d.AnchorPropertyKey
+                    """, args, ct);
+            case ExceptionRules.ServiceMeasuresMissedAbove:
+                return await Observed(c, """
+                    SELECT a.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(r.Deduction) AS Exposure FROM dw.FactServiceResult r JOIN dw.FactAgreement a ON a.AgreementKey = r.AgreementKey
+                    WHERE r.Deduction > 0 AND r.MonthStart = DATEADD(MONTH, -1, DATEFROMPARTS(YEAR(@asOfDate), MONTH(@asOfDate), 1))
+                    GROUP BY a.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ContinuityLapsedAbove:
+                return await Observed(c, """
+                    SELECT c.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactContinuityPlan c
+                    WHERE c.PlanReviewedDate IS NULL OR c.PlanReviewedDate < DATEADD(DAY, -365, @asOfDate) OR c.LastDrillDate IS NULL OR c.LastDrillDate < DATEADD(DAY, -182, @asOfDate)
+                    GROUP BY c.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.EnergyFilingsOverdueAbove:
+                return await Observed(c, """
+                    SELECT e.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactEnergyYear e
+                    WHERE e.FilingDueDate < @asOfDate AND (e.FiledDate IS NULL OR e.FiledDate > @asOfDate) AND e.CalendarYear < YEAR(@asOfDate)
+                    GROUP BY e.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.LicencesExpiredAbove:
+                return await Observed(c, """
+                    SELECT l.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactLicence l
+                    WHERE l.ExpiryDate < @asOfDate AND l.IssuedDate = (SELECT MAX(x.IssuedDate) FROM dw.FactLicence x WHERE x.PropertyKey = l.PropertyKey AND x.TypeCode = l.TypeCode AND x.IssuedDate <= @asOfDate)
+                    GROUP BY l.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.UnitIssuesLateAbove:
+                return await Observed(c, """
+                    SELECT i.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactUnitIssue i
+                    WHERE i.ReportedDate < DATEADD(DAY, -14, @asOfDate) AND (i.ClearedDate IS NULL OR i.ClearedDate > @asOfDate)
+                    GROUP BY i.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.OpeningItemsLateAbove:
+                return await Observed(c, """
+                    SELECT o.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactOpeningItem i JOIN dw.FactOpening o ON o.OpeningKey = i.OpeningKey
+                    CROSS APPLY(SELECT TOP 1 x.ForecastDate FROM dw.FactOpeningForecast x WHERE x.OpeningItemKey = i.OpeningItemKey AND x.ForecastOn <= @asOfDate ORDER BY x.ForecastOn DESC) f
+                    WHERE f.ForecastDate > i.PlannedDate AND (i.CompletedDate IS NULL OR i.CompletedDate > @asOfDate)
+                    GROUP BY o.PropertyKey
+                    """, args, ct);
             case ExceptionRules.UrgentElectricalAbove:
                 return await Observed(c, """
                     SELECT w.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactWorkOrder w

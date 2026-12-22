@@ -145,3 +145,5 @@ Licences and rules (`dw.FactLicence`, `FactTrainingCoverage`, `FactRuleChange`):
 Furniture and unit reports (`dw.FactFurniture`, `FactUnitIssue`): a unit code and coded report kinds. No resident, health detail or free text.
 
 Openings (`dw.FactOpening*`, `FactPunchWeek`): programme items, forecasts, unit labels and counts of signed beds. No leaseholder is named.
+
+Exception rules for the V3 reviews count records and facts per property; an exception holds a count and a property, never a deal name, owner or unit.

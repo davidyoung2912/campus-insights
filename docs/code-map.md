@@ -294,3 +294,4 @@ V2i to V2k (`addons`, `shortstays`, `movedays`): `dw.FactAddOnInventory|FactAddO
 - Expansion V3g (E15 licences): review `licences` (`Metrics/LicenceReviews.cs`, `Data/ReviewStore.Licences.cs`, `dw.FactLicence`, `FactTrainingCoverage`, `FactRuleChange`, seed 88; fixtures section 98).
 - Expansion V3h (E16 condition): review `condition` (`Metrics/ConditionReviews.cs`, `Data/ReviewStore.Condition.cs`, `dw.FactFurniture`, `FactUnitIssue`, seed 89; fixtures section 99). The stack plan and room board show the one building or property with most to see.
 - Expansion V3i (E27 openings): review `openings` (`Metrics/OpeningReviews.cs`, `Data/ReviewStore.Openings.cs`, `dw.FactOpening*`, `FactPunchWeek`, seed 90; fixtures section 100; demo script "The August the building was not ready").
+- Expansion V3 rules: nine count kinds in `ExceptionRules.cs`, seed 91 (tax, licences and openings on).

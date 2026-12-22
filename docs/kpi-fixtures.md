@@ -2128,3 +2128,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 |---|---|---|
 | Critical chain | move-in waits for fire (+10), furniture (+40) and network (+5), each on the shell | move-in, furniture, shell |
 | Signed beds affected | opening 1 August; units of 2 beds forecast 10 August, 20 July, and ready already | 2 |
+
+## 101. V3 exception rules (V3j)
+
+`V3RuleTests`: each of the nine kinds counts, takes a whole number and maps to a duty. Thresholds are untuned starting values.

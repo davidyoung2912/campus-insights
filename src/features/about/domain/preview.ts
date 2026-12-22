@@ -86,6 +86,17 @@ export const RULE_GROUPS: readonly { title: string; rules: readonly { kind: stri
   { title: 'Revenue and protection', rules: [
     { kind: 'LEADS_UNANSWERED_ABOVE', text: 'A lead with no reply' }, { kind: 'RENEWALS_LAPSED_ABOVE', text: 'Renewal offers passing their deadline' }, { kind: 'RENT_UNBILLED_ABOVE', text: 'A rent charge with no bill' }, { kind: 'CHECKS_STALE_ABOVE', text: 'A screening check open for two weeks' }, { kind: 'ARRIVALS_UNCONFIRMED_ABOVE', text: 'Arrivals not confirmed close to move-in' }, { kind: 'DEPOSITS_OVERDUE_ABOVE', text: 'A deposit past its return date' }, { kind: 'PAYMENTS_RETURNED_ABOVE', text: 'Returned rent payments' }, { kind: 'ADDONS_UNBILLED_ABOVE', text: 'An add-on in use and not billed' }, { kind: 'STAY_CONFLICTS_ABOVE', text: 'A short stay held into the turn' }, { kind: 'ARRIVAL_SLOTS_OVER_ABOVE', text: 'A move-in slot over capacity' },
   ] },
+  { title: 'Costs, capital and openings', rules: [
+    { kind: 'TAX_APPEALS_CLOSING_ABOVE', text: 'Appeal windows closing with nothing filed' },
+    { kind: 'RESERVES_SHORT_ABOVE', text: 'A reserve below its requirement' },
+    { kind: 'DILIGENCE_OVERDUE_ABOVE', text: 'Deal diligence past its date' },
+    { kind: 'SERVICE_MEASURES_MISSED_ABOVE', text: 'A management agreement measure missed' },
+    { kind: 'CONTINUITY_LAPSED_ABOVE', text: 'A continuity plan or drill out of date' },
+    { kind: 'ENERGY_FILINGS_OVERDUE_ABOVE', text: 'An energy filing past its date' },
+    { kind: 'LICENCES_EXPIRED_ABOVE', text: 'An expired licence or certificate' },
+    { kind: 'UNIT_ISSUES_LATE_ABOVE', text: 'Pest, leak or mould reports left open' },
+    { kind: 'OPENING_ITEMS_LATE_ABOVE', text: 'Items of an opening forecast late' },
+  ] },
   { title: 'Safety, suppliers, people and data', rules: [
     { kind: 'INSPECTIONS_OVERDUE_ABOVE', text: 'A safety inspection past its due date' }, { kind: 'VENDOR_UNINSURED_ABOVE', text: 'A vendor contract without current insurance' }, { kind: 'CONTRACTS_UNREVIEWED_ABOVE', text: 'A contract ending with no renewal started' },
     { kind: 'VACANT_POSITIONS_ABOVE', text: 'Two or more positions vacant' }, { kind: 'DATASET_STATUS_AT_LEAST', text: 'A data feed partial, stale or unavailable' },

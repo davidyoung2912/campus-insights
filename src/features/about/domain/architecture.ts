@@ -275,7 +275,7 @@ export const DB_FIGURES: readonly Fig[] = [
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
   { value: '85+', label: 'tables with a public GUID' },
-  { value: '90', label: 'seed scripts', note: 'one synthetic enterprise behind the six working apps' },
+  { value: '91', label: 'seed scripts', note: 'one synthetic enterprise behind the six working apps' },
 ]
 
 export const KEY_RULES: DetailTable = {
