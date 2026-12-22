@@ -1,4 +1,5 @@
 /** Maps a `DashboardData` payload to an ordered list of things to draw. Unknown widget types are dropped, never guessed at. */
+import { KIND_LABEL } from './chartViews'
 
 export type WidgetKind = 'kpis' | 'chart' | 'table' | 'exceptions' | 'actions' | 'narrative' | 'ranking'
 
@@ -15,10 +16,10 @@ export interface WidgetLike {
   items?: readonly unknown[]
 }
 
+/** Every chart kind the library draws is a chart widget, so a new form cannot be dropped from a dashboard by being left off a second list. */
 const KIND: Readonly<Record<string, WidgetKind>> = {
-  KPI_STRIP: 'kpis', LINE: 'chart', AREA: 'chart', BAR: 'chart', SANKEY: 'chart', SCATTER: 'chart', STACKED_BAR: 'chart', FUNNEL: 'chart',
-  PARETO: 'chart', CONTROL: 'chart', RANGE: 'chart', TIMELINE: 'chart', GRID: 'chart', STATUS: 'chart', STACK: 'chart', WATERFALL: 'chart', HEATMAP: 'chart', CALENDAR: 'chart', MULTIPLES: 'chart',
-  TABLE: 'table', EXCEPTION_LIST: 'exceptions', ACTION_QUEUE: 'actions', NARRATIVE: 'narrative', RANKING: 'ranking',
+  ...Object.fromEntries(Object.keys(KIND_LABEL).map((k) => [k, 'chart' as const])),
+  KPI_STRIP: 'kpis', TABLE: 'table', EXCEPTION_LIST: 'exceptions', ACTION_QUEUE: 'actions', NARRATIVE: 'narrative', RANKING: 'ranking',
 }
 
 export const kindOf = (widgetType: string): WidgetKind | null => KIND[widgetType] ?? null

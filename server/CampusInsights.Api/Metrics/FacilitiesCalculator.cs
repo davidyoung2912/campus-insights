@@ -57,8 +57,20 @@ public sealed record TurnRow(Guid PropertyId, int ReadyTurns, int TotalCycleDays
 public sealed record TurnPercentiles(decimal? Median, decimal? P90);
 
 /// <summary>Everything the facilities store reads for one request.</summary>
+/// <summary>Completed work orders that took one number of days, for one vendor (null where none is recorded).</summary>
+public sealed record CompletionDaysRow(string? VendorName, int Days, int Orders);
+
+/// <summary>Ready turns of one property that took one number of days.</summary>
+public sealed record TurnDaysRow(Guid PropertyId, int Days, int Turns);
+
+/// <summary>Work orders of one category opened in one month.</summary>
+public sealed record OpenedRow(DateOnly MonthStart, string CategoryCode, int Orders);
+
+/// <summary>The counts behind the facilities views of spread and timing (industry expansion V1).</summary>
+public sealed record WorkShapes(IReadOnlyList<CompletionDaysRow> Completions, IReadOnlyList<TurnDaysRow> Turns, IReadOnlyList<OpenedRow> Opened);
+
 public sealed record FacilitiesFacts(IReadOnlyList<FacilitiesProperty> Properties, IReadOnlyList<BacklogRow> Backlog, IReadOnlyList<CompletionRow> Completions, IReadOnlyList<TurnRow> Turns,
-    TurnPercentiles Percentiles);
+    TurnPercentiles Percentiles, WorkShapes? Shapes = null);
 
 public sealed record FacilitiesMetricSet(MetricValue OpenWorkOrders, MetricValue BacklogAge, MetricValue SlaCompliance, MetricValue ResolutionTime, MetricValue TurnCycleTime,
     MetricValue TurnCostPerUnit, MetricValue ReadyByDateRate, MetricValue FutureAvailabilityExposure);

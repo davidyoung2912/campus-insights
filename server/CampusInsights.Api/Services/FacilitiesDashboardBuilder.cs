@@ -156,6 +156,7 @@ public static class FacilitiesDashboardBuilder
         if (PropertyRanking(r, scope.PropertyIds is { Length: > 0 }) is { } ranking) widgets.Add(ranking);
         if (crewRework is not null) widgets.Add(crewRework);
         widgets.Add(PropertyTable(r));
+        widgets.AddRange(FacilitiesCharts.All(r));
         var title = scope.PropertyName ?? "Facilities";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with work orders or turns, {Date(r.From)} to {Date(r.To)}";
         return new DashboardData("FACILITIES", "P11", title, scope, cards, widgets.OrderBy(w => w.Priority ?? int.MaxValue).ToList(), subtitle,
@@ -253,6 +254,18 @@ public static class FacilitiesDashboardBuilder
         return new Widget("channel-scatter", "SCATTER", title, 37, true, chart.Description, Chart: chart);
     }
 
+    /// <summary>One small chart a lead source: prospects, applications and leases. Counts only; a later step can lag the period's prospects.</summary>
+    public static Widget? ChannelFunnel(MarketingResult r)
+    {
+        var rows = r.Channels.Where(c => c.Metrics.Prospects > 0).OrderByDescending(c => c.Metrics.Prospects).ThenBy(c => c.LeadSourceCode, StringComparer.Ordinal).Take(9).ToList();
+        if (rows.Count < 2) return null;
+        var series = rows.Select(c => new ChartSeries("funnel-" + c.LeadSourceCode, c.LeadSourceName, "COUNT",
+            [new ChartPoint("Prospects", c.Metrics.Prospects), new ChartPoint("Applications", c.Metrics.Applications), new ChartPoint("Leases", c.Metrics.Leases)])).ToList();
+        var chart = new ChartWidget("MULTIPLES", "Funnel by lead source", series,
+            "Prospects, applications and executed leases for each first-source channel. Recent applications may not have had time to become leases.");
+        return new Widget("channel-funnel", "MULTIPLES", chart.Title, 34, true, chart.Description, Chart: chart);
+    }
+
     public static Widget? ChannelRanking(MarketingResult r)
     {
         var items = r.Channels.Where(c => c.Metrics.CostPerLead.HasValue).OrderBy(c => c.Metrics.CostPerLead.Value).ThenBy(c => c.LeadSourceCode, StringComparer.Ordinal)
@@ -275,6 +288,7 @@ public static class FacilitiesDashboardBuilder
         if (ChannelRanking(r) is { } ranking) widgets.Add(ranking);
         if (ChannelSpendChart(r) is { } spendChart) widgets.Add(spendChart);
         if (ChannelFlow(r) is { } flow) widgets.Add(flow);
+        if (ChannelFunnel(r) is { } funnel) widgets.Add(funnel);
         if (ChannelScatter(r) is { } scatter) widgets.Add(scatter);
         widgets.Add(ChannelTable(r));
         var title = scope.PropertyName ?? "Marketing";

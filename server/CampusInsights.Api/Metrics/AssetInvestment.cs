@@ -24,7 +24,7 @@ public sealed record ProjectReturnRow(Guid ProjectId, string ProjectCode, string
 
 /// <summary>What the asset investment measures read, apart from the ledger: all in the caller's scope, amounts and counts only.</summary>
 public sealed record AssetInvestmentFacts(IReadOnlyList<UnderwritingRow> Underwriting, IReadOnlyList<MilestoneCountRow> Milestones, IReadOnlyList<ValuationRow> Valuations,
-    IReadOnlyList<DebtRow> Debt, IReadOnlyList<ProjectReturnRow> Projects);
+    IReadOnlyList<DebtRow> Debt, IReadOnlyList<ProjectReturnRow> Projects, IReadOnlyList<ValuationRow>? ValuationHistory = null);
 
 /// <summary>One property's asset investment figures. A measure without its inputs has no value (never 0).</summary>
 public sealed record AssetPropertyInvestment(FinanceProperty Property, decimal? Noi, decimal? UnderwritingNoi, MetricValue UnderwritingVariance, decimal? UnderwritingVariancePercent,
@@ -169,6 +169,15 @@ public sealed class DapperAssetInvestmentStore(IDbConnectionFactory db) : IAsset
             ORDER BY p.PropertyCode
             """, args, cancellationToken: ct))).ToList();
 
+        var history = (await c.QueryAsync<ValuationRow>(new CommandDefinition($"""
+            SELECT p.PublicId AS PropertyId, v.ValuationDate, v.ValuationSourceCode, cur.CurrencyCode, v.ValueAmount
+            {ScopeSql.ScopedProperties}
+            JOIN dw.FactPropertyValuation v ON v.PropertyKey = p.PropertyKey AND v.ValuationDate <= @asOf
+            JOIN ref.Currency cur ON cur.CurrencyId = v.CurrencyId
+            WHERE {ScopeSql.Filters}
+            ORDER BY p.PropertyCode, v.ValuationDate
+            """, args, cancellationToken: ct))).ToList();
+
         var debt = (await c.QueryAsync<DebtRow>(new CommandDefinition($"""
             SELECT p.PublicId AS PropertyId, d.MonthStartDate, d.CurrencyCode, d.DebtService, d.ReplacementReserve
             {ScopeSql.ScopedProperties}
@@ -191,12 +200,13 @@ public sealed class DapperAssetInvestmentStore(IDbConnectionFactory db) : IAsset
             ORDER BY pr.ProjectCode
             """, args, cancellationToken: ct))).ToList();
 
-        return new AssetInvestmentFacts(underwriting, milestones, valuations, debt, projects);
+        return new AssetInvestmentFacts(underwriting, milestones, valuations, debt, projects, history);
     }
 }
 
 /// <summary>The asset investment answer for one scope and period: the result, the finance basis it rests on, and the warnings.</summary>
-public sealed record AssetInvestmentAnswer(DateOnly AsOf, FinancePeriod Period, string CurrencyCode, AssetInvestmentResult Result, FinanceResult Finance, IReadOnlyList<string> Warnings)
+public sealed record AssetInvestmentAnswer(DateOnly AsOf, FinancePeriod Period, string CurrencyCode, AssetInvestmentResult Result, FinanceResult Finance, IReadOnlyList<string> Warnings,
+    IReadOnlyList<ValuationRow>? ValuationHistory = null)
 {
     public AnalyticsQuality Quality => new(Finance.Status, Finance.Freshness, Warnings);
     public bool HasData => Result.UnderwritingProperties + Result.MilestoneProperties + Result.CapRateProperties + Result.DscrProperties + Result.Projects.Count > 0;
@@ -228,7 +238,8 @@ public sealed class AssetInvestmentService(IAssetInvestmentStore store, IFinance
         {
             warnings.Add($"{other} underwriting, value, debt or project rows in a currency other than {currency} are not included; nothing is converted.");
             asset = new AssetInvestmentFacts(asset.Underwriting.Where(x => x.CurrencyCode == currency).ToList(), asset.Milestones, asset.Valuations.Where(x => x.CurrencyCode == currency).ToList(),
-                asset.Debt.Where(x => x.CurrencyCode == currency).ToList(), asset.Projects.Where(x => x.CurrencyCode == currency).ToList());
+                asset.Debt.Where(x => x.CurrencyCode == currency).ToList(), asset.Projects.Where(x => x.CurrencyCode == currency).ToList(),
+                asset.ValuationHistory?.Where(x => x.CurrencyCode == currency).ToList());
         }
         var computed = AssetInvestmentCalculator.Compute(facts.Properties, period, noi, asset);
         warnings.Add("Underwriting, asset plans, value estimates, debt and project benefits are synthetic demonstration data; none of it is a real appraisal, loan or plan.");
@@ -237,6 +248,6 @@ public sealed class AssetInvestmentService(IAssetInvestmentStore store, IFinance
         if (computed.DscrProperties < facts.Properties.Count)
             warnings.Add($"DSCR covers {computed.DscrProperties} of {facts.Properties.Count} properties: a property with no debt has no coverage ratio.");
         if (computed.Projects.Count == 0) warnings.Add("No completed capital project with a measured benefit is in your project grants, so there is no return on capital improvement.");
-        return new AssetInvestmentAnswer(asOf, period, currency, computed, result, warnings);
+        return new AssetInvestmentAnswer(asOf, period, currency, computed, result, warnings, asset.ValuationHistory);
     }
 }

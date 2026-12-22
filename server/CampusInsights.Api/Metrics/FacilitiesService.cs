@@ -7,7 +7,7 @@ namespace CampusInsights.Api.Metrics;
 /// <summary>Every facilities view of one scope, period and as-of date, computed once. The endpoints and the dashboard pick what they show; none of them calculates.</summary>
 public sealed record FacilitiesResult(DateOnly AsOf, DateOnly From, DateOnly To, FacilitiesMetricSet Metrics, AgeBuckets Ages, int OnHold, int OverdueOpen, IReadOnlyList<PriorityResult> Priorities,
     TurnExposure Exposure, TurnPercentiles Percentiles, IReadOnlyList<FacilitiesPropertyResult> Properties, int PropertiesInScope, int PropertiesWithData, MetricStatus Status,
-    DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion)
+    DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion, WorkShapes? Shapes = null)
 {
     public AnalyticsQuality Quality => new(Status, Freshness, Warnings);
 }
@@ -54,6 +54,6 @@ public sealed class FacilitiesService(IFacilitiesStore store, IReferenceStore re
 
         var status = MetricStatusResolver.Resolve(new MetricStatusInput(MetricRegistry.SyntheticCertified, freshness.Status, inScope, withData, 0));
         return new FacilitiesResult(asOf, from, to, metrics, FacilitiesCalculator.Ages(facts.Backlog), facts.Backlog.Sum(r => r.OnHoldCount), overdueOpen,
-            FacilitiesCalculator.Priorities(facts.Backlog, facts.Completions), exposure, facts.Percentiles, properties, inScope, withData, status, freshness, warnings, MetricRegistry.Version);
+            FacilitiesCalculator.Priorities(facts.Backlog, facts.Completions), exposure, facts.Percentiles, properties, inScope, withData, status, freshness, warnings, MetricRegistry.Version, facts.Shapes);
     }
 }

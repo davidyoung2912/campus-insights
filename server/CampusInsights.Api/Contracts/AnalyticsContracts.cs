@@ -48,6 +48,10 @@ public sealed record OccupancyTrendData(DateOnly FromDate, DateOnly ToDate, stri
 /// <summary>One building and floor plan of a property: counts of beds only. See <c>basis</c> for how leased beds are counted.</summary>
 public sealed record InventoryMixRowData(string BuildingCode, string BuildingName, string FloorPlanCode, string FloorPlanName, int BedroomCount, int Beds, int RentableBeds, int LeasedBeds);
 
+public sealed record InventoryRegionRowData(string RegionName, string FloorPlanName, int Beds);
+
+public sealed record InventoryRegionData(DateOnly AsOfDate, string Basis, IReadOnlyList<InventoryRegionRowData> Rows);
+
 public sealed record InventoryMixData(DateOnly AsOfDate, PropertyRef Property, string Basis, IReadOnlyList<InventoryMixRowData> Rows);
 
 public sealed record AvailabilityRow(PropertyRef Property, DateOnly? SnapshotDate, MetricResult RentableBeds, MetricResult LeasedOccupancy, MetricResult AvailableBeds, MetricResult OfflineBeds);

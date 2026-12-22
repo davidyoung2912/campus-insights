@@ -147,6 +147,17 @@ public static partial class AnalyticsEndpoints
             return Respond(http, clock, data, new AnalyticsQuality(r.Status, r.Freshness, r.Warnings), rows.Count > 0, asOf, filter);
         }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getInventoryMix").WithTags(occupancyTag);
 
+        // Beds by region and floor plan over everything in scope (the regional view's sunburst).
+        v1.MapGet("/analytics/occupancy/inventory-regions", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IOccupancyService occupancy, IInventoryMixStore mix, IClock clock, CancellationToken ct) =>
+        {
+            var (asOf, _, filter) = Common(q, clock);
+            var u = await current.LoadAsync(ct);
+            var r = await occupancy.OccupancyAsync(u.Id, asOf, filter, ct);
+            var rows = await mix.RegionsAsync(u.Id, clock.UtcNow, filter, ct);
+            var data = new InventoryRegionData(asOf, InventoryMixRules.RegionBasis, rows.Select(x => new InventoryRegionRowData(x.RegionName, x.FloorPlanName, x.Beds)).ToList());
+            return Respond(http, clock, data, new AnalyticsQuality(r.Status, r.Freshness, r.Warnings), rows.Count > 0, asOf, filter);
+        }).RequirePermission(PermissionCodes.PortfolioRead).WithName("getInventoryRegions").WithTags(occupancyTag);
+
         v1.MapGet("/analytics/occupancy/availability", async ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IOccupancyService occupancy, IClock clock, CancellationToken ct) =>
         {
             var (asOf, _, filter) = Common(q, clock);

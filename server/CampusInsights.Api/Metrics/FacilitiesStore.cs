@@ -80,6 +80,34 @@ public sealed class DapperFacilitiesStore(IDbConnectionFactory db) : IFacilities
             FROM Done
             """, args, cancellationToken: ct)) ?? new TurnPercentiles(null, null);
 
-        return new FacilitiesFacts(properties, backlog, completions, turns, percentiles);
+        var days = (await c.QueryAsync<CompletionDaysRow>(new CommandDefinition($"""
+            SELECT v.VendorName, DATEDIFF(DAY, o.DateValue, d.DateValue) AS Days, COUNT(*) AS Orders
+            {ScopedProperties}
+            JOIN dw.FactWorkOrder w ON w.PropertyKey = p.PropertyKey AND w.StatusCode = N'COMPLETED'
+            JOIN dw.DimDate o ON o.DateKey = w.OpenedDateKey
+            JOIN dw.DimDate d ON d.DateKey = w.CompletedDateKey AND d.DateValue BETWEEN @from AND @to AND d.DateValue <= @asOf
+            LEFT JOIN dw.DimVendor v ON v.VendorKey = w.VendorKey
+            WHERE {Filters}
+            GROUP BY v.VendorName, DATEDIFF(DAY, o.DateValue, d.DateValue)
+            """, args, cancellationToken: ct))).ToList();
+
+        var turnDays = (await c.QueryAsync<TurnDaysRow>(new CommandDefinition($"""
+            SELECT p.PublicId AS PropertyId, x.Days, COUNT(*) AS Turns
+            {ScopedProperties}
+            JOIN sem.fnTurnCycleDays(@from, @to, @asOf) x ON x.PropertyKey = p.PropertyKey
+            WHERE {Filters}
+            GROUP BY p.PublicId, x.Days
+            """, args, cancellationToken: ct))).ToList();
+
+        var opened = (await c.QueryAsync<OpenedRow>(new CommandDefinition($"""
+            SELECT DATEFROMPARTS(YEAR(o.DateValue), MONTH(o.DateValue), 1) AS MonthStart, w.CategoryCode, COUNT(*) AS Orders
+            {ScopedProperties}
+            JOIN dw.FactWorkOrder w ON w.PropertyKey = p.PropertyKey AND w.StatusCode <> N'CANCELLED'
+            JOIN dw.DimDate o ON o.DateKey = w.OpenedDateKey AND o.DateValue > DATEADD(MONTH, -12, @asOf) AND o.DateValue <= @asOf
+            WHERE {Filters}
+            GROUP BY DATEFROMPARTS(YEAR(o.DateValue), MONTH(o.DateValue), 1), w.CategoryCode
+            """, args, cancellationToken: ct))).ToList();
+
+        return new FacilitiesFacts(properties, backlog, completions, turns, percentiles, new WorkShapes(days, turnDays, opened));
     }
 }

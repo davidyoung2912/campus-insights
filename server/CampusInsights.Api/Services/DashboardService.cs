@@ -24,7 +24,7 @@ public interface IDashboardService
 /// Composes the leasing and occupancy services into page-level dashboards (one request per page, not one per widget). It adds no calculation and no data access of its own,
 /// so scope is enforced exactly where the services enforce it (the approved targets are read for the caller's allowed properties only). The reads run one after another: the services share one scoped database connection per request.
 /// </summary>
-public sealed class DashboardService(ILeasingService leasing, IOccupancyService occupancy, ITargetStore targets, IClock clock) : IDashboardService
+public sealed class DashboardService(ILeasingService leasing, IOccupancyService occupancy, ITargetStore targets, IClock clock, IRenewalService renewals) : IDashboardService
 {
     public async Task<DashboardResult> LeasingAsync(long userKey, DashboardRequest r, CancellationToken ct)
     {
@@ -35,7 +35,8 @@ public sealed class DashboardService(ILeasingService leasing, IOccupancyService 
         var cancellations = await leasing.CancellationsAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, null, null, r.Filter, ct);
         var occ = await occupancy.OccupancyAsync(userKey, r.AsOf, r.Filter, ct);
         var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf, r.TrendMonths), r.AsOf, r.Filter, ct);
-        var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, pace, trend, funnel, aging, cancellations);
+        var signings = await leasing.SigningsAsync(userKey, r.AsOf, r.Year, r.TermTypeCode, r.Filter, ct);
+        var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, pace, trend, funnel, aging, cancellations, Signings: signings);
         return Result(await TargetedAsync(userKey, r, DashboardBuilder.Leasing(inputs, r.Scope), occ, null, ct), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
             summary.Quality, pace.Quality, funnel.Quality, aging.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings));
     }
@@ -47,10 +48,12 @@ public sealed class DashboardService(ILeasingService leasing, IOccupancyService 
         var occ = await occupancy.OccupancyAsync(userKey, r.AsOf, r.Filter, ct);
         var trend = await occupancy.TrendAsync(userKey, r.AsOf, TrendFrom(r.AsOf, r.TrendMonths), r.AsOf, r.Filter, ct);
         var preleasing = await occupancy.PreleasingAsync(userKey, r.AsOf, r.Year.AcademicYearId, r.TermTypeCode, r.Filter, ct);
-        var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, Trend: trend, Cancellations: cancellations, Preleasing: preleasing);
+        var renewal = await renewals.RenewalsAsync(userKey, r.AsOf, r.Filter, ct);
+        var inputs = new DashboardInputs(r.AsOf, r.TermTypeCode, summary, occ, Trend: trend, Cancellations: cancellations, Preleasing: preleasing, Renewals: renewal);
         return Result(await TargetedAsync(userKey, r, DashboardBuilder.Regional(inputs, r.Scope), occ, preleasing, ct), summary.PropertiesInScope, summary.Metrics.LeasingPace.HasValue,
             summary.Quality, cancellations.Quality, Quality(occ.Status, occ.Freshness, occ.Warnings), Quality(trend.Status, trend.Freshness, trend.Warnings),
-            Quality(preleasing.Status, preleasing.Freshness, preleasing.Warnings));
+            Quality(preleasing.Status, preleasing.Freshness, preleasing.Warnings),
+            renewal.Quality);
     }
 
     public async Task<DashboardResult> PropertyAsync(long userKey, DashboardRequest r, CancellationToken ct)

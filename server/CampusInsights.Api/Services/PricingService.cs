@@ -49,7 +49,7 @@ public sealed class PricingService(IPricingStore store, IAccessService access, I
             r.RequestedByName, r.RequestedAtUtc, r.DecidedByName, approve && r.StatusCode == "PENDING" && r.RequesterKey != user.Id, r.StatusCode == "PENDING" && r.RequesterKey == user.Id)).ToList();
         var concessions = s.Concessions.Select(x => new ConcessionData(x.ConcessionId, x.FloorPlanName, x.ProgramName, x.AmountPerBed, x.BedCap, x.BedsUsed, x.StartDate, x.EndDate, x.StatusCode, x.BedsUsed > x.BedCap)).ToList();
         return new PricingData(propertyId, s.PropertyName, s.CurrencyCode, s.CurrentYearName, s.NextYearName, signed, plans, changes, concessions, permissions.Contains(PermissionCodes.PricingPropose), Basis,
-            WorklistCharts.Pricing(plans, Today, s.NextTermStart, s.Rent));
+            WorklistCharts.Pricing(plans, Today, s.NextTermStart, s.Rent, s.RateHistory, s.Spread));
     }
 
     public async Task<PricingData> ProposeAsync(UserRecord user, RateChangeRequest request, CancellationToken ct)

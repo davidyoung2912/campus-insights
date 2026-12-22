@@ -224,7 +224,7 @@ public static class FinanceDashboardBuilder
 
     // ---- The dashboard ----------------------------------------------------------------------------------------------------------------------------------------------
 
-    public static DashboardData Build(FinanceResult r, ReceivablesResult ar, ScopeContext scope)
+    public static DashboardData Build(FinanceResult r, ReceivablesResult ar, ScopeContext scope, CashApplicationResult? cash = null)
     {
         var singleProperty = scope.PropertyIds is { Length: > 0 };
         var cards = Cards(r, ar);
@@ -240,6 +240,7 @@ public static class FinanceDashboardBuilder
         widgets.Add(PropertyTable(r));
         widgets.Add(AccountTable(r));
         widgets.Add(ReceivablesTable(ar));
+        widgets.AddRange(FinanceCharts.All(r, cash, singleProperty));
         var title = scope.PropertyName ?? "Finance";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with ledger lines, {MonthName(r.Period.FromMonth)} to {MonthName(r.Period.ToMonth)}";
         return new DashboardData("FINANCE", "P03", title, scope, cards, widgets.OrderBy(w => w.Priority ?? int.MaxValue).ToList(), subtitle,
@@ -253,14 +254,15 @@ public interface IFinanceDashboardService
 }
 
 /// <summary>Composes the finance and receivables results into the finance dashboard. It adds no calculation and no data access of its own, so scope is enforced where the finance store enforces it.</summary>
-public sealed class FinanceDashboardService(IFinanceService finance) : IFinanceDashboardService
+public sealed class FinanceDashboardService(IFinanceService finance, ICashApplicationService? cash = null) : IFinanceDashboardService
 {
     public async Task<DashboardResult> FinanceAsync(long userKey, DateOnly asOf, FinancePeriod period, OccupancyFilter filter, ScopeContext scope, CancellationToken ct)
     {
         var result = await finance.FinanceAsync(userKey, asOf, period, filter, ct);
         var receivables = await finance.ReceivablesAsync(userKey, asOf, filter, ct);
         var named = filter.PropertyId is not null && result.Properties.Count == 1 ? scope with { PropertyName = result.Properties[0].Property.PropertyName } : scope;
-        var data = FinanceDashboardBuilder.Build(result, receivables, named);
+        var applied = cash is null ? null : await cash.CashAsync(userKey, asOf, period, filter, ct);
+        var data = FinanceDashboardBuilder.Build(result, receivables, named, applied);
         return new DashboardResult(data, DashboardService.Merge([result.Quality, receivables.Quality]), result.Actual.HasRows, result.PropertiesInScope);
     }
 }

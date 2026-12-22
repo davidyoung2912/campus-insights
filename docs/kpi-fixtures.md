@@ -1869,3 +1869,57 @@ Rules in `Domain/CommMeasures.cs`, tests in `InboxRulesTests.cs`. As of 22 Decem
 | Notices per person per day | 60 notices, 4 people, 30 days | 0.5 |
 | Notices needing action | 15 of 60 | 25% |
 | Questions answered | none asked | unavailable, not 0 |
+
+## 76. Views over loaded data: finance and asset (V1a)
+
+Over the finance fixtures, October and November 2026 (`FinanceViewsTests`). No new measure.
+
+| Figure | Workings | Value |
+|---|---|---|
+| Net revenue, October; November | 100,000 - 5,000 + 40,000; 110,000 - 10,000 + 44,000 - 2,000 | 135,000; 142,000 |
+| NOI less budget, A; B | 93,000 - 84,000; 42,000 - 40,000 | 9,000; 2,000 |
+| Revenue mix, account 4000, A; B | two months each | 210,000; 84,000 |
+| Expense tiles, largest first | A payroll, B payroll, A insurance, B insurance | 82,000; 30,000; 20,000; 10,000 |
+| Cash column | receipts 1,000 = 980 kept + 20 reversed | 980; 20 |
+
+NOI growth by property is AST-001 for one property: (current - prior) / prior, only where both periods have actual lines in the same number of months and the prior NOI is above zero.
+
+## 77. Views over loaded data: leasing (V1b)
+
+`LeasingViewsTests`, as of Sunday 6 December 2026. No new measure.
+
+| Figure | Workings | Value |
+|---|---|---|
+| Week beginning 30 November | 2 signed Monday + 3 signed Sunday | 5 |
+| Year before, 5 months ahead of an August start | 6 signed in March | 6 |
+| Stage box with 9 moves | median, quartiles from SQL | shown |
+| Stage with 4 moves | under five | left out |
+
+## 78. Views over loaded data: collections (V1d)
+
+`CollectionViewsTests`: four charges of 100 due 1 November, read on 13 November. No new measure.
+
+| Figure | Workings | Value |
+|---|---|---|
+| Still unpaid, days 0, 5, 10 | paid on day 0 and day 7, two unpaid | 75%, 75%, 50% |
+| Days late bins 0 to 4; 5 to 9 | the two paid charges | 1; 1 |
+| Open balance, 1 to 30 days | two unpaid charges | 200 |
+
+## 79. Views over loaded data: facilities (V1e)
+
+`FacilitiesViewsTests`. No new measure.
+
+| Figure | Workings | Value |
+|---|---|---|
+| Quartiles of 1, 1, 5, 5 | linear interpolation, as `PERCENTILE_CONT` | 1, 3, 5 |
+| Bins up to 23 days | at most 12 bins of equal width 2 | 12 |
+| Vendor days: 2, 2, 2, 6 | median, shortest, longest | 2, 2, 6 |
+
+## 80. Views over loaded data: procurement, utilities, people and risk (V1f)
+
+`SupplyViewsTests`. No new measure; the vendor profile's axes are shares worked out from the scorecard sums.
+
+| Figure | Workings | Value |
+|---|---|---|
+| Claim bins, largest 5,000 | five bins of 1,000; the top value joins the last | 1, 2, 1, 1, 3 |
+| Fewer than 8 claims | too few | no chart |

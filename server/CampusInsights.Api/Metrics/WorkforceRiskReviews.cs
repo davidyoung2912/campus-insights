@@ -55,6 +55,10 @@ public static class WorkforceRiskReviews
         page.Chart("GRID", "Work items a filled position, by role and week", "No hours recorded.",
             [.. filledByRole.Keys.Order(StringComparer.Ordinal).Select(role => ReviewPage.Series(role, ReviewCatalog.Words(role), "COUNT", weekStarts.Select(d =>
                 (d.ToString("d MMM", CultureInfo.InvariantCulture), GrowthReviews.Ratio(weeks.Where(w => w.RoleCode == role && w.WeekStartDate == d).Sum(w => w.WorkItems), filledByRole[role], 1)))))]);
+        var hourWeeks = weeks.Select(w => w.WeekStartDate).Distinct().Order().TakeLast(WorkforceRiskParameters.WorkloadWeeks).ToList();
+        page.Chart("HEATMAP", "Overtime hours by role and week", "No hours recorded.",
+            [.. weeks.Select(w => w.RoleCode).Distinct().Order(StringComparer.Ordinal).Select(role => ReviewPage.Series("hours-" + role, ReviewCatalog.Words(role), "HOURS", hourWeeks.Select(d =>
+                (d.ToString("d MMM", CultureInfo.InvariantCulture), weeks.Any(w => w.RoleCode == role && w.WeekStartDate == d) ? weeks.Where(w => w.RoleCode == role && w.WeekStartDate == d).Sum(w => w.OvertimeHours) : (decimal?)null))))]);
         var payroll = f.Payroll.OrderByDescending(p => Math.Abs(p.Actual - p.Budget)).ToList();
         page.Shape("WATERFALL", "Payroll: budget to actual, 12 months, by property", "No payroll recorded.", "CURRENCY",
             payroll.Count == 0 ? [] : ReviewPage.Bridge(("Budget", payroll.Sum(p => p.Budget)), payroll.Select(p => (page.Name(p.PropertyCode), p.Actual - p.Budget)), "Actual"));
@@ -80,6 +84,19 @@ public static class WorkforceRiskReviews
         page.Command("request-overtime");
         page.Command("plan-season");
         return page.Build("Staffing is by role and property. No employee is named and no individual pay is held, so a payroll difference is shown by property and is not split into pay rate and hours.");
+    }
+
+    /// <summary>Starting values, untuned: the fewest claims a spread is shown for, and its number of equal bins.</summary>
+    private const int ClaimsForSpread = 8;
+    private const int ClaimBinCount = 5;
+
+    public static IReadOnlyList<ChartPoint> ClaimBins(IReadOnlyList<decimal> amounts)
+    {
+        if (amounts.Count < ClaimsForSpread) return [];
+        var width = Math.Max(1000m, Math.Ceiling(amounts.Max() / ClaimBinCount / 1000m) * 1000m);
+        int Bin(decimal amount) => Math.Min(ClaimBinCount - 1, (int)(amount / width));
+        return Enumerable.Range(0, ClaimBinCount).Select(i => new ChartPoint(
+            $"{(i * width).ToString("N0", CultureInfo.InvariantCulture)} to {((i + 1) * width).ToString("N0", CultureInfo.InvariantCulture)}", amounts.Count(a => Bin(a) == i))).ToList();
     }
 
     public static BuiltReview Risk(ReviewPage page, RiskFacts f)
@@ -124,6 +141,8 @@ public static class WorkforceRiskReviews
         page.Chart("BAR", "Inspections done on time, due in the last 12 months", "No inspections.",
             ReviewPage.Series("ontime", "Done by the due date", "PERCENT", f.Inspections.Where(i => i.DueDate > yearAgo && i.DueDate <= page.AsOf).GroupBy(i => i.InspectionTypeCode)
                 .OrderBy(g => g.Key, StringComparer.Ordinal).Select(g => (ReviewCatalog.Words(g.Key), GrowthReviews.Ratio(g.Count(i => Completed(i) && i.CompletedDate <= i.DueDate), g.Count(), 4)))));
+
+        page.Shape("HISTOGRAM", "Claim size spread", $"Fewer than {ClaimsForSpread} claims, too few to show a spread.", "COUNT", ClaimBins(claims.Select(c => c.Amount).ToList()));
 
         page.List("register", "Risk register", [("Property", "TEXT"), ("Risk", "TEXT"), ("Likelihood of 5", "NUMBER"), ("Impact of 5", "NUMBER"), ("Score", "NUMBER"), ("Owner", "TEXT"), ("Review by", "DATE")],
             risks.Select(r => new ReviewLine(r.RiskCode, [page.Name(r.PropertyCode), r.Title, r.Likelihood, r.Impact, RiskScore(r.Likelihood, r.Impact), ReviewCatalog.Words(r.OwnerRoleCode), NextReview(r)],

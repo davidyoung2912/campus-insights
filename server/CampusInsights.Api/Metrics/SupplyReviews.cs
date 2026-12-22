@@ -76,6 +76,8 @@ public static class SupplyReviews
             ReviewPage.Series("days", "Average days", "DAYS", f.Payments.OrderBy(p => p.MonthStartDate)
                 .Select(p => (p.MonthStartDate.ToString("MMM yy", CultureInfo.InvariantCulture), GrowthReviews.Ratio(p.Days, p.Invoices, 1)))));
 
+        SpendShapes(page, f);
+
         page.RecordList("requests", "Purchase requests", ["PURCHASE_REQUEST"],
             [("Amount", "CURRENCY", r => r.Amount), ("Category", "TEXT", r => ReviewCatalog.Words(r.ChoiceCode ?? ""))], "No purchase requests.",
             (r, rule) => rule.To != ReviewStatus.Approved || (r.Amount ?? 0) <= SupplyParameters.PurchaseApprovalLimit || page.May(PermissionCodes.PlanApprove));
@@ -98,6 +100,41 @@ public static class SupplyReviews
         page.RecordList("reviewed", "Scorecard reviews", ["VENDOR_REVIEW"], [("Outcome", "TEXT", r => ReviewCatalog.Words(r.ChoiceCode ?? ""))], "None recorded.");
         page.Command("request-purchase");
         return page.Build("Spend is this calendar year's invoices up to the as-of date; committed is ordered and not yet invoiced. A request above $50,000 needs a capital approver.");
+    }
+
+    /// <summary>Starting values, untuned: the tiles a treemap draws and the vendors a profile compares.</summary>
+    private const int SpendTiles = 40;
+    private const int ProfileVendors = 5;
+    private const int UseProperties = 9;
+
+    /// <summary>The further spend views (industry expansion V1). They follow the older charts, because Home shows the first.</summary>
+    private static void SpendShapes(ReviewPage page, ContractFacts f)
+    {
+        var cells = (f.Orders ?? []).Where(o => o.Invoiced > 0).GroupBy(o => (o.CategoryCode, o.VendorName)).Select(g => (g.Key.CategoryCode, g.Key.VendorName, Spend: g.Sum(o => o.Invoiced)))
+            .OrderByDescending(x => x.Spend).ThenBy(x => x.VendorName, StringComparer.Ordinal).ToList();
+        var shown = cells.Count > SpendTiles ? SpendTiles - 1 : cells.Count;
+        var tiles = cells.Take(shown).Select(x => new ChartPoint($"{ReviewCatalog.Words(x.CategoryCode)}, {x.VendorName}", (double)x.Spend)).ToList();
+        if (shown < cells.Count) tiles.Add(new ChartPoint($"{cells.Count - shown} smaller amounts", (double)cells.Skip(shown).Sum(x => x.Spend)));
+        page.Shape("TREEMAP", "Spend by category and vendor", "No invoices against orders yet.", "CURRENCY", tiles);
+
+        var vendors = f.Scores.GroupBy(s => s.VendorName).Select(g => (Name: g.Key, Spend: g.Sum(s => s.Spend), Invoices: g.Sum(s => s.Invoices), ToCheck: g.Sum(s => s.ToCheck),
+            Properties: g.Select(s => s.PropertyCode).Distinct().Count())).OrderByDescending(v => v.Spend).ThenBy(v => v.Name, StringComparer.Ordinal).Take(ProfileVendors).ToList();
+        decimal allSpend = f.Scores.Sum(s => s.Spend), allInvoices = f.Scores.Sum(s => s.Invoices), allProperties = f.Scores.Select(s => s.PropertyCode).Distinct().Count();
+        page.Chart("RADAR", "Vendor profile, largest five", "No vendor has invoiced this year.",
+            [.. vendors.Select((v, i) => new ChartSeries($"vendor-{i + 1}", v.Name, "PERCENT",
+                allSpend <= 0 ? [] :
+                [
+                    new ChartPoint("Share of spend", (double)Math.Round(v.Spend / allSpend, 4)), new ChartPoint("Share of invoices", (double)Math.Round(v.Invoices / allInvoices, 4)),
+                    new ChartPoint("Invoices with an order", (double)Math.Round(1 - v.ToCheck / (decimal)v.Invoices, 4)),
+                    new ChartPoint("Properties served", (double)Math.Round(v.Properties / allProperties, 4)),
+                ]))]);
+
+        page.Shape("RANGE", "Purchase order amounts by category", "No orders this year.", "CURRENCY",
+            (f.Orders ?? []).GroupBy(o => o.CategoryCode).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
+            {
+                var amounts = g.Select(o => o.Amount).ToList();
+                return new ChartPoint(ReviewCatalog.Words(g.Key), (double)Median(amounts), $"{ReviewCatalog.Words(g.Key)}: {amounts.Count} orders", Low: (double)amounts.Min(), High: (double)amounts.Max());
+            }));
     }
 
     public static BuiltReview Utilities(ReviewPage page, UtilityFacts f)
@@ -160,6 +197,13 @@ public static class SupplyReviews
                 : []);
         page.Chart("BAR", "Cost by utility, 12 months", "No readings.",
             ReviewPage.Series("cost", "Cost", "CURRENCY", year.GroupBy(r => r.UtilityCode).OrderByDescending(g => g.Sum(r => r.Cost)).Select(g => (ReviewCatalog.Words(g.Key), (decimal?)g.Sum(r => r.Cost)))));
+
+        // Electricity per installed bed by property, the properties using most first. A property with no beds recorded has no line.
+        var perBed = year.Where(r => r.UtilityCode == "ELECTRIC" && page.Property(r.PropertyCode) is { Beds: > 0 }).GroupBy(r => r.PropertyCode)
+            .OrderByDescending(g => g.Sum(r => r.Consumption) / page.Property(g.Key)!.Beds).ThenBy(g => g.Key, StringComparer.Ordinal).Take(UseProperties).ToList();
+        page.Chart("MULTIPLES", "Electricity per installed bed, by property", "No electricity readings.",
+            [.. perBed.Select((g, i) => ReviewPage.Series($"use-{i + 1}", page.Name(g.Key), "SCORE",
+                months.Select(m => (Label(m), g.Any(r => r.MonthStartDate == m) ? Math.Round(g.Where(r => r.MonthStartDate == m).Sum(r => r.Consumption) / page.Property(g.Key)!.Beds, 1) : (decimal?)null))))]);
 
         page.List("flags", "Buildings to look at", [("Building", "TEXT"), ("Property", "TEXT"), ("Utility", "TEXT"), ("Used", "NUMBER"), ("Last year", "NUMBER"), ("Change", "PERCENT"), ("Estimated reads", "NUMBER")],
             flags.Select(x => new ReviewLine($"UTL-{x.BuildingCode}-{x.UtilityCode}-{last:yyyyMM}", [x.BuildingCode, page.Name(x.PropertyCode), ReviewCatalog.Words(x.UtilityCode), x.Now, x.Then, x.Change, x.Estimated],

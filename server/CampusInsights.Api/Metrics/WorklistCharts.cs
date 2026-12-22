@@ -7,6 +7,12 @@ namespace CampusInsights.Api.Metrics;
 /// <summary>Monthly contract rent signed for the year in progress, and a year of concessions and bad debt from the ledger.</summary>
 public sealed record RentBridgeFacts(decimal SignedMonthlyRent, decimal Concessions, decimal BadDebt);
 
+/// <summary>One floor plan's effective rate for one academic year.</summary>
+public sealed record PlanYearRate(string FloorPlanName, string AcademicYearName, decimal? Rate);
+
+/// <summary>One property's next-year effective rate for a floor plan name, across the properties the person can see.</summary>
+public sealed record PlanRate(string FloorPlanName, decimal? Rate);
+
 /// <summary>A unit's turn as the charts read it.</summary>
 public sealed record TurnShape(string UnitCode, string BuildingCode, int FloorNumber, string StageCode, string RiskCode, DateOnly MoveOutDate, DateOnly MoveInDate, int DaysInStage);
 
@@ -30,7 +36,8 @@ public static class WorklistCharts
     private static string Month(DateOnly d) => d.ToString("MMM yy", CultureInfo.InvariantCulture);
     private static string ShortDay(DateOnly d) => d.ToString("d MMM", CultureInfo.InvariantCulture);
 
-    public static IReadOnlyList<ChartWidget> Pricing(IReadOnlyList<FloorPlanPricing> plans, DateOnly today, DateOnly? termStart, RentBridgeFacts? rent)
+    public static IReadOnlyList<ChartWidget> Pricing(IReadOnlyList<FloorPlanPricing> plans, DateOnly today, DateOnly? termStart, RentBridgeFacts? rent,
+        IReadOnlyList<PlanYearRate>? history = null, IReadOnlyList<PlanRate>? spread = null)
     {
         var charts = new List<ChartWidget>
         {
@@ -62,6 +69,24 @@ public static class WorklistCharts
                 "Rent expected");
         }
         charts.Add(One("WATERFALL", "From potential rent to rent expected, a year", "No rate card for this year.", "CURRENCY", bridge));
+
+        var compared = plans.Where(p => p is { NextRate: not null, CompAverage: not null }).ToList();
+        ChartSeries Rent(string id, string name, Func<FloorPlanPricing, decimal> value) => new(id, name, "CURRENCY", compared.Select(p => new ChartPoint(p.FloorPlanName, (double)value(p))).ToList());
+        charts.Add(new ChartWidget("DUMBBELL", "Asking rent against comparables",
+            compared.Count == 0 ? [] : [Rent("comparables", "Surveyed average", p => p.CompAverage!.Value), Rent("asking", "Next year's rent", p => p.NextRate!.Value)],
+            EmptyMessage: "No surveyed rents to compare with."));
+        var years = (history ?? []).Where(r => r.Rate is not null).Select(r => r.AcademicYearName).Distinct().Order(StringComparer.Ordinal).ToList();
+        charts.Add(new ChartWidget("HEATMAP", "Rate by floor plan and academic year",
+            (history ?? []).Where(r => r.Rate is not null).GroupBy(r => r.FloorPlanName).OrderBy(g => g.Key, StringComparer.Ordinal).Select((g, i) => new ChartSeries($"rates-{i + 1}", g.Key, "CURRENCY",
+                years.Select(y => new ChartPoint(y, (double?)g.FirstOrDefault(r => r.AcademicYearName == y)?.Rate)).ToList())).ToList(),
+            "Monthly rent a bed, after approved changes.", EmptyMessage: "No rate cards."));
+        charts.Add(One("RANGE", "Next year's rent by plan, across your properties", "No rate cards.", "CURRENCY",
+            (spread ?? []).Where(r => r.Rate is not null).GroupBy(r => r.FloorPlanName).OrderBy(g => g.Key, StringComparer.Ordinal).Select(g =>
+            {
+                var rates = g.Select(r => r.Rate!.Value).ToList();
+                return new ChartPoint(g.Key, (double)SupplyReviews.Median(rates), $"{g.Key}: {rates.Count} {(rates.Count == 1 ? "property" : "properties")}",
+                    Low: (double)rates.Min(), High: (double)rates.Max());
+            })));
         return charts;
     }
 
@@ -99,8 +124,56 @@ public static class WorklistCharts
             new ChartWidget("GRID", "Share collected, by month billed and months after", cohort, EmptyMessage: "Nothing has fallen due."),
             One("BAR", "Past due by charge type", "Nothing is past due.", "CURRENCY", open.Select(x => new ChartPoint(ReviewCatalog.Words(x.Type), (double)x.PastDue))),
             One("BAR", "Payment plans and promises", "No plans or promises.", "COUNT", promised.Count == 0 ? [] : health.Select(h => new ChartPoint(h.Label, h.Count))),
+            Survival(charges, today),
+            DaysLate(charges, today),
+            AgingMix(charges, today),
         ];
     }
+
+    /// <summary>Starting values, untuned: the survival curve's step and reach, and the width of a days-late bin.</summary>
+    private const int SurvivalStep = 5;
+    private const int SurvivalDays = 90;
+    private const int LateBin = 5;
+
+    /// <summary>For each month's charges, the share of the billed amount still unpaid so many days after its due date, followed only as far as every charge in it has had.</summary>
+    private static ChartWidget Survival(IReadOnlyList<ResidentChargeFact> charges, DateOnly today)
+    {
+        var series = charges.Where(c => c.DueDate < today).GroupBy(c => new DateOnly(c.DueDate.Year, c.DueDate.Month, 1)).OrderByDescending(g => g.Key).Take(5).OrderBy(g => g.Key)
+            .Select(g =>
+            {
+                var billed = g.Sum(c => c.Amount - c.WrittenOffAmount);
+                var reach = Math.Min(SurvivalDays, today.DayNumber - g.Max(c => c.DueDate).DayNumber);
+                var points = billed <= 0 ? [] : Enumerable.Range(0, reach / SurvivalStep + 1).Select(i => i * SurvivalStep).Select(day => new ChartPoint($"Day {day}",
+                    (double)Math.Round(1 - Math.Min(billed, g.Where(c => c.PaidDate is { } p && p.DayNumber - c.DueDate.DayNumber <= day).Sum(c => c.PaidAmount)) / billed, 4))).ToList();
+                return new ChartSeries(Month(g.Key), Month(g.Key), "PERCENT", points);
+            }).Where(s => s.Points.Count > 0).ToList();
+        return new ChartWidget("SURVIVAL", "Balances still unpaid, by days since due", series,
+            "Each line is one month's charges: the share of the amount not yet paid. A charge paid early counts as paid on day 0. Recent months stop sooner.",
+            "Days since due", "Still unpaid", "Nothing has fallen due.");
+    }
+
+    private static ChartWidget DaysLate(IReadOnlyList<ResidentChargeFact> charges, DateOnly today)
+    {
+        var days = charges.Where(c => c.DueDate < today && c.PaidDate is { } p && p <= today && c.PaidAmount >= c.Amount - c.WrittenOffAmount && c.PaidAmount > 0)
+            .Select(c => Math.Max(0, c.PaidDate!.Value.DayNumber - c.DueDate.DayNumber)).ToList();
+        var bins = days.Count == 0 ? [] : Enumerable.Range(0, days.Max() / LateBin + 1).Select(i => new ChartPoint($"{i * LateBin} to {i * LateBin + LateBin - 1}",
+            days.Count(d => d / LateBin == i))).ToList();
+        return One("HISTOGRAM", "How many days late charges are paid", "No charge has been paid in full.", "COUNT", bins, "Days after the due date", "Charges paid");
+    }
+
+    /// <summary>Accounts' open balances by the age of each account's oldest unpaid charge.</summary>
+    private static ChartWidget AgingMix(IReadOnlyList<ResidentChargeFact> charges, DateOnly today)
+    {
+        var positions = ResidentCollectionsCalculator.Positions(charges, today);
+        return One("DONUT", "Open balance by age", "Nothing is open.", "CURRENCY", ResidentCollectionsCalculator.Buckets
+            .Select(b => new ChartPoint(AgeName(b), (double)positions.Where(p => p.BucketCode == b).Sum(p => p.OpenBalance))).Where(p => p.Y > 0));
+    }
+
+    private static string AgeName(string bucket) => bucket switch
+    {
+        ResidentCollectionsCalculator.Current => "Not yet late", ResidentCollectionsCalculator.Days30 => "1 to 30 days", ResidentCollectionsCalculator.Days60 => "31 to 60 days",
+        ResidentCollectionsCalculator.Days90 => "61 to 90 days", _ => "Over 90 days",
+    };
 
     /// <summary>State on the stack plan: 0 late, 1 at risk, 2 ready, 3 on track.</summary>
     private static int State(string risk) => risk switch { TurnRisk.Late => 0, TurnRisk.AtRisk => 1, TurnRisk.Ready => 2, _ => 3 };
@@ -147,6 +220,10 @@ public static class WorklistCharts
 
         return
         [
+            new ChartWidget("BUBBLE", "Equipment age, repair cost and count",
+                equipment.Any(e => e.Repairs > 0) ? [new ChartSeries("equipment", "Repair cost", "CURRENCY",
+                    equipment.Where(e => e.Repairs > 0).Select(e => new ChartPoint(e.AgeYears, (double)e.RepairCost, e.EquipmentCode, Size: e.Repairs)).ToList(), "COUNT")] : [],
+                "Age across, repair cost up, and the number of repairs as the area. Equipment with no repair is not shown.", "Age in years", "Repair cost", "No equipment has been repaired."),
             One("PARETO", "What the work is, last 90 days", "No work orders.", "COUNT",
                 recent.GroupBy(w => w.CategoryCode).Select(g => (g.Key, Orders: g.Sum(w => w.Orders))).OrderByDescending(x => x.Orders)
                     .Select(x => new ChartPoint(ReviewCatalog.Words(x.Key), x.Orders))),

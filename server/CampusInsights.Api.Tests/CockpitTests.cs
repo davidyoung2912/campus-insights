@@ -169,7 +169,7 @@ public class CockpitApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     {
         var analyst = (await Json(await (await As("demo.analyst")).GetAsync($"{Paths[1]}?{AsOf}"))).GetProperty("data");
         Assert.Equal(("OPERATIONS", "P02"), (analyst.GetProperty("dashboardCode").GetString(), analyst.GetProperty("personaCode").GetString()));
-        Assert.Equal(new[] { "operations-kpis", "operations-briefing", "properties-needing-attention", "property-comparison", "occupancy-trend", "exception-queue", "action-queue" }.Order(), Keys(analyst).Order());
+        Assert.Equal(new[] { "operations-kpis", "operations-briefing", "properties-needing-attention", "property-comparison", "occupancy-trend", "occupied-waffle", "exception-queue", "action-queue" }.Order(), Keys(analyst).Order());
         var values = Widget(analyst, "properties-needing-attention").GetProperty("items").EnumerateArray()
             .Where(i => i.TryGetProperty("value", out var v) && v.ValueKind == JsonValueKind.Number).Select(i => i.GetProperty("value").GetDecimal()).ToList();
         Assert.Equal(values.Order().ToList(), values);

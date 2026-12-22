@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { alignOf, ariaSort, cellText, nextSort, sortRows, toCards, type ColumnInput } from './table'
 import { kindOf, planWidgets, hasContent, safeRoute } from './widgetModel'
+import { KIND_LABEL } from './chartViews'
 
 const cols: ColumnInput[] = [
   { key: 'name', label: 'Property', dataType: 'TEXT' },
@@ -53,6 +54,7 @@ describe('widget plan', () => {
   })
   it('maps every API widget type', () => {
     for (const t of ['KPI_STRIP', 'LINE', 'AREA', 'BAR', 'STACKED_BAR', 'FUNNEL', 'TABLE', 'EXCEPTION_LIST', 'ACTION_QUEUE', 'NARRATIVE', 'RANKING']) expect(kindOf(t)).not.toBeNull()
+    for (const t of Object.keys(KIND_LABEL)) expect(kindOf(t)).toBe('chart')
   })
   it('detects missing payloads', () => {
     expect(hasContent('kpis', { ...w('a', 'KPI_STRIP'), kpis: [] })).toBe(false)

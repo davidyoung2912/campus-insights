@@ -10,7 +10,7 @@ const api = 'server/CampusInsights.Api'
 const catalogue = read(`${api}/Domain/WidgetCatalog.cs`)
 const entries = [...catalogue.matchAll(/^\s*W\("(\w+)", "([\w-]+)"/gm)].map((m) => ({ page: m[1]!, key: m[2]! }))
 const codes = new Set(entries.map((e) => `${e.page}:${e.key}`))
-const builders = readdirSync(`${api}/Services`).filter((f) => f.endsWith('DashboardBuilder.cs')).map((f) => read(`${api}/Services/${f}`)).join('\n')
+const builders = readdirSync(`${api}/Services`).filter((f) => f.endsWith('DashboardBuilder.cs') || f.endsWith('Charts.cs')).map((f) => read(`${api}/Services/${f}`)).join('\n')
 const HEADLINE = new Set(['regional:regional-kpis', 'leasing:leasing-kpis', 'property:property-kpis'])
 
 const names = (list: string) => [...list.matchAll(/PermissionCodes\.(\w+)/g)].map((m) => m[1]!).sort()

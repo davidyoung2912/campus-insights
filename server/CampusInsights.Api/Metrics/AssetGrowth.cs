@@ -9,6 +9,19 @@ public sealed record NoiGrowthResult(MetricValue Growth, int SameStoreProperties
 /// </summary>
 public static class AssetGrowth
 {
+    /// <summary>
+    /// Each property's own same-store growth, the same ratio as the portfolio's. Only a property with actual lines in as many months of both periods is compared, so a building
+    /// that opened part way through the earlier one is left out; so is one whose earlier NOI was not above zero.
+    /// </summary>
+    public static IReadOnlyDictionary<Guid, decimal> ByProperty(FinanceResult current, FinanceResult prior)
+    {
+        var months = (prior.PropertyAccounts ?? []).ToDictionary(p => p.Property.PropertyId, p => p.Months);
+        var complete = (current.PropertyAccounts ?? []).Where(p => p.Months > 0 && months.GetValueOrDefault(p.Property.PropertyId) == p.Months).Select(p => p.Property.PropertyId).ToHashSet();
+        var before = prior.Properties.Where(p => p.HasData && p.Noi.Value > 0m).ToDictionary(p => p.Property.PropertyId, p => p.Noi.Value!.Value);
+        return current.Properties.Where(p => p.HasData && p.Noi.HasValue && complete.Contains(p.Property.PropertyId) && before.ContainsKey(p.Property.PropertyId))
+            .ToDictionary(p => p.Property.PropertyId, p => (p.Noi.Value!.Value - before[p.Property.PropertyId]) / before[p.Property.PropertyId]);
+    }
+
     public static NoiGrowthResult NoiGrowth(IEnumerable<FinancePropertyResult> current, IEnumerable<FinancePropertyResult> prior)
     {
         var now = current.Where(p => p.HasData && p.Noi.HasValue).ToDictionary(p => p.Property.PropertyId, p => p.Noi.Value!.Value);

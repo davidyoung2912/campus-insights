@@ -14,7 +14,10 @@ public sealed record PreleasingResult(DateOnly AsOf, MetricValue Preleasing, IRe
     int PropertiesWithData, MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion);
 
 public sealed record OccupancyTrendResult(DateOnly AsOf, DateOnly From, DateOnly To, IReadOnlyList<OccupancyTrendPoint> Points, int PropertiesInScope, int PropertiesWithData,
-    MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion);
+    MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion, IReadOnlyList<PropertyOccupancyTrend>? Properties = null);
+
+/// <summary>One property's own snapshots over the trend period.</summary>
+public sealed record PropertyOccupancyTrend(Guid PropertyId, IReadOnlyList<OccupancyTrendPoint> Points);
 
 public interface IOccupancyService
 {
@@ -55,7 +58,8 @@ public sealed class OccupancyService(IOccupancyStore store, IReferenceStore refe
         var status = MetricStatusResolver.Resolve(new MetricStatusInput(MetricRegistry.SyntheticCertified, freshness.Status, set.PropertiesInScope, withData, stale));
         var warnings = Warnings(set.PropertiesInScope, withData, stale);
         if (points.Any(p => p.PropertiesWithData < withData)) warnings.Add("Some snapshot dates have fewer properties than others; each point covers only the properties that have a snapshot on that date.");
-        return new OccupancyTrendResult(asOf, from, to, points, set.PropertiesInScope, withData, status, freshness, warnings, MetricRegistry.Version);
+        return new OccupancyTrendResult(asOf, from, to, points, set.PropertiesInScope, withData, status, freshness, warnings, MetricRegistry.Version,
+            set.Rows.GroupBy(r => r.PropertyId).Select(g => new PropertyOccupancyTrend(g.Key, OccupancyCalculator.Trend(g.ToList()))).ToList());
     }
 
     public async Task<PreleasingResult> PreleasingAsync(long userKey, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter filter, CancellationToken ct)

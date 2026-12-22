@@ -67,7 +67,11 @@ public sealed record FunnelRow(Guid PropertyId, string PropertyCode, string Prop
 public sealed record FunnelMetricSet(MetricValue UniqueProspects, MetricValue InquiryEvents, MetricValue LeadToApplication, MetricValue ApplicationToLease, MetricValue? ToursCompleted = null);
 
 /// <summary>Completed stage transitions out of one stage: how many, their summed elapsed days, and the distribution (SQL computes it over the same rows).</summary>
-public sealed record StageAgingRow(string StageCode, string StageName, int StageSequence, int Transitions, decimal TotalDays, decimal? MedianDays, decimal? P90Days);
+public sealed record StageAgingRow(string StageCode, string StageName, int StageSequence, int Transitions, decimal TotalDays, decimal? MedianDays, decimal? P90Days,
+    decimal? MinDays = null, decimal? P25Days = null, decimal? P75Days = null, decimal? MaxDays = null);
+
+/// <summary>Agreements executed on one day for one property and floor plan that were not cancelled by the as-of date. <c>IsPrior</c> marks the academic year before the selected one.</summary>
+public sealed record LeaseSigningRow(Guid PropertyId, DateOnly ExecutedDate, DateOnly TermStartDate, string FloorPlanName, int Leases, bool IsPrior);
 
 /// <summary>Per-property lease cohort for LEA-015: executed agreements split into mature (executed at least the window before the as-of date) and not yet mature.</summary>
 public sealed record CancellationRow(Guid PropertyId, string PropertyCode, string PropertyName, int MatureExecuted, int MatureCancelled, int ImmatureExecuted,

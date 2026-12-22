@@ -230,7 +230,8 @@ public class FinanceServiceTests
     {
         var d = (await Dashboard()).Data;
         Assert.Equal("FINANCE", d.DashboardCode);
-        Assert.Equal(["finance-kpis", "finance-basis", "finance-trend", "noi-bridge", "finance-pnl", "property-noi-ranking", "property-noi", "account-detail", "receivables-aging"],
+        Assert.Equal(["finance-kpis", "finance-basis", "finance-trend", "finance-revenue-month", "noi-bridge", "finance-pnl", "property-noi-ranking",
+            "finance-noi-vs-budget", "finance-margin-strip", "finance-margin-map", "finance-revenue-mix", "property-noi", "account-detail", "finance-expense-map", "receivables-aging"],
             d.Widgets.Select(w => w.Key));
         Assert.Equal(["revenue", "expenses", "noi", "noi-margin", "noi-per-bed", "delinquent"], d.Kpis.Select(k => k.Key));
     }

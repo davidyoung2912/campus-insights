@@ -39,6 +39,15 @@ public sealed class VendorTotalRow
     public decimal Spend { get; set; }
 }
 
+/// <summary>One purchase order of the year: what was ordered, from whom, and what has been invoiced against it.</summary>
+public sealed class OrderRow
+{
+    public string CategoryCode { get; set; } = "";
+    public string VendorName { get; set; } = "";
+    public decimal Amount { get; set; }
+    public decimal Invoiced { get; set; }
+}
+
 /// <summary>Days from receipt to payment, summed over the invoices paid in one month.</summary>
 public sealed class PaymentMonthRow
 {
@@ -61,7 +70,8 @@ public sealed class VendorScoreRow
 }
 
 public sealed record ContractFacts(IReadOnlyList<ContractRow> Contracts, IReadOnlyList<SpendRow> Spend, IReadOnlyList<InvoiceRow> Invoices, IReadOnlyList<VendorTotalRow> Vendors,
-    IReadOnlyList<PaymentMonthRow> Payments, IReadOnlyList<VendorScoreRow> Scores);
+    IReadOnlyList<PaymentMonthRow> Payments, IReadOnlyList<VendorScoreRow> Scores,
+    IReadOnlyList<OrderRow>? Orders = null);
 
 public sealed partial class DapperReviewStore
 {
@@ -110,6 +120,12 @@ public sealed partial class DapperReviewStore
             FROM dw.FactVendorInvoice i JOIN sp ON sp.PropertyKey = i.PropertyKey JOIN dw.DimVendor v ON v.VendorKey = i.VendorKey
             WHERE i.ReceivedDate BETWEEN @YearStart AND @AsOf GROUP BY v.VendorCode, v.VendorName, sp.PropertyCode
             """, args, ct);
-        return new ContractFacts(contracts, spend, invoices, vendors, payments, scores);
+        var orders = await Query<OrderRow>(Scoped + """
+            SELECT o.CategoryCode, v.VendorName, o.Amount,
+                   COALESCE((SELECT SUM(i.Amount) FROM dw.FactVendorInvoice i WHERE i.PurchaseOrderKey = o.PurchaseOrderKey AND i.ReceivedDate <= @AsOf), 0) AS Invoiced
+            FROM dw.FactPurchaseOrder o JOIN sp ON sp.PropertyKey = o.PropertyKey JOIN dw.DimVendor v ON v.VendorKey = o.VendorKey
+            WHERE o.OrderDate BETWEEN @YearStart AND @AsOf
+            """, args, ct);
+        return new ContractFacts(contracts, spend, invoices, vendors, payments, scores, orders);
     }
 }

@@ -34,7 +34,7 @@ public sealed record DashboardExtras(IReadOnlyList<ExceptionSummary> Exceptions,
 /// <summary>What the composite dashboards are made from: the results of the leasing and occupancy services, already scoped and qualified. Parts a dashboard does not use are null.</summary>
 public sealed record DashboardInputs(DateOnly AsOf, string TermTypeCode, LeasingSummaryResult Summary, OccupancyResult Occupancy, LeasingPaceResult? Pace = null,
     OccupancyTrendResult? Trend = null, FunnelResult? Funnel = null, StageAgingResult? Aging = null, CancellationResult? Cancellations = null, PreleasingResult? Preleasing = null,
-    DashboardExtras? Extras = null);
+    DashboardExtras? Extras = null, IReadOnlyList<LeaseSigningRow>? Signings = null, RenewalResult? Renewals = null);
 
 /// <summary>
 /// Turns service results into <see cref="DashboardData"/>. Framework-free and pure, so it is tested without a database. It never calculates a metric: every number is a
@@ -288,6 +288,13 @@ public static class DashboardBuilder
         Add(widgets, "conversion-lead", "Lead to application by property", 52, ConversionByProperty(i, ConversionStages.LeadToApplication));
         Add(widgets, "conversion-lease", "Application to lease by property", 54, ConversionByProperty(i, ConversionStages.ApplicationToLease));
         Add(widgets, "occupancy-trend", "Occupancy trend", 70, OccupancyTrend(i));
+        var signings = i.Signings ?? [];
+        Widget?[] more =
+        [
+            LeasingCharts.WeeklyByPlan(signings, i.AsOf), LeasingCharts.SignedByMonth(signings, i.AsOf, i.Summary.Year.AcademicYearCode), LeasingCharts.PaceRank(i.Pace, i.Summary.Properties),
+            LeasingCharts.PaceAgainstLastYear(i.Summary.Properties), LeasingCharts.StageSpread(i.Aging),
+        ];
+        widgets.AddRange(more.OfType<Widget>());
         return new DashboardData("LEASING", "P04", "Leasing analysis", scope, [PaceCard(i), NetLeasedCard(i), AttainmentCard(i), CancellationCard(i), PhysicalCard(i), LeasedCard(i)],
             Order(widgets), $"{i.Summary.Year.AcademicYearCode} {i.TermTypeCode.ToLowerInvariant()} term, {i.Summary.PropertiesWithData} of {i.Summary.PropertiesInScope} properties with data",
             ["regionId", "marketId", "campusId", "propertyId", "academicYearId", "termType", "asOfDate", "fromDate", "toDate"], LastUpdatedText: Updated(i));
@@ -299,6 +306,8 @@ public static class DashboardBuilder
         Add(widgets, "occupancy-trend", "Occupancy trend", 20, OccupancyTrend(i));
         Add(widgets, "pace-by-property", "Leasing pace by property", 25, PaceByPropertyChart(i));
         Add(widgets, "pace-occupancy-scatter", "Leasing pace against physical occupancy", 27, PaceOccupancyScatter(i));
+        Widget?[] further = [OccupancyCharts.VacancyByProperty(i.Trend, i.Occupancy.Properties), OccupancyCharts.RenewalTiles(i.Renewals)];
+        widgets.AddRange(further.OfType<Widget>());
         var kpis = new List<KpiCard> { PaceCard(i), PhysicalCard(i), LeasedCard(i), AvailableCard(i) };
         if (i.Preleasing is not null) kpis.Add(PreleasingCard(i));
         if (i.Cancellations is not null) kpis.Add(CancellationCard(i));
@@ -433,6 +442,7 @@ public static class DashboardBuilder
             ComparisonTable(i, "property-comparison", "Property comparison", 40),
         };
         Add(widgets, "occupancy-trend", "Occupancy trend", 50, OccupancyTrend(i));
+        if (OccupancyCharts.OccupiedOfHundred(i.Occupancy) is { } waffle) widgets.Add(waffle);
         if (ExceptionQueue(i, 60) is { } queue) widgets.Add(queue);
         if (ActionQueueWidget(i, 70) is { } actions) widgets.Add(actions);
         return new DashboardData("OPERATIONS", "P02", "Operations cockpit", scope, kpis, Order(widgets),

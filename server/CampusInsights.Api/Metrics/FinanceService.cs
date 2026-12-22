@@ -15,12 +15,16 @@ public sealed record FinancePeriod(DateOnly FromMonth, DateOnly ToMonth)
 /// <summary>How many months of the period have each status (a month with no status row is MISSING).</summary>
 public sealed record PeriodStatusCount(string StatusCode, int Months);
 
+/// <summary>One property's ledger accounts for the period, and how many of its months have actual lines.</summary>
+public sealed record FinancePropertyAccounts(FinanceProperty Property, IReadOnlyList<AccountRow> Accounts, int Months);
+
 /// <summary>Every finance view of one scope and period, computed once. The endpoints and the dashboard pick what they show; none of them calculates.</summary>
 public sealed record FinanceResult(DateOnly AsOf, FinancePeriod Period, string CurrencyCode, BasisTotals Actual, BasisTotals Budget, BasisTotals Forecast, FinanceMetricSet Metrics,
     Variance RevenueVsBudget, Variance ExpensesVsBudget, Variance NoiVsBudget, Variance NoiVsForecast, IReadOnlyList<string> BudgetVersions, IReadOnlyList<string> ForecastVersions,
     IReadOnlyList<PnlRow> Pnl, NoiBridge Bridge, IReadOnlyList<AccountRow> Accounts, IReadOnlyList<FinanceMonth> Months, IReadOnlyList<FinancePropertyResult> Properties,
     IReadOnlyList<PeriodStatusCount> PeriodStatuses, IReadOnlyList<string> UnmappedAccounts, int PropertiesInScope, int PropertiesWithData,
-    MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion, FinanceForecastMetrics Forecasting)
+    MetricStatus Status, DataFreshness Freshness, IReadOnlyList<string> Warnings, string MetricDefinitionVersion, FinanceForecastMetrics Forecasting,
+    IReadOnlyList<FinancePropertyAccounts>? PropertyAccounts = null)
 {
     public AnalyticsQuality Quality => new(Status, Freshness, Warnings);
 }
@@ -140,7 +144,12 @@ public sealed class FinanceService(IFinanceStore store, IReferenceStore referenc
             Versions(budget), Versions(forecast),
             FinanceCalculator.Pnl(actuals, budget, forecast), FinanceCalculator.Bridge(actuals, budget), FinanceCalculator.Accounts(actuals, budget, forecast),
             months, properties, statuses, unmapped,
-            inScope, withActuals.Count, status, freshness, warnings, MetricRegistry.Version, FinanceForecastCalculator.Compute(period.ToMonth, actuals, forecast, months));
+            inScope, withActuals.Count, status, freshness, warnings, MetricRegistry.Version, FinanceForecastCalculator.Compute(period.ToMonth, actuals, forecast, months),
+            facts.Properties.Select(p =>
+            {
+                var own = actuals.Where(l => l.PropertyId == p.PropertyId).ToList();
+                return new FinancePropertyAccounts(p, FinanceCalculator.Accounts(own, [], []), own.Select(l => l.MonthStart).Distinct().Count());
+            }).ToList());
     }
 
     public async Task<ReceivablesResult> ReceivablesAsync(long userKey, DateOnly asOf, OccupancyFilter filter, CancellationToken ct)

@@ -36,6 +36,9 @@ public interface ILeasingStore
         OccupancyFilter filter, CancellationToken ct);
 
     Task<int> PropertiesInScopeAsync(long userKey, DateTime now, OccupancyFilter filter, CancellationToken ct);
+
+    /// <summary>Executed agreements by day and floor plan for the selected academic year and the one before it.</summary>
+    Task<IReadOnlyList<LeaseSigningRow>> SigningsAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter filter, CancellationToken ct);
 }
 
 public sealed class DapperLeasingStore(IDbConnectionFactory db) : ILeasingStore
@@ -135,9 +138,13 @@ public sealed class DapperLeasingStore(IDbConnectionFactory db) : ILeasingStore
                 WHERE {Filters}
             )
             SELECT q.StageCode, q.StageName, q.StageSequence, COUNT(*) AS Transitions, SUM(q.Days) AS TotalDays,
-                   CAST(MAX(q.Median) AS DECIMAL(19,6)) AS MedianDays, CAST(MAX(q.P90) AS DECIMAL(19,6)) AS P90Days
+                   CAST(MAX(q.Median) AS DECIMAL(19,6)) AS MedianDays, CAST(MAX(q.P90) AS DECIMAL(19,6)) AS P90Days,
+                   CAST(MIN(q.Days) AS DECIMAL(19,6)) AS MinDays, CAST(MAX(q.P25) AS DECIMAL(19,6)) AS P25Days, CAST(MAX(q.P75) AS DECIMAL(19,6)) AS P75Days,
+                   CAST(MAX(q.Days) AS DECIMAL(19,6)) AS MaxDays
             FROM (SELECT d.*, PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY d.Days) OVER (PARTITION BY d.StageCode) AS Median,
-                             PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY d.Days) OVER (PARTITION BY d.StageCode) AS P90
+                             PERCENTILE_CONT(0.9) WITHIN GROUP (ORDER BY d.Days) OVER (PARTITION BY d.StageCode) AS P90,
+                             PERCENTILE_CONT(0.25) WITHIN GROUP (ORDER BY d.Days) OVER (PARTITION BY d.StageCode) AS P25,
+                             PERCENTILE_CONT(0.75) WITHIN GROUP (ORDER BY d.Days) OVER (PARTITION BY d.StageCode) AS P75
                   FROM Done d) q
             GROUP BY q.StageCode, q.StageName, q.StageSequence
             ORDER BY q.StageSequence
@@ -158,6 +165,33 @@ public sealed class DapperLeasingStore(IDbConnectionFactory db) : ILeasingStore
             ORDER BY p.PropertyCode
             """, Args(userKey, now, f, new { asOf, academicYearId, termTypeCode, executedFrom, executedTo, window = LeasingParameters.CancellationWindowDays }),
             cancellationToken: ct))).ToList();
+    }
+
+    public async Task<IReadOnlyList<LeaseSigningRow>> SigningsAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter f, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<LeaseSigningRow>(new CommandDefinition($"""
+            {YearKey}
+            DECLARE @priorKey BIGINT = (SELECT TOP(1) y.AcademicYearKey FROM dw.DimAcademicYear y
+                                        WHERE y.StartDate < (SELECT StartDate FROM dw.DimAcademicYear WHERE AcademicYearKey = @yearKey) ORDER BY y.StartDate DESC);
+            SELECT p.PublicId AS PropertyId, d.DateValue AS ExecutedDate, t.StartDate AS TermStartDate, ISNULL(plans.FloorPlanName, N'Not assigned') AS FloorPlanName,
+                   COUNT(*) AS Leases, CAST(CASE WHEN t.AcademicYearKey = @priorKey THEN 1 ELSE 0 END AS BIT) AS IsPrior
+            {ScopedProperties}
+            JOIN dw.FactLeaseAgreement l ON l.PropertyKey = p.PropertyKey
+            JOIN dw.DimAcademicTerm t ON t.AcademicTermKey = l.AcademicTermKey AND t.AcademicYearKey IN (@yearKey, @priorKey) AND t.TermTypeCode = @termTypeCode
+            JOIN dw.DimDate d ON d.DateKey = l.ExecutedDateKey AND d.DateValue <= @asOf
+            OUTER APPLY (SELECT TOP(1) fp.FloorPlanName
+                         FROM dw.BridgeLeaseSpaceAllocation al
+                         LEFT JOIN dw.DimBed b ON b.BedKey = al.BedKey
+                         JOIN dw.DimUnit u ON u.UnitKey = COALESCE(al.UnitKey, b.UnitKey)
+                         JOIN dw.DimFloorPlan fp ON fp.FloorPlanKey = u.FloorPlanKey
+                         WHERE al.LeaseKey = l.LeaseKey
+                         ORDER BY al.LeaseSpaceAllocationKey) plans
+            WHERE {Filters}
+              AND NOT EXISTS (SELECT 1 FROM dw.FactLeaseEvent e JOIN dw.DimDate ed ON ed.DateKey = e.EventDateKey
+                              WHERE e.LeaseKey = l.LeaseKey AND e.EventTypeCode = N'LEASE_CANCELLED' AND ed.DateValue <= @asOf)
+            GROUP BY p.PublicId, d.DateValue, t.StartDate, plans.FloorPlanName, t.AcademicYearKey
+            """, Args(userKey, now, f, new { asOf, academicYearId, termTypeCode }), cancellationToken: ct))).ToList();
     }
 
     public async Task<int> PropertiesInScopeAsync(long userKey, DateTime now, OccupancyFilter f, CancellationToken ct)

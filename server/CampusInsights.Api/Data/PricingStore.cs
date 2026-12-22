@@ -55,7 +55,8 @@ public sealed class ConcessionRow
 }
 
 public sealed record PricingSheet(string PropertyName, string? CurrencyCode, string CurrentYearName, string NextYearName, IReadOnlyList<FloorPlanPricingRow> FloorPlans,
-    IReadOnlyList<RateChangeRow> RateChanges, IReadOnlyList<ConcessionRow> Concessions, DateOnly? NextTermStart, IReadOnlyList<SigningDayRow> LastCycle, CampusInsights.Api.Metrics.RentBridgeFacts? Rent = null);
+    IReadOnlyList<RateChangeRow> RateChanges, IReadOnlyList<ConcessionRow> Concessions, DateOnly? NextTermStart, IReadOnlyList<SigningDayRow> LastCycle, CampusInsights.Api.Metrics.RentBridgeFacts? Rent = null,
+    IReadOnlyList<CampusInsights.Api.Metrics.PlanYearRate>? RateHistory = null, IReadOnlyList<CampusInsights.Api.Metrics.PlanRate>? Spread = null);
 
 public enum PricingResult { Ok, NotFound, Conflict, SelfDecision, OutOfLimit }
 
@@ -165,9 +166,23 @@ public sealed class DapperPricingStore(IDbConnectionFactory db) : IPricingStore
               (SELECT COALESCE(SUM(a.Amount), 0) FROM sem.fnFinanceActuals(@fromMonth, @toMonth) a WHERE a.PropertyKey = @propertyKey AND a.CategoryCode = N'CONCESSION') AS Concessions,
               (SELECT COALESCE(SUM(a.Amount), 0) FROM sem.fnFinanceActuals(@fromMonth, @toMonth) a WHERE a.PropertyKey = @propertyKey AND a.CategoryCode = N'BAD_DEBT') AS BadDebt
             """, new { propertyKey = p.PropertyKey, currentKey = y.CurrentKey, today, fromMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-12), toMonth = new DateOnly(today.Year, today.Month, 1).AddMonths(-1) }, cancellationToken: ct));
+        var history = (await c.QueryAsync<CampusInsights.Api.Metrics.PlanYearRate>(new CommandDefinition($"""
+            SELECT fp.FloorPlanName, ay.AcademicYearName, {string.Format(EffectiveRate, "ay.AcademicYearKey")} AS Rate
+            FROM dw.DimFloorPlan fp CROSS JOIN dw.DimAcademicYear ay
+            WHERE fp.PropertyKey = @propertyKey AND ay.StartDate <= (SELECT StartDate FROM dw.DimAcademicYear WHERE AcademicYearKey = @nextKey)
+            ORDER BY fp.FloorPlanName, ay.StartDate
+            """, args, cancellationToken: ct))).ToList();
+        // Every property the person can see that prices in this property's currency; nothing is converted.
+        var spread = (await c.QueryAsync<CampusInsights.Api.Metrics.PlanRate>(new CommandDefinition($"""
+            SELECT fp.FloorPlanName, {string.Format(EffectiveRate, "@nextKey")} AS Rate
+            FROM dw.DimFloorPlan fp
+            JOIN app.fnAllowedProperty(@userKey, @now) al ON al.PropertyKey = fp.PropertyKey
+            JOIN dw.DimProperty d ON d.PropertyKey = fp.PropertyKey
+            WHERE d.CurrencyId = (SELECT CurrencyId FROM dw.DimProperty WHERE PropertyKey = @propertyKey)
+            """, new { userKey, now, propertyKey = p.PropertyKey, nextKey = y.NextKey }, cancellationToken: ct))).ToList();
         foreach (var r in changes) r.RequestedAtUtc = DateTime.SpecifyKind(r.RequestedAtUtc, DateTimeKind.Utc);
         return new PricingSheet(p.PropertyName, p.CurrencyCode, y.CurrentName, y.NextName, plans, changes, concessions, nextStart, lastCycle,
-            new CampusInsights.Api.Metrics.RentBridgeFacts(rent.SignedMonthlyRent, rent.Concessions, rent.BadDebt));
+            new CampusInsights.Api.Metrics.RentBridgeFacts(rent.SignedMonthlyRent, rent.Concessions, rent.BadDebt), history, spread);
     }
 
     public async Task<(PricingResult Result, Guid? Id)> ProposeAsync(long userKey, DateTime now, DateOnly today, Guid propertyId, string floorPlanCode, decimal proposed, string reason, Func<decimal, decimal, bool> allowed, CancellationToken ct)

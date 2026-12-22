@@ -11,8 +11,8 @@ const SCENARIOS: SectionPlan = { id: 'scenarios', title: 'Scenarios to try', ico
 export const SECTION_PLANS: Readonly<Record<string, readonly SectionPlan[]>> = {
   LEASING: [
     { ...SUMMARY, keys: ['leasing-kpis', 'inventory'] },
-    { id: 'pace', title: 'Leasing pace', icon: 'pace', keys: ['pace-curve', 'pace-ranking'] },
-    { id: 'funnel', title: 'Funnel and applications', icon: 'funnel', keys: ['funnel', 'conversion-lead', 'conversion-lease', 'stage-aging'] },
+    { id: 'pace', title: 'Leasing pace', icon: 'pace', keys: ['pace-curve', 'signings-by-plan', 'signings-by-month', 'pace-ranking', 'pace-rank', 'pace-last-year'] },
+    { id: 'funnel', title: 'Funnel and applications', icon: 'funnel', keys: ['funnel', 'conversion-lead', 'conversion-lease', 'stage-aging', 'stage-spread'] },
     { id: 'occupancy', title: 'Occupancy', icon: 'occupancy', keys: ['occupancy-trend'] },
     { id: 'renewals', title: 'Renewals and rent', icon: 'renewals', keys: [] },
     SCENARIOS,
@@ -20,8 +20,8 @@ export const SECTION_PLANS: Readonly<Record<string, readonly SectionPlan[]>> = {
   REGIONAL: [
     { ...SUMMARY, keys: ['regional-kpis'] },
     { id: 'compare', title: 'Property comparison', icon: 'compare', keys: ['pace-ranking', 'property-comparison', 'pace-by-property', 'pace-occupancy-scatter'] },
-    { id: 'occupancy', title: 'Occupancy', icon: 'occupancy', keys: ['occupancy-trend'] },
-    { id: 'renewals', title: 'Renewals and rent', icon: 'renewals', keys: [] },
+    { id: 'occupancy', title: 'Occupancy', icon: 'occupancy', keys: ['occupancy-trend', 'vacancy-horizon'] },
+    { id: 'renewals', title: 'Renewals and rent', icon: 'renewals', keys: ['renewal-map'] },
     SCENARIOS,
   ],
   PROPERTY: [
@@ -30,28 +30,28 @@ export const SECTION_PLANS: Readonly<Record<string, readonly SectionPlan[]>> = {
     { id: 'occupancy', title: 'Occupancy and beds', icon: 'occupancy', keys: ['occupancy-trend', 'inventory'] },
   ],
   FINANCE: [
-    { ...SUMMARY, keys: ['finance-kpis', 'finance-basis', 'finance-trend'] },
+    { ...SUMMARY, keys: ['finance-kpis', 'finance-basis', 'finance-trend', 'finance-revenue-month'] },
     { id: 'variance', title: 'Variance and profit and loss', icon: 'variance', keys: ['noi-bridge', 'finance-pnl'] },
-    { id: 'properties', title: 'Properties and accounts', icon: 'properties', keys: ['property-noi-ranking', 'property-noi', 'account-detail'] },
-    { id: 'receivables', title: 'Receivables and cash', icon: 'receivables', keys: ['receivables-aging'] },
+    { id: 'properties', title: 'Properties and accounts', icon: 'properties', keys: ['property-noi-ranking', 'finance-noi-vs-budget', 'finance-margin-strip', 'finance-margin-map', 'finance-revenue-mix', 'property-noi', 'account-detail', 'finance-expense-map'] },
+    { id: 'receivables', title: 'Receivables and cash', icon: 'receivables', keys: ['finance-cash', 'receivables-aging'] },
     { id: 'forecast', title: 'Forecast quality', icon: 'forecast', keys: [] },
     SCENARIOS,
   ],
   ASSET: [
     { ...SUMMARY, keys: ['asset-kpis', 'asset-basis', 'asset-trend'] },
     { id: 'watchlist', title: 'Watchlist', icon: 'watchlist', keys: ['asset-watchlist'], badge: { key: 'asset-watchlist', noun: 'flagged', attention: true } },
-    { id: 'investment', title: 'Investment and returns', icon: 'investment', keys: ['asset-investment-kpis', 'asset-investment', 'asset-capital-returns'] },
+    { id: 'investment', title: 'Investment and returns', icon: 'investment', keys: ['asset-investment-kpis', 'asset-investment', 'asset-capital-returns', 'asset-value-change', 'asset-yield-growth', 'asset-plan-progress'] },
     SCENARIOS,
   ],
   FACILITIES: [
     { ...SUMMARY, keys: ['facilities-kpis', 'facilities-basis'] },
-    { id: 'backlog', title: 'Work-order backlog', icon: 'backlog', keys: ['backlog-by-age', 'backlog-age-heat', 'priority-sla'] },
-    { id: 'properties', title: 'By property', icon: 'properties', keys: ['properties-by-backlog', 'crew-rework-heat', 'property-facilities'] },
+    { id: 'backlog', title: 'Work-order backlog', icon: 'backlog', keys: ['backlog-by-age', 'backlog-age-heat', 'priority-sla', 'work-days-spread', 'vendor-days-range', 'work-opened-heat'] },
+    { id: 'properties', title: 'By property', icon: 'properties', keys: ['properties-by-backlog', 'crew-rework-heat', 'property-facilities', 'turn-days-spread'] },
     SCENARIOS,
   ],
   MARKETING: [
     { ...SUMMARY, keys: ['marketing-kpis', 'marketing-basis'] },
-    { id: 'channels', title: 'Channels', icon: 'channels', keys: ['channels-by-cost', 'channel-spend-chart', 'channel-flow', 'channel-scatter', 'marketing-channels'] },
+    { id: 'channels', title: 'Channels', icon: 'channels', keys: ['channels-by-cost', 'channel-spend-chart', 'channel-flow', 'channel-funnel', 'channel-scatter', 'marketing-channels'] },
     SCENARIOS,
   ],
   PROCUREMENT: [

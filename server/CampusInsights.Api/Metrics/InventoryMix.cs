@@ -6,21 +6,43 @@ namespace CampusInsights.Api.Metrics;
 /// <summary>Beds in one building and floor plan of one property. Counts only; <c>LeasedBeds</c> is on the lease-record basis (see <see cref="InventoryMixRules.Basis"/>).</summary>
 public sealed record InventoryMixRow(string BuildingCode, string BuildingName, string FloorPlanCode, string FloorPlanName, int BedroomCount, int Beds, int RentableBeds, int LeasedBeds);
 
+/// <summary>Beds in one region and floor plan, over the in-scope properties.</summary>
+public sealed record InventoryRegionRow(string RegionName, string FloorPlanName, int Beds);
+
 public static class InventoryMixRules
 {
     public const string Basis =
         "Beds are the property's inventory by building and floor plan. Leased beds are the beds under executed leases on the as-of date, counted from the lease records, " +
         "so they can differ from the month-end snapshot behind the occupancy figures. A unit never counts more leased beds than it has.";
+
+    public const string RegionBasis = "Beds are the inventory of the properties in scope, grouped by region and then by floor plan name. Offline beds are included.";
 }
 
 /// <summary>Reads the building and floor-plan breakdown of the in-scope properties. Starts from <c>app.fnAllowedProperty</c>, so an out-of-scope property returns nothing.</summary>
 public interface IInventoryMixStore
 {
     Task<IReadOnlyList<InventoryMixRow>> MixAsync(long userKey, DateTime now, DateOnly asOf, OccupancyFilter filter, CancellationToken ct);
+
+    Task<IReadOnlyList<InventoryRegionRow>> RegionsAsync(long userKey, DateTime now, OccupancyFilter filter, CancellationToken ct);
 }
 
 public sealed class DapperInventoryMixStore(IDbConnectionFactory db) : IInventoryMixStore
 {
+    public async Task<IReadOnlyList<InventoryRegionRow>> RegionsAsync(long userKey, DateTime now, OccupancyFilter f, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<InventoryRegionRow>(new CommandDefinition($"""
+            SELECT r.RegionName, fp.FloorPlanName, COUNT(*) AS Beds
+            {ScopeSql.ScopedProperties}
+            JOIN dw.DimUnit u ON u.PropertyKey = p.PropertyKey
+            JOIN dw.DimBed bed ON bed.UnitKey = u.UnitKey
+            JOIN dw.DimFloorPlan fp ON fp.FloorPlanKey = u.FloorPlanKey
+            WHERE {ScopeSql.Filters}
+            GROUP BY r.RegionName, fp.FloorPlanName
+            ORDER BY r.RegionName, fp.FloorPlanName
+            """, new { userKey, now, regionId = f.RegionId, marketId = f.MarketId, campusId = f.CampusId, propertyId = f.PropertyId }, cancellationToken: ct))).ToList();
+    }
+
     public async Task<IReadOnlyList<InventoryMixRow>> MixAsync(long userKey, DateTime now, DateOnly asOf, OccupancyFilter f, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);

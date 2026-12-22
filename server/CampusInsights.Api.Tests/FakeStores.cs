@@ -166,6 +166,9 @@ public sealed class FakeAnalyticsStore : IOccupancyStore, ILeasingStore
     public Task<IReadOnlyList<FunnelRow>> FunnelAsync(long userKey, DateTime now, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter f, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<FunnelRow>>(KpiFixtures.FunnelRows.Where(r => Visible(userKey, r.PropertyId, f)).ToList());
 
+    public Task<IReadOnlyList<LeaseSigningRow>> SigningsAsync(long userKey, DateTime now, DateOnly asOf, Guid academicYearId, string termTypeCode, OccupancyFilter f, CancellationToken ct) =>
+        Task.FromResult<IReadOnlyList<LeaseSigningRow>>([]);
+
     public Task<IReadOnlyList<StageAgingRow>> StageAgingAsync(long userKey, DateTime now, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter f, CancellationToken ct)
         => Task.FromResult<IReadOnlyList<StageAgingRow>>(Visible(userKey, KpiFixtures.S, f) ? KpiFixtures.StageRows : []);
 

@@ -13,7 +13,7 @@ public sealed record LeasingSummaryResult(DateOnly AsOf, AcademicYearRef Year, s
     int PropertiesInScope, int PropertiesWithData, AnalyticsQuality Quality);
 
 public sealed record LeasingPaceResult(DateOnly AsOf, AcademicYearRef Year, string TermTypeCode, IReadOnlyList<PacePoint> Points, int PropertiesInScope, int PropertiesWithData,
-    AnalyticsQuality Quality);
+    AnalyticsQuality Quality, IReadOnlyList<PaceCurveRow>? Snapshots = null);
 
 public sealed record PropertyFunnel(FunnelRow Row, FunnelMetricSet Metrics);
 
@@ -34,6 +34,8 @@ public interface ILeasingService
     Task<AcademicYearRef?> ResolveYearAsync(Guid? academicYearId, string termTypeCode, DateOnly asOf, CancellationToken ct);
     Task<LeasingSummaryResult> SummaryAsync(long userKey, DateOnly asOf, AcademicYearRef year, string termTypeCode, OccupancyFilter filter, CancellationToken ct);
     Task<LeasingPaceResult> PaceAsync(long userKey, DateOnly asOf, AcademicYearRef year, string termTypeCode, OccupancyFilter filter, CancellationToken ct);
+
+    Task<IReadOnlyList<LeaseSigningRow>> SigningsAsync(long userKey, DateOnly asOf, AcademicYearRef year, string termTypeCode, OccupancyFilter filter, CancellationToken ct);
     Task<FunnelResult> FunnelAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, CancellationToken ct);
     Task<StageAgingResult> StageAgingAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, CancellationToken ct);
     Task<CancellationResult> CancellationsAsync(long userKey, DateOnly asOf, AcademicYearRef year, string termTypeCode, DateOnly? executedFrom, DateOnly? executedTo, OccupancyFilter filter, CancellationToken ct);
@@ -69,8 +71,11 @@ public sealed class LeasingService(ILeasingStore store, IReferenceStore referenc
         var quality = await QualityAsync(MetricRegistry.SyntheticCertified, inScope, latest.Count, stale, Warnings(inScope, latest.Count, stale), ct);
         var warnings = quality.Warnings.ToList();
         if (data.Prior.Count == 0) warnings.Add("No prior academic year has pace snapshots for this term type, so there is no prior-year comparison.");
-        return new LeasingPaceResult(asOf, year, termTypeCode, LeasingCalculator.Curve(data), inScope, latest.Count, quality with { Warnings = warnings });
+        return new LeasingPaceResult(asOf, year, termTypeCode, LeasingCalculator.Curve(data), inScope, latest.Count, quality with { Warnings = warnings }, data.Current);
     }
+
+    public Task<IReadOnlyList<LeaseSigningRow>> SigningsAsync(long userKey, DateOnly asOf, AcademicYearRef year, string termTypeCode, OccupancyFilter filter, CancellationToken ct) =>
+        store.SigningsAsync(userKey, clock.UtcNow, asOf, year.AcademicYearId, termTypeCode, filter, ct);
 
     public async Task<FunnelResult> FunnelAsync(long userKey, DateOnly asOf, DateOnly from, DateOnly to, OccupancyFilter filter, CancellationToken ct)
     {

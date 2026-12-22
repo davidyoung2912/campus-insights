@@ -3,7 +3,7 @@
 | Phase | Scope | Database step | Status |
 |---|---|---|---|
 | V0 | Review workbench, workflow records, 20 new chart forms | one small, additive | built, awaiting your database step and `dotnet` run (`industry-expansion-v0-plan.md`) |
-| V1 | New views over data already loaded (37 charts) | none | proposed |
+| V1 | New views over data already loaded (37 charts) | none | built, awaiting your `dotnet` run (`industry-expansion-v1-plan.md`) |
 | V2 | E25, E26, E28, then E1 to E8: work the revenue and protect it | one, additive | proposed |
 | V3 | E9 to E16 and E27: costs, capital, ownership, compliance and openings | one, additive | proposed |
 | V4 | E17 to E24 and E29 to E32: residents, buildings and how the company works | one, additive | proposed |

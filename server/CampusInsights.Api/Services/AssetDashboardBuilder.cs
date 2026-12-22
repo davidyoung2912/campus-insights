@@ -120,7 +120,9 @@ public static class AssetDashboardBuilder
         return new Widget("asset-watchlist", "TABLE", "Asset watchlist", 35, true, description, Table: table);
     }
 
-    public static DashboardData Build(FinanceResult r, FinanceResult prior, AssetInvestmentAnswer investment, ScopeContext scope)
+    /// <summary><c>trailing</c> is the investment answer and the comparison for the last closed month, where the period ends in an unclosed one.</summary>
+    public static DashboardData Build(FinanceResult r, FinanceResult prior, AssetInvestmentAnswer investment, ScopeContext scope,
+        (AssetInvestmentAnswer Investment, FinanceResult Current, FinanceResult Prior)? trailing = null)
     {
         var growth = AssetGrowth.NoiGrowth(r.Properties, prior.Properties);
         var singleProperty = scope.PropertyIds is { Length: > 0 };
@@ -140,6 +142,9 @@ public static class AssetDashboardBuilder
         if (FinanceDashboardBuilder.BridgeTable(r) is { } bridge) widgets.Add(bridge);
         if (FinanceDashboardBuilder.PropertyRanking(r, singleProperty) is { } ranking) widgets.Add(ranking);
         widgets.Add(FinanceDashboardBuilder.PropertyTable(r));
+        var yield = trailing ?? (investment, r, prior);
+        Widget?[] charts = [AssetCharts.ValueChange(investment), AssetCharts.YieldGrowthSize(yield.Investment, AssetGrowth.ByProperty(yield.Current, yield.Prior)), AssetCharts.PlanProgress(investment)];
+        widgets.AddRange(charts.OfType<Widget>());
         var title = scope.PropertyName ?? "Asset management";
         var subtitle = $"{r.PropertiesWithData} of {r.PropertiesInScope} {(r.PropertiesInScope == 1 ? "property" : "properties")} with ledger lines, {FinanceDashboardBuilder.MonthName(r.Period.FromMonth)} to {FinanceDashboardBuilder.MonthName(r.Period.ToMonth)}";
         return new DashboardData("ASSET", "P04", title, scope, cards, widgets.OrderBy(w => w.Priority ?? int.MaxValue).ToList(), subtitle,
@@ -162,6 +167,16 @@ public sealed class AssetDashboardService(IFinanceService finance, IAssetInvestm
         var prior = await finance.FinanceAsync(userKey, asOf.AddYears(-1), new FinancePeriod(period.FromMonth.AddYears(-1), period.ToMonth.AddYears(-1)), filter, ct);
         var investment = await investments.InvestmentAsync(userKey, asOf, period, filter, ct);
         var named = filter.PropertyId is not null && result.Properties.Count == 1 ? scope with { PropertyName = result.Properties[0].Property.PropertyName } : scope;
-        return new DashboardResult(AssetDashboardBuilder.Build(result, prior, investment, named), result.Quality, result.Actual.HasRows, result.PropertiesInScope);
+        // A cap rate needs twelve closed months, so where the period ends in an unclosed month the yield chart is read to the last closed one.
+        (AssetInvestmentAnswer, FinanceResult, FinanceResult)? trailing = null;
+        var closed = result.Months.LastOrDefault(m => m.StatusCode is PeriodStatuses.Closed or PeriodStatuses.Restated)?.MonthStart;
+        if (closed is { } to && to < period.ToMonth)
+        {
+            var upTo = new FinancePeriod(period.FromMonth, to);
+            var current = await finance.FinanceAsync(userKey, asOf, upTo, filter, ct);
+            var before = await finance.FinanceAsync(userKey, asOf.AddYears(-1), new FinancePeriod(upTo.FromMonth.AddYears(-1), to.AddYears(-1)), filter, ct);
+            trailing = (await investments.InvestmentAsync(userKey, asOf, upTo, filter, ct), current, before);
+        }
+        return new DashboardResult(AssetDashboardBuilder.Build(result, prior, investment, named, trailing), result.Quality, result.Actual.HasRows, result.PropertiesInScope);
     }
 }
