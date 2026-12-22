@@ -222,6 +222,14 @@
       "kind": "seed"
     },
     {
+      "file": "seed/54-family-personas.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/55-family-sharing.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

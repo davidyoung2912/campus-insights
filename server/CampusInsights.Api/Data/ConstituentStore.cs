@@ -1,3 +1,4 @@
+using CampusInsights.Api.Domain;
 using Dapper;
 
 namespace CampusInsights.Api.Data;
@@ -19,7 +20,7 @@ public interface IConstituentStore
     Task<IReadOnlyList<string>> AssignedPropertiesAsync(long userKey, DateTime nowUtc, CancellationToken ct);
 }
 
-public sealed class DapperConstituentStore(IDbConnectionFactory db) : IConstituentStore
+public sealed class DapperConstituentStore(IDbConnectionFactory db, IClock clock) : IConstituentStore
 {
     public async Task<IReadOnlyList<string>> AssignedPropertiesAsync(long userKey, DateTime nowUtc, CancellationToken ct)
     {
@@ -45,7 +46,8 @@ public sealed class DapperConstituentStore(IDbConnectionFactory db) : IConstitue
             WHERE r.AppUserKey = @userKey AND r.ProductCode = @product AND r.StatusCode = N'ACTIVE'
               AND r.StartUtc <= @nowUtc AND (r.EndUtc IS NULL OR r.EndUtc > @nowUtc)
               AND (r.OrganizationKey IS NULL OR o.StatusCode = N'ACTIVE')
+              AND (r.EndsAtMoveIn = 0 OR @today <= COALESCE(rp.MoveInDate, DATEADD(DAY, rp.MoveInOffsetDays, @today)))
             ORDER BY r.StartUtc, r.RelationshipKey
-            """, new { userKey, product, nowUtc }, cancellationToken: ct))).ToList();
+            """, new { userKey, product, nowUtc, today = clock.Today.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct))).ToList();
     }
 }

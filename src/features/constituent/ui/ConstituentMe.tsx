@@ -43,7 +43,7 @@ export default function ConstituentMe() {
           <h3>What it does not include</h3>
           <ul>{profile.excludes.map((x) => <li key={x}>{x}</li>)}</ul>
         </Card>
-        {app.id === 'family' && signedIn && <FamilyNotifications />}
+        {app.id === 'family' && signedIn && (profile.code === 'guarantor' || profile.code === 'payer' || profile.code === 'emergency') && <FamilyNotifications />}
         {app.id === 'crew' && signedIn && <CrewCompany />}
         {app.id === 'connect' && signedIn && <ConnectAgreements />}
         {app.id === 'leasing' && signedIn && (profile.code === 'verified' || profile.code === 'applicant') && <><LeasingVerifyCard /><LeasingPreferencesCard /></>}

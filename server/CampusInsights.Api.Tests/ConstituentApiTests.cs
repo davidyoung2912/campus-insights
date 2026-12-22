@@ -34,6 +34,8 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public static IEnumerable<object[]> Accounts() =>
     [
         ["demo.family.guarantor", "FAMILY", "family", "GUARANTOR"],
+        ["demo.family.supporter", "FAMILY", "family", "SUPPORTER"],
+        ["demo.family.delegate", "FAMILY", "family", "DELEGATE"],
         ["demo.crew.technician", "VENDOR", "crew", "TECHNICIAN"],
         ["demo.leasing.verified", "PROSPECT", "leasing", "VERIFIED"],
         ["demo.leasing.applicant", "PROSPECT", "leasing", "APPLICANT"],
@@ -185,6 +187,18 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var e = await Data(await (await As("demo.family.emergency")).GetAsync("/api/v1/family/me"));
         Assert.Equal(["move-in"], e.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()!).ToArray());
         Assert.Equal(["notices"], e.GetProperty("pageAccess").GetProperty("move-in").EnumerateArray().Select(t => t.GetString()!).ToArray());
+    }
+
+    [Theory]
+    [InlineData("demo.family.supporter", "journey,resources,contact,sharing")]
+    [InlineData("demo.family.delegate", "arrival,contacts,changes,pass")]
+    public async Task A_supporter_and_a_delegate_reach_none_of_the_money_document_or_guarantor_move_in_routes(string who, string tabs)
+    {
+        var c = await As(who);
+        var me = await Data(await c.GetAsync("/api/v1/family/me"));
+        Assert.Equal(tabs.Split(','), me.GetProperty("tabs").EnumerateArray().Select(t => t.GetString()!).ToArray());
+        foreach (var path in new[] { "/api/v1/family/charges", "/api/v1/family/tasks", "/api/v1/family/move-in" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(path)).StatusCode);
     }
 
     [Fact]

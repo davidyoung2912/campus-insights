@@ -9,6 +9,7 @@ const TAB_ICONS: Readonly<Record<string, LucideIcon>> = {
   funnel: ChartColumn, team: Users, offers: Scale, recovery: PencilRuler, content: FileText, campaigns: Megaphone, spend: Banknote, audience: Users,
   household: Users, together: Handshake, arrival: DoorOpen, privacy: Scale, shift: ListChecks, events: Megaphone, field: MapPin, handoff: ClipboardCheck,
   service: Wrench, community: Users, performance: ChartColumn, packages: Truck, requests: TriangleAlert, log: FileText,
+  journey: DoorOpen, resources: FileText, contact: CircleHelp, sharing: Scale, contacts: Users, changes: TriangleAlert, pass: ClipboardCheck,
   workforce: Users, browse: ShoppingCart, orders: Receipt, partners: Handshake, prepare: ListChecks, report: Megaphone, respond: TriangleAlert,
 }
 

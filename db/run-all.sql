@@ -61,6 +61,8 @@
 :r $(DbFolder)/seed/51-living-desk.sql
 :r $(DbFolder)/seed/52-living-assistant.sql
 :r $(DbFolder)/seed/53-living-manager.sql
+:r $(DbFolder)/seed/54-family-personas.sql
+:r $(DbFolder)/seed/55-family-sharing.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

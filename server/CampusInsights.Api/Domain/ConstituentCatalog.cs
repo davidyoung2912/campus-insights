@@ -9,7 +9,7 @@ public sealed record ConstituentRelationshipRule(string Product, string Code, st
 
 public static class ConstituentCatalog
 {
-    public const int Version = 4;
+    public const int Version = 5;
 
     public static readonly IReadOnlyList<string> Products = ["family", "crew", "leasing", "connect"];
 
@@ -35,6 +35,9 @@ public static class ConstituentCatalog
         R("family", "GUARANTOR", "Guarantor", "money,documents,move-in"),
         R("family", "PAYER", "Authorized payer", "money"),
         R("family", "EMERGENCY", "Emergency contact", "move-in", "move-in=notices"),
+        // FAM5: offered by the resident, who decides what is shared (docs/campus-family-personas-plan.md). They hold none of the money, document or guarantor move-in tabs.
+        R("family", "SUPPORTER", "Family supporter", "journey,resources,contact,sharing"),
+        R("family", "DELEGATE", "Move-in delegate", "arrival,contacts,changes,pass"),
         R("crew", "ADMIN", "Vendor administrator", "jobs,turns,invoices"),
         R("crew", "DISPATCHER", "Dispatcher", "jobs,turns"),
         R("crew", "TECHNICIAN", "Field technician", "jobs,turns", "jobs=queue|detail|evidence;turns=schedule"),

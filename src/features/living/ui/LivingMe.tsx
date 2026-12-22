@@ -9,7 +9,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { LinkList } from '../../../shared/ui/LinkList'
 import { Card } from '../../../shared/ui/Card'
-import { ArrowRight, BookOpen, CircleHelp, CircleUser, FileText, ListChecks, LogOut, RotateCcw, Settings, ShieldCheck } from '../../../shared/ui/icons'
+import { ArrowRight, BookOpen, CircleHelp, CircleUser, FileText, ListChecks, LogOut, RotateCcw, Settings, ShieldCheck, Users } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { longDate, whenPhrase } from '../domain/livingNav'
 import { STAGE_LABELS } from '../domain/livingCopy'
@@ -79,6 +79,7 @@ export default function LivingMe() {
           { code: 'sections', to: '/living/me/sections', label: 'All sections', icon: ListChecks, text: 'Every page you can open in this phase, and whether it works yet.' },
           { code: 'records', to: '/living/me/records', label: 'My records', icon: FileText, text: 'Your lease, confirmations, move-in record and repairs.' },
           { code: 'privacy', to: '/living/me/privacy', label: 'Privacy and my data', icon: ShieldCheck, text: 'What is kept, who sees it, and your copy as a file.' },
+          { code: 'family', to: '/living/me/family', label: 'Family access', icon: Users, text: 'Invite a parent or move-in helper, choose what they see, and stop it.' },
           { code: 'words', to: '/living/me/words', label: 'Words we use', icon: CircleHelp, text: 'What the words in Campus Living mean.' },
           { code: 'settings', to: '/living/me/settings', label: 'Display settings', icon: Settings, text: 'Text size, colours and motion on this device.' },
         ]} />

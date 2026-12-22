@@ -1,5 +1,5 @@
 /**
- * The demonstration accounts of the Campus apps, seeded by db/seed/15-constituents.sql and db/seed/39-leasing-personas.sql (and the marketing reviewer by 47-leasing-marketing.sql). All fictional; each holds one relationship, so each sees a different app.
+ * The demonstration accounts of the Campus apps, seeded by db/seed/15-constituents.sql and db/seed/39-leasing-personas.sql (the marketing reviewer by 47-leasing-marketing.sql and the family supporter and move-in delegate by 54-family-personas.sql). All fictional; each holds one relationship, so each sees a different app.
  * The profile is the code the app's words are keyed by (features/constituent/domain/apps.ts); the server's catalogue decides what it reaches. Campus Leasing's visitor has no account.
  */
 export interface ConstituentAccount {
@@ -14,6 +14,8 @@ export const CONSTITUENT_ACCOUNTS: readonly ConstituentAccount[] = [
   { app: 'family', username: 'demo.family.guarantor', profile: 'guarantor' },
   { app: 'family', username: 'demo.family.payer', profile: 'payer' },
   { app: 'family', username: 'demo.family.emergency', profile: 'emergency' },
+  { app: 'family', username: 'demo.family.supporter', profile: 'supporter' },
+  { app: 'family', username: 'demo.family.delegate', profile: 'delegate' },
   { app: 'crew', username: 'demo.crew.admin', profile: 'admin' },
   { app: 'crew', username: 'demo.crew.dispatcher', profile: 'dispatcher' },
   { app: 'crew', username: 'demo.crew.technician', profile: 'technician' },

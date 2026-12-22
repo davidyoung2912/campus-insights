@@ -59,6 +59,7 @@ export const LivingSettings = screen(() => import('../features/living/ui/LivingS
 export const LivingSections = screen(() => import('../features/living/ui/LivingSections'))
 export const LivingRecords = screen(() => import('../features/living/ui/LivingRecords'))
 export const LivingPrivacy = screen(() => import('../features/living/ui/LivingPrivacy'))
+export const LivingFamilyAccess = screen(() => import('../features/living/ui/LivingFamilyAccess'))
 export const LivingWords = screen(() => import('../features/living/ui/LivingWords'))
 export const LivingTabPage = screen(() => import('../features/living/ui/LivingTabPage'))
 export const LivingUpdates = screen(() => import('../features/living/ui/LivingUpdates'))

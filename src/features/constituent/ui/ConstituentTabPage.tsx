@@ -114,6 +114,8 @@ import { CrewBatchesPage, CrewSchedulePage } from './CrewBatches'
 import { FamilyArrivalPage, FamilyChecklistPage, FamilyNoticesPage } from './FamilyMoveIn'
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
 import { PagePlan } from './PagePlan'
+import { FamilySharingPage } from './FamilySharing'
+import { sharingViewOf } from '../domain/familySharing'
 import { SubNav } from './SubNav'
 
 import { HouseholdPage } from './LivingHouseholdPages'
@@ -209,6 +211,8 @@ function LivePage({ page, app, party }: { page: string; app: string; party: bool
   if (app === 'leasing' && page === 'apply') return <LeasingApplyPage />
   if (app === 'leasing') return page === 'book' ? <LeasingTourPage /> : page === 'person' ? <LeasingPersonPage /> : <LeasingQuestionsPage />
   if (app === 'crew') return page === 'batches' ? <CrewBatchesPage /> : page === 'schedule' ? <CrewSchedulePage /> : <CrewQueuePage />
+  const sharing = sharingViewOf(page)
+  if (sharing) return <FamilySharingPage view={sharing} />
   if (page === 'tasks') return <FamilyTasksPage />
   if (page === 'guaranty') return <FamilyGuarantyPage />
   if (page === 'charges') return <FamilyChargesPage />

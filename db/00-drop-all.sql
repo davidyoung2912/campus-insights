@@ -321,6 +321,7 @@ DROP TABLE IF EXISTS app.FamilyPropertyNotice;
 DROP TABLE IF EXISTS app.FamilyCharge;
 DROP TABLE IF EXISTS app.FamilyTask;
 DROP TABLE IF EXISTS app.FamilyDocument;
+DROP TABLE IF EXISTS app.FamilyAccessLog;
 DROP TABLE IF EXISTS app.ConsentGrant;
 DROP TABLE IF EXISTS app.Invitation;
 DROP TABLE IF EXISTS app.Relationship;

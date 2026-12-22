@@ -277,6 +277,8 @@ The proposal's biggest investment (1.3, 14.1, section 4). Scope for the foundati
 - **Audit and review**: every grant, activation, access and revoke writes `audit.AuditEvent`; the access review screen (Phase 16 D) covers the new domains.
 - **Mycroft, Winston and Hudson slots**: audience-aware routing (proposal 12.4) is the named slot; nothing is built.
 
+Campus Family continues in `docs/campus-family-personas-plan.md` (FAM5 onwards): the family supporter and move-in delegate, and the guarantor and payer gaps.
+
 ### What shipped in CE4, and what changed from the plan
 
 - **Four new access domains, not three.** FAMILY, VENDOR (Crew), PROSPECT (Leasing) and a new **CONNECT** domain. UNIVERSITY_PARTNER is **not** reused (this settles D6 safely): those accounts keep signing in to Insights and its Partnerships screens, and Campus Connect gets its own accounts. `db/01-schema.sql` widens the three domain checks in place (re-runnable, no reset needed).

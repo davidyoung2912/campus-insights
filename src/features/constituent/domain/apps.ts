@@ -1,5 +1,6 @@
 import type { ConstituentId } from '../../../shared/product/product'
 import { appBase, page, type AppDef, type PageDef, type ProfileDef, type TabDef } from '../../../domain/constituentApps/types'
+import { FAMILY_PERSONA_PROFILES, FAMILY_PERSONA_TABS } from './familyPersonas'
 import { LEASING_PERSONA_PROFILES, LEASING_PERSONA_TABS, TEAM_HOME } from './leasingPersonas'
 
 export { appBase, page }
@@ -44,29 +45,32 @@ const FAMILY: AppDef = {
       page('checklist', 'Your checklist', 'The move-in items that are yours as a guarantor, not the resident’s.', ['List what you are responsible for', 'Mark items done', 'Show who to contact if something is blocked'], 'FAM4', '5.4 C', 'checklist'),
       page('notices', 'Building notices', 'Emergency and service notices for the property, kept apart from marketing.', ['Show official notices with source and time', 'Never mix a notice with an offer', 'Let you choose how you hear about them'], 'FAM4', '5.4 C, 5.4 E', 'notify'),
     ] },
+    ...FAMILY_PERSONA_TABS,
     { key: 'me', label: 'Me', area: 'plum', blurb: 'Your relationship, notifications and settings.', pages: [
       page('me', 'Me', 'Your relationship, your notification choices and your display settings.', ['Explain each permission in plain words', 'Keep your notification choices separate from the resident’s', 'Let you leave a relationship'], 'FAM1', '5.4 E', 'wave'),
     ] },
   ],
   groups: [
     { title: 'Money and Documents', blurb: 'People with a financial tie to the lease. They see only the charges and paperwork that are theirs.', codes: ['guarantor', 'payer'] },
+    { title: 'Support and Move-in', blurb: 'People the resident has asked to help. They see only what the resident gives them.', codes: ['supporter', 'delegate'] },
     { title: 'Emergencies Only', blurb: 'Someone to reach if something serious happens. No money, documents or move-in tasks.', codes: ['emergency'] },
   ],
   profiles: [
-    { code: 'guarantor', name: 'Guarantor', story: 'Guarantor on one lease', tabs: ['money', 'documents', 'move-in'],
+    { code: 'guarantor', name: 'Guarantor', story: 'Guarantor on one lease', tabs: ['money', 'documents', 'move-in'], lockedCards: [],
       welcome: { intro: 'You have agreed to stand behind one resident\'s lease. This app shows only the tasks and money that come with that, and keeps the resident\'s day-to-day private.', firstSteps: ['Open Documents and check what is outstanding and by when', 'Sign the guaranty if it is waiting for you', 'Look at Money for any charge you are responsible for'] },
       includes: ['Guaranty status and the documents you are a party to', 'Your guarantor obligations and deadlines', 'Payment tasks the lease allows you to do', 'Move-in logistics and building notices'],
-      excludes: ['The resident’s full account history', 'Service requests, messages or community activity', 'Anything the resident has not chosen to share'], lockedNote: '' },
-    { code: 'payer', name: 'Authorized payer', story: 'Pays specific charges only', tabs: ['money'],
+      excludes: ['The resident’s full account history', 'Service requests, messages or community activity', 'Anything the resident has not chosen to share'], lockedNote: 'This belongs to a relationship the resident gives, so it is not part of a guaranty.' },
+    { code: 'payer', name: 'Authorized payer', story: 'Pays specific charges only', tabs: ['money'], lockedCards: ['documents', 'move-in'],
       welcome: { intro: 'You pay specific charges for one resident. That is all this app shows you, so there is nothing to sign and nothing else to look after.', firstSteps: ['Open Money to see the charges you may pay', 'Use Pay to go to the approved payment page', 'Keep the confirmation reference it gives you'] },
       includes: ['The specific charges you are authorized to pay', 'Payment status and confirmations'],
       excludes: ['Signing a lease or guaranty', 'Documents and resident details', 'Maintenance or move-in information'],
       lockedNote: 'An authorized payer pays specific charges. This part belongs to a guarantor, so it is not part of your relationship.' },
-    { code: 'emergency', name: 'Emergency contact', story: 'Hears about emergencies only', tabs: ['move-in'], pageAccess: { 'move-in': ['notices'] },
+    { code: 'emergency', name: 'Emergency contact', story: 'Hears about emergencies only', lockedCards: ['money', 'documents'], tabs: ['move-in'], pageAccess: { 'move-in': ['notices'] },
       welcome: { intro: 'You are named as someone to call if something serious happens at the property. You hear about emergencies, and only when the resident has said you may.', firstSteps: ['Open Move-in, then Building notices, to see what is current', 'Check Me to choose how you would like to be told', 'Nothing else is shown to you, by design'] },
       includes: ['Emergency building notices, when the resident has said you may be told'],
       excludes: ['Any financial or lease information', 'Documents, charges or move-in tasks'],
       lockedNote: 'An emergency contact is told about emergencies. Money, documents and move-in tasks are not part of that relationship.' },
+    ...FAMILY_PERSONA_PROFILES,
   ],
 }
 

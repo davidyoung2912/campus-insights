@@ -22,9 +22,8 @@ public static class FamilyInvitationRules
 
     public const string Pending = "PENDING", Accepted = "ACCEPTED", Expired = "EXPIRED", Revoked = "REVOKED";
 
-    /// <summary>The relationship codes that can be offered by invitation (the family rows of the catalogue).</summary>
-    public static bool CanInvite(string? relationshipCode) =>
-        relationshipCode is not null && ConstituentCatalog.Find("family", relationshipCode) is not null;
+    /// <summary>The relationship codes staff may offer: those that stand for a source record. A family supporter or move-in delegate is the resident's own choice (FAM6).</summary>
+    public static bool CanInvite(string? relationshipCode) => relationshipCode is "GUARANTOR" or "PAYER" or "EMERGENCY";
 
     /// <summary>A fresh random token, URL-safe. It is shown once to the person who offers the invitation and only its hash is stored.</summary>
     public static string NewToken() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)).Replace('+', '-').Replace('/', '_').TrimEnd('=');
@@ -53,6 +52,8 @@ public static class FamilyInvitationRules
         "GUARANTOR" => ["The charges and due dates on the lease you guarantee", "The guarantor documents and insurance status you are asked for", "Move-in arrival notices for the resident"],
         "PAYER" => ["The charges you are authorized to pay", "Confirmation when a payment is recorded"],
         "EMERGENCY" => ["Emergency notices for the property the resident lives at"],
+        "SUPPORTER" => ["Public property and move-in information", "Only what the resident chooses to share, until they stop sharing it"],
+        "DELEGATE" => ["The arrival details and tasks the resident gives you, until your access ends"],
         _ => [],
     };
 

@@ -10,6 +10,8 @@ public sealed class FamilyInviteRow
     public string Status { get; set; } = "";
     public DateTime ExpiresAtUtc { get; set; }
     public string InviteeEmail { get; set; } = "";
+    /// <summary>What a resident's own invitation will share (FAM6); null for a staff invitation.</summary>
+    public string? TopicCodes { get; set; }
 }
 
 public sealed class FamilyInviteListRow
@@ -57,7 +59,7 @@ public sealed class DapperFamilyInvitationStore(IDbConnectionFactory db) : IFami
     {
         await using var c = await db.OpenAsync(ct);
         return await c.QuerySingleOrDefaultAsync<FamilyInviteRow>(new CommandDefinition($"""
-            SELECT i.PublicId, i.RelationshipCode, p.PropertyName, i.StatusCode AS Status, i.ExpiresAtUtc, i.InviteeEmail
+            SELECT i.PublicId, i.RelationshipCode, p.PropertyName, i.StatusCode AS Status, i.ExpiresAtUtc, i.InviteeEmail, i.TopicCodes
             {Join} WHERE i.TokenHash = @tokenHash AND i.ProductCode = N'family'
             """, new { tokenHash }, cancellationToken: ct));
     }
@@ -98,8 +100,9 @@ public sealed class DapperFamilyInvitationStore(IDbConnectionFactory db) : IFami
     {
         await using var c = await db.OpenAsync(ct);
         await using var tx = await c.BeginTransactionAsync(ct);
-        var inv = await c.QuerySingleOrDefaultAsync<(long Key, string Rel, long Profile, string Email, string Status, DateTime Expires, long CreatedBy, string? Property)?>(new CommandDefinition("""
-            SELECT i.InvitationKey, i.RelationshipCode, i.ResidentProfileKey, i.InviteeEmail, i.StatusCode, i.ExpiresAtUtc, i.CreatedByUserKey, p.PropertyName
+        var inv = await c.QuerySingleOrDefaultAsync<(long Key, string Rel, long Profile, string Email, string Status, DateTime Expires, long CreatedBy, string? Property, string? Purpose, string? Topics, DateTime? AccessEnd, bool EndsAtMoveIn)?>(new CommandDefinition("""
+            SELECT i.InvitationKey, i.RelationshipCode, i.ResidentProfileKey, i.InviteeEmail, i.StatusCode, i.ExpiresAtUtc, i.CreatedByUserKey, p.PropertyName,
+                   i.PurposeText, i.TopicCodes, i.AccessEndUtc, i.EndsAtMoveIn
             FROM app.Invitation i WITH (UPDLOCK, ROWLOCK)
             JOIN app.ResidentProfile rp ON rp.ResidentProfileKey = i.ResidentProfileKey
             JOIN dw.DimResidentAccount ra ON ra.ResidentAccountKey = rp.ResidentAccountKey
@@ -108,7 +111,7 @@ public sealed class DapperFamilyInvitationStore(IDbConnectionFactory db) : IFami
             """, new { tokenHash }, tx, cancellationToken: ct));
         if (inv is null) return new AcceptedFamilyInvite(AcceptOutcome.NotFound);
         var i = inv.Value;
-        if (i.Status != "PENDING" || i.Expires <= nowUtc) return new AcceptedFamilyInvite(AcceptOutcome.NotPending);
+        if (i.Status != "PENDING" || i.Expires <= nowUtc || i.AccessEnd <= nowUtc) return new AcceptedFamilyInvite(AcceptOutcome.NotPending);
         var taken = await c.ExecuteScalarAsync<int>(new CommandDefinition("SELECT COUNT(*) FROM app.AppUser WHERE EmailAddress = @e OR ExternalSubject = @e", new { e = i.Email }, tx, cancellationToken: ct));
         if (taken > 0) return new AcceptedFamilyInvite(AcceptOutcome.EmailTaken);
         // The invitee's OWN account in the FAMILY domain (the trigger on app.UserRole refuses a role of another domain).
@@ -118,10 +121,14 @@ public sealed class DapperFamilyInvitationStore(IDbConnectionFactory db) : IFami
             """, new { e = i.Email, displayName, passwordHash }, tx, cancellationToken: ct));
         await c.ExecuteAsync(new CommandDefinition("""
             INSERT INTO app.UserRole(AppUserKey, RoleKey, EffectiveStartUtc) SELECT @userKey, RoleKey, @nowUtc FROM app.Role WHERE RoleCode = N'FAMILY_MEMBER';
-            INSERT INTO app.Relationship(AppUserKey, ProductCode, RelationshipCode, ResidentProfileKey, StartUtc, SourceCode, GrantedByUserKey)
-            VALUES(@userKey, N'family', @rel, @profile, @nowUtc, N'INVITATION', @createdBy);
+            INSERT INTO app.Relationship(AppUserKey, ProductCode, RelationshipCode, ResidentProfileKey, StartUtc, EndUtc, EndsAtMoveIn, PurposeText, SourceCode, GrantedByUserKey)
+            VALUES(@userKey, N'family', @rel, @profile, @nowUtc, @accessEnd, @endsAtMoveIn, @purpose,
+                   CASE @rel WHEN N'SUPPORTER' THEN N'RESIDENT_INVITATION' WHEN N'DELEGATE' THEN N'RESIDENT_DELEGATION' ELSE N'INVITATION' END, @createdBy);
+            DECLARE @relationshipKey BIGINT = SCOPE_IDENTITY();
+            INSERT INTO app.ConsentGrant(GrantorUserKey, GranteeUserKey, RelationshipKey, TopicCode, StartUtc)
+            SELECT @createdBy, @userKey, @relationshipKey, value, @nowUtc FROM STRING_SPLIT(COALESCE(@topics, N''), N',') WHERE value <> N'';
             UPDATE app.Invitation SET StatusCode = N'ACCEPTED', AcceptedAtUtc = @nowUtc, AcceptedByUserKey = @userKey WHERE InvitationKey = @key;
-            """, new { userKey, nowUtc, rel = i.Rel, profile = i.Profile, createdBy = i.CreatedBy, key = i.Key }, tx, cancellationToken: ct));
+            """, new { userKey, nowUtc, rel = i.Rel, profile = i.Profile, createdBy = i.CreatedBy, key = i.Key, accessEnd = i.AccessEnd, endsAtMoveIn = i.EndsAtMoveIn, purpose = i.Purpose, topics = i.Topics }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return new AcceptedFamilyInvite(AcceptOutcome.Accepted, i.Rel, i.Property, i.Email);
     }

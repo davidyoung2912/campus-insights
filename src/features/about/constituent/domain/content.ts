@@ -56,8 +56,9 @@ export const OVERVIEWS: Readonly<Record<AppId, ConstituentOverview>> = {
       { title: 'Informed', text: 'Move-in steps and property notices reach you in plain words, and you choose which ones you receive.' },
       { title: 'Assured', text: 'Every document, payment and notice says what it is and who it is for. Nothing happens on your behalf.' },
     ],
-    people: [{ name: 'Guarantor', story: 'Guarantor on one lease' }, { name: 'Authorized payer', story: 'Pays specific charges only' }, { name: 'Emergency contact', story: 'Hears about emergencies only' }],
+    people: [{ name: 'Guarantor', story: 'Guarantor on one lease' }, { name: 'Authorized payer', story: 'Pays specific charges only' }, { name: 'Emergency contact', story: 'Hears about emergencies only' }, { name: 'Family supporter', story: 'Supports, with no contract' }, { name: 'Move-in delegate', story: 'Helps with arrival only' }],
     items: [
+      { title: 'Family supporter and move-in delegate', text: 'Two roles the resident gives. Both can sign in and see their menus; the pages behind them, including choosing what is shared, are not built yet.', status: 'Preview' },
       { title: 'Invitation and activation', text: 'A person from the property team offers an invitation; the invitee opens the link, checks the details and activates. The offer can be revoked.', status: 'Working' },
       { title: 'Your tasks and documents', text: 'A task centre for a guarantor: what to sign and what proof to send, each by status and reference code. Signing is a simulated dialog and no document content is stored.', status: 'Working' },
       { title: 'Charges and payment', text: 'See the charges your relationship covers and pay through a simulated hosted page that records a reference. No card or bank detail is asked for anywhere, and an amount is never sent by the page.', status: 'Working' },

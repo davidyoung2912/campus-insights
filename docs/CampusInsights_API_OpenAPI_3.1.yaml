@@ -21319,6 +21319,224 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/family:
+    get:
+      summary: "Get my family access"
+      description: "Who the signed-in resident shares with (family supporter and move-in delegate only), open invitations, what may be shared with each, and who opened what. No resident is named in the request."
+      operationId: getLivingFamilyAccess
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySharingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/family/invitations:
+    post:
+      summary: "Invite a family supporter or move-in delegate"
+      description: "Returns the invitation link once; nothing is emailed and only the hash of its token is stored. A purpose and an end are required (a last day, or for a delegate the end of move-in day). The longest access is 180 days for a supporter and 90 for a delegate (starting values, untuned). An empty topic list shares nothing private. A second open invitation of the same kind to the same address answers 409."
+      operationId: createLivingFamilyInvitation
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFamilyShareRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CreatedFamilyInvitationEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/family/invitations/{invitationId}/withdraw:
+    post:
+      summary: "Withdraw an open family invitation"
+      description: "Only the resident's own open invitation; any other id answers 404."
+      operationId: withdrawLivingFamilyInvitation
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: invitationId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySharingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/family/{relationshipId}:
+    put:
+      summary: "Change what one person may see and until when"
+      description: "Replaces the topics, purpose and end of an active access. A topic taken away is kept as revoked history. An access that has ended answers 409."
+      operationId: updateLivingFamilyShare
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: relationshipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateFamilyShareRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySharingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/family/{relationshipId}/revoke:
+    post:
+      summary: "Stop an access at once"
+      description: "Ends the relationship, its grants and the person's open sessions. The record is kept for audit."
+      operationId: revokeLivingFamilyShare
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: relationshipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySharingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/family/sharing:
+    get:
+      summary: "Get what is shared with me"
+      description: "A family supporter's or move-in delegate's own access: purpose, end, what is and is not shared. The resident is not named. Opening it is recorded for the resident (once in five minutes, a starting value, untuned). Without an access in force it answers 403."
+      operationId: getFamilySharing
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyScopeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/sharing/leave:
+    post:
+      summary: "End my own access"
+      description: "Ends the signed-in supporter's or delegate's relationship and sessions. An invitation is needed to come back."
+      operationId: leaveFamilySharing
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '204':
+          description: Done.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
 components:
   securitySchemes:
     bearerAuth:
@@ -28920,6 +29138,210 @@ components:
       properties:
         data:
           $ref: '#/components/schemas/FamilyTasksData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyShareTopicData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        explanation:
+          type: string
+        roles:
+          type: array
+          items:
+            type: string
+      required: [code, label, explanation, roles]
+      additionalProperties: false
+    FamilyShareData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum: [RELATIONSHIP, INVITATION]
+        relationshipCode:
+          type: string
+        relationshipName:
+          type: string
+        person:
+          type: string
+        purpose:
+          type:
+          - string
+          - 'null'
+        status:
+          type: string
+          enum: [ACTIVE, PENDING, EXPIRED, ENDED]
+        topics:
+          type: array
+          items:
+            type: string
+        sinceUtc:
+          type: string
+          format: date-time
+        lastDay:
+          type:
+          - string
+          - 'null'
+          format: date
+        endsAtMoveIn:
+          type: boolean
+      required: [id, kind, relationshipCode, relationshipName, person, purpose, status, topics, sinceUtc, lastDay, endsAtMoveIn]
+      additionalProperties: false
+    FamilyAccessEntryData:
+      type: object
+      properties:
+        person:
+          type: string
+        relationshipName:
+          type: string
+        what:
+          type: string
+        occurredAtUtc:
+          type: string
+          format: date-time
+      required: [person, relationshipName, what, occurredAtUtc]
+      additionalProperties: false
+    FamilySharingData:
+      type: object
+      properties:
+        shares:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyShareData'
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyShareTopicData'
+        log:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyAccessEntryData'
+        today:
+          type: string
+          format: date
+        moveInDate:
+          type: string
+          format: date
+        supporterMaxDays:
+          type: integer
+          format: int32
+        delegateMaxDays:
+          type: integer
+          format: int32
+        note:
+          type: string
+      required: [shares, topics, log, today, moveInDate, supporterMaxDays, delegateMaxDays, note]
+      additionalProperties: false
+    FamilySharingDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilySharingData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    CreateFamilyShareRequest:
+      type: object
+      properties:
+        relationshipCode:
+          type: string
+          enum: [SUPPORTER, DELEGATE]
+        email:
+          type: string
+        topics:
+          type: array
+          items:
+            type: string
+        purpose:
+          type: string
+        lastDay:
+          type:
+          - string
+          - 'null'
+          format: date
+        endsAtMoveIn:
+          type: boolean
+      required: [relationshipCode, email, topics, purpose, endsAtMoveIn]
+      additionalProperties: false
+    UpdateFamilyShareRequest:
+      type: object
+      properties:
+        topics:
+          type: array
+          items:
+            type: string
+        purpose:
+          type: string
+        lastDay:
+          type:
+          - string
+          - 'null'
+          format: date
+        endsAtMoveIn:
+          type: boolean
+      required: [topics, purpose, endsAtMoveIn]
+      additionalProperties: false
+    FamilyScopeData:
+      type: object
+      properties:
+        relationshipCode:
+          type: string
+        relationshipName:
+          type: string
+        propertyName:
+          type:
+          - string
+          - 'null'
+        purpose:
+          type:
+          - string
+          - 'null'
+        source:
+          type: string
+        sinceUtc:
+          type: string
+          format: date-time
+        lastDay:
+          type:
+          - string
+          - 'null'
+          format: date
+        endsAtMoveIn:
+          type: boolean
+        shared:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyShareTopicData'
+        notShared:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyShareTopicData'
+        never:
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+      required: [relationshipCode, relationshipName, propertyName, purpose, source, sinceUtc, lastDay, endsAtMoveIn, shared, notShared, never, note]
+      additionalProperties: false
+    FamilyScopeDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyScopeData'
         meta:
           $ref: '#/components/schemas/ResponseMeta'
       required:

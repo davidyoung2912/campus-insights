@@ -1,7 +1,7 @@
 /**
  * The personas of the persona catalogue (docs/CampusOne_Complete_Persona_12_Must_Have_Feature_Wins.md) that have no demonstration account yet, for Campus Family, Crew,
- * Leasing and Connect. Front end only: each is a preview with its own menu, chosen on the app's sign-in page. Those with accounts (every Campus Living persona, guarantor, payer,
- * emergency contact, the three vendor roles, every Campus Leasing persona,
+ * Leasing and Connect. Front end only: each is a preview with its own menu, chosen on the app's sign-in page. Those with accounts (every Campus Living persona, every Campus Family persona,
+ * the three vendor roles, every Campus Leasing persona,
  * housing director and facilities) are not repeated here. Campus Insights has an account for all sixteen.
  * `areas` is the left menu between Home and Me; its numbers are the persona's ranked features.
  */
@@ -25,34 +25,6 @@ export interface PreviewPersona {
 export const PREVIEW_PRODUCT_IDS: readonly PreviewProductId[] = ['family', 'crew', 'leasing', 'connect']
 
 export const PREVIEW_PERSONAS: readonly PreviewPersona[] = [
-  {
-    code: 'fa01', app: 'family', name: 'Family supporter', story: 'Supports, with no contract',
-    intro: 'You support a student and see only what they choose to share.',
-    goals: ['Be reassured', 'Help with the move', 'Respect their control'],
-    firstSteps: ['Accept your invitation', 'See what has been shared', 'Choose how you hear'],
-    includes: ['Public information and what the resident shares'],
-    excludes: ['Lease, payments, maintenance and messages by default'],
-    areas: [
-      { key: 'move-in', label: 'Move-in', blurb: 'Progress, arrival and checklist.', features: [2, 3, 10] },
-      { key: 'documents', label: 'Shared', blurb: 'Reminders, resources and questions.', features: [4, 6, 11] },
-      { key: 'ask', label: 'Contact', blurb: 'Notices, preferences and help.', features: [5, 7, 8] },
-      { key: 'oversight', label: 'Access', blurb: 'Your account, scope and closure.', features: [1, 9, 12] },
-    ],
-  },
-  {
-    code: 'fa04', app: 'family', name: 'Move-in delegate', story: 'Helps with arrival only',
-    intro: 'The resident asked you to help with a specific move-in task.',
-    goals: ['Arrive at the right time', 'Collect only what you are allowed to', 'Stay within what was shared'],
-    firstSteps: ['Check your appointment', 'Open your task list', 'See when your access ends'],
-    includes: ['The appointment, tasks and notices granted to you'],
-    excludes: ['Money, lease and maintenance records'],
-    areas: [
-      { key: 'move-in', label: 'Arrival', blurb: 'Pass, tasks, pickup and travel.', features: [2, 3, 4, 5] },
-      { key: 'ask', label: 'Contacts', blurb: 'Verification and notices.', features: [7, 8, 10] },
-      { key: 'respond', label: 'Changes', blurb: 'Shared status and delays.', features: [6, 9] },
-      { key: 'oversight', label: 'Access', blurb: 'Invitation, expiry and receipts.', features: [1, 11, 12] },
-    ],
-  },
   {
     code: 'cr01', app: 'crew', name: 'Work coordinator', story: 'Campus owner of dispatch',
     intro: 'You turn a source work order into a controlled vendor assignment and track it to verification.',

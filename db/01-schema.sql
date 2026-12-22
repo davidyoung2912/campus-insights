@@ -2057,6 +2057,7 @@ IF OBJECT_ID(N'app.Relationship',N'U') IS NULL CREATE TABLE app.Relationship(
  RelationshipCode NVARCHAR(40) NOT NULL, OrganizationKey BIGINT NULL, ResidentProfileKey BIGINT NULL,
  StartUtc DATETIME2(3) NOT NULL, EndUtc DATETIME2(3) NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'ACTIVE', SourceCode NVARCHAR(40) NOT NULL,
  GrantedByUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ PurposeText NVARCHAR(200) NULL, EndsAtMoveIn BIT NOT NULL CONSTRAINT DF_Relationship_EndsAtMoveIn DEFAULT(0),
  CONSTRAINT UQ_Relationship_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_Relationship_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_Relationship_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
@@ -2088,6 +2089,7 @@ IF OBJECT_ID(N'app.Invitation',N'U') IS NULL CREATE TABLE app.Invitation(
  InviteeEmail NVARCHAR(200) NOT NULL, OrganizationKey BIGINT NULL, ResidentProfileKey BIGINT NULL, TokenHash VARBINARY(32) NOT NULL,
  ExpiresAtUtc DATETIME2(3) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'PENDING', CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
  AcceptedAtUtc DATETIME2(3) NULL, AcceptedByUserKey BIGINT NULL,
+ PurposeText NVARCHAR(200) NULL, TopicCodes NVARCHAR(200) NULL, AccessEndUtc DATETIME2(3) NULL, EndsAtMoveIn BIT NOT NULL CONSTRAINT DF_Invitation_EndsAtMoveIn DEFAULT(0),
  CONSTRAINT UQ_Invitation_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Invitation_TokenHash UNIQUE(TokenHash),
  CONSTRAINT FK_Invitation_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
  CONSTRAINT FK_Invitation_Resident FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
@@ -2099,12 +2101,41 @@ GO
 IF OBJECT_ID(N'app.ConsentGrant',N'U') IS NULL CREATE TABLE app.ConsentGrant(
  ConsentGrantKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), GrantorUserKey BIGINT NOT NULL, GranteeUserKey BIGINT NOT NULL,
  TopicCode NVARCHAR(40) NOT NULL, StartUtc DATETIME2(3) NOT NULL, EndUtc DATETIME2(3) NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'ACTIVE',
+ RelationshipKey BIGINT NULL CONSTRAINT FK_ConsentGrant_Relationship REFERENCES app.Relationship(RelationshipKey),
  CONSTRAINT UQ_ConsentGrant_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_ConsentGrant_Grantor FOREIGN KEY(GrantorUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_ConsentGrant_Grantee FOREIGN KEY(GranteeUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_ConsentGrant_Topic CHECK(TopicCode IN(N'MOVE_IN_STATUS',N'MOVE_IN_LOGISTICS')),
  CONSTRAINT CK_ConsentGrant_Status CHECK(StatusCode IN(N'ACTIVE',N'REVOKED')),
  CONSTRAINT CK_ConsentGrant_NotSelf CHECK(GrantorUserKey<>GranteeUserKey));
+GO
+/* Resident-controlled sharing (FAM6). A resident's invitation carries what it will share and when the access ends; accepting it turns the topics into grants tied to the relationship.
+   EndsAtMoveIn ends a delegate's access once move-in day is over, read against the resident's move-in date on the day of the read. */
+IF COL_LENGTH(N'app.Relationship',N'PurposeText') IS NULL ALTER TABLE app.Relationship ADD PurposeText NVARCHAR(200) NULL;
+IF COL_LENGTH(N'app.Relationship',N'EndsAtMoveIn') IS NULL ALTER TABLE app.Relationship ADD EndsAtMoveIn BIT NOT NULL CONSTRAINT DF_Relationship_EndsAtMoveIn DEFAULT(0);
+IF COL_LENGTH(N'app.Invitation',N'PurposeText') IS NULL ALTER TABLE app.Invitation ADD PurposeText NVARCHAR(200) NULL;
+IF COL_LENGTH(N'app.Invitation',N'TopicCodes') IS NULL ALTER TABLE app.Invitation ADD TopicCodes NVARCHAR(200) NULL;
+IF COL_LENGTH(N'app.Invitation',N'AccessEndUtc') IS NULL ALTER TABLE app.Invitation ADD AccessEndUtc DATETIME2(3) NULL;
+IF COL_LENGTH(N'app.Invitation',N'EndsAtMoveIn') IS NULL ALTER TABLE app.Invitation ADD EndsAtMoveIn BIT NOT NULL CONSTRAINT DF_Invitation_EndsAtMoveIn DEFAULT(0);
+IF COL_LENGTH(N'app.ConsentGrant',N'RelationshipKey') IS NULL ALTER TABLE app.ConsentGrant ADD RelationshipKey BIGINT NULL CONSTRAINT FK_ConsentGrant_Relationship REFERENCES app.Relationship(RelationshipKey);
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ConsentGrant_Topic' AND parent_object_id=OBJECT_ID(N'app.ConsentGrant') AND definition NOT LIKE N'%MOVE_IN_PICKUP%')
+BEGIN
+ ALTER TABLE app.ConsentGrant DROP CONSTRAINT CK_ConsentGrant_Topic;
+ ALTER TABLE app.ConsentGrant ADD CONSTRAINT CK_ConsentGrant_Topic CHECK(TopicCode IN(N'MOVE_IN_STATUS',N'MOVE_IN_LOGISTICS',N'MOVE_IN_TASKS',N'MOVE_IN_PICKUP'));
+END
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConsentGrant_Relationship' AND object_id=OBJECT_ID(N'app.ConsentGrant'))
+ CREATE INDEX IX_ConsentGrant_Relationship ON app.ConsentGrant(RelationshipKey,StatusCode) INCLUDE(TopicCode);
+GO
+/* Who opened what a resident shared, so the resident can see it. */
+IF OBJECT_ID(N'app.FamilyAccessLog',N'U') IS NULL CREATE TABLE app.FamilyAccessLog(
+ FamilyAccessLogKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, WhatCode NVARCHAR(40) NOT NULL, OccurredAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_FamilyAccessLog_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilyAccessLog_What CHECK(WhatCode IN(N'SCOPE',N'MOVE_IN_STATUS',N'MOVE_IN_LOGISTICS',N'MOVE_IN_TASKS',N'MOVE_IN_PICKUP')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FamilyAccessLog_Relationship' AND object_id=OBJECT_ID(N'app.FamilyAccessLog'))
+ CREATE INDEX IX_FamilyAccessLog_Relationship ON app.FamilyAccessLog(RelationshipKey,OccurredAtUtc);
 GO
 /* Campus Family tasks and documents (FAM2). A task is something a family relationship is asked to do for one resident; a document is a reference code and a status, never the document.
    The designated signer is a relationship, so nobody else can sign for them. Both are reached only through the signed-in person's own active relationship to the resident. */

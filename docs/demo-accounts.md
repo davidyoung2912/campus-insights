@@ -39,13 +39,15 @@ Six fictional residents, one in each lease phase, share the same password. They 
 
 ## Campus apps (Family, Crew, Leasing, Connect)
 
-Nine fictional accounts, one relationship each, share the same password (`db/seed/15-constituents.sql`). Each is in its own access domain, signs in on its own app's page and reaches only that app. Campus Leasing's visitor needs no account.
+Fictional accounts, one relationship each, share the same password (`db/seed/15-constituents.sql` and the later persona seeds). Each is in its own access domain, signs in on its own app's page and reaches only that app. Campus Leasing's visitor needs no account.
 
 | User name | App | Relationship |
 | --- | --- | --- |
 | `demo.family.guarantor` | Campus Family | Guarantor |
 | `demo.family.payer` | Campus Family | Authorized payer |
 | `demo.family.emergency` | Campus Family | Emergency contact |
+| `demo.family.supporter` | Campus Family | Family supporter (`db/seed/54-family-personas.sql`) |
+| `demo.family.delegate` | Campus Family | Move-in delegate (`db/seed/54-family-personas.sql`) |
 | `demo.crew.admin` | Campus Crew | Vendor administrator |
 | `demo.crew.dispatcher` | Campus Crew | Dispatcher |
 | `demo.crew.technician` | Campus Crew | Field technician |

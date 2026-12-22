@@ -46,6 +46,8 @@ export const PRODUCT_PAGES: Readonly<Record<AppId, readonly ProductPageData[]>> 
             ['Guarantor', 'Money, Documents and Move-in: the guaranty, proof, the charges you are responsible for and move-in steps.', 'The resident\'s maintenance, messages, community life or account settings.'],
             ['Authorized payer', 'Money only: the charges you are named to pay.', 'Documents, move-in steps and anything about the resident\'s day to day.'],
             ['Emergency contact', 'Property notices, and emergency notices only.', 'Money, documents, checklists and every other notice.'],
+            ['Family supporter (preview)', 'Its own menu of planned pages. Nothing of the resident is shared yet.', 'Money, documents, the lease, maintenance and messages.'],
+            ['Move-in delegate (preview)', 'Its own menu of planned arrival pages.', 'Money, documents, the lease and maintenance.'],
           ] } },
         { id: 'invite', tone: 'warm', title: 'Invited, then activated', lead: 'Nobody is signed up on your behalf. These steps all work today.',
           steps: [
@@ -365,6 +367,8 @@ export const TRY_PEOPLE: Readonly<Record<AppId, readonly TryPerson[]>> = {
     { name: 'Guarantor', story: 'Guarantor on one lease', intro: 'Guarantees one lease and is asked to sign, send proof and help on move-in day.', sees: ['Tasks and deadlines', 'The guaranty and proof of insurance', 'The charges the guaranty covers', 'Move-in steps and property notices'], never: ['The resident\'s maintenance, messages or community life', 'Charges that are not the guarantor\'s'] },
     { name: 'Authorized payer', story: 'Pays specific charges only', intro: 'Named to pay certain charges and nothing else.', sees: ['The charges they are named to pay', 'A simulated hosted page to pay them'], never: ['Documents and move-in steps', 'Any detail of the resident\'s day to day'] },
     { name: 'Emergency contact', story: 'Hears about emergencies only', intro: 'Is told when the property has an emergency.', sees: ['Emergency notices for the property'], never: ['Money and documents', 'Every notice that is not an emergency'] },
+    { name: 'Family supporter', story: 'Supports, with no contract', intro: 'Is invited by the resident. The pages are planned and show where sharing will sit.', sees: ['A menu of planned pages'], never: ['Money, documents and the lease', 'Anything the resident has not shared'] },
+    { name: 'Move-in delegate', story: 'Helps with arrival only', intro: 'Is asked to help on move-in day. The pages are planned.', sees: ['A menu of planned arrival pages'], never: ['Money, documents and the lease', 'Maintenance records'] },
   ],
   crew: [
     { name: 'Vendor administrator', story: 'Runs the company account', intro: 'Runs a fictional company\'s account, its workers and its documents.', sees: ['The company, its coverage and documents', 'Every job and batch of the company', 'The company\'s scorecard'], never: ['Any other company', 'The property\'s internal notes'] },

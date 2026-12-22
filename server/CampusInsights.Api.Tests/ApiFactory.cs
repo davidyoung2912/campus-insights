@@ -48,6 +48,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public InMemoryReportStore Reports { get; } = new();
     public FakeLivingStore Living { get; } = new();
     public FakeConstituentStore Constituents { get; } = new();
+    public FakeFamilySharingStore FamilySharing { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
     public FakeMoveInStore MoveIn { get; } = new();
     public FakeDailyStore Daily { get; } = new();
@@ -95,6 +96,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         {
             ("f1111111-1111-1111-1111-111111111111", "demo.family.guarantor", "FAMILY_MEMBER", "FAMILY", "family", "GUARANTOR", null, "Harborstone"),
             ("f2222222-2222-2222-2222-222222222222", "demo.family.emergency", "FAMILY_MEMBER", "FAMILY", "family", "EMERGENCY", null, "Harborstone"),
+            ("f3333333-3333-3333-3333-333333333333", "demo.family.supporter", "FAMILY_MEMBER", "FAMILY", "family", "SUPPORTER", null, "Harborstone"),
+            ("f4444444-4444-4444-4444-444444444444", "demo.family.delegate", "FAMILY_MEMBER", "FAMILY", "family", "DELEGATE", null, "Harborstone"),
             ("c1111111-1111-1111-1111-111111111111", "demo.crew.technician", "CREW_MEMBER", "VENDOR", "crew", "TECHNICIAN", "Brightwork Field Services", null),
             ("a1111111-1111-1111-1111-111111111111", "demo.leasing.verified", "PROSPECT", "PROSPECT", "leasing", "VERIFIED", null, null),
             ("a2222222-2222-2222-2222-222222222222", "demo.leasing.applicant", "PROSPECT", "PROSPECT", "leasing", "APPLICANT", null, null),
@@ -116,6 +119,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             Constituents.Add(Users.Get(name).Id, product, code, Guid.NewGuid(), org, property);
         }
         Living.ResidentKey = Users.Get("demo.living.daily").Id;
+        FamilySharing.ResidentKey = Users.Get("demo.living.daily").Id;
+        FamilySharing.GranteeKey = Users.Get("demo.family.supporter").Id;
         Touchpoints.OwnerKey = Living.ResidentKey;
         Touchpoints.OtherKey = 90_001; // another resident, who has no sign-in in the fixture: only their items matter
         Touchpoints.Reset();
@@ -196,6 +201,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IReportCollabStore, EmptyReportCollabStore>();
             services.RemoveAll<IConstituentStore>();
             services.AddSingleton<IConstituentStore>(Constituents);
+            services.RemoveAll<IFamilySharingStore>();
+            services.AddSingleton<IFamilySharingStore>(FamilySharing);
             services.RemoveAll<ILivingStore>();
             services.AddSingleton<ILivingStore>(Living);
             services.RemoveAll<ITouchpointStore>();

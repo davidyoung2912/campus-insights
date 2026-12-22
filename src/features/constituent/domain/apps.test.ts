@@ -20,7 +20,7 @@ describe('the four app definitions', () => {
         expect(p.intro.length, p.key).toBeGreaterThan(10)
         expect(p.willDo.length, p.key).toBeGreaterThanOrEqual(2)
         expect(p.phase, p.key).toMatch(new RegExp(`^${{ family: 'FAM', crew: 'CRW', leasing: 'LSG', connect: 'CON' }[app.id as 'family']}\\d+$`))
-        expect(p.source, p.key).toMatch(/^(\d|LE0)/)
+        expect(p.source, p.key).toMatch(/^(\d|LE0|FA0)/)
         expect(['Preview', 'Planned']).toContain(p.status)
       }
     }
@@ -54,6 +54,18 @@ describe('the four app definitions', () => {
     expect(tabsFor(app, p).map((t) => t.key)).toEqual(['home', 'move-in', 'me'])
     expect(pagesFor(p, app.tabs.find((t) => t.key === 'move-in')!).map((x) => x.key)).toEqual(['notices'])
     expect(canReachTab(p, 'money')).toBe(false)
+  })
+  it('gives the supporter and delegate their own sections, all twelve features each, and none of the money or documents', () => {
+    const app = APPS.family
+    for (const [code, source] of [['supporter', 'FA01'], ['delegate', 'FA04']] as const) {
+      const p = findProfile(app, code)!
+      const own = tabsFor(app, p).filter((t) => t.key !== 'home' && t.key !== 'me')
+      expect(own.map((t) => t.key)).toEqual([...p.tabs])
+      const sources = own.flatMap((t) => pagesFor(p, t)).map((x) => x.source)
+      expect(new Set(sources).size, code).toBe(12)
+      expect(sources.every((s) => s.startsWith(source)), code).toBe(true)
+      expect(canReachTab(p, 'money') || canReachTab(p, 'documents') || canReachTab(p, 'move-in'), code).toBe(false)
+    }
   })
   it('keeps a technician out of invoices and crew planning', () => {
     const p = findProfile(APPS.crew, 'technician')!

@@ -76,6 +76,14 @@ export const LIVING_TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     'The file is saved on this device. Delete it if the device is shared.',
     'Everyone and everything in this demonstration is fictional.',
   ],
+  family: [
+    'Nothing about you is shared until you invite someone and tick what they may see.',
+    'Being family gives no access by itself.',
+    'Every access has an end: a date, or for a move-in delegate the end of move-in day.',
+    'Stop access signs the person out at once.',
+    'Who has looked shows when someone opened what you shared.',
+    'Nothing is emailed. You pass the invitation link on yourself.',
+  ],
   sections: [
     'This page lists everything you can open in Campus Living, grouped by where it lives.',
     'A page marked Preview shows what it will do, with your own dates. It does not work yet.',
@@ -150,7 +158,7 @@ export const LIVING_TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> =
   ],
 }
 
-const FIXED: Readonly<Record<string, string>> = { '/living': 'home', '/living/me': 'me', '/living/me/settings': 'settings', '/living/me/sections': 'sections', '/living/me/words': 'words', '/living/me/records': 'records', '/living/me/privacy': 'privacy', '/living/me/notifications': 'notifications', '/living/updates': 'updates' }
+const FIXED: Readonly<Record<string, string>> = { '/living': 'home', '/living/me': 'me', '/living/me/settings': 'settings', '/living/me/sections': 'sections', '/living/me/words': 'words', '/living/me/records': 'records', '/living/me/privacy': 'privacy', '/living/me/family': 'family', '/living/me/notifications': 'notifications', '/living/updates': 'updates' }
 
 /** The tip id for a Campus Living address, or null when the page has no tips. */
 export function livingTipId(pathname: string): string | null {

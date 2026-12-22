@@ -3,7 +3,7 @@ import { useSession } from '../shared/auth/useSession'
 import { NotFound } from '../shared/ui/NotFound'
 import { PreviewProductRoutes } from './PreviewProductRoutes'
 import { ProductRedirect } from './ProductRedirect'
-import { About, LivingAbout, LivingPersonaApp, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates, LivingWelcome, LivingWords, LivingRecords, LivingPrivacy } from './screens'
+import { About, LivingAbout, LivingFamilyAccess, LivingPersonaApp, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates, LivingWelcome, LivingWords, LivingRecords, LivingPrivacy } from './screens'
 
 /**
  * The routes for a signed-in resident: the Campus Living frame at /living and the two About sites, which stay open to everyone. Every other address leads back to /living
@@ -38,6 +38,7 @@ export function LivingApp() {
         <Route path="me/words" element={<LivingWords />} />
         <Route path="me/records" element={<LivingRecords />} />
         <Route path="me/privacy" element={<LivingPrivacy />} />
+        <Route path="me/family" element={<LivingFamilyAccess />} />
         <Route path="me/notifications" element={<LivingNotifications />} />
         <Route path="updates" element={<LivingUpdates />} />
         <Route path="updates/:touchpointId" element={<LivingTouchpoint />} />

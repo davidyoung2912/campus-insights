@@ -94,8 +94,8 @@ CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSU
 ORDER BY x.Subject;
 SELECT u.ExternalSubject DemoUser,a.Cnt ReachableProperties FROM app.AppUser u
 CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()))a ORDER BY u.ExternalSubject;
-/* 16 staff, investor, partner and administrator demo accounts (seed 01) plus 9 Campus Family, Crew, Leasing and Connect accounts (seed 15) 7 Campus Leasing personas (seed 39) and 1 marketing reviewer (seed 47) and 4 Campus Living personas (seed 48); residents (seed 09) are counted apart. */
-SELECT N'DemoUsersWithPassword' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,37) ExpectedValue,CASE WHEN COUNT_BIG(*)=37 THEN N'PASS' ELSE N'FAIL' END Result
+/* 16 staff, investor, partner and administrator demo accounts (seed 01) plus 9 Campus Family, Crew, Leasing and Connect accounts (seed 15) 7 Campus Leasing personas (seed 39) and 1 marketing reviewer (seed 47) and 2 Campus Family personas (seed 54) and 4 Campus Living personas (seed 48); residents (seed 09) are counted apart. */
+SELECT N'DemoUsersWithPassword' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,39) ExpectedValue,CASE WHEN COUNT_BIG(*)=39 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.AppUser WHERE PasswordHash IS NOT NULL AND AccessDomainCode<>N'RESIDENT';
 /* FINANCE: every approved ledger account has a mapping in effect, and every month of 2024-2026 has a period status. */
 SELECT N'UnmappedLedgerAccounts' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result

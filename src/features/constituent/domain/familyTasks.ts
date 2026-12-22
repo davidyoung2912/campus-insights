@@ -1,3 +1,5 @@
+import { formatDay } from './day'
+import { SHARING_LIVE_PAGES } from './familySharing'
 import { z } from 'zod'
 import type { FamilyDocumentData, FamilyTaskData } from '../../../shared/api/types'
 
@@ -23,14 +25,7 @@ export function deadlineText(t: Pick<FamilyTaskData, 'state' | 'dueDate' | 'days
   return `Due ${due}, in ${d} day${d === 1 ? '' : 's'}`
 }
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']
-
-/** A yyyy-mm-dd day as "28 Dec 2026", with no time zone shift. */
-export function formatDay(iso: string): string {
-  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
-  if (!y || !m || !d) return iso
-  return `${d} ${MONTHS[m - 1]} ${y}`
-}
+export { formatDay }
 
 /** One sentence at the top of the task list: what is left, most urgent first. */
 export function taskSummary(tasks: readonly Pick<FamilyTaskData, 'state'>[]): string {
@@ -118,6 +113,7 @@ export const LIVE_PAGES: ReadonlySet<string> = new Set([
   'leasing/followup/next-best-follow-up-queue', 'leasing/followup/omnichannel-interaction-timeline', 'leasing/followup/prospect-specific-next-step-plan', 'leasing/followup/human-escalation-from-leasing-concierge',
   'leasing/desk/availability-and-pricing-share-cards', 'leasing/desk/tour-scheduling-workbench', 'leasing/desk/application-handoff-visibility',
   'leasing/quality/source-system-activity-capture', 'leasing/quality/consultant-coaching-and-quality-view',
+  ...SHARING_LIVE_PAGES, // FAM6, see familySharing.ts
   // LSG11
   'leasing/application/co-applicant-and-guarantor-invitation', 'leasing/application/electronic-signature-handoff',
   'leasing/application/payment-and-fee-task-handoff', 'leasing/application/lease-confirmed-resident-transition',

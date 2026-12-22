@@ -135,6 +135,7 @@ const FIXED_HELP: Readonly<Record<string, string>> = {
   '/living/me/settings': 'Display settings change the text size, colours and motion on this device only.',
   '/living/me/records': 'My records puts your lease, what you confirmed or disputed, your move-in record and your repairs on one page you can print.',
   '/living/me/privacy': 'Privacy and my data says what is kept and who sees it, and gives you a copy as a file.',
+  '/living/me/family': 'Family access is where you invite a family supporter or move-in delegate, choose what they see and until when, stop it at any time and see who has looked.',
   '/living/me/words': 'Words we use explains the words the app uses, such as request, dispute and on hold.',
   '/living/me/sections': 'All sections lists every page you can open, and says which ones are not built yet.',
   '/living/me/notifications': 'How you are told lets you choose how updates reach you and when. It also shows what would have been sent, which is nothing in this demonstration.',

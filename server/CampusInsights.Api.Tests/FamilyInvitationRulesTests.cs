@@ -40,6 +40,8 @@ public class FamilyInvitationRulesTests
     [InlineData("GUARANTOR", true)]
     [InlineData("PAYER", true)]
     [InlineData("EMERGENCY", true)]
+    [InlineData("SUPPORTER", false)]
+    [InlineData("DELEGATE", false)]
     [InlineData("ADMIN", false)]
     [InlineData("guarantor", false)]
     [InlineData(null, false)]

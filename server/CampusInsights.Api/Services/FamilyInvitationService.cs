@@ -29,7 +29,8 @@ public sealed class FamilyInvitationService(IFamilyInvitationStore store, IPassw
         var rule = ConstituentCatalog.Find("family", row.RelationshipCode) ?? throw ApiException.NotFound("This invitation was not found.");
         var status = FamilyInvitationRules.EffectiveStatus(row.Status, row.ExpiresAtUtc, clock.UtcNow);
         return new FamilyInvitationPreview(row.RelationshipCode, rule.Name, row.PropertyName, status, row.ExpiresAtUtc, FamilyInvitationRules.MaskEmail(row.InviteeEmail),
-            FamilyInvitationRules.WillSee(row.RelationshipCode), FamilyInvitationRules.WillNotSee(),
+            [.. FamilyInvitationRules.WillSee(row.RelationshipCode), .. FamilySharingRules.Topics.Where(t => (row.TopicCodes ?? "").Split(',').Contains(t.Code)).Select(t => "Shared with you: " + t.Label)],
+            FamilyInvitationRules.WillNotSee(),
             $"Simulated message to {FamilyInvitationRules.MaskEmail(row.InviteeEmail)}: your Campus Family code is {FamilyInvitationRules.DemoVerificationCode}. Nothing was sent; this is a demonstration.");
     }
 
