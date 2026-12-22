@@ -171,3 +171,5 @@ Accommodation requests (`dw.FactAccommodation`): restricted. Type, stage, dates 
 Network service (`dw.FactNetworkService`, `FactNetworkDay`, `FactNetworkTicket`): building-level samples and counts. No device, address or traffic is identified.
 
 Access and security (`dw.FactSiteSpot`, `FactSiteFault`, `FactLockout`, `FactAccessKey`, `FactPatrolWeek`): places, times and counts. No person, unit or movement record; the plan is schematic.
+
+Shared services (`dw.FactServiceWork`, `FactWorkStep`, `FactTeamQueue`): team and step totals. No person is recorded, so it cannot be used to watch an individual.

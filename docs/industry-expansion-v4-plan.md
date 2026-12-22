@@ -12,7 +12,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 | V4f | E22 Accommodation requests | `accommodations` | built; front end checked, C# and SQL not run |
 | V4g | E23 Internet and building technology | `network` | built; front end checked, C# and SQL not run |
 | V4h | E24 Access, keys and site security | `access` | built; front end checked, C# and SQL not run |
-| V4i | E29 Head office and shared services | `sharedservices` | to do |
+| V4i | E29 Head office and shared services | `sharedservices` | built; front end checked, C# and SQL not run |
 | V4j | E30 Controls and internal audit | `controls` | to do |
 | V4k | E31 Stores, turn materials, equipment and warranties | `supplychain` | to do |
 | V4l | E32 Campus intelligence | `campus` | to do |

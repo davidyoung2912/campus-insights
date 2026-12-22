@@ -2064,3 +2064,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `network` (`OPERATIONS.READ`; `GET /dashboards/network`): tickets, upgrades and notices need `ACTIONS.WRITE`; credits need `SUPPLY.WORK`.
 
 `access` (`OPERATIONS.READ`; `GET /dashboards/access`): every action needs `ACTIONS.WRITE`; a replacement charge is approved by a second person with `COLLECTIONS.APPROVE`.
+
+`sharedservices` (`OPERATIONS.READ`; `GET /dashboards/sharedservices`): every action needs `ACTIONS.WRITE`; a move to a central team is approved by a second person with `SUPPLY.APPROVE`.

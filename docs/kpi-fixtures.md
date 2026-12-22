@@ -2168,3 +2168,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 110. Access, keys and site security (V4h)
 
 `AccessReviewTests`: a place never faulted has nothing open; only a fob (not a key) with no deactivation is live.
+
+## 111. Head office and shared services (V4i)
+
+`SharedServiceReviewTests`: 100 hours over 10 pieces and 200 over 30 are 7.5 hours each, not the average of 10 and 6.7.

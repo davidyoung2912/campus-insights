@@ -414,6 +414,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/102-v4-sharedservices.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

@@ -3,7 +3,7 @@ const AREAS: readonly { title: string; codes: readonly string[] }[] = [
   { title: 'Leasing and market', codes: ['leads', 'renewals', 'shortstays', 'screening', 'changes', 'market', 'experience', 'reputation'] },
   { title: 'Money and capital', codes: ['assurance', 'payments', 'addons', 'contracts', 'capital', 'close', 'tax', 'cash', 'deals', 'agreements', 'openings', 'fees'] },
   { title: 'Residents and buildings', codes: ['movedays', 'assignments', 'deposits', 'utilities', 'energy', 'condition', 'requests', 'programmes', 'network', 'access'] },
-  { title: 'People and risk', codes: ['people', 'risk', 'emergencies', 'licences', 'conduct', 'accommodations'] },
+  { title: 'People and risk', codes: ['people', 'risk', 'emergencies', 'licences', 'conduct', 'accommodations', 'sharedservices'] },
 ]
 
 export interface ReviewItem { reviewCode: string; title: string; subtitle: string }

@@ -91,6 +91,7 @@ public interface IReviewFactsReader
     Task<AccommodationFacts> AccommodationAsync(ReviewScope scope, CancellationToken ct);
     Task<NetworkFacts> NetworkAsync(ReviewScope scope, CancellationToken ct);
     Task<AccessFacts> AccessAsync(ReviewScope scope, CancellationToken ct);
+    Task<SharedServiceFacts> SharedServiceAsync(ReviewScope scope, CancellationToken ct);
     Task<OpeningFacts> OpeningsAsync(ReviewScope scope, CancellationToken ct);
     Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct);
     Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct);

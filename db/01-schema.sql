@@ -5668,5 +5668,21 @@ IF OBJECT_ID(N'dw.FactPatrolWeek',N'U') IS NULL CREATE TABLE dw.FactPatrolWeek(
  CONSTRAINT UQ_PatrolWeek UNIQUE(PropertyKey,WeekStartDate),
  CONSTRAINT FK_PatrolWeek_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 GO
+/* HEAD OFFICE AND SHARED SERVICES (industry expansion V4i, E29). Work by type, place and team, the steps it took and team queues. Teams only, never a person. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactServiceWork',N'U') IS NULL CREATE TABLE dw.FactServiceWork(
+ ServiceWorkKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, WorkTypeCode NVARCHAR(12) NOT NULL, PlaceCode NVARCHAR(8) NOT NULL, TeamCode NVARCHAR(12) NOT NULL,
+ Volume INT NOT NULL, ElapsedHours INT NOT NULL, HandBacks INT NOT NULL, Cost DECIMAL(19,4) NOT NULL, TargetHours INT NOT NULL,
+ CONSTRAINT UQ_ServiceWork UNIQUE(PropertyKey,MonthStartDate,WorkTypeCode),
+ CONSTRAINT FK_ServiceWork_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ServiceWork_Place CHECK(PlaceCode IN(N'SITE',N'CENTRAL')),
+ CONSTRAINT CK_ServiceWork_Counts CHECK(Volume>0 AND HandBacks<=Volume));
+IF OBJECT_ID(N'dw.FactWorkStep',N'U') IS NULL CREATE TABLE dw.FactWorkStep(
+ WorkStepKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, StepCode NVARCHAR(10) NOT NULL, NextStepCode NVARCHAR(10) NULL, Volume INT NOT NULL, TotalHours INT NOT NULL,
+ CONSTRAINT FK_WorkStep_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactTeamQueue',N'U') IS NULL CREATE TABLE dw.FactTeamQueue(
+ TeamQueueKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, TeamCode NVARCHAR(12) NOT NULL, WeekStartDate DATE NOT NULL, WaitingCount INT NOT NULL,
+ CONSTRAINT UQ_TeamQueue UNIQUE(PropertyKey,TeamCode,WeekStartDate),
+ CONSTRAINT FK_TeamQueue_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
 SET NOEXEC OFF;
 GO

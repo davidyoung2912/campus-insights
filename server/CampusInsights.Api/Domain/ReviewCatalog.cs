@@ -79,6 +79,7 @@ public static class ReviewCatalog
         new("accommodations", "Accommodation requests", "Where each request is, what is due and what was recorded", PermissionCodes.AccommodationRead),
         new("network", "Internet and building technology", "Uptime and speed by building, tickets by cause and credits due", PermissionCodes.OperationsRead),
         new("access", "Access, keys and site security", "Door and camera faults, lockouts, keys not returned and patrol cover", PermissionCodes.OperationsRead),
+        new("sharedservices", "Head office and shared services", "What work is done where, how long it takes and what comes back", PermissionCodes.OperationsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -407,6 +408,13 @@ public static class ReviewCatalog
         About("access", "raise-fault", "Raise the fault", PermissionCodes.ActionsWrite, "SITE_FAULT", ReviewStatus.Open, Date("targetDate", "Repair by")),
         Move("access", "close-fault", "Mark repaired", PermissionCodes.ActionsWrite, "SITE_FAULT", Open, ReviewStatus.Done, Text("note", "What was done")),
         Create("access", "adjust-patrol", "Adjust patrol cover", PermissionCodes.ActionsWrite, "PATROL_CHANGE", ReviewStatus.Done, Number("amount", "Hours a week", 0, 168), Text("title", "Why")),
+
+        About("sharedservices", "move-central", "Propose moving it central", PermissionCodes.ActionsWrite, "CENTRAL_MOVE", ReviewStatus.Pending, Text("note", "Which team and why")),
+        .. Decision("sharedservices", "central-move", PermissionCodes.SupplyApprove, "CENTRAL_MOVE"),
+        About("sharedservices", "set-service-target", "Set a service target", PermissionCodes.ActionsWrite, "SERVICE_TARGET", ReviewStatus.Done, Number("amount", "Hours", 1, 720)) with { KeepSubject = false },
+        About("sharedservices", "rebalance-queue", "Rebalance the queue", PermissionCodes.ActionsWrite, "QUEUE_REBALANCE", ReviewStatus.Done, Text("note", "How")) with { KeepSubject = false },
+        Create("sharedservices", "start-trial", "Trial a change here", PermissionCodes.ActionsWrite, "CHANGE_TRIAL", ReviewStatus.Open, Text("title", "What changes"), Date("targetDate", "Compare on")),
+        Move("sharedservices", "close-trial", "Record the result", PermissionCodes.ActionsWrite, "CHANGE_TRIAL", Open, ReviewStatus.Done, Choice("choice", "Result", "KEEP", "DROP")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

@@ -90,6 +90,9 @@ IF SCHEMA_ID(N'slacksim') IS NOT NULL EXEC(N'DROP SCHEMA slacksim');
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS dw.FactTeamQueue;
+DROP TABLE IF EXISTS dw.FactWorkStep;
+DROP TABLE IF EXISTS dw.FactServiceWork;
 DROP TABLE IF EXISTS dw.FactPatrolWeek;
 DROP TABLE IF EXISTS dw.FactAccessKey;
 DROP TABLE IF EXISTS dw.FactLockout;

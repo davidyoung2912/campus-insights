@@ -127,6 +127,9 @@ public static class WorklistDashboardEndpoints
         v1.MapGet("/dashboards/access", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("access", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.OperationsRead).WithName("getAccessDashboard").WithTags(tag);
+        v1.MapGet("/dashboards/sharedservices", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("sharedservices", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.OperationsRead).WithName("getSharedServiceDashboard").WithTags(tag);
 
         v1.MapGet("/dashboards/openings", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("openings", q, http, current, s, clock, ct))
