@@ -2050,3 +2050,5 @@ The app is not an alarm system and contacts no emergency service. Plan `collabor
 Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned): a situation report every 2, 4 or 24 hours by severity; status line 160 characters; notice part 120, composed notice 400.
 
 `fees` (`PORTFOLIO.READ`; `GET /dashboards/fees`): proposals, retirements and waivers need `COLLECTIONS.WORK` and are decided by a second person with `COLLECTIONS.APPROVE`; listing checks and corrections need `MARKET.WORK`.
+
+`requests` (`OPERATIONS.READ`; `GET /dashboards/requests`): every action needs `ACTIONS.WRITE`.

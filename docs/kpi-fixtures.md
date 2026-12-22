@@ -2140,3 +2140,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 103. Fees and price disclosure (V4a)
 
 `FeeReviewTests`: a listing showing no mandatory fee where a property has two leaves two out; only the latest check of a channel counts.
+
+## 104. Resident requests and response (V4b)
+
+`RequestReviewTests`, as of 1 December 2026: opened 14:00 and unanswered has waited 10 hours, past the 8 hour target (untuned); answered at 17:00 has waited 3.

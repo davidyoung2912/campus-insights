@@ -157,3 +157,5 @@ A technician's unit record holds a unit code, a kind and a short note that asks 
 Hand-offs about deals, fee disputes and rate hedges stay in the app and post nothing to Slack.
 
 Fees and listings (`dw.FactFee`, `FactListingCheck`, `FactDisclosureRule`): prices and counts by property. No resident is named. Disclosure rules are fictional.
+
+Service requests (`dw.FactServiceRequest`): topic, channel and times. No resident and no message text.

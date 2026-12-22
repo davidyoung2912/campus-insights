@@ -5,7 +5,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 | Part | Domain | Review code | Status |
 |---|---|---|---|
 | V4a | E17 Fees and price disclosure | `fees` | built; front end checked, C# and SQL not run |
-| V4b | E18 Resident requests and response | `requests` | to do |
+| V4b | E18 Resident requests and response | `requests` | built; front end checked, C# and SQL not run |
 | V4c | E19 Community programmes | `programmes` | to do |
 | V4d | E20 Reputation and public reviews | `reputation` | to do |
 | V4e | E21 Conduct and community standards | `conduct` | to do |

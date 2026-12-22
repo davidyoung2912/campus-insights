@@ -102,6 +102,7 @@
 :r $(DbFolder)/seed/92-incidents.sql
 :r $(DbFolder)/seed/93-turn-channel.sql
 :r $(DbFolder)/seed/94-v4-fees.sql
+:r $(DbFolder)/seed/95-v4-requests.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

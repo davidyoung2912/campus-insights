@@ -2,7 +2,7 @@ namespace CampusInsights.Api.Data;
 
 // Fees and price disclosure (E17): the fee schedule, the listing checks made by the as-of date and the disclosure rule of each property's region.
 
-public sealed class FeeRow
+public sealed class PropertyFeeRow
 {
     public string FeeCode { get; set; } = "";
     public string PropertyCode { get; set; } = "";
@@ -33,13 +33,13 @@ public sealed class DisclosureRuleRow
     public DateOnly EffectiveDate { get; set; }
 }
 
-public sealed record FeeFacts(IReadOnlyList<FeeRow> Fees, IReadOnlyList<ListingCheckRow> Checks, IReadOnlyList<DisclosureRuleRow> Rules);
+public sealed record FeeFacts(IReadOnlyList<PropertyFeeRow> Fees, IReadOnlyList<ListingCheckRow> Checks, IReadOnlyList<DisclosureRuleRow> Rules);
 
 public sealed partial class DapperReviewStore
 {
     public async Task<FeeFacts> FeeAsync(ReviewScope scope, CancellationToken ct)
     {
-        var fees = await Query<FeeRow>(Scoped + """
+        var fees = await Query<PropertyFeeRow>(Scoped + """
             SELECT f.FeeCode, sp.PropertyCode, f.FeeTypeCode, f.MonthlyAmount, f.IsMandatory, CASE WHEN f.ApprovedDate <= @AsOf THEN f.ApprovedDate END AS ApprovedDate,
                    f.YearIncome, f.BilledCount, f.WaivedCount, f.WaivedAmount
             FROM dw.FactFee f JOIN sp ON sp.PropertyKey = f.PropertyKey

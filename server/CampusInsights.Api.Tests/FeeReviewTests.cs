@@ -9,7 +9,7 @@ public class FeeReviewTests
     [Fact]
     public void Missing_fees_and_the_latest_check()
     {
-        FeeRow[] fees = [new() { PropertyCode = "A", IsMandatory = true }, new() { PropertyCode = "A", IsMandatory = true }, new() { PropertyCode = "A", IsMandatory = false }];
+        PropertyFeeRow[] fees = [new() { PropertyCode = "A", IsMandatory = true }, new() { PropertyCode = "A", IsMandatory = true }, new() { PropertyCode = "A", IsMandatory = false }];
         var old = new ListingCheckRow { PropertyCode = "A", ChannelCode = "PRINT", CheckedDate = new DateOnly(2026, 1, 15), MandatoryShown = 2 };
         var latest = new ListingCheckRow { PropertyCode = "A", ChannelCode = "PRINT", CheckedDate = new DateOnly(2026, 4, 15), MandatoryShown = 0 };
         Assert.Same(latest, Assert.Single(FeeReviews.Latest([old, latest])));

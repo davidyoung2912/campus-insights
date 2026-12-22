@@ -10,7 +10,7 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
-  { value: '29', label: 'working reviews' },
+  { value: '30', label: 'working reviews' },
   { value: '51', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
@@ -91,6 +91,7 @@ export const REVIEW_CARDS: readonly ReviewCard[] = [
   { code: 'licences', icon: 'lock', title: 'Licences and rules', see: 'What expires next, training coverage by role and rule changes not yet assessed.', act: ['Start a renewal', 'Assign training', 'Assess a rule change and sign off a property'] },
   { code: 'condition', icon: 'facilities', title: 'Furniture, pests and water', see: 'Furniture by unit, pest, leak and mould reports, what keeps coming back and what is late.', act: ['Order a replacement', 'Schedule a treatment or hold a unit', 'Confirm clearance'] },
   { code: 'fees', icon: 'finance', title: 'Fees and price disclosure', see: 'Advertised rent against total monthly cost, fee income, listings that leave a mandatory fee out and waivers.', act: ['Propose or retire a fee', 'Record a listing check', 'Approve a waiver'] },
+  { code: 'requests', icon: 'users', title: 'Resident requests and response', see: 'When requests arrive, how long a first reply takes, what is open by topic and whether replies are inside target.', act: ['Claim or reassign a request', 'Escalate or link it to a work order', 'Set after-hours cover'] },
   { code: 'openings', icon: 'asset', title: 'Opening a new building', see: 'What the opening date depends on, punch items, units ready and the signed beds at stake.', act: ['Close an item with evidence', 'Declare a date at risk for a second person', 'Propose fallback housing'] },
   { code: 'people', icon: 'users', title: 'Staffing', see: 'Vacancies, overtime and workload by role, never by name.', act: ['Open a requisition', 'Ask for and approve overtime', 'Plan seasonal staffing'] },
   { code: 'risk', icon: 'shield', title: 'Risk and insurance', see: 'Incidents, inspections, policies and the risk register.', act: ['Add a corrective action', 'Close it with an evidence reference', 'Start a policy renewal'] },

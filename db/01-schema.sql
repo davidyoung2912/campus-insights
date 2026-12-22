@@ -5579,5 +5579,15 @@ IF OBJECT_ID(N'dw.FactDisclosureRule',N'U') IS NULL CREATE TABLE dw.FactDisclosu
  CONSTRAINT FK_DisclosureRule_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
  CONSTRAINT CK_DisclosureRule_Requirement CHECK(RequirementCode IN(N'TOTAL_PRICE',N'ITEMISED')));
 GO
+/* RESIDENT REQUESTS AND RESPONSE (industry expansion V4b, E18). One row a request: topic, channel and times. No message text and no resident. Separate from a Campus Living resident's own requests. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactServiceRequest',N'U') IS NULL CREATE TABLE dw.FactServiceRequest(
+ ServiceRequestKey BIGINT IDENTITY PRIMARY KEY, RequestCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TopicCode NVARCHAR(12) NOT NULL, ChannelCode NVARCHAR(8) NOT NULL,
+ OpenedAtUtc DATETIME2(0) NOT NULL, FirstReplyAtUtc DATETIME2(0) NULL, ClosedAtUtc DATETIME2(0) NULL, OutcomeCode NVARCHAR(12) NULL,
+ CONSTRAINT UQ_ServiceRequest_Code UNIQUE(RequestCode),
+ CONSTRAINT FK_ServiceRequest_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ServiceRequest_Topic CHECK(TopicCode IN(N'MAINTENANCE',N'BILLING',N'ACCESS',N'NOISE',N'PACKAGE',N'INTERNET',N'OTHER')),
+ CONSTRAINT CK_ServiceRequest_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'ANSWERED',N'WORK_ORDER',N'ESCALATED',N'NO_REPLY')),
+ CONSTRAINT CK_ServiceRequest_Times CHECK((FirstReplyAtUtc IS NULL OR FirstReplyAtUtc>=OpenedAtUtc) AND (ClosedAtUtc IS NULL OR ClosedAtUtc>=OpenedAtUtc)));
+GO
 SET NOEXEC OFF;
 GO

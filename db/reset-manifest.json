@@ -386,6 +386,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/95-v4-requests.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

@@ -14,7 +14,7 @@ public static class FeeReviews
         checks.GroupBy(c => (c.PropertyCode, c.ChannelCode)).Select(g => g.OrderByDescending(c => c.CheckedDate).First()).ToList();
 
     /// <summary>How many mandatory fees a listing left out; never below nothing.</summary>
-    public static int Missing(ListingCheckRow c, IReadOnlyList<FeeRow> fees) => Math.Max(0, fees.Count(f => f.PropertyCode == c.PropertyCode && f.IsMandatory) - c.MandatoryShown);
+    public static int Missing(ListingCheckRow c, IReadOnlyList<PropertyFeeRow> fees) => Math.Max(0, fees.Count(f => f.PropertyCode == c.PropertyCode && f.IsMandatory) - c.MandatoryShown);
 
     private static string Words(string code) => ReviewCatalog.Words(code);
 

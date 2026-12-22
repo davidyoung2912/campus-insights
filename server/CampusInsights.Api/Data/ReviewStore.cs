@@ -84,6 +84,7 @@ public interface IReviewFactsReader
     Task<LicenceFacts> LicencesAsync(ReviewScope scope, CancellationToken ct);
     Task<UnitConditionFacts> ConditionAsync(ReviewScope scope, CancellationToken ct);
     Task<FeeFacts> FeeAsync(ReviewScope scope, CancellationToken ct);
+    Task<RequestFacts> RequestAsync(ReviewScope scope, CancellationToken ct);
     Task<OpeningFacts> OpeningsAsync(ReviewScope scope, CancellationToken ct);
     Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct);
     Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct);

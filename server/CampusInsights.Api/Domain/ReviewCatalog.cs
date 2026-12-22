@@ -72,6 +72,7 @@ public static class ReviewCatalog
         new("condition", "Furniture, pests and water", "Condition by unit, repeat reports and time to clear", PermissionCodes.OperationsRead),
         new("openings", "Opening a new building", "What the date depends on, units ready and signed beds affected", PermissionCodes.PortfolioRead),
         new("fees", "Fees and price disclosure", "What a resident pays beyond rent, what listings show and what is waived", PermissionCodes.PortfolioRead),
+        new("requests", "Resident requests and response", "When requests arrive, how fast they are answered and what is still open", PermissionCodes.OperationsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -348,6 +349,14 @@ public static class ReviewCatalog
             Choice("choice", "Result", "ALL_FEES_SHOWN", "FEE_MISSING"), Text("title", "Which listing")),
         About("fees", "correct-listing", "Correct the listing", PermissionCodes.MarketWork, "LISTING_FIX", ReviewStatus.Open, Date("targetDate", "Fix by")),
         Move("fees", "close-listing-fix", "Mark corrected", PermissionCodes.MarketWork, "LISTING_FIX", Open, ReviewStatus.Done, Text("note", "What changed")),
+
+        About("requests", "claim-request", "Claim it", PermissionCodes.ActionsWrite, "REQUEST_CLAIM", ReviewStatus.Open),
+        Move("requests", "reassign-request", "Reassign", PermissionCodes.ActionsWrite, "REQUEST_CLAIM", Open, ReviewStatus.Open, Text("note", "To which team")),
+        Move("requests", "close-claim", "Mark answered", PermissionCodes.ActionsWrite, "REQUEST_CLAIM", Open, ReviewStatus.Done),
+        About("requests", "escalate-request", "Escalate", PermissionCodes.ActionsWrite, "REQUEST_ESCALATION", ReviewStatus.Open, Text("note", "Why")),
+        Move("requests", "close-escalation-request", "Close", PermissionCodes.ActionsWrite, "REQUEST_ESCALATION", Open, ReviewStatus.Done, Text("note", "What was done")),
+        About("requests", "link-work-order", "Link a work order", PermissionCodes.ActionsWrite, "REQUEST_WORK_ORDER", ReviewStatus.Done, Text("note", "Work order code")),
+        Create("requests", "set-cover", "Set after-hours cover", PermissionCodes.ActionsWrite, "AFTER_HOURS_COVER", ReviewStatus.Done, Text("title", "Which team covers"), Date("targetDate", "From")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);
