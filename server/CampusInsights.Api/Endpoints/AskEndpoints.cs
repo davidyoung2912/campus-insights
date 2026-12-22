@@ -33,6 +33,17 @@ public static class AskEndpoints
             })
             .WithTags("Campus Leasing").RequirePermission(PermissionCodes.LeasingTeamLeads).WithName("setLeasingDeskLeadLost");
 
+        v1.MapPost("/crew/jobs/{jobId:guid}/unit-records", async (Guid jobId, CreateCrewUnitRecordRequest request, ICurrentUser current, IAskService svc, Guid? relationshipId, CancellationToken ct) =>
+            {
+                await svc.RecordOnJobAsync(await current.LoadAsync(ct), relationshipId, jobId, request, ct);
+                return Results.NoContent();
+            })
+            .WithTags("Campus Crew").RequirePermission(PermissionCodes.CrewUse).WithName("createCrewUnitRecord");
+
+        v1.MapGet("/leasing/team/manage/late-openings", async (HttpContext http, ICurrentUser current, IAskService svc, IClock clock, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.LateOpeningsAsync(await current.LoadAsync(ct), ct), DataStatuses.Illustrative)))
+            .WithTags("Campus Leasing").RequirePermission(PermissionCodes.LeasingTeamManage).WithName("getLeasingLateOpenings");
+
         return v1;
     }
 }

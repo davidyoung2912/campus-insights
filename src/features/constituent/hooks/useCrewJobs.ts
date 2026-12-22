@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  acceptCrewJob, addCrewEvidence, addCrewLine, arriveCrewJob, askCrewJob, assignCrewJob, blockCrewJob, completeCrewJob, declineCrewJob, getCrewBatches, getCrewField, getCrewJobs, planCrewBatch,
+  acceptCrewJob, addCrewEvidence, addCrewUnitRecord, addCrewLine, arriveCrewJob, askCrewJob, assignCrewJob, blockCrewJob, completeCrewJob, declineCrewJob, getCrewBatches, getCrewField, getCrewJobs, planCrewBatch,
   removeCrewLine, setCrewBatchUnit, setCrewCheck,
 } from '../../../shared/api/crewEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
@@ -27,6 +27,7 @@ export function useCrewJobActions(relationshipId: string | undefined) {
     accept: useMutation({ mutationFn: (jobId: string) => acceptCrewJob(jobId, relationshipId), onSuccess }),
     decline: useMutation({ mutationFn: (v: { jobId: string; reasonCode: string }) => declineCrewJob(v.jobId, v.reasonCode, relationshipId), onSuccess }),
     assign: useMutation({ mutationFn: (v: { jobId: string; workerId: string }) => assignCrewJob(v.jobId, v.workerId, relationshipId), onSuccess }),
+    record: useMutation({ mutationFn: (v: { jobId: string; kind: string; note: string }) => addCrewUnitRecord(v.jobId, v.kind, v.note, relationshipId) }),
     ask: useMutation({ mutationFn: (v: { jobId: string; topic: string; note: string | null }) => askCrewJob(v.jobId, v.topic, v.note, relationshipId), onSuccess }),
   }
 }

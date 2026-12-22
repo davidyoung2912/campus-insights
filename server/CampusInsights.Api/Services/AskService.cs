@@ -9,10 +9,12 @@ public interface IAskService
     Task<ResidentAsksData> MineAsync(UserRecord user, CancellationToken ct);
     Task<ResidentAsksData> AskAsync(UserRecord user, CreateAskRequest request, CancellationToken ct);
     Task EnquireAsync(UserRecord user, CreateGroupEnquiryRequest request, CancellationToken ct);
+    Task RecordOnJobAsync(UserRecord user, Guid? relationshipId, Guid jobId, CreateCrewUnitRecordRequest request, CancellationToken ct);
+    Task<IReadOnlyList<LateOpeningData>> LateOpeningsAsync(UserRecord user, CancellationToken ct);
 }
 
 /// <summary>What residents and prospects put to the office. Audited with codes only, never the note or the organisation's name.</summary>
-public sealed class AskService(IAskStore store, ILeasingPublicService listings, IClock clock, IAuditLog audit) : IAskService
+public sealed class AskService(IAskStore store, ILeasingPublicService listings, ICrewJobService jobs, IClock clock, IAuditLog audit) : IAskService
 {
     public async Task<ResidentAsksData> MineAsync(UserRecord user, CancellationToken ct)
     {
@@ -50,6 +52,24 @@ public sealed class AskService(IAskStore store, ILeasingPublicService listings, 
             throw ApiException.NotFound();
         await audit.WriteAsync(user.ExternalSubject, "LEASING_GROUP_ENQUIRY", "Property", request.PropertyId, AuditOutcome.Success, new { beds = request.Beds }, ct);
     }
+
+    public async Task RecordOnJobAsync(UserRecord user, Guid? relationshipId, Guid jobId, CreateCrewUnitRecordRequest request, CancellationToken ct)
+    {
+        var (label, verb) = request.Kind switch { "TREATMENT" => ("Treatment", "treated"), "FURNITURE_ORDER" => ("Replacement", "needs replacing"), _ => throw Bad("kind", "Pick treatment or replacement.") };
+        var note = request.Note?.Trim();
+        if (string.IsNullOrEmpty(note) || note.Length > 200) throw Bad("note", $"Say what was {verb}, in up to 200 characters.");
+        // The crew queue holds only the jobs this person may see; a job outside it does not exist to them.
+        var job = (await jobs.JobsAsync(user, relationshipId, ct)).Jobs.FirstOrDefault(j => j.Id == jobId) ?? throw ApiException.NotFound();
+        if (job.State != "ACCEPTED") throw ApiException.Conflict("Accept the job before recording on it.");
+        var place = await store.JobAsync(jobId, ct) ?? throw ApiException.NotFound();
+        if (place.UnitCode is null) throw ApiException.Conflict("This job is not for a unit.");
+        if (!await store.AddAsync(new NewAsk("condition", request.Kind!, place.PropertyKey, null, place.UnitCode, $"{label}: {place.UnitCode}, {job.WorkOrderCode}", null, null, null, note, user.Id, clock.Today, clock.UtcNow), ct))
+            throw ApiException.Conflict("That is already recorded for this unit and waiting.");
+        await audit.WriteAsync(user.ExternalSubject, "CREW_UNIT_RECORD", "CrewJob", jobId, AuditOutcome.Success, new { kind = request.Kind }, ct);
+    }
+
+    public async Task<IReadOnlyList<LateOpeningData>> LateOpeningsAsync(UserRecord user, CancellationToken ct) =>
+        (await store.LateOpeningsAsync(user.Id, clock.UtcNow, clock.Today, ct)).Select(o => new LateOpeningData(o.PropertyName, o.PlannedOpenDate, o.UnitsLate, o.SignedBeds)).ToList();
 
     private static ApiException Bad(string field, string message) => ApiException.Invalid(errors: new Dictionary<string, string[]> { [field] = [message] });
 }

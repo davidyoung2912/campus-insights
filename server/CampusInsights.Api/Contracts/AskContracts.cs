@@ -7,3 +7,6 @@ public sealed record ResidentAsksData(IReadOnlyList<AskKindData> Kinds, IReadOnl
 public sealed record CreateAskRequest(string? Kind, string? Choice, string? Note);
 public sealed record CreateGroupEnquiryRequest(Guid PropertyId, string? Organisation, int Beds, DateOnly ArrivalDate);
 public sealed record LeadLostRequest(string? Reason);
+/// <summary>A technician records on a job that a unit was treated (TREATMENT) or needs something replaced (FURNITURE_ORDER).</summary>
+public sealed record CreateCrewUnitRecordRequest(string? Kind, string? Note);
+public sealed record LateOpeningData(string PropertyName, DateOnly PlannedOpenDate, int UnitsLate, int SignedBeds);

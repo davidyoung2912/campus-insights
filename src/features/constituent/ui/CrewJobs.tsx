@@ -8,7 +8,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
-import { Ban, CircleCheck, ListChecks, MessageCircleQuestion, Send, UserPlus, Wrench, X } from '../../../shared/ui/icons'
+import { Ban, CircleCheck, ClipboardCheck, ListChecks, MessageCircleQuestion, Send, UserPlus, Wrench, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { workButtonLabel } from '../domain/crewField'
 import { assigneeText, jobTone, MAX_NOTE, offerText, orderJobs, placeText, queueSummary, questionSchema, questionServerErrors, type QuestionValues } from '../domain/crewJobs'
@@ -17,7 +17,7 @@ import { useConstituent } from '../hooks/constituentContext'
 import { useCrewJobActions, useCrewJobs } from '../hooks/useCrewJobs'
 import { CrewFieldDialog } from './CrewField'
 
-type Mode = { kind: 'decline' | 'assign' | 'ask'; job: CrewJobData }
+type Mode = { kind: 'decline' | 'assign' | 'ask' | 'record'; job: CrewJobData }
 
 const messageOf = (e: unknown) => (isApiError(e) ? e.message : 'That did not work and nothing was changed. Try again.')
 
@@ -74,6 +74,25 @@ function AskDialog({ job, topics, busy, serverError, onClose, onSend }: {
   )
 }
 
+const RECORD_KINDS = [{ value: 'TREATMENT', label: 'The unit was treated' }, { value: 'FURNITURE_ORDER', label: 'Something needs replacing' }]
+
+function RecordDialog({ job, busy, error, onClose, onSend }: { job: CrewJobData; busy: boolean; error: string; onClose: () => void; onSend: (kind: string, note: string) => void }) {
+  const [kind, setKind] = useState('')
+  const [note, setNote] = useState('')
+  return (
+    <Dialog title="Record on the unit" subtext={placeText(job)} icon={ClipboardCheck} onClose={onClose} compact>
+      <p>The property office sees this and closes it. It does not change the work order.</p>
+      <SelectField label="What happened?" value={kind} emptyLabel="Choose one" options={RECORD_KINDS} onChange={setKind} />
+      <Field label="Details" hint="Up to 200 characters. Leave out names, emails and phone numbers." autoComplete="off" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />
+      {error && <Banner kind="warning" title="That did not work"><p>{error}</p></Banner>}
+      <p className="row">
+        <Button icon={Send} disabled={busy || !kind || !note.trim()} onClick={() => onSend(kind, note.trim())}>{busy ? 'Saving…' : 'Record'}</Button>
+        <Button icon={X} variant="secondary" onClick={onClose}>Cancel</Button>
+      </p>
+    </Dialog>
+  )
+}
+
 function JobCard({ job, onMode, onAccept, onWork, busy }: { job: CrewJobData; onMode: (m: Mode) => void; onAccept: (id: string) => void; onWork: (j: CrewJobData) => void; busy: boolean }) {
   const work = workButtonLabel(job)
   return (
@@ -103,6 +122,7 @@ function JobCard({ job, onMode, onAccept, onWork, busy }: { job: CrewJobData; on
           {job.canDecline && <Button icon={Ban} variant="secondary" disabled={busy} onClick={() => onMode({ kind: 'decline', job })}>Decline</Button>}
           {work && <Button icon={Wrench} disabled={busy} onClick={() => onWork(job)}>{work}</Button>}
           {job.canAssign && <Button icon={UserPlus} variant="secondary" disabled={busy} onClick={() => onMode({ kind: 'assign', job })}>Assign</Button>}
+          {job.state === 'ACCEPTED' && job.unitCode && <Button icon={ClipboardCheck} variant="secondary" disabled={busy} onClick={() => onMode({ kind: 'record', job })}>Record on unit</Button>}
           {job.canAsk && <Button icon={MessageCircleQuestion} variant="secondary" disabled={busy} onClick={() => onMode({ kind: 'ask', job })}>Ask a question</Button>}
         </span>
       </div>
@@ -114,8 +134,8 @@ function Queue({ d, relationshipId }: { d: CrewJobsData; relationshipId: string 
   const actions = useCrewJobActions(relationshipId)
   const [mode, setMode] = useState<Mode | null>(null)
   const [working, setWorking] = useState<CrewJobData | null>(null)
-  const busy = actions.accept.isPending || actions.decline.isPending || actions.assign.isPending || actions.ask.isPending
-  const close = () => { setMode(null); actions.decline.reset(); actions.assign.reset(); actions.ask.reset() }
+  const busy = actions.accept.isPending || actions.decline.isPending || actions.assign.isPending || actions.ask.isPending || actions.record.isPending
+  const close = () => { setMode(null); actions.decline.reset(); actions.assign.reset(); actions.ask.reset(); actions.record.reset() }
   const acceptError = actions.accept.isError ? messageOf(actions.accept.error) : ''
   return (
     <Card labelledBy="crew-jobs-h">
@@ -138,6 +158,11 @@ function Queue({ d, relationshipId }: { d: CrewJobsData; relationshipId: string 
       {mode?.kind === 'assign' && (
         <AssignDialog job={mode.job} workers={d.assignableWorkers} busy={actions.assign.isPending} error={actions.assign.isError ? messageOf(actions.assign.error) : ''} onClose={close}
           onConfirm={(id) => actions.assign.mutate({ jobId: mode.job.id, workerId: id }, { onSuccess: close })} />
+      )}
+      {actions.record.isSuccess && <p role="status" className="muted">Recorded for the property office.</p>}
+      {mode?.kind === 'record' && (
+        <RecordDialog job={mode.job} busy={actions.record.isPending} error={actions.record.isError ? messageOf(actions.record.error) : ''} onClose={close}
+          onSend={(kind, note) => actions.record.mutate({ jobId: mode.job.id, kind, note }, { onSuccess: () => setMode(null) })} />
       )}
       {mode?.kind === 'ask' && (
         <AskDialog job={mode.job} topics={d.questions} busy={actions.ask.isPending} serverError={actions.ask.error} onClose={close}

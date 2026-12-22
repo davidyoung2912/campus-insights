@@ -21,6 +21,8 @@ export const assignCrewJob = (jobId: string, workerId: string, relationshipId?: 
 
 export const askCrewJob = (jobId: string, topic: string, note: string | null, relationshipId?: string) =>
   http.post<Envelope<CrewJobsData>>(job(jobId, 'questions'), { topic, note }, { query: { relationshipId } })
+export const addCrewUnitRecord = (jobId: string, kind: string, note: string, relationshipId?: string) =>
+  http.post<void>(job(jobId, 'unit-records'), { kind, note }, { query: { relationshipId } })
 
 const field = (jobId: string, action = '') => `/crew/jobs/${encodeURIComponent(jobId)}/field${action}`
 

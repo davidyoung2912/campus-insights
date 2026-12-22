@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { Envelope, LeasingFindingReviewRequest, LeasingPlanRequest, ManagerMeasures, ManagerRecovery } from './types'
+import type { Envelope, LeasingFindingReviewRequest, LeasingPlanRequest, LateOpening, ManagerMeasures, ManagerRecovery } from './types'
 
 /** The leasing manager's pages. The person is the token; the server limits every record to their assigned properties, and every write answers with the refreshed recovery read. */
 const ROOT = '/leasing/team/manage'
@@ -13,6 +13,7 @@ export const getManagerMeasures = (propertyId: string, extraPlaces: number, sign
   const query = q.toString()
   return http.get<Envelope<ManagerMeasures>>(query ? `${ROOT}/measures?${query}` : `${ROOT}/measures`, { signal })
 }
+export const getLateOpenings = (signal?: AbortSignal) => http.get<Envelope<LateOpening[]>>(`${ROOT}/late-openings`, { signal })
 export const getManagerRecovery = (signal?: AbortSignal) => http.get<Recovery>(`${ROOT}/recovery`, { signal })
 export const reviewFinding = (findingId: string, body: LeasingFindingReviewRequest) => http.post<Recovery>(`${ROOT}/findings/${id(findingId)}/review`, body)
 export const addRecoveryPlan = (body: LeasingPlanRequest) => http.post<Recovery>(`${ROOT}/plans`, body)

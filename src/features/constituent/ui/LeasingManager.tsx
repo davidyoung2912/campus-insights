@@ -12,6 +12,7 @@ import { TableWrap } from '../../../shared/ui/TableWrap'
 import { formatDay } from '../domain/familyTasks'
 import { EXTRA_OPTIONS, managerRoute, type ManagerPage } from '../domain/leasingManager'
 import {
+  useLateOpenings,
   useAddPlan, useApproveBrief, useClosePlan, useDraftBrief, useManagerMeasures, useManagerRecovery, useMilestone, usePlanCheck, useReviewFinding,
 } from '../hooks/useLeasingManager'
 
@@ -227,11 +228,27 @@ function PlanForm({ data }: { data: ManagerRecovery }) {
   )
 }
 
+/** Signed beds in units that will not be ready for an opening. Nothing shows when no opening is late. */
+function LateOpeningsCard() {
+  const q = useLateOpenings()
+  const rows = q.data?.data ?? []
+  if (rows.length === 0) return null
+  return (
+    <Card labelledBy="late-open-h">
+      <h2 id="late-open-h">Openings running late</h2>
+      <ul>
+        {rows.map((o) => <li key={o.propertyName}><strong>{o.propertyName}</strong>: opens {formatDay(o.plannedOpenDate)}. {o.unitsLate} units forecast later, holding {o.signedBeds} signed beds.</li>)}
+      </ul>
+    </Card>
+  )
+}
+
 export function ManagerPlansPage() {
   return (
     <Recovery>
       {(d) => (
         <>
+          <LateOpeningsCard />
           {d.plans.length === 0 && <p className="muted">No recovery plan yet.</p>}
           {d.plans.map((p) => <PlanCard key={p.id} plan={p} />)}
           <PlanForm data={d} />

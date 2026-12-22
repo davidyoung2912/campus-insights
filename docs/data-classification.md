@@ -147,3 +147,5 @@ Furniture and unit reports (`dw.FactFurniture`, `FactUnitIssue`): a unit code an
 Openings (`dw.FactOpening*`, `FactPunchWeek`): programme items, forecasts, unit labels and counts of signed beds. No leaseholder is named.
 
 Exception rules for the V3 reviews count records and facts per property; an exception holds a count and a property, never a deal name, owner or unit.
+
+A technician's unit record holds a unit code, a kind and a short note that asks for no names or contact details. The late-openings read holds counts per property.

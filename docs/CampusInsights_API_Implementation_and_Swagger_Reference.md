@@ -2015,6 +2015,8 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 
 `condition` (`OPERATIONS.READ`; `GET /dashboards/condition`): every action needs `ACTIONS.WRITE`.
 
+`POST /crew/jobs/{jobId}/unit-records` (`CREW.USE`) files a treatment or replacement from an accepted unit job onto the condition review. `GET /leasing/team/manage/late-openings` (`LEASINGTEAM.MANAGE`) lists openings running late with the signed beds affected.
+
 `openings` (`PORTFOLIO.READ`; `GET /dashboards/openings`): `close-item`, `declare-risk` and `propose-fallback` need `PLAN.WORK`; their approvals need `PLAN.APPROVE` and a second person; `accept-unit` and `notify-leaseholders` need `ACTIONS.WRITE`. Nothing is sent to a leaseholder.
 
 Nine exception rule kinds cover the V3 reviews, three on by default.

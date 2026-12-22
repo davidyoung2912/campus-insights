@@ -17,6 +17,10 @@ export function useManagerRecovery() {
   return useQuery({ queryKey: [...useKey(), 'recovery'], queryFn: ({ signal }) => api.getManagerRecovery(signal), retry: false, staleTime: 0 })
 }
 
+export function useLateOpenings() {
+  return useQuery({ queryKey: [...useKey(), 'late-openings'], queryFn: ({ signal }) => api.getLateOpenings(signal), retry: false, staleTime: 0 })
+}
+
 /** A change moves records between lists, so the reads are asked for again, whether the write worked or met a conflict. */
 function useWrite<V>(fn: (v: V) => Promise<unknown>) {
   const qc = useQueryClient()

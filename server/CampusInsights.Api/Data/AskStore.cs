@@ -19,6 +19,22 @@ public sealed class AskRow
     public DateOnly RequestedDate { get; set; }
 }
 
+/// <summary>Where a crew job is, for a record filed from it. The caller has already checked the job is the person's to see.</summary>
+public sealed class AskJobRow
+{
+    public long PropertyKey { get; set; }
+    public string? UnitCode { get; set; }
+}
+
+/// <summary>An opening that is running late at one of the person's properties.</summary>
+public sealed class AskOpeningRow
+{
+    public string PropertyName { get; set; } = "";
+    public DateOnly PlannedOpenDate { get; set; }
+    public int UnitsLate { get; set; }
+    public int SignedBeds { get; set; }
+}
+
 /// <summary>A record a person outside the Insights workbench files onto a review. The property is one the caller has already been checked against.</summary>
 public sealed record NewAsk(string ReviewCode, string KindCode, long? PropertyKey, Guid? PropertyId, string? SubjectCode, string Title, decimal? Amount, DateOnly? TargetDate, string? Choice, string? Note,
     long UserKey, DateOnly Today, DateTime Now);
@@ -29,6 +45,9 @@ public interface IAskStore
     Task<IReadOnlyList<AskRow>> MineAsync(long userKey, CancellationToken ct);
     /// <summary>False when the same thing is already waiting, or the property is unknown.</summary>
     Task<bool> AddAsync(NewAsk ask, CancellationToken ct);
+    Task<AskJobRow?> JobAsync(Guid jobId, CancellationToken ct);
+    /// <summary>Units forecast ready after the opening date and not ready yet, with the beds already signed in them.</summary>
+    Task<IReadOnlyList<AskOpeningRow>> LateOpeningsAsync(long userKey, DateTime nowUtc, DateOnly today, CancellationToken ct);
 }
 
 public sealed class DapperAskStore(IDbConnectionFactory db, ICommHub hub) : IAskStore
@@ -49,6 +68,28 @@ public sealed class DapperAskStore(IDbConnectionFactory db, ICommHub hub) : IAsk
         return (await c.QueryAsync<AskRow>(new CommandDefinition("""
             SELECT TOP(20) KindCode, ChoiceCode, Note, StatusCode, RequestedDate FROM app.ReviewRecord WHERE RequestedByUserKey = @userKey ORDER BY ReviewRecordKey DESC
             """, new { userKey }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<AskJobRow?> JobAsync(Guid jobId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.QueryFirstOrDefaultAsync<AskJobRow>(new CommandDefinition("""
+            SELECT w.PropertyKey, u.UnitCode FROM app.CrewJob j JOIN dw.FactWorkOrder w ON w.WorkOrderKey = j.WorkOrderKey LEFT JOIN dw.DimUnit u ON u.UnitKey = w.UnitKey
+            WHERE j.PublicId = @jobId
+            """, new { jobId }, cancellationToken: ct));
+    }
+
+    public async Task<IReadOnlyList<AskOpeningRow>> LateOpeningsAsync(long userKey, DateTime nowUtc, DateOnly today, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<AskOpeningRow>(new CommandDefinition("""
+            SELECT p.PropertyName, o.PlannedOpenDate, COUNT(*) AS UnitsLate, SUM(u.SignedBeds) AS SignedBeds
+            FROM dw.FactOpeningUnit u JOIN dw.FactOpening o ON o.OpeningKey = u.OpeningKey
+            JOIN app.fnAllowedProperty(@userKey, @nowUtc) al ON al.PropertyKey = o.PropertyKey JOIN dw.DimProperty p ON p.PropertyKey = o.PropertyKey
+            WHERE u.ForecastReadyDate > o.PlannedOpenDate AND (u.ReadyDate IS NULL OR u.ReadyDate > @today)
+            GROUP BY p.PropertyName, o.PlannedOpenDate
+            ORDER BY o.PlannedOpenDate, p.PropertyName
+            """, new { userKey, nowUtc, today = today.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct))).ToList();
     }
 
     public async Task<bool> AddAsync(NewAsk ask, CancellationToken ct)
