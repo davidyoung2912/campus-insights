@@ -1633,6 +1633,10 @@ Earlier close-out parts (exception rules, governance, access delegation and revi
 | `GET /reviews/{reviewCode}?propertyId=` | the review's own | `contracts`, `capital`: `FINANCE.READ`; `utilities`, `people`: `OPERATIONS.READ`; `market`: `PORTFOLIO.READ`; `experience`: `LEASING.READ`; `close`: `PLAN.WORK`; `risk`: `RISK.READ`. |
 | `POST /reviews/{reviewCode}/actions/{actionCode}` | the action's own | Accepted only if the caller's page offers it for that row; returns the refreshed page. 409 when it is no longer offered. Decisions need a second person. |
 | `GET /reviews/{reviewCode}/workbook?propertyId=` | `REPORTS.EXPORT` and the review's own | The page as one Excel file. |
+| `POST /reviews/{reviewCode}/actions/{actionCode}/bulk` | the action's own | One action on up to 60 rows, each checked and audited on its own, with a result per row. 409 for an approval or any second-person action. |
+| `GET /reviews/{reviewCode}/rows/{rowRef}/detail?propertyId=` | the review's own | The records about a listed row, with stages, line items, evidence reference codes and history. |
+| `POST /reviews/{reviewCode}/records/{recordId}/lines`, `DELETE .../lines/{lineId}` | a permission that works that kind | Line items of a live record. At most 50. |
+| `POST /reviews/{reviewCode}/records/{recordId}/evidence` | a permission that works that kind | A title and a reference code (never a file or a link). At most 20. |
 | `GET /actions/calendar` | `PORTFOLIO.READ` | Your open action due dates as an `.ics` file. |
 
 ### Expansion batch 1: shared actions, pricing, collections, turns
@@ -1693,6 +1697,7 @@ Shapes are in the OpenAPI file. Everything is built under the caller's own acces
 | Routes | Permission | Notes |
 | --- | --- | --- |
 | `GET /annotations/{id}/thread`; `POST .../replies`; `PUT .../resolved` | any signed-in person who can see the note | A mention notifies only someone who can see it. |
+| `GET /threads`; `POST /threads/messages`; `PUT`, `DELETE /threads/messages/{id}`; `PUT`, `DELETE .../reactions/{code}`; `PUT /threads/stands`; `PUT /threads/read` | `PORTFOLIO.READ`, and sight of the record | Internal conversations (collaboration C2b). Action comments, note replies and finding comments are the same messages. |
 | `GET`, `PUT /saved-views/{id}/shares` | `PORTFOLIO.READ`, owner only | Named people or roles. |
 | `GET`, `POST /page-collections`; `POST`, `DELETE .../items`; `DELETE /page-collections/{id}` | any signed-in person; writes by the owner | In-app links only, never data. |
 | `GET`, `POST /decisions` | `PORTFOLIO.READ` | A decision with a property is seen by everyone with that property. |
@@ -1887,6 +1892,33 @@ The inbox is built from live records. Acting on a row uses the record's own endp
 | `GET /api/v1/me/cover/{absenceId}/summary` | PORTFOLIO.READ | What went to my cover |
 | `GET /api/v1/communications/activity/{entityType}/{entityId}` | PORTFOLIO.READ | Was this person told |
 | `GET /api/v1/communications/measures` | RESPONSIBILITY.MANAGE | Get collaboration measures |
+
+## Slack, simulated (collaboration SL1)
+
+Nothing is sent to Slack. `Slack:Mode=Simulated` turns the simulation on; the `/demo/slack` routes answer 404 otherwise.
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/admin/communications/slack` | ADMIN.ACCESS | Get the Slack integration health |
+| `PUT /api/v1/admin/communications/slack/switch` | ADMIN.ACCESS | Switch Slack off or on |
+| `PUT /api/v1/admin/communications/slack/bindings/{bindingId}` | ADMIN.ACCESS | Change a channel binding |
+| `PUT /api/v1/admin/communications/slack/policies/{eventCode}` | ADMIN.ACCESS | Change an event policy |
+| `POST /api/v1/admin/communications/slack/outbox/{outboxId}/replay` | ADMIN.ACCESS | Send a failed message again |
+| `PUT /api/v1/admin/communications/slack/installation` | ADMIN.ACCESS | Install or revoke the simulated app |
+| `GET /api/v1/demo/slack/workspace` | staff: ADMIN.ACCESS or PORTFOLIO.READ | Get the simulated workspace: your own places' channels, or all (404 unless simulated) |
+| `POST /api/v1/demo/slack/press` | as above; COMMS.SIMULATE to press as another | Press a button: signed and handed to the real receiver |
+| `POST /api/v1/demo/slack/consent` | staff | The pretend consent screen; returns a one-time code |
+| `GET /api/v1/communications/slack/link` | staff | Get my Slack link |
+| `POST /api/v1/communications/slack/link/start` | staff | Make a one-time state (ten minutes, untuned) |
+| `POST /api/v1/communications/slack/link/complete` | staff | Exchange the code; the state must be your own |
+| `DELETE /api/v1/communications/slack/link` | staff | Disconnect |
+| `POST /integrations/slack/interactions` | signature | Receive a press (form-encoded, outside `/api/v1`) |
+| `POST /integrations/slack/events` | signature | Receive an event or the URL check |
+| `PUT /api/v1/demo/slack/faults/{faultCode}` | ADMIN.ACCESS | Make the simulation fail |
+| `DELETE /api/v1/demo/slack/faults` | ADMIN.ACCESS | Clear every fault |
+| `POST /api/v1/demo/slack/backfill` | ADMIN.ACCESS | Post cards for current items |
+
+Acting from Slack (SL2): a press is checked by signature (HMAC SHA-256, five-minute window), stored once, and run by the delivery loop as the linked person with their permissions now. Acknowledge and Assign to me are offered only on channels that allow actions. The card and its thread then follow the record. The signing secret is `Slack:SigningSecret` (user-secrets); a simulation without one makes its own per process.
 
 ## Live updates (collaboration C1d)
 

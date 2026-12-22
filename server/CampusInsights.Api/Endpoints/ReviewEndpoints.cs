@@ -24,6 +24,25 @@ public static class ReviewEndpoints
             IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await s.ActAsync(await cu.LoadAsync(ct), reviewCode, actionCode, body, ct))))
             .RequirePermission().WithName("actOnReview").WithTags(tag);
+        v1.MapPost("/reviews/{reviewCode}/actions/{actionCode}/bulk", async (string reviewCode, string actionCode, ReviewBulkRequest body, HttpContext http, ICurrentUser cu, IReviewService s,
+            IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await s.BulkAsync(await cu.LoadAsync(ct), reviewCode, actionCode, body, ct))))
+            .RequirePermission().WithName("actOnReviewRows").WithTags(tag);
+        v1.MapGet("/reviews/{reviewCode}/rows/{rowRef}/detail", async (string reviewCode, string rowRef, Guid? propertyId, HttpContext http, ICurrentUser cu, IReviewService s, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await s.DetailAsync(await cu.LoadAsync(ct), reviewCode, rowRef, propertyId, ct), DataStatuses.Illustrative)))
+            .RequirePermission().WithName("getReviewRowDetail").WithTags(tag);
+        v1.MapPost("/reviews/{reviewCode}/records/{recordId:guid}/lines", async (string reviewCode, Guid recordId, ReviewLineRequest body, HttpContext http, ICurrentUser cu, IReviewService s,
+            IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await s.AddLineAsync(await cu.LoadAsync(ct), reviewCode, recordId, body, ct))))
+            .RequirePermission().WithName("addReviewRecordLine").WithTags(tag);
+        v1.MapDelete("/reviews/{reviewCode}/records/{recordId:guid}/lines/{lineId:guid}", async (string reviewCode, Guid recordId, Guid lineId, HttpContext http, ICurrentUser cu, IReviewService s,
+            IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await s.RemoveLineAsync(await cu.LoadAsync(ct), reviewCode, recordId, lineId, ct))))
+            .RequirePermission().WithName("removeReviewRecordLine").WithTags(tag);
+        v1.MapPost("/reviews/{reviewCode}/records/{recordId:guid}/evidence", async (string reviewCode, Guid recordId, ReviewEvidenceRequest body, HttpContext http, ICurrentUser cu, IReviewService s,
+            IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await s.AddEvidenceAsync(await cu.LoadAsync(ct), reviewCode, recordId, body, ct))))
+            .RequirePermission().WithName("addReviewRecordEvidence").WithTags(tag);
         v1.MapGet("/reviews/{reviewCode}/workbook", async (string reviewCode, Guid? propertyId, HttpContext http, ICurrentUser cu, IReviewService s, IAuditLog audit, CancellationToken ct) =>
         {
             var user = await cu.LoadAsync(ct);

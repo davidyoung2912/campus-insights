@@ -155,6 +155,22 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Changing a name moves no open exception. Reassign it from the exception itself.',
     'A regional manager can change a region and its properties; the operations lead can change everything.',
   ],
+  '/me/slack': [
+    'This is a pretend Slack. Nothing leaves the app.',
+    'A card names a property, a severity and a reference, never a person or an amount.',
+    'Post current items fills the channels from what is open now.',
+    'Make the next send fail to see how the retry behaves.',
+    'Connect your account to press Acknowledge or Assign to me on a card.',
+    'The thread under a card says what changed on the record, from any screen.',
+  ],
+  '/me/slack/channels': [
+    'Only the channels listed here can receive anything.',
+    'A card goes to the property channel, else the region, else triage.',
+    'Switch posting off to stop every channel at once.',
+    'A send with no answer is not repeated by itself. Send it again if it did not arrive.',
+    'Raising a severity keeps routine items out of a channel.',
+    'Revoking access holds everything until the app is reinstalled.',
+  ],
   '/me/notices': [
     'The app list is always on. You choose only what else would reach you.',
     'Email is simulated here: it is recorded and never sent.',

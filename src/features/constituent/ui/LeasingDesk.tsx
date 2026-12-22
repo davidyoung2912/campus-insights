@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
+import { ThreadToggle } from '../../../shared/threads/ui/ThreadPanel'
 import type { DeskEscalation, DeskInbox, DeskLeadCard, DeskLeadSummary, DeskTourRow } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -131,7 +132,7 @@ function Chosen({ inbox, children }: { inbox: DeskInbox; children: (card: DeskLe
   return (
     <>
       <div className="form-flow"><SelectField label="Lead" value={leadId} options={leadOptions(inbox.leads)} onChange={choose} /></div>
-      <Load q={card}>{(c) => <div key={c.lead.id}>{children(c)}</div>}</Load>
+      <Load q={card}>{(c) => <div key={c.lead.id}>{children(c)}<ThreadToggle base="/leasing/team" subjectType="LEASING_LEAD" subjectId={c.lead.id} /></div>}</Load>
     </>
   )
 }
@@ -343,6 +344,7 @@ function TourItem({ tour }: { tour: DeskTourRow }) {
           <Button icon={Save} disabled={change.isPending || !slot} onClick={() => change.mutate({ bookingId: tour.id, body: { action: 'RESCHEDULE', ...slotParts(slot) } }, { onSuccess: () => setMoving(false) })}>Move tour</Button>
         </div>}
         <Failed error={change.error} />
+        <ThreadToggle base="/leasing/team" subjectType="LEASING_TOUR" subjectId={tour.id} />
       </div>
       {tour.canChange && <div className="item-row">
         <Button icon={CalendarPlus} variant="secondary" aria-expanded={moving} onClick={() => setMoving(!moving)}>Move</Button>

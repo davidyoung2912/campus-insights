@@ -1,3 +1,4 @@
+import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { updateException } from '../../../shared/api/endpoints'
@@ -32,6 +33,7 @@ function ExceptionBody({ id }: { id: string }) {
   const navigate = useNavigate()
   const [note, setNote] = useState('')
   const [creating, setCreating] = useState(false)
+  const [draft, setDraft] = useState('')
   const move = useWorkMutation((statusCode: ExceptionStatus) => updateException(id, { statusCode, note: note.trim() || undefined }))
   const header = <PageHeader title="Exception" subtext="What was found and what is being done" back icon={ListChecks} />
   if (query.isPending || query.isError) {
@@ -72,11 +74,14 @@ function ExceptionBody({ id }: { id: string }) {
         </Card>
         <ExceptionOwnerCard exceptionId={e.exceptionId} propertyId={e.propertyId} closed={e.statusCode === 'RESOLVED' || e.statusCode === 'DISMISSED'} />
         <WhoWasTold subjectType="EXCEPTION" subjectId={e.exceptionId} />
+        <Card>
+          <ThreadPanel subjectType="EXCEPTION" subjectId={e.exceptionId} onMakeAction={(m) => { setDraft(m.text ?? ''); setCreating(true) }} />
+        </Card>
         <section className="item-list">
           <h3 className="chart__title">Actions for this exception</h3>
           {(e.actions ?? []).length === 0 ? <p className="muted">None yet.</p> : <ul>{(e.actions ?? []).map((a) => <ActionRow key={a.actionId} a={a} />)}</ul>}
         </section>
-        {creating && <NewActionDialog fromException={{ exceptionId: e.exceptionId, propertyId: e.propertyId, title: e.title }} onClose={() => setCreating(false)} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
+        {creating && <NewActionDialog draftDetails={draft} fromException={{ exceptionId: e.exceptionId, propertyId: e.propertyId, title: e.title }} onClose={() => { setCreating(false); setDraft('') }} onCreated={(a) => { setCreating(false); void navigate(`/work/actions/${a.actionId}`) }} />}
       </div>
     </>
   )

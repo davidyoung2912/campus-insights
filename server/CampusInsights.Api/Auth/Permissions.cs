@@ -20,6 +20,8 @@ public static class PermissionCodes
     public const string ReportsApprove = "REPORTS.APPROVE";
     public const string AdminData = "ADMIN.DATA";
     public const string AdminAccess = "ADMIN.ACCESS";
+    /// <summary>Press a button in the simulated Slack as another member (collaboration SL2, SIM-06). Demonstration only.</summary>
+    public const string CommsSimulate = "COMMS.SIMULATE";
     public const string PartnerRead = "PARTNER.READ";
     public const string InvestorRead = "INVESTOR.READ";
     public const string LegalRead = "LEGAL.READ";

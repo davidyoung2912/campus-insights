@@ -1,5 +1,6 @@
 using CampusInsights.Api.Contracts;
 using CampusInsights.Api.Mycroft.Findings;
+using CampusInsights.Api.Domain;
 using Dapper;
 
 namespace CampusInsights.Api.Data;
@@ -247,9 +248,15 @@ public sealed class DapperMycroftFindingReader(IDbConnectionFactory db, ICommHub
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<MycroftFindingNote>(new CommandDefinition("""
-            SELECT n.KindCode AS Kind, au.DisplayName AS AuthorName, asg.DisplayName AS AssigneeName, n.BodyText AS Text, n.CreatedAtUtc
-            FROM mycroft.FindingNote n JOIN mycroft.Finding f ON f.FindingKey = n.FindingKey JOIN app.AppUser au ON au.AppUserKey = n.AuthorUserKey LEFT JOIN app.AppUser asg ON asg.AppUserKey = n.AssigneeUserKey
-            WHERE f.PublicId = @findingId ORDER BY n.CreatedAtUtc DESC, n.FindingNoteKey DESC
+            SELECT x.Kind, x.AuthorName, x.AssigneeName, x.Text, x.CreatedAtUtc FROM (
+              SELECT n.KindCode AS Kind, au.DisplayName AS AuthorName, asg.DisplayName AS AssigneeName, n.BodyText AS Text, n.CreatedAtUtc, n.FindingNoteKey AS SortKey
+              FROM mycroft.FindingNote n JOIN mycroft.Finding f ON f.FindingKey = n.FindingKey JOIN app.AppUser au ON au.AppUserKey = n.AuthorUserKey LEFT JOIN app.AppUser asg ON asg.AppUserKey = n.AssigneeUserKey
+              WHERE f.PublicId = @findingId AND n.KindCode <> N'COMMENT'
+              UNION ALL
+              SELECT N'COMMENT', au.DisplayName, NULL, CASE WHEN m.WithdrawnAtUtc IS NULL THEN m.BodyText ELSE N'(withdrawn)' END, m.CreatedAtUtc, m.MessageKey
+              FROM comm.Thread t JOIN comm.Message m ON m.ThreadKey = t.ThreadKey JOIN app.AppUser au ON au.AppUserKey = m.AuthorUserKey
+              WHERE t.SubjectTypeCode = N'FINDING' AND t.SubjectPublicId = @findingId AND t.MarkText = N'' AND t.SideCode = N'INTERNAL') x
+            ORDER BY x.CreatedAtUtc DESC, x.SortKey DESC
             """, new { findingId }, cancellationToken: ct))).Select(n => n with { CreatedAtUtc = DateTime.SpecifyKind(n.CreatedAtUtc, DateTimeKind.Utc) }).ToList();
     }
 
@@ -274,8 +281,8 @@ public sealed class DapperMycroftFindingReader(IDbConnectionFactory db, ICommHub
                 FROM mycroft.Finding f JOIN mycroft.FindingAudience a ON a.FindingKey = f.FindingKey AND a.AppUserKey = @userKey WHERE f.PublicId = @findingId
                 """, new { userKey, findingId }, tx, cancellationToken: ct));
             if (f is null) { await tx.RollbackAsync(ct); return null; }
-            await c.ExecuteAsync(new CommandDefinition("INSERT mycroft.FindingNote(FindingKey, AuthorUserKey, KindCode, BodyText, CreatedAtUtc) VALUES(@key, @userKey, N'COMMENT', @text, @nowUtc)",
-                new { key = f.FindingKey, userKey, text, nowUtc }, tx, cancellationToken: ct));
+            var propertyKey = await c.ExecuteScalarAsync<long?>(new CommandDefinition("SELECT PropertyKey FROM mycroft.Finding WHERE FindingKey = @key", new { key = f.FindingKey }, tx, cancellationToken: ct));
+            await ThreadSql.CommentAsync(c, tx, ThreadSubjects.Finding, findingId, propertyKey, userKey, text, nowUtc, ct);
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT mycroft.ChangeFeed(AppUserKey, KindCode, EntityPublicId, CreatedAtUtc)
                 SELECT a.AppUserKey, N'FINDING_COMMENTED', @findingId, @nowUtc FROM mycroft.FindingAudience a WHERE a.FindingKey = @key AND a.AppUserKey <> @userKey

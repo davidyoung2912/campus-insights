@@ -1,0 +1,56 @@
+/* The second set of chart forms (shared/widgets/ui/FormChartMore.tsx). Loaded with that chunk. */
+.form-key { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); margin: var(--space-2) 0 0; padding: 0; list-style: none; font-size: var(--fs-caption); }
+.form-key li { display: flex; align-items: center; gap: var(--space-1); }
+.form-key--column { flex-direction: column; margin: 0; }
+.form-key__swatch { width: 0.75rem; height: 0.75rem; border-radius: 2px; }
+.form-fill { fill: var(--primary); }
+.form-ink { fill: var(--text); }
+.form-muted { fill: var(--text-muted); }
+.form-hollow { fill: var(--bg); stroke: var(--primary); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.form-empty { fill: var(--bg); stroke: var(--border); stroke-width: 0.6; }
+.form-part { stroke: var(--bg); stroke-width: 1; }
+.form-part-2 { fill: var(--teal); }
+.form-part-3 { fill: var(--bg); stroke: var(--primary); stroke-width: 1.6; }
+.form-part-4 { fill: var(--plum); }
+.form-box { fill: var(--surface-warm); stroke: var(--primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.form-outlier { fill: var(--danger); }
+.form-line path { fill: none; stroke: var(--text-muted); stroke-width: 1.5; }
+.form-line circle { fill: var(--bg); stroke: var(--text-muted); }
+.form-line > g text { font-size: 10px; fill: var(--text); }
+.form-line--lit path { stroke: var(--primary); stroke-width: 4; }
+.form-line--lit circle { stroke: var(--primary); stroke-width: 3; }
+.form-bubble { fill: color-mix(in srgb, var(--primary) 16%, transparent); stroke: var(--primary); stroke-width: 1.5; }
+.form-horizon { fill: var(--primary); }
+.form-horizon--below { fill: var(--danger); }
+.form-plan { fill: none; stroke: var(--border); stroke-dasharray: 6 4; }
+.form-state { fill: var(--bg); stroke: var(--primary); stroke-width: 1.5; }
+.form-state--bad { fill: var(--danger-tint); stroke: var(--danger); stroke-width: 3; }
+.form-state--watch { fill: var(--surface-warm); stroke-dasharray: 4 3; }
+.form-state + text { fill: var(--text); font-size: 13px; }
+
+.uptime, .schedule, .rooms, .tree, .schedule__track { margin: 0; padding: 0; list-style: none; }
+.uptime { display: grid; gap: var(--space-2); }
+.uptime li { display: grid; gap: 2px; }
+.uptime__days { display: flex; gap: 1px; align-items: flex-end; height: 18px; }
+.uptime__day { flex: 1; min-width: 1px; height: 100%; background: var(--primary); }
+.uptime__day--watch { height: 50%; background: var(--gold-text); }
+.uptime__day--bad { background: repeating-linear-gradient(0deg, var(--danger) 0 3px, var(--bg) 3px 5px); }
+.uptime__day--none { height: 2px; background: var(--border); }
+.waffle { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.waffle__grid { width: min(14rem, 100%); }
+.rooms { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.rooms__unit { padding: var(--space-1); border: 1px solid var(--border); border-radius: 8px; font-size: var(--fs-caption); }
+.process { width: 100%; height: auto; }
+.process__node { fill: var(--bg); stroke: var(--primary); stroke-width: 1.5; }
+.process__name { fill: var(--text); font-size: 12px; font-weight: 600; }
+.process__edge { fill: none; stroke: var(--primary); opacity: 0.55; }
+.process__edge--back { stroke: var(--danger); stroke-dasharray: 6 4; }
+.tree .tree { margin-left: var(--space-3); padding-left: var(--space-3); border-left: 2px solid var(--primary); }
+.tree li { margin-top: var(--space-2); }
+.tree__node { display: inline-block; padding: var(--space-1) var(--space-2); border: 1px solid var(--primary); border-radius: 8px; }
+.tree__node--related { border-style: dashed; }
+.schedule { display: grid; gap: var(--space-3); }
+.schedule__track { position: relative; min-height: 2.25rem; border-block: 1px solid var(--border); }
+.schedule__track li { position: absolute; inset-block: 3px; overflow: hidden; padding: 2px var(--space-1); border: 1px solid var(--primary); border-radius: 6px; font-size: var(--fs-caption); white-space: nowrap; background: var(--bg); }
+.schedule__track li.state--bad { background: var(--danger-tint); border-color: var(--danger); }
+.schedule__track li.state--watch { background: var(--surface-warm); border-style: dashed; }

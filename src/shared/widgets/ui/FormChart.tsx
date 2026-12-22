@@ -2,10 +2,13 @@
 /* oxlint-disable jsx-a11y/no-noninteractive-tabindex */
 import type { ChartSeriesInput } from '../logic/chart'
 import { formatValue, NOT_AVAILABLE } from '../logic/format'
+import { isMore } from '../logic/formsMore'
 import { controlPoints, dayText, grid, paretoRows, rangeRows, stateOf, STATES, steps, timeline, type FormKind } from '../logic/forms'
+import FormChartMore from './FormChartMore'
 
 /** The forms in forms.ts, drawn. Every one prints its figures or marks as text; ChartWidget adds the spoken summary and the table. */
 export default function FormChart({ kind, series }: { kind: FormKind; series: readonly ChartSeriesInput[] }) {
+  if (isMore(kind)) return <FormChartMore kind={kind} series={series} />
   if (kind === 'PARETO') return <Pareto series={series[0]} />
   if (kind === 'RANGE') return <Spread series={series[0]} />
   if (kind === 'TIMELINE') return <Spans series={series[0]} />

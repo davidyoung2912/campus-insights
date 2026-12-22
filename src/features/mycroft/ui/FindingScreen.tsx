@@ -5,10 +5,11 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { CircleCheck, Compass, ListPlus, MessageSquare, TriangleAlert, UserPlus } from '../../../shared/ui/icons'
+import { CircleCheck, Compass, ListPlus, TriangleAlert, UserPlus } from '../../../shared/ui/icons'
 import { MycroftArt } from '../../../shared/ui/MycroftArt'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { AskWinstonButton } from '../../../shared/winston/AskWinstonButton'
+import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
 import { useFinding, useFindingActions } from '../hooks/useFinding'
 import { FINDING_QUESTION, actionDraftTitle, canAcknowledge, evidenceNote, reasonText, readingText, recoveredAt, standing, textProblem } from '../logic/findingModel'
 import { findingStateView, severityView } from '../logic/mycroftModel'
@@ -22,8 +23,6 @@ export default function FindingScreen() {
   const navigate = useNavigate()
   const query = useFinding(findingId)
   const actions = useFindingActions(findingId)
-  const [comment, setComment] = useState('')
-  const [commentError, setCommentError] = useState<string | null>(null)
   const [assignee, setAssignee] = useState('')
   const [note, setNote] = useState('')
   const [assignError, setAssignError] = useState<string | null>(null)
@@ -47,19 +46,13 @@ export default function FindingScreen() {
   }
   const f = d.finding
   const recovered = recoveredAt(d)
-  const submitComment = (e: FormEvent) => {
-    e.preventDefault()
-    const problem = textProblem(comment, true)
-    setCommentError(problem)
-    if (!problem) actions.comment.mutate(comment, { onSuccess: () => setComment('') })
-  }
   const submitAssign = (e: FormEvent) => {
     e.preventDefault()
     const problem = textProblem(note, false) ?? (assignee ? null : 'Choose who to hand it to.')
     setAssignError(problem)
     if (!problem) actions.assign.mutate({ assigneeId: assignee, ...(note.trim() ? { note: note.trim() } : {}) }, { onSuccess: () => { setAssignee(''); setNote('') } })
   }
-  const failed = actions.acknowledge.isError || actions.comment.isError || actions.assign.isError
+  const failed = actions.acknowledge.isError || actions.assign.isError
 
   return (
     <>
@@ -111,24 +104,21 @@ export default function FindingScreen() {
           </ul>
         </section>
 
-        <section aria-labelledby="finding-notes" className="page__section">
-          <h3 id="finding-notes">Comments</h3>
-          <form className="finding__form" onSubmit={submitComment} noValidate>
-            <Field label="Add a comment" hint="Everyone this finding was sent to can read it." value={comment} maxLength={500} error={commentError ?? undefined} onChange={(e) => setComment(e.target.value)} />
-            <div><Button type="submit" icon={MessageSquare} variant="secondary" disabled={actions.comment.isPending}>Comment</Button></div>
-          </form>
-          {d.notes.length > 0 && (
+        {d.notes.some((n) => n.kind === 'ASSIGNMENT') && (
+          <section aria-labelledby="finding-notes" className="page__section">
+            <h3 id="finding-notes">Handed on</h3>
             <ul className="finding__list">
-              {d.notes.map((n) => (
-                <li key={`${n.createdAtUtc}-${n.authorName}-${n.kind}`}>
-                  {n.kind === 'ASSIGNMENT' ? <strong>{n.authorName} handed this to {n.assigneeName ?? 'a colleague'}.</strong> : <strong>{n.authorName}</strong>}
+              {d.notes.filter((n) => n.kind === 'ASSIGNMENT').map((n) => (
+                <li key={`${n.createdAtUtc}-${n.authorName}`}>
+                  <strong>{n.authorName} handed this to {n.assigneeName ?? 'a colleague'}.</strong>
                   {n.text && <p>{n.text}</p>}
                   <div className="finding__meta">{when(n.createdAtUtc)}</div>
                 </li>
               ))}
             </ul>
-          )}
-        </section>
+          </section>
+        )}
+        <ThreadPanel subjectType="FINDING" subjectId={findingId} title="Comments" />
 
         {d.you.canAssign && d.people.length > 0 && (
           <section aria-labelledby="finding-assign" className="page__section">

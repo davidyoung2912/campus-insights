@@ -19,7 +19,15 @@ public sealed record KpiCard(string Key, string Title, KpiMetric Metric, string?
 
 /// <summary><c>Route</c> is an in-app link to drill into this point (a property page, by public id); absent when the point has no deeper view.</summary>
 /// <summary><c>Low</c> and <c>High</c> are the ends of an expected band, a spread or a timeline bar (whole days since 1970-01-01).</summary>
-public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null, string? Route = null, double? Low = null, double? High = null);
+/// <summary>
+/// <c>Size</c>, <c>Group</c>, the quartiles, the plan position and the links are read by the chart forms that need them (industry expansion V0); all are worked out here, never in the client.
+/// </summary>
+public sealed record ChartPoint(object X, double? Y, string? Label = null, double? Target = null, string? Route = null, double? Low = null, double? High = null,
+    double? Size = null, string? Group = null, double? Q1 = null, double? Q3 = null, IReadOnlyList<double>? Outliers = null, double? Px = null, double? Py = null,
+    IReadOnlyList<ChartPointLink>? Links = null);
+
+/// <summary>A step from one point to another, by the other point's <c>x</c>. <c>Related</c> marks an association that is not part of a sum.</summary>
+public sealed record ChartPointLink(string To, double? Value = null, bool Related = false);
 
 /// <summary><c>XUnit</c> is the unit of the across axis on a scatter, when it differs from <c>Unit</c> (the up axis); absent otherwise.</summary>
 public sealed record ChartSeries(string SeriesId, string Name, string? Unit, IReadOnlyList<ChartPoint> Points, string? XUnit = null);

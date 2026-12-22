@@ -117,7 +117,7 @@ export function Tools({ page }: { page: SitePage }) {
           </section>
         ))}
       </Band>
-      <Band id="charts" title="And twenty-five ways to draw it" lead="Switch views, explore, present and share, wherever a reading is true.">
+      <Band id="charts" title="And forty-five ways to draw it" lead="Switch views, explore, present and share, wherever a reading is true.">
         <div className="row"><LinkButton icon={ChartColumn} to="/about/charts">Try the charts</LinkButton></div>
       </Band>
     </>

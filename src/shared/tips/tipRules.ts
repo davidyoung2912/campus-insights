@@ -56,6 +56,8 @@ export const TIP_ROUTES: readonly string[] = [
   '/me/team',
   '/me/responsibilities',
   '/me/notices',
+  '/me/slack',
+  '/me/slack/channels',
   '/me/decisions',
   '/me/collections',
   '/me/following',

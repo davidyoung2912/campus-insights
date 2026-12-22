@@ -27,6 +27,7 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 - Safety incidents, inspections and claims are codes, dates and amounts: no names, narratives or documents. Evidence is a reference code. Reading them needs `RISK.READ`.
 - Resident survey results are counts and sums; move-out reasons are codes. No free text from residents.
 - Vendors, lenders, competitors and campaigns are fictional.
+- `app.ReviewRecordLine`, `app.ReviewRecordEvent` and `app.ReviewRecordEvidence` hold the same kind of short typed text (a line description, a note, a document's title) and a reference code, never a file or a link; they are shown under the record's own scope.
 - `app.ReviewRecord` holds short text typed by signed-in people (a title or a note). It is shown only to people whose own scope reaches the property or project.
 
 ## Resident records (Campus Living)
@@ -48,6 +49,16 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 ## Communication hub (collaboration C1)
 
 `comm.Event` and `comm.Delivery` record what happened and who was told, on which channel and why. Internal. An event carries a title and a short summary of the record it is about, so it follows that record's access: it is checked when made and again when opened, and delivery activity never shows message text. `comm.Preference`, `comm.StaffSetting` and `app.Mute` are a person's own choices. `app.Absence` says who is away and who covers, seen by staff who would hand that person work; it holds dates only, never a reason. Email, text, push and Slack rows are simulated: nothing is sent and no address is used.
+
+### Simulated Slack (collaboration SL1)
+
+`comm.SlackInstallation`, `comm.SlackChannelBinding`, `comm.NotificationPolicy`, `comm.SlackOutbox` and `comm.SlackMessageReference` are internal and administrator-only. No token is stored, only the name of where one would be kept. A card carries only its kind, a property code and name, a severity, a short reference, the as-of time and an in-app link: never a title, a person, an amount or any free text. The `slacksim` tables hold what would have been sent and exist on demonstration databases only.
+
+SL2 adds `comm.SlackUserLink` (which workspace member is which person; no email address), `comm.SlackLinkState` (a hash of a one-time value), `comm.SlackInbox` (a press cut down to ids and the button, never message text) and `comm.SlackInteractionReceipt` (who pressed what and what came of it). Internal. A person sees only their own link. The signing secret comes from user-secrets and is never stored or logged. `slacksim.Member` holds staff display names for the pretend workspace. Retention of the inbox and receipts is not set yet (untuned).
+
+## Conversations (collaboration C2)
+
+`comm.Thread`, `comm.Message`, `comm.MessageRevision`, `comm.Mention`, `comm.Reaction` and `comm.ThreadRead` hold what people write on records and charts, earlier wording, who was named and how far each person has read. Internal, and free text: it may hold personal detail, so it follows the access of its record, is never cached on the device, copied into a notice, the audit log, Slack or a model. A withdrawn message is kept and shown as withdrawn.
 
 ## Offline behaviour
 

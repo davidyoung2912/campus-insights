@@ -13,7 +13,7 @@ export const PROOF: readonly Stat[] = [
   { value: '8', label: 'working reviews' },
   { value: '32', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
-  { value: '25', label: 'chart views' },
+  { value: '45', label: 'chart views' },
 ]
 
 export interface Door { to: string; title: string; text: string }
@@ -127,6 +127,7 @@ export const PREPARED_STEPS: readonly string[] = [
 
 export const ACTION_POINTS: readonly Point[] = [
   { icon: 'users', title: 'One owner, many hands', text: 'Helpers, watchers, a checklist and mentions, offering only people who can already see the property.' },
+  { icon: 'actions', title: 'A conversation on the record', text: 'Talk sits on the exception, finding, action, property or chart point it is about: questions with a date, replies, mentions and a pinned line on where it stands. What a resident or vendor wrote shows beside the staff side, clearly marked.' },
   { icon: 'flow', title: 'Hand-offs that are accepted', text: 'Pass work to a colleague who accepts or returns it, or send it to a team queue to be claimed.' },
   { icon: 'flow', title: 'An owner for every open exception', text: 'A new exception goes to the person who answers for that duty at that property. They acknowledge it or say it is not theirs, and places with nobody are listed.' },
   { icon: 'badge', title: 'Ask, escalate, record', text: 'Ask a colleague a question on the action, escalate it, and read the whole history in one place.' },

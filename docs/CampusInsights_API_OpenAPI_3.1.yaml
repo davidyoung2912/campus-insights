@@ -20245,6 +20245,204 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReviewActionRequest'
+  /api/v1/reviews/{reviewCode}/actions/{actionCode}/bulk:
+    post:
+      summary: "Take one action on many rows; each is checked and audited on its own. Approvals are never bulk."
+      operationId: actOnReviewRows
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewBulkDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: actionCode
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewBulkRequest'
+  /api/v1/reviews/{reviewCode}/rows/{rowRef}/detail:
+    get:
+      summary: "The records about one listed row: stages, line items, evidence codes and history"
+      operationId: getReviewRowDetail
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewRowDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: rowRef
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: propertyId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+  /api/v1/reviews/{reviewCode}/records/{recordId}/lines:
+    post:
+      summary: "Add a line to a live record"
+      operationId: addReviewRecordLine
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewRowDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewLineRequest'
+  /api/v1/reviews/{reviewCode}/records/{recordId}/lines/{lineId}:
+    delete:
+      summary: "Remove a line from a live record"
+      operationId: removeReviewRecordLine
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewRowDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: lineId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+  /api/v1/reviews/{reviewCode}/records/{recordId}/evidence:
+    post:
+      summary: "Name a document held elsewhere by its title and reference code (never a file or a link)"
+      operationId: addReviewRecordEvidence
+      tags:
+      - "Reviews"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReviewRowDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - name: reviewCode
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: recordId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReviewEvidenceRequest'
   /api/v1/resident-comms:
     get:
       summary: "Resident communications"
@@ -24251,6 +24449,1237 @@ paths:
         '503': *id002
       x-required-permissions:
       - RESPONSIBILITY.MANAGE
+  /api/v1/admin/communications/slack:
+    get:
+      summary: Get the Slack integration health
+      operationId: getSlackHealth
+      tags:
+      - Slack (simulated)
+      description: Installation, queue, channel bindings, policies and failed messages. Simulated.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/communications/slack/switch:
+    put:
+      summary: Switch Slack off or on
+      operationId: setSlackSwitch
+      tags:
+      - Slack (simulated)
+      description: The kill switch for the channel.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackSwitchRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/communications/slack/bindings/{bindingId}:
+    put:
+      summary: Change a channel binding
+      operationId: setSlackBinding
+      tags:
+      - Slack (simulated)
+      description: Turns a channel on or off and sets its minimum severity.
+      parameters:
+      - name: bindingId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackBindingRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/communications/slack/policies/{eventCode}:
+    put:
+      summary: Change an event policy
+      operationId: setSlackPolicy
+      tags:
+      - Slack (simulated)
+      description: Whether an event is posted, and from which severity.
+      parameters:
+      - name: eventCode
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackPolicyRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/communications/slack/outbox/{outboxId}/replay:
+    post:
+      summary: Send a failed message again
+      operationId: replaySlackMessage
+      tags:
+      - Slack (simulated)
+      description: Puts a failed or unconfirmed message back in the queue.
+      parameters:
+      - name: outboxId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/admin/communications/slack/installation:
+    put:
+      summary: Install or revoke the simulated app
+      operationId: setSlackInstallation
+      tags:
+      - Slack (simulated)
+      description: No token exists; the state is what changes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackInstallationRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackHealthEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/demo/slack/workspace:
+    get:
+      summary: Get the simulated workspace
+      operationId: getSlackWorkspace
+      tags:
+      - Slack (simulated)
+      description: Channels, the chosen channel's messages and the active faults. 404 unless simulated.
+      parameters:
+      - name: channel
+        in: query
+        required: false
+        schema: {type: string}
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackWorkspaceEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/demo/slack/press:
+    post:
+      summary: Press a button in the simulated workspace
+      operationId: pressSlackButton
+      tags:
+      - Slack (simulated)
+      description: Signs what Slack would send and hands it to the receiver. Pressing as another member needs COMMS.SIMULATE. 404 unless simulated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackPressRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackPressEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/demo/slack/consent:
+    post:
+      summary: Allow the simulated consent
+      operationId: consentSlack
+      tags:
+      - Slack (simulated)
+      description: The pretend consent screen. Returns a one-time code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackStateRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackConsentEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/communications/slack/link:
+    get:
+      summary: Get my Slack link
+      operationId: getSlackLink
+      tags:
+      - Slack (simulated)
+      description: Staff accounts only.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackLinkEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+    delete:
+      summary: Disconnect my Slack account
+      operationId: removeSlackLink
+      tags:
+      - Slack (simulated)
+      description: Ends the link.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackLinkEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/communications/slack/link/start:
+    post:
+      summary: Start connecting Slack
+      operationId: startSlackLink
+      tags:
+      - Slack (simulated)
+      description: Makes a one-time state, good for ten minutes, for the caller only.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackConnectEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /api/v1/communications/slack/link/complete:
+    post:
+      summary: Finish connecting Slack
+      operationId: completeSlackLink
+      tags:
+      - Slack (simulated)
+      description: Exchanges the code; the state must be the caller's own.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackCompleteRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackLinkEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions: []
+  /integrations/slack/interactions:
+    servers:
+    - url: /
+    post:
+      summary: Receive a Slack interaction
+      operationId: receiveSlackInteraction
+      tags:
+      - Slack (simulated)
+      description: Outside /api/v1 and without a sign-in; the X-Slack-Signature and X-Slack-Request-Timestamp headers are checked over the raw body. 404 unless simulated.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Received.
+        '400':
+          description: Not a payload this build handles.
+        '401':
+          description: Bad or old signature.
+        '413':
+          description: Too large.
+        '429':
+          description: Too many requests.
+  /integrations/slack/events:
+    servers:
+    - url: /
+    post:
+      summary: Receive a Slack event
+      operationId: receiveSlackEvent
+      tags:
+      - Slack (simulated)
+      description: Outside /api/v1 and without a sign-in; the X-Slack-Signature and X-Slack-Request-Timestamp headers are checked over the raw body. 404 unless simulated.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+      responses:
+        '200':
+          description: Received.
+        '400':
+          description: Not a payload this build handles.
+        '401':
+          description: Bad or old signature.
+        '413':
+          description: Too large.
+        '429':
+          description: Too many requests.
+  /api/v1/demo/slack/faults/{faultCode}:
+    put:
+      summary: Make the simulation fail
+      operationId: setSlackFault
+      tags:
+      - Slack (simulated)
+      description: RATE_LIMIT, OUTAGE, TIMEOUT or REVOKED_TOKEN on the way out; BAD_SIGNATURE, OLD_TIMESTAMP or DUPLICATE_DELIVERY on the way in.
+      parameters:
+      - name: faultCode
+        in: path
+        required: true
+        schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SlackFaultRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackWorkspaceEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/demo/slack/faults:
+    delete:
+      summary: Clear every fault
+      operationId: clearSlackFaults
+      tags:
+      - Slack (simulated)
+      description: Ends the injected failures.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackWorkspaceEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/demo/slack/backfill:
+    post:
+      summary: Post cards for current items
+      operationId: backfillSlack
+      tags:
+      - Slack (simulated)
+      description: Cards for open records that already had an event. Demonstration only.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SlackBackfillEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - ADMIN.ACCESS
+  /api/v1/threads:
+    get:
+      summary: "Read the internal conversation on a record"
+      operationId: getThread
+      tags:
+      - Conversations
+      description: "Staff only. Every call checks that the caller may still see the record; a record they may not see is 404. People lists who can be asked or mentioned."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: subjectType, in: query, required: true, schema: { type: string } }
+      - { name: subjectId, in: query, required: true, schema: { type: string, format: uuid } }
+      - { name: mark, in: query, required: false, schema: { type: string } }
+  /api/v1/threads/messages:
+    post:
+      summary: "Say something on a record"
+      operationId: addThreadMessage
+      tags:
+      - Conversations
+      description: "A question needs a person and a date and stays open until that person replies to it. Replies are one level deep. Action records also need ACTIONS.WRITE. The text is never copied into a notice or the audit log."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadPostRequest'
+  /api/v1/threads/messages/{messageId}:
+    put:
+      summary: "Change your own message"
+      operationId: editThreadMessage
+      tags:
+      - Conversations
+      description: "The earlier wording is kept."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadEditRequest'
+    delete:
+      summary: "Withdraw your own message"
+      operationId: withdrawThreadMessage
+      tags:
+      - Conversations
+      description: "It stays in its place, shown as withdrawn."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/threads/messages/{messageId}/reactions/{code}:
+    put:
+      summary: "Add a quick reply"
+      operationId: addThreadReaction
+      tags:
+      - Conversations
+      description: "SEEN, ON_IT, DONE, AGREE or DISAGREE."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: code, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: "Take a quick reply back"
+      operationId: removeThreadReaction
+      tags:
+      - Conversations
+      description: "Removes the caller’s own."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: code, in: path, required: true, schema: { type: string } }
+  /api/v1/threads/stands:
+    put:
+      summary: "Pin where this stands"
+      operationId: setThreadStands
+      tags:
+      - Conversations
+      description: "Up to 500 characters; empty text removes it."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadStandsRequest'
+  /api/v1/threads/read:
+    put:
+      summary: "Record how far you have read"
+      operationId: markThreadRead
+      tags:
+      - Conversations
+      description: "The thread then opens at the first message after this one."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadReadRequest'
+  /api/v1/living/team/threads:
+    get:
+      summary: "Read the internal conversation on a record (Living team)"
+      operationId: getLivingTeamThread
+      tags:
+      - Conversations
+      description: "Staff only. Every call checks that the caller may still see the record; a record they may not see is 404. People lists who can be asked or mentioned."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: subjectType, in: query, required: true, schema: { type: string } }
+      - { name: subjectId, in: query, required: true, schema: { type: string, format: uuid } }
+      - { name: mark, in: query, required: false, schema: { type: string } }
+  /api/v1/living/team/threads/messages:
+    post:
+      summary: "Say something on a record (Living team)"
+      operationId: addLivingTeamThreadMessage
+      tags:
+      - Conversations
+      description: "A question needs a person and a date and stays open until that person replies to it. Replies are one level deep. Action records also need ACTIONS.WRITE. The text is never copied into a notice or the audit log."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadPostRequest'
+  /api/v1/living/team/threads/messages/{messageId}:
+    put:
+      summary: "Change your own message (Living team)"
+      operationId: editLivingTeamThreadMessage
+      tags:
+      - Conversations
+      description: "The earlier wording is kept."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadEditRequest'
+    delete:
+      summary: "Withdraw your own message (Living team)"
+      operationId: withdrawLivingTeamThreadMessage
+      tags:
+      - Conversations
+      description: "It stays in its place, shown as withdrawn."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/team/threads/messages/{messageId}/reactions/{code}:
+    put:
+      summary: "Add a quick reply (Living team)"
+      operationId: addLivingTeamThreadReaction
+      tags:
+      - Conversations
+      description: "SEEN, ON_IT, DONE, AGREE or DISAGREE."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: code, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: "Take a quick reply back (Living team)"
+      operationId: removeLivingTeamThreadReaction
+      tags:
+      - Conversations
+      description: "Removes the caller’s own."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: code, in: path, required: true, schema: { type: string } }
+  /api/v1/living/team/threads/stands:
+    put:
+      summary: "Pin where this stands (Living team)"
+      operationId: setLivingTeamThreadStands
+      tags:
+      - Conversations
+      description: "Up to 500 characters; empty text removes it."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadStandsRequest'
+  /api/v1/living/team/threads/read:
+    put:
+      summary: "Record how far you have read (Living team)"
+      operationId: markLivingTeamThreadRead
+      tags:
+      - Conversations
+      description: "The thread then opens at the first message after this one."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadReadRequest'
+  /api/v1/leasing/team/threads:
+    get:
+      summary: "Read the internal conversation on a record (Leasing team)"
+      operationId: getLeasingTeamThread
+      tags:
+      - Conversations
+      description: "Staff only. Every call checks that the caller may still see the record; a record they may not see is 404. People lists who can be asked or mentioned."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: subjectType, in: query, required: true, schema: { type: string } }
+      - { name: subjectId, in: query, required: true, schema: { type: string, format: uuid } }
+      - { name: mark, in: query, required: false, schema: { type: string } }
+  /api/v1/leasing/team/threads/messages:
+    post:
+      summary: "Say something on a record (Leasing team)"
+      operationId: addLeasingTeamThreadMessage
+      tags:
+      - Conversations
+      description: "A question needs a person and a date and stays open until that person replies to it. Replies are one level deep. Action records also need ACTIONS.WRITE. The text is never copied into a notice or the audit log."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadPostRequest'
+  /api/v1/leasing/team/threads/messages/{messageId}:
+    put:
+      summary: "Change your own message (Leasing team)"
+      operationId: editLeasingTeamThreadMessage
+      tags:
+      - Conversations
+      description: "The earlier wording is kept."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadEditRequest'
+    delete:
+      summary: "Withdraw your own message (Leasing team)"
+      operationId: withdrawLeasingTeamThreadMessage
+      tags:
+      - Conversations
+      description: "It stays in its place, shown as withdrawn."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/leasing/team/threads/messages/{messageId}/reactions/{code}:
+    put:
+      summary: "Add a quick reply (Leasing team)"
+      operationId: addLeasingTeamThreadReaction
+      tags:
+      - Conversations
+      description: "SEEN, ON_IT, DONE, AGREE or DISAGREE."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: code, in: path, required: true, schema: { type: string } }
+    delete:
+      summary: "Take a quick reply back (Leasing team)"
+      operationId: removeLeasingTeamThreadReaction
+      tags:
+      - Conversations
+      description: "Removes the caller’s own."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: messageId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: code, in: path, required: true, schema: { type: string } }
+  /api/v1/leasing/team/threads/stands:
+    put:
+      summary: "Pin where this stands (Leasing team)"
+      operationId: setLeasingTeamThreadStands
+      tags:
+      - Conversations
+      description: "Up to 500 characters; empty text removes it."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadStandsRequest'
+  /api/v1/leasing/team/threads/read:
+    put:
+      summary: "Record how far you have read (Leasing team)"
+      operationId: markLeasingTeamThreadRead
+      tags:
+      - Conversations
+      description: "The thread then opens at the first message after this one."
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadReadRequest'
+  /api/v1/threads/marks:
+    get:
+      summary: "List the chart points of a property that have comments"
+      operationId: listThreadMarks
+      tags:
+      - Conversations
+      description: "For drawing a marker on the point. The mark names the chart, series and period."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadMarkListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: propertyId, in: query, required: true, schema: { type: string, format: uuid } }
+  /api/v1/threads/presence:
+    post:
+      summary: "Say a conversation is open, and see who else has it open"
+      operationId: hereThreadPresence
+      tags:
+      - Conversations
+      description: "Nothing is stored. A person drops off a little over a minute after their screen stops calling."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadPresenceEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadPresenceRequest'
+  /api/v1/living/team/threads/presence:
+    post:
+      summary: "Say a conversation is open, and see who else has it open (Living team)"
+      operationId: hereLivingTeamThreadPresence
+      tags:
+      - Conversations
+      description: "Nothing is stored. A person drops off a little over a minute after their screen stops calling."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadPresenceEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadPresenceRequest'
+  /api/v1/leasing/team/threads/presence:
+    post:
+      summary: "Say a conversation is open, and see who else has it open (Leasing team)"
+      operationId: hereLeasingTeamThreadPresence
+      tags:
+      - Conversations
+      description: "Nothing is stored. A person drops off a little over a minute after their screen stops calling."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ThreadPresenceEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ThreadPresenceRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -24724,6 +26153,508 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    SlackInstallation:
+      type: object
+      properties:
+        workspaceName:
+          type: string
+        status:
+          type: string
+        scopes:
+          type: string
+        installedAtUtc:
+          type: string
+          format: date-time
+        revokedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - workspaceName
+      - status
+      - scopes
+      - installedAtUtc
+      additionalProperties: false
+    SlackQueue:
+      type: object
+      properties:
+        pending:
+          type: integer
+        sent:
+          type: integer
+        failed:
+          type: integer
+        unconfirmed:
+          type: integer
+        oldestPendingSeconds:
+          type:
+          - integer
+          - 'null'
+        lastError:
+          type:
+          - string
+          - 'null'
+      required:
+      - pending
+      - sent
+      - failed
+      - unconfirmed
+      additionalProperties: false
+    SlackBinding:
+      type: object
+      properties:
+        bindingId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+        purpose:
+          type: string
+        scope:
+          type:
+          - string
+          - 'null'
+        categories:
+          type: string
+        minSeverity:
+          type:
+          - string
+          - 'null'
+        status:
+          type: string
+        pending:
+          type: integer
+        failed:
+          type: integer
+        allowActions:
+          type: boolean
+      required:
+      - bindingId
+      - channel
+      - purpose
+      - categories
+      - status
+      - pending
+      - failed
+      - allowActions
+      additionalProperties: false
+    SlackPolicy:
+      type: object
+      properties:
+        eventCode:
+          type: string
+        label:
+          type: string
+        enabled:
+          type: boolean
+        minSeverity:
+          type:
+          - string
+          - 'null'
+      required:
+      - eventCode
+      - label
+      - enabled
+      additionalProperties: false
+    SlackProblem:
+      type: object
+      properties:
+        outboxId:
+          type: string
+          format: uuid
+        channel:
+          type: string
+        kind:
+          type: string
+        reference:
+          type: string
+        status:
+          type: string
+        attempts:
+          type: integer
+        error:
+          type:
+          - string
+          - 'null'
+        createdAtUtc:
+          type: string
+          format: date-time
+      required:
+      - outboxId
+      - channel
+      - kind
+      - reference
+      - status
+      - attempts
+      - createdAtUtc
+      additionalProperties: false
+    SlackHealth:
+      type: object
+      properties:
+        simulated:
+          type: boolean
+        notice:
+          type: string
+        switchedOff:
+          type: boolean
+        installation:
+          oneOf:
+          - $ref: '#/components/schemas/SlackInstallation'
+          - type: 'null'
+        queue:
+          $ref: '#/components/schemas/SlackQueue'
+        bindings:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackBinding'
+        policies:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackPolicy'
+        problems:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackProblem'
+      required:
+      - simulated
+      - notice
+      - switchedOff
+      - queue
+      - bindings
+      - policies
+      - problems
+      additionalProperties: false
+    SlackChannel:
+      type: object
+      properties:
+        name:
+          type: string
+        hasApp:
+          type: boolean
+        archived:
+          type: boolean
+        messages:
+          type: integer
+      required:
+      - name
+      - hasApp
+      - archived
+      - messages
+      additionalProperties: false
+    SlackMessage:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        postedAtUtc:
+          type: string
+          format: date-time
+        text:
+          type: string
+        blocks:
+          type: string
+        replyTo:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        onlyYou:
+          type: boolean
+        edited:
+          type: boolean
+      required:
+      - messageId
+      - postedAtUtc
+      - text
+      - blocks
+      - onlyYou
+      - edited
+      additionalProperties: false
+    SlackFault:
+      type: object
+      properties:
+        code:
+          type: string
+        remaining:
+          type:
+          - integer
+          - 'null'
+      required:
+      - code
+      additionalProperties: false
+    SlackWorkspace:
+      type: object
+      properties:
+        notice:
+          type: string
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackChannel'
+        channel:
+          type:
+          - string
+          - 'null'
+        messages:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackMessage'
+        faults:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackFault'
+        canSteer:
+          type: boolean
+        actAs:
+          type: array
+          items:
+            $ref: '#/components/schemas/SlackMember'
+      required:
+      - notice
+      - channels
+      - messages
+      - faults
+      - canSteer
+      - actAs
+      additionalProperties: false
+    SlackBackfill:
+      type: object
+      properties:
+        cards:
+          type: integer
+      required:
+      - cards
+      additionalProperties: false
+    SlackSwitchRequest:
+      type: object
+      properties:
+        off:
+          type: boolean
+      required:
+      - off
+      additionalProperties: false
+    SlackBindingRequest:
+      type: object
+      properties:
+        status:
+          type: string
+        minSeverity:
+          type:
+          - string
+          - 'null'
+        allowActions:
+          type:
+          - boolean
+          - 'null'
+      required:
+      - status
+      additionalProperties: false
+    SlackPolicyRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        minSeverity:
+          type:
+          - string
+          - 'null'
+      required:
+      - enabled
+      additionalProperties: false
+    SlackInstallationRequest:
+      type: object
+      properties:
+        installed:
+          type: boolean
+      required:
+      - installed
+      additionalProperties: false
+    SlackFaultRequest:
+      type: object
+      properties:
+        remaining:
+          type:
+          - integer
+          - 'null'
+      required:
+      additionalProperties: false
+    SlackHealthEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackHealth'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackWorkspaceEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackWorkspace'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackMember:
+      type: object
+      properties:
+        userId:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - userId
+      - name
+      additionalProperties: false
+    SlackPressRequest:
+      type: object
+      properties:
+        messageId:
+          type: string
+          format: uuid
+        actionId:
+          type: string
+        asUserId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+      required:
+      - messageId
+      - actionId
+      additionalProperties: false
+    SlackPress:
+      type: object
+      properties:
+        status:
+          type: integer
+        deliveries:
+          type: integer
+      required:
+      - status
+      - deliveries
+      additionalProperties: false
+    SlackLink:
+      type: object
+      properties:
+        notice:
+          type: string
+        linked:
+          type: boolean
+        workspaceName:
+          type:
+          - string
+          - 'null'
+        linkedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required:
+      - notice
+      - linked
+      additionalProperties: false
+    SlackConnect:
+      type: object
+      properties:
+        state:
+          type: string
+        workspaceName:
+          type: string
+      required:
+      - state
+      - workspaceName
+      additionalProperties: false
+    SlackConsent:
+      type: object
+      properties:
+        code:
+          type: string
+      required:
+      - code
+      additionalProperties: false
+    SlackStateRequest:
+      type: object
+      properties:
+        state:
+          type: string
+      required:
+      - state
+      additionalProperties: false
+    SlackCompleteRequest:
+      type: object
+      properties:
+        state:
+          type: string
+        code:
+          type: string
+      required:
+      - state
+      - code
+      additionalProperties: false
+    SlackPressEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackPress'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackLinkEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackLink'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackConnectEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackConnect'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackConsentEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackConsent'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    SlackBackfillEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/SlackBackfill'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
     InboxRow:
       type: object
       properties:
@@ -25430,6 +27361,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReviewField'
+        bulk:
+          type: boolean
+          description: One set of inputs may be applied to many rows. An approval never may.
       required:
       - actionCode
       - label
@@ -25448,6 +27382,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ReviewAction'
+        queues:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+          description: The work lists the row belongs to (MINE, APPROVAL, DUE_WEEK, NOTHING_OPEN).
         link:
           type:
           - object
@@ -25593,6 +27534,224 @@ components:
       required:
       - data
       - meta
+      additionalProperties: false
+    ReviewBulkRequest:
+      type: object
+      properties:
+        propertyId:
+          type:
+          - string
+          - 'null'
+          format: uuid
+        rowRefs:
+          type:
+          - array
+          - 'null'
+          items:
+            type: string
+        values:
+          type: object
+          additionalProperties:
+            type:
+            - string
+            - 'null'
+      additionalProperties: false
+    ReviewBulkResult:
+      type: object
+      properties:
+        rowRef:
+          type: string
+        done:
+          type: boolean
+        message:
+          type: string
+      required:
+      - rowRef
+      - done
+      - message
+      additionalProperties: false
+    ReviewBulkData:
+      type: object
+      properties:
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewBulkResult'
+        review:
+          $ref: '#/components/schemas/ReviewData'
+      required:
+      - results
+      - review
+      additionalProperties: false
+    ReviewBulkDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ReviewBulkData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ReviewHistoryEntry:
+      type: object
+      properties:
+        status:
+          type: string
+        label:
+          type: string
+        byName:
+          type: string
+        date:
+          type: string
+          format: date
+        note:
+          type:
+          - string
+          - 'null'
+      required:
+      - status
+      - label
+      - byName
+      - date
+      additionalProperties: false
+    ReviewRecordLineData:
+      type: object
+      properties:
+        lineId:
+          type: string
+          format: uuid
+        description:
+          type: string
+        amount:
+          type: number
+      required:
+      - lineId
+      - description
+      - amount
+      additionalProperties: false
+    ReviewEvidenceData:
+      type: object
+      properties:
+        title:
+          type: string
+        referenceCode:
+          type: string
+        addedByName:
+          type: string
+      required:
+      - title
+      - referenceCode
+      - addedByName
+      additionalProperties: false
+    ReviewStage:
+      type: object
+      properties:
+        status:
+          type: string
+        label:
+          type: string
+        current:
+          type: boolean
+      required:
+      - status
+      - label
+      - current
+      additionalProperties: false
+    ReviewRecordDetail:
+      type: object
+      properties:
+        recordId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        status:
+          type: string
+        stages:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewStage'
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewRecordLineData'
+        linesTotal:
+          type:
+          - number
+          - 'null'
+        evidence:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewEvidenceData'
+        history:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewHistoryEntry'
+        canAdd:
+          type: boolean
+        linesChart:
+          oneOf:
+          - $ref: '#/components/schemas/ChartWidget'
+          - type: 'null'
+      required:
+      - recordId
+      - title
+      - status
+      - stages
+      - lines
+      - evidence
+      - history
+      - canAdd
+      additionalProperties: false
+    ReviewRowDetail:
+      type: object
+      properties:
+        rowRef:
+          type: string
+        records:
+          type: array
+          items:
+            $ref: '#/components/schemas/ReviewRecordDetail'
+      required:
+      - rowRef
+      - records
+      additionalProperties: false
+    ReviewRowDetailEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ReviewRowDetail'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ReviewLineRequest:
+      type: object
+      properties:
+        description:
+          type:
+          - string
+          - 'null'
+        amount:
+          type:
+          - number
+          - 'null'
+      additionalProperties: false
+    ReviewEvidenceRequest:
+      type: object
+      properties:
+        title:
+          type:
+          - string
+          - 'null'
+        referenceCode:
+          type:
+          - string
+          - 'null'
       additionalProperties: false
     DemoDateData:
       type: object
@@ -37538,12 +39697,67 @@ components:
           type:
           - number
           - 'null'
+        size:
+          type:
+          - number
+          - 'null'
+          description: A count or weight behind the point (observations of a box, the size of a bubble, typical days at a process step).
+        group:
+          type:
+          - string
+          - 'null'
+          description: What the point belongs to or how it is marked (a unit on a room board, SELECTED on a strip, CRITICAL on a dependency chart).
+        q1:
+          type:
+          - number
+          - 'null'
+        q3:
+          type:
+          - number
+          - 'null'
+        outliers:
+          type:
+          - array
+          - 'null'
+          items:
+            type: number
+        px:
+          type:
+          - number
+          - 'null'
+          description: Position across a schematic plan, 0 to 100.
+        py:
+          type:
+          - number
+          - 'null'
+        links:
+          type:
+          - array
+          - 'null'
+          items:
+            $ref: '#/components/schemas/ChartPointLink'
         metadata:
           type: object
           additionalProperties: true
       required:
       - x
       - y
+      additionalProperties: false
+    ChartPointLink:
+      type: object
+      description: A step from one point to another, by the other point's x.
+      properties:
+        to:
+          type: string
+        value:
+          type:
+          - number
+          - 'null'
+        related:
+          type: boolean
+          description: Associated with the point, not part of its sum.
+      required:
+      - to
       additionalProperties: false
     ChartSeries:
       type: object
@@ -37590,6 +39804,26 @@ components:
           - STACK
           - WATERFALL
           - MULTIPLES
+          - SURVIVAL
+          - BOXPLOT
+          - HISTOGRAM
+          - DUMBBELL
+          - DIVERGING
+          - BUMP
+          - TORNADO
+          - MARIMEKKO
+          - BUBBLE
+          - PUNCHCARD
+          - UPTIME
+          - STRIP
+          - WAFFLE
+          - HORIZON
+          - SITEPLAN
+          - ROOMBOARD
+          - CRITICALPATH
+          - PROCESSMAP
+          - METRICTREE
+          - SCHEDULEBOARD
         title:
           type: string
         description:
@@ -50227,6 +52461,133 @@ components:
         rows: { type: array, items: { $ref: '#/components/schemas/BuilderRow' } }
         basis: { type: string }
       required: [asOfDate, groupBy, columns, rows, basis]
+    ThreadPerson:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+      required: [userId, displayName]
+    ThreadReaction:
+      type: object
+      properties:
+        code: { type: string }
+        count: { type: integer }
+        mine: { type: boolean }
+      required: [code, count, mine]
+    ThreadMessage:
+      type: object
+      properties:
+        messageId: { type: string, format: uuid }
+        replyToId: { type: string, format: uuid }
+        type: { type: string }
+        authorName: { type: string }
+        text: { type: string }
+        createdAtUtc: { type: string, format: date-time }
+        edited: { type: boolean }
+        withdrawn: { type: boolean }
+        mine: { type: boolean }
+        askedOfName: { type: string }
+        dueDate: { type: string, format: date }
+        openQuestion: { type: boolean }
+        reactions: { type: array, items: { $ref: '#/components/schemas/ThreadReaction' } }
+      required: [messageId, type, authorName, createdAtUtc, edited, withdrawn, mine, openQuestion, reactions]
+    SharedMessage:
+      type: object
+      properties:
+        fromName: { type: string }
+        fromStaff: { type: boolean }
+        text: { type: string }
+        atUtc: { type: string, format: date-time }
+      required: [fromName, fromStaff, text, atUtc]
+    ThreadView:
+      type: object
+      properties:
+        mark: { type: string }
+        subjectType: { type: string }
+        subjectId: { type: string, format: uuid }
+        side: { type: string }
+        subjectTitle: { type: string }
+        stands: { type: string }
+        standsByName: { type: string }
+        standsAtUtc: { type: string, format: date-time }
+        firstUnreadId: { type: string, format: uuid }
+        canPost: { type: boolean }
+        messages: { type: array, items: { $ref: '#/components/schemas/ThreadMessage' } }
+        people: { type: array, items: { $ref: '#/components/schemas/ThreadPerson' } }
+        sharedWith: { type: string }
+        shared: { type: array, items: { $ref: '#/components/schemas/SharedMessage' } }
+      required: [subjectType, subjectId, side, subjectTitle, canPost, messages, people, shared, mark]
+    ThreadPostRequest:
+      type: object
+      properties:
+        mark: { type: string }
+        subjectType: { type: string }
+        subjectId: { type: string, format: uuid }
+        type: { type: string }
+        text: { type: string }
+        replyToId: { type: string, format: uuid }
+        askedOfUserId: { type: string, format: uuid }
+        dueDate: { type: string, format: date }
+        mentionUserIds: { type: array, items: { type: string, format: uuid } }
+      required: [subjectType, subjectId, type, text]
+    ThreadEditRequest:
+      type: object
+      properties:
+        text: { type: string }
+      required: [text]
+    ThreadStandsRequest:
+      type: object
+      properties:
+        seenAtUtc: { type: string, format: date-time }
+        mark: { type: string }
+        subjectType: { type: string }
+        subjectId: { type: string, format: uuid }
+        text: { type: string }
+      required: [subjectType, subjectId]
+    ThreadReadRequest:
+      type: object
+      properties:
+        mark: { type: string }
+        subjectType: { type: string }
+        subjectId: { type: string, format: uuid }
+        messageId: { type: string, format: uuid }
+      required: [subjectType, subjectId, messageId]
+    ThreadMark:
+      type: object
+      properties:
+        mark: { type: string }
+        count: { type: integer }
+      required: [mark, count]
+    ThreadMarkListEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/ThreadMark' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    ThreadPresence:
+      type: object
+      properties:
+        others: { type: array, items: { type: string } }
+      required: [others]
+    ThreadPresenceRequest:
+      type: object
+      properties:
+        subjectType: { type: string }
+        subjectId: { type: string, format: uuid }
+        mark: { type: string }
+      required: [subjectType, subjectId]
+    ThreadPresenceEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/ThreadPresence' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    ThreadEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/ThreadView' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
     NoteThreadEnvelope:
       type: object
       properties:

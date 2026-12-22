@@ -78,8 +78,32 @@ DROP FUNCTION IF EXISTS app.fnResidentSelf;
 DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 GO
 
+/* The simulated Slack workspace */
+DROP TABLE IF EXISTS slacksim.AuthCode;
+DROP TABLE IF EXISTS slacksim.Member;
+DROP TABLE IF EXISTS slacksim.Fault;
+DROP TABLE IF EXISTS slacksim.Message;
+DROP TABLE IF EXISTS slacksim.Channel;
+IF SCHEMA_ID(N'slacksim') IS NOT NULL EXEC(N'DROP SCHEMA slacksim');
+GO
+
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS comm.ThreadRead;
+DROP TABLE IF EXISTS comm.Reaction;
+DROP TABLE IF EXISTS comm.Mention;
+DROP TABLE IF EXISTS comm.MessageRevision;
+DROP TABLE IF EXISTS comm.Message;
+DROP TABLE IF EXISTS comm.Thread;
 DROP TABLE IF EXISTS app.DutyHandoff;
+DROP TABLE IF EXISTS comm.SlackInteractionReceipt;
+DROP TABLE IF EXISTS comm.SlackInbox;
+DROP TABLE IF EXISTS comm.SlackLinkState;
+DROP TABLE IF EXISTS comm.SlackUserLink;
+DROP TABLE IF EXISTS comm.SlackMessageReference;
+DROP TABLE IF EXISTS comm.SlackOutbox;
+DROP TABLE IF EXISTS comm.NotificationPolicy;
+DROP TABLE IF EXISTS comm.SlackChannelBinding;
+DROP TABLE IF EXISTS comm.SlackInstallation;
 DROP TABLE IF EXISTS app.Mute;
 DROP TABLE IF EXISTS app.Absence;
 DROP TABLE IF EXISTS comm.Switch;
@@ -272,6 +296,9 @@ DROP TABLE IF EXISTS dw.FactCampaignEvent;
 DROP TABLE IF EXISTS dw.FactCampaignMonth;
 DROP TABLE IF EXISTS dw.FactUtilityOverage;
 DROP TABLE IF EXISTS dw.FactUtilityTariff;
+DROP TABLE IF EXISTS app.ReviewRecordEvidence;
+DROP TABLE IF EXISTS app.ReviewRecordEvent;
+DROP TABLE IF EXISTS app.ReviewRecordLine;
 DROP TABLE IF EXISTS app.ReviewRecord;
 DROP TABLE IF EXISTS dw.FactRiskItem;
 DROP TABLE IF EXISTS dw.FactInsuranceClaim;

@@ -1,0 +1,29 @@
+import { http } from '../auth/instance'
+import type { Envelope, SlackBackfill, SlackConnect, SlackConsent, SlackHealth, SlackLink, SlackPress, SlackWorkspace } from './types'
+
+/** The simulated Slack integration (collaboration SL1). Nothing here reaches Slack. */
+const id = encodeURIComponent
+const admin = '/admin/communications/slack'
+
+export const getSlackHealth = (signal?: AbortSignal) => http.get<Envelope<SlackHealth>>(admin, { signal })
+export const setSlackSwitch = (off: boolean) => http.put<Envelope<SlackHealth>>(`${admin}/switch`, { off })
+export const setSlackBinding = (bindingId: string, status: string, minSeverity: string | null, allowActions: boolean) =>
+  http.put<Envelope<SlackHealth>>(`${admin}/bindings/${id(bindingId)}`, { status, minSeverity, allowActions })
+export const setSlackPolicy = (eventCode: string, enabled: boolean, minSeverity: string | null) => http.put<Envelope<SlackHealth>>(`${admin}/policies/${id(eventCode)}`, { enabled, minSeverity })
+export const replaySlackMessage = (outboxId: string) => http.post<Envelope<SlackHealth>>(`${admin}/outbox/${id(outboxId)}/replay`, {})
+export const setSlackInstalled = (installed: boolean) => http.put<Envelope<SlackHealth>>(`${admin}/installation`, { installed })
+
+export const getSlackWorkspace = (channel: string, signal?: AbortSignal) =>
+  http.get<Envelope<SlackWorkspace>>(`/demo/slack/workspace${channel ? `?channel=${id(channel)}` : ''}`, { signal })
+export const setSlackFault = (code: string, remaining: number | null) => http.put<Envelope<SlackWorkspace>>(`/demo/slack/faults/${id(code)}`, { remaining })
+export const clearSlackFaults = () => http.delete<Envelope<SlackWorkspace>>('/demo/slack/faults')
+export const backfillSlack = () => http.post<Envelope<SlackBackfill>>('/demo/slack/backfill', {})
+export const pressSlackButton = (messageId: string, actionId: string, asUserId: string | null) =>
+  http.post<Envelope<SlackPress>>('/demo/slack/press', { messageId, actionId, asUserId })
+
+const link = '/communications/slack/link'
+export const getSlackLink = (signal?: AbortSignal) => http.get<Envelope<SlackLink>>(link, { signal })
+export const startSlackLink = () => http.post<Envelope<SlackConnect>>(`${link}/start`, {})
+export const consentSlack = (state: string) => http.post<Envelope<SlackConsent>>('/demo/slack/consent', { state })
+export const completeSlackLink = (state: string, code: string) => http.post<Envelope<SlackLink>>(`${link}/complete`, { state, code })
+export const removeSlackLink = () => http.delete<Envelope<SlackLink>>(link)

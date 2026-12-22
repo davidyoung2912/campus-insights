@@ -1,21 +1,21 @@
 import { WhoWasTold } from './WhoWasTold'
 import { useState } from 'react'
 import { FollowButton } from '../../../shared/follow/FollowButton'
-import { useParams } from 'react-router'
-import { addActionComment, updateAction } from '../../../shared/api/endpoints'
+import { useNavigate, useParams } from 'react-router'
+import { updateAction } from '../../../shared/api/endpoints'
 import type { ActionStatus } from '../../../shared/api/types'
 import { AskWinstonButton } from '../../../shared/winston/AskWinstonButton'
 import { ACTIONS_QUESTION } from '../../../shared/winston/askQuestions'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ListChecks, StickyNote } from '../../../shared/ui/icons'
+import { ListChecks } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { useAction, useActionNotes, useWorkMutation } from '../hooks/useWork'
+import { useAction, useWorkMutation } from '../hooks/useWork'
 import { formatValue, isNumber } from '../../../shared/widgets/logic/format'
 import { Field } from '../../../shared/ui/Field'
-import { COMMENT_MAX, isGuid, moveLabel, nextActionStatuses, parseAmount } from '../logic/workRules'
+import { isGuid, moveLabel, nextActionStatuses, parseAmount } from '../logic/workRules'
 import { LevelBadge, QueryGate, StatusBadge } from './WorkParts'
 import { problemText } from '../logic/problemText'
 import { moveIcon } from './moveIcon'
@@ -23,8 +23,10 @@ import { ActionCollaboration } from './ActionCollaboration'
 import { FollowThrough } from './FollowThrough'
 import { ActionOutcomeCard } from './ActionOutcomeCard'
 import { ShareButton } from '../../../shared/share/ShareButton'
+import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
+import { NewActionDialog } from './NewActionDialog'
 
-/** One action: its facts, the moves the lifecycle allows, and a note box. Notes are listed oldest first. */
+/** One action: its facts, the moves the lifecycle allows, and its conversation. */
 export default function ActionScreen() {
   const { actionId = '' } = useParams()
   if (!isGuid(actionId)) return <NotFound />
@@ -37,22 +39,14 @@ function ActionBody({ id }: { id: string }) {
   const [outcomeAmount, setOutcomeAmount] = useState('')
   const [outcomeNote, setOutcomeNote] = useState('')
   const [outcomeProblem, setOutcomeProblem] = useState<string | undefined>()
-  const comment = useWorkMutation((text: string) => addActionComment(id, text))
-  const [text, setText] = useState('')
-  const notes = useActionNotes(id)
+  const [draft, setDraft] = useState<string | null>(null)
+  const navigate = useNavigate()
   const header = <PageHeader title="Action" subtext="Status, notes and follow-up" back icon={ListChecks} />
   if (query.isPending || query.isError) {
     const gone = query.isError && (query.error as { code?: string }).code === 'notFound'
     return <>{header}<div className="page">{gone ? <Banner kind="warning" title="Not available"><p>This action is not available to you, or no longer exists.</p></Banner> : <QueryGate query={query} label="the action" />}</div></>
   }
   const a = query.data.data
-  const tooLong = text.length > COMMENT_MAX
-  const send = (e: React.FormEvent) => {
-    e.preventDefault()
-    const t = text.trim()
-    if (!t || tooLong) return
-    comment.mutate(t, { onSuccess: () => setText('') })
-  }
   return (
     <>
       {header}
@@ -99,29 +93,9 @@ function ActionBody({ id }: { id: string }) {
         <FollowThrough actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <WhoWasTold subjectType="ACTION" subjectId={id} />
         <Card>
-          <form className="form-flow" onSubmit={send}>
-            <div className="field">
-              <div className="field__top"><label htmlFor="action-note">Add a note</label></div>
-              <p className="field__hint">Progress, blockers or the outcome. {COMMENT_MAX - text.length} characters left.</p>
-              <textarea id="action-note" className="field__input" rows={3} value={text} onChange={(e) => setText(e.target.value)} aria-invalid={tooLong || undefined} />
-            </div>
-            <Button icon={StickyNote} type="submit" disabled={comment.isPending || !text.trim() || tooLong}>{comment.isPending ? 'Saving' : 'Add note'}</Button>
-          </form>
-          {comment.isError && <Banner kind="danger" title="The note was not saved"><p>{problemText(comment.error, 'saving the note')}</p></Banner>}
-          <h3>Notes</h3>
-          {notes.isError && <Banner kind="warning" title="Notes could not be loaded"><p>{problemText(notes.error, 'loading the notes')}</p></Banner>}
-          {notes.isSuccess && notes.data.data.length === 0 && <p className="item__meta">No notes yet.</p>}
-          {notes.isSuccess && notes.data.data.length > 0 && (
-            <ul className="notes" aria-live="polite">
-              {notes.data.data.map((n) => (
-                <li key={n.commentId} className="item">
-                  <p>{n.commentText}</p>
-                  <p className="item__meta">{n.authorName ?? 'Someone'} · {n.createdAtUtc.slice(0, 10)}</p>
-                </li>
-              ))}
-            </ul>
-          )}
+          <ThreadPanel subjectType="ACTION" subjectId={id} onMakeAction={(m) => setDraft(m.text ?? '')} />
         </Card>
+        {draft !== null && <NewActionDialog draftDetails={draft} onClose={() => setDraft(null)} onCreated={(made) => { setDraft(null); void navigate(`/work/actions/${made.actionId}`) }} />}
       </div>
     </>
   )

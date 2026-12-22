@@ -11,6 +11,11 @@ public interface IReviewService
     Task<IReadOnlyList<ReviewSummary>> ListAsync(CancellationToken ct);
     Task<ReviewData> GetAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct);
     Task<ReviewData> ActAsync(UserRecord user, string reviewCode, string actionCode, ReviewActionRequest request, CancellationToken ct);
+    Task<ReviewBulkData> BulkAsync(UserRecord user, string reviewCode, string actionCode, ReviewBulkRequest request, CancellationToken ct);
+    Task<ReviewRowDetail> DetailAsync(UserRecord user, string reviewCode, string rowRef, Guid? propertyId, CancellationToken ct);
+    Task<ReviewRowDetail> AddLineAsync(UserRecord user, string reviewCode, Guid recordId, ReviewLineRequest request, CancellationToken ct);
+    Task<ReviewRowDetail> RemoveLineAsync(UserRecord user, string reviewCode, Guid recordId, Guid lineId, CancellationToken ct);
+    Task<ReviewRowDetail> AddEvidenceAsync(UserRecord user, string reviewCode, Guid recordId, ReviewEvidenceRequest request, CancellationToken ct);
 }
 
 /// <summary>
@@ -30,21 +35,60 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
 
     public async Task<ReviewData> ActAsync(UserRecord user, string reviewCode, string actionCode, ReviewActionRequest request, CancellationToken ct)
     {
-        var (built, scope, properties) = await BuildAsync(user, reviewCode, request.PropertyId, ct);
+        var page = await BuildAsync(user, reviewCode, request.PropertyId, ct);
+        var rule = await RuleAsync(reviewCode, actionCode, ct);
+        await ApplyAsync(user, page, rule, request.RowRef, request.Values, ct);
+        return await GetAsync(user, reviewCode, request.PropertyId, ct);
+    }
+
+    public async Task<ReviewBulkData> BulkAsync(UserRecord user, string reviewCode, string actionCode, ReviewBulkRequest request, CancellationToken ct)
+    {
+        var page = await BuildAsync(user, reviewCode, request.PropertyId, ct);
+        var rule = await RuleAsync(reviewCode, actionCode, ct);
+        if (!ReviewWorkflow.Bulk(rule)) throw ApiException.Conflict("This is done one row at a time.");
+        var rows = request.RowRefs?.Distinct(StringComparer.Ordinal).ToList() ?? [];
+        if (rows.Count is 0 or > ReviewWorkflow.MaxBulkRows)
+            throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["rowRefs"] = [$"Choose between 1 and {ReviewWorkflow.MaxBulkRows} rows."] });
+
+        // Each row is checked, saved and audited on its own, so one that has moved on does not stop the rest.
+        var results = new List<ReviewBulkResult>(rows.Count);
+        foreach (var row in rows)
+        {
+            try
+            {
+                await ApplyAsync(user, page, rule, row, request.Values, ct);
+                results.Add(new ReviewBulkResult(row, true, "Done"));
+            }
+            catch (ApiException e)
+            {
+                results.Add(new ReviewBulkResult(row, false, e.Message));
+            }
+        }
+        return new ReviewBulkData(results, await GetAsync(user, reviewCode, request.PropertyId, ct));
+    }
+
+    private async Task<ReviewActionRule> RuleAsync(string reviewCode, string actionCode, CancellationToken ct)
+    {
         var rule = ReviewCatalog.Rule(reviewCode, actionCode) ?? throw ApiException.NotFound();
         if (!(await access.PermissionsAsync(ct)).Contains(rule.Permission)) throw ApiException.Forbidden();
+        return rule;
+    }
 
+    /// <summary>One action on one row (or one page command), accepted only when the page just built offers it.</summary>
+    private async Task ApplyAsync(UserRecord user, Page page, ReviewActionRule rule, string? rowRef, IReadOnlyDictionary<string, string?>? input, CancellationToken ct)
+    {
+        var (built, scope, properties, _) = page;
         ReviewTarget? target = null;
         if (rule.Mode == ReviewMode.Create)
         {
-            if (built.Data.Commands.All(a => a.ActionCode != actionCode)) throw Gone();
+            if (built.Data.Commands.All(a => a.ActionCode != rule.ActionCode)) throw Gone();
         }
-        else if (request.RowRef is null || !built.Targets.TryGetValue(request.RowRef, out target) || !target.Actions.Contains(actionCode))
+        else if (rowRef is null || !built.Targets.TryGetValue(rowRef, out target) || !target.Actions.Contains(rule.ActionCode))
         {
             throw Gone();
         }
 
-        var (values, errors) = ReviewCatalog.Read(rule, request.Values, scope.AsOf, properties.Select(p => p.PropertyId).ToList());
+        var (values, errors) = ReviewCatalog.Read(rule, input, scope.AsOf, properties.Select(p => p.PropertyId).ToList());
         if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
 
         if (rule.Mode == ReviewMode.Transition)
@@ -53,15 +97,66 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
         }
         else
         {
-            var record = new NewReviewRecord(reviewCode, rule.Kind,
+            var record = new NewReviewRecord(rule.Review, rule.Kind,
                 target is null ? values.PropertyId : target.ProjectId is null ? target.PropertyId : null, target?.ProjectId,
                 rule.KeepSubject ? target?.SubjectCode : null, TitleFor(rule, target, values), values with { Amount = values.Amount ?? target?.Amount }, rule.To);
             if (!await store.InsertAsync(scope, record, ct)) throw Gone();
         }
 
-        await audit.WriteAsync(user.ExternalSubject, "REVIEW_" + actionCode.ToUpperInvariant().Replace('-', '_'), "REVIEW_RECORD", target?.RecordId, AuditOutcome.Success,
-            new { review = reviewCode, subject = target?.SubjectCode }, ct);
-        return await GetAsync(user, reviewCode, request.PropertyId, ct);
+        await audit.WriteAsync(user.ExternalSubject, "REVIEW_" + rule.ActionCode.ToUpperInvariant().Replace('-', '_'), "REVIEW_RECORD", target?.RecordId, AuditOutcome.Success,
+            new { review = rule.Review, subject = target?.SubjectCode }, ct);
+    }
+
+    public async Task<ReviewRowDetail> DetailAsync(UserRecord user, string reviewCode, string rowRef, Guid? propertyId, CancellationToken ct)
+    {
+        var page = await BuildAsync(user, reviewCode, propertyId, ct);
+        if (!page.Built.Data.Lists.SelectMany(l => l.Rows).Any(r => r.RowRef == rowRef)) throw ApiException.NotFound();
+        var records = page.Records.Where(r => r.RecordId.ToString() == rowRef || r.SubjectCode == rowRef).OrderByDescending(r => r.Sequence).ToList();
+        var parts = await store.PartsAsync(records.Select(r => r.RecordId).ToList(), ct);
+        var permissions = await access.PermissionsAsync(ct);
+        return new ReviewRowDetail(rowRef, records.Select(r => Describe(reviewCode, r, parts, permissions)).ToList());
+    }
+
+    private static ReviewRecordDetail Describe(string review, ReviewRecordRow r, ReviewRecordParts parts, IReadOnlySet<string> permissions)
+    {
+        var lines = parts.Lines.Where(l => l.RecordId == r.RecordId).Select(l => new ReviewRecordLineData(l.LineId, l.Description, l.Amount)).ToList();
+        var history = parts.Events.Where(e => e.RecordId == r.RecordId)
+            .Select(e => new ReviewHistoryEntry(e.ToStatusCode, ReviewCatalog.Words(e.ToStatusCode), e.ByName, e.BusinessDate, e.Note)).ToList();
+        // A record made before history was kept, or by the seed, still says who raised it and when.
+        if (parts.Events.All(e => e.RecordId != r.RecordId || e.FromStatusCode is not null))
+            history.Insert(0, new ReviewHistoryEntry("RAISED", "Raised", r.RequestedByName, r.RequestedDate, null));
+        var chart = lines.Count < 2 ? null : new ChartWidget("HBAR", "What makes it up",
+            [new ChartSeries("lines", "Amount", "CURRENCY", lines.Select(l => new ChartPoint(l.Description, (double)l.Amount)).ToList())]);
+        return new ReviewRecordDetail(r.RecordId, r.Title, r.StatusCode, ReviewWorkflow.Stages(review, r.KindCode, r.StatusCode), lines, lines.Count == 0 ? null : lines.Sum(l => l.Amount),
+            parts.Evidence.Where(e => e.RecordId == r.RecordId).Select(e => new ReviewEvidenceData(e.Title, e.ReferenceCode, e.AddedByName)).ToList(),
+            history, ReviewStatus.IsLive(r.StatusCode) && ReviewWorkflow.Works(review, r.KindCode, permissions), chart);
+    }
+
+    public Task<ReviewRowDetail> AddLineAsync(UserRecord user, string reviewCode, Guid recordId, ReviewLineRequest request, CancellationToken ct) =>
+        AddToAsync(user, reviewCode, recordId, "REVIEW_LINE_ADDED", ReviewWorkflow.CheckLine(request),
+            scope => store.AddLineAsync(scope, recordId, request.Description!.Trim(), request.Amount!.Value, ReviewWorkflow.MaxLines, ct), ct);
+
+    public Task<ReviewRowDetail> RemoveLineAsync(UserRecord user, string reviewCode, Guid recordId, Guid lineId, CancellationToken ct) =>
+        AddToAsync(user, reviewCode, recordId, "REVIEW_LINE_REMOVED", [], scope => store.RemoveLineAsync(scope, recordId, lineId, ct), ct);
+
+    public Task<ReviewRowDetail> AddEvidenceAsync(UserRecord user, string reviewCode, Guid recordId, ReviewEvidenceRequest request, CancellationToken ct) =>
+        AddToAsync(user, reviewCode, recordId, "REVIEW_EVIDENCE_ADDED", ReviewWorkflow.CheckEvidence(request),
+            scope => store.AddEvidenceAsync(scope, recordId, request.Title!.Trim(), request.ReferenceCode!.Trim(), ReviewWorkflow.MaxEvidence, ct), ct);
+
+    private async Task<ReviewRowDetail> AddToAsync(UserRecord user, string reviewCode, Guid recordId, string auditCode, Dictionary<string, string[]> errors,
+        Func<ReviewScope, Task<bool>> write, CancellationToken ct)
+    {
+        var page = await BuildAsync(user, reviewCode, null, ct);
+        // A record out of the caller's scope is not in this list, so it reads as not found.
+        var record = page.Records.FirstOrDefault(r => r.RecordId == recordId) ?? throw ApiException.NotFound();
+        var permissions = await access.PermissionsAsync(ct);
+        if (!ReviewWorkflow.Works(reviewCode, record.KindCode, permissions)) throw ApiException.Forbidden();
+        if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
+        if (!await write(page.Scope)) throw Gone();
+        await audit.WriteAsync(user.ExternalSubject, auditCode, "REVIEW_RECORD", recordId, AuditOutcome.Success, new { review = reviewCode }, ct);
+
+        var parts = await store.PartsAsync([recordId], ct);
+        return new ReviewRowDetail(recordId.ToString(), [Describe(reviewCode, record, parts, permissions)]);
     }
 
     /// <summary>What a new record is called: the row it is about, with what the person typed after it.</summary>
@@ -74,7 +169,9 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
 
     private static ApiException Gone() => ApiException.Conflict("That is no longer offered. Reload and try again.");
 
-    private async Task<(BuiltReview Built, ReviewScope Scope, IReadOnlyList<ReviewPropertyRow> Properties)> BuildAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct)
+    private sealed record Page(BuiltReview Built, ReviewScope Scope, IReadOnlyList<ReviewPropertyRow> Properties, IReadOnlyList<ReviewRecordRow> Records);
+
+    private async Task<Page> BuildAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct)
     {
         var definition = ReviewCatalog.Find(reviewCode) ?? throw ApiException.NotFound();
         var permissions = await access.PermissionsAsync(ct);
@@ -83,7 +180,8 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
         var scope = new ReviewScope(user.Id, clock.UtcNow, clock.Today, propertyId);
         var properties = await store.PropertiesAsync(scope, ct);
         if (propertyId is not null && properties.Count == 0) throw ApiException.NotFound();
-        var page = new ReviewPage(definition, scope.AsOf, permissions, properties, await store.RecordsAsync(scope, reviewCode, ct), propertyId);
+        var records = await store.RecordsAsync(scope, reviewCode, ct);
+        var page = new ReviewPage(definition, scope.AsOf, permissions, properties, records, propertyId);
 
         var built = reviewCode switch
         {
@@ -97,6 +195,6 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "risk" => WorkforceRiskReviews.Risk(page, await store.RiskAsync(scope, ct)),
             _ => throw ApiException.NotFound(),
         };
-        return (built, scope, properties);
+        return new Page(built, scope, properties, records);
     }
 }

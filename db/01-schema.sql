@@ -2798,6 +2798,26 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ReviewRecord_OpenSubject
  CREATE UNIQUE INDEX UX_ReviewRecord_OpenSubject ON app.ReviewRecord(ReviewCode,KindCode,SubjectCode) WHERE SubjectCode IS NOT NULL AND StatusCode IN(N'PENDING',N'REVIEWED',N'OPEN');
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReviewRecord_Review' AND object_id=OBJECT_ID(N'app.ReviewRecord'))
  CREATE INDEX IX_ReviewRecord_Review ON app.ReviewRecord(ReviewCode,PropertyKey);
+/* Workflow records (industry expansion V0): what makes up a record's total, what happened to it and the reference codes of documents held elsewhere. Never a file or a link. */
+IF OBJECT_ID(N'app.ReviewRecordLine',N'U') IS NULL CREATE TABLE app.ReviewRecordLine(
+ ReviewRecordLineKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ReviewRecordKey BIGINT NOT NULL, Description NVARCHAR(160) NOT NULL, Amount DECIMAL(19,4) NOT NULL,
+ AddedByUserKey BIGINT NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL, RemovedByUserKey BIGINT NULL, RemovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_ReviewRecordLine_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ReviewRecordLine_Record FOREIGN KEY(ReviewRecordKey) REFERENCES app.ReviewRecord(ReviewRecordKey),
+ CONSTRAINT FK_ReviewRecordLine_Adder FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ReviewRecordLine_Remover FOREIGN KEY(RemovedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReviewRecordLine_Record' AND object_id=OBJECT_ID(N'app.ReviewRecordLine')) CREATE INDEX IX_ReviewRecordLine_Record ON app.ReviewRecordLine(ReviewRecordKey);
+IF OBJECT_ID(N'app.ReviewRecordEvent',N'U') IS NULL CREATE TABLE app.ReviewRecordEvent(
+ ReviewRecordEventKey BIGINT IDENTITY PRIMARY KEY, ReviewRecordKey BIGINT NOT NULL, FromStatusCode NVARCHAR(20) NULL, ToStatusCode NVARCHAR(20) NOT NULL, ByUserKey BIGINT NOT NULL,
+ AtUtc DATETIME2(3) NOT NULL, BusinessDate DATE NOT NULL, Note NVARCHAR(500) NULL,
+ CONSTRAINT FK_ReviewRecordEvent_Record FOREIGN KEY(ReviewRecordKey) REFERENCES app.ReviewRecord(ReviewRecordKey),
+ CONSTRAINT FK_ReviewRecordEvent_User FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ReviewRecordEvent_Record' AND object_id=OBJECT_ID(N'app.ReviewRecordEvent')) CREATE INDEX IX_ReviewRecordEvent_Record ON app.ReviewRecordEvent(ReviewRecordKey);
+IF OBJECT_ID(N'app.ReviewRecordEvidence',N'U') IS NULL CREATE TABLE app.ReviewRecordEvidence(
+ ReviewRecordEvidenceKey BIGINT IDENTITY PRIMARY KEY, ReviewRecordKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, ReferenceCode NVARCHAR(60) NOT NULL, AddedByUserKey BIGINT NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ReviewRecordEvidence_Code UNIQUE(ReviewRecordKey,ReferenceCode),
+ CONSTRAINT FK_ReviewRecordEvidence_Record FOREIGN KEY(ReviewRecordKey) REFERENCES app.ReviewRecord(ReviewRecordKey),
+ CONSTRAINT FK_ReviewRecordEvidence_Adder FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
 /* Batch 3 completion: tariffs and resident utility overage, monthly campaign results and events, and the floor a unit is on. */
 IF COL_LENGTH(N'dw.DimUnit',N'FloorNumber') IS NULL ALTER TABLE dw.DimUnit ADD FloorNumber TINYINT NOT NULL CONSTRAINT DF_DimUnit_Floor DEFAULT(1);
@@ -3133,7 +3153,7 @@ IF OBJECT_ID(N'app.ResidentRenewalDecision',N'U') IS NULL CREATE TABLE app.Resid
  CONSTRAINT CK_ResidentRenewalDecision_Reason CHECK(ReasonCode IS NULL OR (AnswerCode=N'LEAVE' AND ReasonCode IN(N'GRADUATING',N'PRICE',N'MAINTENANCE',N'LOCATION',N'ROOMMATES',N'OTHER'))));
 GO
 IF OBJECT_ID(N'app.HouseholdRenewalMark',N'U') IS NULL CREATE TABLE app.HouseholdRenewalMark(
- HouseholdRenewalMarkKey BIGINT IDENTITY PRIMARY KEY, HouseholdMemberKey BIGINT NOT NULL,
+ HouseholdRenewalMarkText BIGINT IDENTITY PRIMARY KEY, HouseholdMemberKey BIGINT NOT NULL,
  CONSTRAINT UQ_HouseholdRenewalMark_Member UNIQUE(HouseholdMemberKey),
  CONSTRAINT FK_HouseholdRenewalMark_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey));
 GO
@@ -4715,9 +4735,92 @@ IF OBJECT_ID(N'app.Mute',N'U') IS NULL CREATE TABLE app.Mute(
  CONSTRAINT FK_Mute_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_Mute_Kind CHECK(KindCode IN(N'MUTE',N'SNOOZE')),
  CONSTRAINT CK_Mute_Snooze CHECK(KindCode<>N'SNOOZE' OR UntilUtc IS NOT NULL));
-GO
-SET NOEXEC OFF;
-GO
+/* SLACK, SIMULATED (collaboration SL1, docs/collaboration-sl1-plan.md). The product's side of a Slack integration: the installation, which channels may receive what, the outbox and the
+   message references. Slack identifiers are opaque text. No token is stored, only where it would be kept. The pretend Slack itself is the slacksim schema (db/slack-sim.sql). */
+IF OBJECT_ID(N'comm.SlackInstallation',N'U') IS NULL CREATE TABLE comm.SlackInstallation(
+ SlackInstallationKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), WorkspaceRef NVARCHAR(64) NOT NULL, WorkspaceName NVARCHAR(128) NOT NULL, AppRef NVARCHAR(64) NOT NULL,
+ ScopesText NVARCHAR(400) NOT NULL, TokenSecretRef NVARCHAR(200) NOT NULL, StatusCode NVARCHAR(10) NOT NULL, InstalledByUserKey BIGINT NULL, InstalledAtUtc DATETIME2(3) NOT NULL, RevokedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_SlackInstallation_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_SlackInstallation_Workspace UNIQUE(WorkspaceRef),
+ CONSTRAINT FK_SlackInstallation_User FOREIGN KEY(InstalledByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_SlackInstallation_Status CHECK(StatusCode IN(N'INSTALLED',N'REVOKED')));
+IF OBJECT_ID(N'comm.SlackChannelBinding',N'U') IS NULL CREATE TABLE comm.SlackChannelBinding(
+ SlackChannelBindingKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), SlackInstallationKey BIGINT NOT NULL, ChannelRef NVARCHAR(64) NOT NULL, ChannelName NVARCHAR(128) NOT NULL,
+ PurposeCode NVARCHAR(10) NOT NULL, RegionKey BIGINT NULL, PropertyKey BIGINT NULL, DutyCode NVARCHAR(20) NULL, CategoriesText NVARCHAR(100) NOT NULL, MinSeverityCode NVARCHAR(14) NULL,
+ AllowActions BIT NOT NULL DEFAULT(0), AllowExternal BIT NOT NULL DEFAULT(0), OwnerUserKey BIGINT NOT NULL, BackupUserKey BIGINT NULL, ExpiresAtUtc DATETIME2(3) NULL, StatusCode NVARCHAR(8) NOT NULL DEFAULT N'ACTIVE',
+ CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_SlackBinding_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_SlackBinding_Channel UNIQUE(SlackInstallationKey,ChannelRef),
+ CONSTRAINT FK_SlackBinding_Installation FOREIGN KEY(SlackInstallationKey) REFERENCES comm.SlackInstallation(SlackInstallationKey),
+ CONSTRAINT FK_SlackBinding_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
+ CONSTRAINT FK_SlackBinding_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_SlackBinding_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_SlackBinding_Backup FOREIGN KEY(BackupUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_SlackBinding_Purpose CHECK(PurposeCode IN(N'ANNOUNCE',N'CRITICAL',N'TRIAGE',N'REGION',N'PROPERTY',N'DUTY',N'DATA')),
+ CONSTRAINT CK_SlackBinding_Scope CHECK((PurposeCode<>N'REGION' OR RegionKey IS NOT NULL) AND (PurposeCode<>N'PROPERTY' OR PropertyKey IS NOT NULL) AND (PurposeCode<>N'DUTY' OR DutyCode IS NOT NULL)),
+ CONSTRAINT CK_SlackBinding_Status CHECK(StatusCode IN(N'ACTIVE',N'OFF')));
+/* Administrator overrides over the event catalogue. No row means the catalogue's default. */
+IF OBJECT_ID(N'comm.NotificationPolicy',N'U') IS NULL CREATE TABLE comm.NotificationPolicy(
+ NotificationPolicyKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), EventCode NVARCHAR(40) NOT NULL, IsEnabled BIT NOT NULL, MinSeverityCode NVARCHAR(14) NULL,
+ ChangedByUserKey BIGINT NULL, ChangedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CommPolicy_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_CommPolicy_Event UNIQUE(EventCode),
+ CONSTRAINT FK_CommPolicy_User FOREIGN KEY(ChangedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'comm.SlackOutbox',N'U') IS NULL CREATE TABLE comm.SlackOutbox(
+ SlackOutboxKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), SlackInstallationKey BIGINT NOT NULL, SlackChannelBindingKey BIGINT NOT NULL, EventKey BIGINT NOT NULL,
+ CardKindCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NULL, DedupText NVARCHAR(160) NOT NULL, FallbackText NVARCHAR(300) NOT NULL, BlocksJson NVARCHAR(MAX) NOT NULL, TemplateVersion INT NOT NULL,
+ StatusCode NVARCHAR(12) NOT NULL DEFAULT N'PENDING', AttemptCount INT NOT NULL DEFAULT(0), NextAttemptAtUtc DATETIME2(3) NOT NULL, LastErrorCode NVARCHAR(60) NULL, MessageTs NVARCHAR(32) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL, SentAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_SlackOutbox_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_SlackOutbox_Dedup UNIQUE(DedupText),
+ CONSTRAINT FK_SlackOutbox_Installation FOREIGN KEY(SlackInstallationKey) REFERENCES comm.SlackInstallation(SlackInstallationKey),
+ CONSTRAINT FK_SlackOutbox_Binding FOREIGN KEY(SlackChannelBindingKey) REFERENCES comm.SlackChannelBinding(SlackChannelBindingKey),
+ CONSTRAINT FK_SlackOutbox_Event FOREIGN KEY(EventKey) REFERENCES comm.Event(EventKey),
+ CONSTRAINT CK_SlackOutbox_Status CHECK(StatusCode IN(N'PENDING',N'SENT',N'FAILED',N'UNCONFIRMED')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SlackOutbox_Due' AND object_id=OBJECT_ID(N'comm.SlackOutbox')) CREATE INDEX IX_SlackOutbox_Due ON comm.SlackOutbox(StatusCode,NextAttemptAtUtc);
+IF OBJECT_ID(N'comm.SlackMessageReference',N'U') IS NULL CREATE TABLE comm.SlackMessageReference(
+ SlackMessageReferenceKey BIGINT IDENTITY PRIMARY KEY, SlackInstallationKey BIGINT NOT NULL, ChannelRef NVARCHAR(64) NOT NULL, MessageTs NVARCHAR(32) NOT NULL,
+ SubjectTypeCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NULL, PurposeCode NVARCHAR(20) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_SlackMessageRef_Ts UNIQUE(SlackInstallationKey,ChannelRef,MessageTs),
+ CONSTRAINT FK_SlackMessageRef_Installation FOREIGN KEY(SlackInstallationKey) REFERENCES comm.SlackInstallation(SlackInstallationKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SlackMessageRef_Subject' AND object_id=OBJECT_ID(N'comm.SlackMessageReference')) CREATE INDEX IX_SlackMessageRef_Subject ON comm.SlackMessageReference(SubjectTypeCode,SubjectPublicId);
+/* SL2: a card is posted, replied to in its thread, or rewritten; the reference remembers what it last said about the record. */
+IF COL_LENGTH(N'comm.SlackOutbox',N'MethodCode') IS NULL ALTER TABLE comm.SlackOutbox ADD MethodCode NVARCHAR(8) NOT NULL CONSTRAINT DF_SlackOutbox_Method DEFAULT N'POST';
+IF COL_LENGTH(N'comm.SlackOutbox',N'ThreadTs') IS NULL ALTER TABLE comm.SlackOutbox ADD ThreadTs NVARCHAR(32) NULL;
+IF COL_LENGTH(N'comm.SlackOutbox',N'TargetTs') IS NULL ALTER TABLE comm.SlackOutbox ADD TargetTs NVARCHAR(32) NULL;
+IF COL_LENGTH(N'comm.SlackOutbox',N'StateText') IS NULL ALTER TABLE comm.SlackOutbox ADD StateText NVARCHAR(80) NULL;
+IF COL_LENGTH(N'comm.SlackMessageReference',N'StateText') IS NULL ALTER TABLE comm.SlackMessageReference ADD StateText NVARCHAR(80) NULL;
+IF COL_LENGTH(N'comm.SlackMessageReference',N'UpdateCount') IS NULL ALTER TABLE comm.SlackMessageReference ADD UpdateCount INT NOT NULL CONSTRAINT DF_SlackMessageRef_Updates DEFAULT(0);
+/* SL2: a Slack member and the person they are here, proved from a signed-in session. No email is matched or stored. */
+IF OBJECT_ID(N'comm.SlackUserLink',N'U') IS NULL CREATE TABLE comm.SlackUserLink(
+ SlackUserLinkKey BIGINT IDENTITY PRIMARY KEY, SlackInstallationKey BIGINT NOT NULL, SlackUserRef NVARCHAR(64) NOT NULL, AppUserKey BIGINT NOT NULL, LinkMethodCode NVARCHAR(12) NOT NULL,
+ StatusCode NVARCHAR(10) NOT NULL DEFAULT N'ACTIVE', LinkedAtUtc DATETIME2(3) NOT NULL, UnlinkedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_SlackUserLink_Installation FOREIGN KEY(SlackInstallationKey) REFERENCES comm.SlackInstallation(SlackInstallationKey),
+ CONSTRAINT FK_SlackUserLink_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_SlackUserLink_Method CHECK(LinkMethodCode IN(N'CONSENT',N'DEMO_SEED')),
+ CONSTRAINT CK_SlackUserLink_Status CHECK(StatusCode IN(N'ACTIVE',N'UNLINKED')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_SlackUserLink_Member' AND object_id=OBJECT_ID(N'comm.SlackUserLink')) CREATE UNIQUE INDEX UX_SlackUserLink_Member ON comm.SlackUserLink(SlackInstallationKey,SlackUserRef) WHERE StatusCode=N'ACTIVE';
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_SlackUserLink_Person' AND object_id=OBJECT_ID(N'comm.SlackUserLink')) CREATE UNIQUE INDEX UX_SlackUserLink_Person ON comm.SlackUserLink(SlackInstallationKey,AppUserKey) WHERE StatusCode=N'ACTIVE';
+/* The one-time state of a link attempt, kept only as a hash. */
+IF OBJECT_ID(N'comm.SlackLinkState',N'U') IS NULL CREATE TABLE comm.SlackLinkState(
+ SlackLinkStateKey BIGINT IDENTITY PRIMARY KEY, StateHash BINARY(32) NOT NULL, AppUserKey BIGINT NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL, UsedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_SlackLinkState_Hash UNIQUE(StateHash),
+ CONSTRAINT FK_SlackLinkState_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+/* Received callbacks, cut down to what the handler needs, one row however often Slack sends it. */
+IF OBJECT_ID(N'comm.SlackInbox',N'U') IS NULL CREATE TABLE comm.SlackInbox(
+ SlackInboxKey BIGINT IDENTITY PRIMARY KEY, KindCode NVARCHAR(12) NOT NULL, DedupText NVARCHAR(200) NOT NULL, PayloadJson NVARCHAR(1000) NOT NULL, StatusCode NVARCHAR(8) NOT NULL DEFAULT N'PENDING',
+ AttemptCount INT NOT NULL DEFAULT(0), ReceivedAtUtc DATETIME2(3) NOT NULL, ProcessedAtUtc DATETIME2(3) NULL, LastErrorCode NVARCHAR(60) NULL,
+ CONSTRAINT UQ_SlackInbox_Dedup UNIQUE(DedupText),
+ CONSTRAINT CK_SlackInbox_Kind CHECK(KindCode IN(N'INTERACTION',N'EVENT')),
+ CONSTRAINT CK_SlackInbox_Status CHECK(StatusCode IN(N'PENDING',N'DONE',N'FAILED')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_SlackInbox_Pending' AND object_id=OBJECT_ID(N'comm.SlackInbox')) CREATE INDEX IX_SlackInbox_Pending ON comm.SlackInbox(StatusCode,SlackInboxKey);
+/* What each press came to. */
+IF OBJECT_ID(N'comm.SlackInteractionReceipt',N'U') IS NULL CREATE TABLE comm.SlackInteractionReceipt(
+ SlackInteractionReceiptKey BIGINT IDENTITY PRIMARY KEY, SlackInboxKey BIGINT NOT NULL, SlackUserRef NVARCHAR(64) NOT NULL, ChannelRef NVARCHAR(64) NOT NULL, MessageTs NVARCHAR(32) NOT NULL, ActionCode NVARCHAR(40) NOT NULL,
+ AppUserKey BIGINT NULL, SubjectPublicId UNIQUEIDENTIFIER NOT NULL, ResultCode NVARCHAR(20) NOT NULL, CompletedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_SlackReceipt_Inbox UNIQUE(SlackInboxKey),
+ CONSTRAINT FK_SlackReceipt_Inbox FOREIGN KEY(SlackInboxKey) REFERENCES comm.SlackInbox(SlackInboxKey),
+ CONSTRAINT FK_SlackReceipt_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
 /* CROSS-APP HAND-OFF (collaboration C1f, RSP-08). Any staff app passes an item to a duty at a property; it goes to the person the responsibility map names. The sender sees the
    state only. Responsibility never grants access: the recipient is chosen by app.fnDutyCandidates among people who already see the property. */
@@ -4734,4 +4837,54 @@ IF OBJECT_ID(N'app.DutyHandoff',N'U') IS NULL CREATE TABLE app.DutyHandoff(
  CONSTRAINT CK_DutyHandoff_Other CHECK(ToUserKey<>FromUserKey));
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DutyHandoff_To' AND object_id=OBJECT_ID(N'app.DutyHandoff')) CREATE INDEX IX_DutyHandoff_To ON app.DutyHandoff(ToUserKey,StatusCode);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DutyHandoff_From' AND object_id=OBJECT_ID(N'app.DutyHandoff')) CREATE INDEX IX_DutyHandoff_From ON app.DutyHandoff(FromUserKey,UpdatedAtUtc);
+GO
+/* CONVERSATIONS (collaboration C2, docs/collaboration-c2-plan.md). One thread per record, chart mark and side. The side is fixed when the thread is made and a message never moves.
+   A thread names its record by type and public id and grants no access: the API asks the record's own rule every time. */
+IF OBJECT_ID(N'comm.Thread',N'U') IS NULL CREATE TABLE comm.Thread(
+ ThreadKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), SubjectTypeCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NOT NULL,
+ MarkText NVARCHAR(200) NOT NULL DEFAULT N'', SideCode NVARCHAR(8) NOT NULL, PropertyKey BIGINT NULL, StandsText NVARCHAR(500) NULL, StandsByUserKey BIGINT NULL, StandsAtUtc DATETIME2(3) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_Thread_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Thread_Subject UNIQUE(SubjectTypeCode,SubjectPublicId,MarkText,SideCode),
+ CONSTRAINT FK_Thread_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Thread_StandsBy FOREIGN KEY(StandsByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Thread_Side CHECK(SideCode IN(N'INTERNAL',N'SHARED')));
+/* Replies are one level deep. SourceCode and SourceKey mark a row carried over from an older comment table, so it is copied once. */
+IF OBJECT_ID(N'comm.Message',N'U') IS NULL CREATE TABLE comm.Message(
+ MessageKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ThreadKey BIGINT NOT NULL, ParentMessageKey BIGINT NULL, AuthorUserKey BIGINT NOT NULL,
+ TypeCode NVARCHAR(10) NOT NULL, BodyText NVARCHAR(2000) NOT NULL, AskedOfUserKey BIGINT NULL, DueDate DATE NULL, AnsweredAtUtc DATETIME2(3) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL, EditedAtUtc DATETIME2(3) NULL, WithdrawnAtUtc DATETIME2(3) NULL, SourceCode NVARCHAR(20) NULL, SourceKey BIGINT NULL,
+ CONSTRAINT UQ_Message_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Message_Thread FOREIGN KEY(ThreadKey) REFERENCES comm.Thread(ThreadKey),
+ CONSTRAINT FK_Message_Parent FOREIGN KEY(ParentMessageKey) REFERENCES comm.Message(MessageKey),
+ CONSTRAINT FK_Message_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Message_AskedOf FOREIGN KEY(AskedOfUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Message_Type CHECK(TypeCode IN(N'COMMENT',N'QUESTION',N'UPDATE',N'CONCERN',N'DECISION',N'HANDOVER')),
+ CONSTRAINT CK_Message_Question CHECK(TypeCode<>N'QUESTION' OR (AskedOfUserKey IS NOT NULL AND DueDate IS NOT NULL)));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Message_Thread' AND object_id=OBJECT_ID(N'comm.Message')) CREATE INDEX IX_Message_Thread ON comm.Message(ThreadKey,MessageKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_Message_Source' AND object_id=OBJECT_ID(N'comm.Message')) CREATE UNIQUE INDEX UX_Message_Source ON comm.Message(SourceCode,SourceKey) WHERE SourceCode IS NOT NULL;
+/* What a message said before each edit, and before it was withdrawn (CNV-07). */
+IF OBJECT_ID(N'comm.MessageRevision',N'U') IS NULL CREATE TABLE comm.MessageRevision(
+ MessageRevisionKey BIGINT IDENTITY PRIMARY KEY, MessageKey BIGINT NOT NULL, BodyText NVARCHAR(2000) NOT NULL, ReplacedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_MessageRevision_Message FOREIGN KEY(MessageKey) REFERENCES comm.Message(MessageKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_MessageRevision_Message' AND object_id=OBJECT_ID(N'comm.MessageRevision')) CREATE INDEX IX_MessageRevision_Message ON comm.MessageRevision(MessageKey);
+IF OBJECT_ID(N'comm.Mention',N'U') IS NULL CREATE TABLE comm.Mention(
+ MentionKey BIGINT IDENTITY PRIMARY KEY, MessageKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL,
+ CONSTRAINT UQ_Mention UNIQUE(MessageKey,AppUserKey),
+ CONSTRAINT FK_Mention_Message FOREIGN KEY(MessageKey) REFERENCES comm.Message(MessageKey),
+ CONSTRAINT FK_Mention_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'comm.Reaction',N'U') IS NULL CREATE TABLE comm.Reaction(
+ ReactionKey BIGINT IDENTITY PRIMARY KEY, MessageKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, ReactionCode NVARCHAR(10) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_Reaction UNIQUE(MessageKey,AppUserKey,ReactionCode),
+ CONSTRAINT FK_Reaction_Message FOREIGN KEY(MessageKey) REFERENCES comm.Message(MessageKey),
+ CONSTRAINT FK_Reaction_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Reaction_Code CHECK(ReactionCode IN(N'SEEN',N'ON_IT',N'DONE',N'AGREE',N'DISAGREE')));
+/* How far each person has read (CNV-06). */
+IF OBJECT_ID(N'comm.ThreadRead',N'U') IS NULL CREATE TABLE comm.ThreadRead(
+ ThreadReadKey BIGINT IDENTITY PRIMARY KEY, ThreadKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, LastReadMessageKey BIGINT NOT NULL, ReadAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_ThreadRead UNIQUE(ThreadKey,AppUserKey),
+ CONSTRAINT FK_ThreadRead_Thread FOREIGN KEY(ThreadKey) REFERENCES comm.Thread(ThreadKey),
+ CONSTRAINT FK_ThreadRead_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_ThreadRead_Message FOREIGN KEY(LastReadMessageKey) REFERENCES comm.Message(MessageKey));
+GO
+SET NOEXEC OFF;
 GO

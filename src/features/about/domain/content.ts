@@ -31,7 +31,7 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
   { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Thirty-six tools that work from the page you are on.' },
   { path: 'mycroft', label: 'Mycroft', title: 'Mycroft never stops watching', summary: 'The always-on intelligence behind Winston: it watches the data, decides by rule, keeps the evidence and tells the right people.' },
-  { path: 'charts', label: 'Charts', title: 'Every chart, live', summary: 'Twenty-five honest views that point things out, are watched by Mycroft and explained by Winston.' },
+  { path: 'charts', label: 'Charts', title: 'Every chart, live', summary: 'Forty-five honest views that point things out, are watched by Mycroft and explained by Winston.' },
   { path: 'assistant', label: 'Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },
   { path: 'together', label: 'Teamwork', title: 'Work that moves between people', summary: 'Hand-offs, approvals, meetings, decisions and snapshots, tied to the records they are about.' },
   { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },

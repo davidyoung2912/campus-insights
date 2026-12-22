@@ -4,9 +4,9 @@
 |---|---|---|---|---|
 | C0 | People in the demo, who is responsible for what, exception owners, fixes to sharing and notices | M | additive | built; .NET build, tests and SQL not yet run (`collaboration-c0-plan.md`) |
 | C1 | Communication hub core (events, routing, delivery log), one inbox, attention, response targets, cover | XL | additive, new `comm` schema | proposed |
-| SL1 | Simulated Slack workspace, channel bindings, outbound cards | L | additive, demo-only `slacksim` script | proposed |
-| C2 | One conversation system, internal and shared threads, chart comments, live updates | XL | additive, one carry-over | proposed |
-| SL2 | Slack account linking, signed buttons, commands into Campus One, thread updates | L | additive | proposed |
+| SL1 | Simulated Slack workspace, channel bindings, outbound cards | L | additive, demo-only `slacksim` script | built (SQL and C# not run): `collaboration-sl1-plan.md` |
+| C2 | One conversation system, internal and shared threads, chart comments, live updates | XL | additive, one carry-over | built (SQL and C# not run): `collaboration-c2-plan.md` |
+| SL2 | Slack account linking, signed buttons, commands into Campus One, thread updates | L | additive | built (SQL and C# not run): `collaboration-sl2-plan.md` |
 | C3 | Cases, blockers, ask about a number | L | additive | proposed |
 | C4 | Place pages, announcements, the site team's day | L | additive | proposed |
 | SL3 | Events from every app, Share to Slack, preferences, digests | L | additive | proposed |

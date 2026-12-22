@@ -1,0 +1,101 @@
+using System.Text;
+using CampusInsights.Api.Auth;
+using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Data;
+using CampusInsights.Api.Domain;
+using CampusInsights.Api.Services;
+using CampusInsights.Api.Services.Slack;
+
+namespace CampusInsights.Api.Endpoints;
+
+/// <summary>
+/// The simulated Slack integration (collaboration SL1): health and settings for a platform administrator, a person's own account link and the pretend workspace.
+/// The workspace routes answer 404 unless the mode is simulated.
+/// </summary>
+public static class SlackEndpoints
+{
+    public static RouteGroupBuilder MapSlackEndpoints(this RouteGroupBuilder v1)
+    {
+        const string tag = "Slack (simulated)";
+        const string admin = PermissionCodes.AdminAccess;
+
+        async Task<IResult> Reply<T>(HttpContext http, ICurrentUser current, IClock clock, Func<UserRecord, Task<T>> run, CancellationToken ct)
+            => Results.Ok(Envelope.Of(http, clock, await run(await current.LoadAsync(ct)), DataStatuses.Illustrative));
+
+        v1.MapGet("/admin/communications/slack", (HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, _ => s.HealthAsync(ct), ct)).RequirePermission(admin).WithName("getSlackHealth").WithTags(tag);
+        v1.MapPut("/admin/communications/slack/switch", (SlackSwitchRequest body, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.SetSwitchAsync(u, body, ct), ct)).RequirePermission(admin).WithName("setSlackSwitch").WithTags(tag);
+        v1.MapPut("/admin/communications/slack/bindings/{bindingId:guid}", (Guid bindingId, SlackBindingRequest body, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.SetBindingAsync(u, bindingId, body, ct), ct)).RequirePermission(admin).WithName("setSlackBinding").WithTags(tag);
+        v1.MapPut("/admin/communications/slack/policies/{eventCode}", (string eventCode, SlackPolicyRequest body, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.SetPolicyAsync(u, eventCode, body, ct), ct)).RequirePermission(admin).WithName("setSlackPolicy").WithTags(tag);
+        v1.MapPost("/admin/communications/slack/outbox/{outboxId:guid}/replay", (Guid outboxId, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.ReplayAsync(u, outboxId, ct), ct)).RequirePermission(admin).WithName("replaySlackMessage").WithTags(tag);
+        v1.MapPut("/admin/communications/slack/installation", (SlackInstallationRequest body, HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.SetInstalledAsync(u, body, ct), ct)).RequirePermission(admin).WithName("setSlackInstallation").WithTags(tag);
+
+        v1.MapGet("/demo/slack/workspace", async (string? channel, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct) =>
+        {
+            var have = await access.PermissionsAsync(ct);
+            return await Reply(http, cu, clock, u => s.WorkspaceAsync(u, have, channel, ct), ct);
+        }).RequirePermission().WithName("getSlackWorkspace").WithTags(tag);
+        v1.MapPost("/demo/slack/press", async (SlackPressRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct) =>
+        {
+            var have = await access.PermissionsAsync(ct);
+            return await Reply(http, cu, clock, u => s.PressAsync(u, have, body, ct), ct);
+        }).RequirePermission().WithName("pressSlackButton").WithTags(tag);
+        v1.MapPut("/demo/slack/faults/{faultCode}", async (string faultCode, SlackFaultRequest body, HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct) =>
+        {
+            var have = await access.PermissionsAsync(ct);
+            return await Reply(http, cu, clock, u => s.SetFaultAsync(u, have, faultCode, body, ct), ct);
+        }).RequirePermission(admin).WithName("setSlackFault").WithTags(tag);
+        v1.MapDelete("/demo/slack/faults", async (HttpContext http, ICurrentUser cu, IAccessService access, ISlackAdminService s, IClock clock, CancellationToken ct) =>
+        {
+            var have = await access.PermissionsAsync(ct);
+            return await Reply(http, cu, clock, u => s.ClearFaultsAsync(u, have, ct), ct);
+        }).RequirePermission(admin).WithName("clearSlackFaults").WithTags(tag);
+
+        // A person's own Slack account (SL2). Any staff account; the service turns every other audience and a switched-off server away.
+        v1.MapGet("/communications/slack/link", (HttpContext http, ICurrentUser cu, ISlackLinkService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.StatusAsync(u, ct), ct)).RequirePermission().WithName("getSlackLink").WithTags(tag);
+        v1.MapPost("/communications/slack/link/start", (HttpContext http, ICurrentUser cu, ISlackLinkService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.ConnectAsync(u, ct), ct)).RequirePermission().WithName("startSlackLink").WithTags(tag);
+        v1.MapPost("/demo/slack/consent", (SlackStateRequest body, HttpContext http, ICurrentUser cu, ISlackLinkService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.ConsentAsync(u, body, ct), ct)).RequirePermission().WithName("consentSlack").WithTags(tag);
+        v1.MapPost("/communications/slack/link/complete", (SlackCompleteRequest body, HttpContext http, ICurrentUser cu, ISlackLinkService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.CompleteAsync(u, body, ct), ct)).RequirePermission().WithName("completeSlackLink").WithTags(tag);
+        v1.MapDelete("/communications/slack/link", (HttpContext http, ICurrentUser cu, ISlackLinkService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.DisconnectAsync(u, ct), ct)).RequirePermission().WithName("removeSlackLink").WithTags(tag);
+
+        v1.MapPost("/demo/slack/backfill", (HttpContext http, ICurrentUser cu, ISlackAdminService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.BackfillAsync(u, ct), ct)).RequirePermission(admin).WithName("backfillSlack").WithTags(tag);
+
+        return v1;
+    }
+
+    /// <summary>
+    /// Slack's own door, outside /api/v1 and without a sign-in: each call is checked by its signature over the raw body, rate limited and capped in size.
+    /// Both answer 404 unless the mode is simulated.
+    /// </summary>
+    public static IEndpointRouteBuilder MapSlackInbound(this IEndpointRouteBuilder app)
+    {
+        const string tag = "Slack (simulated)";
+        app.MapPost("/integrations/slack/interactions", (HttpRequest request, ISlackReceiver receiver, CancellationToken ct) => Receive(request, receiver.InteractionAsync, ct))
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithName("receiveSlackInteraction").WithTags(tag);
+        app.MapPost("/integrations/slack/events", (HttpRequest request, ISlackReceiver receiver, CancellationToken ct) => Receive(request, receiver.EventAsync, ct))
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithName("receiveSlackEvent").WithTags(tag);
+        return app;
+    }
+
+    private static async Task<IResult> Receive(HttpRequest request, Func<string, string?, string?, CancellationToken, Task<SlackAnswer>> handle, CancellationToken ct)
+    {
+        if (request.ContentLength > SlackReceiver.MaxBodyBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        // Read no more than the cap, whatever the length header said.
+        var buffer = new byte[SlackReceiver.MaxBodyBytes + 1];
+        var read = await request.Body.ReadAtLeastAsync(buffer, buffer.Length, throwOnEndOfStream: false, ct);
+        if (read > SlackReceiver.MaxBodyBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+        var answer = await handle(Encoding.UTF8.GetString(buffer, 0, read), request.Headers[SlackSecurity.TimestampHeader], request.Headers[SlackSecurity.SignatureHeader], ct);
+        return answer.Challenge is { } challenge ? Results.Text(challenge) : Results.StatusCode(answer.Status);
+    }
+}

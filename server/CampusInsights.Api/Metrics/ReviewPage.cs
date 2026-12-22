@@ -81,7 +81,15 @@ public sealed class ReviewPage(ReviewDefinition definition, DateOnly asOf, IRead
 
     private static IReadOnlyDictionary<string, object?> Cells(object?[] values) => values.Select((v, i) => ($"c{i}", v)).ToDictionary(x => x.Item1, x => x.v);
 
-    private ReviewAction? Offer(ReviewActionRule rule) => May(rule.Permission) ? new ReviewAction(rule.ActionCode, rule.Label, rule.Fields) : null;
+    private ReviewAction? Offer(ReviewActionRule rule) => May(rule.Permission) ? new ReviewAction(rule.ActionCode, rule.Label, rule.Fields, ReviewWorkflow.Bulk(rule)) : null;
+
+    /// <summary>The queues of a row about facts: those of the records open on it, and NOTHING_OPEN where something could be started and nothing has been.</summary>
+    private IReadOnlyList<string> QueuesAbout(string subject, bool offersSomething)
+    {
+        var live = records.Where(r => r.SubjectCode == subject && ReviewStatus.IsLive(r.StatusCode)).ToList();
+        if (live.Count == 0) return offersSomething ? [ReviewWorkflow.NothingOpen] : [];
+        return live.SelectMany(r => ReviewWorkflow.Queues(r.StatusCode, r.IsMine, r.TargetDate, asOf)).Distinct().ToList();
+    }
 
     /// <summary>A list about facts.</summary>
     public void List(string key, string title, (string Label, string Type)[] columns, IEnumerable<ReviewLine> lines, string empty)
@@ -100,7 +108,7 @@ public sealed class ReviewPage(ReviewDefinition definition, DateOnly asOf, IRead
             }
             if (offered.Count > 0)
                 _targets[line.Key] = new ReviewTarget(null, line.Key, line.PropertyId, line.ProjectId, line.Title, offered.Select(a => a.ActionCode).ToHashSet(StringComparer.Ordinal), line.Amount);
-            rows.Add(new ReviewListRow(line.Key, Cells(line.Cells), offered));
+            rows.Add(new ReviewListRow(line.Key, Cells(line.Cells), offered, Queues: QueuesAbout(line.Key, offered.Count > 0)));
         }
         _lists.Add(new ReviewList(key, title, Columns(columns), rows, empty, all.Count));
     }
@@ -127,7 +135,7 @@ public sealed class ReviewPage(ReviewDefinition definition, DateOnly asOf, IRead
             var cells = new List<object?> { r.Note is null ? r.Title : $"{r.Title}: {r.Note}", r.ProjectName ?? r.PropertyName };
             cells.AddRange(extra.Select(e => e.Value(r)));
             cells.AddRange([ReviewCatalog.Words(r.StatusCode), r.RequestedByName, r.RequestedDate]);
-            rows.Add(new ReviewListRow(rowRef, Cells([.. cells]), offered, link?.Invoke(r)));
+            rows.Add(new ReviewListRow(rowRef, Cells([.. cells]), offered, link?.Invoke(r), ReviewWorkflow.Queues(r.StatusCode, r.IsMine, r.TargetDate, asOf)));
         }
         _lists.Add(new ReviewList(key, title, Columns(columns), rows, empty, all.Count));
     }

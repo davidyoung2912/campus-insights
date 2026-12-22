@@ -1,3 +1,4 @@
+using CampusInsights.Api.Domain;
 using Dapper;
 using CampusInsights.Api.Contracts;
 
@@ -85,9 +86,10 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db, ICommHub hub) :
         var note = await NoteAsync(c, userKey, now, canPortfolio, annotationId, ct);
         if (note is null) return null;
         var replies = (await c.QueryAsync<NoteReplyData>(new CommandDefinition("""
-            SELECT u.DisplayName AS AuthorName, r.BodyText AS Body, r.CreatedAtUtc FROM app.AnnotationReply r JOIN app.AppUser u ON u.AppUserKey = r.AuthorUserKey
-            WHERE r.AnnotationKey = @key ORDER BY r.CreatedAtUtc, r.AnnotationReplyKey
-            """, new { key = note.AnnotationKey }, cancellationToken: ct))).Select(r => r with { CreatedAtUtc = DateTime.SpecifyKind(r.CreatedAtUtc, DateTimeKind.Utc) }).ToList();
+            SELECT u.DisplayName AS AuthorName, CASE WHEN m.WithdrawnAtUtc IS NULL THEN m.BodyText ELSE N'(withdrawn)' END AS Body, m.CreatedAtUtc
+            FROM comm.Thread t JOIN comm.Message m ON m.ThreadKey = t.ThreadKey JOIN app.AppUser u ON u.AppUserKey = m.AuthorUserKey
+            WHERE t.SubjectTypeCode = N'NOTE' AND t.SubjectPublicId = @annotationId AND t.MarkText = N'' AND t.SideCode = N'INTERNAL' ORDER BY m.CreatedAtUtc, m.MessageKey
+            """, new { annotationId }, cancellationToken: ct))).Select(r => r with { CreatedAtUtc = DateTime.SpecifyKind(r.CreatedAtUtc, DateTimeKind.Utc) }).ToList();
         var resolver = await c.QuerySingleOrDefaultAsync<string?>(new CommandDefinition("SELECT u.DisplayName FROM app.AnnotationResolution x JOIN app.AppUser u ON u.AppUserKey = x.ResolvedByUserKey WHERE x.AnnotationKey = @key",
             new { key = note.AnnotationKey }, cancellationToken: ct));
         return new NoteThreadData(replies, resolver is not null, resolver);
@@ -98,8 +100,11 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db, ICommHub hub) :
         await using var c = await db.OpenAsync(ct);
         var note = await NoteAsync(c, userKey, now, canPortfolio, annotationId, ct);
         if (note is null) return false;
-        await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.AnnotationReply(AnnotationKey, AuthorUserKey, BodyText, CreatedAtUtc) VALUES(@key, @userKey, @body, @now)",
-            new { key = note.AnnotationKey, userKey, body, now }, cancellationToken: ct));
+        await using (var tx = await c.BeginTransactionAsync(ct))
+        {
+            await ThreadSql.CommentAsync(c, tx, ThreadSubjects.Note, annotationId, note.PropertyKey, userKey, body, now, ct);
+            await tx.CommitAsync(ct);
+        }
         // Notices go only about a property note, and only to people who can see that property; the text itself is not copied into them.
         if (note.PropertyKey is { } property)
         {

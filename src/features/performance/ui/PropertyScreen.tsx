@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router'
+import { Card } from '../../../shared/ui/Card'
+import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
 import { Building2 } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { FoundByMycroft } from '../../../shared/mycroft/FoundByMycroft'
@@ -39,6 +41,9 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
         </div>
         <TrendWindow months={trendMonths} onChange={setTrendMonths} />
         <DashboardBody result={result} label="the property detail" sectionScope={propertyId} extras={{ occupancy: <InventoryMixCard propertyId={propertyId} /> }} />
+        <Card>
+          <ThreadPanel subjectType="PROPERTY" subjectId={propertyId} title="About this property" />
+        </Card>
         <nav aria-label="Go further" className="subnav"><Link to={`/performance/properties/${propertyId}/structure`} className="subnav__link"><Building2 aria-hidden="true" focusable="false" className="btn__icon" />Structure, Targets and Records</Link></nav>
       </div>
     </>

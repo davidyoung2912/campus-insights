@@ -1,0 +1,208 @@
+using System.Globalization;
+using System.Text.Json;
+
+namespace CampusInsights.Api.Domain;
+
+/// <summary>The kinds of card SL1 posts (plan section 6.5). Several events can make one kind.</summary>
+public static class SlackCardKinds
+{
+    public const string ExceptionRaised = "EXCEPTION_RAISED";
+    public const string ExceptionOverdue = "EXCEPTION_OVERDUE";
+    public const string Finding = "FINDING";
+    public const string DataFeed = "DATA_FEED";
+}
+
+public static class SlackCategories
+{
+    public const string Exception = "EXCEPTION";
+    public const string Finding = "FINDING";
+    public const string Data = "DATA";
+}
+
+public static class SlackPurposes
+{
+    public const string Critical = "CRITICAL";
+    public const string Triage = "TRIAGE";
+    public const string Region = "REGION";
+    public const string Property = "PROPERTY";
+    public const string Data = "DATA";
+}
+
+public static class SlackStatuses
+{
+    public const string Pending = "PENDING";
+    public const string Sent = "SENT";
+    public const string Failed = "FAILED";
+    /// <summary>No answer came back. Slack cannot say whether it arrived, so it is not resent without a person.</summary>
+    public const string Unconfirmed = "UNCONFIRMED";
+}
+
+/// <summary>An approved channel (SLK-021). Keys stay inside the data layer and these rules.</summary>
+public sealed record SlackBinding(long Key, string PurposeCode, long? RegionKey, long? PropertyKey, IReadOnlySet<string> Categories, string? MinSeverity, DateTime? ExpiresAtUtc, bool Active);
+
+/// <summary>An administrator's override for one event (SLK-020). No row means the catalogue's default.</summary>
+public sealed record SlackPolicy(bool Enabled, string? MinSeverity);
+
+/// <summary>
+/// Everything a card may say (SLK-027). There is deliberately no title, summary, person or amount here: what is not passed in cannot leave the app.
+/// </summary>
+public sealed record SlackCardFacts(string Kind, string? PropertyCode, string? PropertyName, string? SeverityCode, Guid? SubjectId, DateTime AsOfUtc);
+
+public sealed record SlackCard(string FallbackText, string BlocksJson);
+
+/// <summary>What the API answered. <see cref="TimedOut"/> means nothing came back.</summary>
+public sealed record SlackReply(bool Ok, string? Ts = null, string? Error = null, int? RetryAfterSeconds = null, bool TimedOut = false);
+
+/// <summary>What to do with an outbox row after a try. <see cref="Revoked"/> means the installation's token no longer works.</summary>
+public sealed record SlackNext(string StatusCode, int AttemptCount, DateTime? NextAttemptAtUtc, string? ErrorCode, bool Revoked = false);
+
+/// <summary>Who gets a card, what it says and what happens when sending it fails (collaboration SL1). Pure.</summary>
+public static class SlackRules
+{
+    public const int TemplateVersion = 1;
+    /// <summary>Waits after a failed try, in seconds. Untuned starting values; after the last one the card is FAILED.</summary>
+    public static readonly IReadOnlyList<int> BackoffSeconds = [30, 120, 600, 1800];
+    /// <summary>Untuned. Used when a rate limit gives no Retry-After.</summary>
+    public const int DefaultRetryAfterSeconds = 30;
+    /// <summary>Untuned. How long a card waits before trying a revoked token again.</summary>
+    public const int RevokedWaitSeconds = 300;
+
+    public static string? KindOf(string eventCode) => eventCode switch
+    {
+        "EXCEPTION_OWNER" or "EXCEPTION" => SlackCardKinds.ExceptionRaised,
+        "EXCEPTION_OVERDUE" => SlackCardKinds.ExceptionOverdue,
+        "MYCROFT_FINDING" => SlackCardKinds.Finding,
+        "DATA_FEED" => SlackCardKinds.DataFeed,
+        _ => null,
+    };
+
+    public static string CategoryOf(string kind) => kind switch
+    {
+        SlackCardKinds.Finding => SlackCategories.Finding,
+        SlackCardKinds.DataFeed => SlackCategories.Data,
+        _ => SlackCategories.Exception,
+    };
+
+    /// <summary>One scale over the severity words used by exceptions and findings. No severity ranks lowest.</summary>
+    public static int SeverityRank(string? code) => code switch
+    {
+        "CRITICAL" => 4,
+        "HIGH" => 3,
+        "MEDIUM" or "MODERATE" => 2,
+        "LOW" => 1,
+        _ => 0,
+    };
+
+    public static bool Allowed(SlackPolicy? policy, string? severity)
+        => policy is null || (policy.Enabled && SeverityRank(severity) >= SeverityRank(policy.MinSeverity));
+
+    private static bool Takes(SlackBinding b, string category, string? severity, DateTime nowUtc)
+        => b.Active && (b.ExpiresAtUtc is null || b.ExpiresAtUtc > nowUtc) && b.Categories.Contains(category) && SeverityRank(severity) >= SeverityRank(b.MinSeverity);
+
+    /// <summary>
+    /// The property's channel, else its region's, else triage. A critical finding also goes to the critical channel. Data problems go to the data channel.
+    /// </summary>
+    public static IReadOnlyList<SlackBinding> Choose(string kind, string? severity, long? propertyKey, long? regionKey, IReadOnlyList<SlackBinding> bindings, DateTime nowUtc)
+    {
+        var category = CategoryOf(kind);
+        var usable = bindings.Where(b => Takes(b, category, severity, nowUtc)).OrderBy(b => b.Key).ToList();
+        if (category == SlackCategories.Data) return usable.Where(b => b.PurposeCode == SlackPurposes.Data).Take(1).ToList();
+
+        var home = (propertyKey is null ? null : usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Property && b.PropertyKey == propertyKey))
+            ?? (regionKey is null ? null : usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Region && b.RegionKey == regionKey))
+            ?? usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Triage);
+        var chosen = new List<SlackBinding>();
+        if (home is not null) chosen.Add(home);
+        if (kind == SlackCardKinds.Finding && severity == "CRITICAL" && usable.FirstOrDefault(b => b.PurposeCode == SlackPurposes.Critical) is { } critical) chosen.Add(critical);
+        return chosen;
+    }
+
+    /// <summary>One card per kind, record and channel, however many people were told (SLK-024).</summary>
+    public static string DedupText(string kind, Guid? subjectId, long bindingKey)
+        => string.Create(CultureInfo.InvariantCulture, $"{kind}:{subjectId:N}:{bindingKey}");
+
+    public static string Reference(string kind, Guid? subjectId)
+    {
+        var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", _ => "EX" };
+        return subjectId is { } id ? $"{prefix}-{id.ToString("N")[..8].ToUpperInvariant()}" : prefix;
+    }
+
+    /// <summary>The in-app page the button opens. It asks for sign-in and checks access there.</summary>
+    public static string Route(string kind, Guid? subjectId) => kind switch
+    {
+        SlackCardKinds.Finding when subjectId is { } id => $"/findings/{id:D}",
+        SlackCardKinds.ExceptionRaised or SlackCardKinds.ExceptionOverdue when subjectId is { } id => $"/work/exceptions/{id:D}",
+        _ => "/work",
+    };
+
+    private static string Headline(string kind) => kind switch
+    {
+        SlackCardKinds.ExceptionRaised => "An exception needs an owner's attention.",
+        SlackCardKinds.ExceptionOverdue => "An exception missed its response time.",
+        SlackCardKinds.Finding => "Mycroft has a finding.",
+        _ => "A data feed needs attention.",
+    };
+
+    /// <summary>Slack's own escaping for text inside a block.</summary>
+    private static string Escape(string text) => text.Replace("&", "&amp;").Replace("<", "&lt;").Replace(">", "&gt;");
+
+    /// <summary>Block Kit JSON with a text fallback (SLK-022). <paramref name="baseUrl"/> makes the link absolute; empty keeps the in-app route.</summary>
+    public static SlackCard Compose(SlackCardFacts facts, string baseUrl, bool allowActions = false, string stage = SlackStates.Open)
+    {
+        var headline = Headline(facts.Kind);
+        var reference = Reference(facts.Kind, facts.SubjectId);
+        var fields = new List<string>();
+        if (facts.PropertyCode is { } code) fields.Add($"*Property:* {Escape(facts.PropertyName ?? code)} ({Escape(code)})");
+        if (facts.SeverityCode is { } severity) fields.Add($"*Severity:* {Escape(severity)}");
+        fields.Add($"*Reference:* {reference}");
+
+        var url = baseUrl.TrimEnd('/') + Route(facts.Kind, facts.SubjectId);
+        var buttons = new List<object>();
+        if (allowActions && stage != SlackStates.Closed && facts.SubjectId is { } subject)
+        {
+            object Act(string id, string label) => new { type = "button", action_id = id, value = subject.ToString("D"), text = new { type = "plain_text", text = label } };
+            if (CategoryOf(facts.Kind) == SlackCategories.Exception)
+            {
+                if (stage == SlackStates.Open) buttons.Add(Act(SlackActionIds.AcknowledgeException, "Acknowledge"));
+                buttons.Add(Act(SlackActionIds.AssignToMe, "Assign to me"));
+            }
+            else if (CategoryOf(facts.Kind) == SlackCategories.Finding && stage == SlackStates.Open)
+                buttons.Add(Act(SlackActionIds.AcknowledgeFinding, "Acknowledge"));
+        }
+        if (CategoryOf(facts.Kind) == SlackCategories.Finding && facts.SubjectId is not null)
+            buttons.Add(new { type = "button", action_id = SlackActionIds.Evidence, text = new { type = "plain_text", text = "View evidence" }, url = url + "#evidence" });
+        buttons.Add(new { type = "button", action_id = SlackActionIds.Open, text = new { type = "plain_text", text = "Open" }, url });
+        if (stage != SlackStates.Open) fields.Add($"*Status:* {SlackStates.Label(stage)}");
+
+        var blocks = new object[]
+        {
+            new { type = "header", text = new { type = "plain_text", text = $"Campus One | {headline}" } },
+            new { type = "section", text = new { type = "mrkdwn", text = string.Join("\n", fields) } },
+            new { type = "context", elements = new object[] { new { type = "mrkdwn", text = $"As of {facts.AsOfUtc.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} UTC. Details are in Campus One." } } },
+            new { type = "actions", elements = buttons },
+        };
+        var place = facts.PropertyCode is null ? "" : $" {facts.PropertyCode}.";
+        return new SlackCard($"{headline}{place} {reference}", JsonSerializer.Serialize(blocks));
+    }
+
+    /// <summary>What to do with a row that has had <paramref name="attemptCount"/> counted tries before this one (SLK-025, SLK-026).</summary>
+    public static SlackNext Next(SlackReply reply, int attemptCount, DateTime nowUtc)
+    {
+        if (reply.TimedOut) return new SlackNext(SlackStatuses.Unconfirmed, attemptCount + 1, null, "timeout");
+        if (reply.Ok) return new SlackNext(SlackStatuses.Sent, attemptCount + 1, null, null);
+        switch (reply.Error)
+        {
+            // Waiting out a rate limit is not a failed try.
+            case "ratelimited":
+                return new SlackNext(SlackStatuses.Pending, attemptCount, nowUtc.AddSeconds(reply.RetryAfterSeconds ?? DefaultRetryAfterSeconds), reply.Error);
+            case "token_revoked" or "invalid_auth" or "account_inactive":
+                return new SlackNext(SlackStatuses.Pending, attemptCount, nowUtc.AddSeconds(RevokedWaitSeconds), reply.Error, Revoked: true);
+            case "service_unavailable" or "internal_error" or "fatal_error":
+                return attemptCount < BackoffSeconds.Count
+                    ? new SlackNext(SlackStatuses.Pending, attemptCount + 1, nowUtc.AddSeconds(BackoffSeconds[attemptCount]), reply.Error)
+                    : new SlackNext(SlackStatuses.Failed, attemptCount + 1, null, reply.Error);
+            default:
+                return new SlackNext(SlackStatuses.Failed, attemptCount + 1, null, reply.Error ?? "unknown_error");
+        }
+    }
+}

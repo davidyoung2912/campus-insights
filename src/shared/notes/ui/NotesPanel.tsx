@@ -41,7 +41,7 @@ export function NotesPanel({ anchor, heading = 'Notes', level = 2, focusId }: { 
           {n.annotationId === focusId && <div ref={focusRef} tabIndex={-1}><span className="badge badge--info">The note you were told about</span></div>}
           <p>{n.body}</p>
           <p className="muted">{n.authorName}, {formatDate(n.createdAtUtc)}{n.metricCode ? `, ${n.metricCode}` : ''}{n.periodMonthStartDate ? `, ${n.periodMonthStartDate.slice(0, 7)}` : ''}</p>
-          <NoteThread noteId={n.annotationId} propertyId={n.propertyId} author={`${n.authorName}, ${formatDate(n.createdAtUtc)}`} />
+          <NoteThread noteId={n.annotationId} author={`${n.authorName}, ${formatDate(n.createdAtUtc)}`} />
           {n.canRemove && <Button icon={Trash2} variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate(n.annotationId)}>Remove note from {n.authorName}, {formatDate(n.createdAtUtc)}</Button>}
         </Card>
       ))}

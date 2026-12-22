@@ -1,3 +1,4 @@
+import { ThreadToggle } from '../../../shared/threads/ui/ThreadPanel'
 import { useState } from 'react'
 import type { ConnectAuditAgreementData } from '../../../shared/api/types'
 import { COMMENT_MAX, noteProblem, trailText, waitingText } from '../../../shared/connect/connectRoom'
@@ -53,7 +54,7 @@ function AgreementAudit({ a, days, mayReview }: { a: ConnectAuditAgreementData; 
       {a.publications.length === 0 ? <p>No package has been published.</p> : (
         <ul className="plain">
           {a.publications.map((p) => (
-            <li key={p.packageId}>{p.title}: approved {p.approvedOn ? formatDate(p.approvedOn) : 'on an unknown date'}{p.approvedByName ? ` by ${p.approvedByName}` : ''}; {p.comments} partner comment{p.comments === 1 ? '' : 's'}.</li>
+            <li key={p.packageId}>{p.title}: approved {p.approvedOn ? formatDate(p.approvedOn) : 'on an unknown date'}{p.approvedByName ? ` by ${p.approvedByName}` : ''}; {p.comments} partner comment{p.comments === 1 ? '' : 's'}. <ThreadToggle subjectType="CONNECT_PACKAGE" subjectId={p.packageId} label={`Conversation on ${p.title}`} /></li>
           ))}
         </ul>
       )}

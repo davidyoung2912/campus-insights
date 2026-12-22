@@ -1550,7 +1550,7 @@ export const NEXT_HUB = {
       "title": "Insight Charts: Analytics & Decisions",
       "text": "Turns metrics and findings into investigations, comparisons and action surfaces.",
       "status": "Built",
-      "today": "Twenty-five chart views, linked highlighting, drill-down and a present mode."
+      "today": "Forty-five chart views, linked highlighting, drill-down and a present mode."
     },
     {
       "title": "Winston: Guidance & Assistance",

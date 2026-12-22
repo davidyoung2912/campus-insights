@@ -12,6 +12,7 @@ import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { Check, Plus, RefreshCw, Save, Search, Send, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { ThreadToggle } from '../../../shared/threads/ui/ThreadPanel'
 import { formatDay } from '../domain/familyTasks'
 import { handoffState, orderPackages, queueSummary } from '../domain/livingDesk'
 import { useDeskDelegatePickups, useReleaseDelegatePickup } from '../hooks/useFamilyDelegate'
@@ -229,6 +230,7 @@ function RequestHelp({ d, request }: { d: DeskWorkspace; request: DeskRequest })
         <Button icon={Send} variant="secondary" disabled={text.trim().length < 3 || send.isPending} onClick={() => send.mutate({ text, contact: contact || null }, { onSuccess: () => setText('') })}>Add comment</Button>
         <Failed error={send.error} />
         {send.isSuccess && <p role="status">Comment added.</p>}
+        <ThreadToggle base="/living/team" subjectType="RESIDENT_REQUEST" subjectId={request.id} />
       </div>
     </>
   )

@@ -69,7 +69,10 @@
 :r $(DbFolder)/seed/59-family-payer.sql
 :r $(DbFolder)/seed/60-responsibility.sql
 :r $(DbFolder)/seed/61-communication.sql
+:r $(DbFolder)/seed/62-slack.sql
+:r $(DbFolder)/seed/63-threads.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql
+:r $(DbFolder)/slack-sim.sql
 :r $(DbFolder)/03-roles.sql

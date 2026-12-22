@@ -1,6 +1,6 @@
 import { use, useContext, useEffect, useId, useRef, useState, type DragEvent, type MouseEvent, type ReactNode } from 'react'
 import { Link, useLocation } from 'react-router'
-import { ArrowDown, ArrowUp, Check, Compass, Copy, Download, FolderOpen, Lightbulb, Search, SlidersHorizontal, RotateCcw, Funnel, Pin, PinOff, Trash2 } from '../../ui/icons'
+import { ArrowDown, ArrowUp, Check, Compass, Copy, Download, FolderOpen, Lightbulb, Search, SlidersHorizontal, RotateCcw, Funnel, Pin, PinOff, Trash2, ChevronDown, ChevronUp } from '../../ui/icons'
 import { AskWinstonButton } from '../../winston/AskWinstonButton'
 import { AskWinstonContext } from '../../winston/askContext'
 import { rowQuestion } from '../../winston/askQuestions'
@@ -55,6 +55,8 @@ export interface ManagedTableProps {
   sensitive?: boolean
   /** A register or admin table that no Winston tool reads: Ask Winston still opens, but only the table's title travels (no row names, no observation), so Winston explains and does not analyse. */
   guideOnly?: boolean
+  /** Show this many rows until the person asks for the rest. Sorting and filtering still act on every row. */
+  initialRows?: number
 }
 
 /**
@@ -63,7 +65,8 @@ export interface ManagedTableProps {
  * server for the dashboard's table as CSV (the server checks permission and scope; nothing is built in the browser), so it holds the table as the dashboard defines it, not this arrangement.
  * `DataTable` adapts a server table to it; a hand-built table describes its columns and rows once and keeps its own cell content through `renderCell` and `rowActions`.
  */
-export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, rowKey, renderCell, rowActions, totals: totalsRow, additive = [], totalRows, seeAllRoute, exportKey, exportSpec, tableId, sensitive = false, guideOnly = false }: ManagedTableProps) {
+export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, rowKey, renderCell, rowActions, totals: totalsRow, additive = [], totalRows, seeAllRoute, exportKey, exportSpec, tableId, sensitive = false, guideOnly = false, initialRows }: ManagedTableProps) {
+  const [expanded, setExpanded] = useState(false)
   const id = useId()
   const source = useContext(TableExportContext)
   const { user } = useWorkspace()
@@ -98,7 +101,9 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
   const [message, setMessage] = useState('')
   const cols = applyLayout(all, layout)
   const matched = sortRowsMulti(applyColumnFilters(filterRows(allRows, cols, query), all, view.filters), cols, sorts)
-  const { shown: rows, hidden: hiddenRows } = limitRows(matched, view.rows)
+  const { shown: limited, hidden: hiddenRows } = limitRows(matched, view.rows)
+  const held = initialRows !== undefined && !view.rows && limited.length > initialRows
+  const rows = held && !expanded ? limited.slice(0, initialRows) : limited
   const cards = toCards(rows, cols)
   const totals = totalCells(cols, new Set(additive), totalsRow)
   const totalLabel = matched.length === allRows.length ? 'Total' : `Total of all ${allRows.length} rows`
@@ -421,6 +426,13 @@ export function ManagedTable({ title, headingLevel = 3, columns, rows: allRows, 
           </li>
         )}
       </ul>
+      {held && (
+        <div className="work-actions">
+          <button type="button" className="chip" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            {expanded ? <ChevronUp aria-hidden="true" className="btn__icon" /> : <ChevronDown aria-hidden="true" className="btn__icon" />} {expanded ? 'Show fewer' : `Show all ${limited.length}`}
+          </button>
+        </div>
+      )}
       {rows.length === 0 && <p className="muted">{query || filtersText ? 'No rows match this filter.' : 'No rows.'}</p>}
       {typeof totalRows === 'number' && totalRows > allRows.length && (
         <p className="muted">Showing {allRows.length} of {totalRows} rows. Export and sorting cover the rows shown.{route && <> <Link to={route}>See all</Link></>}</p>

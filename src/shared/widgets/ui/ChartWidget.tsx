@@ -1,19 +1,25 @@
 /* The plot is a keyboard-operable explorer (role=application: arrow keys, Enter, Escape, with a live readout), which the two rules below do not model. */
 /* oxlint-disable jsx-a11y/no-noninteractive-element-interactions, jsx-a11y/no-noninteractive-tabindex */
-import { createElement, lazy, Suspense, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react'
+import { createElement, lazy, Suspense, useId, useRef, useState, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type PointerEvent, type ReactNode } from 'react'
 import { areaPath, categories, drillTargets, propertyIdFromRoute, funnelSteps, groupedBars, linePath, segments, stackedBars, targetAt, stackedSeriesForScale, textAlternative, tickLayout, valueAt, xPositions, yScale, type Box, type ChartKind, type ChartSeriesInput, type PlotKind } from '../logic/chart'
 import { chartInsights, isMarked, type Mark } from '../logic/chartInsight'
 import { endLabels, extremes } from '../logic/chartAnnotate'
 import { linkedIndex, sameLabel } from '../logic/chartLink'
 import { useChartLink } from './ChartLinkContext'
+import { useChartPick } from './ChartPickContext'
 import { ChartMenu } from './ChartMenu'
 import { ChartDepth } from './ChartDepth'
 import { ChartFindings } from './ChartFindings'
 import { ChartRecommendations } from './ChartRecommendations'
 import { Dialog } from '../../ui/Dialog'
-import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon } from '../../ui/icons'
+import { ChartColumn, CalendarRange, History, Funnel as FunnelIcon, ChartLine, ChartArea, ChartColumnStacked, Layers, ChartBar, ChartPie, Grid3x3, LayoutDashboard, Workflow, ChartScatter, Target, TrendingUp, LayoutGrid, Radar, CalendarDays, type LucideIcon, SlidersHorizontal, ArrowLeftRight, Columns2, CalendarCheck, Minus, MapPin, DoorOpen, ListOrdered, CalendarClock } from '../../ui/icons'
 import { ChartFilterBar } from './ChartFilterBar'
 import { useLocation } from 'react-router'
+import { useQuery } from '@tanstack/react-query'
+import { listThreadMarks } from '../../api/threadEndpoints'
+import { notesFor } from '../logic/chartNotes'
+import { ChartNotedContext, useChartNoted } from './ChartNotedContext'
+import { ChartNotes } from './ChartNotes'
 import { useViewPrefs } from './useViewPrefs'
 import { hasViewPrefs, readViewPrefs, viewKey } from '../logic/viewPrefs'
 import { applyFilters, filterCapabilities, isDefaultFilters, type ViewFilters } from '../logic/viewFilters'
@@ -34,6 +40,9 @@ const KIND_ICONS: Record<ChartKind, LucideIcon> = {
   LINE: ChartLine, AREA: ChartArea, BAR: ChartColumn, STACKED_BAR: ChartColumnStacked, STACKED_AREA: Layers, FUNNEL: FunnelIcon, HBAR: ChartBar, DONUT: ChartPie,
   HEATMAP: Grid3x3, TREEMAP: LayoutDashboard, SANKEY: Workflow, SCATTER: ChartScatter, BULLET: Target, SLOPE: TrendingUp, MULTIPLES: LayoutGrid, RADAR: Radar, CALENDAR: CalendarDays,
   PARETO: ChartBar, CONTROL: ChartLine, RANGE: ChartBar, TIMELINE: CalendarRange, GRID: Grid3x3, STATUS: LayoutGrid, STACK: Layers, WATERFALL: ChartColumn,
+  SURVIVAL: ChartLine, BOXPLOT: SlidersHorizontal, HISTOGRAM: ChartColumn, DUMBBELL: ArrowLeftRight, DIVERGING: Columns2, BUMP: TrendingUp, TORNADO: ChartBar, MARIMEKKO: LayoutDashboard,
+  BUBBLE: ChartScatter, PUNCHCARD: Grid3x3, UPTIME: CalendarCheck, STRIP: Minus, WAFFLE: LayoutGrid, HORIZON: ChartArea, SITEPLAN: MapPin, ROOMBOARD: DoorOpen, CRITICALPATH: Workflow,
+  PROCESSMAP: Workflow, METRICTREE: ListOrdered, SCHEDULEBOARD: CalendarClock,
 }
 
 const W = 640
@@ -61,7 +70,7 @@ const RadarChart = lazy(() => import('./RadarChart'))
 const CalendarChart = lazy(() => import('./CalendarChart'))
 const FormChart = lazy(() => import('./FormChart'))
 
-const known = (t: string): t is ChartKind => ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA', 'FUNNEL', 'HBAR', 'DONUT', 'HEATMAP', 'TREEMAP', 'SANKEY', 'SCATTER', 'BULLET', 'SLOPE', 'MULTIPLES', 'RADAR', 'CALENDAR', 'PARETO', 'CONTROL', 'RANGE', 'TIMELINE', 'GRID', 'STATUS', 'STACK', 'WATERFALL'].includes(t)
+const known = (t: string): t is ChartKind => Object.hasOwn(KIND_LABEL, t)
 const PLOT_KINDS: readonly ChartKind[] = ['LINE', 'AREA', 'BAR', 'STACKED_BAR', 'STACKED_AREA']
 
 /**
@@ -121,7 +130,13 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
     const property = id ? filters?.properties.find((p) => p.propertyId.toLowerCase() === id) : undefined
     return property && selection ? () => setSelection({ ...selection, propertyId: property.propertyId, regionId: property.regionId }) : null
   }
+  // Comments belong to one property's chart: a portfolio figure depends on who is looking, so it takes none.
+  const propertyId = propertyIdFromRoute(pathname) ?? selection?.propertyId
+  const chartKey = chartId ?? chart.title
+  const marked = useQuery({ queryKey: ['thread-marks', propertyId], queryFn: ({ signal }) => listThreadMarks(propertyId!, signal), enabled: !!propertyId && !!filters })
+  const notes = notesFor(chartKey, marked.data?.data ?? [])
   return (
+    <ChartNotedContext value={notes}>
     <figure ref={figureRef} className={`chart${expanded ? ' chart--expanded' : ''}`} data-spot={marks.length > 0 ? 'true' : 'false'} aria-labelledby={`${id}-t`} aria-describedby={`${id}-d`}>
       <div className="chart__head">
         <Heading id={`${id}-t`} className="chart__title">{chart.title}</Heading>
@@ -185,6 +200,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
               })}</ul>
             </nav>
           )}
+          {propertyId && filters && <ChartNotes title={chart.title} chartKey={chartKey} propertyId={propertyId} series={series} notes={notes} />}
           <ChartFindings metricCode={chart.metricCode} />
           <ChartRecommendations metricCode={chart.metricCode} />
           <details className="chart__data">
@@ -194,6 +210,7 @@ export function ChartWidget({ chart, headingLevel = 3, asOfUtc, expanded = false
         </>
       )}
     </figure>
+    </ChartNotedContext>
   )
 }
 
@@ -206,6 +223,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
   const [pinned, setPinned] = useState<number | null>(null)
   const [announce, setAnnounce] = useState('')
   const { link, hover: linkHover, pin: linkPin, clear: linkClear } = useChartLink()
+  const pick = useChartPick()
   const bars = kind === 'BAR' || kind === 'STACKED_BAR'
   const stackedArea = kind === 'STACKED_AREA'
   const drawn = stackedArea ? cumulativeSeries(series, cats) : series
@@ -233,9 +251,10 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
   const hasTarget = !stackedArea && kind !== 'STACKED_BAR' && series.some((s) => cats.some((c) => targetAt(s, c) !== null))
   const ends = endLabelled ? endLabels(drawn.map((s) => { const last = [...cats].reverse().map((c) => valueAt(s, c)).find((v) => v !== null) ?? null; return { id: s.id, name: s.name, y: last === null ? null : y.at(last) } }), box.top + 6, H - box.bottom) : []
   const flags = !bars && !stackedArea && series.length === 1 ? extremes(drawn[0]) : null
+  const noted = useChartNoted()
   const spotted = marks.length > 0 ? cats.map((c, i) => (isMarked(marks, label(c)) ? i : -1)).filter((i) => i >= 0) : []
   const readout = active === null ? null : readoutAt(all, cats, active, hidden, asOf, hover !== null && pinned !== null ? pinned : null)
-  const indexAt = (e: PointerEvent<HTMLDivElement>) => {
+  const indexAt = (e: PointerEvent<HTMLDivElement> | ReactMouseEvent<HTMLDivElement>) => {
     const r = e.currentTarget.getBoundingClientRect()
     const x = toViewX(e.clientX, r.left, r.width, W)
     if (bars) return bandIndex(x, box, cats.length)
@@ -254,7 +273,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
   const announceAt = (i: number | null) => setAnnounce(i === null ? '' : readoutAt(all, cats, i, hidden, asOf)?.text ?? '')
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') { hoverAt(null); pinAt(null); setAnnounce(''); return }
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const next = pinNext(pinned, hover ?? pinned); pinAt(next); return }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); const next = pinNext(pinned, hover ?? pinned); pinAt(next); if (pick && next !== null) pick(labels[next]!); return }
     const next = stepIndex(active, e.key, cats.length)
     if (next === null) return
     e.preventDefault()
@@ -273,6 +292,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
       onPointerDown={(e) => { const at = indexAt(e); if (onBrush) setDragFrom(at); const next = pinNext(pinned, at); pinAt(next); if (e.pointerType === 'touch') hoverAt(null); announceAt(next) }}
       onPointerUp={(e) => { if (dragFrom !== null && onBrush) { const to = dragIndexAt(e); if (to !== null && Math.abs(to - dragFrom) >= 2) { setPinned(null); onBrush(dragFrom, to) } } setDragFrom(null); if (e.pointerType === 'touch') hoverAt(null) }}
       onPointerCancel={() => { setDragFrom(null); hoverAt(null) }}
+      onClick={pick ? (e) => { const at = indexAt(e); if (at !== null) pick(labels[at]!) } : undefined}
       onKeyDown={onKey}
       onBlur={() => hoverAt(null)}
     >
@@ -336,6 +356,10 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
       {!bars && !stackedArea && spotted.length > 0 && drawn.map((s) => spotted.map((i) => {
         const v = valueAt(s, cats[i])
         return v === null || !isMarked(marks, label(cats[i]), s.id) ? null : <circle key={`${s.id}${i}`} cx={centres[i]} cy={y.at(v)} r="9" fill="none" stroke={COLOURS[ci(s.id) % 5]} strokeWidth="3" className="chart__spot-ring" />
+      }))}
+      {cats.flatMap((c, i) => drawn.map((s) => {
+        const v = valueAt(s, c)
+        return v === null || noted.length === 0 || !isMarked(noted, label(c), s.id) ? null : <circle key={`n${s.id}${i}`} cx={centres[i]} cy={y.at(v) - 10} r="4" className="chart__note-dot" />
       }))}
       {bars && spotted.length > 0 && barList.filter((b) => spotted.includes(b.category) && isMarked(marks, label(cats[b.category]), drawn[b.series]?.id)).map((b, i) => <rect key={`sb${i}`} x={b.x - 2} y={b.y - 2} width={b.width + 4} height={b.height + 4} fill="none" className="chart__spot-ring" strokeWidth="3" stroke="var(--text)" />)}
       {active !== null && !bars && drawn.map((s) => {
@@ -440,6 +464,7 @@ function Donut({ series, unit, marks }: { series: ChartSeriesInput | undefined; 
   const slices = donutSlices(series, 110, 110, 100, 62)
   const total = slices.reduce((a, s) => a + s.value, 0)
   const { link, hover } = useChartLink()
+  const pick = useChartPick()
   const [hotRaw, setHotRaw] = useState<number | null>(null)
   const setHot = (i: number | null) => { setHotRaw(i); hover(i === null ? null : slices[i]?.label ?? null) }
   const linkedAt = link.label ? slices.findIndex((x) => sameLabel(x.label, link.label)) : -1
@@ -471,7 +496,7 @@ function Donut({ series, unit, marks }: { series: ChartSeriesInput | undefined; 
                 className="donut__hit"
                 onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHot(i) }}
                 onPointerLeave={(e) => { if (e.pointerType === 'mouse') setHot(null) }}
-                onClick={() => setHot(hotRaw === i ? null : i)}
+                onClick={() => { setHot(hotRaw === i ? null : i); pick?.(sl.label) }}
               />
             </g>
           )

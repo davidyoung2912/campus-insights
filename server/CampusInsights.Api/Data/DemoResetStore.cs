@@ -106,11 +106,23 @@ public sealed class DapperDemoResetStore(IDbConnectionFactory db) : IDemoResetSt
         // Children before parents. The bell items Mycroft made are removed with the deliveries that point at them.
         await Run("DELETE FROM mycroft.NotificationDelivery");
         await Run("DELETE d FROM comm.Delivery d JOIN comm.Event e ON e.EventKey = d.EventKey WHERE e.SourceAppCode = N'MYCROFT'");
+        // Slack cards point at those events, and replies and rewrites reuse them.
+        await Run("DELETE o FROM comm.SlackOutbox o JOIN comm.Event e ON e.EventKey = o.EventKey WHERE e.SourceAppCode = N'MYCROFT'");
+        await Run("DELETE FROM comm.SlackMessageReference WHERE SubjectTypeCode = N'FINDING'");
         await Run("DELETE FROM comm.Event WHERE SourceAppCode = N'MYCROFT'");
         await Run("DELETE FROM app.AppNotification WHERE NotificationTypeCode = N'MYCROFT_FINDING'");
         await Run("DELETE FROM mycroft.FindingNarrative");
         await Run("DELETE FROM mycroft.AiRun");
         await Run("DELETE FROM mycroft.FindingNote");
+        // Conversations on the findings go with them.
+        const string findingMessages = "SELECT m.MessageKey FROM comm.Message m JOIN comm.Thread t ON t.ThreadKey = m.ThreadKey WHERE t.SubjectTypeCode = N'FINDING'";
+        await Run("DELETE FROM comm.ThreadRead WHERE ThreadKey IN(SELECT ThreadKey FROM comm.Thread WHERE SubjectTypeCode = N'FINDING')");
+        await Run($"DELETE FROM comm.Reaction WHERE MessageKey IN({findingMessages})");
+        await Run($"DELETE FROM comm.Mention WHERE MessageKey IN({findingMessages})");
+        await Run($"DELETE FROM comm.MessageRevision WHERE MessageKey IN({findingMessages})");
+        await Run($"UPDATE comm.Message SET ParentMessageKey = NULL WHERE MessageKey IN({findingMessages})");
+        await Run($"DELETE FROM comm.Message WHERE MessageKey IN({findingMessages})");
+        await Run("DELETE FROM comm.Thread WHERE SubjectTypeCode = N'FINDING'");
         await Run("DELETE FROM mycroft.FindingInteraction");
         await Run("DELETE FROM mycroft.FindingAudience");
         await Run("DELETE FROM mycroft.FindingEvidence");

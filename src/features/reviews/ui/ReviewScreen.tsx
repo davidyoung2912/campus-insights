@@ -2,8 +2,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { useParams } from 'react-router'
 import { queryKeys } from '../../../shared/api/queryKeys'
-import { actOnReview, getReview, getReviewWorkbook } from '../../../shared/api/reviewEndpoints'
-import type { ReviewAction, ReviewData } from '../../../shared/api/types'
+import { actOnReview, actOnReviewRows, getReview, getReviewWorkbook } from '../../../shared/api/reviewEndpoints'
+import type { ReviewAction, ReviewData, ReviewList, ReviewListRow } from '../../../shared/api/types'
 import { saveProblem } from '../../../shared/property/saveProblem'
 import { ShareButton } from '../../../shared/share/ShareButton'
 import { Banner } from '../../../shared/ui/Banner'
@@ -11,20 +11,25 @@ import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileDownload } from '../../../shared/ui/FileDownload'
-import { Download, RefreshCw, Send } from '../../../shared/ui/icons'
+import { Download, List, ListChecks, RefreshCw, Send } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { WhoHandlesButton } from '../../../shared/responsibility/WhoHandles'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useReportFigures } from '../../../shared/tools/useReportFigures'
+import { ChartPickContext } from '../../../shared/widgets/ui/ChartPickContext'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
+import { sameLabel } from '../../../shared/widgets/logic/chartLink'
 import { formatValue } from '../../../shared/widgets/logic/format'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { reviewIcon } from '../logic/reviewIcons'
-import { actionRequest, incomplete, startValues } from '../logic/reviewModel'
+import { actionRequest, incomplete, pickable, queueCounts, startValues } from '../logic/reviewModel'
 import { ReviewActionButtons } from './ReviewActionButtons'
-import { ReviewListCard } from './ReviewListCard'
+import { ReviewListCard, type ListHandlers } from './ReviewListCard'
+import { ReviewRowPanel } from './ReviewRowPanel'
 
-interface Picked { action: ReviewAction; rowRef?: string; subject?: string }
+interface Picked { action: ReviewAction; rowRef?: string; rowRefs?: string[]; subject?: string }
+/** The row panel: which list it came from and the rows it steps through, fixed when it was opened so a change does not reshuffle them. */
+interface Opened { listKey: string; rowRefs: string[]; rowRef: string }
 
 const headlines = (d: ReviewData) => d.figures.map((f) => ({ label: f.label, value: formatValue(f.value, f.unit) }))
 
@@ -36,10 +41,19 @@ export default function ReviewScreen() {
   const client = useQueryClient()
   const key = queryKeys.analytics(owner, `review-${reviewCode}`, { propertyId })
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getReview(reviewCode, propertyId, signal) })
+  const [outcome, setOutcome] = useState<{ done: number; failed: string[] } | null>(null)
+  const [opened, setOpened] = useState<Opened | null>(null)
   const save = useMutation({
-    mutationFn: ({ picked, values }: { picked: Picked; values: Record<string, string> }) => actOnReview(reviewCode, picked.action.actionCode, actionRequest(propertyId, picked.rowRef, values)),
-    onSuccess: (result) => {
-      client.setQueryData(key, result)
+    mutationFn: async ({ picked, values }: { picked: Picked; values: Record<string, string> }) => {
+      const body = actionRequest(propertyId, picked.rowRef, values)
+      if (!picked.rowRefs) return { page: await actOnReview(reviewCode, picked.action.actionCode, body), results: null }
+      const { data: bulk, ...rest } = await actOnReviewRows(reviewCode, picked.action.actionCode, { propertyId, rowRefs: picked.rowRefs, values: body.values })
+      return { page: { ...rest, data: bulk.review }, results: bulk.results }
+    },
+    onSuccess: ({ page, results }) => {
+      client.setQueryData(key, page)
+      setOutcome(results && { done: results.filter((r) => r.done).length, failed: results.filter((r) => !r.done).map((r) => r.message) })
+      void client.invalidateQueries({ queryKey: queryKeys.analytics(owner, `review-${reviewCode}-row`, {}).slice(0, -1) })
       void client.invalidateQueries({ queryKey: queryKeys.work(owner) })
       setPicked(null)
     },
@@ -47,10 +61,19 @@ export default function ReviewScreen() {
   const [picked, setPicked] = useState<Picked | null>(null)
   const pick = (next: Picked) => {
     save.reset()
+    setOutcome(null)
     if (next.action.fields.length === 0) save.mutate({ picked: next, values: {} })
     else setPicked(next)
   }
   const data = query.data?.data
+  const handlers: ListHandlers = {
+    busy: save.isPending,
+    onPick: (action, rowRef, subject) => pick({ action, rowRef, subject }),
+    onBulk: (action, rowRefs) => pick({ action, rowRefs, subject: `${rowRefs.length} rows` }),
+    onOpen: (list, rows, rowRef) => setOpened({ listKey: list.key, rowRefs: rows.map((r) => r.rowRef), rowRef }),
+  }
+  const openList: ReviewList | undefined = data?.lists.find((l) => l.key === opened?.listKey)
+  const openRow: ReviewListRow | undefined = openList?.rows.find((r) => r.rowRef === opened?.rowRef)
   useReportFigures(query.data, headlines)
   return (
     <>
@@ -63,7 +86,12 @@ export default function ReviewScreen() {
           </Banner>
         )}
         {save.isError && !picked && <Banner kind="danger" title="That was not saved"><p>{saveProblem(save.error)}</p></Banner>}
-        {data && <Body key={`${reviewCode}-${propertyId ?? ''}`} data={data} pick={pick} busy={save.isPending} />}
+        {outcome && (
+          <Banner kind={outcome.failed.length ? 'warning' : 'info'} title={`${outcome.done} done${outcome.failed.length ? `, ${outcome.failed.length} not` : ''}`}>
+            {outcome.failed.length > 0 && <p>{[...new Set(outcome.failed)].join(' ')}</p>}
+          </Banner>
+        )}
+        {data && <Body key={`${reviewCode}-${propertyId ?? ''}`} data={data} pick={pick} handlers={handlers} />}
         <div className="work-actions">
           {data && user?.permissions.includes('REPORTS.EXPORT') && (
             <FileDownload icon={Download} label="Download as Excel" fileName={`${reviewCode}-review-${data.asOfDate}.xlsx`} fetchFile={() => getReviewWorkbook(reviewCode, propertyId)} />
@@ -72,6 +100,12 @@ export default function ReviewScreen() {
           {propertyId && <WhoHandlesButton propertyId={propertyId} askRoute={`/reviews/${reviewCode}`} />}
         </div>
       </div>
+      {opened && openList && openRow && !picked && (
+        <ReviewRowPanel reviewCode={reviewCode} list={openList} row={openRow} at={opened.rowRefs.indexOf(opened.rowRef)} of={opened.rowRefs.length} busy={save.isPending}
+          problem={save.isError ? saveProblem(save.error) : undefined}
+          onStep={(by) => { save.reset(); const next = opened.rowRefs[opened.rowRefs.indexOf(opened.rowRef) + by]; if (next) setOpened({ ...opened, rowRef: next }) }}
+          onAct={(action, subject) => pick({ action, rowRef: openRow.rowRef, subject })} onClose={() => setOpened(null)} />
+      )}
       {picked && (
         <ActionDialog picked={picked} busy={save.isPending} error={save.isError ? saveProblem(save.error) : undefined}
           onSubmit={(values) => save.mutate({ picked, values })} onClose={() => setPicked(null)} />
@@ -80,7 +114,12 @@ export default function ReviewScreen() {
   )
 }
 
-function Body({ data, pick, busy }: { data: ReviewData; pick: (p: Picked) => void; busy: boolean }) {
+function Body({ data, pick, handlers }: { data: ReviewData; pick: (p: Picked) => void; handlers: ListHandlers }) {
+  const [queue, setQueue] = useState<string | null>(null)
+  const [label, setLabel] = useState<string | null>(null)
+  const queues = queueCounts(data.lists)
+  const labels = pickable(data.lists, data.charts.flatMap((c) => c.series.flatMap((s) => s.points.map((p) => p.label ?? String(p.x)))))
+  const choose = (next: string) => setLabel(labels.find((l) => sameLabel(l, next)) ?? null)
   return (
     <>
       <dl className="review-figures">
@@ -92,9 +131,18 @@ function Body({ data, pick, busy }: { data: ReviewData; pick: (p: Picked) => voi
           </div>
         ))}
       </dl>
-      {data.commands.length > 0 && <div className="work-actions"><ReviewActionButtons actions={data.commands} busy={busy} onPick={(action) => pick({ action })} /></div>}
-      {data.lists.map((list) => <ReviewListCard key={list.key} list={list} busy={busy} onPick={(action, rowRef, subject) => pick({ action, rowRef, subject })} />)}
-      {data.charts.map((chart) => <ChartWidget key={chart.title} chart={chart} headingLevel={2} />)}
+      {data.commands.length > 0 && <div className="work-actions"><ReviewActionButtons actions={data.commands} busy={handlers.busy} onPick={(action) => pick({ action })} /></div>}
+      {(queues.length > 0 || labels.length > 0) && (
+        <div className="chart__views" role="group" aria-label="Narrow the lists">
+          <button type="button" className="chip" aria-pressed={queue === null} onClick={() => setQueue(null)}><List aria-hidden="true" focusable="false" className="btn__icon" />Everything</button>
+          {queues.map((q) => <button key={q.code} type="button" className="chip" aria-pressed={queue === q.code} onClick={() => setQueue(q.code)}><ListChecks aria-hidden="true" focusable="false" className="btn__icon" />{q.label} {q.count}</button>)}
+          {labels.length > 0 && <SelectField label="Rows about" value={label ?? ''} emptyLabel="Anything" options={labels.map((l) => ({ value: l, label: l }))} onChange={(v) => setLabel(v || null)} />}
+        </div>
+      )}
+      {data.lists.map((list) => <ReviewListCard key={list.key} list={list} queue={queue} label={label} {...handlers} />)}
+      <ChartPickContext value={choose}>
+        {data.charts.map((chart) => <ChartWidget key={chart.title} chart={chart} headingLevel={2} />)}
+      </ChartPickContext>
       <p className="muted">{data.basis} As of {data.asOfDate}.</p>
     </>
   )

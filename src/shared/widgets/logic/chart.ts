@@ -1,11 +1,18 @@
 /** Chart geometry and text alternatives, with no drawing. A missing value (null) is a gap in a line and an absent bar: never zero. */
 import { formatValue, isNumber } from './format'
+import { MORE_NOUN, type MoreFormKind } from './formsMore'
 
 /** Kinds drawn on the shared x/y plot. */
 export type PlotKind = 'LINE' | 'AREA' | 'BAR' | 'STACKED_BAR' | 'STACKED_AREA'
-export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER' | 'BULLET' | 'SLOPE' | 'MULTIPLES' | 'RADAR' | 'CALENDAR' | 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL'
+export type ChartKind = PlotKind | 'FUNNEL' | 'HBAR' | 'DONUT' | 'HEATMAP' | 'TREEMAP' | 'SANKEY' | 'SCATTER' | 'BULLET' | 'SLOPE' | 'MULTIPLES' | 'RADAR' | 'CALENDAR' | 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL' | MoreFormKind
 
-export interface ChartPointInput { x: string | number; y: number | null | undefined; label?: string; target?: number | null; route?: string; low?: number | null; high?: number | null }
+/** A step from one point to another: what a task waits for, where work went next, or what makes a figure up. `related` marks an association that is not part of a sum. */
+export interface PointLink { to: string; value?: number | null; related?: boolean }
+/** `size`, `group`, the quartiles, the plan position and the links are read by the forms that need them (formsMore.ts); every one is worked out by the server. */
+export interface ChartPointInput {
+  x: string | number; y: number | null | undefined; label?: string; target?: number | null; route?: string; low?: number | null; high?: number | null
+  size?: number | null; group?: string; q1?: number | null; q3?: number | null; outliers?: readonly number[]; px?: number | null; py?: number | null; links?: readonly PointLink[]
+}
 /** `xUnit` is the unit of the across axis on a scatter when it differs from `unit` (the up axis). */
 export interface ChartSeriesInput { id: string; name: string; unit?: string; xUnit?: string; points: readonly ChartPointInput[] }
 
@@ -188,7 +195,7 @@ export function tickLayout(labels: readonly string[], slot: number, maxLabels = 
   return { stride, lines, twoLines: lines.some((l, i) => i % stride === 0 && l.length > 1) }
 }
 
-export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot', BULLET: 'bullet chart', SLOPE: 'slope chart', MULTIPLES: 'set of small charts', RADAR: 'radar chart', CALENDAR: 'calendar heat map', PARETO: 'Pareto chart', CONTROL: 'chart against an expected band', RANGE: 'spread chart', TIMELINE: 'timeline', GRID: 'grid', STATUS: 'status grid', STACK: 'stack plan', WATERFALL: 'bridge' }
+export const KIND_NOUN: Record<ChartKind, string> = { LINE: 'line chart', AREA: 'area chart', BAR: 'bar chart', STACKED_BAR: 'stacked bar chart', STACKED_AREA: 'stacked area chart', FUNNEL: 'funnel', HBAR: 'horizontal bar chart', DONUT: 'donut chart', HEATMAP: 'heat map', TREEMAP: 'treemap', SANKEY: 'flow diagram', SCATTER: 'scatter plot', BULLET: 'bullet chart', SLOPE: 'slope chart', MULTIPLES: 'set of small charts', RADAR: 'radar chart', CALENDAR: 'calendar heat map', PARETO: 'Pareto chart', CONTROL: 'chart against an expected band', RANGE: 'spread chart', TIMELINE: 'timeline', GRID: 'grid', STATUS: 'status grid', STACK: 'stack plan', WATERFALL: 'bridge', ...MORE_NOUN }
 
 /** A sentence for screen readers: what the chart is, then each series' range and latest value. Missing points are said, not hidden. */
 export function textAlternative(kind: ChartKind, title: string, series: readonly ChartSeriesInput[]): string {

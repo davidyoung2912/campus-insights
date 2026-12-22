@@ -27,7 +27,7 @@ public interface ICommHub
     Task<IReadOnlyDictionary<long, long>> PublishAsync(DbConnection c, DbTransaction? tx, CommMessage message, CancellationToken ct);
 }
 
-public sealed class CommHub(IClock clock) : ICommHub
+public sealed class CommHub(IClock clock, SlackOptions slack) : ICommHub
 {
     private const string CoverPrefix = "Cover: ";
 
@@ -115,6 +115,10 @@ public sealed class CommHub(IClock clock) : ICommHub
                 type.Code, type.Version, type.SourceApp, type.SubjectType, type.DutyCode, type.AttentionCode,
                 message.SubjectId, propertyKey = property?.Key, message.Severity, message.ActorUserKey, message.Title, message.Summary, message.Route, message.DedupText, message.Now,
             }, t, cancellationToken: ct));
+
+        // Slack is a channel, not a person: one card per change however many were told (collaboration SL1).
+        if (!switches.Off.Contains($"EVENT:{type.Code}") && !switches.Off.Contains($"APP:{type.SourceApp}") && !switches.Off.Contains($"CHANNEL:{NotificationChannels.Slack}"))
+            await SlackPlanner.PlanAsync(c, t, slack, type, message, eventKey, property?.Key, ct);
 
         foreach (var d in deliveries)
         {

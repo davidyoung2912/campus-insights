@@ -254,6 +254,14 @@
       "kind": "seed"
     },
     {
+      "file": "seed/62-slack.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/63-threads.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },
@@ -263,6 +271,10 @@
     },
     {
       "file": "mycroft-simulator.sql",
+      "kind": "capture"
+    },
+    {
+      "file": "slack-sim.sql",
       "kind": "capture"
     },
     {

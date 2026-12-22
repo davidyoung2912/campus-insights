@@ -17,6 +17,8 @@ public static class NotificationChannels
     public const string Push = "PUSH";
     public const string Sms = "SMS";
     public const string Email = "EMAIL";
+    /// <summary>Staff only, simulated: a card goes to a channel, not to a person (collaboration SL1).</summary>
+    public const string Slack = "SLACK";
 
     public static readonly IReadOnlyList<string> All = [InApp, Push, Sms, Email];
 

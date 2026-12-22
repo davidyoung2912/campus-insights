@@ -1,3 +1,4 @@
+using CampusInsights.Api.Domain;
 using Dapper;
 
 namespace CampusInsights.Api.Data;
@@ -355,13 +356,10 @@ public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : I
             """, new { userKey, now, actionId }, tx, cancellationToken: ct));
         if (action is null) return null;
 
+        var added = await ThreadSql.CommentAsync(c, tx, ThreadSubjects.Action, actionId, action.PropertyKey, userKey, text, now, ct);
         var row = await c.QuerySingleAsync<CommentRow>(new CommandDefinition("""
-            DECLARE @out TABLE(PublicId UNIQUEIDENTIFIER, CreatedAtUtc DATETIME2(3));
-            INSERT INTO app.ActionComment(ActionItemKey, AppUserKey, CommentText, CreatedAtUtc) OUTPUT inserted.PublicId, inserted.CreatedAtUtc INTO @out
-            VALUES(@key, @userKey, @text, @now);
-            SELECT o.PublicId AS CommentId, @actionId AS ActionId, u.DisplayName AS AuthorName, @text AS CommentText, o.CreatedAtUtc
-            FROM @out o CROSS JOIN app.AppUser u WHERE u.AppUserKey = @userKey;
-            """, new { key = action.ActionItemKey, userKey, text, now, actionId }, tx, cancellationToken: ct));
+            SELECT @id AS CommentId, @actionId AS ActionId, u.DisplayName AS AuthorName, @text AS CommentText, @now AS CreatedAtUtc FROM app.AppUser u WHERE u.AppUserKey = @userKey
+            """, new { id = added.Id, userKey, text, now, actionId }, tx, cancellationToken: ct));
 
         foreach (var other in new long?[] { action.AssigneeKey, action.CreatorKey }.Where(k => k is not null && k != userKey).Select(k => k!.Value).Distinct())
             await NotifyAsync(c, tx, other, "ACTION_COMMENT", "New comment on an action", action.Title, actionId, action.PropertyKey, now, ct);
@@ -377,12 +375,13 @@ public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : I
             """, new { userKey, now, actionId }, cancellationToken: ct));
         if (visible == 0) return null;
         return (await c.QueryAsync<CommentRow>(new CommandDefinition("""
-            SELECT TOP (@take) k.PublicId AS CommentId, a.PublicId AS ActionId, u.DisplayName AS AuthorName, k.CommentText, k.CreatedAtUtc
-            FROM app.ActionComment k
-            JOIN app.ActionItem a ON a.ActionItemKey = k.ActionItemKey
-            JOIN app.AppUser u ON u.AppUserKey = k.AppUserKey
-            WHERE a.PublicId = @actionId
-            ORDER BY k.CreatedAtUtc, k.ActionCommentKey
+            SELECT TOP (@take) m.PublicId AS CommentId, @actionId AS ActionId, u.DisplayName AS AuthorName,
+              CASE WHEN m.WithdrawnAtUtc IS NULL THEN m.BodyText ELSE N'(withdrawn)' END AS CommentText, m.CreatedAtUtc
+            FROM comm.Thread t
+            JOIN comm.Message m ON m.ThreadKey = t.ThreadKey
+            JOIN app.AppUser u ON u.AppUserKey = m.AuthorUserKey
+            WHERE t.SubjectTypeCode = N'ACTION' AND t.SubjectPublicId = @actionId AND t.MarkText = N'' AND t.SideCode = N'INTERNAL'
+            ORDER BY m.CreatedAtUtc, m.MessageKey
             """, new { actionId, take }, cancellationToken: ct))).ToList();
     }
 

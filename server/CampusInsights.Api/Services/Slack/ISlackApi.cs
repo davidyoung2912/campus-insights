@@ -1,0 +1,27 @@
+using CampusInsights.Api.Domain;
+
+namespace CampusInsights.Api.Services.Slack;
+
+/// <summary>A message to post. <see cref="ThreadTs"/> makes it a reply under that message.</summary>
+public sealed record SlackPost(string ChannelRef, string ClientMessageId, string FallbackText, string BlocksJson, string? ThreadTs = null);
+
+/// <summary>Who a consent code turned out to be.</summary>
+public sealed record SlackIdentity(string WorkspaceRef, string UserRef);
+
+/// <summary>
+/// The one seam to Slack (SIM-01). Nothing outside an implementation knows whether Slack is real. Views, permalinks, channels and the install exchange
+/// are added with the phases that use them.
+/// </summary>
+public interface ISlackApi
+{
+    /// <summary>chat.postMessage.</summary>
+    Task<SlackReply> PostMessageAsync(SlackPost post, CancellationToken ct);
+    /// <summary>chat.update.</summary>
+    Task<SlackReply> UpdateMessageAsync(SlackPost post, string ts, CancellationToken ct);
+    /// <summary>chat.postEphemeral: an answer only one member sees.</summary>
+    Task<SlackReply> PostEphemeralAsync(SlackPost post, string userRef, CancellationToken ct);
+    /// <summary>The account-link code exchange. Null when the code is unknown, used or old.</summary>
+    Task<SlackIdentity?> ExchangeCodeAsync(string code, CancellationToken ct);
+    /// <summary>auth.test.</summary>
+    Task<SlackReply> AuthTestAsync(CancellationToken ct);
+}

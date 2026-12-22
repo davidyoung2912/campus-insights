@@ -2,15 +2,18 @@
  * The chart forms that are not an x/y plot of values: Pareto, expected band, spread, timeline, shared-scale grid, status grid and stack plan. Pure geometry, plus the sentence and
  * the table that say the same thing without the picture. A missing value stays missing.
  */
-import { categories, type ChartKind, type ChartPointInput, type ChartSeriesInput } from './chart'
+import { categories, type ChartKind, type ChartSeriesInput } from './chart'
 import { formatValue, isNumber, NOT_AVAILABLE } from './format'
+import { isMore, MORE_KINDS, moreSummary, moreTable, type MoreFormKind } from './formsMore'
+import { dayText, extent, place, pointName as name, stateOf, valueText as text, type FormTable } from './formsShared'
 
-export type FormKind = 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL'
-export const FORM_KINDS: readonly ChartKind[] = ['PARETO', 'CONTROL', 'RANGE', 'TIMELINE', 'GRID', 'STATUS', 'STACK', 'WATERFALL']
+export { dayText, STATES, stateOf, type FormTable } from './formsShared'
+
+type FirstFormKind = 'PARETO' | 'CONTROL' | 'RANGE' | 'TIMELINE' | 'GRID' | 'STATUS' | 'STACK' | 'WATERFALL'
+export type FormKind = FirstFormKind | MoreFormKind
+export const FORM_KINDS: readonly ChartKind[] = ['PARETO', 'CONTROL', 'RANGE', 'TIMELINE', 'GRID', 'STATUS', 'STACK', 'WATERFALL', ...MORE_KINDS]
 export const isForm = (kind: ChartKind): kind is FormKind => FORM_KINDS.includes(kind)
 
-const name = (p: ChartPointInput): string => p.label ?? String(p.x)
-const text = (v: number | null | undefined, unit: string): string => (isNumber(v) ? formatValue(v, unit) : NOT_AVAILABLE)
 
 export interface ParetoRow { label: string; value: number; width: number; share: number; running: number }
 /** Largest first, with each row's share and the running share. Rows without a positive value are left out: they add nothing to the total. */
@@ -24,13 +27,6 @@ export function paretoRows(series: ChartSeriesInput | undefined): ParetoRow[] {
   })
 }
 
-/** Where `v` sits between `lo` and `hi`, from 0 to 1. */
-const place = (v: number, lo: number, hi: number): number => (hi === lo ? 0.5 : (v - lo) / (hi - lo))
-function extent(values: readonly (number | null | undefined)[]): [number, number] {
-  const nums = values.filter(isNumber)
-  return nums.length ? [Math.min(...nums), Math.max(...nums)] : [0, 1]
-}
-
 export interface RangeRow { label: string; low: number; mid: number | null; high: number; lowAt: number; midAt: number | null; highAt: number }
 /** Lowest, middle and highest for each row, on one scale. A row without both ends is left out. */
 export function rangeRows(series: ChartSeriesInput | undefined): RangeRow[] {
@@ -41,10 +37,6 @@ export function rangeRows(series: ChartSeriesInput | undefined): RangeRow[] {
     return { label: name(p), low, mid, high, lowAt: place(low, lo, hi), midAt: mid === null ? null : place(mid, lo, hi), highAt: place(high, lo, hi) }
   })
 }
-
-const DAY = 86_400_000
-/** A timeline's ends are whole days since 1 January 1970. */
-export const dayText = (day: number): string => new Date(day * DAY).toISOString().slice(0, 10)
 
 export interface TimelineRow { label: string; from: number; to: number; left: number; width: number }
 export interface Timeline { rows: TimelineRow[]; first: number; last: number }
@@ -90,10 +82,6 @@ export function grid(series: readonly ChartSeriesInput[]): Grid {
   }
 }
 
-/** A status cell's value is a state, not a measure. Each state has its own mark, so colour is never the only cue. */
-export const STATES = [{ key: 'bad', mark: '✕', word: 'Problem' }, { key: 'watch', mark: '!', word: 'Watch' }, { key: 'good', mark: '✓', word: 'Good' }, { key: 'none', mark: '·', word: 'Not applicable' }] as const
-export const stateOf = (v: number | null | undefined) => STATES[isNumber(v) && v >= 0 && v < STATES.length ? Math.trunc(v) : 3]!
-
 export interface ControlPoint { label: string; value: number | null; low: number | null; high: number | null; outside: boolean }
 export function controlPoints(series: ChartSeriesInput | undefined): ControlPoint[] {
   return (series?.points ?? []).map((p) => {
@@ -102,8 +90,8 @@ export function controlPoints(series: ChartSeriesInput | undefined): ControlPoin
   })
 }
 
-export interface FormTable { head: string[]; rows: string[][] }
 export function formTable(kind: FormKind, series: readonly ChartSeriesInput[]): FormTable {
+  if (isMore(kind)) return moreTable(kind, series)
   const first = series[0]
   const unit = first?.unit ?? 'COUNT'
   if (kind === 'PARETO') return { head: ['Item', first?.name ?? 'Value', 'Share', 'Running share'], rows: paretoRows(first).map((r) => [r.label, text(r.value, unit), text(r.share, 'PERCENT'), text(r.running, 'PERCENT')]) }
@@ -119,12 +107,13 @@ export function formTable(kind: FormKind, series: readonly ChartSeriesInput[]): 
   }
 }
 
-const NOUN: Record<FormKind, string> = {
+const NOUN: Record<FirstFormKind, string> = {
   PARETO: 'Pareto chart', CONTROL: 'chart against an expected band', RANGE: 'spread chart', TIMELINE: 'timeline', GRID: 'grid', STATUS: 'status grid', STACK: 'stack plan', WATERFALL: 'bridge from one total to another',
 }
 
 /** The sentence for screen readers: what the picture is and what stands out. The table beneath holds every figure. */
 export function formSummary(kind: FormKind, title: string, series: readonly ChartSeriesInput[]): string {
+  if (isMore(kind)) return moreSummary(kind, title, series)
   const lead = `${title}, a ${NOUN[kind]}.`
   const table = formTable(kind, series)
   if (!table.rows.length) return `${title}. No values to show.`

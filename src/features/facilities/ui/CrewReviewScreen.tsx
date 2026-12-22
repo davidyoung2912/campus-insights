@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { decideCrewReview, getCrewReviews } from '../../../shared/api/crewEndpoints'
 import { isApiError } from '../../../shared/api/errors'
+import { ThreadToggle } from '../../../shared/threads/ui/ThreadPanel'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { CrewReviewItemData, CrewReviewQueueData } from '../../../shared/api/types'
 import { useSession } from '../../../shared/auth/useSession'
@@ -64,6 +65,7 @@ function Item({ j, onDecide }: { j: CrewReviewItemData; onDecide?: (j: CrewRevie
         {j.lastReasonTitle && j.state !== 'AWAITING' && <span className="muted"> {j.lastReasonTitle}.</span>}
       </p>
       <Facts j={j} />
+      <ThreadToggle subjectType="CREW_JOB" subjectId={j.jobId} />
       {onDecide && j.state === 'AWAITING' && (
         j.canDecide
           ? <Button icon={ClipboardCheck} variant="secondary" onClick={() => onDecide(j)}>Review this job</Button>
