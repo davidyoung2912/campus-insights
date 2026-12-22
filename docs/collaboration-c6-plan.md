@@ -4,9 +4,9 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C6; requi
 
 | Part | Scope | Status |
 |---|---|---|
-| C6a | Schema (`app.Incident` and children, columns on `app.ResidentBroadcast`), pure rules and tests, events, data classification | not started |
-| C6b | Incidents: declare, roles and hand-over, situation reports, task board, log, "reachable and safe", conversation, sweep (INC-01..05) | not started |
-| C6c | Status line and after-action review (INC-06, 07) | not started |
+| C6a | Schema (`app.Incident` and children, columns on `app.ResidentBroadcast`), pure rules and tests, events, data classification | written (not compiled, SQL not run) |
+| C6b | Incidents: declare, roles and hand-over, situation reports, task board, log, "reachable and safe", conversation, sweep (INC-01..05) | written (not compiled) |
+| C6c | Status line and after-action review (INC-06, 07) | written (not compiled) |
 | C6d | Resident and family notices (RES-01..05) | not started |
 | C6e | Temporary Slack incident channel (simulated) and cards | not started |
 | C6f | OpenAPI, API reference, generated types | not started |

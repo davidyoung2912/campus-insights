@@ -16,6 +16,8 @@ public static class PermissionCodes
     public const string ActionsWrite = "ACTIONS.WRITE";
     /// <summary>Keep the responsibility map (collaboration C0).</summary>
     public const string ResponsibilityManage = "RESPONSIBILITY.MANAGE";
+    /// <summary>Declare and run an incident (collaboration C6).</summary>
+    public const string IncidentManage = "INCIDENT.MANAGE";
     public const string ReportsExport = "REPORTS.EXPORT";
     public const string ReportsApprove = "REPORTS.APPROVE";
     public const string AdminData = "ADMIN.DATA";

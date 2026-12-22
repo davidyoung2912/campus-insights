@@ -82,6 +82,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         AND (@Type <> N'CONNECT_PACKAGE' OR EXISTS(SELECT 1 FROM app.fnAllowedAgreement(u.AppUserKey, @now) aa WHERE aa.PartnershipAgreementKey = @RecordKey))
         AND (@Type <> N'ROOM_THREAD' OR EXISTS(SELECT 1 FROM app.RoomThread rt JOIN app.Room rm ON rm.RoomKey = rt.RoomKey WHERE rt.RoomThreadKey = @RecordKey
               AND (rm.RegionKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) ra JOIN dw.DimProperty rg ON rg.PropertyKey = ra.PropertyKey WHERE rg.RegionKey = rm.RegionKey))))
+        AND (@Type <> N'INCIDENT' OR EXISTS(SELECT 1 FROM app.IncidentProperty ip CROSS APPLY app.fnAllowedProperty(u.AppUserKey, @now) ia WHERE ip.IncidentKey = @RecordKey AND ia.PropertyKey = ip.PropertyKey))
         AND (@PropertyKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = @PropertyKey))
         AND (@PropertyKey IS NOT NULL OR @ProjectKey IS NULL OR EXISTS(SELECT 1 FROM app.fnAllowedProject(u.AppUserKey, @now) ap WHERE ap.ProjectKey = @ProjectKey))
         """;
@@ -99,6 +100,10 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Property or ThreadSubjects.Chart => "SELECT p.PropertyKey AS RecordKey, p.PropertyKey, p.PropertyName AS Title FROM dw.DimProperty p WHERE p.PublicId = @id",
         ThreadSubjects.Project => "SELECT pr.ProjectKey AS RecordKey, pr.ProjectKey, pr.ProjectName AS Title FROM dw.DimProject pr WHERE pr.PublicId = @id",
         ThreadSubjects.Case => "SELECT k.CaseFileKey AS RecordKey, k.PropertyKey, k.Title, k.LeadUserKey AS OwnerKey, k.TurnUserKey AS SecondOwnerKey FROM app.CaseFile k WHERE k.PublicId = @id",
+        ThreadSubjects.Incident => """
+            SELECT i.IncidentKey AS RecordKey, i.Title, i.DeclaredByUserKey AS OwnerKey, CAST(CASE WHEN i.StateCode = N'CLOSED' THEN 1 ELSE 0 END AS BIT) AS Closed
+            FROM app.Incident i WHERE i.PublicId = @id
+            """,
         ThreadSubjects.RoomThread => """
             SELECT rt.RoomThreadKey AS RecordKey, rm.PropertyKey, rm.ProjectKey, rt.Title, rt.StartedByUserKey AS OwnerKey,
               CAST(CASE WHEN rm.ArchivedAtUtc IS NULL THEN 0 ELSE 1 END AS BIT) AS Closed
@@ -140,6 +145,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Property or ThreadSubjects.Chart => $"/performance/properties/{s.Id:D}",
         ThreadSubjects.Case => $"/work/cases/{s.Id:D}",
         ThreadSubjects.RoomThread => $"/work/places/threads/{s.Id:D}",
+        ThreadSubjects.Incident => $"/work/incidents/{s.Id:D}",
         ThreadSubjects.ResidentRequest => "/living/team/desk",
         ThreadSubjects.CrewJob => "/crew-review",
         ThreadSubjects.ConnectPackage => "/partnerships",

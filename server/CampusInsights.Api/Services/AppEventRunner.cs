@@ -27,6 +27,8 @@ public sealed class AppEventRunner(IServiceScopeFactory scopes, DemoResetGate ga
                 var found = await store.ScanAsync(clock.UtcNow, clock.Today, stoppingToken);
                 var made = await store.PublishAsync(found, clock.UtcNow, clock.Today, stoppingToken);
                 if (made > 0) log.LogInformation("Told {Count} app events", made);
+                var incidents = await scope.ServiceProvider.GetRequiredService<IIncidentStore>().SweepAsync(clock.UtcNow, stoppingToken);
+                if (incidents > 0) log.LogInformation("Told {Count} incident events", incidents);
                 failures = 0;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { break; }
