@@ -10,7 +10,7 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
-  { value: '24', label: 'working reviews' },
+  { value: '25', label: 'working reviews' },
   { value: '42', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
@@ -87,6 +87,7 @@ export const REVIEW_CARDS: readonly ReviewCard[] = [
   { code: 'deals', icon: 'asset', title: 'Acquisitions and disposals', see: 'Each target and disposal, its price per bed, what other assumptions do to it and what is unchecked.', act: ['Add a deal and advance its stage', 'Assign diligence', 'Submit to the committee for a second person'] },
   { code: 'agreements', icon: 'reports', title: 'Management agreements', see: 'What each agreement earns, the measures that cost money when missed, onboarding and owner requests.', act: ['Accept or contest a deduction', 'Answer an owner request', 'Open a renewal'] },
   { code: 'emergencies', icon: 'shield', title: 'Emergencies and continuity', see: 'What each site is exposed to, what an event took out of use and whether plans and drills are current.', act: ['Open an incident checklist', 'Mark buildings affected and relocate beds', 'Record a drill'] },
+  { code: 'energy', icon: 'facilities', title: 'Energy and sustainability', see: 'Energy a square foot against each local limit, filings due, waste and projects.', act: ['Plan a reduction project', 'Send it to capital', 'Record a filing or a verified saving'] },
   { code: 'people', icon: 'users', title: 'Staffing', see: 'Vacancies, overtime and workload by role, never by name.', act: ['Open a requisition', 'Ask for and approve overtime', 'Plan seasonal staffing'] },
   { code: 'risk', icon: 'shield', title: 'Risk and insurance', see: 'Incidents, inspections, policies and the risk register.', act: ['Add a corrective action', 'Close it with an evidence reference', 'Start a policy renewal'] },
 ]

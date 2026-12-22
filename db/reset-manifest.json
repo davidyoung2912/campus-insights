@@ -354,6 +354,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/87-v3-energy.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

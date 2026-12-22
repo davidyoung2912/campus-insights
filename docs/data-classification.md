@@ -137,3 +137,5 @@ Deals (`dw.FactDeal`, `FactDealStage`, `FactDealDiligence`, `FactComparableSale`
 Management agreements (`dw.FactAgreement*`, `FactServiceResult`, `FactOnboardingTask`, `FactOwnerRequest`): fictional owners, fees, service results and request topics as codes. No contract text or contact.
 
 Emergencies (`dw.FactEmergencyEvent`, `FactEventDay`, `FactHazardExposure`, `FactContinuityPlan`): events, beds and amounts per property. No person affected is named, and the app sends no alert.
+
+Energy (`dw.FactEnergyYear`, `FactWaste`, `FactEnergyProject`): building totals a year. No resident or unit consumption. Limits are fictional.

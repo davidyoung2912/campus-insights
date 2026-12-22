@@ -2091,3 +2091,13 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 | Drill currency | held 1 October; 20 June; 1 May | current; due soon; out of date |
 | Never done | no date | out of date |
 | Retained loss | 180,000 and 12,000 against a 50,000 deductible | 50,000; 12,000 |
+
+## 97. Energy and sustainability (V3f, E14)
+
+`EnergyReviewTests`. Starting values (0.25 a unit over, a square foot a year; 2 years ahead) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Intensity | 5,500,000 kBtu over 100,000 sq ft; no area | 55; UNAVAILABLE |
+| Estimated penalty | 55 against 52 on 100,000 sq ft | 75,000 |
+| Under or no limit | 50 against 52; no limit | 0 |

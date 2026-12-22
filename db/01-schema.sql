@@ -5392,5 +5392,22 @@ IF OBJECT_ID(N'dw.FactContinuityPlan',N'U') IS NULL CREATE TABLE dw.FactContinui
  CONSTRAINT UQ_ContinuityPlan UNIQUE(PropertyKey),
  CONSTRAINT FK_ContinuityPlan_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 GO
+/* ENERGY AND SUSTAINABILITY (industry expansion V3f, E14). Whole-year energy and floor area, fictional local limits, waste and proposed projects. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactEnergyYear',N'U') IS NULL CREATE TABLE dw.FactEnergyYear(
+ EnergyYearKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, CalendarYear INT NOT NULL, FloorAreaSqFt DECIMAL(19,4) NOT NULL, EnergyKbtu DECIMAL(19,4) NOT NULL,
+ LimitIntensity DECIMAL(9,2) NULL, LimitFromYear INT NULL, FilingDueDate DATE NULL, FiledDate DATE NULL,
+ CONSTRAINT UQ_EnergyYear UNIQUE(PropertyKey,CalendarYear),
+ CONSTRAINT FK_EnergyYear_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_EnergyYear_Area CHECK(FloorAreaSqFt>0 AND EnergyKbtu>=0));
+IF OBJECT_ID(N'dw.FactWaste',N'U') IS NULL CREATE TABLE dw.FactWaste(
+ WasteKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, CalendarYear INT NOT NULL, StreamCode NVARCHAR(12) NOT NULL, Tonnes DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_Waste UNIQUE(PropertyKey,CalendarYear,StreamCode),
+ CONSTRAINT FK_Waste_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Waste_Stream CHECK(StreamCode IN(N'LANDFILL',N'RECYCLING',N'COMPOST',N'DONATION')));
+IF OBJECT_ID(N'dw.FactEnergyProject',N'U') IS NULL CREATE TABLE dw.FactEnergyProject(
+ EnergyProjectKey BIGINT IDENTITY PRIMARY KEY, ProjectCode NVARCHAR(20) NOT NULL, PropertyKey BIGINT NOT NULL, Title NVARCHAR(120) NOT NULL, SavingShare DECIMAL(9,6) NOT NULL, Cost DECIMAL(19,4) NOT NULL, ProposedDate DATE NOT NULL,
+ CONSTRAINT UQ_EnergyProject_Code UNIQUE(ProjectCode),
+ CONSTRAINT FK_EnergyProject_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
 SET NOEXEC OFF;
 GO

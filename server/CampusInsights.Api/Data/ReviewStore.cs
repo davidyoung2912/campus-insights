@@ -80,6 +80,7 @@ public interface IReviewFactsReader
     Task<DealFacts> DealsAsync(ReviewScope scope, CancellationToken ct);
     Task<AgreementFacts> AgreementsAsync(ReviewScope scope, CancellationToken ct);
     Task<EmergencyFacts> EmergenciesAsync(ReviewScope scope, CancellationToken ct);
+    Task<EnergyFacts> EnergyAsync(ReviewScope scope, CancellationToken ct);
     Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct);
     Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct);
     Task<UtilityFacts> UtilitiesAsync(ReviewScope scope, CancellationToken ct);

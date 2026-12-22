@@ -2008,3 +2008,5 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `agreements` (`PORTFOLIO.READ`; `GET /dashboards/agreements`): every action needs `ACTIONS.WRITE`.
 
 `emergencies` (`RISK.READ`; `GET /dashboards/emergencies`): every action needs `RISK.WORK`. It is not emergency dispatch.
+
+`energy` (`OPERATIONS.READ`; `GET /dashboards/energy`): every action needs `ACTIONS.WRITE`.

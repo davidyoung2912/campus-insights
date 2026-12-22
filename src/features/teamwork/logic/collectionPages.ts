@@ -24,6 +24,7 @@ export const COLLECTION_PAGES: readonly { route: string; title: string }[] = [
   { route: '/reviews/addons', title: 'Add-on revenue review' },
   { route: '/reviews/shortstays', title: 'Summer and short stays review' },
   { route: '/reviews/movedays', title: 'Move-in days review' },
+  { route: '/reviews/energy', title: 'Energy and sustainability review' },
   { route: '/reviews/emergencies', title: 'Emergencies and continuity review' },
   { route: '/reviews/agreements', title: 'Management agreements review' },
   { route: '/reviews/deals', title: 'Acquisitions and disposals review' },

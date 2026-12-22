@@ -67,6 +67,7 @@ public static class ReviewCatalog
         new("deals", "Acquisitions and disposals", "The pipeline, underwriting, diligence and committee decisions", PermissionCodes.DealsRead),
         new("agreements", "Management agreements", "Fees, service measures, onboarding and owner requests", PermissionCodes.PortfolioRead),
         new("emergencies", "Emergencies and continuity", "Exposure, events, beds out of use, plans and drills", PermissionCodes.RiskRead),
+        new("energy", "Energy and sustainability", "Energy against limits, waste and reduction projects", PermissionCodes.OperationsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -300,6 +301,13 @@ public static class ReviewCatalog
         About("emergencies", "open-claim", "Record a claim", PermissionCodes.RiskWork, "EVENT_CLAIM", ReviewStatus.Done, Text("note", "Claim reference")),
         About("emergencies", "record-drill", "Record a drill", PermissionCodes.RiskWork, "DRILL", ReviewStatus.Done, Date("targetDate", "Drill date")) with { KeepSubject = false },
         About("emergencies", "review-plan", "Record a plan review", PermissionCodes.RiskWork, "PLAN_REVIEW", ReviewStatus.Done, Date("targetDate", "Next review")) with { KeepSubject = false },
+
+        About("energy", "plan-reduction", "Plan a reduction project", PermissionCodes.ActionsWrite, "REDUCTION_PLAN", ReviewStatus.Open, Text("title", "What to do"), Date("targetDate", "By")),
+        Move("energy", "close-reduction", "Mark done", PermissionCodes.ActionsWrite, "REDUCTION_PLAN", Open, ReviewStatus.Done, Text("note", "What was done")),
+        About("energy", "send-to-capital", "Send to capital", PermissionCodes.ActionsWrite, "CAPITAL_ASK", ReviewStatus.Open, Text("note", "Why now")),
+        Move("energy", "close-capital", "Record the answer", PermissionCodes.ActionsWrite, "CAPITAL_ASK", Open, ReviewStatus.Done, Choice("choice", "Answer", "APPROVED_TO_PLAN", "DEFERRED", "DECLINED")),
+        About("energy", "record-savings", "Record verified savings", PermissionCodes.ActionsWrite, "VERIFIED_SAVING", ReviewStatus.Done, Number("amount", "Saved a year", 0, 10000000), Text("note", "Evidence reference")) with { KeepSubject = false },
+        About("energy", "file-benchmark", "Record the filing", PermissionCodes.ActionsWrite, "BENCHMARK_FILED", ReviewStatus.Done, Text("note", "Filing reference")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);
