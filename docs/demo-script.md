@@ -107,6 +107,17 @@ Stop after the Trust step. Steps 4 to 10 (property manager queue, facilities, as
 - Staffing (`demo.coo`): Riverbend's vacant technicians and overtime; approve the requisition.
 - Risk (`demo.legal`): overdue inspections, the top of the risk register and a corrective action closed with a reference.
 
+## Protecting leases and revenue (Me, then Reviews)
+
+- Leasing (`demo.leasing`): Lead desk, then the Lead follow-up plan tool. Ask for follow-up on a property with waiting leads; the leasing duty holder is told.
+- Renewals (`demo.leasing`): send an offer, then propose another price for someone else to approve. Try the Renewal offer price tool.
+- Screening (`demo.pm.e001`): escalate a flagged check. A flag is a reason to look; nothing scores or declines an applicant.
+- Changes and rooms (`demo.pm.e001`): record a cancellation request; accept a proposed bed. Then open Campus Living, ask to change room, and see it arrive on Room assignment.
+- Money (`demo.cfo`): Revenue assurance (ask to back-bill), Payments and cash timing (Thirteen-week cash tool), Security deposits (nearest deadline first).
+- Add-ons, summer and move-in (`demo.pm.e001`): send an unbilled add-on for billing; flag a summer block that runs into the turn; open the Move weekend staffing tool.
+- Put any review's figures or first chart on Home with Arrange my widgets.
+- Hand-offs: the person holding the duty sees them on the bell. Those without account money also post a card to the simulated Slack.
+
 ## Working together and taking it away
 
 - Meeting (`demo.coo`): Me, Meeting packs, Run the pack. Tick the agenda, record one decision and one action, download the minutes, then open the Decision register.

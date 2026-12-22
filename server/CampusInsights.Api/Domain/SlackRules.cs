@@ -10,6 +10,7 @@ public static class SlackCardKinds
     public const string ExceptionOverdue = "EXCEPTION_OVERDUE";
     public const string Finding = "FINDING";
     public const string DataFeed = "DATA_FEED";
+    public const string Handoff = "REVIEW_HANDOFF";
 }
 
 public static class SlackCategories
@@ -17,6 +18,8 @@ public static class SlackCategories
     public const string Exception = "EXCEPTION";
     public const string Finding = "FINDING";
     public const string Data = "DATA";
+    /// <summary>Work handed over from a review. It has no state to follow, so its card is posted once.</summary>
+    public const string Work = "WORK";
 }
 
 public static class SlackPurposes
@@ -73,6 +76,7 @@ public static class SlackRules
         "EXCEPTION_OVERDUE" => SlackCardKinds.ExceptionOverdue,
         "MYCROFT_FINDING" => SlackCardKinds.Finding,
         "DATA_FEED" => SlackCardKinds.DataFeed,
+        "REVIEW_HANDOFF" => SlackCardKinds.Handoff,
         _ => null,
     };
 
@@ -80,6 +84,7 @@ public static class SlackRules
     {
         SlackCardKinds.Finding => SlackCategories.Finding,
         SlackCardKinds.DataFeed => SlackCategories.Data,
+        SlackCardKinds.Handoff => SlackCategories.Work,
         _ => SlackCategories.Exception,
     };
 
@@ -123,7 +128,7 @@ public static class SlackRules
 
     public static string Reference(string kind, Guid? subjectId)
     {
-        var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", _ => "EX" };
+        var prefix = CategoryOf(kind) switch { SlackCategories.Finding => "FN", SlackCategories.Data => "DF", SlackCategories.Work => "WK", _ => "EX" };
         return subjectId is { } id ? $"{prefix}-{id.ToString("N")[..8].ToUpperInvariant()}" : prefix;
     }
 
@@ -140,6 +145,7 @@ public static class SlackRules
         SlackCardKinds.ExceptionRaised => "An exception needs an owner's attention.",
         SlackCardKinds.ExceptionOverdue => "An exception missed its response time.",
         SlackCardKinds.Finding => "Mycroft has a finding.",
+        SlackCardKinds.Handoff => "Work was handed over from a review.",
         _ => "A data feed needs attention.",
     };
 

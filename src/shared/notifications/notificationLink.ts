@@ -56,11 +56,13 @@ export const notificationLink = (n: { typeCode: string; relatedEntityId?: string
   if ((n.typeCode === 'NOTE_REPLY' || n.typeCode === 'NOTE_MENTION') && n.targetRoute && NOTE_ROUTE.test(n.targetRoute)) return { to: n.targetRoute, label: 'Open the note' }
   if (n.typeCode === 'BLOCKER_WAITING' || n.typeCode === 'BLOCKER_CLEARED') return n.targetRoute && WORK_ROUTE.test(n.targetRoute) ? { to: n.targetRoute, label: 'Open the work' } : null
   if (n.typeCode === 'FIGURE_QUESTION' || n.typeCode === 'FIGURE_ANSWERED') return n.targetRoute && FIGURE_ROUTE.test(n.targetRoute) ? { to: n.targetRoute, label: 'Open the figure' } : null
+  // A hand-off opens the review it came from.
+  if (n.typeCode === 'REVIEW_HANDOFF' || n.typeCode === 'REVIEW_HANDOFF_PRIVATE') return n.targetRoute && FIGURE_ROUTE.test(n.targetRoute) ? { to: n.targetRoute, label: 'Open the review' } : null
   return LINKS[n.typeCode]?.(n.relatedEntityId) ?? null
 }
 
 /** Notices that ask the reader to do something (RSP-06); every other notice is for information. */
-const ACTION_NEEDED: ReadonlySet<string> = new Set(['EXCEPTION_OWNER', 'EXCEPTION_OVERDUE', 'ACTION_ASSIGNED', 'ACTION_REQUEST', 'ACTION_HANDOFF', 'HANDOFF_RETURNED', 'REMINDER_EXCEPTION', 'REMINDER_ACTION', 'CASE_LEAD_OFFER', 'BLOCKER_WAITING', 'FIGURE_QUESTION'])
+const ACTION_NEEDED: ReadonlySet<string> = new Set(['EXCEPTION_OWNER', 'EXCEPTION_OVERDUE', 'ACTION_ASSIGNED', 'ACTION_REQUEST', 'ACTION_HANDOFF', 'HANDOFF_RETURNED', 'REMINDER_EXCEPTION', 'REMINDER_ACTION', 'CASE_LEAD_OFFER', 'BLOCKER_WAITING', 'FIGURE_QUESTION', 'REVIEW_HANDOFF', 'REVIEW_HANDOFF_PRIVATE'])
 
 export const actionNeeded = (typeCode: string): boolean => ACTION_NEEDED.has(typeCode)
 

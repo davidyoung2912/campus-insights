@@ -2015,3 +2015,15 @@ This fall's rent payments due to the as-of date. Starting values, untuned: grace
 | Slot over capacity | Booked above the slot's capacity | |
 
 Starting values, untuned: inventory use target 90%, readiness good at 95% and watch at 80%.
+
+## 90. Tools over the V2 reviews (V2m)
+
+`DeskToolTests`, as of 1 December 2026. Starting values in `DeskToolParameters` are untuned.
+
+| Tool | Inputs | Expected |
+|---|---|---|
+| lead-plan | leads asked 5, 3, 1 and 0 days ago; 2 a day | 3 waiting, 2 days, oldest 5 |
+| renewal-offer | 1,000 on 2 beds and 800 on 1 bed unoffered; 5% | 2 leases, 1,680 a year more |
+| summer-block | 10 beds, 7 nights, 30 | 2,100; no value with no rate |
+| move-staffing | 13 booked, 2 staff, 6 an hour each | needs 3: 1 hour short, 1 staff hour |
+| cash-outlook | no receipts | no weekly average and no outlook |

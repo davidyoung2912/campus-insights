@@ -31,7 +31,7 @@ public interface IAskStore
     Task<bool> AddAsync(NewAsk ask, CancellationToken ct);
 }
 
-public sealed class DapperAskStore(IDbConnectionFactory db) : IAskStore
+public sealed class DapperAskStore(IDbConnectionFactory db, ICommHub hub) : IAskStore
 {
     public async Task<AskResidentRow?> ResidentAsync(long userKey, CancellationToken ct)
     {
@@ -56,8 +56,9 @@ public sealed class DapperAskStore(IDbConnectionFactory db) : IAskStore
         await using var c = await db.OpenAsync(ct);
         try
         {
-            // The record and the first entry of its history are written together or not at all.
-            var rows = await c.ExecuteScalarAsync<int>(new CommandDefinition("""
+            // The record, the first entry of its history and any hand-off message are written together or not at all.
+            await using var t = await c.BeginTransactionAsync(ct);
+            var made = await c.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
                 SET NOCOUNT ON; SET XACT_ABORT ON;
                 DECLARE @made TABLE(k BIGINT);
                 BEGIN TRANSACTION;
@@ -67,9 +68,11 @@ public sealed class DapperAskStore(IDbConnectionFactory db) : IAskStore
                 FROM dw.DimProperty p WHERE p.PropertyKey = @PropertyKey OR p.PublicId = @PropertyId;
                 INSERT INTO app.ReviewRecordEvent(ReviewRecordKey, ToStatusCode, ByUserKey, AtUtc, BusinessDate, Note) SELECT k, N'OPEN', @UserKey, @Now, @Today, @Note FROM @made;
                 COMMIT;
-                SELECT COUNT(*) FROM @made;
-                """, ask, cancellationToken: ct));
-            return rows == 1;
+                SELECT r.PublicId FROM app.ReviewRecord r JOIN @made m ON m.k = r.ReviewRecordKey;
+                """, ask, t, cancellationToken: ct));
+            if (made is { } id) await ReviewHandoffPublisher.PublishAsync(c, t, hub, ask.ReviewCode, ask.KindCode, id, ask.UserKey, ask.Now, ct);
+            await t.CommitAsync(ct);
+            return made is not null;
         }
         catch (SqlException ex) when (ex.Number is 2601 or 2627)
         {

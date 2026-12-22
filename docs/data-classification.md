@@ -108,6 +108,8 @@ A snapshot stores the rows of one dashboard table as they were (property names a
 
 All synthetic. Contact history and lost reasons (`dw.FactLeadContact`, `dw.FactLeadLoss`) hold codes and times against a prospect code: no names, addresses, phone numbers or message text. Read-only to the API, scoped by property, never cached by the service worker.
 
+A review hand-off (V2m) writes one message to the holder of a duty at the property, only if they may open that review: the record's title, the property name and a link. Hand-offs about an account's money stay in the app; the others may post a simulated Slack card holding the property, a reference and a link, never the title.
+
 Screening (`dw.FactApplicationCheck`) is restricted: its own permissions (`SCREENING.READ|WORK|APPROVE`), result and flag codes only, no document, score, income figure or personal detail.
 
 ### V2 entries from other apps (V2l)

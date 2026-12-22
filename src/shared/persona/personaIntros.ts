@@ -75,6 +75,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
     goals: ['A bridge from budget to actual that reconciles to the dollar', 'Forecasts that get better, with the proof', 'Cash collected on time, and a view of what is coming'],
     needs: ['Parts that add up to the total, always', 'To know when a figure is provisional and why', 'Ledger-level detail without resident or transaction identity', 'Forecast accuracy and bias scored honestly'],
     features: [
+      { title: 'Revenue protected', text: 'Leases billed short of their contract, returned payments, cash by week and deposits, each decided by a second person where money changes.', where: 'Me, then Reviews' },
       { title: 'Resident collections', text: 'Balances by age, how they moved in 30 days, and write-offs that need a second person.', where: 'Finance' },
       { title: 'The finance briefing and basis line', text: 'Home opens on finance KPIs with a basis line that states the period, currency, budget version and certification of everything shown.', where: 'Home' },
       { title: 'NOI bridge and profit and loss', text: 'A bridge whose categories reconcile to the total, a full P&L, and account classes drawn from the effective-dated account mapping. An unmapped account or an unclosed month makes the result provisional.', where: 'Finance' },
@@ -143,6 +144,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Ask Winston', text: 'Ask a plain-language question and get an answer built from your certified numbers, with the evidence shown.', where: 'Me' },
       { title: 'Budget and close', text: 'Tick off close tasks, explain variances and submit next year\'s budget for review.', where: 'Me, then Reviews' },
       { title: 'Team page and following', text: 'A property\'s open work and notes in one place, and a notice when something you follow changes materially.', where: 'Me, then Team' },
+      { title: 'Move-ins, rooms and deposits', text: 'Arrival slots over capacity, residents with no bed yet and deposits near their return date, each with the step to take.', where: 'Me, then Reviews' },
     ],
   },
   {
@@ -162,6 +164,7 @@ export const PERSONA_INTROS: readonly PersonaIntro[] = [
       { title: 'Lead performance and readiness', text: 'Lead performance and unit readiness measures, so demand and the product being ready are read together.', where: 'Performance' },
       { title: 'Leasing pace forecast', text: 'A baseline pace forecast with a backtest, and what-if scenarios that are always labelled hypothetical.', where: 'Analysis' },
       { title: 'Actions and exports', text: 'Own actions on leasing exceptions and export the view you are looking at, never more than the dashboard shows.', where: 'Work and Me' },
+      { title: 'Leads, renewals and changes', text: 'Leads waiting for a reply, offers not yet sent, open screening checks, leases that fell through and summer enquiries, with a tool for each.', where: 'Me, then Reviews' },
     ],
   },
   {
@@ -579,16 +582,16 @@ export const winstonFor = (code: string): readonly string[] => [
 /** The calculating tools listed "For your role" in the Tools drawer, by name; a test keeps this in step with the server's catalogue. */
 export const ROLE_TOOLS: Readonly<Record<string, readonly string[]>> = {
   EXECUTIVE: ['Beds to target', 'Quick what-if', 'Compare properties', 'Beds per student'],
-  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Overtime or hire'],
-  FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if', 'Payment plan', 'Refinance check'],
-  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet', 'Rate change check', 'Repair or replace', 'Utility saving', 'Beds per student', 'Refinance check'],
-  REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Overtime or hire'],
-  PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire'],
-  LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if', 'Rate change check'],
+  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Overtime or hire', 'Move weekend staffing'],
+  FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if', 'Payment plan', 'Refinance check', 'Billing put-right', 'Deposit deadline clock', 'Thirteen-week cash'],
+  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet', 'Rate change check', 'Repair or replace', 'Utility saving', 'Beds per student', 'Refinance check', 'Renewal offer price', 'Billing put-right', 'Thirteen-week cash', 'Add-on price'],
+  REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Overtime or hire', 'Billing put-right', 'Re-let value', 'Deposit deadline clock', 'Add-on price'],
+  PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Bed filling', 'Deposit deadline clock', 'Add-on price', 'Summer block', 'Move weekend staffing'],
+  LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if', 'Rate change check', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Summer block'],
   ANALYST: ['Funnel back-solver', 'Quick what-if', 'Compare properties'],
   MARKETING: ['Funnel back-solver', 'Move marketing budget', 'Beds per student'],
   UNIVERSITY_PARTNERSHIP: ['Deadline radar', 'Beds per student'],
-  FACILITIES: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire'],
+  FACILITIES: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Move weekend staffing'],
   PROCUREMENT: ['Variance commentary', 'Vendor review sheet', 'Deadline radar', 'Contract renewal'],
   DEVELOPMENT: ['Budget headroom', 'Gate readiness', 'Deadline radar', 'Beds per student'],
   INVESTOR_REPORTING: ['Capital position'],

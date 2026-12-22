@@ -47,3 +47,10 @@ describe('note notices', () => {
     expect(notificationLink({ typeCode: 'NOTE_MENTION', targetRoute: '/me/team?propertyId=1&note=//x' })?.to).toBe('/me/team')
   })
 })
+
+describe('review hand-offs', () => {
+  it('opens the review, and only an address of that shape', () => {
+    expect(notificationLink({ typeCode: 'REVIEW_HANDOFF', targetRoute: '/reviews/leads' })?.to).toBe('/reviews/leads')
+    expect(notificationLink({ typeCode: 'REVIEW_HANDOFF_PRIVATE', targetRoute: 'https://example.test/reviews/leads' })).toBeNull()
+  })
+})

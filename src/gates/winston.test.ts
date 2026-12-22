@@ -21,7 +21,9 @@ describe('Winston page catalogue', () => {
     expect([...wanted].filter((r) => !catalogueRoutes.includes(r))).toEqual([])
   })
   it('names no route that does not exist', () => {
-    const real = new Set(['/', ...appRoutes])
+    // A review may have a page of its own inside /reviews/:reviewCode.
+    const reviews = [...readFileSync('server/CampusInsights.Api/Domain/ReviewCatalog.cs', 'utf8').matchAll(/new\("([a-z]+)", "[^"]+", "[^"]+", PermissionCodes\./g)].map((m) => `/reviews/${m[1]}`)
+    const real = new Set(['/', ...appRoutes, ...reviews])
     expect(catalogueRoutes.filter((r) => !real.has(r))).toEqual([])
   })
 

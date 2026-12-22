@@ -63,8 +63,38 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
             "deadlines" => DeadlinesAsync(userKey, permissions, scope, choices, ct),
             "capital" => CapitalAsync(userKey, scope, inputs, choices, ct),
             "blast" => DatasetReachAsync(choices, ct),
+            "lead-plan" => DeskAsync(userKey, scope, async r => ToolCalculators.LeadFollowUp((await reviews.LeadsAsync(r, ct)).Waiting, r.AsOf, inputs), ct),
+            "renewal-offer" => DeskAsync(userKey, scope, async r => ToolCalculators.RenewalOffer((await reviews.RenewalsAsync(r, ct)).Leases, inputs), ct),
+            "billing-fix" => DeskAsync(userKey, scope, async r => ToolCalculators.BillingPutRight((await reviews.AssuranceAsync(r, ct)).Leases, inputs), ct),
+            "screening-queue" => DeskAsync(userKey, scope, async r => ToolCalculators.ScreeningQueue((await reviews.ScreeningAsync(r, ct)).Checks, r.AsOf, inputs), ct),
+            "relet-value" => DeskAsync(userKey, scope, async r => ToolCalculators.ReletValue((await reviews.ChangesAsync(r, ct)).Leases, inputs), ct),
+            "bed-fill" => DeskAsync(userKey, scope, async r => ToolCalculators.BedFill(await reviews.AssignmentsAsync(r, ct), inputs), ct),
+            "deposit-clock" => DeskAsync(userKey, scope, async r => ToolCalculators.DepositClock((await reviews.DepositsAsync(r, ct)).Deposits, r.AsOf, inputs), ct),
+            "cash-outlook" => DeskAsync(userKey, scope, async r => ToolCalculators.CashOutlook(await reviews.PaymentsAsync(r, ct), r.AsOf, inputs), ct),
+            "addon-price" => AddOnPriceAsync(userKey, scope, inputs, choices, ct),
+            "summer-block" => DeskAsync(userKey, scope, async r => ToolCalculators.SummerBlock((await reviews.ShortStaysAsync(r, ct)).Stays, r.AsOf, inputs), ct),
+            "move-staffing" => DeskAsync(userKey, scope, async r => ToolCalculators.MoveWeekend((await reviews.MoveDaysAsync(r, ct)).Slots, r.AsOf, inputs), ct),
             _ => throw ApiException.NotFound(),
         };
+    }
+
+    /// <summary>A tool over a review's own records, with the same property check as the review.</summary>
+    private async Task<ToolRun> DeskAsync(long userKey, ToolScope s, Func<ReviewScope, Task<ToolResultData>> work, CancellationToken ct)
+    {
+        var scope = Records(userKey, s);
+        RequireProperty(s, (await reviews.PropertiesAsync(scope, ct)).Count);
+        return Recorded(await work(scope), true);
+    }
+
+    private async Task<ToolRun> AddOnPriceAsync(long userKey, ToolScope s, IReadOnlyDictionary<string, decimal> inputs, IReadOnlyDictionary<string, string> choices, CancellationToken ct)
+    {
+        var scope = Records(userKey, s);
+        RequireProperty(s, (await reviews.PropertiesAsync(scope, ct)).Count);
+        var stock = (await reviews.AddOnsAsync(scope, ct)).Stock;
+        var kinds = stock.Select(x => x.KindCode).Distinct().Order(StringComparer.Ordinal).Select(k => new Option(k, ReviewCatalog.Words(k))).ToList();
+        var kind = Pick(kinds, choices, "kind", k => k.Value);
+        var data = ToolCalculators.AddOnPrice(stock.Where(x => x.KindCode == kind?.Value).ToList(), inputs, [Chooser("kind", "What", kinds, kind, k => k.Value, k => k.Label)]);
+        return Recorded(data, kind is not null);
     }
 
     private static void RequireProperty(ToolScope scope, int inScope)

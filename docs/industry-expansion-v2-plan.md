@@ -16,7 +16,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 | V2j | E7 Summer and short stays | `shortstays` | built; build and tests pass (reported by the user) |
 | V2k | E8 Move-in and move-out days | `movedays` | built; build and tests pass (reported by the user) |
 | V2l | Screens in other apps (the wide pass list below); exception rules | | built; build and tests pass (reported by the user) |
-| V2m | Deep pass: Home widgets, tools, Winston entries, introductions, demo lines, hub events | | after your look at the wide pass |
+| V2m | Deep pass: Home widgets, tools, Winston entries, introductions, demo lines, hub events | | built; front end checked (test, lint, tsc, build); C# and seed 77 not run |
 
 ## Summary
 
@@ -84,3 +84,7 @@ None blocking. The V0, V1 and collaboration runs are yours and are assumed still
 - V2k: arrivals against plan is two running lines, not a fan; readiness is by property, not building.
 - Exception rules: ten kinds, one for each domain except assignments, lease changes counted as unconfirmed arrivals; three on.
 - V2l: E5 adds nothing (Family payers already set up autopay) and E8 adds nothing (Living residents already book arrival slots; those bookings are not in the Insights move-in review). Residents' asks are one card on the Living Me page, not a page each.
+- V2m: Home widgets already came with the wide pass (figures and first chart for each review). Conversations already anchor on review records, so no new thread anchor was needed.
+- V2m: one tool a domain, over the review's own facts. Move-weekend and deposit-clock are two of the planners listed for V5; `cash-outlook` repeats the last quarter and is not the 13-week forecast planned there.
+- V2m: hand-offs are two events (with and without account money) rather than one per domain, sent on the record being made, to one duty holder. Count-only Slack digests, restricted threads, the move-day temporary channel and the knock-on alerts in collaboration section 5 are not built here.
+- V2m: a warehouse measure or a second-person decision raises no hand-off; decisions already reach the approvals inbox.

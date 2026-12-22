@@ -314,6 +314,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/77-v2-handoff-slack.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

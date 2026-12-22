@@ -101,7 +101,7 @@ public interface IReviewStore : IReviewFactsReader
     Task<bool> TransitionAsync(ReviewScope scope, Guid recordId, IReadOnlyList<string> from, string to, bool secondPerson, ReviewValues values, CancellationToken ct);
 }
 
-public sealed partial class DapperReviewStore(IDbConnectionFactory db) : IReviewStore
+public sealed partial class DapperReviewStore(IDbConnectionFactory db, ICommHub hub) : IReviewStore
 {
     /// <summary>The properties the caller may see, narrowed to the page's one. Every fact below joins to this, so nothing outside it is read.</summary>
     private const string Scoped = """
@@ -174,8 +174,9 @@ public sealed partial class DapperReviewStore(IDbConnectionFactory db) : IReview
         var v = record.Values;
         try
         {
-            // The record and the first entry of its history are written together or not at all.
-            var rows = await c.ExecuteScalarAsync<int>(new CommandDefinition("""
+            // The record, the first entry of its history and any hand-off message are written together or not at all.
+            await using var t = await c.BeginTransactionAsync(ct);
+            var made = await c.ExecuteScalarAsync<Guid?>(new CommandDefinition("""
                 SET NOCOUNT ON; SET XACT_ABORT ON;
                 DECLARE @made TABLE(k BIGINT);
                 BEGIN TRANSACTION;
@@ -192,13 +193,15 @@ public sealed partial class DapperReviewStore(IDbConnectionFactory db) : IReview
                 WHERE p.PropertyKey IS NOT NULL OR pr.ProjectKey IS NOT NULL;
                 INSERT INTO app.ReviewRecordEvent(ReviewRecordKey, ToStatusCode, ByUserKey, AtUtc, BusinessDate, Note) SELECT k, @StatusCode, @UserKey, @Now, @AsOf, @Note FROM @made;
                 COMMIT;
-                SELECT COUNT(*) FROM @made;
+                SELECT r.PublicId FROM app.ReviewRecord r JOIN @made m ON m.k = r.ReviewRecordKey;
                 """, new
                 {
                     record.ReviewCode, record.KindCode, record.PropertyId, record.ProjectId, record.SubjectCode, record.Title, v.Amount, v.SecondAmount, v.ThirdAmount, v.FourthAmount, v.FifthAmount, v.TargetDate,
                     v.Choice, v.Note, record.StatusCode, scope.UserKey, scope.AsOf, scope.Now,
-                }, cancellationToken: ct));
-            return rows == 1;
+                }, t, cancellationToken: ct));
+            if (made is { } id) await ReviewHandoffPublisher.PublishAsync(c, t, hub, record.ReviewCode, record.KindCode, id, scope.UserKey, scope.Now, ct);
+            await t.CommitAsync(ct);
+            return made is not null;
         }
         catch (SqlException ex) when (ex.Number is 2601 or 2627)
         {

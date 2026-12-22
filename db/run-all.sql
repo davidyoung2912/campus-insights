@@ -84,6 +84,7 @@
 :r $(DbFolder)/seed/74-v2-shortstays.sql
 :r $(DbFolder)/seed/75-v2-movedays.sql
 :r $(DbFolder)/seed/76-v2-rules.sql
+:r $(DbFolder)/seed/77-v2-handoff-slack.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

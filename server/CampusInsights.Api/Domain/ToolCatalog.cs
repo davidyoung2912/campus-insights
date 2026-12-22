@@ -28,7 +28,7 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 5;
+    public const int Version = 6;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
@@ -243,6 +243,62 @@ public static class ToolCatalog
                 new("hourlyRate", "Hourly rate", ToolInputKinds.Number, 1m, 500m, "A stand-in: pay rates are not in the data."),
                 new("hireCost", "Cost of one hire a year", ToolInputKinds.Number, 1000m, 500_000m, "A stand-in."),
             ], choices: ["position"]),
+
+        T("lead-plan", "Lead follow-up plan", "How long the waiting leads take to clear.",
+            [PermissionCodes.LeasingRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+            ["review-leads"],
+            [new("perDay", "Follow-ups a day", ToolInputKinds.Number, 1m, 500m)]),
+        T("renewal-offer", "Renewal offer price", "What the offers still to send are worth at one uplift.",
+            [PermissionCodes.LeasingRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER", "ASSET_MANAGER"],
+            ["review-renewals"],
+            [new("upliftPercent", "Uplift on the rent now (%)", ToolInputKinds.Number, -10m, 20m)]),
+        T("billing-fix", "Billing put-right", "What putting a share of the billing differences right brings in.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE", "ASSET_MANAGER", "REGIONAL_MANAGER"],
+            ["review-assurance"],
+            [new("recoverPercent", "Share put right (%)", ToolInputKinds.Number, 0m, 100m)]),
+        T("screening-queue", "Screening queue", "How long the open application checks take to clear.",
+            [PermissionCodes.ScreeningRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+            ["review-screening"],
+            [new("perDay", "Checks finished a day", ToolInputKinds.Number, 1m, 500m)]),
+        T("relet-value", "Re-let value", "What re-letting the leases that fell through would recover.",
+            [PermissionCodes.LeasingRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER", "REGIONAL_MANAGER"],
+            ["review-changes"],
+            [new("reletPercent", "Share re-let (%)", ToolInputKinds.Number, 0m, 100m), new("months", "Months of rent left", ToolInputKinds.Number, 1m, 12m)]),
+        T("bed-fill", "Bed filling", "Who the assignment rule can place in the beds that are free.",
+            [PermissionCodes.OperationsRead],
+            ["PROPERTY_MANAGER"],
+            ["review-assignments"],
+            []),
+        T("deposit-clock", "Deposit deadline clock", "Deposits still open, how many are late and how long they take to clear.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "FINANCE"],
+            ["review-deposits"],
+            [new("perDay", "Statements a day", ToolInputKinds.Number, 1m, 500m)]),
+        T("cash-outlook", "Thirteen-week cash", "The last quarter of receipts repeated, with a share of arrears collected.",
+            [PermissionCodes.FinanceRead],
+            ["FINANCE", "ASSET_MANAGER"],
+            ["review-payments"],
+            [new("collectPercent", "Share of arrears collected (%)", ToolInputKinds.Number, 0m, 100m)]),
+        T("addon-price", "Add-on price", "What a different monthly price means for what is in use.",
+            [PermissionCodes.PortfolioRead],
+            ["PROPERTY_MANAGER", "REGIONAL_MANAGER", "ASSET_MANAGER"],
+            ["review-addons"],
+            [new("monthlyPrice", "Monthly price", ToolInputKinds.Number, 1m, 1000m, "Starts at the listed price.")], choices: ["kind"]),
+        T("summer-block", "Summer block", "What a group block is worth, and what is already held into the turn.",
+            [PermissionCodes.LeasingRead],
+            ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+            ["review-shortstays"],
+            [new("beds", "Beds", ToolInputKinds.Number, 1m, 2000m), new("nights", "Nights", ToolInputKinds.Number, 1m, 120m), new("nightlyRate", "Nightly rate a bed", ToolInputKinds.Number, 1m, 1000m, "Starts at the confirmed average.")]),
+        T("move-staffing", "Move weekend staffing", "Booked arrivals against the staff planned for each hour.",
+            [PermissionCodes.OperationsRead],
+            ["FACILITIES", "PROPERTY_MANAGER", "COO"],
+            ["review-movedays"],
+            [new("perStaffHour", "Arrivals one person handles an hour", ToolInputKinds.Number, 1m, 100m)]),
     ];
 
     public static ToolSpec? Find(string? code) => All.FirstOrDefault(t => string.Equals(t.Code, code, StringComparison.Ordinal));
