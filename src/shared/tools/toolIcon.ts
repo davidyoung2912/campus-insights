@@ -1,5 +1,5 @@
 import { createElement } from 'react'
-import { AlarmClock, ArrowLeftRight, BadgeCheck, Building2, Coins, Radar, DoorOpen, HardHat, ListChecks, MapPin, Truck, Wrench, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, Scale, CalendarClock, CalendarCheck, ArchiveRestore, Handshake, Lightbulb, ChartColumn, RefreshCw, UserPlus, Inbox, CalendarRange, type LucideIcon } from '../ui/icons'
+import { AlarmClock, ArrowLeftRight, BadgeCheck, Building2, Coins, Radar, DoorOpen, HardHat, ListChecks, MapPin, Truck, Wrench, Calculator, CalendarDays, ClipboardCheck, Copy, FileText, FlaskConical, Gauge, Landmark, Layers, PencilRuler, PiggyBank, ShieldCheck, Sigma, StickyNote, TrendingUp, Users, Scale, CalendarClock, CalendarCheck, ArchiveRestore, Handshake, Lightbulb, ChartColumn, RefreshCw, UserPlus, Inbox, CalendarRange, Siren, type LucideIcon } from '../ui/icons'
 
 const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dates: CalendarDays, working: Sigma, quote: BadgeCheck, brief: Copy, notes: StickyNote,
   'pace-target': Gauge, 'net-rent': PiggyBank, 'funnel-back': Users, whatif: FlaskConical, compare: Layers,
@@ -10,7 +10,7 @@ const TOOL_ICONS: Readonly<Record<string, LucideIcon>> = { calc: Calculator, dat
   'utility-saving': Lightbulb, 'demand-check': ChartColumn, refinance: RefreshCw, 'overtime-hire': UserPlus,
   'lead-plan': Inbox, 'renewal-offer': Handshake, 'billing-fix': Coins, 'screening-queue': BadgeCheck, 'relet-value': ArrowLeftRight, 'bed-fill': DoorOpen,
   'deposit-clock': AlarmClock, 'cash-outlook': Landmark, 'addon-price': Truck, 'summer-block': CalendarRange, 'move-staffing': CalendarClock,
-  'appeal-value': Scale, 'cash-stress': PiggyBank, 'deal-price': Landmark, 'fee-at-risk': Coins, 'storm-loss': ShieldCheck, 'energy-penalty': Lightbulb, 'licence-runway': CalendarCheck, 'replace-budget': ArchiveRestore, 'opening-slip': AlarmClock }
+  'appeal-value': Scale, 'cash-stress': PiggyBank, 'deal-price': Landmark, 'fee-at-risk': Coins, 'storm-loss': ShieldCheck, 'energy-penalty': Lightbulb, 'licence-runway': CalendarCheck, 'replace-budget': ArchiveRestore, 'opening-slip': AlarmClock, 'hold-sell': Scale, 'penalty-exposure': Siren }
 
 /** The picture beside a tool's name. Decorative: the name says what it is. */
 export const ToolIcon = ({ code }: { code: string }) => createElement(TOOL_ICONS[code] ?? PencilRuler, { 'aria-hidden': true })

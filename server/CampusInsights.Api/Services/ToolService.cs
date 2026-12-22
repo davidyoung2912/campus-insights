@@ -83,6 +83,11 @@ public sealed class ToolService(IForecastStore paceHistory, IForecastService for
             "licence-runway" => DeskAsync(userKey, scope, async r => ToolCalculators.LicenceRunway(await reviews.LicencesAsync(r, ct), r.AsOf, inputs), ct),
             "replace-budget" => DeskAsync(userKey, scope, async r => ToolCalculators.ReplaceBudget((await reviews.ConditionAsync(r, ct)).Units, r.AsOf, inputs), ct),
             "opening-slip" => DeskAsync(userKey, scope, async r => ToolCalculators.OpeningSlip(await reviews.OpeningsAsync(r, ct), inputs), ct),
+            "hold-sell" => AssetAsync(userKey, scope, a => ToolCalculators.HoldSell(a.CurrencyCode, a.Result.CapRate, inputs), ct),
+            "penalty-exposure" => DeskAsync(userKey, scope, async r => ToolCalculators.PenaltyExposure(
+                ToolCatalog.DepositSource.All(permissions.Contains) ? await reviews.DepositsAsync(r, ct) : null,
+                ToolCatalog.EnergySource.All(permissions.Contains) ? await reviews.EnergyAsync(r, ct) : null,
+                ToolCatalog.LicenceSource.All(permissions.Contains) ? await reviews.LicencesAsync(r, ct) : null, r.AsOf), ct),
             _ => throw ApiException.NotFound(),
         };
     }

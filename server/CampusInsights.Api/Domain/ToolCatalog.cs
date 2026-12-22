@@ -28,13 +28,16 @@ public sealed record ToolSpec(string Code, string Title, string Summary, IReadOn
 /// </summary>
 public static class ToolCatalog
 {
-    public const int Version = 7;
+    public const int Version = 8;
 
     /// <summary>What each deadline source needs, the same as its own page.</summary>
     public static readonly IReadOnlyList<string> PartnershipSource = [PermissionCodes.PartnerRead];
     public static readonly IReadOnlyList<string> LegalSource = [PermissionCodes.LegalRead];
     public static readonly IReadOnlyList<string> ProjectSource = [PermissionCodes.FinanceRead, PermissionCodes.OperationsRead];
 
+    public static readonly IReadOnlyList<string> DepositSource = [PermissionCodes.PortfolioRead];
+    public static readonly IReadOnlyList<string> EnergySource = [PermissionCodes.OperationsRead];
+    public static readonly IReadOnlyList<string> LicenceSource = [PermissionCodes.RiskRead];
     public static readonly IReadOnlyList<string> ContractSource = [PermissionCodes.FinanceRead];
     public static readonly IReadOnlyList<string> RiskSource = [PermissionCodes.RiskRead];
 
@@ -340,6 +343,22 @@ public static class ToolCatalog
             ["FACILITIES", "PROPERTY_MANAGER", "PROCUREMENT"],
             ["review-condition"],
             [new("years", "Years ahead", ToolInputKinds.Number, 1m, 5m)]),
+        T("hold-sell", "Hold or sell", "Selling today against holding and selling later, in today's money.",
+            [PermissionCodes.FinanceRead],
+            ["ASSET_MANAGER"],
+            ["asset", "review-capital", "review-deals"],
+            [
+                new("capRatePercent", "Cap rate (%)", ToolInputKinds.Number, 1m, 20m, "Starts at the rate implied by the last valuation."),
+                new("sellCostPercent", "Selling cost (%)", ToolInputKinds.Number, 0m, 10m),
+                new("years", "Years held", ToolInputKinds.Integer, 1m, 10m),
+                new("growthPercent", "Income growth a year (%)", ToolInputKinds.Number, -10m, 10m, "A stand-in."),
+                new("discountPercent", "Discount rate (%)", ToolInputKinds.Number, 0m, 20m, "A stand-in."),
+            ]),
+        T("penalty-exposure", "Missed-date exposure", "Late deposits, energy limits and expired licences side by side.",
+            [],
+            ["LEGAL_RISK", "COO"],
+            ["review-deposits", "review-energy", "review-licences"],
+            [], anyOf: [DepositSource, EnergySource, LicenceSource]),
         T("opening-slip", "Opening slip", "Beds and fallback cost if units slip further.",
             [PermissionCodes.PortfolioRead],
             ["DEVELOPMENT", "COO", "LEASING_MANAGER", "PROPERTY_MANAGER"],

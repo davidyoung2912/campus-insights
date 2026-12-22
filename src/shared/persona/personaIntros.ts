@@ -590,9 +590,9 @@ export const winstonFor = (code: string): readonly string[] => [
 /** The calculating tools listed "For your role" in the Tools drawer, by name; a test keeps this in step with the server's catalogue. */
 export const ROLE_TOOLS: Readonly<Record<string, readonly string[]>> = {
   EXECUTIVE: ['Beds to target', 'Quick what-if', 'Compare properties', 'Beds per student', 'Price at a cap rate', 'Storm loss'],
-  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Overtime or hire', 'Move weekend staffing', 'Fees kept', 'Storm loss', 'Opening slip'],
+  COO: ['Beds to target', 'Quick what-if', 'Compare properties', 'Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Overtime or hire', 'Move weekend staffing', 'Fees kept', 'Storm loss', 'Missed-date exposure', 'Opening slip'],
   FINANCE: ['NOI sensitivity', 'Covenant headroom', 'Variance commentary', 'Close check', 'Collections what-if', 'Payment plan', 'Refinance check', 'Billing put-right', 'Deposit deadline clock', 'Thirteen-week cash', 'Appeal value', 'Cash stress', 'Price at a cap rate'],
-  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet', 'Rate change check', 'Repair or replace', 'Utility saving', 'Beds per student', 'Refinance check', 'Renewal offer price', 'Billing put-right', 'Thirteen-week cash', 'Add-on price', 'Appeal value', 'Cash stress', 'Price at a cap rate', 'Energy penalty'],
+  ASSET_MANAGER: ['Rent and concession', 'Quick what-if', 'NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Budget headroom', 'Property visit sheet', 'Rate change check', 'Repair or replace', 'Utility saving', 'Beds per student', 'Refinance check', 'Renewal offer price', 'Billing put-right', 'Thirteen-week cash', 'Add-on price', 'Appeal value', 'Cash stress', 'Price at a cap rate', 'Energy penalty', 'Hold or sell'],
   REGIONAL_MANAGER: ['Beds to target', 'Quick what-if', 'Compare properties', 'NOI sensitivity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Overtime or hire', 'Billing put-right', 'Re-let value', 'Deposit deadline clock', 'Add-on price', 'Fees kept', 'Renewal runway'],
   PROPERTY_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Backlog burn-down', 'Turn capacity', 'Property visit sheet', 'Rate change check', 'Payment plan', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Bed filling', 'Deposit deadline clock', 'Add-on price', 'Summer block', 'Move weekend staffing', 'Storm loss', 'Renewal runway', 'Replacement budget', 'Opening slip'],
   LEASING_MANAGER: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Quick what-if', 'Rate change check', 'Lead follow-up plan', 'Renewal offer price', 'Screening queue', 'Re-let value', 'Summer block', 'Opening slip'],
@@ -604,7 +604,7 @@ export const ROLE_TOOLS: Readonly<Record<string, readonly string[]>> = {
   DEVELOPMENT: ['Budget headroom', 'Gate readiness', 'Deadline radar', 'Beds per student', 'Price at a cap rate', 'Opening slip'],
   INVESTOR_REPORTING: ['Capital position'],
   DATA_ADMIN: ['What does this dataset touch?'],
-  LEGAL_RISK: ['Deadline radar', 'Capital position', 'Storm loss', 'Renewal runway'],
+  LEGAL_RISK: ['Deadline radar', 'Capital position', 'Storm loss', 'Renewal runway', 'Missed-date exposure'],
 }
 
 /** What the Tools drawer does for a role. */

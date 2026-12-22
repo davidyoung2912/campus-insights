@@ -6,7 +6,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.3 and 3.4). This file
 |---|---|---|---|
 | V5a | Opportunity board | none | built, awaiting your `dotnet` run |
 | V5b | Playbooks: a fired rule drafts an action with a checklist, an owner and a measure to watch | none | built, awaiting your `dotnet` run |
-| V5c | Planners in the tool drawer | none | to do |
+| V5c | Planners in the tool drawer | none | built, awaiting your `dotnet` run |
 | V5d | Benchmark workbench | none | to do |
 | V5e | Field mode: phone checklists with condition codes | additive | to do |
 | V5f | Winston entries and briefing; the V4n deep pass (V4 reviews) | none | to do |
@@ -80,5 +80,6 @@ The parts above, back to back, one commit each. Stop after V5f for one `dotnet` 
 
 ## Changed from the plan
 
+- V5c: `hold-sell` is listed for the Asset Manager only (the Executive cannot read finance). `penalty-exposure` runs on whichever of its three sources the person may read.
 - V5b: the draft is offered on the exception's page ("Draft the suggested plan"); the steps are saved as the action's checklist. Watching a figure stays a written line, not an automatic re-measure.
 - V5a: the board is review `opportunities`, with Home widgets like the others. Utility overage already sent for billing shows as Raised rather than being removed.

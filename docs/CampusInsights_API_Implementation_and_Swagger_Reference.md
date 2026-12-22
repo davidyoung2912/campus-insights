@@ -2107,3 +2107,5 @@ Staff (`PORTFOLIO.READ`, then `OPERATIONS.READ` for vendor jobs, `PARTNER.READ` 
 `opportunities` (`PORTFOLIO.READ`; `GET /reviews/opportunities`, `GET /dashboards/opportunities`): read-only. Each source is read only with its own review's permission, so a kind the person may not read is absent. No amount is added across kinds. Starting value (untuned): a deposit is at risk 14 days before its deadline.
 
 `GET /exceptions/{exceptionId}/plan` (`PORTFOLIO.READ`): the drafted action of the rule that raised the exception: title, details, due date, checklist steps, what to watch, the review that holds the work and the exception's owner. Read-only; 404 where no rule raised it. Due days are starting values, untuned (`Domain/RulePlans.cs`).
+
+Tools added: `hold-sell` (`FINANCE.READ`; cap rate, selling cost, years, growth, discount) and `penalty-exposure` (any of `PORTFOLIO.READ`, `OPERATIONS.READ`, `RISK.READ`; each line only with its own). Both read-only. Starting values are untuned.

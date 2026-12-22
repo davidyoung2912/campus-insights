@@ -9,7 +9,7 @@ import type { Beat } from './sections'
 /* ---------- Overview ---------- */
 
 export const PROOF: readonly Stat[] = [
-  { value: '36', label: 'tools beside the page' },
+  { value: '38', label: 'tools beside the page' },
   { value: '41', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
@@ -21,7 +21,7 @@ export interface Door { to: string; title: string; text: string }
 export const NEW_DOORS: readonly Door[] = [
   { to: '/about/story', title: 'Follow one problem to the end', text: 'A property falls behind. Seven steps from the warning to the result.' },
   { to: '/about/product', title: 'Work the business, not just watch it', text: 'Set a rate, chase a balance, move a unit turn along, approve a purchase. Reviews and four operating pages.' },
-  { to: '/about/tools', title: 'Tools that read the page', text: 'Thirty-six instruments that start from what is on screen and show their working.' },
+  { to: '/about/tools', title: 'Tools that read the page', text: 'Thirty-eight instruments that start from what is on screen and show their working.' },
   { to: '/about/assistant', title: 'Winston on every page', text: 'Explains a figure, walks you through a screen and prepares the next step for you to confirm.' },
   { to: '/about/together', title: 'Work that moves between people', text: 'Hand-offs, approvals, meeting mode, decisions and snapshots, all tied to the records they are about.' },
   { to: '/about/value', title: 'What is it worth to you?', text: 'Put your own beds and rent in and see the arithmetic.' },
@@ -123,10 +123,10 @@ export const EVERYDAY_TOOLS: readonly string[] = ['Calculator', 'Term clock', 'S
 
 export const TOOL_SHELVES: readonly { title: string; tools: readonly string[] }[] = [
   { title: 'Leasing and planning', tools: ['Beds to target', 'Rent and concession', 'Funnel back-solver', 'Rate change check', 'Quick what-if', 'Compare properties'] },
-  { title: 'Finance', tools: ['NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Variance commentary', 'Close check', 'Collections what-if', 'Refinance check'] },
+  { title: 'Finance', tools: ['NOI sensitivity', 'Covenant headroom', 'Value at a cap rate', 'Variance commentary', 'Close check', 'Collections what-if', 'Refinance check', 'Hold or sell'] },
   { title: 'Properties and operations', tools: ['Backlog burn-down', 'Turn capacity', 'Move-in readiness', 'Repair or replace', 'Utility saving', 'Overtime or hire', 'Property visit sheet', 'Payment plan'] },
   { title: 'Suppliers, projects and demand', tools: ['Vendor review sheet', 'Contract renewal', 'Budget headroom', 'Gate readiness', 'Move marketing budget', 'Beds per student'] },
-  { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'What does this dataset touch?'] },
+  { title: 'Registers and data', tools: ['Deadline radar', 'Capital position', 'Missed-date exposure', 'What does this dataset touch?'] },
 ]
 
 export const CHART_POINTS: readonly Point[] = [
