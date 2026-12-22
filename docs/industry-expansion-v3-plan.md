@@ -55,3 +55,5 @@ None blocking.
 
 - V3b: the thirteen weeks are a CONTROL chart (value inside a range), since a fan is not a widget chart kind. The projection takes off the tax bills of V3a.
 - V3i: the opening date range is a spread chart of each workstream’s finish against the planned opening, not a fan. The programme covers the C-004 second phase only.
+- V3j: nine count rules, three on (tax appeal windows, expired licences, late openings).
+- V3j other apps: a Crew technician records a treatment or replacement on a unit job, and the leasing manager sees late openings with signed beds. Punch items are not worked in Crew: the programme holds weekly punch counts only, with no items to close. Residents already report through existing requests.
