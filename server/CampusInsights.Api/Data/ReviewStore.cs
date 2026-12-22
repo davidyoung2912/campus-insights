@@ -93,6 +93,7 @@ public interface IReviewFactsReader
     Task<AccessFacts> AccessAsync(ReviewScope scope, CancellationToken ct);
     Task<SharedServiceFacts> SharedServiceAsync(ReviewScope scope, CancellationToken ct);
     Task<ControlFacts> ControlAsync(ReviewScope scope, CancellationToken ct);
+    Task<SupplyChainFacts> SupplyChainAsync(ReviewScope scope, CancellationToken ct);
     Task<OpeningFacts> OpeningsAsync(ReviewScope scope, CancellationToken ct);
     Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct);
     Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct);

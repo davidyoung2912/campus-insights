@@ -35,6 +35,7 @@ export const COLLECTION_PAGES: readonly { route: string; title: string }[] = [
   { route: '/reviews/access', title: 'Access, keys and site security review' },
   { route: '/reviews/sharedservices', title: 'Head office and shared services review' },
   { route: '/reviews/controls', title: 'Controls and internal audit review' },
+  { route: '/reviews/supplychain', title: 'Stores, turn materials and warranties review' },
   { route: '/reviews/condition', title: 'Furniture, pests and water review' },
   { route: '/reviews/licences', title: 'Licences and rules review' },
   { route: '/reviews/energy', title: 'Energy and sustainability review' },

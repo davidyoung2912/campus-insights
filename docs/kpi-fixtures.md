@@ -2176,3 +2176,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 112. Controls and internal audit (V4j)
 
 `ControlReviewTests`: 3 exceptions in 25 (10% or more) fails, 2 is exceptions; a finding due 30 November is overdue on 1 December. Limits untuned.
+
+## 113. Stores, turn materials and warranties (V4k)
+
+`SupplyChainReviewTests`: 9 on hand at 4 a week is 2.2 weeks; counted 5 is 4 missing; a repair of 500 with 200 claimed and cover running is 300 missed, none once cover ended.

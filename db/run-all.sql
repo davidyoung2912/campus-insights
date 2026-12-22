@@ -111,6 +111,7 @@
 :r $(DbFolder)/seed/101-v4-access.sql
 :r $(DbFolder)/seed/102-v4-sharedservices.sql
 :r $(DbFolder)/seed/103-v4-controls.sql
+:r $(DbFolder)/seed/104-v4-supplychain.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

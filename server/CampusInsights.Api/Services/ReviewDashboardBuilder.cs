@@ -45,6 +45,7 @@ public static class ReviewDashboardBuilder
         "access" => ("access-figures", "access-chart"),
         "sharedservices" => ("sharedservices-figures", "sharedservices-chart"),
         "controls" => ("controls-figures", "controls-chart"),
+        "supplychain" => ("supplychain-figures", "supplychain-chart"),
         "openings" => ("openings-figures", "openings-chart"),
         _ => throw new ArgumentOutOfRangeException(nameof(reviewCode), reviewCode, null),
     };

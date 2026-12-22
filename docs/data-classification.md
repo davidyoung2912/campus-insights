@@ -175,3 +175,5 @@ Access and security (`dw.FactSiteSpot`, `FactSiteFault`, `FactLockout`, `FactAcc
 Shared services (`dw.FactServiceWork`, `FactWorkStep`, `FactTeamQueue`): team and step totals. No person is recorded, so it cannot be used to watch an individual.
 
 Controls (`dw.FactControl`, `FactControlTest`, `FactControlFinding`): restricted. Invented controls and counts; no person is named.
+
+Stores and suppliers (`dw.FactStockItem`, `FactSupplierOrder`, `FactTurnKit`, `FactWarrantyCover`, `FactToolAsset`, `FactToolOutage`, `FactWaitingWork`): parts, invented suppliers and counts. No person is named.

@@ -133,6 +133,9 @@ public static class WorklistDashboardEndpoints
         v1.MapGet("/dashboards/controls", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("controls", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.ControlsRead).WithName("getControlDashboard").WithTags(tag);
+        v1.MapGet("/dashboards/supplychain", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("supplychain", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.OperationsRead).WithName("getSupplyChainDashboard").WithTags(tag);
 
         v1.MapGet("/dashboards/openings", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("openings", q, http, current, s, clock, ct))

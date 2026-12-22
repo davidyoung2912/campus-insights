@@ -10,7 +10,7 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
-  { value: '38', label: 'working reviews' },
+  { value: '39', label: 'working reviews' },
   { value: '51', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
@@ -100,6 +100,7 @@ export const REVIEW_CARDS: readonly ReviewCard[] = [
   { code: 'access', icon: 'key', title: 'Access, keys and site security', see: 'Door and camera uptime, when lockouts happen, where faults are on a plain site plan, keys not returned and patrol hours.', act: ['Deactivate a fob record', 'Raise a fault', 'Adjust patrol cover'] },
   { code: 'sharedservices', icon: 'flow', title: 'Head office and shared services', see: 'Work volume by type and place, where work travels, time per step, cost to serve a bed and queues by team. Teams, never people.', act: ['Move a task type to a central team', 'Set a service target', 'Trial a change on some properties'] },
   { code: 'controls', icon: 'badge', title: 'Controls and internal audit', see: 'Control results by property, findings by age and risk, opened against closed and remediation dates.', act: ['Run a test and raise a finding', 'Agree a fix and retest', 'Sign off as a second person'] },
+  { code: 'supplychain', icon: 'facilities', title: 'Stores, turn materials and warranties', see: 'Stock against reorder levels, lead times and prices, turn materials needed against held, warranties and work waiting on parts.', act: ['Reorder, issue or transfer a part', 'Count and adjust with a second person', 'Claim a warranty or switch supplier'] },
   { code: 'openings', icon: 'asset', title: 'Opening a new building', see: 'What the opening date depends on, punch items, units ready and the signed beds at stake.', act: ['Close an item with evidence', 'Declare a date at risk for a second person', 'Propose fallback housing'] },
   { code: 'people', icon: 'users', title: 'Staffing', see: 'Vacancies, overtime and workload by role, never by name.', act: ['Open a requisition', 'Ask for and approve overtime', 'Plan seasonal staffing'] },
   { code: 'risk', icon: 'shield', title: 'Risk and insurance', see: 'Incidents, inspections, policies and the risk register.', act: ['Add a corrective action', 'Close it with an evidence reference', 'Start a policy renewal'] },

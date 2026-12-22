@@ -5701,5 +5701,38 @@ IF OBJECT_ID(N'dw.FactControlFinding',N'U') IS NULL CREATE TABLE dw.FactControlF
  CONSTRAINT FK_ControlFinding_Control FOREIGN KEY(ControlKey) REFERENCES dw.FactControl(ControlKey),
  CONSTRAINT FK_ControlFinding_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 GO
+/* STORES, TURN MATERIALS, EQUIPMENT AND WARRANTIES (industry expansion V4k, E31). Stock by property, supplier orders, turn kit needs, warranty cover, tools and vehicles and work waiting on parts. Invented suppliers. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactStockItem',N'U') IS NULL CREATE TABLE dw.FactStockItem(
+ StockItemKey BIGINT IDENTITY PRIMARY KEY, ItemCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, PartCode NVARCHAR(10) NOT NULL, PartName NVARCHAR(60) NOT NULL, GroupCode NVARCHAR(10) NOT NULL,
+ OnHand INT NOT NULL, ReorderLevel INT NOT NULL, UnitCost DECIMAL(19,4) NOT NULL, WeeklyUse DECIMAL(9,2) NOT NULL, CountedQuantity INT NOT NULL, CountedDate DATE NOT NULL,
+ CONSTRAINT UQ_StockItem_Code UNIQUE(ItemCode),
+ CONSTRAINT FK_StockItem_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_StockItem_Group CHECK(GroupCode IN(N'PAINT',N'FLOORING',N'PLUMBING',N'ELECTRICAL',N'HVAC',N'HARDWARE')));
+IF OBJECT_ID(N'dw.FactSupplierOrder',N'U') IS NULL CREATE TABLE dw.FactSupplierOrder(
+ SupplierOrderKey BIGINT IDENTITY PRIMARY KEY, OrderCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, SupplierName NVARCHAR(60) NOT NULL, PartCode NVARCHAR(10) NOT NULL, GroupCode NVARCHAR(10) NOT NULL,
+ OrderedDate DATE NOT NULL, PromisedDate DATE NOT NULL, DeliveredDate DATE NULL, OrderedQuantity INT NOT NULL, ReceivedQuantity INT NULL, UnitPrice DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_SupplierOrder_Code UNIQUE(OrderCode),
+ CONSTRAINT FK_SupplierOrder_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactTurnKit',N'U') IS NULL CREATE TABLE dw.FactTurnKit(
+ TurnKitKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, WeekStartDate DATE NOT NULL, KitCode NVARCHAR(10) NOT NULL, NeededCount INT NOT NULL, HeldCount INT NOT NULL,
+ CONSTRAINT UQ_TurnKit UNIQUE(PropertyKey,WeekStartDate,KitCode),
+ CONSTRAINT FK_TurnKit_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactWarrantyCover',N'U') IS NULL CREATE TABLE dw.FactWarrantyCover(
+ WarrantyCoverKey BIGINT IDENTITY PRIMARY KEY, CoverCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, ItemName NVARCHAR(60) NOT NULL, EndDate DATE NOT NULL, RecallDate DATE NULL, RepairPaid DECIMAL(19,4) NOT NULL, ClaimedAmount DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_WarrantyCover_Code UNIQUE(CoverCode),
+ CONSTRAINT FK_WarrantyCover_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactToolAsset',N'U') IS NULL CREATE TABLE dw.FactToolAsset(
+ ToolAssetKey BIGINT IDENTITY PRIMARY KEY, AssetCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, AssetName NVARCHAR(60) NOT NULL, ServiceDueDate DATE NOT NULL,
+ CONSTRAINT UQ_ToolAsset_Code UNIQUE(AssetCode),
+ CONSTRAINT FK_ToolAsset_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactToolOutage',N'U') IS NULL CREATE TABLE dw.FactToolOutage(
+ ToolOutageKey BIGINT IDENTITY PRIMARY KEY, ToolAssetKey BIGINT NOT NULL, FromDate DATE NOT NULL, ToDate DATE NULL,
+ CONSTRAINT FK_ToolOutage_Asset FOREIGN KEY(ToolAssetKey) REFERENCES dw.FactToolAsset(ToolAssetKey));
+IF OBJECT_ID(N'dw.FactWaitingWork',N'U') IS NULL CREATE TABLE dw.FactWaitingWork(
+ WaitingWorkKey BIGINT IDENTITY PRIMARY KEY, WaitCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, CauseCode NVARCHAR(14) NOT NULL, PartCode NVARCHAR(10) NULL, IsUrgent BIT NOT NULL, SinceDate DATE NOT NULL, ResolvedDate DATE NULL,
+ CONSTRAINT UQ_WaitingWork_Code UNIQUE(WaitCode),
+ CONSTRAINT FK_WaitingWork_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_WaitingWork_Cause CHECK(CauseCode IN(N'NOT_STOCKED',N'RUN_OUT',N'LATE_DELIVERY',N'WRONG_PART')));
+GO
 SET NOEXEC OFF;
 GO

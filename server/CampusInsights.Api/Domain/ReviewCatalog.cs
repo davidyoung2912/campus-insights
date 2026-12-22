@@ -81,6 +81,7 @@ public static class ReviewCatalog
         new("access", "Access, keys and site security", "Door and camera faults, lockouts, keys not returned and patrol cover", PermissionCodes.OperationsRead),
         new("sharedservices", "Head office and shared services", "What work is done where, how long it takes and what comes back", PermissionCodes.OperationsRead),
         new("controls", "Controls and internal audit", "What was tested, what failed and when it will be fixed", PermissionCodes.ControlsRead),
+        new("supplychain", "Stores, turn materials and warranties", "Stock, suppliers, turn kits, warranties and what work is waiting on", PermissionCodes.OperationsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -422,6 +423,27 @@ public static class ReviewCatalog
         About("controls", "agree-fix", "Agree a fix for sign-off", PermissionCodes.ControlsWork, "CONTROL_FIX", ReviewStatus.Pending, Text("note", "The fix"), Date("targetDate", "By")),
         .. Decision("controls", "control-fix", PermissionCodes.ControlsSign, "CONTROL_FIX"),
         About("controls", "retest", "Record a retest", PermissionCodes.ControlsWork, "CONTROL_RETEST", ReviewStatus.Done, Choice("choice", "Result", "PASSED", "STILL_FAILING")) with { KeepSubject = false },
+
+        About("supplychain", "reorder", "Reorder", PermissionCodes.SupplyWork, "PART_ORDER", ReviewStatus.Open, Number("amount", "Quantity", 1, 10000)),
+        Move("supplychain", "receive-order", "Mark received", PermissionCodes.SupplyWork, "PART_ORDER", Open, ReviewStatus.Done),
+        About("supplychain", "issue-part", "Issue", PermissionCodes.SupplyWork, "PART_ISSUE", ReviewStatus.Done, Number("amount", "Quantity", 1, 10000), Text("note", "Work order code")) with { KeepSubject = false },
+        About("supplychain", "transfer-part", "Transfer in", PermissionCodes.SupplyWork, "PART_TRANSFER", ReviewStatus.Open, Number("amount", "Quantity", 1, 10000), Text("note", "From which property")),
+        Move("supplychain", "close-transfer", "Mark arrived", PermissionCodes.SupplyWork, "PART_TRANSFER", Open, ReviewStatus.Done),
+        About("supplychain", "count-stock", "Record a count", PermissionCodes.SupplyWork, "COUNT_ADJUST", ReviewStatus.Pending, Number("amount", "Counted", 0, 10000)),
+        About("supplychain", "adjust-count", "Ask to adjust the record", PermissionCodes.SupplyWork, "COUNT_ADJUST", ReviewStatus.Pending, Number("amount", "Counted", 0, 10000), Text("note", "Why it differs")),
+        .. Decision("supplychain", "count", PermissionCodes.SupplyApprove, "COUNT_ADJUST"),
+        About("supplychain", "propose-bulk-buy", "Propose a bulk buy", PermissionCodes.SupplyWork, "BULK_BUY", ReviewStatus.Pending, Number("amount", "Quantity", 1, 100000)),
+        .. Decision("supplychain", "bulk-buy", PermissionCodes.SupplyApprove, "BULK_BUY"),
+        About("supplychain", "use-substitute", "Switch to a substitute", PermissionCodes.SupplyWork, "SUBSTITUTE_PART", ReviewStatus.Done, Text("note", "Approved substitute")) with { KeepSubject = false },
+        About("supplychain", "accept-short", "Record the delivery", PermissionCodes.SupplyWork, "SHORT_DELIVERY", ReviewStatus.Done, Choice("choice", "Outcome", "ACCEPTED", "SHORTED")),
+        About("supplychain", "claim-warranty", "Claim the warranty", PermissionCodes.SupplyWork, "WARRANTY_CLAIM", ReviewStatus.Open, Text("note", "Claim reference")),
+        Move("supplychain", "close-warranty", "Record the answer", PermissionCodes.SupplyWork, "WARRANTY_CLAIM", Open, ReviewStatus.Done, Choice("choice", "Answer", "PAID", "REFUSED")),
+        About("supplychain", "act-on-recall", "Act on the recall", PermissionCodes.SupplyWork, "RECALL_ACTION", ReviewStatus.Open, Date("targetDate", "Done by")),
+        Move("supplychain", "close-recall", "Mark done", PermissionCodes.SupplyWork, "RECALL_ACTION", Open, ReviewStatus.Done),
+        About("supplychain", "book-tool", "Book it", PermissionCodes.SupplyWork, "TOOL_BOOKING", ReviewStatus.Open, Date("targetDate", "On")),
+        Move("supplychain", "close-booking", "Mark returned", PermissionCodes.SupplyWork, "TOOL_BOOKING", Open, ReviewStatus.Done),
+        Create("supplychain", "build-turn-order", "Ask for the turn order", PermissionCodes.SupplyWork, "TURN_ORDER", ReviewStatus.Pending, Text("title", "What it covers"), Number("amount", "Kits", 1, 100000), Date("targetDate", "Order by")),
+        .. Decision("supplychain", "turn-order", PermissionCodes.SupplyApprove, "TURN_ORDER"),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);
