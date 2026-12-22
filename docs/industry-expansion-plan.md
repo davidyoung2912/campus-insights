@@ -13,7 +13,7 @@
 
 Date: 2026-12-08, third round. Nothing here is built. Everything stays synthetic and standalone. Industry points come from public 2026 market, vendor and legal commentary found by web search; they are not verified and are not facts about any real company. Laws vary by place and are changing: the app tracks dates and evidence, it does not give legal advice.
 
-**What the third round changed.** It reads this plan beside the second-round `docs/collaboration-requirements-plan.md`. It adds eight domains (E25 to E32), four chart forms and a new layer of capabilities (section 7).
+**What the third round changed.** It reads this plan beside `docs/collaboration-requirements-plan.md` (then in its second round; now its third, which adds simulated Slack). It adds eight domains (E25 to E32), four chart forms and a new layer of capabilities (section 7).
 
 **Decided 2026-12-08 by you:** breadth comes before a single end-to-end story; the living simulation runs in the current demonstration database; the two weakest domains (E31, E32) are strengthened rather than cut.
 
@@ -516,6 +516,8 @@ No new personas are proposed. Seeding more than one property manager and regiona
 | Wide | Schema, seed with a story, review page with charts and lists, its actions, rule kinds, hand-calculated fixtures, OpenAPI and API reference, data classification |
 | Deep | Home board widgets, a tool or planner, Winston page entry, persona introduction, demo script lines, collaboration hand-offs (collaboration plan section 5) |
 
+Under the collaboration plan, the wide pass also registers each domain's events and duties, and the deep pass adds its Slack templates and thread anchors (collaboration section 5). E11, E21 and E22 send nothing to Slack.
+
 One database step per batch, covering both passes, additive only, each seed file skipping when already loaded. A domain is not called done until both passes are.
 
 ## 10. Risks
@@ -542,7 +544,7 @@ One database step per batch, covering both passes, additive only, each seed file
 | # | Question | Recommendation |
 |---|---|---|
 | 1 | All three batches, or choose domains? | All, in batch order, with a look after batch A |
-| 2 | This plan or the collaboration plan first? | Interleave them: see "Combined order" in `docs/collaboration-requirements-plan.md` section 9. C0 and C1 come first |
+| 2 | This plan or the collaboration plan first? | **Decided 2026-12-22: interleave them**, in the order in `docs/collaboration-requirements-plan.md` section 9: C0, C1, SL1, V0, C2, SL2, V1, C3, V2, C4, SL3, C5, C7, V3, C6, SL4, V4, C8, C9, SL5, V5, C10, V6, V7 |
 | 3 | Include conduct (E21) and accommodations (E22)? | Yes, process tracking only |
 | 4 | Site plan with invented positions? | Yes, clearly labelled as a schematic |
 | 5 | Photos or file uploads in field mode? | No; condition codes only |
@@ -553,4 +555,4 @@ One database step per batch, covering both passes, additive only, each seed file
 | 10 | Drop the weakest domains? | **Decided: strengthen E31 and E32 instead** |
 | 11 | On reset, remove the work people did during a season, or keep it? | Remove it, keeping the audit trail: it refers to events that no longer happened |
 
-**Suggested start:** run and look at what is already built, then collaboration C0 and C1, then V0 and V1.
+**Start:** run and look at what is already built, then collaboration C0, C1 and SL1 (stop to check the simulated Slack demonstration), then V0 with C2.
