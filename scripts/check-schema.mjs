@@ -30,7 +30,7 @@ const schemaSql = read('db/01-schema.sql')
 const tables = parseSchema(schemaSql)
 const byName = new Map(tables.map((t) => [t.full, t]))
 if (tables.length === 0) fail('no tables parsed from db/01-schema.sql')
-const SEEDS = readdirSync(new URL('../db/seed', import.meta.url)).filter((f) => f.endsWith('.sql')).sort().map((f) => `db/seed/${f}`)
+const SEEDS = readdirSync(new URL('../db/seed', import.meta.url)).filter((f) => f.endsWith('.sql')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((f) => `db/seed/${f}`)
 for (const file of ['db/01-schema.sql', 'db/02-verify.sql', ...SEEDS]) {
   read(file).split('\n').forEach((line, i) => {
     if (/^\s*GO\b/i.test(line) && !/^\s*GO\s*$/i.test(line)) fail(`${file}:${i + 1}: GO must be alone on its line (sqlcmd batch separator)`)

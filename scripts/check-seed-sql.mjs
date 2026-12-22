@@ -9,7 +9,7 @@ import { readdirSync } from 'node:fs'
 import { parseSchema, read, splitTop, stripComments } from './db-sql.mjs'
 
 const tables = new Map(parseSchema(read('db/01-schema.sql')).map((t) => [t.full.toLowerCase(), new Set([...t.columns.keys()].map((c) => c.toLowerCase()))]))
-const seed = readdirSync(new URL('../db/seed', import.meta.url)).filter((f) => f.endsWith('.sql')).sort().map((f) => stripComments(read(`db/seed/${f}`))).join('\n;\n')
+const seed = readdirSync(new URL('../db/seed', import.meta.url)).filter((f) => f.endsWith('.sql')).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })).map((f) => stripComments(read(`db/seed/${f}`))).join('\n;\n')
 const SCHEMAS = new Set(['dw', 'ref', 'sys', 'app', 'ops', 'stg', 'audit', 'sem', 'mycroft', 'cdcsim', 'comm'])
 const KW = new Set(['ON', 'WHERE', 'JOIN', 'CROSS', 'LEFT', 'INNER', 'GROUP', 'ORDER', 'OPTION', 'SELECT', 'AND', 'OR', 'WHEN', 'THEN', 'ELSE', 'END', 'AS', 'WITH', 'VALUES', 'UNION', 'TOP', 'SET', 'FROM', 'NOT', 'IN', 'IS', 'NULL', 'OUTER', 'APPLY', 'BEGIN'])
 const errors = []

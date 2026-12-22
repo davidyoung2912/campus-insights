@@ -2060,3 +2060,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `conduct` (`CONDUCT.READ`; `GET /dashboards/conduct`): restricted by `CONDUCT.READ`; every action needs `CONDUCT.WORK`. Single cases are listed only with one property in view.
 
 `accommodations` (`ACCOMMODATION.READ`; `GET /dashboards/accommodations`): restricted by `ACCOMMODATION.READ`; work needs `ACCOMMODATION.WORK` and a decision is approved by a second person with `ACCOMMODATION.DECIDE`.
+
+`network` (`OPERATIONS.READ`; `GET /dashboards/network`): tickets, upgrades and notices need `ACTIONS.WRITE`; credits need `SUPPLY.WORK`.

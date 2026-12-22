@@ -31,6 +31,7 @@ public sealed class EmptyReviewFacts : IReviewFactsReader
     public Task<ReputationFacts> ReputationAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ReputationFacts([], [], [], []));
     public Task<ConductFacts> ConductAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ConductFacts([]));
     public Task<AccommodationFacts> AccommodationAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new AccommodationFacts([]));
+    public Task<NetworkFacts> NetworkAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new NetworkFacts([], [], [], []));
     public Task<OpeningFacts> OpeningsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new OpeningFacts([], [], []));
     public Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new MoveDayFacts([], []));
     public Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ContractFacts([], [], [], [], [], []));

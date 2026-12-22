@@ -167,3 +167,5 @@ Public reviews (`dw.FactPublicReview`, `FactReviewTheme`): invented star ratings
 Conduct (`dw.FactConductCase`): restricted. Codes by building; no resident, narrative or health information. Counts only above one property. Sends nothing to Slack.
 
 Accommodation requests (`dw.FactAccommodation`): restricted. Type, stage, dates and outcome code only; no diagnosis, document or reason. Sends nothing to Slack.
+
+Network service (`dw.FactNetworkService`, `FactNetworkDay`, `FactNetworkTicket`): building-level samples and counts. No device, address or traffic is identified.

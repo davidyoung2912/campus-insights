@@ -313,4 +313,5 @@ Rules: not an alarm system, and the screens say so; a status line and a notice n
 - Expansion V4c (Community programmes): review `programmes` (`Metrics/ProgrammeReviews.cs`, `Data/ReviewStore.Programme.cs`, `FactProgrammeEvent`, seed 96; fixtures section 105).
 - Expansion V4d (Reputation and public reviews): review `reputation` (`Metrics/ReputationReviews.cs`, `Data/ReviewStore.Reputation.cs`, `FactPublicReview`, `FactReviewTheme`, seed 97; fixtures section 106).
 - Expansion V4e (Conduct and community standards): review `conduct` (`Metrics/ConductReviews.cs`, `Data/ReviewStore.Conduct.cs`, `FactConductCase`, seed 98; fixtures section 107).
-- Expansion V4f (Accommodation requests): review `accommodations` (`Metrics/AccommodationReviews.cs`, `Data/ReviewStore.Accommodation.cs`, `FactAccommodation`, seed 99; fixtures section 108). 
+- Expansion V4f (Accommodation requests): review `accommodations` (`Metrics/AccommodationReviews.cs`, `Data/ReviewStore.Accommodation.cs`, `FactAccommodation`, seed 99; fixtures section 108).
+- Expansion V4g (Internet and building technology): review `network` (`Metrics/NetworkReviews.cs`, `Data/ReviewStore.Network.cs`, `FactNetworkService`, `FactNetworkDay`, `FactNetworkTicket`, seed 100; fixtures section 109). 

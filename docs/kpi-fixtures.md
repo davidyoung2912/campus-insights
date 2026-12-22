@@ -2160,3 +2160,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 108. Accommodation requests (V4f)
 
 `AccommodationReviewTests`: received 1 November is due to be acknowledged 4 November, decided by 15 November; approved on 10 November it is due 1 December, or by an earlier move-in. Limits are untuned.
+
+## 109. Internet and building technology (V4g)
+
+`NetworkReviewTests`: against a 99.5% target, 99.5% is up, 99% is below target and 80% is out (out below 95%, untuned).

@@ -77,6 +77,7 @@ public static class ReviewCatalog
         new("reputation", "Reputation and public reviews", "Ratings by channel, what reviews praise and criticise and what is unanswered", PermissionCodes.LeasingRead),
         new("conduct", "Conduct and community standards", "Coded violations, notices, outcomes and follow-ups by building", PermissionCodes.ConductRead),
         new("accommodations", "Accommodation requests", "Where each request is, what is due and what was recorded", PermissionCodes.AccommodationRead),
+        new("network", "Internet and building technology", "Uptime and speed by building, tickets by cause and credits due", PermissionCodes.OperationsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -390,6 +391,14 @@ public static class ReviewCatalog
         .. Decision("accommodations", "accommodation", PermissionCodes.AccommodationDecide, "ACCOMMODATION_DECISION"),
         About("accommodations", "schedule-adjustment", "Schedule the adjustment", PermissionCodes.AccommodationWork, "ADJUSTMENT_DATE", ReviewStatus.Open, Date("targetDate", "Done by")),
         Move("accommodations", "close-adjustment", "Mark done", PermissionCodes.AccommodationWork, "ADJUSTMENT_DATE", Open, ReviewStatus.Done),
+
+        About("network", "open-provider-ticket", "Open a provider ticket", PermissionCodes.ActionsWrite, "PROVIDER_TICKET", ReviewStatus.Open, Text("note", "What is wrong")),
+        Move("network", "close-provider-ticket", "Mark resolved", PermissionCodes.ActionsWrite, "PROVIDER_TICKET", Open, ReviewStatus.Done),
+        About("network", "claim-credit", "Claim the credit", PermissionCodes.SupplyWork, "SERVICE_CREDIT", ReviewStatus.Open),
+        Move("network", "record-credit", "Record the answer", PermissionCodes.SupplyWork, "SERVICE_CREDIT", Open, ReviewStatus.Done, Choice("choice", "Answer", "CREDITED", "REFUSED")),
+        About("network", "plan-upgrade", "Plan an upgrade", PermissionCodes.ActionsWrite, "NETWORK_UPGRADE", ReviewStatus.Open, Date("targetDate", "By")),
+        Move("network", "close-upgrade", "Mark done", PermissionCodes.ActionsWrite, "NETWORK_UPGRADE", Open, ReviewStatus.Done),
+        About("network", "send-network-notice", "Record a resident notice", PermissionCodes.ActionsWrite, "NETWORK_NOTICE", ReviewStatus.Done, Text("note", "What residents were told")) with { KeepSubject = false },
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

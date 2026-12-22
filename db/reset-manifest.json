@@ -406,6 +406,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/100-v4-network.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

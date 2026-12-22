@@ -10,7 +10,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 | V4d | E20 Reputation and public reviews | `reputation` | built; front end checked, C# and SQL not run |
 | V4e | E21 Conduct and community standards | `conduct` | built; front end checked, C# and SQL not run |
 | V4f | E22 Accommodation requests | `accommodations` | built; front end checked, C# and SQL not run |
-| V4g | E23 Internet and building technology | `network` | to do |
+| V4g | E23 Internet and building technology | `network` | built; front end checked, C# and SQL not run |
 | V4h | E24 Access, keys and site security | `access` | to do |
 | V4i | E29 Head office and shared services | `sharedservices` | to do |
 | V4j | E30 Controls and internal audit | `controls` | to do |

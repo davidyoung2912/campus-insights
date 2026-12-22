@@ -5628,5 +5628,21 @@ IF OBJECT_ID(N'dw.FactAccommodation',N'U') IS NULL CREATE TABLE dw.FactAccommoda
  CONSTRAINT CK_Accommodation_Type CHECK(TypeCode IN(N'ANIMAL',N'ACCESSIBLE_UNIT',N'ADAPTATION',N'PARKING',N'COMMUNICATION')),
  CONSTRAINT CK_Accommodation_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'APPROVED',N'ALTERNATIVE',N'DECLINED',N'WITHDRAWN')));
 GO
+/* INTERNET AND BUILDING TECHNOLOGY (industry expansion V4g, E23). The provider promise by property, a day of uptime and speed by building, and tickets. Invented providers. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactNetworkService',N'U') IS NULL CREATE TABLE dw.FactNetworkService(
+ NetworkServiceKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, ProviderName NVARCHAR(60) NOT NULL, UptimeTarget DECIMAL(5,4) NOT NULL, PromisedMbps INT NOT NULL, CreditPerDay DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_NetworkService UNIQUE(PropertyKey),
+ CONSTRAINT FK_NetworkService_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactNetworkDay',N'U') IS NULL CREATE TABLE dw.FactNetworkDay(
+ NetworkDayKey BIGINT IDENTITY PRIMARY KEY, BuildingKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ServiceDate DATE NOT NULL, UptimeShare DECIMAL(5,4) NOT NULL, SampleMbps INT NOT NULL, DeviceCount INT NOT NULL,
+ CONSTRAINT UQ_NetworkDay UNIQUE(BuildingKey,ServiceDate),
+ CONSTRAINT FK_NetworkDay_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey),
+ CONSTRAINT FK_NetworkDay_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactNetworkTicket',N'U') IS NULL CREATE TABLE dw.FactNetworkTicket(
+ NetworkTicketKey BIGINT IDENTITY PRIMARY KEY, TicketCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, CauseCode NVARCHAR(10) NOT NULL, OpenedDate DATE NOT NULL, ClosedDate DATE NULL,
+ CONSTRAINT UQ_NetworkTicket_Code UNIQUE(TicketCode),
+ CONSTRAINT FK_NetworkTicket_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_NetworkTicket_Cause CHECK(CauseCode IN(N'OUTAGE',N'SLOW',N'WIFI',N'HARDWARE',N'ACCOUNT')));
+GO
 SET NOEXEC OFF;
 GO
