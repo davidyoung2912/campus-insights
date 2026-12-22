@@ -257,15 +257,14 @@
 
 /* Card hover: every card-like surface thickens its outline (a ring, so nothing reflows), lifts and deepens its shadow on hover or when focus is inside. The ring uses
    the card's own accent, else the section colour (--sec), else the primary. Off for reduced motion (no lift; the ring and shadow remain). */
-:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card) { transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease); }
-:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { box-shadow: 0 0 0 2px var(--accent, var(--sec, var(--primary))), 0 14px 28px -8px color-mix(in srgb, var(--accent, var(--sec, var(--primary))) 55%, transparent); transform: translateY(-6px); }
-@media (prefers-reduced-motion: reduce) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; } }
-:root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; }
+:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .persona-card, .launch-card) { transition: transform var(--t-mid) var(--ease), box-shadow var(--t-mid) var(--ease); }
+:is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .persona-card, .launch-card):is(:hover, :focus-within) { box-shadow: 0 0 0 2px var(--accent, var(--sec, var(--primary))), 0 14px 28px -8px color-mix(in srgb, var(--accent, var(--sec, var(--primary))) 55%, transparent); transform: translateY(-6px); }
+@media (prefers-reduced-motion: reduce) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .persona-card, .launch-card):is(:hover, :focus-within) { transform: none; } }
+:root[data-motion='reduced'] :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .persona-card, .launch-card):is(:hover, :focus-within) { transform: none; }
 /* The lift moves the card away from a pointer resting on its bottom edge, which then drops it back and flickers. An invisible strip under the card keeps that edge hoverable while it is lifted. */
-.demo-accounts button { position: relative; }
-.demo-accounts button::after { content: ''; position: absolute; inset: auto 0 -8px 0; height: 8px; }
+.persona-card::after { content: ''; position: absolute; inset: auto 0 -8px 0; height: 8px; }
 /* Touch has no real hover: a tap would lift the card and leave it lifted, or flicker at its edge. */
-@media (hover: none) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .demo-accounts button, .launch-card):is(:hover, :focus-within) { transform: none; } }
+@media (hover: none) { :is(.kpi, .card, .chart, .data-table, .ranking, .item-list, .table-card, .persona-card, .launch-card):is(:hover, :focus-within) { transform: none; } }
 
 /* Print and CSV export bar above a dashboard's widgets. */
 .export-bar { display: grid; gap: var(--space-2); margin: 0 0 var(--space-4); }
@@ -298,9 +297,8 @@
 .table .btn { min-height: 2rem; padding: 0 var(--space-3); font-size: var(--fs-caption); }
 @media (pointer: coarse) { .table .btn { min-height: var(--target-min); } }
 .page__tools { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-block-end: var(--space-3); }
-.demo-accounts button { box-shadow: var(--elev-1); }
-.demo-accounts button:disabled { cursor: not-allowed; opacity: 0.7; }
-.demo-accounts button:disabled:hover { transform: none; }
+.persona-card { box-shadow: var(--elev-1); }
+.persona-card__pick:disabled { cursor: not-allowed; opacity: 0.7; }
 /* Arrange my widgets: one line per widget, the name and its checkbox on the left and the earlier/later arrows on the right. */
 .arrange-list { list-style: none; margin: 0 0 var(--space-4); padding: 0; }
 .arrange-list__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-2); border-bottom: var(--border-width) solid var(--border); }
@@ -707,8 +705,8 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 /* Icons beside the words on controls that are not .btn. */
 .subnav__link, .chart__drill-filter { gap: var(--space-2); }
 .chart__drill-filter { display: inline-flex; align-items: center; }
-.demo-accounts button { display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: var(--space-3); }
-.demo-accounts button .btn__icon { grid-row: span 2; align-self: center; width: 1.5rem; height: 1.5rem; color: var(--primary); }
+.persona-card__pick { display: grid; grid-template-columns: auto 1fr; align-content: center; column-gap: var(--space-3); }
+.persona-card__pick .btn__icon { grid-row: span 2; align-self: center; width: 1.5rem; height: 1.5rem; color: var(--primary); }
 
 /* Turn board: one column a stage, scrolling sideways when they do not fit. */
 .board { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(15rem, 1fr); gap: var(--space-3); overflow-x: auto; padding-block-end: var(--space-2); }

@@ -8,13 +8,17 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
-import { ArrowLeft, Building2, CalendarPlus, CircleCheck, MapPin, RefreshCw, Search, Send, X } from '../../../shared/ui/icons'
+import { ArrowLeft, Building2, CalendarPlus, CircleCheck, Columns2, MapPin, RefreshCw, Search, Send, X } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import {
-  asOfText, availabilityWords, bedroomLabel, leadHeading, openBedsText, rateText, EMPTY_FILTER, EMPTY_LEAD, filterProperties, FOLLOW_UPS, isFiltered, leadSchema, resultCount, serverLeadErrors, termLabel, type BrowseFilter, type LeadValues,
+  asOfText, availabilityWords, bedroomLabel, leadHeading, openBedsText, rateText, EMPTY_FILTER, EMPTY_LEAD, filterProperties, FOLLOW_UPS, isFiltered, leadSchema, resultCount, serverLeadErrors, termLabel, filterFromParams, filterToParams, matchReasons, leaseFitsTerm, FEATURE_LABELS, RENT_BANDS, ROOM_TYPES, TERM_CHOICES, type BrowseFilter, type LeadValues,
 } from '../domain/leasingBrowse'
 import { useLeadChallenge, useLeasingProperties, useLeasingProperty, useSubmitLead } from '../hooks/useLeasingPublic'
 import { useConstituent } from '../hooks/constituentContext'
+import { useShortlist } from '../hooks/useShortlist'
+import { hasPlan, MAX_COMPARE, togglePlan } from '../domain/leasingShortlist'
+import { DeviceSaveButton } from './LeasingShortlistButtons'
+import { PropertyFacts } from './LeasingFacts'
 import { SavePlaceButton } from './LeasingProspect'
 
 const propertyRoute = (id: string) => `/leasing/property?property=${encodeURIComponent(id)}`
@@ -35,7 +39,9 @@ function Amenities({ items }: { items: PublicPropertySummary['amenities'] }) {
 /** Find a place (LSG1, LSG2): every published property, filtered by words, amenities, bedrooms and whether beds look open. The status is an estimate; the property page has its date. */
 export function LeasingSearchPage() {
   const q = useLeasingProperties()
-  const [f, setF] = useState<BrowseFilter>(EMPTY_FILTER)
+  const [params, setParams] = useSearchParams()
+  const f = filterFromParams(params)
+  const setF = (next: BrowseFilter) => setParams(filterToParams(next), { replace: true })
   if (q.isPending) return <Skeleton height="10rem" />
   if (q.isError || !q.data) return <Failed what="The properties" retry={() => void q.refetch()} />
   const d = q.data.data
@@ -51,6 +57,17 @@ export function LeasingSearchPage() {
           <Field label="Property, university or area" type="search" value={f.text} onChange={(e) => setF({ ...f, text: e.target.value })} />
           <SelectField label="Bedrooms" value={f.bedrooms === null ? '' : String(f.bedrooms)} emptyLabel="Any" options={bedroomChoices.map((n) => ({ value: String(n), label: bedroomLabel(n) }))}
             onChange={(v) => setF({ ...f, bedrooms: v === '' ? null : Number(v) })} />
+          <SelectField label="Moving in" value={f.term} emptyLabel="Any term" options={TERM_CHOICES} onChange={(v) => setF({ ...f, term: v as BrowseFilter['term'] })} />
+          <SelectField label="Bedroom" value={f.roomType} emptyLabel="Private or shared" options={ROOM_TYPES} onChange={(v) => setF({ ...f, roomType: v as BrowseFilter['roomType'] })} />
+          <SelectField label="Rent up to, per bed a month" value={f.maxRent === null ? '' : String(f.maxRent)} emptyLabel="Any" options={RENT_BANDS.map((n) => ({ value: String(n), label: `$${n}` }))}
+            onChange={(v) => setF({ ...f, maxRent: v === '' ? null : Number(v) })} />
+          <fieldset className="leasing-amenity-filter">
+            <legend>Pets and access</legend>
+            {Object.entries(FEATURE_LABELS).map(([code, label]) => (
+              <label key={code} className="choice"><input type="checkbox" checked={f.features.includes(code)}
+                onChange={() => setF({ ...f, features: f.features.includes(code) ? f.features.filter((x) => x !== code) : [...f.features, code] })} /><span>{label}</span></label>
+            ))}
+          </fieldset>
           <fieldset className="leasing-amenity-filter">
             <legend>Must have</legend>
             {d.amenityChoices.map((a) => (
@@ -72,6 +89,8 @@ export function LeasingSearchPage() {
               <p className="muted">{p.bedroomOptions.length > 0 ? p.bedroomOptions.map(bedroomLabel).join(', ') : 'Floor plans to come'}{p.openedYear ? `. Opened ${p.openedYear}.` : ''}</p>
               <p><strong>{availabilityWords(p.availabilityStatus)}</strong> <span className="muted">(an estimate; see the property for its date)</span></p>
               <Amenities items={p.amenities} />
+              {matchReasons(p, f).length > 0 && <p className="muted">Why this matches: {matchReasons(p, f).join('; ')}.</p>}
+              <DeviceSaveButton propertyId={p.id} name={p.name} />
             </Card>
           </li>
         ))}
@@ -81,22 +100,35 @@ export function LeasingSearchPage() {
 }
 
 function FloorPlans({ d }: { d: LeasingPropertyDetail }) {
+  const [list, change] = useShortlist()
+  const [term, setTerm] = useState<BrowseFilter['term']>('')
   if (d.floorPlans.length === 0) return <p>No floor plans are listed for this property yet.</p>
   const a = d.availability
   return (
     <>
       <p className="muted" role="note">{a.termLabel}. {asOfText(a)}. {a.confidenceLabel}.</p>
+      <SelectField label="Moving in" value={term} emptyLabel="Any term" options={TERM_CHOICES} onChange={(v) => setTerm(v as BrowseFilter['term'])} />
+      {term === 'SPRING' && <p role="status">The open-bed estimate is for {a.termLabel} only. For a Spring start, ask a person what is open.</p>}
+      <p className="muted">You rent a bed, not a whole apartment.</p>
       <ul className="leasing-plans" aria-label="Floor plans">
-        {d.floorPlans.map((fp) => {
+        {d.floorPlans.filter((fp) => leaseFitsTerm(fp.leaseMonths, term)).map((fp) => {
           const x = a.plans.find((p) => p.floorPlanCode === fp.code)
+          const ref = { propertyId: d.id, planCode: fp.code }
+          const chosen = hasPlan(list, ref)
           return (
             <li key={fp.code}>
               <strong>{fp.name}</strong> {bedroomLabel(fp.bedrooms)}, {fp.bathrooms} {fp.bathrooms === 1 ? 'bathroom' : 'bathrooms'}, {fp.bedsPerUnit} {fp.bedsPerUnit === 1 ? 'bed' : 'beds'} in each unit
-              {x && <><br />{openBedsText(x)}. {rateText(x)}.</>}
+              {fp.roomType && <><br />{fp.roomType === 'PRIVATE' ? 'Private bedroom' : 'Shared bedroom'}{fp.leaseMonths.length > 0 && `. Leases of ${fp.leaseMonths.join(', ')} months`}</>}
+              {x && term !== 'SPRING' && <><br />{openBedsText(x)}. {rateText(x)}.</>}
+              <br />
+              <Button icon={Columns2} variant="secondary" aria-pressed={chosen} disabled={!chosen && list.plans.length >= MAX_COMPARE} onClick={() => change((s) => togglePlan(s, ref))}>
+                {chosen ? 'Remove from comparison' : 'Compare'}
+              </Button>
             </li>
           )
         })}
       </ul>
+      {list.plans.length > 0 && <p><LinkButton icon={Columns2} to="/leasing/compare" variant="secondary">Compare {list.plans.length} of {MAX_COMPARE}</LinkButton></p>}
       <p className="muted">{a.rateBasis}</p>
     </>
   )
@@ -112,11 +144,14 @@ function LeadForm({ d, terms }: { d: LeasingPropertyDetail; terms: readonly stri
   const followUp = useWatch({ control, name: 'followUp' })
   const [trap, setTrap] = useState('')
   const c = challenge.data?.data
+  // Set by a campaign landing page (LSG16), so the form keeps where the visitor came from.
+  const [params] = useSearchParams()
   const send = (v: LeadValues) => {
     if (!c) return
     submit.mutate({
       propertyId: d.id, givenName: v.givenName, email: v.email, phone: v.phone === '' ? null : v.phone, followUp: v.followUp, moveInTerm: v.moveInTerm === '' ? null : v.moveInTerm,
       consent: v.consent, consentVersion: c.consentVersion, challenge: c.token, website: trap,
+      campaignCode: params.get('c'), variant: params.get('v'),
     }, {
       onSuccess: (r) => setReceipt(r.data.message),
       onError: (e) => {
@@ -191,7 +226,8 @@ export function LeasingPropertyPage() {
         <p className="muted"><Search className="btn__icon" aria-hidden="true" /> {d.availabilityNote}</p>
       </Card>
       <p><LinkButton icon={CalendarPlus} variant="secondary" to={`/leasing/tour?property=${encodeURIComponent(d.id)}`}>Book a staffed tour</LinkButton></p>
-      {signedIn && <SavePlaceButton propertyId={d.id} />}
+      <PropertyFacts d={d} />
+      {signedIn ? <SavePlaceButton propertyId={d.id} name={d.name} /> : <DeviceSaveButton propertyId={d.id} name={d.name} />}
       <LeadForm d={d} terms={list.data?.data.terms ?? []} />
       <p className="muted"><CircleCheck className="btn__icon" aria-hidden="true" /> A prospect is not a resident: leaving your interest creates no account and no application.</p>
     </>

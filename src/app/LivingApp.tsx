@@ -1,14 +1,29 @@
-import { Route, Routes } from 'react-router'
+import { Navigate, Route, Routes } from 'react-router'
+import { useSession } from '../shared/auth/useSession'
 import { NotFound } from '../shared/ui/NotFound'
 import { PreviewProductRoutes } from './PreviewProductRoutes'
 import { ProductRedirect } from './ProductRedirect'
-import { About, LivingAbout, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates, LivingWelcome, LivingWords, LivingRecords, LivingPrivacy } from './screens'
+import { About, LivingAbout, LivingPersonaApp, LivingHome, LivingMe, LivingNotifications, LivingRoot, LivingSections, LivingSettings, LivingTabPage, LivingTouchpoint, LivingUpdates, LivingWelcome, LivingWords, LivingRecords, LivingPrivacy } from './screens'
 
 /**
  * The routes for a signed-in resident: the Campus Living frame at /living and the two About sites, which stay open to everyone. Every other address leads back to /living
  * (the Campus Insights addresses are not theirs, and the server refuses them in any case). The tab pages are one route pair because the server's navigation names them; Updates (the bell) and notification choices are not tabs.
  */
 export function LivingApp() {
+  // A roommate and the community's staff have their own addresses and no resident page (the server would refuse them).
+  const domain = useSession()?.user.accessDomain
+  if (domain === 'HOUSEHOLD' || domain === 'LIVING_STAFF') {
+    const base = domain === 'HOUSEHOLD' ? 'living/household' : 'living/team'
+    return (
+      <Routes>
+        <Route path="about/*" element={<About />} />
+        <Route path="living/about/*" element={<LivingAbout />} />
+        {PreviewProductRoutes}
+        <Route path={`${base}/*`} element={<LivingPersonaApp />} />
+        <Route path="*" element={<Navigate to={`/${base}`} replace />} />
+      </Routes>
+    )
+  }
   return (
     <Routes>
       <Route path="about/*" element={<About />} />

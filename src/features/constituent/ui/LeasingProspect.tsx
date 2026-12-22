@@ -8,11 +8,13 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
-import { ArrowRight, CircleCheck, Handshake, KeyRound, ListChecks, RefreshCw, Save, Send, ShieldCheck, Smartphone, Trash2 } from '../../../shared/ui/icons'
+import { ArrowRight, CircleCheck, Handshake, KeyRound, ListChecks, RefreshCw, Save, Send, ShieldCheck, Smartphone, Trash2, Ban } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { codeSchema, contactSchema, formatDay, FOLLOW_UP_WORDS, handoffTone, leadLine, REPORT_WORDS, savedSummary, serverProspectErrors, verificationSummary, type CodeValues, type ContactValues } from '../domain/leasingProspect'
 import { FOLLOW_UPS } from '../domain/leasingBrowse'
-import { useConfirmVerification, useHandOff, useLeasingProspect, useRemovePlace, useReportApplication, useSaveContact, useSavePlace, useStartVerification } from '../hooks/useLeasingProspect'
+import { useConfirmVerification, useForgetDetails, useNotePlace, useSavePreferences, useHandOff, useLeasingProspect, useRemovePlace, useReportApplication, useSaveContact, useSavePlace, useStartVerification } from '../hooks/useLeasingProspect'
+import { LABEL_MAX, NOTE_MAX } from '../domain/leasingShortlist'
+import { DeviceSaveButton } from './LeasingShortlistButtons'
 
 function Failed({ retry }: { retry: () => void }) {
   return (
@@ -115,6 +117,58 @@ function ContactForm({ d }: { d: ProspectData }) {
   )
 }
 
+/** The person's own label and note on a saved place (LSG9). */
+function PlaceNote({ propertyId, name, label, note }: { propertyId: string; name: string; label: string; note: string }) {
+  const save = useNotePlace()
+  const [l, setL] = useState(label)
+  const [n, setN] = useState(note)
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); save.mutate({ propertyId, label: l || null, note: n || null }) }}>
+      <Field label={`Label for ${name}`} maxLength={LABEL_MAX} value={l} onChange={(e) => setL(e.target.value)} />
+      <Field label={`Note on ${name}`} maxLength={NOTE_MAX} value={n} onChange={(e) => setN(e.target.value)} />
+      <Button icon={Save} type="submit" variant="secondary" disabled={save.isPending || (l === label && n === note)}>Save note</Button>
+      {save.isError && <p role="alert" className="field__error">{failure(save.error)}</p>}
+    </form>
+  )
+}
+
+const PREFERRED_TERMS = [{ value: 'FALL', label: 'Fall' }, { value: 'SPRING', label: 'Spring' }, { value: 'FLEXIBLE', label: 'Flexible' }] as const
+
+/** Me (LSG9): optional marketing consent, apart from tour and application messages, the preferred term, and deleting saved details. */
+export function LeasingPreferencesCard() {
+  const q = useLeasingProspect()
+  const save = useSavePreferences()
+  const forget = useForgetDetails()
+  const [confirming, setConfirming] = useState(false)
+  const d = q.data?.data
+  if (!d) return null
+  const p = d.preferences
+  const set = (marketingOptIn: boolean, preferredTerm: string | null) => save.mutate({ marketingOptIn, preferredTerm })
+  return (
+    <Card labelledBy="ls-pref-h">
+      <h2 id="ls-pref-h">News and preferences</h2>
+      <label className="choice">
+        <input type="checkbox" checked={p.marketingOptIn} disabled={save.isPending || (!d.emailVerified && !p.marketingOptIn)} onChange={(e) => set(e.target.checked, p.preferredTerm ?? null)} />
+        <span>Send me news and offers. This is separate from messages about a tour or an application, and you can turn it off at any time.</span>
+      </label>
+      {p.marketingChangedAtUtc && <p className="muted">Changed {formatDay(p.marketingChangedAtUtc.slice(0, 10))}. Nothing is sent in this demonstration.</p>}
+      <SelectField label="Preferred move-in term" value={p.preferredTerm ?? ''} emptyLabel="Not sure yet" options={PREFERRED_TERMS} onChange={(v) => set(p.marketingOptIn, v || null)} />
+      {save.isError && <p role="alert" className="field__error">{failure(save.error)}</p>}
+      <h3>Delete my saved details</h3>
+      <p className="muted">{p.retentionNote}</p>
+      {!confirming
+        ? <p><Button icon={Trash2} variant="secondary" onClick={() => setConfirming(true)}>Delete my saved details</Button></p>
+        : (
+          <p className="row">
+            <Button icon={Trash2} variant="danger" disabled={forget.isPending} onClick={() => forget.mutate(undefined, { onSuccess: () => setConfirming(false) })}>Yes, delete them</Button>
+            <Button icon={Ban} variant="secondary" onClick={() => setConfirming(false)}>No, keep them</Button>
+          </p>
+        )}
+      {forget.isError && <p role="alert" className="field__error">{failure(forget.error)}</p>}
+    </Card>
+  )
+}
+
 /** Saved choices (LSG5): contact choice, saved places and the earlier leads linked to a verified address. */
 export function LeasingSavedPage() {
   const q = useLeasingProspect()
@@ -132,7 +186,10 @@ export function LeasingSavedPage() {
           <ul className="family-tasks">
             {d.saved.map((s) => (
               <li key={s.propertyId} className="family-task">
-                <div><strong>{s.propertyName}</strong><p className="muted">Saved {formatDay(s.savedAtUtc.slice(0, 10))}</p></div>
+                <div>
+                  <strong>{s.propertyName}</strong><p className="muted">Saved {formatDay(s.savedAtUtc.slice(0, 10))}</p>
+                  <PlaceNote key={`${s.label ?? ''}|${s.note ?? ''}`} propertyId={s.propertyId} name={s.propertyName} label={s.label ?? ''} note={s.note ?? ''} />
+                </div>
                 <div className="family-task__when">
                   <Link to={`/leasing/property?property=${encodeURIComponent(s.propertyId)}`}>Open</Link>
                   <Button icon={Trash2} variant="secondary" disabled={remove.isPending} onClick={() => remove.mutate(s.propertyId)}>Remove</Button>
@@ -156,14 +213,21 @@ export function LeasingSavedPage() {
 }
 
 /** A button on a property page for a verified prospect: keep this place. */
-export function SavePlaceButton({ propertyId }: { propertyId: string }) {
+export function SavePlaceButton({ propertyId, name }: { propertyId: string; name: string }) {
   const q = useLeasingProspect()
   const save = useSavePlace()
   const remove = useRemovePlace()
   const d = q.data?.data
   if (!d) return null
   const kept = d.saved.some((s) => s.propertyId === propertyId)
-  if (!d.emailVerified) return <p className="muted"><ShieldCheck className="btn__icon" aria-hidden="true" /> <Link to="/leasing/me">Verify your email address</Link> to save this place.</p>
+  if (!d.emailVerified) {
+    return (
+      <>
+        <DeviceSaveButton propertyId={propertyId} name={name} />
+        <p className="muted"><ShieldCheck className="btn__icon" aria-hidden="true" /> <Link to="/leasing/me">Verify your email address</Link> to save this place to your account.</p>
+      </>
+    )
+  }
   const err = save.isError ? failure(save.error) : ''
   return (
     <p>

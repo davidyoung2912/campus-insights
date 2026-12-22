@@ -14,7 +14,7 @@ describe('About reading path', () => {
 
   it('leads every page but the demo somewhere, and the technical pages back to it', () => {
     for (const p of SITE_PAGES) expect(nextPage(p.path) === null, p.path).toBe(p.path === 'demo')
-    expect(nextPage('')?.path).toBe('campus-one')
+    expect(nextPage('')?.path).toBe('intelligence')
     expect(nextPage('status')?.path).toBe('demo')
   })
 

@@ -16,6 +16,7 @@ Short procedures for the failures the architecture spec (section 20) names. Ever
 | [mycroft-reset-failed.md](mycroft-reset-failed.md) | A demonstration reset stopped at a step |
 | [mycroft-ai-over-budget.md](mycroft-ai-over-budget.md) | What happens to Mycroft when the language model is off or over budget |
 | [release-and-rollback.md](release-and-rollback.md) | Releasing, and undoing a release |
+| [campus-leasing.md](campus-leasing.md) | A leasing page is refused, empty or stuck, or a simulated step is mistaken for a real one |
 | [campus-living.md](campus-living.md) | A resident cannot sign in, sees an empty or wrong page, or something is wrong in the resident app |
 
 Useful anywhere: every response carries `X-Correlation-Id`; quote it and search the API log for it. `GET /api/v1/ops/request-metrics` (ADMIN.DATA) shows per-route counts and timings. The audit log (`audit.AuditEvent`) records sign-ins, denials, status changes and exports.

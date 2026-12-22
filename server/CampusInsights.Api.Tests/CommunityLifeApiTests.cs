@@ -272,4 +272,13 @@ public class CommunityLifeApiTests(ApiFactory factory) : IClassFixture<ApiFactor
             Assert.DoesNotContain("profile", text, StringComparison.OrdinalIgnoreCase);
         }
     }
+
+    [Fact]
+    public async Task Event_interests_are_saved_and_mark_matching_events_and_only_listed_kinds_are_taken()
+    {
+        var c = await As("demo.living.daily");
+        var saved = await Data(await c.PutAsJsonAsync($"{Base}/interests", new { kinds = new[] { "FOOD" } }));
+        Assert.All(saved.GetProperty("items").EnumerateArray(), e => Assert.Equal(e.GetProperty("kind").GetString() == "FOOD", e.GetProperty("interested").GetBoolean()));
+        Assert.Equal(HttpStatusCode.BadRequest, (await c.PutAsJsonAsync($"{Base}/interests", new { kinds = new[] { "SPORT" } })).StatusCode);
+    }
 }

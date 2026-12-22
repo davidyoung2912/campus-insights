@@ -16,8 +16,15 @@ public static class AccessRules
     public const string Vendor = "VENDOR";
     public const string Prospect = "PROSPECT";
     public const string Connect = "CONNECT";
+    /// <summary>Staff who work in Campus Leasing (LSG8): their own domain and permissions, scoped to assigned properties, with no reach into Campus Insights.</summary>
+    public const string LeasingStaff = "LEASING_STAFF";
 
-    public static readonly IReadOnlyList<string> Domains = [Employee, Investor, UniversityPartner, PlatformAdmin, Resident, Family, Vendor, Prospect, Connect];
+    /// <summary>A roommate who is not a leaseholder (LVP1): their own domain, so no resident endpoint (balance, repairs, renewal) can be reached.</summary>
+    public const string Household = "HOUSEHOLD";
+    /// <summary>Staff who work in Campus Living (LVP1): assistants, community managers and front desk, scoped to assigned properties, with no reach into Campus Insights.</summary>
+    public const string LivingStaff = "LIVING_STAFF";
+
+    public static readonly IReadOnlyList<string> Domains = [Employee, Investor, UniversityPartner, PlatformAdmin, Resident, Family, Vendor, Prospect, Connect, LeasingStaff, Household, LivingStaff];
 
     /// <summary>
     /// The audience an endpoint belongs to, from the permissions it requires: Campus Living (any <c>LIVING.*</c>) or one of the four Campus apps (their one <c>USE</c> permission, matched exactly
@@ -35,14 +42,18 @@ public static class AccessRules
         "FAMILY.USE" => "FAMILY",
         "CREW.USE" => "CREW",
         "LEASING.USE" => "LEASING",
+        "LEASINGTEAM.USE" or "LEASINGTEAM.LEADS" or "LEASINGTEAM.TOURS" or "LEASINGTEAM.MANAGE" or "LEASINGTEAM.MARKETING" => "LEASING_TEAM",
         "CONNECT.USE" => "CONNECT",
+        "HOUSEHOLD.USE" => "HOUSEHOLD",
+        "LIVINGTEAM.USE" => "LIVING_TEAM",
         _ => code.StartsWith("LIVING.", StringComparison.Ordinal) ? "LIVING" : null,
     };
 
     /// <summary>The audience an access domain belongs to, or null for the staff domains.</summary>
     public static string? AudienceForDomain(string domain) => domain switch
     {
-        Resident => "LIVING", Family => "FAMILY", Vendor => "CREW", Prospect => "LEASING", Connect => "CONNECT", _ => null,
+        Resident => "LIVING", Family => "FAMILY", Vendor => "CREW", Prospect => "LEASING", Connect => "CONNECT", LeasingStaff => "LEASING_TEAM",
+        Household => "HOUSEHOLD", LivingStaff => "LIVING_TEAM", _ => null,
     };
 
     /// <summary>The products stay apart: a person of an audience reaches only that audience's endpoints, and staff reach none of them.</summary>

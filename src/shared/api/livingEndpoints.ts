@@ -1,5 +1,5 @@
 import { http } from '../auth/instance'
-import type { LivingRenewalData, LivingRenewalGroupData, RenewalDecisionRequest, AnnouncementsData, BillsData, BoardData, ClubsData, EventsData, NewBillRequest, NewPostRequest, PackingData, ReportPostRequest, RsvpRequest, ChoresData, HouseholdAgreementData, HouseholdData, ProposeAgreementRequest, SaveSharingRequest, AmenitiesData, AmenityBookRequest, BalanceData, GuestsData, NewGuestRequest, NewRequestRequest, PackagesData, RateRequestRequest, RequestsData, ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData, MoveOutData, MoveOutCheckRequest, MoveOutBookRequest, ForwardingRequest, MoveOutPulseRequest,
+import type { LivingRenewalData, LivingRenewalGroupData, RenewalDecisionRequest, AnnouncementsData, BillsData, BoardData, ClubsData, EventsData, NewBillRequest, NewPostRequest, PackingData, ReportPostRequest, RsvpRequest, ChoresData, HouseholdAgreementData, HouseholdData, ProposeAgreementRequest, SaveSharingRequest, AmenitiesData, AmenityBookRequest, BalanceData, GuestsData, NewGuestRequest, NewRequestRequest, PackagesData, RateRequestRequest, RequestNoteRequest, StillNotFixedRequest, PackageIssueRequest, EventInterestsRequest, RequestsData, ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData, MoveOutData, MoveOutCheckRequest, MoveOutBookRequest, ForwardingRequest, MoveOutPulseRequest,
 } from './types'
 
 /** Campus Living reads and writes. None takes an identifier: "me" is whoever the token says, resolved on the server. */
@@ -62,6 +62,12 @@ export const getRequests = (signal?: AbortSignal) => http.get<Envelope<RequestsD
 export const addRequest = (body: NewRequestRequest) => http.post<Envelope<RequestsData>>('/living/requests', body)
 export const advanceRequest = (id: string) => http.post<Envelope<RequestsData>>(`/living/requests/${id}/advance`)
 export const rateRequest = (id: string, body: RateRequestRequest) => http.post<Envelope<RequestsData>>(`/living/requests/${id}/rate`, body)
+export const addRequestNote = (id: string, body: RequestNoteRequest) => http.post<Envelope<RequestsData>>(`/living/requests/${id}/notes`, body)
+export const reportStillNotFixed = (id: string, body: StillNotFixedRequest) => http.post<Envelope<RequestsData>>(`/living/requests/${id}/still-not-fixed`, body)
+export const reportPackageIssue = (id: string, body: PackageIssueRequest) => http.post<Envelope<PackagesData>>(`/living/packages/${id}/issue`, body)
+export const joinAmenityWaitlist = (body: AmenityBookRequest) => http.post<Envelope<AmenitiesData>>('/living/amenities/waitlist', body)
+export const leaveAmenityWaitlist = (id: string) => http.delete<Envelope<AmenitiesData>>(`/living/amenities/waitlist/${id}`)
+export const setEventInterests = (body: EventInterestsRequest) => http.put<Envelope<EventsData>>('/living/community/interests', body)
 export const getPackages = (signal?: AbortSignal) => http.get<Envelope<PackagesData>>('/living/packages', { signal })
 export const collectPackage = (id: string) => http.post<Envelope<PackagesData>>(`/living/packages/${id}/collect`)
 export const getGuests = (signal?: AbortSignal) => http.get<Envelope<GuestsData>>('/living/guests', { signal })

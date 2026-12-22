@@ -3,7 +3,9 @@ import { Link } from 'react-router'
 import { Dialog } from '../ui/Dialog'
 import { BookOpen, CircleCheck, CircleHelp, Info, Search, TriangleAlert } from '../ui/icons'
 import { MAX_QUESTION_CHARS } from './helpModel'
-import type { HudsonHelp } from './HudsonSheet'
+import { helperName } from '../product/product'
+import { useProduct } from '../product/useProduct'
+import type { AppHelp } from './HelperSheet'
 import { isSearchShortcut, searchPages } from './searchModel'
 
 /** What an app may add under the page results: the person's own things that match what was typed. */
@@ -15,7 +17,7 @@ const LABELS = [
   { badge: 'neutral', icon: Info, name: 'Planned', text: 'An idea for later. Nothing of it exists.' },
 ] as const
 
-function SearchSheet({ help, onClose, More }: { help: HudsonHelp; onClose: () => void; More?: MoreResults }) {
+function SearchSheet({ help, onClose, More }: { help: AppHelp; onClose: () => void; More?: MoreResults }) {
   const id = useId()
   const [text, setText] = useState('')
   const found = searchPages(text, help.topics)
@@ -41,7 +43,8 @@ function SearchSheet({ help, onClose, More }: { help: HudsonHelp; onClose: () =>
   )
 }
 
-function HelpSheetFor({ appName, aboutPath, help, onClose }: { appName: string; aboutPath: string; help: HudsonHelp; onClose: () => void }) {
+function HelpSheetFor({ appName, aboutPath, help, onClose }: { appName: string; aboutPath: string; help: AppHelp; onClose: () => void }) {
+  const name = helperName(useProduct().id)
   const nav = help.topics.find((t) => t.id === 'navigation')
   return (
     <Dialog title="Help" subtext="What the labels mean and where to find your way around" icon={CircleHelp} onClose={onClose}>
@@ -63,8 +66,8 @@ function HelpSheetFor({ appName, aboutPath, help, onClose }: { appName: string; 
           </section>
         )}
         <section aria-labelledby="sah-ask-h">
-          <h3 id="sah-ask-h">Ask Hudson</h3>
-          <p>Hudson answers questions about how {appName} works, from its own help text. Open Hudson from the top bar.</p>
+          <h3 id="sah-ask-h">Ask {name}</h3>
+          <p>{name} answers questions about how {appName} works, from its own help text. Open {name} from the top bar.</p>
         </section>
         <p className="row"><Link to={aboutPath} onClick={onClose}><BookOpen aria-hidden="true" className="btn__icon" /> Read about {appName}</Link></p>
       </div>
@@ -73,7 +76,7 @@ function HelpSheetFor({ appName, aboutPath, help, onClose }: { appName: string; 
 }
 
 /** The Search and Help buttons of the top bar of the apps other than Campus Insights, with their dialogs. They need no network and read no account data. */
-export function SearchAndHelp({ appName, aboutPath, help, More }: { appName: string; aboutPath: string; help: HudsonHelp; More?: MoreResults }) {
+export function SearchAndHelp({ appName, aboutPath, help, More }: { appName: string; aboutPath: string; help: AppHelp; More?: MoreResults }) {
   const [open, setOpen] = useState<'search' | 'help' | null>(null)
   const close = () => setOpen(null)
   useEffect(() => {

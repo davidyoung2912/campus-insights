@@ -84,8 +84,42 @@ export const LIVE_PAGES: ReadonlySet<string> = new Set([
   'crew/jobs/queue', // CRW2, see crewJobs.ts
   'crew/turns/batches', 'crew/turns/schedule', // CRW5, see crewBatches.ts
   'leasing/home/search', 'leasing/home/property', // LSG1, see leasingBrowse.ts
+  'leasing/home/pricing', 'leasing/home/compare', // LSG9, see leasingShortlist.ts
   'leasing/ask/questions', 'leasing/ask/person', // LSG3, see leasingAsk.ts
   'leasing/tour/book', // LSG4, see leasingTour.ts
   'leasing/apply/saved', 'leasing/apply/apply', // LSG5, see leasingProspect.ts
+  // LSG10, see leasingApplication.ts
+  'leasing/application/application-continuity-and-secure-launch', 'leasing/application/applicant-identity-verification', 'leasing/application/personalized-application-checklist',
+  'leasing/application/secure-document-submission-and-tracking', 'leasing/application/application-status-timeline', 'leasing/application/missing-information-and-correction-loop',
+  'leasing/application/decision-and-communication-center', 'leasing/application/plain-language-terms-and-fee-explanation',
+  // LSG12, see leasingSupport.ts
+  'leasing/apply/share',
+  'leasing/shared/family-friendly-tour-mode', 'leasing/shared/shared-property-shortlist', 'leasing/shared/coordinated-tour-party-and-logistics',
+  'leasing/shared/tour-notes-and-prospect-controlled-sharing', 'leasing/shared/prospect-privacy-and-share-controls',
+  'leasing/costs/housing-cost-and-fee-guide', 'leasing/costs/family-leasing-faq', 'leasing/costs/guarantor-process-preview', 'leasing/costs/move-in-travel-and-logistics-guide',
+  'leasing/costs/leasing-team-contact-and-callback-request', 'leasing/costs/family-notification-preferences', 'leasing/costs/verified-handoff-to-campus-family',
+  // LSG14, see leasingTourDay.ts
+  'leasing/today/daily-tour-roster-and-capacity-board', 'leasing/today/visitor-check-in-and-identity-match', 'leasing/today/property-specific-tour-route', 'leasing/today/tour-talking-points-and-verified-feature-notes',
+  'leasing/access/self-guided-tour-credential-console', 'leasing/access/tour-access-and-entry-event-monitor', 'leasing/access/model-unit-and-property-readiness-check',
+  'leasing/outcomes/tour-outcome-capture', 'leasing/outcomes/no-show-and-reschedule-workflow', 'leasing/outcomes/tour-exception-and-safety-escalation',
+  'leasing/closeout/tour-day-communications', 'leasing/closeout/tour-operations-closeout', 'leasing/tour/self',
+  // LSG15, see leasingManager.ts
+  'leasing/funnel/leasing-funnel-command-center', 'leasing/funnel/inventory-coverage-and-demand-fit', 'leasing/funnel/stage-conversion-and-leakage-analysis',
+  'leasing/team/response-time-and-service-level-monitor', 'leasing/team/leasing-staffing-and-tour-capacity-planner', 'leasing/team/cancellation-and-application-fallout-review',
+  'leasing/offers/concession-and-offer-policy-guardrails', 'leasing/offers/marketing-source-and-campaign-outcome-view', 'leasing/offers/property-and-peer-cohort-benchmarking',
+  'leasing/recovery/mycroft-leasing-exception-review', 'leasing/recovery/recovery-plan-and-outcome-tracking', 'leasing/recovery/hudson-leasing-review-brief',
+  // LSG16, see leasingMarketing.ts
+  'leasing/content/property-content-publishing-workflow', 'leasing/content/campaign-landing-page-builder', 'leasing/content/property-listing-quality-monitor',
+  'leasing/campaigns/campaign-and-lead-source-registry', 'leasing/campaigns/creative-and-message-experiment-manager', 'leasing/campaigns/campaign-calendar-and-cross-property-coordination',
+  'leasing/campaigns/referral-and-university-channel-toolkit', 'leasing/spend/demand-spend-and-pacing-view', 'leasing/spend/marketing-attribution-and-executive-pack',
+  'leasing/audience/qualified-lead-quality-scorecard', 'leasing/audience/reputation-and-feedback-theme-monitor', 'leasing/audience/audience-and-message-preference-rules',
+  // LSG13, see leasingDesk.ts
+  'leasing/leads/unified-assigned-lead-inbox', 'leasing/leads/lead-de-duplication-and-ownership', 'leasing/leads/contact-preference-and-context-card',
+  'leasing/followup/next-best-follow-up-queue', 'leasing/followup/omnichannel-interaction-timeline', 'leasing/followup/prospect-specific-next-step-plan', 'leasing/followup/human-escalation-from-leasing-concierge',
+  'leasing/desk/availability-and-pricing-share-cards', 'leasing/desk/tour-scheduling-workbench', 'leasing/desk/application-handoff-visibility',
+  'leasing/quality/source-system-activity-capture', 'leasing/quality/consultant-coaching-and-quality-view',
+  // LSG11
+  'leasing/application/co-applicant-and-guarantor-invitation', 'leasing/application/electronic-signature-handoff',
+  'leasing/application/payment-and-fee-task-handoff', 'leasing/application/lease-confirmed-resident-transition',
 ])
 export const isLivePage = (app: string, tab: string, page: string): boolean => LIVE_PAGES.has(`${app}/${tab}/${page}`)

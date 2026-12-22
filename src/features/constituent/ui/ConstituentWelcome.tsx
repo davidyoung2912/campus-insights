@@ -1,5 +1,5 @@
 import { useNavigate } from 'react-router'
-import { HudsonIntroCards } from '../../../shared/helper/HudsonIntroCards'
+import { HelperIntroCards } from '../../../shared/helper/HelperIntroCards'
 import { markConstituentIntroSeen } from '../../../shared/welcome/constituentIntro'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
@@ -52,7 +52,7 @@ export default function ConstituentWelcome() {
             <ul>{tabs.map((t) => { const Icon = constituentTabIcon(app.id, t.key); return <li key={t.key}><Icon aria-hidden="true" className="btn__icon" /> <strong>{t.label}.</strong> {t.blurb}</li> })}</ul>
           </Card>
         )}
-        <HudsonIntroCards appName={product.name} />
+        <HelperIntroCards appName={product.name} />
       </div>
     </>
   )

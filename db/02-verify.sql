@@ -94,8 +94,8 @@ CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSU
 ORDER BY x.Subject;
 SELECT u.ExternalSubject DemoUser,a.Cnt ReachableProperties FROM app.AppUser u
 CROSS APPLY(SELECT COUNT_BIG(*) Cnt FROM app.fnAllowedProperty(u.AppUserKey,SYSUTCDATETIME()))a ORDER BY u.ExternalSubject;
-/* 16 staff, investor, partner and administrator demo accounts (seed 01) plus 9 Campus Family, Crew, Leasing and Connect accounts (seed 15); residents (seed 09) are counted apart. */
-SELECT N'DemoUsersWithPassword' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,25) ExpectedValue,CASE WHEN COUNT_BIG(*)=25 THEN N'PASS' ELSE N'FAIL' END Result
+/* 16 staff, investor, partner and administrator demo accounts (seed 01) plus 9 Campus Family, Crew, Leasing and Connect accounts (seed 15) 7 Campus Leasing personas (seed 39) and 1 marketing reviewer (seed 47) and 4 Campus Living personas (seed 48); residents (seed 09) are counted apart. */
+SELECT N'DemoUsersWithPassword' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,37) ExpectedValue,CASE WHEN COUNT_BIG(*)=37 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.AppUser WHERE PasswordHash IS NOT NULL AND AccessDomainCode<>N'RESIDENT';
 /* FINANCE: every approved ledger account has a mapping in effect, and every month of 2024-2026 has a period status. */
 SELECT N'UnmappedLedgerAccounts' CheckName,COUNT_BIG(*) ActualValue,CONVERT(bigint,0) ExpectedValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
@@ -207,15 +207,18 @@ FROM app.ResidentProfile WHERE COALESCE(LeaseEndOffsetDays,DATEDIFF(DAY,'2000010
 SELECT N'ResidentStagesCovered' CheckName,COUNT_BIG(DISTINCT LastSeenStageCode) ActualValue,CASE WHEN COUNT_BIG(DISTINCT LastSeenStageCode)=6 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentProfile WHERE IsDemo=1;
 /* Campus Living (CL8): move-in. Every checklist item is a catalogue item; every required item is done for the five residents who finished; every slot belongs to a property with a demonstration resident;
    a resident holds at most one booking (the table enforces it); an inspection of a resident who submitted has all eight areas. */
-SELECT N'LivingDailySeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=4 AND (SELECT COUNT(*) FROM app.Amenity)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRequest
+SELECT N'LivingDailySeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=5 AND (SELECT COUNT(*) FROM app.Amenity)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRequest
 UNION ALL
 SELECT N'LivingHouseholdsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdMember)=10 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentHousehold
+UNION ALL
+SELECT N'LivingHouseholdSharesSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=3 AND (SELECT COUNT(*) FROM app.HouseholdTask)=3 THEN N'PASS' ELSE N'FAIL' END Result FROM app.HouseholdShare;
 UNION ALL
 SELECT N'LivingCommunityLifeSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
  AND (SELECT COUNT(*) FROM app.Club)=5*(SELECT COUNT(DISTINCT a.PropertyKey) FROM app.ResidentProfile rp JOIN dw.DimResidentAccount a ON a.ResidentAccountKey=rp.ResidentAccountKey)
  AND (SELECT COUNT(*) FROM app.HouseholdBill)=4 AND (SELECT COUNT(*) FROM app.HouseholdPackingClaim)=4 THEN N'PASS' ELSE N'FAIL' END Result FROM app.CommunityEvent
 UNION ALL
 SELECT N'MoveInSlotsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=28 THEN N'PASS' ELSE N'FAIL' END Result FROM app.MoveInSlot;
+SELECT N'LivingResidentGapsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=1 AND NOT EXISTS(SELECT 1 FROM app.ResidentTouchpoint WHERE IssuerText IS NULL AND TemplateCode LIKE N'NOTICE_LAUNDRY%') THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentTouchpoint WHERE ReplacedByTouchpointKey IS NOT NULL;
 SELECT N'LivingRenewalSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6 AND (SELECT COUNT(*) FROM app.HouseholdRenewalMark)=2
  AND EXISTS(SELECT 1 FROM app.ResidentRenewalDecision) THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRenewalOffer;
 SELECT N'LivingMoveOutSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6 AND (SELECT COUNT(*) FROM app.ResidentDepositLine)=2

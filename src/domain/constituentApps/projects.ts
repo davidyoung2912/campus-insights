@@ -42,6 +42,11 @@ export const PROJECTS: AppDef = {
       page('me', 'Me', 'Your role, your organization and the projects you are assigned to.', ['Show what your role allows on each project', 'Show your display settings'], 'PRJ', SRC, 'wave'),
     ] },
   ],
+  groups: [
+    { title: 'Project Owner Team', blurb: 'Campus One staff who fund, run, control and contract each project.', codes: ['sponsor', 'director', 'owners-rep', 'controls', 'procurement'] },
+    { title: 'Design and Construction', blurb: 'Outside firms that design and build, limited to their own projects and packages.', codes: ['architect', 'contractor', 'trade'] },
+    { title: 'Inspection and Handover', blurb: 'People who check the finished work and take over the building.', codes: ['inspector', 'operations'] },
+  ],
   profiles: [
     persona('sponsor', 'Development Executive', 'Sponsors the business case and funding', ['plan', 'delivery'],
       'You own the business case, scope and funding authorization. You see where each project stands against what was approved, and the decisions that need you.',

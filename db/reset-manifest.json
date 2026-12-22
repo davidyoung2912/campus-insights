@@ -162,6 +162,54 @@
       "kind": "seed"
     },
     {
+      "file": "seed/39-leasing-personas.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/40-leasing-discovery.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/41-leasing-applications.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/42-leasing-parties.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/43-leasing-support.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/44-leasing-desk.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/45-leasing-tour-day.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/46-leasing-manager.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/47-leasing-marketing.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/48-living-personas.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/49-living-resident-gaps.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/50-living-household.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

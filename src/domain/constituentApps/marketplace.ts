@@ -40,6 +40,11 @@ export const MARKETPLACE: AppDef = {
       page('me', 'Me', 'Your role, preferences and display settings.', ['Choose what offers you hear about', 'Show what a provider was told about you'], 'MKT', SRC, 'wave'),
     ] },
   ],
+  groups: [
+    { title: 'Residents and Supporters', blurb: 'People who browse, book and pay for optional services.', codes: ['shopper', 'supporter'] },
+    { title: 'Providers and Partners', blurb: 'Outside businesses and community partners that offer and fulfil services.', codes: ['owner', 'worker', 'community'] },
+    { title: 'Marketplace Team', blurb: 'Campus One staff who admit providers, resolve problems and settle money.', codes: ['partner-manager', 'support', 'finance'] },
+  ],
   profiles: [
     persona('shopper', 'Resident Shopper', 'Looks for optional services', ['browse', 'orders'],
       'Find help with a move, furniture, cleaning and more. Everything here is optional, and you see the price and terms before you agree.',

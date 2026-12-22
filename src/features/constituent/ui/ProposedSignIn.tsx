@@ -4,9 +4,12 @@ import { choosePersona, forgetPersonas } from '../../../shared/constituent/perso
 import { clearDeviceData } from '../../../shared/data/deviceStorage'
 import { resetSettings } from '../../../shared/settings/store'
 import { PRODUCTS } from '../../../shared/product/product'
+import { AccountGroup } from '../../../shared/ui/AccountGroup'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
-import { ArrowLeft, BookOpen, CircleUser, RotateCcw } from '../../../shared/ui/icons'
+import { ArrowLeft, BookOpen, RotateCcw } from '../../../shared/ui/icons'
+import { PersonaCard } from '../../../shared/ui/PersonaCard'
+import { useExpandedGroups } from '../../../shared/hooks/useExpandedGroups'
 import { Logo } from '../../../shared/ui/Logo'
 import type { AppDef } from '../domain/apps'
 
@@ -17,10 +20,11 @@ import type { AppDef } from '../domain/apps'
 export function ProposedSignIn({ app }: { app: AppDef }) {
   const product = PRODUCTS[app.id]
   const navigate = useNavigate()
+  const groups = useExpandedGroups(app.id)
   const [wasReset, setWasReset] = useState(false)
   useEffect(() => { document.title = `Sign in · ${product.name}`; window.scrollTo(0, 0) }, [product.name])
-  const enter = (code: string) => { choosePersona(app.id, code); void navigate(product.homePath) }
-  const reset = () => { clearDeviceData(); forgetPersonas(); resetSettings(); setWasReset(true) }
+  const enter = (code: string) => { groups.remember(); choosePersona(app.id, code); void navigate(product.homePath) }
+  const reset = () => { clearDeviceData(); forgetPersonas(); resetSettings(); groups.closeAll(); setWasReset(true) }
   return (
     <main className="page signin constituent-signin" id="main" tabIndex={-1}>
       <Logo className="signin__logo" decorative product={app.id} />
@@ -31,21 +35,14 @@ export function ProposedSignIn({ app }: { app: AppDef }) {
         <LinkButton icon={BookOpen} to={product.aboutPath} variant="secondary">Learn More</LinkButton>
         <LinkButton icon={ArrowLeft} to="/" variant="secondary">Choose another app</LinkButton>
       </p>
-      <section className="signin__divided" aria-labelledby="ps-personas-h">
-        <h2 id="ps-personas-h">Demonstration Accounts</h2>
-        <p>Pick a persona to sign in with one tap.</p>
-        <ul className="demo-accounts">
-          {app.profiles.map((p) => (
-            <li key={p.code}>
-              <button type="button" onClick={() => enter(p.code)}>
-                <CircleUser aria-hidden="true" focusable="false" className="btn__icon" />
-                <span className="demo-accounts__name">{p.name}</span>
-                <span className="demo-accounts__role">{p.story}</span>
-              </button>
-            </li>
+      {(app.groups ?? []).map((g) => (
+        <AccountGroup key={g.title} title={g.title} blurb={g.blurb} open={groups.isOpen(g.title)} onToggle={() => groups.toggle(g.title)}>
+          {g.codes.flatMap((code) => app.profiles.filter((p) => p.code === code)).map((p) => (
+            <PersonaCard key={p.code} detailKey={`${app.id}:${p.code}`} name={p.name} line={p.story} preview onSignIn={() => enter(p.code)}
+              firstSteps={p.welcome.firstSteps} sees={p.includes} notSeen={p.excludes} />
           ))}
-        </ul>
-      </section>
+        </AccountGroup>
+      ))}
       <section className="signin__divided" aria-labelledby="ps-reset-h">
         <h2 id="ps-reset-h">Reset Demonstration</h2>
         <p>Clears the settings, chosen persona and introductions {product.name} keeps on this device and returns it to the defaults.</p>

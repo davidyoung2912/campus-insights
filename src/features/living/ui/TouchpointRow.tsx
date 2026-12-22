@@ -19,6 +19,7 @@ export function TouchpointRow({ item }: { item: TouchpointItemData }) {
             {KIND_LABELS[item.kind] ?? item.kind}
             {item.category === 'URGENT' ? ` · ${CATEGORY_LABELS.URGENT}` : ''}
             {due && item.needsYou ? ` · ${due}` : ''}
+            {item.replacedById ? ' · Replaced' : item.pastRelevance ? ' · No longer current' : ''}
           </span>
         </span>
         {overdue && <span className="badge badge--bad">Overdue</span>}

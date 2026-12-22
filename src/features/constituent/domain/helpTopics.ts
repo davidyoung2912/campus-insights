@@ -1,5 +1,5 @@
 import type { HelpTopic } from '../../../shared/helper/helpModel'
-import type { HudsonHelp } from '../../../shared/helper/HudsonSheet'
+import type { AppHelp } from '../../../shared/helper/HelperSheet'
 import { appBase, pagesFor, tabForPath, tabRoute, tabsFor, type AppDef, type PageDef, type ProfileDef, type TabDef } from './apps'
 
 const lowerFirst = (s: string) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s)
@@ -12,7 +12,7 @@ function pageTopic(app: AppDef, tab: TabDef, p: PageDef): HelpTopic {
  * What Hudson knows in Campus Family, Crew, Leasing and Connect, from the app's own page data: one topic for each page the relationship reaches, what the relationship includes and
  * does not, how to find the pages, and the demonstration note. Fixed text only.
  */
-export function constituentHelp(app: AppDef, profile: ProfileDef, pathname: string, appName: string): HudsonHelp {
+export function constituentHelp(app: AppDef, profile: ProfileDef, pathname: string, appName: string): AppHelp {
   const tabs = tabsFor(app, profile)
   const pages = tabs.flatMap((t) => pagesFor(profile, t).map((p) => pageTopic(app, t, p)))
   const topics: HelpTopic[] = [
@@ -28,7 +28,7 @@ export function constituentHelp(app: AppDef, profile: ProfileDef, pathname: stri
   const pageTitle = here?.title ?? tab?.label ?? 'this page'
   return {
     pageTitle,
-    pageText: here?.text ?? app.homeIntro,
+    pageText: here?.text ?? profile.homeIntro ?? app.homeIntro,
     topics,
     starters: [
       ...(here ? [{ label: `What is ${here.title} for?`, topicId: here.id }] : []),

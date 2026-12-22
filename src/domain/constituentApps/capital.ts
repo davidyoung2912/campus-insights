@@ -38,6 +38,11 @@ export const CAPITAL: AppDef = {
       page('me', 'Me', 'Your organization, the entities you are linked to and when your access is reviewed.', ['Show your grants and their expiry', 'Show your display settings'], 'CAP', '2.3', 'wave'),
     ] },
   ],
+  groups: [
+    { title: 'Capital Partners', blurb: 'Outside investors and lenders who see only what has been published to them.', codes: ['investor', 'jv', 'lender'] },
+    { title: 'Partner Servicing', blurb: 'Campus One staff who publish reporting, answer inquiries and keep the figures.', codes: ['relations', 'accounting'] },
+    { title: 'Investment Decisions', blurb: 'Campus One staff who watch performance and decide on capital.', codes: ['investment', 'committee'] },
+  ],
   profiles: [
     persona('investor', 'Investor / Limited Partner', 'Holds an interest in specific investments', ['reporting', 'activity'],
       'You are an external capital participant. You see the investments linked to your own relationship, the reports published to you and the notices addressed to you, and nothing about any other partner.',

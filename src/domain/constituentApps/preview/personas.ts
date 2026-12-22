@@ -1,10 +1,11 @@
 /**
- * The personas of the persona catalogue (docs/CampusOne_Complete_Persona_12_Must_Have_Feature_Wins.md) that have no demonstration account yet, for Campus Living, Family, Crew,
- * Leasing and Connect. Front end only: each is a preview with its own menu, chosen on the app's sign-in page. Those with accounts (the resident stages, guarantor, payer,
- * emergency contact, the three vendor roles, visitor and verified prospect, housing director and facilities) are not repeated here. Campus Insights has an account for all sixteen.
+ * The personas of the persona catalogue (docs/CampusOne_Complete_Persona_12_Must_Have_Feature_Wins.md) that have no demonstration account yet, for Campus Family, Crew,
+ * Leasing and Connect. Front end only: each is a preview with its own menu, chosen on the app's sign-in page. Those with accounts (every Campus Living persona, guarantor, payer,
+ * emergency contact, the three vendor roles, every Campus Leasing persona,
+ * housing director and facilities) are not repeated here. Campus Insights has an account for all sixteen.
  * `areas` is the left menu between Home and Me; its numbers are the persona's ranked features.
  */
-export type PreviewProductId = 'living' | 'family' | 'crew' | 'leasing' | 'connect'
+export type PreviewProductId = 'family' | 'crew' | 'leasing' | 'connect'
 
 export interface PreviewArea { key: string; label: string; blurb: string; features: readonly number[] }
 
@@ -21,149 +22,9 @@ export interface PreviewPersona {
   areas: readonly PreviewArea[]
 }
 
-export const PREVIEW_PRODUCT_IDS: readonly PreviewProductId[] = ['living', 'family', 'crew', 'leasing', 'connect']
+export const PREVIEW_PRODUCT_IDS: readonly PreviewProductId[] = ['family', 'crew', 'leasing', 'connect']
 
 export const PREVIEW_PERSONAS: readonly PreviewPersona[] = [
-  {
-    code: 'le02', app: 'leasing', name: 'Applicant or co-applicant', story: 'Completing an application',
-    intro: 'You are completing an application and want to know what is still outstanding.',
-    goals: ['Finish without repeating yourself', 'Know what is missing', 'Reach a lease with no surprises'],
-    firstSteps: ['Resume your application', 'Check what is still missing', 'Read the terms and fees'],
-    includes: ['Your own application tasks and confirmed status'],
-    excludes: ['Screening decisions', 'Other applicants’ information'],
-    areas: [
-      { key: 'apply', label: 'Apply', blurb: 'Start, verify and complete.', features: [1, 2, 3, 7] },
-      { key: 'documents', label: 'Documents', blurb: 'Submit, invite and sign.', features: [4, 5, 9] },
-      { key: 'reporting', label: 'Status', blurb: 'Where it stands and what was decided.', features: [6, 8, 12] },
-      { key: 'money', label: 'Fees', blurb: 'Payments, terms and charges.', features: [10, 11] },
-    ],
-  },
-  {
-    code: 'le03', app: 'leasing', name: 'Family supporter on a tour', story: 'Helping a student choose',
-    intro: 'You are helping a student compare places and attend a tour, without taking over their account.',
-    goals: ['Compare with them', 'Understand the real cost', 'Respect their privacy'],
-    firstSteps: ['Look at the shared shortlist', 'Read the cost guide', 'Plan the tour together'],
-    includes: ['Public property content and what the prospect shares'],
-    excludes: ['Application status and lease documents', 'Payments and resident data'],
-    areas: [
-      { key: 'tour', label: 'Tour', blurb: 'Touring together.', features: [1, 5, 6, 8] },
-      { key: 'browse', label: 'Compare', blurb: 'Shortlist, costs and questions.', features: [2, 3, 4] },
-      { key: 'learning', label: 'Guarantor', blurb: 'What comes next.', features: [7, 12] },
-      { key: 'ask', label: 'Contact', blurb: 'Privacy, contact and notices.', features: [9, 10, 11] },
-    ],
-  },
-  {
-    code: 'le04', app: 'leasing', name: 'Leasing consultant', story: 'Follows up and books tours',
-    intro: 'You respond to prospects, follow up and move them towards an application.',
-    goals: ['Answer quickly', 'Never lose a lead', 'Book the right tour'],
-    firstSteps: ['Open your lead inbox', 'Work the follow-up queue', 'Confirm today’s tours'],
-    includes: ['Prospects and funnel state for your assigned properties'],
-    excludes: ['Unrelated properties', 'Screening detail'],
-    areas: [
-      { key: 'workforce', label: 'Leads', blurb: 'Inbox, ownership and context.', features: [1, 2, 3] },
-      { key: 'respond', label: 'Follow up', blurb: 'Queue, timeline and next steps.', features: [4, 5, 9, 10] },
-      { key: 'tour', label: 'Tours', blurb: 'Sharing, tours and handoff.', features: [6, 7, 8] },
-      { key: 'reporting', label: 'Quality', blurb: 'Activity and coaching.', features: [11, 12] },
-    ],
-  },
-  {
-    code: 'le05', app: 'leasing', name: 'Tour coordinator', story: 'Runs tour day',
-    intro: 'You make sure each tour is safe, prepared and recorded.',
-    goals: ['Every visitor expected', 'Every unit ready', 'Every outcome captured'],
-    firstSteps: ['Check today’s roster', 'Confirm the model unit is ready', 'Record outcomes'],
-    includes: ['Your tour roster and assigned visitor details'],
-    excludes: ['Unrelated prospect records', 'Resident information'],
-    areas: [
-      { key: 'tour', label: 'Today', blurb: 'Roster, check-in and route.', features: [1, 2, 3, 4] },
-      { key: 'oversight', label: 'Access', blurb: 'Credentials, entry and readiness.', features: [5, 6, 7] },
-      { key: 'respond', label: 'Outcomes', blurb: 'Results, no-shows and exceptions.', features: [8, 9, 10] },
-      { key: 'handover', label: 'Closeout', blurb: 'Messages and end of day.', features: [11, 12] },
-    ],
-  },
-  {
-    code: 'le06', app: 'leasing', name: 'Leasing manager', story: 'Leads leasing results',
-    intro: 'You watch the funnel, the team and the plan to recover lost demand.',
-    goals: ['See where demand is lost', 'Match people to inventory', 'Prove the plan worked'],
-    firstSteps: ['Open the funnel', 'Check response times', 'Review exceptions'],
-    includes: ['Leasing data for your assigned properties and teams'],
-    excludes: ['Applicant-sensitive records', 'Properties outside your scope'],
-    areas: [
-      { key: 'reporting', label: 'Funnel', blurb: 'Coverage and conversion.', features: [1, 2, 3] },
-      { key: 'workforce', label: 'Team', blurb: 'Response, capacity and fallout.', features: [4, 5, 6] },
-      { key: 'oversight', label: 'Policy', blurb: 'Offers, sources and peers.', features: [7, 8, 9] },
-      { key: 'plan', label: 'Recovery', blurb: 'Exceptions, plans and briefs.', features: [10, 11, 12] },
-    ],
-  },
-  {
-    code: 'le07', app: 'leasing', name: 'Marketing manager', story: 'Creates qualified demand',
-    intro: 'You manage property content, campaigns and lead quality.',
-    goals: ['Accurate listings', 'Spend that pays back', 'Qualified leads'],
-    firstSteps: ['Check listing quality', 'Review spend and pacing', 'Look at lead quality'],
-    includes: ['Public listing content and campaign measures for your properties'],
-    excludes: ['Applicant screening', 'Resident private data'],
-    areas: [
-      { key: 'documents', label: 'Content', blurb: 'Listings and landing pages.', features: [1, 3, 7] },
-      { key: 'respond', label: 'Campaigns', blurb: 'Sources, tests and calendar.', features: [2, 6, 11, 8] },
-      { key: 'money', label: 'Spend', blurb: 'Pacing and attribution.', features: [4, 12] },
-      { key: 'reporting', label: 'Audience', blurb: 'Quality, reputation and preferences.', features: [5, 9, 10] },
-    ],
-  },
-  {
-    code: 'lv02', app: 'living', name: 'Roommate', story: 'Shares the home, not the account',
-    intro: 'You share the home with a resident and coordinate what the household chooses to share.',
-    goals: ['Sort out shared living', 'Keep private things private', 'Know what is happening'],
-    firstSteps: ['Join your household', 'See what is shared with you', 'Check building notices'],
-    includes: ['The household details and tasks shared with you'],
-    excludes: ['Another person’s lease, payments or messages'],
-    areas: [
-      { key: 'workforce', label: 'Household', blurb: 'Membership, view and messages.', features: [1, 2, 10] },
-      { key: 'jobs', label: 'Together', blurb: 'Board, requests and bookings.', features: [3, 4, 5] },
-      { key: 'move-in', label: 'Move-in', blurb: 'Arrival, condition and building guide.', features: [6, 7, 8, 9] },
-      { key: 'oversight', label: 'Privacy', blurb: 'Controls and leaving.', features: [11, 12] },
-    ],
-  },
-  {
-    code: 'lv03', app: 'living', name: 'Community assistant', story: 'Resident with assigned duties',
-    intro: 'You are a resident who also works shifts, events and common areas, in a separate staff mode.',
-    goals: ['Do the shift well', 'Escalate the right way', 'Keep staff and resident life apart'],
-    firstSteps: ['Switch to staff mode', 'Check your shift and tasks', 'Hand off to your supervisor'],
-    includes: ['Your assigned property, shifts and tasks, for a limited time'],
-    excludes: ['Professional case records', 'Other residents’ private details'],
-    areas: [
-      { key: 'start', label: 'Shift', blurb: 'Staff mode, schedule and tasks.', features: [1, 2, 3] },
-      { key: 'tour', label: 'Events', blurb: 'Setup and check-in.', features: [4, 5, 7] },
-      { key: 'report', label: 'Field', blurb: 'Inspections, concerns and offline capture.', features: [6, 8, 10] },
-      { key: 'handover', label: 'Handoff', blurb: 'Review, training and offboarding.', features: [9, 11, 12] },
-    ],
-  },
-  {
-    code: 'lv04', app: 'living', name: 'Community manager', story: 'Owns the resident experience',
-    intro: 'You own communications, programmes, amenities and service recovery for your properties.',
-    goals: ['A coherent experience', 'Friction fixed quickly', 'Participation that grows'],
-    firstSteps: ['Open the service recovery queue', 'Check this week’s calendar', 'Review issue patterns'],
-    includes: ['Resident-experience settings and records for your properties'],
-    excludes: ['Resident cases not assigned to you', 'Finance and lease records'],
-    areas: [
-      { key: 'documents', label: 'Content', blurb: 'Directory, calendar and communications.', features: [1, 2, 7, 8] },
-      { key: 'respond', label: 'Service', blurb: 'Amenities, recovery and patterns.', features: [3, 4, 9, 10] },
-      { key: 'workforce', label: 'Community', blurb: 'Pulse, staff tasks and updates.', features: [5, 6, 11] },
-      { key: 'reporting', label: 'Performance', blurb: 'How the experience is doing.', features: [12] },
-    ],
-  },
-  {
-    code: 'lv05', app: 'living', name: 'Front desk coordinator', story: 'Staffs the service desk',
-    intro: 'You answer questions, take in packages and route requests with the least private information needed.',
-    goals: ['Quick answers', 'Nothing lost', 'Privacy protected'],
-    firstSteps: ['Open the start-of-shift queue', 'Log packages', 'Read the outage board'],
-    includes: ['Your desk queue, package and visitor tasks and a limited lookup'],
-    excludes: ['Lease, payment and incident records', 'Resident messages'],
-    areas: [
-      { key: 'start', label: 'Desk', blurb: 'Queue, lookup and triage.', features: [1, 2, 5] },
-      { key: 'orders', label: 'Packages', blurb: 'Packages, guests and amenities.', features: [3, 4, 8] },
-      { key: 'respond', label: 'Requests', blurb: 'Requests, notices and after hours.', features: [6, 7, 9, 10] },
-      { key: 'handover', label: 'Shift', blurb: 'Handoff and summary.', features: [11, 12] },
-    ],
-  },
   {
     code: 'fa01', app: 'family', name: 'Family supporter', story: 'Supports, with no contract',
     intro: 'You support a student and see only what they choose to share.',

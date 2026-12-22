@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useRouteFocus } from '../../../shared/hooks/useRouteFocus'
-import { HudsonButton, HudsonHost } from '../../../shared/helper/HudsonButtons'
+import { HelperButton, HelperHost } from '../../../shared/helper/HelperButtons'
 import { ToolsButton, ToolsHost } from '../../../shared/tools/ToolsButtons'
 import { useToolsSlot } from '../../../shared/tools/toolsSlot'
 import { PRODUCTS } from '../../../shared/product/product'
@@ -48,7 +48,7 @@ export function ConstituentShell() {
           <div className="topbar__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="topbar__logo" size={40} decorative small product={app.id} /></Link> <Link className="brand__text" to={appBase(app)}>{product.name}</Link></div>
           <LiveClock className="topbar__clock" />
           <div className="topbar__actions">
-            <HudsonButton slot={tools} />
+            <HelperButton slot={tools} />
             <ToolsButton slot={tools} />
             <SearchAndHelp appName={product.name} aboutPath={product.aboutPath} help={help} />
             <Link className="topbar__btn" to={`${appBase(app)}/me`} aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
@@ -78,7 +78,7 @@ export function ConstituentShell() {
         <Outlet />
       </main>
       <ToolsHost slot={tools} />
-      <HudsonHost slot={tools} appName={product.name} help={help} />
+      <HelperHost slot={tools} appName={product.name} help={help} />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
     </div>
   )

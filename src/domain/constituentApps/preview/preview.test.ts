@@ -4,7 +4,7 @@ import { PREVIEW_PERSONAS, PREVIEW_PRODUCT_IDS, previewPersonas } from './person
 
 describe('preview personas', () => {
   it('adds every persona of the catalogue that has no account', () => {
-    expect(PREVIEW_PRODUCT_IDS.map((id) => previewPersonas(id).length)).toEqual([4, 2, 3, 6, 5])
+    expect(PREVIEW_PRODUCT_IDS.map((id) => previewPersonas(id).length)).toEqual([2, 3, 0, 5])
     expect(new Set(PREVIEW_PERSONAS.map((p) => p.code)).size).toBe(PREVIEW_PERSONAS.length)
   })
   it('puts each persona\'s twelve features in its menu, once each', () => {

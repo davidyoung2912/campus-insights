@@ -14,6 +14,10 @@ public interface ILeasingProspectService
     Task<ProspectData> RemovePlaceAsync(UserRecord user, Guid propertyId, CancellationToken ct);
     Task<ProspectData> ApplyAsync(UserRecord user, ApplyRequest request, CancellationToken ct);
     Task<ProspectData> ReportAsync(UserRecord user, Guid handoffId, SimulatedReportRequest request, CancellationToken ct);
+    Task<ProspectData> NotePlaceAsync(UserRecord user, Guid propertyId, SavedNoteRequest request, CancellationToken ct);
+    Task<ProspectData> SavePreferencesAsync(UserRecord user, ProspectPreferencesRequest request, CancellationToken ct);
+    Task<ProspectData> ForgetAsync(UserRecord user, CancellationToken ct);
+    Task<ProspectTourList> ToursAsync(UserRecord user, CancellationToken ct);
 }
 
 /// <summary>
@@ -22,7 +26,7 @@ public interface ILeasingProspectService
 /// after that email is verified. The application system is simulated, so its status moves only when it reports; a lease report issues a Campus Living invitation that carries what is already
 /// known and creates no resident account (that needs a lease and a resident record in the property's own systems). Every change is audited with codes only.
 /// </summary>
-public sealed class LeasingProspectService(ILeasingProspectStore store, ILeasingPublicStore publicStore, IAuditLog audit, IClock clock) : ILeasingProspectService
+public sealed class LeasingProspectService(ILeasingProspectStore store, ILeasingPublicStore publicStore, ILeasingPublicService publicPages, IAuditLog audit, IClock clock) : ILeasingProspectService
 {
     private const string HandoffNote = "The application page is simulated. Screening, the lease and payment stay with their own systems, and a status appears below only when that system reports one. In this demonstration the buttons act as that system.";
 
@@ -48,14 +52,15 @@ public sealed class LeasingProspectService(ILeasingProspectStore store, ILeasing
             user.DisplayName, LeasingLeadRules.Mask(user.EmailAddress), verified, profile.EmailVerifiedAtUtc, verified ? "Verified prospect" : "Not verified yet", contact,
             LeasingLeadRules.ConsentText, LeasingLeadRules.ConsentVersion,
             leads.Select(l => new ProspectLeadData(l.PropertyName, l.CreatedAtUtc, l.FollowUpCode, l.ConsentVersion, LeasingProspectRules.SourceLabel(l.SourceCode))).ToList(),
-            saved.Select(s => new ProspectSavedData(s.PropertyId, s.PropertyName, s.SavedAtUtc)).ToList(), LeasingProspectRules.MaxSaved,
+            saved.Select(s => new ProspectSavedData(s.PropertyId, s.PropertyName, s.SavedAtUtc, s.LabelText, s.NoteText)).ToList(), LeasingProspectRules.MaxSaved,
             handoff is null ? null : new ProspectHandoffData(handoff.PublicId, handoff.PropertyId, handoff.PropertyName, handoff.ReferenceCode, LeasingProspectRules.SourceLabel(handoff.SourceCode),
                 handoff.StatusCode, LeasingProspectRules.StatusLabel(handoff.StatusCode), LeasingProspectRules.StatusNote(handoff.StatusCode), handoff.CreatedAtUtc, handoff.UpdatedAtUtc,
                 LeasingProspectRules.Reports.Where(r => LeasingProspectRules.CanReport(handoff.StatusCode, r)).ToList()),
             invitation is null ? null : new ProspectInvitationData(invitation.CodeText, invitation.PropertyName, invitation.IssuedAtUtc,
                 "Campus Living will recognise this code when the property team connects your lease to your resident account. You do not enter your details again. The demonstration creates no resident account from it.",
                 LeasingProspectRules.InvitationCarries),
-            blocked is null, blocked, HandoffNote);
+            blocked is null, blocked, HandoffNote,
+            new ProspectPreferencesData(profile.MarketingOptIn, profile.MarketingAtUtc, profile.PreferredTermCode, LeasingDiscoveryRules.RetentionNote));
     }
 
     public async Task<VerificationStarted> StartVerificationAsync(UserRecord user, StartVerificationRequest request, CancellationToken ct)
@@ -122,6 +127,46 @@ public sealed class LeasingProspectService(ILeasingProspectStore store, ILeasing
         await store.RemovePlaceAsync(user.Id, propertyId, ct);
         await audit.WriteAsync(user.ExternalSubject, "LEASING_PLACE_REMOVED", "LeasingProspect", user.PublicId, AuditOutcome.Success, new { property = propertyId }, ct);
         return await GetAsync(user, ct);
+    }
+
+    public async Task<ProspectData> NotePlaceAsync(UserRecord user, Guid propertyId, SavedNoteRequest request, CancellationToken ct)
+    {
+        var errors = LeasingDiscoveryRules.CheckPlaceNote(request.Label, request.Note);
+        if (errors.Count > 0) throw ApiException.Invalid(errors: new Dictionary<string, string[]>(errors));
+        await RequireVerifiedAsync(user, ct);
+        var label = string.IsNullOrWhiteSpace(request.Label) ? null : request.Label.Trim();
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        if (!await store.NotePlaceAsync(user.Id, propertyId, label, note, ct)) throw ApiException.NotFound("You have not saved that place.");
+        await audit.WriteAsync(user.ExternalSubject, "LEASING_PLACE_NOTED", "LeasingProspect", user.PublicId, AuditOutcome.Success, new { property = propertyId }, ct);
+        return await GetAsync(user, ct);
+    }
+
+    public async Task<ProspectData> SavePreferencesAsync(UserRecord user, ProspectPreferencesRequest request, CancellationToken ct)
+    {
+        var errors = LeasingDiscoveryRules.CheckPreferences(request.PreferredTerm);
+        if (errors.Count > 0) throw ApiException.Invalid(errors: new Dictionary<string, string[]>(errors));
+        var term = string.IsNullOrEmpty(request.PreferredTerm) ? null : request.PreferredTerm;
+        // Opting out never waits for verification; opting in does.
+        if (request.MarketingOptIn) await RequireVerifiedAsync(user, ct);
+        await store.SavePreferencesAsync(user.Id, request.MarketingOptIn, term, clock.UtcNow, ct);
+        await audit.WriteAsync(user.ExternalSubject, "LEASING_PREFERENCES_SAVED", "LeasingProspect", user.PublicId, AuditOutcome.Success, new { marketing = request.MarketingOptIn }, ct);
+        return await GetAsync(user, ct);
+    }
+
+    public async Task<ProspectData> ForgetAsync(UserRecord user, CancellationToken ct)
+    {
+        await store.ForgetSavedDetailsAsync(user.Id, clock.UtcNow, ct);
+        await audit.WriteAsync(user.ExternalSubject, "LEASING_DETAILS_DELETED", "LeasingProspect", user.PublicId, AuditOutcome.Success, new { }, ct);
+        return await GetAsync(user, ct);
+    }
+
+    public async Task<ProspectTourList> ToursAsync(UserRecord user, CancellationToken ct)
+    {
+        // Only a verified address opens the bookings made with it: until then it is just text someone typed.
+        var verified = (await store.ProfileAsync(user.Id, ct))?.EmailVerifiedAtUtc is not null;
+        var tours = verified ? await publicPages.ToursForVerifiedEmailAsync(user.EmailAddress, ct) : [];
+        return new ProspectTourList(verified, tours,
+            verified ? "Tours booked with your verified email address. To move or cancel one, use its reference below." : "Verify your email address on the Me page to see the tours booked with it.");
     }
 
     public async Task<ProspectData> ApplyAsync(UserRecord user, ApplyRequest request, CancellationToken ct)

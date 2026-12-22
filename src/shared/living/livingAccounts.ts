@@ -11,6 +11,14 @@ export interface LivingAccount {
   story: string
 }
 
+/** The roommate and the Campus Living staff (LVP1, db/seed/48-living-personas.sql). */
+export const LIVING_ROLE_ACCOUNTS: readonly { username: string; name: string; role: string; story: string }[] = [
+  { username: 'demo.living.roommate', name: 'Ines', role: 'Roommate', story: 'Shares Maya’s home, not her account.' },
+  { username: 'demo.living.manager', name: 'Rowan', role: 'Community manager', story: 'Resident experience for four properties.' },
+  { username: 'demo.living.assistant', name: 'Devon', role: 'Community assistant', story: 'Shifts, events and common areas at one property.' },
+  { username: 'demo.living.desk', name: 'Avery', role: 'Front desk coordinator', story: 'The service desk at one property.' },
+]
+
 export const LIVING_ACCOUNTS: readonly LivingAccount[] = [
   { username: 'demo.living.prearrival', name: 'Maya', phase: 'PRE_ARRIVAL', phaseLabel: 'Pre-Arrival', story: 'Moving in 12 days; three of six readiness items done.' },
   { username: 'demo.living.movein', name: 'Jordan', phase: 'MOVE_IN', phaseLabel: 'Move-In', story: 'Day 2; keys issued, inspection half done.' },

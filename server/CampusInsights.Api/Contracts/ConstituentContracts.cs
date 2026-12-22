@@ -14,4 +14,6 @@ public sealed record ConstituentMeData(
     IReadOnlyList<string> Tabs,
     IReadOnlyDictionary<string, string[]> PageAccess,
     IReadOnlyList<ConstituentRelationshipData> Relationships,
-    int CatalogVersion);
+    int CatalogVersion,
+    /// <summary>For Campus Leasing and Campus Living staff, the names of the properties they are assigned to; empty for everyone else.</summary>
+    IReadOnlyList<string> AssignedProperties);

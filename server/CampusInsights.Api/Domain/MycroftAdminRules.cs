@@ -51,7 +51,7 @@ public static class RuntimeSettingRules
         !(bool.TryParse(overrides.TryGetValue(AppCode(app), out var v) ? v : configured, out var b) && !b);
 
     /// <summary>The app an access domain belongs to, or null for staff and residents (Campus Living has its own switches).</summary>
-    public static string? AppForDomain(string domain) => AccessRules.AudienceForDomain(domain) switch { "FAMILY" => "family", "CREW" => "crew", "LEASING" => "leasing", "CONNECT" => "connect", _ => null };
+    public static string? AppForDomain(string domain) => AccessRules.AudienceForDomain(domain) switch { "FAMILY" => "family", "CREW" => "crew", "LEASING" or "LEASING_TEAM" => "leasing", "CONNECT" => "connect", _ => null };
 
     /// <summary>The stages an administrator may pause. The simulated capture agent has its own pause button on the Mycroft page.</summary>
     public static readonly IReadOnlyList<(string Stage, string Title, string Effect)> PausableStages =

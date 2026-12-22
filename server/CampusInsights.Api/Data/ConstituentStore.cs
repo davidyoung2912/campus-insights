@@ -15,10 +15,22 @@ public interface IConstituentStore
 {
     /// <summary>The person's relationships in one app that are in force at <paramref name="nowUtc"/>: active, started, not ended, and (for an organization) the organization itself active. Oldest first.</summary>
     Task<IReadOnlyList<RelationshipRow>> ActiveAsync(long userKey, string product, DateTime nowUtc, CancellationToken ct);
+    /// <summary>Names of the active properties in the person's scope (app.fnAllowedProperty), for a staff account of an app.</summary>
+    Task<IReadOnlyList<string>> AssignedPropertiesAsync(long userKey, DateTime nowUtc, CancellationToken ct);
 }
 
 public sealed class DapperConstituentStore(IDbConnectionFactory db) : IConstituentStore
 {
+    public async Task<IReadOnlyList<string>> AssignedPropertiesAsync(long userKey, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<string>(new CommandDefinition("""
+            SELECT p.PropertyName FROM app.fnAllowedProperty(@userKey, @nowUtc) a
+            JOIN dw.DimProperty p ON p.PropertyKey = a.PropertyKey AND p.IsActive = 1
+            ORDER BY p.PropertyName
+            """, new { userKey, nowUtc }, cancellationToken: ct))).ToList();
+    }
+
     public async Task<IReadOnlyList<RelationshipRow>> ActiveAsync(long userKey, string product, DateTime nowUtc, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);

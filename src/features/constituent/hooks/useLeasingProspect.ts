@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  confirmLeasingVerification, getLeasingProspect, handOffLeasingApplication, removeLeasingPlace, reportLeasingApplication, saveLeasingContact, saveLeasingPlace, startLeasingVerification,
+  confirmLeasingVerification, forgetLeasingDetails, getLeasingProspect, listLeasingProspectTours, noteLeasingPlace, saveLeasingPreferences, handOffLeasingApplication, removeLeasingPlace, reportLeasingApplication, saveLeasingContact, saveLeasingPlace, startLeasingVerification,
 } from '../../../shared/api/leasingProspectEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import type { ContactChoicesRequest, Envelope, ProspectData } from '../../../shared/api/types'
@@ -29,5 +29,15 @@ export const useConfirmVerification = () => useWrite((v: { channel: 'EMAIL' | 'P
 export const useSaveContact = () => useWrite((b: ContactChoicesRequest) => saveLeasingContact(b))
 export const useSavePlace = () => useWrite((propertyId: string) => saveLeasingPlace(propertyId))
 export const useRemovePlace = () => useWrite((propertyId: string) => removeLeasingPlace(propertyId))
+export const useNotePlace = () => useWrite((v: { propertyId: string; label: string | null; note: string | null }) => noteLeasingPlace(v.propertyId, v.label, v.note))
+export const useSavePreferences = () => useWrite((v: { marketingOptIn: boolean; preferredTerm: string | null }) => saveLeasingPreferences(v.marketingOptIn, v.preferredTerm))
+export const useForgetDetails = () => useWrite(() => forgetLeasingDetails())
+
+/** The tours booked with the signed-in person's verified address. Kept under the person's own key. */
+export function useLeasingProspectTours(enabled: boolean) {
+  const key = useOwnKey()
+  return useQuery({ queryKey: [...key, 'tours'], queryFn: ({ signal }) => listLeasingProspectTours(signal), enabled, retry: false, staleTime: 0 })
+}
+
 export const useHandOff = () => useWrite((propertyId: string | null) => handOffLeasingApplication(propertyId))
 export const useReportApplication = () => useWrite((v: { id: string; status: string }) => reportLeasingApplication(v.id, v.status))

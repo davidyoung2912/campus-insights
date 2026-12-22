@@ -48,6 +48,12 @@ export function windowText(from: string, to: string): string {
   return `${longDate(from)} to ${longDate(to)}`
 }
 
+/** One line about how a report was made and when it last changed. */
+export function requestDetail(r: { urgencyLabel: string; locationLabel?: string | null; contactLabel: string; updatedOn?: string | null }): string {
+  const parts = [r.locationLabel, r.urgencyLabel, `Reply ${r.contactLabel.toLowerCase()}`, r.updatedOn ? `Last updated ${longDate(r.updatedOn)}` : null]
+  return parts.filter(Boolean).join(' · ')
+}
+
 export const STAR_LABELS: readonly string[] = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent']
 
 export function ratingLine(rating: number, followUp: boolean): string {

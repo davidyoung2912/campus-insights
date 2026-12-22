@@ -6,16 +6,19 @@ import { authProvider } from '../auth/instance'
 import { chosenAccount } from '../auth/chosenAccount'
 import { SESSION_ENDED_KEY } from '../auth/httpProvider'
 import { AuthError } from '../auth/provider'
-import { DEMO_ACCOUNTS, DEMO_PASSWORD } from '../auth/demoAccounts'
+import { DEMO_ACCOUNT_GROUPS, DEMO_ACCOUNTS, DEMO_PASSWORD } from '../auth/demoAccounts'
 import { signInErrorMessage, signInSchema, type SignInValues } from '../auth/signIn'
 import { clearDeviceData, sessionStore } from '../data/deviceStorage'
 import { DemoResetBanner } from '../demo/DemoResetBanner'
 import { resetSettings } from '../settings/store'
+import { useExpandedGroups } from '../hooks/useExpandedGroups'
+import { AccountGroup, CollapsibleGroup } from './AccountGroup'
 import { Banner } from './Banner'
 import { Button, LinkButton } from './Button'
 import { Card } from './Card'
 import { ErrorSummary, Field } from './Field'
-import { ArrowLeft, ChevronDown, ChevronUp, LogIn, KeyRound, BookOpen, CircleUser, RotateCcw } from './icons'
+import { ArrowLeft, LogIn, KeyRound, BookOpen, RotateCcw } from './icons'
+import { PersonaCard } from './PersonaCard'
 import { Logo } from './Logo'
 import { WaitDialog } from './WaitDialog'
 
@@ -48,7 +51,7 @@ export function SignInScreen() {
   const [serverError, setServerError] = useState('')
   const [wrongProduct, setWrongProduct] = useState(false)
   const [wasReset, setWasReset] = useState(false)
-  const [accountsOpen, setAccountsOpen] = useState(true)
+  const groups = useExpandedGroups('insights')
   const chosen = chosenAccount(useLocation().state)
   const { register, handleSubmit, formState: { errors } } = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { identifier: '', password: '', remember: true } })
 
@@ -59,6 +62,7 @@ export function SignInScreen() {
     const started = Date.now()
     try {
       await authProvider.signIn({ identifier, password, remember, minMs: MIN_WAIT_MS, product: 'insights' })
+      groups.remember()
     } catch (e) {
       // A failure also waits out the minimum, so the dialog never just flashes.
       const left = MIN_WAIT_MS - (Date.now() - started)
@@ -74,6 +78,7 @@ export function SignInScreen() {
   const resetDemo = () => {
     clearDeviceData()
     resetSettings()
+    groups.closeAll()
     setServerError('')
     setWasReset(true)
   }
@@ -111,25 +116,15 @@ export function SignInScreen() {
           <LinkButton icon={BookOpen} to="/about" variant="secondary">Learn More</LinkButton>
           <LinkButton icon={ArrowLeft} to="/" variant="secondary">Choose another app</LinkButton>
         </p>
-        <section className="signin__divided" aria-labelledby="demo-accounts-h">
-          <div className="demo-accounts__head">
-            <h2 id="demo-accounts-h">Demonstration Accounts</h2>
-            <Button variant="secondary" className="demo-accounts__toggle" icon={accountsOpen ? ChevronUp : ChevronDown} aria-expanded={accountsOpen} aria-controls="demo-accounts-list" onClick={() => setAccountsOpen(!accountsOpen)}>
-              <span className="visually-hidden">{accountsOpen ? 'Collapse' : 'Expand'} Demonstration Accounts</span>
-            </Button>
-          </div>
-          <p>Pick a persona to sign in with one tap.</p>
-          <ul className="demo-accounts" id="demo-accounts-list" hidden={!accountsOpen}>
-            {DEMO_ACCOUNTS.map((a) => (
-              <li key={a.username}>
-                <button type="button" disabled={busy} onClick={() => void run(a.username, DEMO_PASSWORD, true)}><CircleUser aria-hidden="true" focusable="false" className="btn__icon" />
-                  <span className="demo-accounts__name">{a.name}</span>
-                  <span className="demo-accounts__role">{a.role} · {a.username}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <CollapsibleGroup title="Demonstration Accounts" blurb="Pick a persona to sign in with one tap." open={groups.isOpen('accounts')} onToggle={() => groups.toggle('accounts')}>
+          {DEMO_ACCOUNT_GROUPS.map((g) => (
+            <AccountGroup key={g.title} title={g.title} blurb={g.blurb} level={3} open={groups.isOpen(g.title)} onToggle={() => groups.toggle(g.title)}>
+              {g.usernames.flatMap((u) => DEMO_ACCOUNTS.filter((a) => a.username === u)).map((a) => (
+                <PersonaCard key={a.username} detailKey={a.username} name={a.name} line={`${a.role} · ${a.username}`} disabled={busy} onSignIn={() => void run(a.username, DEMO_PASSWORD, true)} />
+              ))}
+            </AccountGroup>
+          ))}
+        </CollapsibleGroup>
         <section className="signin__divided" aria-labelledby="reset-demo-h">
           <h2 id="reset-demo-h">Reset Demonstration</h2>
           <p>Clears the settings and saved choices Campus Insights keeps on this device and returns it to the defaults. It does not change any data on the server.</p>

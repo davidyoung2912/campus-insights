@@ -24,6 +24,8 @@ public interface ICommunityLifeStore
     Task<IReadOnlyList<EventRow>?> EventsAsync(long userKey, DateOnly today, CancellationToken ct);
     Task<RsvpOutcome> RsvpAsync(long userKey, Guid id, string? diet, int maxUpcoming, DateOnly today, CancellationToken ct);
     Task<bool> CancelRsvpAsync(long userKey, Guid id, CancellationToken ct);
+    Task<IReadOnlyList<string>> InterestsAsync(long userKey, CancellationToken ct);
+    Task<bool> SetInterestsAsync(long userKey, IReadOnlyList<string> kinds, CancellationToken ct);
 
     Task<IReadOnlyList<AnnouncementRow>?> AnnouncementsAsync(long userKey, DateOnly today, CancellationToken ct);
 
@@ -339,5 +341,26 @@ public sealed class DapperCommunityLifeStore(IDbConnectionFactory db) : ICommuni
             JOIN app.fnResidentSelf(@userKey) s ON s.ResidentProfileKey = me.ResidentProfileKey
             WHERE b.PublicId = @id
             """, new { userKey, id }, cancellationToken: ct)) > 0;
+    }
+
+    public async Task<IReadOnlyList<string>> InterestsAsync(long userKey, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<string>(new CommandDefinition("""
+            SELECT i.KindCode FROM app.ResidentEventInterest i JOIN app.fnResidentSelf(@userKey) s ON s.ResidentProfileKey = i.ResidentProfileKey ORDER BY i.KindCode
+            """, new { userKey }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<bool> SetInterestsAsync(long userKey, IReadOnlyList<string> kinds, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(ct);
+        var profile = await c.QuerySingleOrDefaultAsync<long?>(new CommandDefinition("SELECT ResidentProfileKey FROM app.fnResidentSelf(@userKey)", new { userKey }, tx, cancellationToken: ct));
+        if (profile is null) return false;
+        await c.ExecuteAsync(new CommandDefinition("DELETE FROM app.ResidentEventInterest WHERE ResidentProfileKey = @profile", new { profile }, tx, cancellationToken: ct));
+        foreach (var kind in kinds)
+            await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.ResidentEventInterest(ResidentProfileKey, KindCode) VALUES(@profile, @kind)", new { profile, kind }, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+        return true;
     }
 }

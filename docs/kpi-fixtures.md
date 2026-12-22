@@ -1122,6 +1122,9 @@ Starting values are in `CommunityParameters` (untuned): intro 120 characters, 4 
 
 ## 44b. The daily routine (Campus Living CL9)
 
+LVP2 adds, all untuned (`DailyParameters`): a resident note is 3 to 300 characters with at most 10 per request, a "still not fixed" reason 10 to 200 characters, and at most 3 waitlist places at once.
+
+
 All limits are untuned starting values in `DailyParameters`. Nothing here is a registry measure and no ratio is computed.
 
 - **Balance** (`BalanceRules`, `DailyService.BalanceAsync`): a line's open amount = amount − paid − written off, never below 0. Status: PAID when open is 0; OVERDUE when open and due before today; DUE when open and due today; UPCOMING when open and due later. **Overdue** = open amounts of OVERDUE lines; **due now** = overdue + open amounts of DUE lines; **upcoming** = open amounts of UPCOMING lines (the read covers 180 days back and 30 days ahead). Hand calculation (`FakeDailyStore`): rent 1,000 due 10 days ago, unpaid → overdue 1,000; utility 80 paid in full → PAID; rent 1,000 due in 17 days → upcoming 1,000; fee 25 due today with 5 paid → open 20. Due now = 1,000 + 20 = **1,020**, overdue **1,000**, upcoming **1,000**.
@@ -1738,3 +1741,83 @@ Source: `docs/sql-design-review.md`. These changes must not change any result, o
 | 196 foreign-key indexes and 3 audit indexes | Not a result check: `sys.indexes` holds them after the script runs, and a second run changes nothing |
 
 The date ranges are a superset of what the existing month test keeps, and the existing test stays, so a range can only make the filter cheaper, never different. Also in the same fixture: the five CHECK constraints added by the quick wins (second person on access delegation, annual target, stage gate and Connect package; JSON on page snapshots) exist, are enabled and trusted, and the API login holds no schema-wide EXECUTE on `mycroft` but can run each `usp_Sim_*` procedure. Untuned: nothing here is a business value.
+
+## 67. Campus Leasing discovery (LSG9)
+
+Starting values, all untuned (`LeasingDiscoveryRules`, `leasingShortlist.ts`, `leasingBrowse.ts`): a tour party of 1 to 4; a saved place label of at most 40 characters and a note of at most 300; a device shortlist of 5 places and a comparison of 3 floor plans; rent bands of 700, 900, 1,100 and 1,300 a month per bed.
+
+Hand-checked cases: facts `FEE APPLICATION_FEE 35 ONCE` (reviewed 20 Nov) and `FEE AMENITY_FEE 75 ONCE` (reviewed 1 Oct) give one Fees answer containing "($35 once)", dated 1 Oct. A plan offering 5 and 12 months lists `[5, 12]` and suits both a Spring and a Fall start. A party of 0 with an unknown access need gives two field errors.
+
+## 68. Campus Leasing applicant workspace (LSG10)
+
+Starting values, all untuned (`LeasingApplicationRules`, seed `41-leasing-applications.sql`): due 3 days after starting for details and identity, 7 for enrolment, income and study permission, 10 for a housing reference, 14 for the community agreement and sending, 21 for a guarantor; 5 questions a day; a note of at most 300 characters with no email address or link.
+
+Hand-checked cases (`LeasingApplicationRulesTests`): an application started 1 December has enrolment due 8 December; a first-time renter's housing reference is Not needed; sending needs a verified identity, saved details and every applicable document sent or accepted, and none asked for again.
+
+Demonstration applicant (`demo.leasing.applicant`): Harborstone, reference SIM-APP-DEMO0001, student, Fall 2027, private room, 12 months, identity verified. Community agreement accepted; proof of enrolment asked for again (unreadable); housing reference not sent; not sent to the property. Walk-through: open Application, then Corrections, and send "Sample: a clear scan"; in Documents report it accepted and send a housing reference; in the checklist send the application; in the timeline report "Waiting for an outside check", then "Approved", and see the decision in the messages. To see the identity check from the start, withdraw on the Apply page and hand off again.
+
+## 69. Campus Leasing co-applicant and guarantor (LSG11)
+
+Starting values, all untuned (`LeasingPartyRules`): an invitation works for 14 days; one co-applicant and one guarantor per application; the application fee and security deposit are the property's published amounts (seed 40). The application fee is paid before sending; the deposit after an approval.
+
+Hand-checked cases (`LeasingPartyRulesTests`): a co-applicant joins only before sending, a guarantor until the lease is signed; a co-applicant gives the documents of their applicant type, a guarantor proof of income only; a signed lease is reported only with no invitation waiting, a finished guarantor where one is required, everyone signed and the deposit paid.
+
+Demonstration walk-through. Sign in as `demo.leasing.applicant`: finish the LSG10 steps (section 68), pay the application fee, and see that sending waits for the co-applicant. Sign in as `demo.leasing.coapplicant`: check who you are (report Verified), choose Student, send "Sample: a clear scan" for each document. Back as the applicant, invite a guarantor, open the link in a private window and accept it; sign in as the guarantor, check who you are and send proof of income. As the applicant: send the application, report "Approved" then "Lease being prepared", pay the deposit, and have all three sign. Then report "Lease signed" and open the move-in page for the Campus Living code. A `SIM-` reference stands for every simulated service.
+
+## 70. Campus Leasing family supporter (LSG12)
+
+Untuned limits (`LeasingSupportRules`): a share lasts 14 days by default and at most 60; at most 3 active shares and 5 places in a share; tour notes 500 characters; a callback note 300 characters with no email address; 3 callbacks a day.
+
+Estimate, by hand: rent 800 a month for 10 months (8,000) plus an application fee 35 and an amenity fee 75 paid once, plus parking 45 a month for 10 months (450) = **8,560**. A deposit is shown beside the estimate and is not part of it.
+
+Check after seeding: `demo.leasing.supporter` opens Shared with you and sees two places (E-001, E-002) shared by the applicant, with labels and notes. The applicant sees the day it was opened. After the applicant stops the share, the supporter sees nothing.
+
+## 71. Campus Leasing consultant desk (LSG13)
+
+All limits are starting values, untuned (`LeasingDeskRules`): response time 24 hours; a tour within 2 days; an application quiet for 7 days; next step at most 60 days ahead; notes and replies 300 characters; quality over 30 days; fewer than 5 cases is a small sample.
+
+Queue, first rule that fits: no reply past 24 hours; booked tour today or in the next 2 days; tour day passed with no outcome; next step due or overdue; application unsent and quiet; new. A person who asked for no follow-up is never queued.
+
+Quality, by hand: two leads first replied to by the consultant, one after 2 hours and one after 30: replies in time = 1 of 2 = **50%**. One step finished on its date and one owned step overdue: steps on time = 1 of 2 = **50%**. No booked tour with an outcome: tours attended is **not available**, never 0.
+
+Check after seeding: `demo.leasing.consultant` sees leads at E-001 and E-002 only; one lead owned by Rowan can be taken over; one owned by the consultant has a step due on the load date; "Prospect 1.6" appears as a possible duplicate (same given name, different address).
+
+## 72. Campus Leasing tour day (LSG14)
+
+All limits are starting values, untuned (`LeasingTourDayRules`): the roster shows 7 days back to 14 ahead; self-guided for a party of 2 or fewer, starting from 9:00 and before 17:00, issued only for today or tomorrow; at most 2 offers of a new time per person; one of each other message per tour per 24 hours; notes 300 characters.
+
+Flags, by hand: three tours at 10:00 with capacity 2, two with host Jordan and one with none: the first Jordan tour with 3 booked shows "More tours than the time allows" and "Host has two tours at this time", the second (moved once) "Host has two tours at this time" and "Time changed", the third "No host assigned".
+
+Eligibility: an approved site, a booked tour today at 10:00, a verified address, a party of 2, no access need and a passed readiness check gives 7 of 7; changing any one fails only that check.
+
+Check after seeding: `demo.leasing.tours` sees E-001 only; yesterday holds one tour with a credential and a denied entry and no outcome, so that day cannot be closed; today holds three tours, one with no host and one with a step-free need (not eligible). Record readiness for tomorrow and the demonstration applicant's tour is still not eligible until their address is verified.
+
+## 73. Campus Leasing manager (LSG15)
+
+Rules in `Domain/LeasingManagerRules.cs`, tests in `LeasingManagerRulesTests.cs`. **Every starting value is untuned:** business hours Monday to Friday 09:00 to 18:00 and Saturday 10:00 to 14:00, a first response within 8 business hours, 90 days of leads and questions, 14 days of tour capacity, demand over the last 56 days, a fallout spike at 3 or more and more than twice the earlier average, 2 points to count as improving or worse, defer and review windows of 60 and 90 days.
+
+| Case | Inputs | Expected |
+| --- | --- | --- |
+| Business hours across a weekend | Friday 18 Dec 2026 16:00 to Monday 10:00 | 7 (2 + 4 + 0 + 1) |
+| Sunday only | 09:00 to 17:00 | 0 |
+| Tour capacity used | 3 booked of 12 places; 2 of 0 | 25.0%; unknown |
+| Fallout spike | 5 recent, 4 in the two earlier periods | flagged; 4 recent is not |
+| Offer policy | 250 per bed against 200, 112 used of 100 | above the approved amount; used more than its cap |
+| Plan verdict | baseline 50, target 80, now 52 / 51.9 / 80 / none | IMPROVING / NO_CHANGE / TARGET_MET / UNKNOWN |
+
+A recovery plan's baseline and each check are read by the server from the same measure; lead response, lead to tour, tour to application and no-show are the LPF figures of section 60, lead to application and application to lease are LEA-004 and LEA-005, and leasing pace is next fall's.
+
+## 74. Campus Leasing marketing (LSG16)
+
+Rules in `Domain/LeasingMarketingRules.cs`, tests in `LeasingMarketingRulesTests.cs`. **Every starting value is untuned:** words checked within 90 days, above plan over 115% and below plan under 85% of the planned spend, fewer than 10 forms is too few to compare, at most 2 promotional messages in 30 days, at least 100 views of each title, a trial of at most 90 days.
+
+| Case | Inputs | Expected |
+| --- | --- | --- |
+| Pacing | budget 600, 1 Oct to 29 Nov (60 days), October loaded: 310 / 357 / 263 spent | planned to 31 Oct 310; ON / OVER / UNDER |
+| Missing months | same campaign, only October loaded, on 21 Dec | 1 |
+| Rate with no base | 0 of 0; 1 of 3 | unavailable; 33.3% |
+| Listing checked 200 days ago, no fee | | STALE and NO_FEE, both block |
+| Promotion | consent with 1 sent; with 2; no consent | can be sent; not; not |
+| Second person | author decides own record | refused |
+
+Seed 47 gives, for the East region: campaign `FALL-SEARCH-E1` with spend of 1,250 and 1,420 and 59 source-reported leads against 2 forms; one unknown code `SPRNG-FLYER`; a second listing version at E-001 waiting for review; a running title trial with 84 and 79 views (too few at 200).

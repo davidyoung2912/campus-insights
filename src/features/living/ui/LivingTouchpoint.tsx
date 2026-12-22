@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
 import type { TouchpointDetailData, TouchpointRespondRequest } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
@@ -9,8 +9,7 @@ import { AlarmClock, ArrowRight, Ban, Bell, Check, Circle, CircleCheck, MessageS
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import {
-  CATEGORY_LABELS, duePhrase, EVENT_LABELS, EXTENSION_NOTE, isOverdue, KIND_LABELS, RATINGS, REASON_MAX, reasonProblem, RESULT_LINES, STATUS_LABELS, statusTone,
-} from '../domain/touchpointView'
+  CATEGORY_LABELS, duePhrase, EVENT_LABELS, EXTENSION_NOTE, isOverdue, KIND_LABELS, RATINGS, REASON_MAX, reasonProblem, RESULT_LINES, STATUS_LABELS, statusTone, noticeContext } from '../domain/touchpointView'
 import { useRespond, useTouchpoint } from '../hooks/useTouchpoints'
 
 type Run = (body: TouchpointRespondRequest) => void
@@ -171,7 +170,9 @@ export default function LivingTouchpoint() {
             {item.category === 'URGENT' && <span className="badge badge--bad">{CATEGORY_LABELS.URGENT}</span>}
             {due && item.needsYou && <span className={`badge badge--${isOverdue(item) ? 'bad' : 'watch'}`}>{due}</span>}
           </p>
+          {item.replacedById && <Banner kind="warning" title="This notice was replaced"><p><Link to={`/living/updates/${item.replacedById}`}>{item.replacedByTitle}</Link></p></Banner>}
           <p>{item.body}</p>
+          {(item.issuer || item.relevantUntil) && <p className="muted">{noticeContext(item)}</p>}
           {d.responseText && <p><strong>Your reason:</strong> {d.responseText}</p>}
           {d.rating !== null && d.rating !== undefined && <p><strong>Your answer:</strong> {d.rating} out of 5</p>}
         </Card>

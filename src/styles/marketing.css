@@ -415,3 +415,14 @@
 @media print { .mk-swagger__frame { display: none; } }
 .mk-band--tight { padding-top: 0; }
 .mk-band:has(+ .mk-band--tight) { padding-bottom: var(--space-3); }
+
+/* Intelligence pages: long-form text and one card for each agent. */
+.mk-prose { max-width: 52rem; }
+.mk-agents { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); gap: var(--space-4); margin-top: var(--space-4); }
+.mk-agent { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-5); background: var(--bg); border: var(--border-width) solid var(--border); border-top: 4px solid var(--primary); border-radius: var(--radius-card); box-shadow: var(--elev-1); scroll-margin-top: calc(var(--sticky-top, 0px) + 5rem); }
+.mk-agent header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.mk-agent h3, .mk-agent h4 { margin: 0; color: var(--primary); }
+.mk-agent p { margin: 0; }
+.mk-agent dl { margin: 0; display: grid; gap: var(--space-1); }
+.mk-agent dt { color: var(--text-muted); font-size: var(--fs-caption); font-weight: 700; }
+.mk-agent dd { margin: 0 0 var(--space-2); }

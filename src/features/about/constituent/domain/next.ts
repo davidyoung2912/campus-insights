@@ -60,12 +60,12 @@ export const NEXT_PLANS: Readonly<Record<NextProduct, NextPlan>> = {
         item('Pass and key codes as QR', 'Proposed', 'Fast-pass and guest codes drawn as a QR code.', '', 'Today each is a plain code shown on screen.'),
       ] },
       { id: 'later', title: 'Further ahead', lead: 'Ideas with no phase of their own yet.', items: [
-        item('Hudson as a conversation', 'Proposed', 'Ask in your own words and get a governed answer, with a person offered.', '', 'Hudson is a helper character today; there is no conversation.'),
+        item('Hudson as a conversation', 'Proposed', 'Ask in your own words and get a governed answer, with a person offered.', '', 'Hudson answers from fixed help text today; there is no open conversation.'),
         item('Real documents and photos', 'Proposed', 'Upload a photo or a document, not a sample code or a reference.', '', 'Everything is a code or a reference in the demonstration.'),
         item('Real connections to systems of record', 'Proposed', 'Pay, sign and book through the property\'s own systems.', '', 'Every connection is simulated, and nothing moves money.'),
       ] },
     ],
-    boundaries: ['Silence is never taken as agreement.', 'Nothing is sent from the demonstration.', 'Mycroft and Winston are not part of Campus Living.'],
+    boundaries: ['Silence is never taken as agreement.', 'Nothing is sent from the demonstration.', 'Mycroft and the Insights assistant are not part of Campus Living.'],
   },
 
   family: {
@@ -104,7 +104,7 @@ export const NEXT_PLANS: Readonly<Record<NextProduct, NextPlan>> = {
         item('Vendor categories and operating models', 'Partly built', 'Different categories (a trade, a turn crew, a specialist) with their own rules.', 'Companies carry categories and coverage, and turn crews have a batch model.', 'Category-specific rules and approval paths are not built.'),
       ] },
       { id: 'later', title: 'Further ahead', lead: 'Ideas that need an integration first.', items: [
-        item('Winston-assisted exception review', 'Proposed', 'A governed assistant helps a manager review exceptions in vendor work.', '', 'Winston is part of Campus Insights only; Crew has a named slot for it.'),
+        item('Hudson-assisted exception review', 'Proposed', 'A governed assistant helps a manager review exceptions in vendor work.', '', 'Hudson has no exception review today; Crew has a named slot for it.'),
         item('Connection to work-order and accounts payable systems', 'Proposed', 'Status flows through the systems that own it.', '', 'Every connection is simulated, and Crew holds an overlay on a work order, not the work order.'),
       ] },
     ],

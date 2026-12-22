@@ -11,6 +11,10 @@ public static class DailyParameters
     /// <summary>The estimated repair window is the category's typical days after the request, for this many days.</summary>
     public const int EstimateSpreadDays = 2;
     public const int LedgerLookbackDays = 180, UpcomingChargeDays = 30;
+    /// <summary>Two-way repair updates (LVP2): how short and how long a resident's note is, and how many one request may hold.</summary>
+    public const int MinNote = 3, MaxRequestNote = 300, MaxNotesPerRequest = 10;
+    public const int MinReason = 10;
+    public const int MaxWaitlist = 3;
 }
 
 public sealed record RequestCategory(string Code, string Label, int TypicalDays);
@@ -83,6 +87,61 @@ public static class RequestRules
 
     /// <summary>A low rating asks for a private follow-up from the property team. It never gates or changes any public review invitation (decision D6).</summary>
     public static bool WantsFollowUp(int rating) => rating <= 2;
+}
+
+/// <summary>What a report says beyond its category (LVP2), and what a resident may add to it later.</summary>
+public static class RequestDetailRules
+{
+    public const string Routine = "ROUTINE", InApp = "APP", Clarify = "CLARIFY", FollowUp = "FOLLOW_UP";
+    public const string EmergencyNote = "In an emergency such as fire, a gas smell, flooding or anyone in danger, call emergency services first. This form is not an emergency line.";
+    public static readonly IReadOnlyList<(string Code, string Label)> Urgencies = [(Routine, "Routine"), ("SOON", "Soon, within a day or two"), ("URGENT", "Urgent")];
+    public static readonly IReadOnlyList<(string Code, string Label)> Locations =
+        [("BEDROOM", "Bedroom"), ("BATHROOM", "Bathroom"), ("KITCHEN", "Kitchen"), ("LIVING", "Living area"), ("ENTRY", "Entry or front door"), ("OTHER", "Somewhere else")];
+    public static readonly IReadOnlyList<(string Code, string Label)> Contacts = [(InApp, "In the app"), ("EMAIL", "By email"), ("PHONE", "By phone")];
+
+    public static string? Label(IReadOnlyList<(string Code, string Label)> list, string? code) => list.FirstOrDefault(x => x.Code == code).Label;
+
+    public static (string Field, string Message)? Check(string? urgency, string? location, string? contact)
+    {
+        if (urgency is not null && Label(Urgencies, urgency) is null) return ("urgency", "Pick how urgent it is.");
+        if (location is not null && Label(Locations, location) is null) return ("location", "Pick where in your home it is.");
+        if (contact is not null && Label(Contacts, contact) is null) return ("contact", "Pick how you would like to hear back.");
+        return null;
+    }
+
+    /// <summary>A clarification only makes sense while the work is open; a follow-up may be asked at any stage.</summary>
+    public static bool CanAdd(string kind, string status) => kind == FollowUp || (kind == Clarify && status != RequestStages.Done);
+
+    public static (string Field, string Message)? CheckNote(string? kind, string? text)
+    {
+        if (kind is not (Clarify or FollowUp)) return ("kind", "Choose a clarification or a follow-up.");
+        var t = text?.Trim() ?? "";
+        if (t.Length < DailyParameters.MinNote) return ("text", "Write what you want the team to know.");
+        if (t.Length > DailyParameters.MaxRequestNote) return ("text", $"Keep it to {DailyParameters.MaxRequestNote} characters.");
+        return RequestRules.PlainText(t) ? null : ("text", "Use plain words, with no web or email addresses.");
+    }
+
+    public static (string Field, string Message)? CheckReason(string? reason)
+    {
+        var t = reason?.Trim() ?? "";
+        if (t.Length < DailyParameters.MinReason) return ("reason", $"Say what is still wrong in at least {DailyParameters.MinReason} characters.");
+        if (t.Length > DailyParameters.MaxNote) return ("reason", $"Keep it to {DailyParameters.MaxNote} characters.");
+        return RequestRules.PlainText(t) ? null : ("reason", "Use plain words, with no web or email addresses.");
+    }
+}
+
+/// <summary>Parcel problems (LVP2). The front desk works these from LVP4.</summary>
+public static class PackageIssueRules
+{
+    public static readonly IReadOnlyList<(string Code, string Label)> Types = [("MISSING", "I cannot find it"), ("DAMAGED", "It arrived damaged"), ("MISDELIVERED", "It is not mine, or went to the wrong person")];
+
+    public static (string Field, string Message)? Check(string? code, string? note)
+    {
+        if (Types.All(t => t.Code != code)) return ("code", "Pick what went wrong.");
+        var n = note?.Trim();
+        if (n is { Length: > DailyParameters.MaxNote }) return ("note", $"Keep the note to {DailyParameters.MaxNote} characters.");
+        return n is null || RequestRules.PlainText(n) ? null : ("note", "Use plain words, with no web or email addresses.");
+    }
 }
 
 public static class GuestRules

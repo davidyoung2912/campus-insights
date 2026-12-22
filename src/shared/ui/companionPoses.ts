@@ -17,3 +17,8 @@ export const OWL_FOR: Readonly<Record<CompanionPose, MascotPose>> = {
   wave: 'wave', 'thumbs-up': 'thumbs-up', thinking: 'thinking', idea: 'idea', checklist: 'checklist', celebrate: 'celebration', notify: 'surprised', delivery: 'checklist',
   maintenance: 'computer', hello: 'winston', keys: 'permissions', box: 'checklist', relaxed: 'upward-trend', sorry: 'surprised', calendar: 'checklist',
 }
+
+/** The companion pose that stands in for an owl pose, for a page written with owl poses but shown in an app with another companion. Unlisted poses say hello. */
+export const COMPANION_FOR_MASCOT: Readonly<Partial<Record<MascotPose, CompanionPose>>> = {
+  wave: 'wave', 'thumbs-up': 'thumbs-up', thinking: 'thinking', idea: 'idea', checklist: 'checklist', celebration: 'celebrate', surprised: 'notify',
+}

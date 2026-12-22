@@ -14,7 +14,11 @@ public sealed class FakeDailyStore : IDailyStore
     public static readonly Guid StudyRoom = Guid.Parse("00000000-0000-0000-0000-0000000000c2");
 
     public List<ChargeRow> Charges { get; } = [];
-    public sealed record Req(Guid Id, string Category, string Description, string Status, DateOnly Created, int? Rating, bool FollowUp);
+    public sealed record Req(Guid Id, string Category, string Description, string Status, DateOnly Created, int? Rating, bool FollowUp, RequestDetail? Detail = null);
+    public List<NoteRow> Notes { get; } = [];
+    public List<CaseRow> Cases { get; } = [];
+    public Dictionary<Guid, string> Issues { get; } = [];
+    public List<WaitRow> Waits { get; } = [];
     public sealed record Pkg(Guid Id, string Carrier, DateOnly Received, DateOnly? PickedUp, string Code);
     public sealed record Gst(Guid Id, string Name, DateOnly Visit, int Nights, string Code, bool Cancelled);
     public sealed record Bkg(Guid Id, Guid Amenity, DateOnly Date, int Start, bool Mine, bool Cancelled);
@@ -29,7 +33,7 @@ public sealed class FakeDailyStore : IDailyStore
     public void Reset()
     {
         Today = DateOnly.FromDateTime(DateTime.UtcNow);
-        Charges.Clear(); Requests.Clear(); Packages.Clear(); Guests.Clear(); Bookings.Clear(); Defects.Clear();
+        Charges.Clear(); Requests.Clear(); Packages.Clear(); Guests.Clear(); Bookings.Clear(); Defects.Clear(); Notes.Clear(); Cases.Clear(); Issues.Clear(); Waits.Clear();
         Charges.Add(new("RENT", Today.AddDays(-10), 1000m, 0m, 0m));       // overdue, 1000 open
         Charges.Add(new("UTILITY", Today.AddDays(-40), 80m, 80m, 0m));      // paid
         Charges.Add(new("RENT", Today.AddDays(17), 1000m, 0m, 0m));         // upcoming
@@ -47,12 +51,13 @@ public sealed class FakeDailyStore : IDailyStore
 
     public Task<RequestsRead?> RequestsAsync(long userKey, DateOnly today, CancellationToken ct) =>
         Task.FromResult<RequestsRead?>(!Me(userKey) ? null : new RequestsRead(
-            Requests.Select(r => new RequestRow(r.Id, r.Category, r.Description, r.Status, r.Created, true, false, null, r.Rating, r.FollowUp)).ToList(), Defects.ToList()));
+            Requests.Select(r => new RequestRow(r.Id, r.Category, r.Description, r.Status, r.Created, true, false, null, r.Rating, r.FollowUp,
+                r.Detail?.Urgency ?? "ROUTINE", r.Detail?.Location, r.Detail?.Contact ?? "APP", r.Created)).ToList(), Defects.ToList(), Notes.ToList(), Cases.ToList()));
 
-    public Task<bool> AddRequestAsync(long userKey, string category, string description, bool enter, bool pets, string? photo, DateOnly today, CancellationToken ct)
+    public Task<bool> AddRequestAsync(long userKey, string category, string description, bool enter, bool pets, string? photo, DateOnly today, RequestDetail detail, CancellationToken ct)
     {
         if (!Me(userKey)) return Task.FromResult(false);
-        Requests.Add(new(Next(), category, description, "RECEIVED", today, null, false));
+        Requests.Add(new(Next(), category, description, "RECEIVED", today, null, false, detail));
         return Task.FromResult(true);
     }
 
@@ -75,7 +80,7 @@ public sealed class FakeDailyStore : IDailyStore
     }
 
     public Task<IReadOnlyList<PackageRow>?> PackagesAsync(long userKey, DateOnly today, CancellationToken ct) =>
-        Task.FromResult<IReadOnlyList<PackageRow>?>(!Me(userKey) ? null : Packages.Select(p => new PackageRow(p.Id, p.Carrier, p.Received, p.PickedUp, p.Code, "B-01")).ToList());
+        Task.FromResult<IReadOnlyList<PackageRow>?>(!Me(userKey) ? null : Packages.Select(p => new PackageRow(p.Id, p.Carrier, p.Received, p.PickedUp, p.Code, "B-01", Issues.GetValueOrDefault(p.Id), Issues.ContainsKey(p.Id) ? "OPEN" : null)).ToList());
 
     public Task<bool> CollectPackageAsync(long userKey, Guid id, DateOnly today, CancellationToken ct)
     {
@@ -116,7 +121,7 @@ public sealed class FakeDailyStore : IDailyStore
         var live = Bookings.Where(b => !b.Cancelled).ToList();
         var taken = live.GroupBy(b => (b.Amenity, b.Date, b.Start)).Select(g => new AmenityTakenRow(g.Key.Amenity, g.Key.Date, g.Key.Start, g.Count(), g.Any(x => x.Mine))).ToList();
         var mine = Bookings.Where(b => b.Mine).Select(b => new MyBookingRow(b.Id, b.Amenity, b.Date, b.Start, false, b.Cancelled)).ToList();
-        return Task.FromResult<AmenityRead?>(new AmenityRead(AllAmenities, taken, mine));
+        return Task.FromResult<AmenityRead?>(new AmenityRead(AllAmenities, taken, mine, Waits.ToList()));
     }
 
     public Task<AmenityOutcome> BookAmenityAsync(long userKey, Guid amenityId, DateOnly date, int start, int maxUpcoming, DateOnly today, CancellationToken ct)
@@ -138,4 +143,37 @@ public sealed class FakeDailyStore : IDailyStore
         Bookings[i] = Bookings[i] with { Cancelled = true };
         return Task.FromResult(true);
     }
+
+    public Task<NoteOutcome> AddNoteAsync(long userKey, Guid id, string kind, string text, int maxNotes, DateOnly today, CancellationToken ct)
+    {
+        if (!Me(userKey) || Requests.All(r => r.Id != id)) return Task.FromResult(NoteOutcome.NotFound);
+        if (Notes.Count(n => n.RequestId == id && !n.FromTeam) >= maxNotes) return Task.FromResult(NoteOutcome.TooMany);
+        Notes.Add(new(id, false, kind, text, today));
+        return Task.FromResult(NoteOutcome.Added);
+    }
+
+    public Task<bool> OpenRecoveryAsync(long userKey, Guid id, string reason, DateOnly today, CancellationToken ct)
+    {
+        if (!Me(userKey) || !Requests.Any(r => r.Id == id && r.Status == "DONE") || Cases.Any(k => k.RequestId == id)) return Task.FromResult(false);
+        Cases.Add(new(id, "OPEN", reason, null, today));
+        return Task.FromResult(true);
+    }
+
+    public Task<bool> ReportPackageAsync(long userKey, Guid id, string code, string? note, DateOnly today, CancellationToken ct) =>
+        Task.FromResult(Me(userKey) && Packages.Any(p => p.Id == id) && Issues.TryAdd(id, code));
+
+    public Task<WaitOutcome> JoinWaitlistAsync(long userKey, Guid amenityId, DateOnly date, int start, int max, DateOnly today, CancellationToken ct)
+    {
+        var a = AllAmenities.FirstOrDefault(x => x.Id == amenityId);
+        if (!Me(userKey) || a is null) return Task.FromResult(WaitOutcome.NoSuchAmenity);
+        var live = Bookings.Where(b => !b.Cancelled && b.Amenity == amenityId && b.Date == date).ToList();
+        if (live.Any(b => b.Mine)) return Task.FromResult(WaitOutcome.AlreadyBooked);
+        if (Waits.Any(w => w.AmenityId == amenityId && w.Date == date && w.Start == start)) return Task.FromResult(WaitOutcome.AlreadyWaiting);
+        if (live.Count(b => b.Start == start) < a.Capacity) return Task.FromResult(WaitOutcome.NotFull);
+        if (Waits.Count >= max) return Task.FromResult(WaitOutcome.TooMany);
+        Waits.Add(new(Next(), amenityId, date, start));
+        return Task.FromResult(WaitOutcome.Joined);
+    }
+
+    public Task<bool> LeaveWaitlistAsync(long userKey, Guid id, CancellationToken ct) => Task.FromResult(Me(userKey) && Waits.RemoveAll(w => w.Id == id) > 0);
 }

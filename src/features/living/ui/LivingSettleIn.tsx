@@ -3,7 +3,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Companion } from '../../../shared/ui/Companion'
-import { Bell, BookOpen, DoorOpen, KeyRound, Smartphone } from '../../../shared/ui/icons'
+import { Bell, BookOpen, DoorOpen, KeyRound, Smartphone, Wrench } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { statusTone, STATUS_LABELS } from '../domain/touchpointView'
 import { CONTACTS, FIRST_48 } from '../domain/moveIn'
@@ -54,6 +54,7 @@ export default function LivingSettleIn({ tab, page }: LiveProps) {
   }
   if (page.key === 'keys') {
     const before = me?.stage.code === 'PRE_ARRIVAL'
+    const reportRoute = me?.tabs.flatMap((t) => t.pages).find((p) => p.key === 'report')?.route
     return (
       <LivePage tab={tab} page={page} subtext="How you get into your home">
         <Banner kind="info" title="Simulated access"><p>No real door opens from this app. The access status below shows how it would read.</p></Banner>
@@ -65,6 +66,11 @@ export default function LivingSettleIn({ tab, page }: LiveProps) {
             <li>Keys are signed for once. Lost keys are replaced at the front desk, and a replacement may carry a fee.</li>
             <li><Smartphone aria-hidden="true" focusable="false" className="btn__icon" /> Phone-based door access is not part of this demonstration.</li>
           </ul>
+        </Card>
+        <Card labelledBy="lv-keyhelp-h">
+          <h2 id="lv-keyhelp-h">If you cannot get in</h2>
+          <p>Go to the front desk with your photo card. Staff check who you are and help you in person. This app cannot unlock a door.</p>
+          {reportRoute && <p className="row"><LinkButton icon={Wrench} variant="secondary" to={`${reportRoute}?category=LOCK_KEY`}>Report a lock or key problem</LinkButton></p>}
         </Card>
       </LivePage>
     )

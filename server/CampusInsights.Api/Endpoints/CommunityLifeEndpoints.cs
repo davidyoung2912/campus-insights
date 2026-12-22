@@ -20,6 +20,10 @@ public static class CommunityLifeEndpoints
         g.MapGet("/community/events", async (HttpContext http, ICurrentUser current, ICommunityLifeService svc, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await svc.EventsAsync(await current.LoadAsync(ct), ct), DataStatuses.Illustrative)))
             .RequirePermission(PermissionCodes.LivingUse).WithName("getLivingEvents");
+        g.MapPut("/community/interests", async (EventInterestsRequest body, HttpContext http, ICurrentUser current, ICommunityLifeService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.SetInterestsAsync(await current.LoadAsync(ct), body, ct), DataStatuses.Illustrative)))
+            .RequirePermission(PermissionCodes.LivingUse).WithName("setLivingEventInterests");
+
         g.MapPost("/community/events/{id:guid}/rsvp", async (RsvpRequest body, Guid id, HttpContext http, ICurrentUser current, ICommunityLifeService svc, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await svc.RsvpAsync(await current.LoadAsync(ct), id, body, ct), DataStatuses.Illustrative)))
             .RequirePermission(PermissionCodes.LivingUse).WithName("rsvpLivingEvent");

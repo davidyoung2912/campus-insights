@@ -37,6 +37,26 @@ public static class DailyEndpoints
             Results.Ok(Envelope.Of(http, clock, await svc.RateRequestAsync(await current.LoadAsync(ct), id, body, ct), DataStatuses.Illustrative)))
             .RequirePermission(PermissionCodes.LivingUse).WithName("rateLivingRequest");
 
+        g.MapPost("/requests/{id:guid}/notes", async (Guid id, RequestNoteRequest body, HttpContext http, ICurrentUser current, IDailyService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.AddNoteAsync(await current.LoadAsync(ct), id, body, ct), DataStatuses.Illustrative)))
+            .RequirePermission(PermissionCodes.LivingUse).WithName("addLivingRequestNote");
+
+        g.MapPost("/requests/{id:guid}/still-not-fixed", async (Guid id, StillNotFixedRequest body, HttpContext http, ICurrentUser current, IDailyService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.StillNotFixedAsync(await current.LoadAsync(ct), id, body, ct), DataStatuses.Illustrative)))
+            .RequirePermission(PermissionCodes.LivingUse).WithName("reportLivingRequestNotFixed");
+
+        g.MapPost("/packages/{id:guid}/issue", async (Guid id, PackageIssueRequest body, HttpContext http, ICurrentUser current, IDailyService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.ReportPackageAsync(await current.LoadAsync(ct), id, body, ct), DataStatuses.Illustrative)))
+            .RequirePermission(PermissionCodes.LivingUse).WithName("reportLivingPackageIssue");
+
+        g.MapPost("/amenities/waitlist", async (AmenityBookRequest body, HttpContext http, ICurrentUser current, IDailyService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.JoinWaitlistAsync(await current.LoadAsync(ct), body, ct), DataStatuses.Illustrative)))
+            .RequirePermission(PermissionCodes.LivingUse).WithName("joinLivingAmenityWaitlist");
+
+        g.MapDelete("/amenities/waitlist/{id:guid}", async (Guid id, HttpContext http, ICurrentUser current, IDailyService svc, IClock clock, CancellationToken ct) =>
+            Results.Ok(Envelope.Of(http, clock, await svc.LeaveWaitlistAsync(await current.LoadAsync(ct), id, ct), DataStatuses.Illustrative)))
+            .RequirePermission(PermissionCodes.LivingUse).WithName("leaveLivingAmenityWaitlist");
+
         g.MapGet("/packages", async (HttpContext http, ICurrentUser current, IDailyService svc, IClock clock, CancellationToken ct) =>
             Results.Ok(Envelope.Of(http, clock, await svc.PackagesAsync(await current.LoadAsync(ct), ct), DataStatuses.Illustrative)))
             .RequirePermission(PermissionCodes.LivingUse).WithName("getLivingPackages");

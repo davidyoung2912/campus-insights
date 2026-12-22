@@ -9,6 +9,7 @@ public interface ICommunityLifeService
     Task<EventsData> EventsAsync(UserRecord user, CancellationToken ct);
     Task<EventsData> RsvpAsync(UserRecord user, Guid id, RsvpRequest request, CancellationToken ct);
     Task<EventsData> CancelRsvpAsync(UserRecord user, Guid id, CancellationToken ct);
+    Task<EventsData> SetInterestsAsync(UserRecord user, EventInterestsRequest request, CancellationToken ct);
     Task<AnnouncementsData> AnnouncementsAsync(UserRecord user, CancellationToken ct);
     Task<BoardData> BoardAsync(UserRecord user, CancellationToken ct);
     Task<BoardData> AddPostAsync(UserRecord user, NewPostRequest request, CancellationToken ct);
@@ -43,14 +44,16 @@ public sealed class CommunityLifeService(ICommunityLifeStore store, ICommunitySt
     private async Task<EventsData> BuildEvents(UserRecord user, CancellationToken ct)
     {
         var rows = await store.EventsAsync(user.Id, clock.Today, ct) ?? throw NotResident();
+        var interests = await store.InterestsAsync(user.Id, ct);
         var items = rows.Select(e =>
         {
             var status = CommunityLifeRules.EventStatus(e.Date, clock.Today, e.Capacity, e.Going, e.Mine);
             var kind = CommunityLifeRules.Kind(e.Kind);
             return new EventData(e.Id, e.Kind, kind?.Label ?? e.Kind, e.Title, e.Detail, e.Place, e.Date, e.StartMinute, e.StartMinute + e.Duration, CommunityLifeRules.SpotsLeft(e.Capacity, e.Going), status,
-                CommunityLifeRules.SplitCodes(e.DietOffered, CommunityLifeRules.Diets), CommunityLifeRules.SplitCodes(e.MyDiet, CommunityLifeRules.Diets), status is "OPEN" or "GOING");
+                CommunityLifeRules.SplitCodes(e.DietOffered, CommunityLifeRules.Diets), CommunityLifeRules.SplitCodes(e.MyDiet, CommunityLifeRules.Diets), status is "OPEN" or "GOING", interests.Contains(e.Kind));
         }).ToList();
-        return new EventsData(clock.Today, items, CommunityLifeRules.Diets.Select(O).ToList(), CommunityLifeParameters.MaxUpcomingRsvps, CommunityLifeParameters.MaxDietTags, CommunityLifeRules.EventNote);
+        return new EventsData(clock.Today, items, CommunityLifeRules.Diets.Select(O).ToList(), CommunityLifeParameters.MaxUpcomingRsvps, CommunityLifeParameters.MaxDietTags, CommunityLifeRules.EventNote,
+            CommunityLifeRules.EventKinds.Select(O).ToList(), interests);
     }
 
     public Task<EventsData> EventsAsync(UserRecord user, CancellationToken ct) => BuildEvents(user, ct);
@@ -69,6 +72,15 @@ public sealed class CommunityLifeService(ICommunityLifeStore store, ICommunitySt
             case RsvpOutcome.TooMany: throw ApiException.Conflict($"You can hold {CommunityLifeParameters.MaxUpcomingRsvps} places at a time. Cancel one first.");
         }
         await AuditAsync(user, "LIVING_EVENT_RSVP", new { diet = request.Diet?.Count ?? 0 }, ct);
+        return await BuildEvents(user, ct);
+    }
+
+    public async Task<EventsData> SetInterestsAsync(UserRecord user, EventInterestsRequest request, CancellationToken ct)
+    {
+        var kinds = (request.Kinds ?? []).Distinct().ToList();
+        if (kinds.Any(k => CommunityLifeRules.Kind(k) is null)) throw Bad("kinds", "Pick from the kinds listed.");
+        if (!await store.SetInterestsAsync(user.Id, kinds, ct)) throw NotResident();
+        await AuditAsync(user, "LIVING_EVENT_INTERESTS", new { count = kinds.Count }, ct);
         return await BuildEvents(user, ct);
     }
 

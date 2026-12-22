@@ -1,6 +1,7 @@
 import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { EXTENDED_OVERVIEWS, EXTENDED_TECHNICAL } from './extended'
 import { suiteRolePage } from '../../suite/domain/role'
+import { APP_PLANS, intelligenceAppPage } from '../../domain/agents'
 import type { SitePage } from '../../domain/content'
 import type { SiteConfig } from '../../domain/siteConfig'
 import { PRODUCT_PAGES } from './pages'
@@ -110,13 +111,14 @@ export const OVERVIEWS: Readonly<Record<AppId, ConstituentOverview>> = {
       { title: 'Tour', text: 'Book a staffed tour for a time that is free, and move or cancel it with your reference.' },
       { title: 'Apply', text: 'Hand off to the application, which is simulated, and carry your details into Campus Living if you sign a lease.' },
     ],
-    people: [{ name: 'Visitor', story: 'Just looking, not signed in' }, { name: 'Verified prospect', story: 'Verified, with saved choices' }],
+    people: [{ name: 'Visitor', story: 'Just looking, not signed in' }, { name: 'Verified prospect', story: 'Verified, with saved choices' }, { name: 'Applicant', story: 'Completing an application' }, { name: 'Co-applicant', story: 'Invited to someone’s application' }, { name: 'Guarantor', story: 'Guaranteeing someone’s lease' }, { name: 'Family supporter', story: 'Helping a student choose' }, { name: 'Leasing consultant', story: 'Follows up and books tours' }, { name: 'Tour coordinator', story: 'Runs tour day' }, { name: 'Leasing manager', story: 'Leads leasing results' }, { name: 'Marketing manager', story: 'Creates qualified demand' }],
     items: [
       { title: 'Browse properties', text: 'Public pages with amenities, rate-card rent and open beds shown with an as-of date and a confidence label. An unknown count is never shown as zero.', status: 'Working' },
       { title: 'Ask a question', text: 'Fourteen approved answers, and a hand-off to a person with your consent. Nothing in an answer promises a price or a place.', status: 'Working' },
       { title: 'Book a tour', text: 'Pick a time that is free for the next two weeks, find your booking by reference, move it twice at most, or cancel. Reminders are worked out but never sent.', status: 'Working' },
       { title: 'Your prospect profile', text: 'Verify an email or phone by a simulated code, save up to five places and hand off to a simulated application. Nothing moves unless the application reports it.', status: 'Working' },
-      { title: 'Self-guided tours, roommate search', text: 'Not built.', status: 'Planned' },
+      { title: 'Applicant, supporter and leasing team sign-ins', text: 'Accounts for an applicant, co-applicant, family supporter, consultant, tour coordinator, leasing manager and marketing manager, each with its own menu and, for staff, their assigned properties. An applicant has a working application with a checklist, sample documents, status, fees, signatures and the hand-over to Campus Living, checked by simulated services. A co-applicant or guarantor joins by an invitation link and sees only their own steps. A prospect can share saved places and a tour with a family supporter, who has read-only pages, a cost estimate from published values and a callback form, all simulated. A leasing consultant has a working lead desk over the same public inquiries, tours and questions: one lead per person, a queue with its reason, ownership, contacts that are recorded and never sent, tours, hand-offs and their own measures. A tour coordinator has a working tour day: a roster with capacity, check-in and walk-ins, the property’s route and talking points, readiness checks, outcomes, missed tours, exceptions, recorded messages and a close-out, with a simulated self-guided credential that opens nothing and a matching check for the visitor. A leasing manager has working funnel, coverage, conversion, response, capacity, fallout, offer policy, source and peer pages, a review of Mycroft’s leasing findings, recovery plans with a server-read baseline, and a weekly brief built by fixed rules and approved by the manager. A marketing manager has working listing words that a second person publishes, a campaign and source registry, landing pages and title trials, listing checks, counts of lead quality, simulated spend, review themes and sends, and a signed-off pack.', status: 'Preview' },
+      { title: 'Roommate search', text: 'Not built.', status: 'Planned' },
     ],
     limits: [
       'Rent is the rate card alone, never an all-in price.',
@@ -168,6 +170,7 @@ export function constituentPages(id: AppId): readonly SitePage[] {
   const [overview, ...technical] = CONSTITUENT_SITE_PAGES
   return [
     { ...overview!, title: p.tagline.charAt(0) + p.tagline.slice(1).toLowerCase(), summary: OVERVIEWS[id].summary },
+    intelligenceAppPage(p.name, APP_PLANS[id]),
     suiteRolePage(id, p.name),
     ...PRODUCT_PAGES[id].map(({ path, label, title, summary }) => ({ path, label, title, summary })),
     { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },

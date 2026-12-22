@@ -19,7 +19,14 @@ public sealed record ProspectContactData(string FollowUp, string? PhoneMasked, b
 /// <summary>An earlier lead made with the same email, linked once the email is verified, with the choice and wording version it was made under.</summary>
 public sealed record ProspectLeadData(string PropertyName, DateTime CreatedAtUtc, string FollowUp, string ConsentVersion, string SourceLabel);
 
-public sealed record ProspectSavedData(Guid PropertyId, string PropertyName, DateTime SavedAtUtc);
+public sealed record ProspectSavedData(Guid PropertyId, string PropertyName, DateTime SavedAtUtc, string? Label, string? Note);
+
+public sealed record SavedNoteRequest(string? Label, string? Note);
+
+/// <summary>LSG9. The optional marketing choice, apart from tour and application messages, and the preferred move-in term.</summary>
+public sealed record ProspectPreferencesRequest(bool MarketingOptIn, string? PreferredTerm);
+
+public sealed record ProspectPreferencesData(bool MarketingOptIn, DateTime? MarketingChangedAtUtc, string? PreferredTerm, string RetentionNote);
 
 public sealed record ProspectHandoffData(
     Guid Id, Guid PropertyId, string PropertyName, string Reference, string SourceLabel, string Status, string StatusLabel, string StatusNote, DateTime CreatedAtUtc, DateTime UpdatedAtUtc, IReadOnlyList<string> CanReport);
@@ -30,4 +37,4 @@ public sealed record ProspectInvitationData(string Code, string PropertyName, Da
 public sealed record ProspectData(
     string GivenName, string EmailMasked, bool EmailVerified, DateTime? EmailVerifiedAtUtc, string StatusLabel, ProspectContactData? Contact, string ConsentText, string ConsentVersion,
     IReadOnlyList<ProspectLeadData> Leads, IReadOnlyList<ProspectSavedData> Saved, int MaxSaved, ProspectHandoffData? Handoff, ProspectInvitationData? Invitation,
-    bool CanApply, string? ApplyBlocked, string HandoffNote);
+    bool CanApply, string? ApplyBlocked, string HandoffNote, ProspectPreferencesData Preferences);

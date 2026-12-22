@@ -51,6 +51,19 @@ export interface ProfileDef {
   excludes: readonly string[]
   /** What a tab this profile cannot reach says. */
   lockedNote: string
+  /** What Home says under the heading, when it differs from the app's. */
+  homeIntro?: string
+  /** The locked tabs Home may still show. Absent means all of them; an app with many personas names only the ones worth showing. */
+  lockedCards?: readonly string[]
+  /** A staff account: its Home has none of the app's public pages. */
+  team?: boolean
+}
+
+/** A titled group of personas on an app's sign-in page. `codes` are profile codes, in the order they are listed. */
+export interface PersonaGroup {
+  title: string
+  blurb: string
+  codes: readonly string[]
 }
 
 export interface AppDef {
@@ -69,6 +82,8 @@ export interface AppDef {
   today: string
   tabs: readonly TabDef[]
   profiles: readonly ProfileDef[]
+  /** How the sign-in page groups its personas. Absent only where the page has its own lists (Campus Living). */
+  groups?: readonly PersonaGroup[]
 }
 
 /** The address an app is mounted at. */

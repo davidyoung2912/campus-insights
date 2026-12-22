@@ -5,7 +5,7 @@ import { isLivePage } from './familyTasks'
 
 const p = (name: string, campus: string, amenities: string[], beds: number[], availabilityStatus: PublicPropertySummary['availabilityStatus'] = 'UNKNOWN'): PublicPropertySummary => ({
   id: name, name, campusName: campus, universityName: campus + ' University', marketName: 'Market', propertyType: 'Mid Rise', headline: 'h',
-  amenities: amenities.map((code) => ({ code, label: code })), bedroomOptions: beds, availabilityStatus,
+  amenities: amenities.map((code) => ({ code, label: code })), bedroomOptions: beds, availabilityStatus, fromMonthlyRate: null, roomTypes: [], leaseMonths: [], features: [],
 })
 const list = [p('Maple Row', 'Eastbridge', ['POOL', 'LAUNDRY'], [1, 2]), p('Cedar Commons', 'River City', ['LAUNDRY'], [0, 4]), p('Oak Terrace', 'Grand Mesa', ['POOL'], [2])]
 

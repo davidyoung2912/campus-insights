@@ -9,7 +9,7 @@ public sealed record ConstituentRelationshipRule(string Product, string Code, st
 
 public static class ConstituentCatalog
 {
-    public const int Version = 1;
+    public const int Version = 4;
 
     public static readonly IReadOnlyList<string> Products = ["family", "crew", "leasing", "connect"];
 
@@ -39,9 +39,31 @@ public static class ConstituentCatalog
         R("crew", "DISPATCHER", "Dispatcher", "jobs,turns"),
         R("crew", "TECHNICIAN", "Field technician", "jobs,turns", "jobs=queue|detail|evidence;turns=schedule"),
         R("leasing", "VERIFIED", "Verified prospect", "tour,ask,apply"),
+        R("leasing", "APPLICANT", "Applicant", "application,apply,ask"),
+        R("leasing", "CO_APPLICANT", "Co-applicant", "application,ask", "application=applicant-identity-verification|personalized-application-checklist|secure-document-submission-and-tracking|application-status-timeline|missing-information-and-correction-loop|co-applicant-and-guarantor-invitation|electronic-signature-handoff|plain-language-terms-and-fee-explanation"),
+        R("leasing", "GUARANTOR", "Guarantor", "application", "application=applicant-identity-verification|personalized-application-checklist|secure-document-submission-and-tracking|application-status-timeline|missing-information-and-correction-loop|co-applicant-and-guarantor-invitation|electronic-signature-handoff|plain-language-terms-and-fee-explanation"),
+        R("leasing", "SUPPORTER", "Family supporter", "shared,costs,ask"),
+        R("leasing", "CONSULTANT", "Leasing consultant", "leads,followup,desk,quality"),
+        R("leasing", "TOUR_COORDINATOR", "Tour coordinator", "today,access,outcomes,closeout"),
+        R("leasing", "LEASING_MANAGER", "Leasing manager", "funnel,team,offers,recovery"),
+        R("leasing", "MARKETING_MANAGER", "Marketing manager", "content,campaigns,spend,audience"),
+        // Campus Living's other personas (LVP1). Residents are not listed: their menu follows the lease stage (LivingStageCatalog).
+        R("living", "ROOMMATE", "Roommate", "household,together,arrival,privacy"),
+        R("living", "COMMUNITY_ASSISTANT", "Community assistant", "shift,events,field,handoff"),
+        R("living", "COMMUNITY_MANAGER", "Community manager", "content,service,community,performance"),
+        R("living", "FRONT_DESK", "Front desk coordinator", "desk,packages,requests,log"),
         R("connect", "DIRECTOR", "Housing director", "obligations,reports"),
         R("connect", "FACILITIES", "Facilities representative", "projects"),
     ];
+
+    /// <summary>The leasing relationships held by staff (access domain LEASING_STAFF); every other leasing relationship belongs to a prospect.</summary>
+    public static readonly IReadOnlySet<string> LeasingTeam = new HashSet<string>(StringComparer.Ordinal) { "CONSULTANT", "TOUR_COORDINATOR", "LEASING_MANAGER", "MARKETING_MANAGER" };
+
+    /// <summary>The Campus Living relationships held by staff (access domain LIVING_STAFF); ROOMMATE belongs to the HOUSEHOLD domain.</summary>
+    public static readonly IReadOnlySet<string> LivingTeam = new HashSet<string>(StringComparer.Ordinal) { "COMMUNITY_ASSISTANT", "COMMUNITY_MANAGER", "FRONT_DESK" };
+
+    /// <summary>The prospect relationships that may use their own saved places, verification and application hand-off. A supporter and a co-applicant may not.</summary>
+    public static readonly IReadOnlySet<string> LeasingOwnProspect = new HashSet<string>(StringComparer.Ordinal) { "VERIFIED", "APPLICANT" };
 
     public static ConstituentRelationshipRule? Find(string product, string code) =>
         All.FirstOrDefault(r => r.Product == product && string.Equals(r.Code, code, StringComparison.Ordinal));

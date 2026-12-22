@@ -7,7 +7,7 @@ const topics: HelpTopic[] = [
   { id: 'demo', title: 'About this demonstration', text: 'Every person and figure is fictional.' },
 ]
 
-describe('Hudson help', () => {
+describe('helper help', () => {
   it('finds the topic whose words match, best first', () => {
     expect(answerFor('How do I pay?', topics).matches[0]?.id).toBe('pay')
     expect(answerFor('can I visit', topics).matches.map((t) => t.id)).toEqual(['tour'])

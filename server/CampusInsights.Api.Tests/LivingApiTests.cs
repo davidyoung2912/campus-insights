@@ -110,6 +110,10 @@ public class LivingApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         factory.Services.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Where(e => e.RoutePattern.RawText?.StartsWith("/api/v1", StringComparison.Ordinal) == true).ToList();
 
+    /// <summary>A resident's route: under /living/, apart from the roommate's and the team's own (LVP1).</summary>
+    private static bool IsResidentRoute(string raw) => raw.StartsWith("/api/v1/living/", StringComparison.Ordinal)
+        && !raw.StartsWith("/api/v1/living/team/", StringComparison.Ordinal) && !raw.StartsWith("/api/v1/living/household-member/", StringComparison.Ordinal);
+
     [Fact]
     public void The_two_products_never_share_a_permission_on_one_endpoint()
     {
@@ -118,7 +122,7 @@ public class LivingApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             var codes = e.Metadata.GetMetadata<PermissionMetadata>()?.Codes ?? [];
             var living = codes.Count(c => c.StartsWith(PermissionCodes.LivingPrefix, StringComparison.Ordinal));
             Assert.True(living == 0 || living == codes.Length, $"{e.RoutePattern.RawText} mixes LIVING.* with other permissions");
-            var isLivingRoute = e.RoutePattern.RawText!.StartsWith("/api/v1/living/", StringComparison.Ordinal);
+            var isLivingRoute = IsResidentRoute(e.RoutePattern.RawText!);
             Assert.True(isLivingRoute == (living > 0), $"{e.RoutePattern.RawText}: living routes need LIVING.* and only living routes may have it");
         }
     }
@@ -126,7 +130,7 @@ public class LivingApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     [Fact]
     public void No_living_route_names_a_resident_or_takes_any_identifier_but_a_touchpoint()
     {
-        var living = Endpoints().Where(e => e.RoutePattern.RawText!.StartsWith("/api/v1/living/", StringComparison.Ordinal)).ToList();
+        var living = Endpoints().Where(e => IsResidentRoute(e.RoutePattern.RawText!)).ToList();
         Assert.NotEmpty(living);
         // The one identifier a Living route may carry is a touchpoint's public id (a guid), resolved against the resident's own items.
         Assert.All(living, e => Assert.All(e.RoutePattern.Parameters, p => Assert.Equal("touchpointId", p.Name)));

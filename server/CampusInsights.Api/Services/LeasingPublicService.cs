@@ -17,6 +17,8 @@ public interface ILeasingPublicService
     Task<TourBookingData> FindTourAsync(Guid reference, TourEmailRequest request, CancellationToken ct);
     Task<TourBookingData> RescheduleTourAsync(Guid reference, RescheduleTourRequest request, CancellationToken ct);
     Task<TourBookingData> CancelTourAsync(Guid reference, TourEmailRequest request, CancellationToken ct);
+    /// <summary>LSG9. The tours booked with an address. Not a public route: the caller must have verified the address.</summary>
+    Task<IReadOnlyList<TourBookingData>> ToursForVerifiedEmailAsync(string email, CancellationToken ct);
 }
 
 /// <summary>
@@ -33,8 +35,17 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
     {
         var (props, amenities, plans) = await store.ListAsync(null, ct);
         var avail = await store.AvailabilityAsync(null, clock.Today, ct);
-        var list = props.Select(p => new PublicPropertySummary(p.PublicId, p.Name, p.CampusName, p.UniversityName, p.MarketName, Words(p.PropertyType), p.Headline, p.WalkNote, p.OpenedDate?.Year,
-            Amenity(amenities, p.PropertyKey), plans.Where(x => x.PropertyKey == p.PropertyKey).Select(x => x.Bedrooms).Distinct().Order().ToList(), Build(avail, p.PropertyKey, plans).Status)).ToList();
+        var extras = await store.ExtrasAsync(null, ct);
+        var list = props.Select(p =>
+        {
+            var a = Build(avail, p.PropertyKey, plans);
+            var offers = extras.Offers.Where(x => x.PropertyKey == p.PropertyKey).ToList();
+            return new PublicPropertySummary(p.PublicId, p.Name, p.CampusName, p.UniversityName, p.MarketName, Words(p.PropertyType), p.Headline, p.WalkNote, p.OpenedDate?.Year,
+                Amenity(amenities, p.PropertyKey), plans.Where(x => x.PropertyKey == p.PropertyKey).Select(x => x.Bedrooms).Distinct().Order().ToList(), a.Status,
+                a.Plans.Min(x => x.MonthlyRatePerBed), offers.Select(x => x.RoomTypeCode).Distinct().Order(StringComparer.Ordinal).ToList(),
+                offers.SelectMany(x => LeasingDiscoveryRules.LeaseMonths(x.Lease5, x.Lease10, x.Lease12)).Distinct().Order().ToList(),
+                LeasingDiscoveryRules.Features.Where(code => extras.Facts.Any(f => f.PropertyKey == p.PropertyKey && f.FactCode == code)).ToList());
+        }).ToList();
         var choices = LeasingContent.Amenities.Select(a => new LeasingAmenityData(a.Key, a.Value)).ToList();
         return new LeasingPublicList(list, choices, Terms(), Note);
     }
@@ -44,8 +55,22 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
         var (props, amenities, plans) = await store.ListAsync(propertyId, ct);
         var p = props.SingleOrDefault() ?? throw ApiException.NotFound("That property was not found.");
         var avail = Build(await store.AvailabilityAsync(propertyId, clock.Today, ct), p.PropertyKey, plans);
+        var extras = await store.ExtrasAsync(propertyId, ct);
+        var offers = extras.Offers.Where(x => x.PropertyKey == p.PropertyKey).ToDictionary(x => x.Code, StringComparer.Ordinal);
+        var facts = extras.Facts.Where(x => x.PropertyKey == p.PropertyKey)
+            .Select(x => new LeasingFact(x.TopicCode, x.FactCode, x.LabelText, x.DetailText, x.Amount, x.PeriodCode, DateOnly.FromDateTime(x.ReviewedOn))).ToList();
+        var reviewed = extras.Reviews.FirstOrDefault(x => x.PropertyKey == p.PropertyKey)?.ReviewedOn;
         return new LeasingPropertyDetail(p.PublicId, p.Name, p.CampusName, p.UniversityName, p.MarketName, Words(p.PropertyType), p.Headline, p.Summary, p.WalkNote, p.OpenedDate?.Year, Amenity(amenities, p.PropertyKey),
-            plans.Where(x => x.PropertyKey == p.PropertyKey).Select(x => new LeasingFloorPlanData(x.Code, x.Name, x.Bedrooms, x.Bathrooms, x.Beds)).ToList(), AvailabilityNote, avail);
+            plans.Where(x => x.PropertyKey == p.PropertyKey).Select(x =>
+            {
+                var o = offers.GetValueOrDefault(x.Code);
+                return new LeasingFloorPlanData(x.Code, x.Name, x.Bedrooms, x.Bathrooms, x.Beds, o?.RoomTypeCode, o is null ? [] : LeasingDiscoveryRules.LeaseMonths(o.Lease5, o.Lease10, o.Lease12));
+            }).ToList(), AvailabilityNote, avail,
+            reviewed is { } r ? DateOnly.FromDateTime(r) : null,
+            facts.Select(f => new LeasingFactData(f.Topic, LeasingDiscoveryRules.TopicLabel(f.Topic), f.Code, f.Label, f.Detail, f.Amount, f.Period, f.ReviewedOn)).ToList(),
+            extras.Nearby.Where(x => x.PropertyKey == p.PropertyKey)
+                .Select(x => new LeasingNearbyData(x.KindCode, x.PlaceName, x.WalkMinutes, x.TransitMinutes, x.SourceText, DateOnly.FromDateTime(x.ReviewedOn))).ToList(),
+            LeasingDiscoveryRules.Answers(facts).Select(a => new LeasingPropertyAnswer(a.Topic, a.Question, a.Answer, a.ReviewedOn)).ToList());
     }
 
     /// <summary>One property's availability: each of its floor plans through the pure rules, the count date as the "as of", and a property status that never claims "none" while a plan has no answer.</summary>
@@ -83,7 +108,8 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
         var property = await store.FindPropertyAsync(r.PropertyId!.Value, ct) ?? throw ApiException.NotFound("That property was not found.");
         var email = LeasingLeadRules.NormalizeEmail(r.Email);
         var phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
-        var result = await store.AddLeadAsync(new NewLeasingLead(property.Key, r.GivenName!.Trim(), email, phone, r.FollowUp!, r.MoveInTerm, LeasingLeadRules.ConsentVersion, clock.UtcNow),
+        var result = await store.AddLeadAsync(new NewLeasingLead(property.Key, r.GivenName!.Trim(), email, phone, r.FollowUp!, r.MoveInTerm, LeasingLeadRules.ConsentVersion, clock.UtcNow,
+                LeasingMarketingRules.NormalizeRawCode(r.CampaignCode), r.Variant is "A" or "B" ? r.Variant : null),
             LeasingLeadRules.DuplicateWindowDays, LeasingLeadRules.DailyLeadsPerEmail, ct);
         if (result.Capped) throw ApiException.RateLimited("This email address has reached today's limit for interest forms. Try again tomorrow, or ask a person.");
         await audit.WriteAsync("anonymous", result.Duplicate ? "LEASING_LEAD_REPEATED" : "LEASING_LEAD_CREATED", "LeasingLead", result.PublicId, AuditOutcome.Success, new { property = r.PropertyId, followUp = r.FollowUp }, ct);
@@ -141,6 +167,7 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
         if (challenge.Problem(r.Challenge, r.Website, clock.UtcNow) is { } botProblem)
             throw ApiException.Invalid(errors: new Dictionary<string, string[]> { ["challenge"] = [botProblem] });
         var errors = new Dictionary<string, string[]>(LeasingTourRules.Check(r.SlotDate, r.StartTime, r.GivenName, r.Email, r.Phone, r.FollowUp, r.Consent, r.ConsentVersion));
+        foreach (var (k, v) in LeasingDiscoveryRules.CheckParty(r.PartySize, r.AccessNeed)) errors[k] = v;
         if (r.PropertyId is null) errors["propertyId"] = ["Choose a property."];
         if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
         var property = await store.FindPropertyAsync(r.PropertyId!.Value, ct) ?? throw ApiException.NotFound("That property was not found.");
@@ -149,11 +176,12 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
         if (LeasingTourRules.Find(offer, r.SlotDate, start) is null) throw Gone();
         var email = LeasingLeadRules.NormalizeEmail(r.Email);
         var phone = string.IsNullOrWhiteSpace(r.Phone) ? null : r.Phone.Trim();
-        var result = await store.AddTourAsync(new NewTourBooking(property.Key, r.SlotDate!.Value, start, r.GivenName!.Trim(), email, phone, r.FollowUp!, LeasingLeadRules.ConsentVersion, clock.UtcNow), LeasingTourRules.DailyBookingsPerEmail, ct);
+        var result = await store.AddTourAsync(new NewTourBooking(property.Key, r.SlotDate!.Value, start, r.GivenName!.Trim(), email, phone, r.FollowUp!, LeasingLeadRules.ConsentVersion, clock.UtcNow,
+            r.PartySize ?? 1, string.IsNullOrEmpty(r.AccessNeed) ? null : r.AccessNeed), LeasingTourRules.DailyBookingsPerEmail, ct);
         if (result.Capped) throw ApiException.RateLimited("This email address has reached today's limit for tour bookings. Try again tomorrow, or ask a person.");
         if (result.Unavailable) throw Gone();
         await audit.WriteAsync("anonymous", "LEASING_TOUR_BOOKED", "LeasingTourBooking", result.PublicId, AuditOutcome.Success, new { property = r.PropertyId, date = r.SlotDate, time = r.StartTime, followUp = r.FollowUp }, ct);
-        var row = new TourBookingRow(result.PublicId, r.PropertyId.Value, property.Name, r.SlotDate.Value.ToDateTime(TimeOnly.MinValue), start, "BOOKED", email, r.FollowUp!, 0);
+        var row = await store.FindTourAsync(result.PublicId, email, ct) ?? throw ApiException.NotFound("That booking was not found.");
         return Booking(row, "Your tour is booked. Keep the reference: with the email address you used, it lets you change or cancel the booking. This is a demonstration, so nothing was sent.");
     }
 
@@ -179,7 +207,7 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
             case TourChange.Unavailable: throw Gone();
         }
         await audit.WriteAsync("anonymous", "LEASING_TOUR_RESCHEDULED", "LeasingTourBooking", reference, AuditOutcome.Success, new { property = row.PropertyPublicId, date = r.SlotDate, time = r.StartTime }, ct);
-        var moved = row with { SlotDate = r.SlotDate.Value.ToDateTime(TimeOnly.MinValue), Start = start.Value, RescheduleCount = row.RescheduleCount + 1 };
+        var moved = await store.FindTourAsync(reference, email, ct) ?? throw ApiException.NotFound("We could not find that booking.");
         return Booking(moved, "Your tour has moved. This is a demonstration, so nothing was sent.");
     }
 
@@ -191,6 +219,9 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
         await audit.WriteAsync("anonymous", "LEASING_TOUR_CANCELLED", "LeasingTourBooking", reference, AuditOutcome.Success, new { property = row.PropertyPublicId }, ct);
         return Booking(row with { StatusCode = "CANCELLED" }, "Your tour is cancelled and the place is free for someone else. You can book another time.");
     }
+
+    public async Task<IReadOnlyList<TourBookingData>> ToursForVerifiedEmailAsync(string email, CancellationToken ct) =>
+        (await store.ToursByEmailAsync(LeasingLeadRules.NormalizeEmail(email), ct)).Select(r => Booking(r, "")).ToList();
 
     /// <summary>The booking for a reference and email, or the same 404 whichever of the two is wrong, so a reference alone reveals nothing.</summary>
     private async Task<TourBookingRow> OwnTourAsync(Guid reference, string? email, CancellationToken ct)
@@ -208,7 +239,8 @@ public sealed class LeasingPublicService(ILeasingPublicStore store, LeadChalleng
         var canChange = LeasingTourRules.CanChange(row.StatusCode, date, clock.Today);
         var reminders = canChange ? LeasingTourRules.Reminders(date, row.Start, row.FollowUpCode).Select(x => new TourReminderData(x.When, x.How)).ToList() : [];
         return new TourBookingData(row.PublicId, row.PropertyPublicId, row.PropertyName, date, LeasingTourRules.DayLabel(date), LeasingTourRules.TimeKey(row.Start), LeasingTourRules.TimeLabel(row.Start), LeasingTourRules.SlotMinutes,
-            status, LeasingTourRules.StatusLabel(status), canChange, canChange ? LeasingTourRules.ReschedulesLeft(row.RescheduleCount) : 0, LeasingLeadRules.Mask(row.Email), row.FollowUpCode, reminders, LeasingTourRules.ReminderNote, message);
+            status, LeasingTourRules.StatusLabel(status), canChange, canChange ? LeasingTourRules.ReschedulesLeft(row.RescheduleCount) : 0, LeasingLeadRules.Mask(row.Email), row.FollowUpCode, reminders, LeasingTourRules.ReminderNote, message,
+            row.PartySize, row.AccessNeedCode is { } need ? LeasingDiscoveryRules.AccessNeeds.GetValueOrDefault(need, need) : null, row.HostName);
     }
 
     private static List<LeasingAmenityData> Amenity(IReadOnlyList<LeasingAmenityRow> all, long key) =>

@@ -21,6 +21,10 @@ public class TouchpointRow
     public int ExtensionCount { get; set; }
     public string? ResponseText { get; set; }
     public int? ResponseRating { get; set; }
+    public string? IssuerText { get; set; }
+    public DateOnly? RelevantUntil { get; set; }
+    public Guid? ReplacedById { get; set; }
+    public string? ReplacedByTitle { get; set; }
 }
 
 public sealed record TouchpointEventRow(string EventCode, DateTime OccurredAtUtc, string ChannelCode, string ActorKindCode);
@@ -55,9 +59,11 @@ public sealed class DapperTouchpointStore(IDbConnectionFactory db) : ITouchpoint
         SELECT t.PublicId, t.TemplateCode, t.KindCode, t.CategoryCode, t.StageCode, t.TitleText, t.BodyText, t.AckCode, t.AckVersion, t.StatusCode,
                COALESCE(t.IssuedDate, DATEADD(DAY, t.IssuedOffsetDays, @today)) AS IssuedOn,
                COALESCE(t.DueDate, DATEADD(DAY, t.DueOffsetDays, @today)) AS DueOn,
-               t.ExtensionCount, t.ResponseText, CAST(t.ResponseRating AS INT) AS ResponseRating
+               t.ExtensionCount, t.ResponseText, CAST(t.ResponseRating AS INT) AS ResponseRating,
+               t.IssuerText, COALESCE(t.RelevantUntilDate, DATEADD(DAY, t.RelevantUntilOffsetDays, @today)) AS RelevantUntil, n.PublicId AS ReplacedById, n.TitleText AS ReplacedByTitle
         FROM app.fnResidentSelf(@userKey) s
         JOIN app.ResidentTouchpoint t ON t.ResidentProfileKey = s.ResidentProfileKey
+        LEFT JOIN app.ResidentTouchpoint n ON n.ResidentTouchpointKey = t.ReplacedByTouchpointKey AND n.ResidentProfileKey = t.ResidentProfileKey
         """;
 
     private sealed class DetailRow : TouchpointRow

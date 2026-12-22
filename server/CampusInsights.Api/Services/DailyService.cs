@@ -12,6 +12,11 @@ public interface IDailyService
     Task<RequestsData> AddRequestAsync(UserRecord user, NewRequestRequest request, CancellationToken ct);
     Task<RequestsData> AdvanceRequestAsync(UserRecord user, Guid id, CancellationToken ct);
     Task<RequestsData> RateRequestAsync(UserRecord user, Guid id, RateRequestRequest request, CancellationToken ct);
+    Task<RequestsData> AddNoteAsync(UserRecord user, Guid id, RequestNoteRequest request, CancellationToken ct);
+    Task<RequestsData> StillNotFixedAsync(UserRecord user, Guid id, StillNotFixedRequest request, CancellationToken ct);
+    Task<PackagesData> ReportPackageAsync(UserRecord user, Guid id, PackageIssueRequest request, CancellationToken ct);
+    Task<AmenitiesData> JoinWaitlistAsync(UserRecord user, AmenityBookRequest request, CancellationToken ct);
+    Task<AmenitiesData> LeaveWaitlistAsync(UserRecord user, Guid id, CancellationToken ct);
     Task<PackagesData> PackagesAsync(UserRecord user, CancellationToken ct);
     Task<PackagesData> CollectPackageAsync(UserRecord user, Guid id, CancellationToken ct);
     Task<GuestsData> GuestsAsync(UserRecord user, CancellationToken ct);
@@ -64,7 +69,9 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
     {
         var problem = RequestRules.Check(request.Category, request.Description, request.PhotoCode);
         if (problem is { } p) throw Bad(p.Field, p.Message);
-        if (!await store.AddRequestAsync(user.Id, request.Category, request.Description.Trim(), request.PermissionToEnter, request.HasPets, request.PhotoCode, clock.Today, ct)) throw NotResident();
+        if (RequestDetailRules.Check(request.Urgency, request.Location, request.Contact) is { } d) throw Bad(d.Field, d.Message);
+        var detail = new RequestDetail(request.Urgency ?? RequestDetailRules.Routine, request.Location, request.Contact ?? RequestDetailRules.InApp);
+        if (!await store.AddRequestAsync(user.Id, request.Category, request.Description.Trim(), request.PermissionToEnter, request.HasPets, request.PhotoCode, clock.Today, detail, ct)) throw NotResident();
         await audit.WriteAsync(user.ExternalSubject, "LIVING_REQUEST_ADD", "LIVING", null, AuditOutcome.Success, new { category = request.Category }, ct);
         return await BuildRequests(user, ct);
     }
@@ -96,6 +103,30 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         return await BuildRequests(user, ct);
     }
 
+    public async Task<RequestsData> AddNoteAsync(UserRecord user, Guid id, RequestNoteRequest request, CancellationToken ct)
+    {
+        if (RequestDetailRules.CheckNote(request.Kind, request.Text) is { } p) throw Bad(p.Field, p.Message);
+        var read = await store.RequestsAsync(user.Id, clock.Today, ct) ?? throw NotResident();
+        var row = read.Items.FirstOrDefault(r => r.Id == id) ?? throw ApiException.NotFound();
+        if (!RequestDetailRules.CanAdd(request.Kind, row.Status)) throw ApiException.Conflict("This request is done. Ask for a follow-up instead.");
+        var outcome = await store.AddNoteAsync(user.Id, id, request.Kind, request.Text.Trim(), DailyParameters.MaxNotesPerRequest, clock.Today, ct);
+        if (outcome == NoteOutcome.NotFound) throw ApiException.NotFound();
+        if (outcome == NoteOutcome.TooMany) throw ApiException.Conflict("This request already has as many notes as it can hold. Ask at the front desk.");
+        await audit.WriteAsync(user.ExternalSubject, "LIVING_REQUEST_NOTE", "LIVING", null, AuditOutcome.Success, new { kind = request.Kind }, ct);
+        return await BuildRequests(user, ct);
+    }
+
+    public async Task<RequestsData> StillNotFixedAsync(UserRecord user, Guid id, StillNotFixedRequest request, CancellationToken ct)
+    {
+        if (RequestDetailRules.CheckReason(request.Reason) is { } p) throw Bad(p.Field, p.Message);
+        var read = await store.RequestsAsync(user.Id, clock.Today, ct) ?? throw NotResident();
+        var row = read.Items.FirstOrDefault(r => r.Id == id) ?? throw ApiException.NotFound();
+        if (row.Status != RequestStages.Done) throw ApiException.Conflict("This request is still open. Add a note to it instead.");
+        if (!await store.OpenRecoveryAsync(user.Id, id, request.Reason.Trim(), clock.Today, ct)) throw ApiException.Conflict("You have already told the team this is not fixed.");
+        await audit.WriteAsync(user.ExternalSubject, "LIVING_REQUEST_REOPEN", "LIVING", null, AuditOutcome.Success, new { }, ct);
+        return await BuildRequests(user, ct);
+    }
+
     private async Task<RequestsData> BuildRequests(UserRecord user, CancellationToken ct)
     {
         var read = await store.RequestsAsync(user.Id, clock.Today, ct) ?? throw NotResident();
@@ -103,20 +134,29 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         var items = read.Items.Select(r =>
         {
             var cat = RequestRules.Find(r.Category);
+            var recovery = (read.Cases ?? []).FirstOrDefault(k => k.RequestId == r.Id);
             var (from, to) = RequestRules.Window(r.Created, r.Category);
             var reached = RequestStages.Order.Select((o, i) => (o, i)).ToList();
             var at = RequestStages.Order.Select(o => o.Code).ToList().IndexOf(r.Status);
             var steps = reached.Select(x => new RequestStepData(x.o.Code, x.o.Label, x.i <= at)).ToList();
             return new RequestData(r.Id, r.Category, cat?.Label ?? "Something else", r.Description, r.Status, r.Created, from, to, r.Enter, r.Pets, r.Photo, r.Rating, r.FollowUp,
-                RequestRules.CanRate(r.Status, r.Rating), demo && RequestStages.Next(r.Status) is not null, steps);
+                RequestRules.CanRate(r.Status, r.Rating), demo && RequestStages.Next(r.Status) is not null, steps,
+                r.Urgency, RequestDetailRules.Label(RequestDetailRules.Urgencies, r.Urgency) ?? "Routine", RequestDetailRules.Label(RequestDetailRules.Locations, r.Location),
+                RequestDetailRules.Label(RequestDetailRules.Contacts, r.Contact) ?? "In the app", r.UpdatedOn,
+                (read.Notes ?? []).Where(n => n.RequestId == r.Id).Select(n => new RequestNoteData(n.FromTeam, n.Kind, n.Text, n.Date)).ToList(),
+                r.Status != RequestStages.Done, r.Status == RequestStages.Done && recovery is null,
+                recovery is null ? null : new RecoveryData(recovery.Status, recovery.Reason, recovery.Reply, recovery.Opened));
         }).ToList();
         var already = read.Items.Select(r => r.Description).ToHashSet();
         var suggestions = read.Defects
             .Where(d => !already.Contains(d.Note))
             .Select(d => new RequestSuggestionData(d.Area, InspectionCatalog.Areas.FirstOrDefault(a => a.Code == d.Area).Label ?? d.Area, RequestRules.CategoryForArea(d.Area), d.Note, d.Photo)).ToList();
         return new RequestsData(items, RequestRules.Categories.Select(c => new RequestCategoryData(c.Code, c.Label)).ToList(),
-            InspectionCatalog.SamplePhotos.Select(p => new InspectionPhotoData(p.Code, p.Label)).ToList(), suggestions, DailyParameters.MaxDescription, RequestNote);
+            InspectionCatalog.SamplePhotos.Select(p => new InspectionPhotoData(p.Code, p.Label)).ToList(), suggestions, DailyParameters.MaxDescription, RequestNote,
+            Options(RequestDetailRules.Urgencies), Options(RequestDetailRules.Locations), Options(RequestDetailRules.Contacts), RequestDetailRules.EmergencyNote, DailyParameters.MaxRequestNote);
     }
+
+    private static List<RequestCategoryData> Options(IReadOnlyList<(string Code, string Label)> list) => list.Select(x => new RequestCategoryData(x.Code, x.Label)).ToList();
 
     // ---- Packages -----------------------------------------------------------------------------------------------
 
@@ -130,6 +170,17 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         return await BuildPackages(user, ct);
     }
 
+    public async Task<PackagesData> ReportPackageAsync(UserRecord user, Guid id, PackageIssueRequest request, CancellationToken ct)
+    {
+        if (PackageIssueRules.Check(request.Code, request.Note) is { } p) throw Bad(p.Field, p.Message);
+        var rows = await store.PackagesAsync(user.Id, clock.Today, ct) ?? throw NotResident();
+        if (rows.All(r => r.Id != id)) throw ApiException.NotFound("That parcel is not yours.");
+        var note = string.IsNullOrWhiteSpace(request.Note) ? null : request.Note.Trim();
+        if (!await store.ReportPackageAsync(user.Id, id, request.Code, note, clock.Today, ct)) throw ApiException.Conflict("A problem with this parcel is already open.");
+        await audit.WriteAsync(user.ExternalSubject, "LIVING_PACKAGE_ISSUE", "LIVING", null, AuditOutcome.Success, new { code = request.Code }, ct);
+        return await BuildPackages(user, ct);
+    }
+
     private async Task<PackagesData> BuildPackages(UserRecord user, CancellationToken ct)
     {
         var today = clock.Today;
@@ -138,9 +189,11 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         {
             var waiting = p.PickedUp is null;
             return new PackageData(p.Id, p.Carrier, p.Received, waiting ? "WAITING" : "COLLECTED", waiting ? p.PickupCode : null, waiting ? p.Shelf : null,
-                waiting ? PackageRules.DaysWaiting(p.Received, today) : 0, PackageRules.CollectSoon(p.Received, p.PickedUp, today), p.PickedUp);
+                waiting ? PackageRules.DaysWaiting(p.Received, today) : 0, PackageRules.CollectSoon(p.Received, p.PickedUp, today), p.PickedUp,
+                p.IssueCode is null ? null : new PackageIssueData(p.IssueCode, PackageIssueRules.Types.FirstOrDefault(t => t.Code == p.IssueCode).Label ?? p.IssueCode, p.IssueStatus!, p.IssueReply),
+                p.IssueStatus != "OPEN");
         }).ToList();
-        return new PackagesData(items, items.Count(i => i.Status == "WAITING"), PackageNote);
+        return new PackagesData(items, items.Count(i => i.Status == "WAITING"), PackageNote, Options(PackageIssueRules.Types));
     }
 
     // ---- Guests -------------------------------------------------------------------------------------------------
@@ -205,6 +258,33 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         return await BuildAmenities(user, ct);
     }
 
+    public async Task<AmenitiesData> JoinWaitlistAsync(UserRecord user, AmenityBookRequest request, CancellationToken ct)
+    {
+        var today = clock.Today;
+        if (request.Date < today || request.Date > today.AddDays(DailyParameters.AmenityAdvanceDays)) throw Bad("date", $"Choose from today up to {DailyParameters.AmenityAdvanceDays} days ahead.");
+        if (request.Date == today && NowMinute() > request.StartMinute + DailyParameters.NoShowReleaseMinutes) throw ApiException.Conflict("That time has passed.");
+        _ = await store.AmenitiesAsync(user.Id, today, today, today, ct) ?? throw NotResident();
+        var outcome = await store.JoinWaitlistAsync(user.Id, request.AmenityId, request.Date, request.StartMinute, DailyParameters.MaxWaitlist, today, ct);
+        switch (outcome)
+        {
+            case WaitOutcome.NoSuchAmenity: throw ApiException.NotFound("That amenity time is not available.");
+            case WaitOutcome.NotFull: throw ApiException.Conflict("That time has a place. Book it instead.");
+            case WaitOutcome.AlreadyWaiting: throw ApiException.Conflict("You are already on the waitlist for that time.");
+            case WaitOutcome.AlreadyBooked: throw ApiException.Conflict("You already have this amenity that day.");
+            case WaitOutcome.TooMany: throw ApiException.Conflict($"You can wait for {DailyParameters.MaxWaitlist} times at once. Leave one to join another.");
+        }
+        await audit.WriteAsync(user.ExternalSubject, "LIVING_AMENITY_WAIT", "LIVING", null, AuditOutcome.Success, new { date = request.Date, startMinute = request.StartMinute }, ct);
+        return await BuildAmenities(user, ct);
+    }
+
+    public async Task<AmenitiesData> LeaveWaitlistAsync(UserRecord user, Guid id, CancellationToken ct)
+    {
+        _ = await store.AmenitiesAsync(user.Id, clock.Today, clock.Today, clock.Today, ct) ?? throw NotResident();
+        if (!await store.LeaveWaitlistAsync(user.Id, id, ct)) throw ApiException.NotFound("You are not on that waitlist.");
+        await audit.WriteAsync(user.ExternalSubject, "LIVING_AMENITY_UNWAIT", "LIVING", null, AuditOutcome.Success, new { }, ct);
+        return await BuildAmenities(user, ct);
+    }
+
     private int NowMinute() { var n = clock.UtcNow; return n.Hour * 60 + n.Minute; }
 
     private async Task<AmenitiesData> BuildAmenities(UserRecord user, CancellationToken ct)
@@ -213,6 +293,7 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
         var nowMinute = NowMinute();
         var last = today.AddDays(DailyParameters.AmenityAdvanceDays);
         var read = await store.AmenitiesAsync(user.Id, today, last, today, ct) ?? throw NotResident();
+        var waits = read.Waiting ?? [];
         var amenities = read.Amenities.Select(a => new AmenityData(a.Id, a.Code, a.Label, a.Capacity,
             Enumerable.Range(0, DailyParameters.AmenityAdvanceDays + 1).Select(d => today.AddDays(d)).Select(date =>
                 new AmenityDayData(date, AmenityRules.SlotStarts(a.Open, a.Close, a.SlotMinutes).Select(start =>
@@ -220,12 +301,19 @@ public sealed class DailyService(IDailyStore store, ILivingStore living, LivingO
                     var t = read.Taken.FirstOrDefault(x => x.AmenityId == a.Id && x.Date == date && x.Start == start);
                     var remaining = AmenityRules.Remaining(a.Capacity, t?.Taken ?? 0);
                     return new AmenitySlotData(start, start + a.SlotMinutes, remaining, t?.Mine ?? false, remaining == 0 && !(t?.Mine ?? false),
-                        date == today && nowMinute > start + DailyParameters.NoShowReleaseMinutes);
-                }).ToList())).ToList())).ToList();
+                        date == today && nowMinute > start + DailyParameters.NoShowReleaseMinutes, waits.Any(w => w.AmenityId == a.Id && w.Date == date && w.Start == start));
+                }).ToList())).ToList(), a.Rules, a.Access)).ToList();
         var labels = read.Amenities.ToDictionary(a => a.Id, a => (a.Label, a.SlotMinutes));
         var bookings = read.Mine.Where(b => labels.ContainsKey(b.AmenityId))
             .Select(b => new AmenityBookingData(b.Id, b.AmenityId, labels[b.AmenityId].Label, b.Date, b.Start, b.Start + labels[b.AmenityId].SlotMinutes,
                 AmenityRules.Status(b.Cancelled, b.CheckedIn, b.Date, b.Start, today, nowMinute))).ToList();
-        return new AmenitiesData(today, amenities, bookings, DailyParameters.MaxUpcomingBookings, DailyParameters.NoShowReleaseMinutes, AmenityNote);
+        var waitlist = waits.Where(w => labels.ContainsKey(w.AmenityId)).Select(w =>
+        {
+            var capacity = read.Amenities.First(a => a.Id == w.AmenityId).Capacity;
+            var taken = read.Taken.FirstOrDefault(t => t.AmenityId == w.AmenityId && t.Date == w.Date && t.Start == w.Start)?.Taken ?? 0;
+            var past = w.Date == today && nowMinute > w.Start + DailyParameters.NoShowReleaseMinutes;
+            return new AmenityWaitData(w.Id, w.AmenityId, labels[w.AmenityId].Label, w.Date, w.Start, w.Start + labels[w.AmenityId].SlotMinutes, !past && AmenityRules.Remaining(capacity, taken) > 0);
+        }).ToList();
+        return new AmenitiesData(today, amenities, bookings, DailyParameters.MaxUpcomingBookings, DailyParameters.NoShowReleaseMinutes, AmenityNote, waitlist, DailyParameters.MaxWaitlist);
     }
 }

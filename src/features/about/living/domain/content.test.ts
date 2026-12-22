@@ -11,7 +11,7 @@ describe('Campus Living About content', () => {
     expect(LIVING_SITE.endPath).toBe('try')
   })
   it('walks the pages in order and ends on the tour', () => {
-    expect(nextPage('', LIVING_SITE.pages, LIVING_SITE.endPath)?.path).toBe('campus-one')
+    expect(nextPage('', LIVING_SITE.pages, LIVING_SITE.endPath)?.path).toBe('intelligence')
     expect(nextPage('try', LIVING_SITE.pages, LIVING_SITE.endPath)).toBeNull()
     expect(nextPage('status', LIVING_SITE.pages, LIVING_SITE.endPath)?.path).toBe('try')
   })

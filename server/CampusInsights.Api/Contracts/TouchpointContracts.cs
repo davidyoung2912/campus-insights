@@ -6,7 +6,8 @@ namespace CampusInsights.Api.Contracts;
 /// </summary>
 public sealed record TouchpointItemData(
     Guid Id, string TemplateCode, string Kind, string Category, string StageCode, string Title, string Body, string Status,
-    DateOnly IssuedOn, DateOnly? DueOn, int? DaysToDue, bool NeedsYou, bool Unseen, IReadOnlyList<string> Allowed);
+    DateOnly IssuedOn, DateOnly? DueOn, int? DaysToDue, bool NeedsYou, bool Unseen, IReadOnlyList<string> Allowed,
+    string? Issuer, DateOnly? RelevantUntil, bool PastRelevance, Guid? ReplacedById, string? ReplacedByTitle);
 
 /// <summary>Counts over every touchpoint, whatever filter the list used.</summary>
 public sealed record TouchpointCountsData(int All, int NeedsYou, int Unseen, int Open, int Done);

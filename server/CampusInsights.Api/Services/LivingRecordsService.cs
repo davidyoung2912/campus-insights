@@ -46,11 +46,11 @@ public sealed class LivingRecordsService(ILivingService living, ITouchpointServi
         });
         await Section(async () =>
         {
-            foreach (var r in (await daily.RequestsAsync(user, ct)).Items) Add("Repairs", r.CategoryLabel, r.Created, r.Status, $"{r.Description}{(r.Rating is { } n ? $" (rated {n})" : "")}");
+            foreach (var r in (await daily.RequestsAsync(user, ct)).Items) Add("Repairs", r.CategoryLabel, r.Created, r.Status, $"{r.Description}{(r.Rating is { } n ? $" (rated {n})" : "")}{string.Concat(r.Notes.Where(x => !x.FromTeam).Select(x => $" | You wrote: {x.Text}"))}{(r.Recovery is { } k ? $" | Not fixed: {k.Reason}" : "")}");
         });
         await Section(async () =>
         {
-            foreach (var k in (await daily.PackagesAsync(user, ct)).Items) Add("Parcels", k.Carrier, k.Received, k.Status, null);
+            foreach (var k in (await daily.PackagesAsync(user, ct)).Items) Add("Parcels", k.Carrier, k.Received, k.Status, k.Issue is null ? null : $"Problem reported: {k.Issue.Label}");
         });
         await Section(async () =>
         {

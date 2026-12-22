@@ -1,5 +1,6 @@
 import type { ConstituentId } from '../../../shared/product/product'
 import { appBase, page, type AppDef, type PageDef, type ProfileDef, type TabDef } from '../../../domain/constituentApps/types'
+import { LEASING_PERSONA_PROFILES, LEASING_PERSONA_TABS, TEAM_HOME } from './leasingPersonas'
 
 export { appBase, page }
 export type { AppDef, PageDef, ProfileDef, TabDef } from '../../../domain/constituentApps/types'
@@ -46,6 +47,10 @@ const FAMILY: AppDef = {
     { key: 'me', label: 'Me', area: 'plum', blurb: 'Your relationship, notifications and settings.', pages: [
       page('me', 'Me', 'Your relationship, your notification choices and your display settings.', ['Explain each permission in plain words', 'Keep your notification choices separate from the resident’s', 'Let you leave a relationship'], 'FAM1', '5.4 E', 'wave'),
     ] },
+  ],
+  groups: [
+    { title: 'Money and Documents', blurb: 'People with a financial tie to the lease. They see only the charges and paperwork that are theirs.', codes: ['guarantor', 'payer'] },
+    { title: 'Emergencies Only', blurb: 'Someone to reach if something serious happens. No money, documents or move-in tasks.', codes: ['emergency'] },
   ],
   profiles: [
     { code: 'guarantor', name: 'Guarantor', story: 'Guarantor on one lease', tabs: ['money', 'documents', 'move-in'],
@@ -97,6 +102,10 @@ const CREW: AppDef = {
       page('me', 'Me', 'Your role, your company’s documents and your display settings.', ['Show your role and what it allows', 'Show your company’s compliance documents and expiry dates', 'Show the properties you are cleared for'], 'CRW1', '6.4 A', 'wave'),
     ] },
   ],
+  groups: [
+    { title: 'Vendor Office', blurb: 'People who run the company account and decide who does which job.', codes: ['admin', 'dispatcher'] },
+    { title: 'On Site', blurb: 'People who do the work, with their own jobs, checklists and evidence.', codes: ['technician'] },
+  ],
   profiles: [
     { code: 'admin', name: 'Vendor administrator', story: 'Runs the company account', tabs: ['jobs', 'turns', 'invoices'],
       welcome: { intro: 'You run your company\'s account. You see all of its jobs and crew batches, and the documents and properties that decide who may be sent where.', firstSteps: ['Check Me for documents that are about to expire', 'Open Jobs to accept, decline or assign the work offered', 'Open Turns to plan a crew batch for a turn'] },
@@ -118,7 +127,7 @@ const CREW: AppDef = {
 const LEASING: AppDef = {
   id: 'leasing',
   homeIntro: 'Look around without signing in. Availability and pricing carry an “as of” time, and a person can always take over.',
-  relationshipHeading: 'Your visit',
+  relationshipHeading: 'Your role',
   publicEntry: true,
   summary: [
     'Browse live availability by university, property and move-in date, with the price and when it was last checked.',
@@ -132,10 +141,12 @@ const LEASING: AppDef = {
       page('search', 'Find a place', 'Search by university, property and move-in date.', ['Search properties and floor plans', 'Show amenities and what is nearby', 'Offer a waitlist when availability is not known'], 'LSG1', '8.3 A', 'idea'),
       page('property', 'Property and floor plans', 'One property: floor plans, amenities and photos.', ['Show floor plans and room types', 'Show what is included', 'Save a favourite'], 'LSG1', '8.3 A', 'keys'),
       page('pricing', 'Availability and pricing', 'What is open and what it costs, with when it was last checked.', ['Show rent and the known recurring charges', 'State what is included and what is not', 'Say plainly that a price is an estimate until the lease'], 'LSG2', '8.3 A, 8.3 B', 'calendar'),
+      page('compare', 'Compare and shortlist', 'Floor plans side by side and the places you are keeping, without leaving any details.', ['Compare up to three floor plans', 'Keep a shortlist with your own labels and notes', 'Move it to your account once verified'], 'LSG9', '8.3 A, 8.3 F', 'checklist'),
     ] },
+    ...LEASING_PERSONA_TABS.filter((t) => ['application', 'shared', 'costs'].includes(t.key)),
     { key: 'tour', label: 'Tour', area: 'teal', blurb: 'Book a tour with a person.', pages: [
       page('book', 'Book a tour', 'Choose a time for a staffed tour.', ['Show open tour times', 'Confirm and remind you', 'Let you reschedule'], 'LSG4', '8.3 D', 'calendar'),
-      page('self', 'Self-guided tour', 'Planned for properties that can support it safely, with a person as the fallback.', ['Check you in at the property', 'Give time-limited access, only where the property supports it', 'Always offer a staffed tour instead'], 'LSG4', '8.3 D', 'keys', 'Planned'),
+      page('self', 'Self-guided tour', 'Check whether a tour you booked can be self-guided, with a person as the fallback. Access is simulated and opens no door.', ['Show every check and its result', 'Give time-limited access, only where the property supports it', 'Always offer a staffed tour instead'], 'LSG14', '8.3 D', 'keys'),
     ] },
     { key: 'ask', label: 'Ask', area: 'pink', blurb: 'Questions answered, and a person when you want one.', pages: [
       page('questions', 'Ask a question', 'Approved answers about floor plans, amenities, policies and tours.', ['Answer from approved information only', 'Never promise a price, discount or lease term', 'Offer a person at any point'], 'LSG3', '8.3 C', 'thinking'),
@@ -144,13 +155,20 @@ const LEASING: AppDef = {
     { key: 'apply', label: 'Apply', area: 'gold', blurb: 'Your saved choices and the application.', pages: [
       page('saved', 'Saved choices', 'The property and floor plan you saved, kept for you once you verify.', ['Keep your saved places', 'Keep where you first heard of us', 'Move them into your application'], 'LSG5', '8.3 F', 'checklist'),
       page('apply', 'Apply', 'A hand-off to the application. Screening, the lease and payment stay with their own systems.', ['Hand off to a simulated application page', 'Show status only when that system reports it', 'Offer a Campus Living invitation once a lease exists'], 'LSG5', '8.3 F, 8.4', 'thumbs-up'),
+      page('share', 'Share with family', 'Choose what a family supporter sees, and stop it at any time.', ['Share saved places and one tour', 'See when it was opened', 'Stop one share or all of them'], 'LSG12', 'LE03-02', 'checklist'),
     ] },
+    ...LEASING_PERSONA_TABS.filter((t) => !['application', 'shared', 'costs'].includes(t.key)),
     { key: 'me', label: 'Me', area: 'plum', blurb: 'Verify, and your contact choices.', pages: [
       page('me', 'Me', 'Verify who you are to save choices, book a tour or apply, and say how we may contact you.', ['Verify with an email address or phone', 'Choose how and when we contact you', 'Delete your saved details'], 'LSG1', '4.7, 8.3 F', 'wave'),
     ] },
   ],
+  groups: [
+    { title: 'Looking for a Home', blurb: 'Students at different points of choosing a place and applying, and the family helping them.', codes: ['visitor', 'verified', 'applicant', 'co_applicant', 'guarantor', 'supporter'] },
+    { title: 'Leasing Team', blurb: 'Campus staff who lead leasing results, follow up and run tours.', codes: ['leasing_manager', 'consultant', 'tour_coordinator'] },
+    { title: 'Marketing', blurb: 'Campus staff who create demand. One person prepares and a second approves and publishes.', codes: ['marketing_manager'] },
+  ],
   profiles: [
-    { code: 'visitor', name: 'Visitor', story: 'Just looking, not signed in', tabs: ['tour', 'ask'],
+    { code: 'visitor', name: 'Visitor', story: 'Just looking, not signed in', lockedCards: ['apply'], tabs: ['tour', 'ask'],
       welcome: { intro: 'You are looking around without an account. Availability and prices say when they were last checked, and a person can take over whenever you like.', firstSteps: ['Browse to see what is available and what it costs', 'Ask a question, or ask for a person', 'Book a staffed tour. No account is needed'] },
       includes: ['Searching, pricing and approved answers', 'Booking a staffed tour with a reference to change it, and no account'],
       excludes: ['Saved choices and applying', 'Anything that needs to know who you are'],
@@ -158,7 +176,8 @@ const LEASING: AppDef = {
     { code: 'verified', name: 'Verified prospect', story: 'Verified, with saved choices', tabs: ['tour', 'ask', 'apply'],
       welcome: { intro: 'You have verified an email address or phone, so your choices can be kept. You are still not a resident, and no lease information is shown.', firstSteps: ['Browse and save the places you like', 'Book or change a tour', 'Apply, to hand your saved choices to the application'] },
       includes: ['Everything a visitor can do', 'Saved choices and tour bookings', 'The hand-off to the application'],
-      excludes: ['Any resident or lease information (you are not a resident)'], lockedNote: '' },
+      excludes: ['Any resident or lease information (you are not a resident)'], lockedNote: 'Sign in as the persona it belongs to.', lockedCards: [] },
+    ...LEASING_PERSONA_PROFILES,
   ],
 }
 
@@ -195,6 +214,9 @@ const CONNECT: AppDef = {
     { key: 'me', label: 'Me', area: 'plum', blurb: 'Your organization, access and settings.', pages: [
       page('me', 'Me', 'Your organization, what your access covers, and when it is next reviewed.', ['Show the agreement and properties you can see', 'Show your access review date', 'Show your display settings'], 'CON1', '7.6', 'wave'),
     ] },
+  ],
+  groups: [
+    { title: 'University Partners', blurb: 'People at a partner university. Each sees only what the agreement allows, never resident records.', codes: ['director', 'facilities'] },
   ],
   profiles: [
     { code: 'director', name: 'Housing director', story: 'Agreed aggregate measures and reports', tabs: ['obligations', 'reports'],
@@ -252,4 +274,8 @@ export function tabForPath(app: AppDef, pathname: string): TabDef | undefined {
 }
 
 /** The tabs a profile sees in its navigation: the app's order, only those the profile reaches (Home and Me always). */
-export const tabsFor = (app: AppDef, profile: ProfileDef): readonly TabDef[] => app.tabs.filter((t) => canReachTab(profile, t.key))
+export const tabsFor = (app: AppDef, profile: ProfileDef): readonly TabDef[] =>
+  app.tabs.filter((t) => canReachTab(profile, t.key)).map((t) => (t.key === 'home' ? homeTab(app, profile) : t))
+
+/** The Home tab a profile gets: a staff account's has none of the app's public pages. */
+export const homeTab = (app: AppDef, profile: ProfileDef): TabDef => (profile.team ? TEAM_HOME : app.tabs.find((t) => t.key === 'home')!)

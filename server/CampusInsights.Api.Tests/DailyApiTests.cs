@@ -163,4 +163,33 @@ public class DailyApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         var all = string.Concat(await Task.WhenAll(new[] { "balance", "requests", "packages", "guests", "amenities" }.Select(async r => await (await c.GetAsync($"/api/v1/living/{r}")).Content.ReadAsStringAsync())));
         foreach (var banned in new[] { "Key\"", "profileKey", "accountKey", "residentProfile" }) Assert.DoesNotContain(banned, all, StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public async Task A_request_keeps_urgency_and_takes_notes_and_one_still_not_fixed()
+    {
+        var c = await As(Resident);
+        var made = await Data(await c.PostAsJsonAsync("/api/v1/living/requests", new { category = "PLUMBING", description = "The bathroom tap will not stop dripping.", permissionToEnter = true, hasPets = false, urgency = "SOON", location = "BATHROOM", contact = "EMAIL" }));
+        var item = made.GetProperty("items")[0];
+        var id = item.GetProperty("id").GetString();
+        Assert.Equal("Bathroom", item.GetProperty("locationLabel").GetString());
+        Assert.Equal("By email", item.GetProperty("contactLabel").GetString());
+        var noted = await Data(await c.PostAsJsonAsync($"/api/v1/living/requests/{id}/notes", new { kind = "CLARIFY", text = "It is the cold tap." }));
+        Assert.Single(noted.GetProperty("items")[0].GetProperty("notes").EnumerateArray());
+        Assert.Equal(HttpStatusCode.Conflict, (await c.PostAsJsonAsync($"/api/v1/living/requests/{id}/still-not-fixed", new { reason = "It still drips all night." })).StatusCode);
+        for (var i = 0; i < 3; i++) await Data(await c.PostAsync($"/api/v1/living/requests/{id}/advance", null));
+        var reopened = await Data(await c.PostAsJsonAsync($"/api/v1/living/requests/{id}/still-not-fixed", new { reason = "It still drips all night." }));
+        Assert.Equal("OPEN", reopened.GetProperty("items")[0].GetProperty("recovery").GetProperty("status").GetString());
+        Assert.False(reopened.GetProperty("items")[0].GetProperty("canReopen").GetBoolean());
+        Assert.Equal(HttpStatusCode.Conflict, (await c.PostAsJsonAsync($"/api/v1/living/requests/{id}/still-not-fixed", new { reason = "It still drips all night." })).StatusCode);
+    }
+
+    [Fact]
+    public async Task A_parcel_problem_is_reported_once_while_it_is_open()
+    {
+        var c = await As(Resident);
+        var path = $"/api/v1/living/packages/{FakeDailyStore.Parcel}/issue";
+        var data = await Data(await c.PostAsJsonAsync(path, new { code = "DAMAGED", note = "One corner is crushed." }));
+        Assert.Contains(data.GetProperty("items").EnumerateArray(), p => p.GetProperty("issue").ValueKind == JsonValueKind.Object && !p.GetProperty("canReport").GetBoolean());
+        Assert.Equal(HttpStatusCode.Conflict, (await c.PostAsJsonAsync(path, new { code = "MISSING" })).StatusCode);
+    }
 }

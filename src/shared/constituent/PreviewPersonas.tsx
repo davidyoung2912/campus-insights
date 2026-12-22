@@ -1,29 +1,22 @@
 import { useNavigate } from 'react-router'
 import { previewPersonas } from '../../domain/constituentApps/preview/personas'
-import { CircleUser } from '../ui/icons'
+import { PersonaCard } from '../ui/PersonaCard'
+import { AccountGroup } from '../ui/AccountGroup'
+import type { ExpandedGroups } from '../hooks/useExpandedGroups'
 import { choosePersona, previewKey } from './personaChoice'
 
 /** The "more personas" list on a sign-in page: personas with no account yet, opened with one tap as a preview. */
-export function PreviewPersonas({ app }: { app: string }) {
+export function PreviewPersonas({ app, groups }: { app: string; groups: ExpandedGroups }) {
   const navigate = useNavigate()
   const personas = previewPersonas(app)
   if (personas.length === 0) return null
-  const enter = (code: string) => { choosePersona(previewKey(app), code); void navigate(`/${app}/preview`) }
+  const enter = (code: string) => { groups.remember(); choosePersona(previewKey(app), code); void navigate(`/${app}/preview`) }
   return (
-    <section className="signin__divided" aria-labelledby="preview-personas-h">
-      <h2 id="preview-personas-h">More Personas (Preview)</h2>
-      <p>No account or password. Each opens its own menu of planned pages on this device.</p>
-      <ul className="demo-accounts">
+    <AccountGroup title="More Personas (Preview)" blurb="No account or password. Each opens its own menu of planned pages on this device." open={groups.isOpen('preview')} onToggle={() => groups.toggle('preview')}>
         {personas.map((p) => (
-          <li key={p.code}>
-            <button type="button" onClick={() => enter(p.code)}>
-              <CircleUser aria-hidden="true" focusable="false" className="btn__icon" />
-              <span className="demo-accounts__name">{p.name}</span>
-              <span className="demo-accounts__role">{p.story}</span>
-            </button>
-          </li>
+          <PersonaCard key={p.code} detailKey={`preview:${p.code}`} name={p.name} line={p.story} preview onSignIn={() => enter(p.code)}
+            firstSteps={p.firstSteps} sees={p.includes} notSeen={p.excludes} />
         ))}
-      </ul>
-    </section>
+    </AccountGroup>
   )
 }

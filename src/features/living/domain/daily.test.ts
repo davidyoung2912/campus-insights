@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ChargeLineData } from '../../../shared/api/types'
-import { balanceLine, descriptionProblem, guestNameProblem, money, nightsText, orderLines, packageLine, ratingLine, upcomingBookings, windowText } from './daily'
+import { balanceLine, descriptionProblem, guestNameProblem, money, nightsText, orderLines, packageLine, ratingLine, upcomingBookings, windowText, requestDetail } from './daily'
 
 const line = (status: string, dueDate: string): ChargeLineData => ({ typeCode: 'RENT', label: 'Rent', dueDate, amount: 100, paid: 0, open: status === 'PAID' ? 0 : 100, status, explanation: '' })
 
@@ -49,5 +49,12 @@ describe('daily routine words', () => {
   it('counts only live bookings from today on against the limit', () => {
     const b = (status: string, date: string) => ({ id: status + date, amenityId: 'a', amenityLabel: 'Gym', date, startMinute: 600, endMinute: 660, status })
     expect(upcomingBookings([b('BOOKED', '2026-12-20'), b('CANCELLED', '2026-12-21'), b('CHECKED_IN', '2026-12-10'), b('RELEASED', '2026-12-22')], '2026-12-15')).toHaveLength(1)
+  })
+})
+
+describe('request detail line', () => {
+  it('lists what is known and leaves out what is not', () => {
+    expect(requestDetail({ urgencyLabel: 'Urgent', contactLabel: 'By phone' })).toBe('Urgent · Reply by phone')
+    expect(requestDetail({ urgencyLabel: 'Routine', locationLabel: 'Kitchen', contactLabel: 'In the app', updatedOn: '2026-12-20' })).toContain('Kitchen · Routine · Reply in the app · Last updated')
   })
 })

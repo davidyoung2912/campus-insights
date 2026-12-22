@@ -1,0 +1,24 @@
+import { Route, Routes } from 'react-router'
+import { NotFound } from '../../../shared/ui/NotFound'
+import { useSession } from '../../../shared/auth/useSession'
+import { getLivingHouseholdMe, getLivingTeamMe } from '../../../shared/api/constituentEndpoints'
+import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
+import { SignedInFrame } from './ConstituentFrame'
+import { PAGE_ROUTES } from './pageRoutes'
+import '../../../styles/constituent.css'
+import '../../../styles/living.css'
+
+/** Campus Living's roommate and staff accounts: their own frame over their own relationship. Mounted only for a HOUSEHOLD or LIVING_STAFF session; the server refuses everything else. */
+export default function LivingPersonaApp() {
+  const session = useSession()
+  if (!session) return null
+  const household = session.user.accessDomain === 'HOUSEHOLD'
+  return (
+    <Routes>
+      <Route element={<SignedInFrame app={household ? LIVING_HOUSEHOLD_APP : LIVING_TEAM_APP} userId={session.user.userId} load={household ? getLivingHouseholdMe : getLivingTeamMe} />}>
+        {PAGE_ROUTES}
+      </Route>
+      <Route path="*" element={<NotFound />} />
+    </Routes>
+  )
+}

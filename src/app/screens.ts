@@ -65,6 +65,7 @@ export const LivingUpdates = screen(() => import('../features/living/ui/LivingUp
 export const LivingTouchpoint = screen(() => import('../features/living/ui/LivingTouchpoint'))
 export const LivingNotifications = screen(() => import('../features/living/ui/LivingNotifications'))
 export const ConstituentApp = screen(() => import('../features/constituent/ui/ConstituentApp'))
+export const LivingPersonaApp = screen(() => import('../features/constituent/ui/LivingPersonaApp'))
 export const LivingSignIn = screen(() => import('../features/living/ui/LivingSignIn'))
 export const ConstituentAboutSite = screen(() => import('../features/about/constituent/ui/ConstituentAboutSite'))
 export const SuiteAbout = screen(() => import('../features/about/suite/ui/SuiteAboutSite'))

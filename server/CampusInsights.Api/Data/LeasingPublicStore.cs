@@ -6,7 +6,7 @@ namespace CampusInsights.Api.Data;
 public sealed record LeasingPropertyRow(Guid PublicId, long PropertyKey, string Name, string CampusName, string UniversityName, string MarketName, string PropertyType, string Headline, string Summary, string? WalkNote, DateTime? OpenedDate);
 public sealed record LeasingAmenityRow(long PropertyKey, string AmenityCode);
 public sealed record LeasingFloorPlanRow(long PropertyKey, string Code, string Name, int Bedrooms, decimal Bathrooms, int Beds);
-public sealed record NewLeasingLead(long PropertyKey, string GivenName, string Email, string? Phone, string FollowUp, string? Term, string ConsentVersion, DateTime NowUtc);
+public sealed record NewLeasingLead(long PropertyKey, string GivenName, string Email, string? Phone, string FollowUp, string? Term, string ConsentVersion, DateTime NowUtc, string? CampaignCode = null, string? Variant = null);
 public sealed record LeasingPropertyRef(long Key, string Name);
 public sealed record ExistingLead(Guid PublicId, long Key);
 public sealed record LeadInsert(Guid PublicId, bool Duplicate, bool Capped);
@@ -14,9 +14,9 @@ public sealed record NewLeasingQuestion(long? PropertyKey, string Topic, string?
 public sealed record QuestionInsert(Guid PublicId, bool Capped);
 public sealed record TourWindowRow(int Weekday, TimeSpan Start, int Capacity);
 public sealed record TourTakenRow(DateTime SlotDate, TimeSpan Start, int Count);
-public sealed record NewTourBooking(long PropertyKey, DateOnly SlotDate, TimeSpan Start, string GivenName, string Email, string? Phone, string FollowUp, string ConsentVersion, DateTime NowUtc);
+public sealed record NewTourBooking(long PropertyKey, DateOnly SlotDate, TimeSpan Start, string GivenName, string Email, string? Phone, string FollowUp, string ConsentVersion, DateTime NowUtc, int PartySize, string? AccessNeed);
 public sealed record TourInsert(Guid PublicId, bool Capped, bool Unavailable);
-public sealed record TourBookingRow(Guid PublicId, Guid PropertyPublicId, string PropertyName, DateTime SlotDate, TimeSpan Start, string StatusCode, string Email, string FollowUpCode, int RescheduleCount);
+public sealed record TourBookingRow(Guid PublicId, Guid PropertyPublicId, string PropertyName, DateTime SlotDate, TimeSpan Start, string StatusCode, string Email, string FollowUpCode, int RescheduleCount, byte PartySize, string? AccessNeedCode, string? HostName);
 public enum TourChange { Done, NotFound, Unavailable, TooMany }
 public sealed record TourRef(long Key, long PropertyKey, int Count);
 public sealed record LeasingPlanAvailabilityRow(long PropertyKey, string Code, int RentableBeds, int SignedBeds, decimal? Rate, DateTime? RateFrom);
@@ -24,8 +24,18 @@ public sealed record LeasingCountRow(long PropertyKey, DateTime? SnapshotDate);
 /// <summary>The inputs to availability for the next Fall term: its calendar year (null when the calendar has none), each floor plan's beds and rate, and each property's latest count date.</summary>
 public sealed record LeasingAvailabilityData(int? TermYear, IReadOnlyList<LeasingPlanAvailabilityRow> Plans, IReadOnlyList<LeasingCountRow> Counts);
 
+public sealed record LeasingFactRow(long PropertyKey, string TopicCode, string FactCode, string LabelText, string DetailText, decimal? Amount, string? PeriodCode, DateTime ReviewedOn);
+public sealed record LeasingPlanOfferRow(long PropertyKey, string Code, string RoomTypeCode, bool Lease5, bool Lease10, bool Lease12);
+public sealed record LeasingNearbyRow(long PropertyKey, string KindCode, string PlaceName, int? WalkMinutes, int? TransitMinutes, string SourceText, DateTime ReviewedOn);
+public sealed record LeasingReviewRow(long PropertyKey, DateTime? ReviewedOn);
+public sealed record LeasingExtras(IReadOnlyList<LeasingFactRow> Facts, IReadOnlyList<LeasingPlanOfferRow> Offers, IReadOnlyList<LeasingNearbyRow> Nearby, IReadOnlyList<LeasingReviewRow> Reviews);
+
 public interface ILeasingPublicStore
 {
+    /// <summary>LSG9. Published facts, plan offers, nearby places and review dates of published listings. Read-only.</summary>
+    Task<LeasingExtras> ExtrasAsync(Guid? propertyId, CancellationToken ct);
+    /// <summary>LSG9. The bookings made with one email address, latest tour date first. The caller has proved the address.</summary>
+    Task<IReadOnlyList<TourBookingRow>> ToursByEmailAsync(string email, CancellationToken ct);
     /// <summary>Published listings of active properties. Read-only.</summary>
     Task<(IReadOnlyList<LeasingPropertyRow> Properties, IReadOnlyList<LeasingAmenityRow> Amenities, IReadOnlyList<LeasingFloorPlanRow> Plans)> ListAsync(Guid? propertyId, CancellationToken ct);
     /// <summary>LSG2. Rentable beds, beds on executed leases and the published rate per floor plan for the next Fall term, and each property's latest count on or before today. Read-only.</summary>
@@ -42,6 +52,8 @@ public interface ILeasingPublicStore
     Task<IReadOnlyList<TourTakenRow>> TourTakenAsync(long propertyKey, DateOnly from, DateOnly to, CancellationToken ct);
     /// <summary>LSG4. Re-checks the window, the places left and the daily cap per email and inserts the booking in one serializable transaction, so two quick bookings cannot both take the last place.</summary>
     Task<TourInsert> AddTourAsync(NewTourBooking b, int dailyCap, CancellationToken ct);
+    /// <summary>LSG14. A walk-in at the property: a booking made by staff at the current time, outside the offered places and the daily limit. Returns its public id.</summary>
+    Task<Guid> AddWalkInAsync(NewTourBooking b, CancellationToken ct);
     /// <summary>LSG4. A booking by its reference and the email it was made with; null when either does not match, so the two cases look alike.</summary>
     Task<TourBookingRow?> FindTourAsync(Guid reference, string email, CancellationToken ct);
     /// <summary>LSG4. Moves a BOOKED tour to another offered time in one serializable transaction, within the reschedule limit.</summary>
@@ -75,6 +87,33 @@ public sealed class DapperLeasingPublicStore(IDbConnectionFactory db) : ILeasing
             "SELECT PropertyKey, FloorPlanCode AS Code, FloorPlanName AS Name, CAST(BedroomCount AS INT) AS Bedrooms, BathroomCount AS Bathrooms, CAST(BedCapacity AS INT) AS Beds FROM dw.DimFloorPlan WHERE PropertyKey IN @keys ORDER BY PropertyKey, BedroomCount, FloorPlanCode",
             new { keys }, cancellationToken: ct))).ToList();
         return (props, amenities, plans);
+    }
+
+    public async Task<LeasingExtras> ExtrasAsync(Guid? propertyId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var p = new { propertyId };
+        const string published = "JOIN dw.DimProperty pr ON pr.PropertyKey = x.PropertyKey AND pr.IsActive = 1 JOIN app.LeasingListing li ON li.PropertyKey = x.PropertyKey AND li.IsPublished = 1 WHERE (@propertyId IS NULL OR pr.PublicId = @propertyId)";
+        var facts = (await c.QueryAsync<LeasingFactRow>(new CommandDefinition(
+            "SELECT x.PropertyKey, x.TopicCode, x.FactCode, x.LabelText, x.DetailText, x.Amount, x.PeriodCode, x.ReviewedOn FROM app.LeasingPropertyFact x " + published + " ORDER BY x.PropertyKey, x.LeasingPropertyFactKey", p, cancellationToken: ct))).ToList();
+        var offers = (await c.QueryAsync<LeasingPlanOfferRow>(new CommandDefinition(
+            "SELECT x.PropertyKey, x.FloorPlanCode AS Code, o.RoomTypeCode, o.Lease5, o.Lease10, o.Lease12 FROM dw.DimFloorPlan x JOIN app.LeasingPlanOffer o ON o.FloorPlanKey = x.FloorPlanKey " + published, p, cancellationToken: ct))).ToList();
+        var nearby = (await c.QueryAsync<LeasingNearbyRow>(new CommandDefinition(
+            "SELECT x.PropertyKey, x.KindCode, x.PlaceName, CAST(x.WalkMinutes AS INT) AS WalkMinutes, CAST(x.TransitMinutes AS INT) AS TransitMinutes, x.SourceText, x.ReviewedOn FROM app.LeasingNearbyPlace x " + published + " ORDER BY x.PropertyKey, x.LeasingNearbyPlaceKey", p, cancellationToken: ct))).ToList();
+        var reviews = (await c.QueryAsync<LeasingReviewRow>(new CommandDefinition(
+            "SELECT x.PropertyKey, x.ReviewedOn FROM app.LeasingListing x JOIN dw.DimProperty pr ON pr.PropertyKey = x.PropertyKey AND pr.IsActive = 1 WHERE x.IsPublished = 1 AND (@propertyId IS NULL OR pr.PublicId = @propertyId)", p, cancellationToken: ct))).ToList();
+        return new LeasingExtras(facts, offers, nearby, reviews);
+    }
+
+    private const string TourSelect = """
+        SELECT t.PublicId, p.PublicId AS PropertyPublicId, p.PropertyName, t.SlotDate, t.SlotTime AS Start, t.StatusCode, t.Email, t.FollowUpCode, t.RescheduleCount, t.PartySize, t.AccessNeedCode, t.HostName
+        FROM app.LeasingTourBooking t JOIN dw.DimProperty p ON p.PropertyKey = t.PropertyKey
+        """;
+
+    public async Task<IReadOnlyList<TourBookingRow>> ToursByEmailAsync(string email, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<TourBookingRow>(new CommandDefinition(TourSelect + " WHERE t.Email = @email ORDER BY t.SlotDate DESC, t.SlotTime DESC", new { email }, cancellationToken: ct))).ToList();
     }
 
     public async Task<LeasingAvailabilityData> AvailabilityAsync(Guid? propertyId, DateOnly today, CancellationToken ct)
@@ -148,6 +187,11 @@ public sealed class DapperLeasingPublicStore(IDbConnectionFactory db) : ILeasing
             INSERT INTO app.LeasingLead(PublicId, PropertyKey, GivenName, Email, PhoneText, FollowUpCode, MoveInTermCode, ConsentVersion, ConsentAtUtc, CreatedAtUtc, LastSeenAtUtc)
             VALUES (@id, @PropertyKey, @GivenName, @Email, @Phone, @FollowUp, @Term, @ConsentVersion, @NowUtc, @NowUtc, @NowUtc)
             """, new { id, lead.PropertyKey, lead.GivenName, lead.Email, lead.Phone, lead.FollowUp, lead.Term, lead.ConsentVersion, lead.NowUtc }, tx, cancellationToken: ct));
+        // LSG16: only a new lead keeps the campaign code it arrived with, so the first source stands.
+        if (lead.CampaignCode is not null)
+            await c.ExecuteAsync(new CommandDefinition(
+                "INSERT INTO app.LeasingLeadAttribution(LeasingLeadKey, CampaignCodeText, VariantCode, AtUtc) SELECT LeasingLeadKey, @CampaignCode, @Variant, @NowUtc FROM app.LeasingLead WHERE PublicId = @id",
+                new { id, lead.CampaignCode, lead.Variant, lead.NowUtc }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return new LeadInsert(id, false, false);
     }
@@ -199,6 +243,17 @@ public sealed class DapperLeasingPublicStore(IDbConnectionFactory db) : ILeasing
         return capacity.Value - used;
     }
 
+    public async Task<Guid> AddWalkInAsync(NewTourBooking b, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var id = Guid.NewGuid();
+        await c.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO app.LeasingTourBooking(PublicId, PropertyKey, SlotDate, SlotTime, GivenName, Email, PhoneText, FollowUpCode, ConsentVersion, ConsentAtUtc, CreatedAtUtc, UpdatedAtUtc, PartySize)
+            VALUES (@id, @PropertyKey, @date, @Start, @GivenName, @Email, @Phone, @FollowUp, @ConsentVersion, @NowUtc, @NowUtc, @NowUtc, @PartySize)
+            """, new { id, b.PropertyKey, date = b.SlotDate.ToDateTime(TimeOnly.MinValue), b.Start, b.GivenName, b.Email, b.Phone, b.FollowUp, b.ConsentVersion, b.NowUtc, b.PartySize }, cancellationToken: ct));
+        return id;
+    }
+
     public async Task<TourInsert> AddTourAsync(NewTourBooking b, int dailyCap, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
@@ -211,9 +266,11 @@ public sealed class DapperLeasingPublicStore(IDbConnectionFactory db) : ILeasing
         if (count >= dailyCap) { await tx.RollbackAsync(ct); return new TourInsert(Guid.Empty, true, false); }
         var id = Guid.NewGuid();
         await c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.LeasingTourBooking(PublicId, PropertyKey, SlotDate, SlotTime, GivenName, Email, PhoneText, FollowUpCode, ConsentVersion, ConsentAtUtc, CreatedAtUtc, UpdatedAtUtc)
-            VALUES (@id, @PropertyKey, @date, @Start, @GivenName, @Email, @Phone, @FollowUp, @ConsentVersion, @NowUtc, @NowUtc, @NowUtc)
-            """, new { id, b.PropertyKey, date, b.Start, b.GivenName, b.Email, b.Phone, b.FollowUp, b.ConsentVersion, b.NowUtc }, tx, cancellationToken: ct));
+            INSERT INTO app.LeasingTourBooking(PublicId, PropertyKey, SlotDate, SlotTime, GivenName, Email, PhoneText, FollowUpCode, ConsentVersion, ConsentAtUtc, CreatedAtUtc, UpdatedAtUtc, PartySize, AccessNeedCode, HostName)
+            VALUES (@id, @PropertyKey, @date, @Start, @GivenName, @Email, @Phone, @FollowUp, @ConsentVersion, @NowUtc, @NowUtc, @NowUtc, @PartySize, @AccessNeed,
+                    (SELECT HostName FROM app.LeasingTourWindow WHERE PropertyKey = @PropertyKey AND WeekdayNumber = @weekday AND StartTime = @Start))
+            """, new { id, b.PropertyKey, date, b.Start, b.GivenName, b.Email, b.Phone, b.FollowUp, b.ConsentVersion, b.NowUtc, b.PartySize, b.AccessNeed,
+                weekday = date.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)date.DayOfWeek }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return new TourInsert(id, false, false);
     }
@@ -221,11 +278,7 @@ public sealed class DapperLeasingPublicStore(IDbConnectionFactory db) : ILeasing
     public async Task<TourBookingRow?> FindTourAsync(Guid reference, string email, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        return await c.QuerySingleOrDefaultAsync<TourBookingRow>(new CommandDefinition("""
-            SELECT t.PublicId, p.PublicId AS PropertyPublicId, p.PropertyName, t.SlotDate, t.SlotTime AS Start, t.StatusCode, t.Email, t.FollowUpCode, t.RescheduleCount
-            FROM app.LeasingTourBooking t JOIN dw.DimProperty p ON p.PropertyKey = t.PropertyKey
-            WHERE t.PublicId = @reference AND t.Email = @email
-            """, new { reference, email }, cancellationToken: ct));
+        return await c.QuerySingleOrDefaultAsync<TourBookingRow>(new CommandDefinition(TourSelect + " WHERE t.PublicId = @reference AND t.Email = @email", new { reference, email }, cancellationToken: ct));
     }
 
     public async Task<TourChange> RescheduleTourAsync(Guid reference, string email, DateOnly date, TimeSpan start, int maxReschedules, DateTime nowUtc, CancellationToken ct)
@@ -242,7 +295,7 @@ public sealed class DapperLeasingPublicStore(IDbConnectionFactory db) : ILeasing
         var left = await PlacesLeftAsync(c, tx, r.PropertyKey, day, start, reference, ct);
         if (left is null or <= 0) { await tx.RollbackAsync(ct); return TourChange.Unavailable; }
         await c.ExecuteAsync(new CommandDefinition(
-            "UPDATE app.LeasingTourBooking SET SlotDate = @day, SlotTime = @start, RescheduleCount = RescheduleCount + 1, UpdatedAtUtc = @nowUtc WHERE LeasingTourBookingKey = @Key", new { day, start, nowUtc, r.Key }, tx, cancellationToken: ct));
+            "UPDATE app.LeasingTourBooking SET SlotDate = @day, SlotTime = @start, RescheduleCount = RescheduleCount + 1, UpdatedAtUtc = @nowUtc, HostName = (SELECT HostName FROM app.LeasingTourWindow WHERE PropertyKey = @PropertyKey AND WeekdayNumber = @weekday AND StartTime = @start) WHERE LeasingTourBookingKey = @Key", new { day, start, nowUtc, r.Key, r.PropertyKey, weekday = day.DayOfWeek == DayOfWeek.Sunday ? 7 : (int)day.DayOfWeek }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return TourChange.Done;
     }

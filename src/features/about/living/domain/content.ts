@@ -1,6 +1,8 @@
 import type { SitePage } from '../../domain/content'
 import type { SiteConfig } from '../../domain/siteConfig'
 import { PRODUCTS } from '../../../../shared/product/product'
+import { intelligenceAppPage } from '../../domain/agents'
+import { LIVING_PLAN } from '../../domain/agents/living'
 
 /**
  * The words of the Campus Living About site (/living/about), as data so a gate (src/gates/livingAbout.test.ts) can keep the claims in step with the code. It describes only what
@@ -8,6 +10,7 @@ import { PRODUCTS } from '../../../../shared/product/product'
  */
 export const LIVING_SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'Your place, simplified', summary: 'One app that follows you through your lease: what to do, what is happening and who to ask.' },
+  intelligenceAppPage('Campus Living', LIVING_PLAN),
   { path: 'campus-one', label: 'Campus One', title: 'Campus Living in Campus One', summary: 'The home: where the lease becomes a life, and every other app’s work becomes something a resident feels.' },
   { path: 'journey', label: 'Your journey', title: 'Six phases, one app that follows you', summary: 'From the weeks before you arrive to the day you hand back the keys, the app shows what matters now.' },
   { path: 'fix', label: 'Fix it fast', title: 'A repair you can follow like a delivery', summary: 'Ask once, see where it is and say how it went. This is planned; here is what it will do.' },
@@ -91,7 +94,7 @@ export const OVERVIEW_FAQ: readonly { q: string; a: string }[] = [
   { q: 'Is this a real building or a real company?', a: 'No. Campus Living is a demonstration. Every resident, building and figure is made up, and it connects to nothing real.' },
   { q: 'Can I pay rent or sign a document in it?', a: 'Not yet. Paying and signing are planned, and the plan is to hand you to the building\'s own payment and signing providers: the app never takes your card or replaces a signature.' },
   { q: 'How is it different from Campus Insights?', a: 'Campus Insights is for the people who run the portfolio. Campus Living is for the people who live in it. They share one app and one set of rules about who may see what, and a resident account cannot open the staff side.' },
-  { q: 'Who is Hudson?', a: 'Hudson is the building\'s companion. He appears in introductions, tips and empty pages. He does not answer questions yet; that is a separate piece of work.' },
+  { q: 'Who is Hudson?', a: 'Hudson is the building\'s companion. Hudson appears in introductions, tips and empty pages, and answers questions about how the app works from its own help text, without looking at your account.' },
 ]
 
 /* ---------- Always in the loop ---------- */

@@ -22,6 +22,14 @@ public static class ConstituentEndpoints
             .WithTags(tag).RequirePermission(PermissionCodes.CrewUse).WithName("getCrewMe");
         v1.MapGet("/leasing/me", (HttpContext http, ICurrentUser current, IConstituentService svc, IClock clock, Guid? relationshipId, CancellationToken ct) => Me(http, current, svc, clock, "leasing", relationshipId, ct))
             .WithTags(tag).RequirePermission(PermissionCodes.LeasingUse).WithName("getLeasingMe");
+        // Campus Leasing's own staff (LSG8): the same answer, behind the team's permission and access domain.
+        v1.MapGet("/leasing/team/me", (HttpContext http, ICurrentUser current, IConstituentService svc, IClock clock, Guid? relationshipId, CancellationToken ct) => Me(http, current, svc, clock, "leasing", relationshipId, ct))
+            .WithTags(tag).RequirePermission(PermissionCodes.LeasingTeamUse).WithName("getLeasingTeamMe");
+        // Campus Living's other personas (LVP1): a roommate and the community's own staff, each behind their own permission and access domain.
+        v1.MapGet("/living/household-member/me", (HttpContext http, ICurrentUser current, IConstituentService svc, IClock clock, Guid? relationshipId, CancellationToken ct) => Me(http, current, svc, clock, "living", relationshipId, ct))
+            .WithTags(tag).RequirePermission(PermissionCodes.HouseholdUse).WithName("getLivingHouseholdMemberMe");
+        v1.MapGet("/living/team/me", (HttpContext http, ICurrentUser current, IConstituentService svc, IClock clock, Guid? relationshipId, CancellationToken ct) => Me(http, current, svc, clock, "living", relationshipId, ct))
+            .WithTags(tag).RequirePermission(PermissionCodes.LivingTeamUse).WithName("getLivingTeamMe");
         v1.MapGet("/connect/me", (HttpContext http, ICurrentUser current, IConstituentService svc, IClock clock, Guid? relationshipId, CancellationToken ct) => Me(http, current, svc, clock, "connect", relationshipId, ct))
             .WithTags(tag).RequirePermission(PermissionCodes.ConnectUse).WithName("getConnectMe");
         return v1;

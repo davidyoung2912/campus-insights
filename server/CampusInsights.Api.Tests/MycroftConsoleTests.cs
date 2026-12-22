@@ -86,6 +86,7 @@ public class MycroftAdminRulesTests
     [InlineData("VENDOR", "crew")]
     [InlineData("PROSPECT", "leasing")]
     [InlineData("CONNECT", "connect")]
+    [InlineData("LEASING_STAFF", "leasing")]
     [InlineData("RESIDENT", null)]
     [InlineData("EMPLOYEE", null)]
     public void Only_the_four_outside_audiences_have_an_app_switch(string domain, string? app) => Assert.Equal(app, RuntimeSettingRules.AppForDomain(domain));

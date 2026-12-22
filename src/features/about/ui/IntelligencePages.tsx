@@ -1,16 +1,19 @@
 import { LinkButton } from '../../../shared/ui/Button'
-import { LogIn, Radar, MessageSquare } from '../../../shared/ui/icons'
+import { BookOpen, Compass, LogIn, Radar, MessageSquare, Rocket, Users } from '../../../shared/ui/icons'
+import { INSIGHTS_PLAN } from '../domain/agents/insights'
+import { AgentRoster, Cards } from './AgentViews'
+import { Tabs } from './Tabs'
 import type { SitePage } from '../domain/content'
 import { APP_INTELLIGENCE, APP_PROTECTIONS, INTELLIGENCE_DETAILS, INTELLIGENCE_FUTURE, INTELLIGENCE_NEXT, INTELLIGENCE_FIGURES, BENEFITS, COMMITMENTS, DATA_PROMISES, KINDS, LOOP } from '../domain/intelligence'
 import { MYCROFT_AUTONOMY } from '../domain/engines'
 import { INSIGHTS_SITE, sitePath } from '../domain/siteConfig'
-import { DetailsView, NextView, SubPages } from './EnginePages'
+import { DetailsView, NextView } from './EnginePages'
 import { Band, Checklist, Hero, PointGrid, SiteTable, StepList } from './Blocks'
 import { HERO_LOGOS } from './heroLogos'
 
 const SignIn = () => <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">Try it in the demo</LinkButton></div>
 
-function Overview() {
+export function BuiltOverview() {
   return (
     <>
       <Band id="in-sentence" title="In one sentence" lead="Intelligence finds the problem, explains it, prepares the fix and waits for you.">
@@ -62,17 +65,29 @@ function Overview() {
   )
 }
 
-export function Intelligence({ page }: { page: SitePage }) {
-  const details = <DetailsView name="Intelligence" blocks={INTELLIGENCE_DETAILS} intro="How it was designed, where each kind is used, how a person stays in control and how we know it works. Where a part is not finished it is labelled in What’s Next." />
-  const next = (
+/** The parts of what is built, shared with the Campus One page. */
+export function BuiltDetails() {
+  return <DetailsView name="Intelligence" blocks={INTELLIGENCE_DETAILS} intro="How it was designed, where each kind is used, how a person stays in control and how we know it works. Where a part is not finished it is labelled in What’s Next." />
+}
+
+export function BuiltNext() {
+  return (
     <NextView name="Intelligence" planned={INTELLIGENCE_NEXT} plannedLead="What the Mycroft and Winston plans still have to deliver, and where more generative help is expected to arrive."
       future={INTELLIGENCE_FUTURE} futureLead="Where the intelligence could go next, each idea keeping the limits above."
       extra={<><h3 className="mk-h3">How much freedom it has</h3><SiteTable caption={MYCROFT_AUTONOMY.caption} head={MYCROFT_AUTONOMY.head} rows={MYCROFT_AUTONOMY.rows} /></>} />
   )
+}
+
+export function Intelligence({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="idea" kicker="Intelligence" logo={HERO_LOGOS.intelligence}><SignIn /></Hero>
-      <SubPages label="Intelligence sections" overview={<Overview />} details={details} next={next} />
+      <Tabs page label="Intelligence sections" tabs={[
+        { label: 'Overview', icon: Compass, content: <BuiltOverview /> },
+        { label: 'The agents', icon: Users, content: <><Band id="in-tailored" title="Shaped for Campus Insights" lead={INSIGHTS_PLAN.lead}>{INSIGHTS_PLAN.why.map((p) => <p key={p} className="mk-prose">{p}</p>)}<Cards items={INSIGHTS_PLAN.tailored} /></Band><Band id="in-moments" tone="warm" title="Before and after" lead="Illustrations of the difference it is meant to make, not measured results."><SiteTable caption="The same moment without and with the specialists" head={['The moment', 'Without', 'With']} rows={INSIGHTS_PLAN.moments.map((m) => [m.title, m.before, m.after])} /></Band><AgentRoster app="Campus Insights" plan={INSIGHTS_PLAN} /></> },
+        { label: 'Details', icon: BookOpen, content: <BuiltDetails /> },
+        { label: 'What’s Next', icon: Rocket, content: <BuiltNext />, accent: true },
+      ]} />
     </>
   )
 }

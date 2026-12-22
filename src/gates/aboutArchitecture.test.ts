@@ -130,7 +130,7 @@ describe('the Architecture page matches the code', () => {
     expect(readdirSync('docs/runbooks').filter((n) => n !== 'README.md').length).toBeGreaterThanOrEqual(13)
     expect(count(/^## /gm, read('docs/kpi-fixtures.md'))).toBeGreaterThanOrEqual(90)
   })
-  it('describes every app and the nine access domains the code has', () => {
+  it('describes every app and the access domains the code has', () => {
     expect(PLATFORM_APPS.rows.length).toBe(PRODUCT_IDS.length)
     expect(fig('apps')).toBe(PRODUCT_IDS.length)
     const domains = /CK_AppUser_Domain CHECK\(AccessDomainCode IN\(([^)]*)\)/.exec(schema)![1]!.split(',').length

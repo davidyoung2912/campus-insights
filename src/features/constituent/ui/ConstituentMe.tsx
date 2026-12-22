@@ -14,7 +14,7 @@ import { authProvider } from '../../../shared/auth/instance'
 import { ConnectAgreements } from './ConnectAgreements'
 import { CrewCompany } from './CrewCompany'
 import { FamilyNotifications } from './FamilyNotifications'
-import { LeasingVerifyCard } from './LeasingProspect'
+import { LeasingPreferencesCard, LeasingVerifyCard } from './LeasingProspect'
 
 /** Me: the relationship in plain words, the page's plan, display settings and the account controls (sign in as someone else, sign out). */
 export default function ConstituentMe() {
@@ -23,6 +23,7 @@ export default function ConstituentMe() {
   const navigate = useNavigate()
   const product = PRODUCTS[app.id]
   const me = app.tabs.find((t) => t.key === 'me')!
+  const meBlurb = app.id === 'leasing' && !['visitor', 'verified', 'applicant'].includes(profile.code) ? 'Your role and settings.' : me.blurb
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
     if (preview) choosePersona(app.base ? previewKey(app.id) : app.id, null)
@@ -30,7 +31,7 @@ export default function ConstituentMe() {
   }
   return (
     <>
-      <PageHeader title="Me" subtext={me.blurb} icon={CircleUser} />
+      <PageHeader title="Me" subtext={meBlurb} icon={CircleUser} />
       <div className="page">
         <Card labelledBy="cs-me-h">
           <h2 id="cs-me-h">{app.relationshipHeading}: {profile.name}</h2>
@@ -45,7 +46,7 @@ export default function ConstituentMe() {
         {app.id === 'family' && signedIn && <FamilyNotifications />}
         {app.id === 'crew' && signedIn && <CrewCompany />}
         {app.id === 'connect' && signedIn && <ConnectAgreements />}
-        {app.id === 'leasing' && signedIn && <LeasingVerifyCard />}
+        {app.id === 'leasing' && signedIn && (profile.code === 'verified' || profile.code === 'applicant') && <><LeasingVerifyCard /><LeasingPreferencesCard /></>}
         <Banner kind="info" title={signedIn ? 'Signed in' : preview ? 'Preview' : 'Visitor'}><p>{preview ? `You are looking around as ${profile.name}. There are no accounts yet; sign out to try another persona.` : signedIn ? `You are signed in as ${profile.name}. Which pages you see follows your relationship. Sign in as someone else to see the difference.` : `You are browsing as ${profile.name}. Sign in to save choices.`}</p></Banner>
         <div className="button-stack">
           <Button variant="primary" icon={LogOut} onClick={() => void leave()}>{signedIn || preview ? 'Sign out' : 'Leave'}</Button>

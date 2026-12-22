@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  addBill, addPost, cancelRsvp, claimPackingItem, deleteBill, demoApprovePost, getAnnouncements, getBills, getBoard, getClubs, getEvents, getPacking, joinClub, leaveClub, releasePackingItem,
+  addBill, addPost, cancelRsvp, setEventInterests, claimPackingItem, deleteBill, demoApprovePost, getAnnouncements, getBills, getBoard, getClubs, getEvents, getPacking, joinClub, leaveClub, releasePackingItem,
   reportPost, resolvePost, rsvpEvent,
 } from '../../../shared/api/livingEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
@@ -29,6 +29,7 @@ export function useEvents() {
 }
 export const useRsvp = () => useListMutation('events', rsvpEvent)
 export const useCancelRsvp = () => useListMutation('events', cancelRsvp)
+export const useEventInterests = () => useListMutation('events', setEventInterests)
 
 export function useAnnouncements() {
   const { owner } = useLiving()

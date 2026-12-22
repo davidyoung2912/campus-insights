@@ -1,60 +1,24 @@
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { getConstituentMe } from '../../../shared/api/constituentEndpoints'
-import { queryKeys } from '../../../shared/api/queryKeys'
-import { authProvider } from '../../../shared/auth/instance'
+import { Navigate, Route, Routes, useLocation } from 'react-router'
+import { getConstituentMe, getLeasingTeamMe } from '../../../shared/api/constituentEndpoints'
 import { useSession } from '../../../shared/auth/useSession'
 import { previewKey, useChosenPersona } from '../../../shared/constituent/personaChoice'
 import { previewApp } from '../../../domain/constituentApps/preview/apps'
 import { previewPersonas } from '../../../domain/constituentApps/preview/personas'
 import { isExtension, PRODUCTS, productForDomain, type AppId, type ConstituentId, type ExtensionId } from '../../../shared/product/product'
 import { useProduct } from '../../../shared/product/useProduct'
-import { Banner } from '../../../shared/ui/Banner'
-import { Button } from '../../../shared/ui/Button'
-import { LogOut, RotateCcw } from '../../../shared/ui/icons'
-import { NotFound } from '../../../shared/ui/NotFound'
-import { Splash } from '../../../shared/ui/Splash'
-import { APPS, defaultProfile, findProfile, profileFromServer, type AppDef } from '../domain/apps'
+import { APPS, defaultProfile, findProfile } from '../domain/apps'
 import { EXTENDED_APPS } from '../../../domain/constituentApps'
 import { ALL_APPS } from '../domain/allApps'
 import { ProposedSignIn } from './ProposedSignIn'
 import { ConstituentContext } from '../hooks/constituentContext'
 import { ConstituentShell } from '../shell/ConstituentShell'
 import '../../../styles/constituent.css'
-import ConstituentHome from './ConstituentHome'
-import { ConstituentIntroGate } from './ConstituentIntroGate'
-import ConstituentWelcome from './ConstituentWelcome'
-import ConstituentMe from './ConstituentMe'
-import ConstituentSections from './ConstituentSections'
-import ConstituentSettings from './ConstituentSettings'
 import { ConstituentSignIn } from './ConstituentSignIn'
-import ConstituentTabPage from './ConstituentTabPage'
+import { SignedInFrame } from './ConstituentFrame'
+import { PAGE_ROUTES } from './pageRoutes'
 import FamilyInvite from './FamilyInvite'
-
-/** Loads the signed-in person's own relationship (`GET /<app>/me`) and draws the frame for it. It mounts only for an account of this app, so it is gone at sign-out. */
-function SignedInFrame({ app, userId }: { app: AppDef; userId: string }) {
-  const queryClient = useQueryClient()
-  const me = useQuery({ queryKey: queryKeys.constituent({ userId, persona: null }, app.id), queryFn: ({ signal }) => getConstituentMe(app.id as ConstituentId, undefined, signal) })
-  const navigate = useNavigate()
-  const signOut = async () => { await authProvider.signOut(); queryClient.clear(); void navigate(PRODUCTS[app.id].signInPath) }
-  if (me.status === 'pending') return <Splash label={`Opening ${PRODUCTS[app.id].name}`} product={app.id} />
-  const data = me.data?.data
-  const profile = data ? profileFromServer(app, data.relationship.code, data.tabs, data.pageAccess) : undefined
-  if (!data || !profile) {
-    return (
-      <main className="page" id="main" tabIndex={-1}>
-        <Banner kind="warning" title="Your account could not load" action={<><Button icon={RotateCcw} variant="secondary" onClick={() => void me.refetch()}>Try again</Button> <Button icon={LogOut} variant="secondary" onClick={() => void signOut()}>Sign out</Button></>}>
-          <p>{data ? 'This relationship is not set up in the app yet.' : 'The server could not be reached. Try again in a moment.'}</p>
-        </Banner>
-      </main>
-    )
-  }
-  return (
-    <ConstituentContext.Provider value={{ app, profile, signedIn: true, me: data }}>
-      <ConstituentShell />
-    </ConstituentContext.Provider>
-  )
-}
+import LeasingInvite from './LeasingInvite'
+import LeasingLanding from './LeasingLanding'
 
 /**
  * The frame is shown for a signed-in account of this app (the server's relationship decides the tabs), or, in an app that opens to everyone, for the visitor. An account of another
@@ -66,7 +30,7 @@ function Frame({ id }: { id: ConstituentId }) {
   if (session) {
     const own = productForDomain(session.user.accessDomain)
     if (own !== id) return <Navigate to={PRODUCTS[own].homePath} replace />
-    return <SignedInFrame app={app} userId={session.user.userId} />
+    return <SignedInFrame app={app} userId={session.user.userId} load={session.user.accessDomain === 'LEASING_STAFF' ? getLeasingTeamMe : (signal) => getConstituentMe(id, undefined, signal)} />
   }
   const visitor = defaultProfile(app)
   if (!visitor) return <Navigate to={PRODUCTS[id].signInPath} replace />
@@ -88,20 +52,6 @@ function PreviewFrame({ id }: { id: ExtensionId }) {
     </ConstituentContext.Provider>
   )
 }
-
-/** The pages every frame draws, relative to the app's base address. */
-const PAGE_ROUTES = (
-  <>
-    <Route index element={<ConstituentIntroGate><ConstituentHome /></ConstituentIntroGate>} />
-    <Route path="welcome" element={<ConstituentWelcome />} />
-    <Route path="me" element={<ConstituentMe />} />
-    <Route path="me/settings" element={<ConstituentSettings />} />
-    <Route path="me/sections" element={<ConstituentSections />} />
-    <Route path=":tab" element={<ConstituentTabPage />} />
-    <Route path=":tab/:page" element={<ConstituentTabPage />} />
-    <Route path="*" element={<NotFound />} />
-  </>
-)
 
 /** A persona with no account yet, at /<app>/preview: the one chosen on the sign-in page, with its own menu and placeholder pages. */
 function PreviewPersona({ id }: { id: string }) {
@@ -132,6 +82,8 @@ export default function ConstituentApp() {
     <Routes>
       <Route path="sign-in" element={isExtension(id) ? <ProposedSignIn app={app} /> : <ConstituentSignIn app={app} />} />
       {id === 'family' && <Route path="invite/:token" element={<FamilyInvite />} />}
+      {id === 'leasing' && <Route path="invite/:token" element={<LeasingInvite />} />}
+      {id === 'leasing' && <Route path="landing/:code" element={<LeasingLanding />} />}
       <Route element={isExtension(id) ? <PreviewFrame id={id} /> : <Frame id={id} />}>
         {PAGE_ROUTES}
       </Route>

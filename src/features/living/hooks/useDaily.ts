@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { addGuest, addRequest, advanceRequest, bookAmenity, cancelAmenityBooking, cancelGuest, collectPackage, getAmenities, getBalance, getGuests, getPackages, getRequests, rateRequest } from '../../../shared/api/livingEndpoints'
+import { addGuest, addRequest, advanceRequest, bookAmenity, cancelAmenityBooking, cancelGuest, collectPackage, getAmenities, getBalance, getGuests, getPackages, getRequests, rateRequest, addRequestNote, reportStillNotFixed, reportPackageIssue, joinAmenityWaitlist, leaveAmenityWaitlist } from '../../../shared/api/livingEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { useLiving } from './livingContext'
 
@@ -33,6 +33,12 @@ function useListMutation<V, T>(part: string, fn: (v: V) => Promise<T>) {
 export const useAddRequest = () => useListMutation('requests', addRequest)
 export const useAdvanceRequest = () => useListMutation('requests', advanceRequest)
 export const useRateRequest = () => useListMutation('requests', (v: { id: string; rating: number; note?: string }) => rateRequest(v.id, { rating: v.rating, note: v.note }))
+
+export const useAddRequestNote = () => useListMutation('requests', (v: { id: string; kind: string; text: string }) => addRequestNote(v.id, { kind: v.kind, text: v.text }))
+export const useStillNotFixed = () => useListMutation('requests', (v: { id: string; reason: string }) => reportStillNotFixed(v.id, { reason: v.reason }))
+export const useReportPackage = () => useListMutation('packages', (v: { id: string; code: string; note?: string }) => reportPackageIssue(v.id, { code: v.code, note: v.note }))
+export const useJoinWaitlist = () => useListMutation('amenities', joinAmenityWaitlist)
+export const useLeaveWaitlist = () => useListMutation('amenities', leaveAmenityWaitlist)
 
 export function usePackages() {
   const { owner } = useLiving()

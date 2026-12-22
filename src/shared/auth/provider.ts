@@ -6,7 +6,7 @@ export interface SessionUser {
   displayName: string
   email: string
   roles: readonly string[]
-  /** EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN, RESIDENT (Campus Living), FAMILY, VENDOR (Crew), PROSPECT (Leasing) or CONNECT. Convenience for the client; the server decides access. */
+  /** EMPLOYEE, INVESTOR, UNIVERSITY_PARTNER, PLATFORM_ADMIN, RESIDENT, HOUSEHOLD (roommate) and LIVING_STAFF (Campus Living), FAMILY, VENDOR (Crew), PROSPECT (Leasing), LEASING_STAFF (Leasing staff) or CONNECT. Convenience for the client; the server decides access. */
   accessDomain: string
 }
 

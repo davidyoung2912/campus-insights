@@ -1,18 +1,19 @@
 import { Route, Routes } from 'react-router'
 import { NotFound } from '../../../../shared/ui/NotFound'
-import { LayoutGrid, Lightbulb, BadgeCheck, BookOpen, CalendarDays, Layers, Compass, Gauge, House, Info, MessageSquare, ShieldCheck, Users, Wrench, type LucideIcon } from '../../../../shared/ui/icons'
+import { LayoutGrid, Lightbulb, BadgeCheck, BookOpen, CalendarDays, Layers, Compass, Gauge, House, Info, MessageSquare, ShieldCheck, Users, Wrench, Sparkles, type LucideIcon } from '../../../../shared/ui/icons'
 import type { SitePage } from '../../domain/content'
 import { SiteLayout } from '../../ui/SiteLayout'
+import { AppIntelligencePage } from '../../ui/AgentViews'
 import { SuiteRolePage } from '../../suite/ui/SuiteRolePage'
 import { LIVING_SITE, LIVING_SITE_PAGES, livingPageFor } from '../domain/content'
 import { Architecture, Trust, Community, Fix, Guarantors, Journey, Loop, Next, Overview, Privacy, Renew, Status, Try } from './LivingPages'
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
-  '': House, 'campus-one': LayoutGrid, journey: CalendarDays, fix: Wrench, loop: MessageSquare, community: Users, renew: BookOpen, guarantors: Info, try: Compass, next: Lightbulb, privacy: ShieldCheck, status: Gauge, architecture: Layers, trust: BadgeCheck,
+  '': House, intelligence: Sparkles, 'campus-one': LayoutGrid, journey: CalendarDays, fix: Wrench, loop: MessageSquare, community: Users, renew: BookOpen, guarantors: Info, try: Compass, next: Lightbulb, privacy: ShieldCheck, status: Gauge, architecture: Layers, trust: BadgeCheck,
 }
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="living" page={page} />, journey: Journey, fix: Fix, loop: Loop, community: Community, renew: Renew, guarantors: Guarantors, next: Next, try: Try, privacy: Privacy, status: Status, architecture: Architecture, trust: Trust,
+  '': Overview, intelligence: ({ page }) => <AppIntelligencePage id="living" page={page} />, 'campus-one': ({ page }) => <SuiteRolePage id="living" page={page} />, journey: Journey, fix: Fix, loop: Loop, community: Community, renew: Renew, guarantors: Guarantors, next: Next, try: Try, privacy: Privacy, status: Status, architecture: Architecture, trust: Trust,
 }
 
 /** The Campus Living About site, mounted at /living/about/* outside the Living frame so it works signed in or out. It holds no data from the API. */

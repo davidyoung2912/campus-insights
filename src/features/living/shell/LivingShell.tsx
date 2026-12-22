@@ -3,7 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { authProvider } from '../../../shared/auth/instance'
 import { useRouteFocus } from '../../../shared/hooks/useRouteFocus'
-import { HudsonButton, HudsonHost } from '../../../shared/helper/HudsonButtons'
+import { HelperButton, HelperHost } from '../../../shared/helper/HelperButtons'
 import { ToolsButton, ToolsHost } from '../../../shared/tools/ToolsButtons'
 import { useToolsSlot } from '../../../shared/tools/toolsSlot'
 import { PRODUCTS } from '../../../shared/product/product'
@@ -55,7 +55,7 @@ export function LivingShell() {
           <div className="topbar__brand"><Link to={living.aboutPath} aria-label={`About ${living.name}`}><Logo className="topbar__logo" size={40} decorative small product="living" /></Link> <Link className="brand__text" to={HOME_ROUTE}>{living.name}</Link></div>
           <LiveClock className="topbar__clock" />
           <div className="topbar__actions">
-            <HudsonButton slot={tools} />
+            <HelperButton slot={tools} />
             <ToolsButton slot={tools} />
             <Link className="topbar__btn" to="/living/updates" aria-label={bellLabel(summary?.unseen ?? 0, summary?.needsYou ?? 0)}>
               <Bell aria-hidden="true" />
@@ -101,7 +101,7 @@ export function LivingShell() {
       </main>
       <ToolsHost slot={tools} />
       <div className="visually-hidden" role="status" aria-live="polite">{announce}</div>
-      <HudsonHost slot={tools} appName={living.name} help={help} />
+      <HelperHost slot={tools} appName={living.name} help={help} />
     </div>
   )
 }

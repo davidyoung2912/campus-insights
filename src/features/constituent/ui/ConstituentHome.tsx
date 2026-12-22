@@ -2,28 +2,36 @@ import { Link } from 'react-router'
 import { Card } from '../../../shared/ui/Card'
 import { Lock } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { canReachTab, pagesFor, tabRoute } from '../domain/apps'
+import { canReachTab, homeTab, pagesFor, tabRoute } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import { isLivePage } from '../domain/familyTasks'
 import { LeasingPropertyPage, LeasingSearchPage } from './LeasingBrowse'
+import { LeasingComparePage, LeasingPricingPage } from './LeasingCompare'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
+
+function BrowsePage({ page }: { page: string }) {
+  if (page === 'property') return <LeasingPropertyPage />
+  if (page === 'pricing') return <LeasingPricingPage />
+  if (page === 'compare') return <LeasingComparePage />
+  return <LeasingSearchPage />
+}
 
 /**
  * Home: the person's relationship, then one card for every tab (a tab the relationship does not include is shown locked, so the difference between relationships is
  * visible). When the app's Home has more than one page (Campus Leasing's Browse, Campus Connect's Overview) its sub-navigation and the current page's plan follow.
  */
 export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
-  const { app, profile } = useConstituent()
-  const home = app.tabs.find((t) => t.key === 'home')!
+  const { app, profile, me } = useConstituent()
+  const home = homeTab(app, profile)
   const pages = pagesFor(profile, home)
   const current = pages.find((p) => p.key === pageKey) ?? pages[0]
   const showPlan = home.pages.length > 1 && current
-  const others = app.tabs.filter((t) => t.key !== 'home' && t.key !== 'me')
+  const others = app.tabs.filter((t) => t.key !== 'home' && t.key !== 'me' && (!profile.lockedCards || canReachTab(profile, t.key) || profile.lockedCards.includes(t.key)))
   return (
     <>
-      <PageHeader title={home.label} subtext={app.homeIntro} icon={constituentTabIcon(app.id, 'home')} />
+      <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} />
       <div className="page">
         <Card labelledBy="cs-rel-h">
           <h2 id="cs-rel-h">{profile.name}</h2>
@@ -33,6 +41,12 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
           <h3>Not included</h3>
           <ul>{profile.excludes.map((x) => <li key={x}>{x}</li>)}</ul>
         </Card>
+        {me && me.assignedProperties.length > 0 && (
+          <Card labelledBy="cs-props-h">
+            <h2 id="cs-props-h">Your properties</h2>
+            <ul>{me.assignedProperties.map((x) => <li key={x}>{x}</li>)}</ul>
+          </Card>
+        )}
         <ul className="constituent-cards" aria-label="Sections">
           {others.map((t) => {
             const Icon = constituentTabIcon(app.id, t.key)
@@ -58,7 +72,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
         {showPlan && (
           <>
             <SubNav app={app} tab={home} pages={pages} current={current.key} />
-            {isLivePage(app.id, 'home', current.key) ? (current.key === 'property' ? <LeasingPropertyPage /> : <LeasingSearchPage />) : <PagePlan page={current} />}
+            {isLivePage(app.id, 'home', current.key) ? <BrowsePage page={current.key} /> : <PagePlan page={current} />}
           </>
         )}
       </div>

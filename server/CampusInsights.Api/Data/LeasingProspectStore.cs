@@ -10,10 +10,13 @@ public sealed class ProspectProfileRow
     public string? FollowUpCode { get; set; }
     public string? ConsentVersion { get; set; }
     public DateTime? ConsentAtUtc { get; set; }
+    public bool MarketingOptIn { get; set; }
+    public DateTime? MarketingAtUtc { get; set; }
+    public string? PreferredTermCode { get; set; }
 }
 
 public sealed record ProspectLeadRow(string PropertyName, DateTime CreatedAtUtc, string FollowUpCode, string ConsentVersion, string SourceCode);
-public sealed record ProspectSavedRow(Guid PropertyId, string PropertyName, DateTime SavedAtUtc);
+public sealed record ProspectSavedRow(Guid PropertyId, string PropertyName, DateTime SavedAtUtc, string? LabelText, string? NoteText);
 public sealed record ProspectHandoffRow(Guid PublicId, Guid PropertyId, string PropertyName, string ReferenceCode, string SourceCode, string StatusCode, DateTime CreatedAtUtc, DateTime UpdatedAtUtc);
 public sealed record ProspectInvitationRow(string CodeText, string PropertyName, DateTime IssuedAtUtc);
 public enum ConfirmOutcome { Ok, NoCode, TooMany, Wrong }
@@ -36,6 +39,12 @@ public interface ILeasingProspectStore
     Task SaveContactAsync(long userKey, string followUp, string? phone, string consentVersion, DateTime nowUtc, CancellationToken ct);
     Task<SaveOutcome> SavePlaceAsync(long userKey, long propertyKey, DateTime nowUtc, int max, CancellationToken ct);
     Task RemovePlaceAsync(long userKey, Guid propertyId, CancellationToken ct);
+    /// <summary>LSG9. The person's own label and note on a place they saved. False when they have not saved it.</summary>
+    Task<bool> NotePlaceAsync(long userKey, Guid propertyId, string? label, string? note, CancellationToken ct);
+    /// <summary>LSG9. The marketing choice (dated when it changes) and preferred term.</summary>
+    Task SavePreferencesAsync(long userKey, bool marketingOptIn, string? preferredTerm, DateTime nowUtc, CancellationToken ct);
+    /// <summary>LSG9. Deletes the saved places and clears the contact, marketing and term choices. Verification and records of requests stay.</summary>
+    Task ForgetSavedDetailsAsync(long userKey, DateTime nowUtc, CancellationToken ct);
     /// <summary>Adds an open hand-off unless one is already open. False when one is.</summary>
     Task<bool> CreateHandoffAsync(long userKey, long propertyKey, string source, Guid id, string reference, string consentVersion, DateTime nowUtc, CancellationToken ct);
     /// <summary>The application system's report on the person's own open hand-off. A lease report issues the invitation in the same transaction.</summary>
@@ -48,7 +57,7 @@ public sealed class DapperLeasingProspectStore(IDbConnectionFactory db) : ILeasi
     {
         await using var c = await db.OpenAsync(ct);
         return await c.QuerySingleOrDefaultAsync<ProspectProfileRow>(new CommandDefinition(
-            "SELECT EmailVerifiedAtUtc, PhoneText, PhoneVerifiedAtUtc, FollowUpCode, ConsentVersion, ConsentAtUtc FROM app.LeasingProspectProfile WHERE AppUserKey = @userKey", new { userKey }, cancellationToken: ct));
+            "SELECT EmailVerifiedAtUtc, PhoneText, PhoneVerifiedAtUtc, FollowUpCode, ConsentVersion, ConsentAtUtc, MarketingOptIn, MarketingAtUtc, PreferredTermCode FROM app.LeasingProspectProfile WHERE AppUserKey = @userKey", new { userKey }, cancellationToken: ct));
     }
 
     public async Task<IReadOnlyList<ProspectLeadRow>> LeadsAsync(string email, CancellationToken ct)
@@ -65,7 +74,7 @@ public sealed class DapperLeasingProspectStore(IDbConnectionFactory db) : ILeasi
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<ProspectSavedRow>(new CommandDefinition("""
-            SELECT p.PublicId AS PropertyId, p.PropertyName, s.SavedAtUtc
+            SELECT p.PublicId AS PropertyId, p.PropertyName, s.SavedAtUtc, s.LabelText, s.NoteText
             FROM app.LeasingSavedPlace s JOIN dw.DimProperty p ON p.PropertyKey = s.PropertyKey
             WHERE s.AppUserKey = @userKey ORDER BY s.SavedAtUtc, s.LeasingSavedPlaceKey
             """, new { userKey }, cancellationToken: ct))).ToList();
@@ -193,6 +202,42 @@ public sealed class DapperLeasingProspectStore(IDbConnectionFactory db) : ILeasi
             """, new { userKey, propertyId }, cancellationToken: ct));
     }
 
+    public async Task<bool> NotePlaceAsync(long userKey, Guid propertyId, string? label, string? note, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteAsync(new CommandDefinition("""
+            UPDATE s SET LabelText = @label, NoteText = @note FROM app.LeasingSavedPlace s JOIN dw.DimProperty p ON p.PropertyKey = s.PropertyKey
+            WHERE s.AppUserKey = @userKey AND p.PublicId = @propertyId
+            """, new { userKey, propertyId, label, note }, cancellationToken: ct)) > 0;
+    }
+
+    public async Task SavePreferencesAsync(long userKey, bool marketingOptIn, string? preferredTerm, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        await EnsureProfileAsync(c, tx, userKey, nowUtc, ct);
+        await c.ExecuteAsync(new CommandDefinition("""
+            UPDATE app.LeasingProspectProfile
+            SET MarketingAtUtc = CASE WHEN MarketingOptIn <> @marketingOptIn THEN @nowUtc ELSE MarketingAtUtc END,
+                MarketingOptIn = @marketingOptIn, PreferredTermCode = @preferredTerm, UpdatedAtUtc = @nowUtc
+            WHERE AppUserKey = @userKey
+            """, new { userKey, marketingOptIn, preferredTerm, nowUtc }, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+    }
+
+    public async Task ForgetSavedDetailsAsync(long userKey, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        await using var tx = await c.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        await c.ExecuteAsync(new CommandDefinition("DELETE FROM app.LeasingSavedPlace WHERE AppUserKey = @userKey", new { userKey }, tx, cancellationToken: ct));
+        await c.ExecuteAsync(new CommandDefinition("""
+            UPDATE app.LeasingProspectProfile
+            SET FollowUpCode = NULL, ConsentVersion = NULL, ConsentAtUtc = NULL, PhoneText = NULL, PhoneVerifiedAtUtc = NULL, MarketingOptIn = 0, MarketingAtUtc = NULL, PreferredTermCode = NULL, UpdatedAtUtc = @nowUtc
+            WHERE AppUserKey = @userKey
+            """, new { userKey, nowUtc }, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+    }
+
     public async Task<bool> CreateHandoffAsync(long userKey, long propertyKey, string source, Guid id, string reference, string consentVersion, DateTime nowUtc, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
@@ -204,6 +249,16 @@ public sealed class DapperLeasingProspectStore(IDbConnectionFactory db) : ILeasi
             INSERT INTO app.LeasingHandoff(PublicId, AppUserKey, PropertyKey, SourceCode, ReferenceCode, ConsentVersion, StatusCode, CreatedAtUtc, UpdatedAtUtc)
             VALUES (@id, @userKey, @propertyKey, @source, @reference, @consentVersion, N'HANDED_OFF', @nowUtc, @nowUtc)
             """, new { id, userKey, propertyKey, source, reference, consentVersion, nowUtc }, tx, cancellationToken: ct));
+        // LSG10: the hand-off and its application are one record chain; the preferred term is carried over so it is not asked twice.
+        await c.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO app.LeasingApplication(LeasingHandoffKey, AppUserKey, PropertyKey, TermCode, CreatedAtUtc, UpdatedAtUtc)
+            SELECT h.LeasingHandoffKey, @userKey, @propertyKey,
+                   (SELECT CASE p.PreferredTermCode WHEN N'FALL' THEN N'FALL_2027' WHEN N'SPRING' THEN N'SPRING_2028' END FROM app.LeasingProspectProfile p WHERE p.AppUserKey = @userKey), @nowUtc, @nowUtc
+            FROM app.LeasingHandoff h WHERE h.PublicId = @id;
+            INSERT INTO app.LeasingApplicationEvent(LeasingApplicationKey, StatusCode, SourceStatusText, SourceText, ObservedAtUtc)
+            SELECT a.LeasingApplicationKey, N'STARTED', N'Application started', N'Campus Leasing', @nowUtc
+            FROM app.LeasingApplication a JOIN app.LeasingHandoff h ON h.LeasingHandoffKey = a.LeasingHandoffKey WHERE h.PublicId = @id
+            """, new { id, userKey, propertyKey, nowUtc }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return true;
     }
@@ -224,6 +279,14 @@ public sealed class DapperLeasingProspectStore(IDbConnectionFactory db) : ILeasi
         if (row is null) { await tx.RollbackAsync(ct); return ReportOutcome.NotFound; }
         if (!canReport(row.StatusCode, status)) { await tx.RollbackAsync(ct); return ReportOutcome.NotAllowed; }
         await c.ExecuteAsync(new CommandDefinition("UPDATE app.LeasingHandoff SET StatusCode = @status, UpdatedAtUtc = @nowUtc WHERE LeasingHandoffKey = @Key", new { status, nowUtc, row.Key }, tx, cancellationToken: ct));
+        // LSG10: the applicant's timeline records what the application system said.
+        await c.ExecuteAsync(new CommandDefinition("""
+            INSERT INTO app.LeasingApplicationEvent(LeasingApplicationKey, StatusCode, SourceStatusText, SourceText, ObservedAtUtc)
+            SELECT LeasingApplicationKey,
+                   CASE @status WHEN N'IN_REVIEW' THEN N'AWAITING_THIRD_PARTY' WHEN N'LEASE_SIGNED' THEN N'LEASE_EXECUTED' ELSE N'WITHDRAWN' END,
+                   CASE @status WHEN N'IN_REVIEW' THEN N'In review' WHEN N'LEASE_SIGNED' THEN N'Lease signed' ELSE N'Withdrawn' END, N'Application system (simulated)', @nowUtc
+            FROM app.LeasingApplication WHERE LeasingHandoffKey = @Key
+            """, new { status, nowUtc, row.Key }, tx, cancellationToken: ct));
         if (invitationCode is not null)
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT INTO app.LeasingLivingInvitation(AppUserKey, LeasingHandoffKey, PropertyKey, CodeText, IssuedAtUtc)

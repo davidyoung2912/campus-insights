@@ -210,7 +210,7 @@ export function Trust({ page }: { page: SitePage }) {
           'Nothing is sent from the demonstration: delivery logs are worked out, not real messages.',
         ]} />
       </Band>
-      <Band id="gaps" tone="warm" title="Honest gaps" lead="A gap is stated, not hidden."><p>The assistant on the staff side and Hudson as a conversation are not built, and nothing here describes a real company.</p></Band>
+      <Band id="gaps" tone="warm" title="Honest gaps" lead="A gap is stated, not hidden."><p>The assistant on the staff side and an open conversation with Hudson are not built, and nothing here describes a real company.</p></Band>
     </>
   )
 }
@@ -235,7 +235,7 @@ export function Status({ page }: { page: SitePage }) {
         <p className="muted">Pages that are planned are in the app's navigation so the whole shape is visible, and each says so when opened.</p>
       </Band>
       <Band id="working" tone="warm" title="What works today"><Items items={WORKING} /></Band>
-      <Band id="next" title="What is not built" lead="Paying, signing and moving money are planned. Hudson as a conversation, and the assistant on the staff side, are out of scope for now.">
+      <Band id="next" title="What is not built" lead="Paying, signing and moving money are planned. An open conversation with Hudson, and the assistant on the staff side, are out of scope for now.">
         <p className="muted">Where staff will see and act on what residents tell the building is the next piece of work.</p>
       </Band>
     </>

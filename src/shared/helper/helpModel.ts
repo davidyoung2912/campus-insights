@@ -1,5 +1,5 @@
 /**
- * Hudson's help (Campus Living, Family, Crew, Leasing and Connect). Framework-free. Hudson answers a typed question from the fixed help text of the app the person is in: it picks the
+ * The helper's help (every app but Campus Insights). Framework-free. The helper answers a typed question from the fixed help text of the app the person is in: it picks the
  * topics whose words best match the question and shows their own text. Nothing is sent anywhere, no account data is read and nothing is generated, so an answer can only say what the
  * help already says. Where nothing matches, it says so and points to the topics it does have.
  */

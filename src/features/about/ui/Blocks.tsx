@@ -1,6 +1,10 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BadgeCheck, Bot, ChartColumn, ClipboardCheck, Database, FlaskConical, Gauge, HardHat, KeyRound, Landmark, Layers, Lock, Megaphone, ShieldCheck, Smartphone, Users, Workflow, Wrench, type LucideIcon } from '../../../shared/ui/icons'
+import { PRODUCTS } from '../../../shared/product/product'
+import { useProduct } from '../../../shared/product/useProduct'
+import { Companion } from '../../../shared/ui/Companion'
+import { COMPANION_FOR_MASCOT } from '../../../shared/ui/companionPoses'
 import { Mascot } from '../../../shared/ui/Mascot'
 import type { MascotPose } from '../../../shared/ui/mascotPoses'
 import type { Capability, IconName, Point, SitePage } from '../domain/content'
@@ -16,7 +20,14 @@ export function SiteIcon({ name }: { name: IconName }) {
   return <span className="mk-icon"><Icon aria-hidden="true" /></span>
 }
 
-export function Hero({ page, pose, kicker, children, art, logo }: { page: SitePage; pose: MascotPose; kicker: string; children?: ReactNode; /** A round badge (assets/logos) shown as it is, instead of the owl. */ logo?: string; /** Replaces the owl, as Hudson does on the Campus Living site. */ art?: ReactNode }) {
+/** A pose drawn with the companion of the app whose pages these are. */
+function Pose({ pose, size, className }: { pose: MascotPose; size: number; className: string }) {
+  return PRODUCTS[useProduct().id].companion === 'owl'
+    ? <Mascot pose={pose} size={size} className={className} />
+    : <Companion pose={COMPANION_FOR_MASCOT[pose] ?? 'hello'} size={size} className={className} />
+}
+
+export function Hero({ page, pose, kicker, children, art, logo }: { page: SitePage; pose: MascotPose; kicker: string; children?: ReactNode; /** A round badge (assets/logos) shown as it is, instead of the owl. */ logo?: string; /** Replaces the companion, as the badges do on the Campus Living site. */ art?: ReactNode }) {
   return (
     <section className="mk-hero" aria-labelledby="mk-title">
       <div className="mk-wrap mk-hero__grid">
@@ -26,7 +37,7 @@ export function Hero({ page, pose, kicker, children, art, logo }: { page: SitePa
           <p className="mk-hero__lead">{page.summary}</p>
           {children}
         </div>
-        {art ?? (logo ? <img src={logo} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" /> : <Mascot pose={pose} size={240} className="mk-hero__art" />)}
+        {art ?? (logo ? <img src={logo} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" /> : <Pose pose={pose} size={240} className="mk-hero__art" />)}
       </div>
     </section>
   )
@@ -36,7 +47,7 @@ export function Hero({ page, pose, kicker, children, art, logo }: { page: SitePa
 export function SpotlightRow({ spotlight, pose }: { spotlight: Spotlight; pose: MascotPose }) {
   return (
     <section className="mk-spot" aria-labelledby={`spot-${spotlight.id}`}>
-      <Mascot pose={pose} size={160} className="mk-spot__art" />
+      <Pose pose={pose} size={160} className="mk-spot__art" />
       <div>
         <p className="mk-tag">{spotlight.kicker}</p>
         <h3 id={`spot-${spotlight.id}`}>{spotlight.title}</h3>

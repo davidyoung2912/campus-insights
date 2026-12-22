@@ -43,6 +43,11 @@ export const SAFETY: AppDef = {
       page('me', 'Me', 'Your role, how to reach you safely and your display settings.', ['Choose a safe contact preference', 'Show what your role may see'], 'SAF', SRC, 'wave'),
     ] },
   ],
+  groups: [
+    { title: 'Residents and Families', blurb: 'People who report concerns or receive authorized notices.', codes: ['resident', 'contact'] },
+    { title: 'Triage and Response', blurb: 'The people who act on a report and follow it through.', codes: ['coordinator', 'security', 'facilities'] },
+    { title: 'Oversight and Planning', blurb: 'People who check readiness, plan ahead and review what happened.', codes: ['manager', 'planner', 'risk', 'liaison'] },
+  ],
   profiles: [
     persona('resident', 'Resident / Safety Reporter', 'Reports concerns and reads guidance', ['prepare', 'report'],
       'You can report something that worries you, read what to do and receive updates that have been verified. In an emergency, call 911 first.',

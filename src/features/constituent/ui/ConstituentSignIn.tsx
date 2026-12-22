@@ -13,10 +13,13 @@ import { forgetPersonas } from '../../../shared/constituent/personaChoice'
 import { PreviewPersonas } from '../../../shared/constituent/PreviewPersonas'
 import { CONSTITUENT_ACCOUNTS } from '../../../shared/constituent/accounts'
 import { PRODUCTS, productForDomain } from '../../../shared/product/product'
+import { AccountGroup } from '../../../shared/ui/AccountGroup'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field } from '../../../shared/ui/Field'
-import { ArrowLeft, BookOpen, CircleUser, Eye, KeyRound, LogIn, RotateCcw } from '../../../shared/ui/icons'
+import { ArrowLeft, BookOpen, Eye, KeyRound, LogIn, RotateCcw } from '../../../shared/ui/icons'
+import { PersonaCard } from '../../../shared/ui/PersonaCard'
+import { useExpandedGroups } from '../../../shared/hooks/useExpandedGroups'
 import { Logo } from '../../../shared/ui/Logo'
 import { WaitDialog } from '../../../shared/ui/WaitDialog'
 import type { AppDef } from '../domain/apps'
@@ -33,6 +36,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
   const navigate = useNavigate()
   const session = useSession()
   const main = useRef<HTMLElement>(null)
+  const groups = useExpandedGroups(app.id)
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState('')
   const [wasReset, setWasReset] = useState(false)
@@ -47,6 +51,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
     const started = Date.now()
     try {
       await authProvider.signIn({ identifier, password, remember, minMs: MIN_WAIT_MS, product: app.id })
+      groups.remember()
       void navigate(product.homePath)
     } catch (e) {
       // A failure also waits out the minimum, so the dialog never just flashes.
@@ -57,7 +62,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
       setBusy(false)
     }
   }
-  const resetDemo = () => { clearDeviceData(); forgetPersonas(); resetSettings(); setServerError(''); setWasReset(true) }
+  const resetDemo = () => { clearDeviceData(); forgetPersonas(); resetSettings(); groups.closeAll(); setServerError(''); setWasReset(true) }
   const accounts = CONSTITUENT_ACCOUNTS.filter((a) => a.app === app.id)
   const problems = [errors.identifier?.message, errors.password?.message, serverError].filter((x): x is string => !!x)
   return (
@@ -80,25 +85,22 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
           {app.publicEntry && <LinkButton icon={Eye} to={product.homePath} variant="secondary">Look around as a visitor</LinkButton>}
           <LinkButton icon={ArrowLeft} to="/" variant="secondary">Choose another app</LinkButton>
         </p>
-        <section className="signin__divided" aria-labelledby="cs-profiles-h">
-          <h2 id="cs-profiles-h">Demonstration Accounts</h2>
-          <p>Pick a persona to sign in with one tap.</p>
-          <ul className="demo-accounts">
-            {accounts.map((a) => {
-              const p = app.profiles.find((x) => x.code === a.profile)
-              return (
-                <li key={a.username}>
-                  <button type="button" disabled={busy} onClick={() => void run(a.username, DEMO_PASSWORD, true)}>
-                    <CircleUser aria-hidden="true" focusable="false" className="btn__icon" />
-                    <span className="demo-accounts__name">{p?.name ?? a.profile}</span>
-                    <span className="demo-accounts__role">{p?.story}</span>
-                  </button>
-                </li>
-              )
-            })}
-          </ul>
-        </section>
-        <PreviewPersonas app={app.id} />
+        {(app.groups ?? []).map((g) => {
+          const inGroup = g.codes.flatMap((code) => accounts.filter((a) => a.profile === code))
+          if (inGroup.length === 0) return null
+          return (
+            <AccountGroup key={g.title} title={g.title} blurb={g.blurb} open={groups.isOpen(g.title)} onToggle={() => groups.toggle(g.title)}>
+              {inGroup.map((a) => {
+                const p = app.profiles.find((x) => x.code === a.profile)
+                return (
+                  <PersonaCard key={a.username} detailKey={a.username} name={p?.name ?? a.profile} line={a.note ?? p?.story ?? ''} disabled={busy} onSignIn={() => void run(a.username, DEMO_PASSWORD, true)}
+                    firstSteps={p?.welcome.firstSteps} sees={p?.includes} notSeen={p?.excludes} />
+                )
+              })}
+            </AccountGroup>
+          )
+        })}
+        <PreviewPersonas app={app.id} groups={groups} />
         <section className="signin__divided" aria-labelledby="cs-reset-h">
           <h2 id="cs-reset-h">Reset Demonstration</h2>
           <p>Clears the settings, saved choices and introductions {product.name} keeps on this device and returns it to the defaults. It does not change any data on the server.</p>

@@ -7,6 +7,11 @@ import { phoneOk } from './leasingBrowse'
  * keeps a chosen time as one string, and gives the booking forms the checks the server repeats. A time is a date and a property-local start time; there is no slot id.
  */
 
+export const PARTY_CHOICES = [1, 2, 3, 4].map((n) => ({ value: String(n), label: n === 1 ? 'Just me' : `${n} people` }))
+export const ACCESS_CHOICES = [
+  { value: 'STEP_FREE', label: 'Step-free route' }, { value: 'HEARING', label: 'Hearing support' }, { value: 'VISUAL', label: 'Visual support' }, { value: 'OTHER', label: 'Another need (the host will ask)' },
+] as const
+
 export interface SlotRef { date: string; startTime: string }
 
 /** One string for a radio choice: the date, a bar and the start time. */
@@ -46,6 +51,8 @@ export const tourSchema = z.object({
   phone: z.string().trim(),
   followUp: z.enum(['EMAIL', 'PHONE', 'NONE'], { message: 'Choose how you would like us to follow up.' }),
   consent: z.boolean().refine((v) => v, 'Tick the box to say we may use your details to reply.'),
+  partySize: z.string(),
+  accessNeed: z.string(),
 }).superRefine((v, ctx) => {
   if (v.phone !== '' && !phoneOk(v.phone)) ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Enter a phone number with seven to fifteen digits, or leave it empty.' })
   else if (v.followUp === 'PHONE' && v.phone === '') ctx.addIssue({ code: 'custom', path: ['phone'], message: 'Enter a phone number we can call, or choose email.' })
@@ -53,7 +60,7 @@ export const tourSchema = z.object({
 
 export type TourValues = z.infer<typeof tourSchema>
 
-export const EMPTY_TOUR: TourValues = { slot: '', givenName: '', email: '', phone: '', followUp: 'EMAIL', consent: false }
+export const EMPTY_TOUR: TourValues = { slot: '', givenName: '', email: '', phone: '', followUp: 'EMAIL', consent: false, partySize: '1', accessNeed: '' }
 
 const GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
@@ -69,7 +76,7 @@ export const EMPTY_FIND: FindValues = { reference: '', email: '' }
 export function serverTourErrors(fieldErrors: Readonly<Record<string, readonly string[]>> | undefined): Partial<Record<keyof TourValues | 'challenge' | 'propertyId', string>> {
   const out: Partial<Record<keyof TourValues | 'challenge' | 'propertyId', string>> = {}
   if (!fieldErrors) return out
-  for (const key of ['slot', 'givenName', 'email', 'phone', 'followUp', 'consent', 'challenge', 'propertyId'] as const) {
+  for (const key of ['slot', 'givenName', 'email', 'phone', 'followUp', 'consent', 'partySize', 'accessNeed', 'challenge', 'propertyId'] as const) {
     const m = fieldErrors[key]?.[0] ?? fieldErrors[key.toLowerCase()]?.[0]
     if (m) out[key] = m
   }

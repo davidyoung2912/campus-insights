@@ -5,6 +5,10 @@ const TAB_ICONS: Readonly<Record<string, LucideIcon>> = {
   home: House, me: CircleUser, money: Wallet, documents: FileText, 'move-in': DoorOpen, jobs: Wrench, turns: Truck, invoices: Receipt,
   tour: MapPin, ask: CircleHelp, apply: ClipboardCheck, obligations: ListChecks, projects: Building2, reports: FileText,
   reporting: ChartColumn, activity: Banknote, oversight: Scale, plan: PencilRuler, delivery: HardHat, handover: ClipboardCheck, start: Rocket, learning: BookOpen,
+  application: ClipboardCheck, shared: Users, costs: Wallet, leads: Users, followup: ListChecks, desk: MapPin, quality: ChartColumn, today: MapPin, access: DoorOpen, outcomes: ClipboardCheck, closeout: CircleCheck,
+  funnel: ChartColumn, team: Users, offers: Scale, recovery: PencilRuler, content: FileText, campaigns: Megaphone, spend: Banknote, audience: Users,
+  household: Users, together: Handshake, arrival: DoorOpen, privacy: Scale, shift: ListChecks, events: Megaphone, field: MapPin, handoff: ClipboardCheck,
+  service: Wrench, community: Users, performance: ChartColumn, packages: Truck, requests: TriangleAlert, log: FileText,
   workforce: Users, browse: ShoppingCart, orders: Receipt, partners: Handshake, prepare: ListChecks, report: Megaphone, respond: TriangleAlert,
 }
 

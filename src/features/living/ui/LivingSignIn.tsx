@@ -8,7 +8,6 @@ import { AuthError } from '../../../shared/auth/provider'
 import { DEMO_PASSWORD } from '../../../shared/auth/demoAccounts'
 import { signInErrorMessage, signInSchema, type SignInValues } from '../../../shared/auth/signIn'
 import { forgetPersonas } from '../../../shared/constituent/personaChoice'
-import { PreviewPersonas } from '../../../shared/constituent/PreviewPersonas'
 import { clearDeviceData, sessionStore } from '../../../shared/data/deviceStorage'
 import { PRODUCTS } from '../../../shared/product/product'
 import { resetSettings } from '../../../shared/settings/store'
@@ -16,10 +15,13 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field } from '../../../shared/ui/Field'
-import { ArrowLeft, BookOpen, CircleUser, KeyRound, LogIn, RotateCcw } from '../../../shared/ui/icons'
+import { ArrowLeft, BookOpen, KeyRound, LogIn, RotateCcw } from '../../../shared/ui/icons'
+import { PersonaCard } from '../../../shared/ui/PersonaCard'
+import { AccountGroup } from '../../../shared/ui/AccountGroup'
+import { useExpandedGroups } from '../../../shared/hooks/useExpandedGroups'
 import { Logo } from '../../../shared/ui/Logo'
 import { WaitDialog } from '../../../shared/ui/WaitDialog'
-import { LIVING_ACCOUNTS } from '../../../shared/living/livingAccounts'
+import { LIVING_ACCOUNTS, LIVING_ROLE_ACCOUNTS } from '../../../shared/living/livingAccounts'
 import { chosenLiving } from '../../../shared/living/livingChosen'
 import '../../../styles/living.css'
 
@@ -41,7 +43,7 @@ function takeEndedNote(): boolean {
 }
 
 /**
- * The Campus Living sign-in page: the mark, the form, the six demonstration residents (one tap each), Learn More and Reset Demonstration. It signs in through the same
+ * The Campus Living sign-in page: the mark, the form, the six demonstration residents, the roommate and the team (one tap each), Learn More and Reset Demonstration. It signs in through the same
  * endpoint as Campus Insights; an account that belongs to Campus Insights is turned away here, signed out again, with a link to the right page.
  */
 export default function LivingSignIn() {
@@ -49,6 +51,7 @@ export default function LivingSignIn() {
   const main = useRef<HTMLElement>(null)
   const navType = useNavigationType()
   const chosen = chosenLiving(useLocation().state)
+  const groups = useExpandedGroups('living', chosen ? 'residents' : undefined)
   const [busy, setBusy] = useState(false)
   const [serverError, setServerError] = useState('')
   const [wrongProduct, setWrongProduct] = useState(false)
@@ -67,6 +70,7 @@ export default function LivingSignIn() {
     const started = Date.now()
     try {
       await authProvider.signIn({ identifier, password, remember, minMs: MIN_WAIT_MS, product: 'living' })
+      groups.remember()
     } catch (e) {
       // A failure also waits out the minimum, so the dialog never just flashes.
       const left = MIN_WAIT_MS - (Date.now() - started)
@@ -81,6 +85,7 @@ export default function LivingSignIn() {
     clearDeviceData()
     forgetPersonas()
     resetSettings()
+    groups.closeAll()
     setServerError('')
     setWasReset(true)
   }
@@ -95,6 +100,7 @@ export default function LivingSignIn() {
         {ended && <Banner kind="info" title="Your session ended"><p>You were signed out. Sign in again to continue.</p></Banner>}
         <ErrorSummary title="Please fix the following" errors={problems} />
         {wrongProduct && <p><LinkButton icon={LogIn} to="/sign-in" variant="secondary">Open the Campus Insights sign-in</LinkButton></p>}
+        {chosen && <p role="status">You chose {chosen.name} on the About pages. Press their button to sign in.</p>}
         <Card>
           <form onSubmit={(e) => void handleSubmit((v) => run(v.identifier, v.password, v.remember))(e)} noValidate>
             <Field label="Email address or user name" autoComplete="username" inputMode="email" autoCapitalize="none" spellCheck={false} error={errors.identifier?.message} {...register('identifier')} />
@@ -110,23 +116,16 @@ export default function LivingSignIn() {
           <LinkButton icon={BookOpen} to={living.aboutPath} variant="secondary">Learn More</LinkButton>
           <LinkButton icon={ArrowLeft} to="/" variant="secondary">Choose another app</LinkButton>
         </p>
-        <section className="signin__divided" aria-labelledby="living-accounts-h">
-          <h2 id="living-accounts-h">Demonstration Residents</h2>
-          <p>Six fictional residents, one for each stage of a lease. Pick one to sign in with one tap.</p>
-          {chosen && <p role="status">You chose {chosen.name} on the About pages. Press their button to sign in.</p>}
-          <ul className="demo-accounts" id="living-accounts-list">
+        <AccountGroup title="Demonstration Residents" blurb="Six fictional residents, one for each stage of a lease. Pick one to sign in with one tap." open={groups.isOpen('residents')} onToggle={() => groups.toggle('residents')}>
             {LIVING_ACCOUNTS.map((a) => (
-              <li key={a.username}>
-                <button type="button" disabled={busy} aria-current={chosen?.username === a.username ? 'true' : undefined} onClick={() => void run(a.username, DEMO_PASSWORD, true)}>
-                  <CircleUser aria-hidden="true" focusable="false" className="btn__icon" />
-                  <span className="demo-accounts__name">{a.name}</span>
-                  <span className="demo-accounts__role">{a.phaseLabel} · {a.story}</span>
-                </button>
-              </li>
+              <PersonaCard key={a.username} detailKey={a.username} name={a.name} line={`${a.phaseLabel} · ${a.story}`} disabled={busy} current={chosen?.username === a.username} onSignIn={() => void run(a.username, DEMO_PASSWORD, true)} />
             ))}
-          </ul>
-        </section>
-        <PreviewPersonas app="living" />
+        </AccountGroup>
+        <AccountGroup title="Demonstration Roommate and Team" blurb="A roommate and three people who work for the community. Each sees only their own role." open={groups.isOpen('team')} onToggle={() => groups.toggle('team')}>
+            {LIVING_ROLE_ACCOUNTS.map((a) => (
+              <PersonaCard key={a.username} detailKey={a.username} name={a.name} line={`${a.role} · ${a.story}`} disabled={busy} onSignIn={() => void run(a.username, DEMO_PASSWORD, true)} />
+            ))}
+        </AccountGroup>
         <section className="signin__divided" aria-labelledby="living-reset-h">
           <h2 id="living-reset-h">Reset Demonstration</h2>
           <p>Clears the settings and saved choices {living.name} keeps on this device and returns it to the defaults. It does not change any data on the server.</p>

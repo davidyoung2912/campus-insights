@@ -12,19 +12,19 @@ describe('the Campus One About site', () => {
     expect(SUITE_APPS.map((a) => a.id)).toEqual(LAUNCHER_CARDS.map((c) => c.id))
     expect([...CHOOSE_ORDER].sort()).toEqual([...PRODUCT_IDS].sort())
   })
-  it('has Overview, two middle pages and What’s Next, then the Campus Insights technical pages unchanged', () => {
+  it('has Overview, Intelligence, two middle pages and What’s Next, then the other Campus Insights technical pages unchanged', () => {
     const own = SUITE_PAGES.filter((p) => !p.group)
-    expect(own.map((p) => p.label)).toEqual(['Overview', 'The Apps', 'One Platform', "What's Next"])
+    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'The Apps', 'One Platform', "What's Next"])
     const tech = SUITE_PAGES.filter((p) => p.group === 'technical')
     expect(tech.map((p) => p.path)).toEqual(SITE_PAGES.filter((p) => p.group === 'technical').map((p) => p.path))
-    for (const p of tech) expect(p.href).toBeUndefined() // drawn inside the Campus One frame at /one/<path>, so /about is untouched
+    for (const p of [...own, ...tech]) expect(p.href).toBeUndefined() // drawn inside the Campus One frame at /one/<path>, so /about is untouched
     expect(new Set(SUITE_PAGES.map((p) => p.path)).size).toBe(SUITE_PAGES.length)
     expect(SUITE_SITE.basePath).toBe('/one')
   })
-  it('gives every app a Campus One page right after its Overview', () => {
+  it('gives every app a Campus One page after its Overview and Intelligence', () => {
     expect(Object.keys(SUITE_ROLES).sort()).toEqual([...PRODUCT_IDS].sort())
     const sets = [SITE_PAGES, LIVING_SITE_PAGES, ...APP_IDS.map((id) => constituentPages(id))]
-    for (const pages of sets) { expect(pages[1]?.path).toBe(SUITE_ROLE_PATH); expect(pages[1]?.label).toBe('Campus One') }
+    for (const pages of sets) { expect(pages[2]?.path).toBe(SUITE_ROLE_PATH); expect(pages[2]?.label).toBe('Campus One') }
     for (const r of Object.values(SUITE_ROLES)) { expect(r.gives.length).toBeGreaterThanOrEqual(3); expect(r.with.length).toBeGreaterThanOrEqual(2); expect(JSON.stringify(r)).not.toMatch(/\bAI\b|language model/) }
   })
   it('wears the Campus Living colours without becoming Campus Living', () => {

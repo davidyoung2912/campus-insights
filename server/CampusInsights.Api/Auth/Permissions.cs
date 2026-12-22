@@ -48,6 +48,18 @@ public static class PermissionCodes
     public const string CrewUse = "CREW.USE";
     public const string LeasingUse = "LEASING.USE";
     public const string ConnectUse = "CONNECT.USE";
+    /// <summary>Campus Leasing's own staff (LSG8). Held only by the LEASING_STAFF access domain; not the Insights LEASING.READ or LEASING.MANAGE.</summary>
+    public const string LeasingTeamUse = "LEASINGTEAM.USE";
+    public const string LeasingTeamLeads = "LEASINGTEAM.LEADS";
+    /// <summary>LSG14. Run tour days at assigned properties. Held by the Campus Leasing tour coordinator role.</summary>
+    public const string LeasingTeamTours = "LEASINGTEAM.TOURS";
+    public const string LeasingTeamManage = "LEASINGTEAM.MANAGE";
+    /// <summary>LSG16: listing words, campaigns and counts for the marketing role. Never lead contact details.</summary>
+    public const string LeasingTeamMarketing = "LEASINGTEAM.MARKETING";
+    /// <summary>A roommate's own shared-household pages (LVP1). Held only by the HOUSEHOLD access domain.</summary>
+    public const string HouseholdUse = "HOUSEHOLD.USE";
+    /// <summary>Campus Living's own staff (LVP1). Held only by the LIVING_STAFF access domain.</summary>
+    public const string LivingTeamUse = "LIVINGTEAM.USE";
     /// <summary>Campus Living, the staff side (CL7): read how residents are being talked to, and send a templated notice or request. Held by employee roles only.</summary>
     public const string ResidentCommsRead = "RESIDENTCOMMS.READ";
     public const string ResidentCommsSend = "RESIDENTCOMMS.SEND";

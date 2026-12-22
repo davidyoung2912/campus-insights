@@ -39,6 +39,11 @@ export const TALENT: AppDef = {
       page('me', 'Me', 'Your profile, role, manager and display settings.', ['Update the details you are allowed to change', 'Send restricted changes to the HR process'], 'TAL', SRC, 'wave'),
     ] },
   ],
+  groups: [
+    { title: 'Joining the Team', blurb: 'People applying for a role or getting ready to start one.', codes: ['candidate', 'new-hire'] },
+    { title: 'Property Teams', blurb: 'Employees, their managers and the experts who teach them.', codes: ['frontline', 'manager', 'trainer'] },
+    { title: 'People and Planning', blurb: 'Staff who look after people, training and coverage across properties.', codes: ['hr', 'training', 'planner', 'leader'] },
+  ],
   profiles: [
     persona('candidate', 'Candidate', 'Exploring roles and applying', ['start'],
       'You are exploring a role. You see approved role descriptions and, where the recruiting system allows, the status of your own application.',

@@ -50,6 +50,18 @@ Nine fictional accounts, one relationship each, share the same password (`db/see
 | `demo.crew.dispatcher` | Campus Crew | Dispatcher |
 | `demo.crew.technician` | Campus Crew | Field technician |
 | `demo.leasing.verified` | Campus Leasing | Verified prospect |
+| `demo.leasing.applicant` | Campus Leasing | Applicant |
+| `demo.leasing.coapplicant` | Campus Leasing | Co-applicant |
+| `demo.leasing.supporter` | Campus Leasing | Family supporter |
+| `demo.leasing.consultant` | Campus Leasing | Leasing consultant (two properties) |
+| `demo.leasing.tours` | Campus Leasing | Tour coordinator (one property) |
+| `demo.leasing.manager` | Campus Leasing | Leasing manager (four properties) |
+| `demo.leasing.marketing` | Campus Leasing | Marketing manager (East region) |
+| `demo.leasing.reviewer` | Campus Leasing | Second marketing manager: approves and publishes (East region) |
+| `demo.living.roommate` | Campus Living | Roommate (Maya's home) |
+| `demo.living.assistant` | Campus Living | Community assistant (one property) |
+| `demo.living.manager` | Campus Living | Community manager (four properties) |
+| `demo.living.desk` | Campus Living | Front desk coordinator (one property) |
 | `demo.connect.director` | Campus Connect | Housing director |
 | `demo.connect.facilities` | Campus Connect | Facilities representative |
 

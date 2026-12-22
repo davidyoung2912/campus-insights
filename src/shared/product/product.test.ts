@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PRODUCTS, productForDomain, productForPath } from './product'
+import { APP_SECTIONS, helperName, PRODUCT_IDS, PRODUCTS, productForDomain, productForPath } from './product'
 
 describe('productForPath', () => {
   it('treats /living and everything under it as Campus Living', () => {
@@ -26,7 +26,13 @@ describe('brand table', () => {
   it('names each product and its companion', () => {
     expect(PRODUCTS.insights.name).toBe('Campus Insights')
     expect(PRODUCTS.living.name).toBe('Campus Living')
-    expect(PRODUCTS.living.companion).toBe('hudson')
+    expect(PRODUCTS.living.companion).toBe('hudson')  })
+})
+
+describe('helpers', () => {
+  it('gives the team apps Winston and every other app Hudson', () => {
+    const team = APP_SECTIONS.find((s) => s.id === 'team')!.apps
+    for (const id of PRODUCT_IDS) expect(helperName(id)).toBe(team.includes(id) ? 'Winston' : 'Hudson')
   })
 })
 
@@ -36,6 +42,7 @@ describe('productForDomain', () => {
     expect(productForDomain('FAMILY')).toBe('family')
     expect(productForDomain('VENDOR')).toBe('crew')
     expect(productForDomain('PROSPECT')).toBe('leasing')
+    expect(productForDomain('LEASING_STAFF')).toBe('leasing')
     for (const d of ['EMPLOYEE', 'INVESTOR', 'UNIVERSITY_PARTNER', 'PLATFORM_ADMIN', '']) expect(productForDomain(d)).toBe('insights')
   })
 })

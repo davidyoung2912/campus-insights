@@ -8,7 +8,7 @@ import { CalendarCheck, X } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { EVENT_STATUS_LABELS, EVENT_STATUS_TONES, eventWhen, groupByDate, labelsOf, spotsText, toggleDiet } from '../domain/communityLife'
 import { longDate } from '../domain/livingNav'
-import { useCancelRsvp, useEvents, useRsvp } from '../hooks/useCommunityLife'
+import { useCancelRsvp, useEventInterests, useEvents, useRsvp } from '../hooks/useCommunityLife'
 import { LivePage, type LiveProps } from './LivePage'
 
 const problemOf = (e: unknown) => (e ? (isApiError(e) ? e.message : 'That did not go through. Nothing was changed.') : '')
@@ -23,6 +23,7 @@ function EventItem({ e, data, busy, onRsvp, onCancel }: { e: EventData; data: Ev
       <div className="living-check__head">
         <strong>{e.title}</strong>
         <span className="badge badge--neutral">{e.kindLabel}</span>
+        {e.interested && <span className="badge badge--info">Matches your interests</span>}
         <span className={`badge badge--${EVENT_STATUS_TONES[e.status] ?? 'neutral'}`}>{EVENT_STATUS_LABELS[e.status] ?? e.status}</span>
       </div>
       <p>{eventWhen(e)}. {e.place}.</p>
@@ -50,18 +51,32 @@ function EventItem({ e, data, busy, onRsvp, onCancel }: { e: EventData; data: Ev
 
 /** Events at the resident's property with RSVP and dietary needs (CL10b). The server decides what is open, full or over and keeps each person's needs private. */
 export default function LivingEvents({ tab, page }: LiveProps) {
-  const q = useEvents(), rsvp = useRsvp(), cancel = useCancelRsvp()
+  const q = useEvents(), rsvp = useRsvp(), cancel = useCancelRsvp(), interests = useEventInterests()
   const subtext = 'What is on at your building'
   if (q.status === 'pending') return <LivePage tab={tab} page={page} subtext={subtext}><PageLoading label="Loading" /></LivePage>
   if (q.status === 'error' || !q.data) return <LivePage tab={tab} page={page} subtext={subtext}><Banner kind="warning" title="This page could not load"><p>Nothing was changed. Try again in a moment.</p></Banner></LivePage>
   const d = q.data
-  const problem = problemOf(rsvp.error ?? cancel.error)
+  const problem = problemOf(rsvp.error ?? cancel.error ?? interests.error)
   const busy = rsvp.isPending || cancel.isPending
   const mine = d.items.filter((e) => e.status === 'GOING')
   return (
     <LivePage tab={tab} page={page} subtext={subtext}>
       {problem && <div role="alert"><Banner kind="warning" title="Not saved"><p>{problem}</p></Banner></div>}
       <Banner kind="info" title="Your needs stay private"><p>{d.note} You can hold {d.maxUpcoming} places at a time.</p></Banner>
+      <Card>
+        <details>
+          <summary>Your interests{d.interests.length > 0 ? ` (${d.interests.length})` : ''}</summary>
+          <fieldset className="field">
+            <legend>Mark events of these kinds for me</legend>
+            <div className="row">
+              {d.kinds.map((k) => (
+                <label key={k.code} className="check"><input type="checkbox" checked={d.interests.includes(k.code)} disabled={interests.isPending}
+                  onChange={() => interests.mutate({ kinds: d.interests.includes(k.code) ? d.interests.filter((x) => x !== k.code) : [...d.interests, k.code] })} /> {k.label}</label>
+              ))}
+            </div>
+          </fieldset>
+        </details>
+      </Card>
       {mine.length > 0 && (
         <Card labelledBy="lv-ev-mine"><h2 id="lv-ev-mine">Your places</h2>
           <ul className="living-checks">{mine.map((e) => <li key={e.id} className="living-check"><strong>{e.title}</strong><p>{eventWhen(e)}</p></li>)}</ul>

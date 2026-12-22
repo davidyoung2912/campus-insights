@@ -2,6 +2,7 @@
  * How Campus Living words and groups touchpoints. Framework-free, so it runs in node tests. The rules (what a resident may do now, what needs them, the dates) all come from the
  * server; this module only gives them resident-friendly words and works out the phrase for a due date from a day count the server sent.
  */
+import { longDate } from './livingNav'
 
 export const KIND_LABELS: Readonly<Record<string, string>> = {
   NOTICE: 'Notice',
@@ -194,3 +195,9 @@ export const RESULT_LINES: Readonly<Record<string, string>> = {
 
 /** A whole-day phrase for how much longer an extension gives, kept with the server's rule (7 days, once). */
 export const EXTENSION_NOTE = 'Gives you 7 more days. You can ask once.'
+
+/** Who sent a notice and how long it matters, from what the server sent. */
+export function noticeContext(i: { issuer?: string | null; relevantUntil?: string | null; pastRelevance: boolean }): string {
+  const until = i.relevantUntil ? `${i.pastRelevance ? 'Was relevant until' : 'Relevant until'} ${longDate(i.relevantUntil)}` : null
+  return [i.issuer ? `From ${i.issuer}` : null, until].filter(Boolean).join(' · ')
+}

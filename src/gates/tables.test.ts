@@ -11,6 +11,8 @@ const OWN_CARDS = new Set(['src/shared/widgets/ui/ManagedTable.tsx', 'src/shared
  * A new table is a `ManagedTable` (`docs/table-experience-plan.md`, tiers); a bare one needs an entry here with a reason, which is a decision to make in review.
  */
 const HAND_BUILT: readonly (readonly [string, number, string])[] = [
+  ["src/features/constituent/ui/LeasingMarketing.tsx", 1, "tier 0: the marketing manager's short read-only tables of server figures; Campus Leasing has no saved views or export"],
+  ["src/features/constituent/ui/LeasingManager.tsx", 1, "tier 0: the leasing manager's short read-only tables, worked out and worded by the server; Campus Leasing has no saved views or export"],
   ["src/features/forecast/ui/BaselineSection.tsx", 1, "tier 0: a short month-by-month forecast grid (under 13 rows)"],
   ["src/features/forecast/ui/ScenarioSection.tsx", 1, "tier 0: the four-line scenario result"],
   ["src/features/finance/ui/CollectionsForecastCard.tsx", 1, "tier 0: a short month-by-month forecast grid (under 13 rows)"],

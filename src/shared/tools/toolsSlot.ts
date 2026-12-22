@@ -10,7 +10,7 @@ export interface ToolsDrawerProps { memory: ToolMemory; onClose: () => void }
 /** Draws the drawer of the apps without an Insights workspace. The app root supplies it (a feature cannot be imported by `shared/`), so every frame shares one. */
 export const ToolsDrawerContext = createContext<((props: ToolsDrawerProps) => ReactNode) | null>(null)
 
-type Kind = 'tools' | 'hudson'
+type Kind = 'tools' | 'help'
 
 /**
  * The one right-hand slot of Campus Living, Family, Crew, Leasing and Connect, shared by Tools and Hudson (opening one replaces the other), with the tools' memory (in memory only,
@@ -24,7 +24,7 @@ export function useToolsSlot() {
   const [memory] = useState(() => createToolMemory(null))
   const shown: Kind | null = panel && (panel.at === location.key || (wide && panel.kind === 'tools')) ? panel.kind : null
   const toggle = useCallback(() => setPanel(shown === 'tools' ? null : { kind: 'tools', at: location.key }), [shown, location.key])
-  const toggleHelp = useCallback(() => setPanel(shown === 'hudson' ? null : { kind: 'hudson', at: location.key }), [shown, location.key])
+  const toggleHelp = useCallback(() => setPanel(shown === 'help' ? null : { kind: 'help', at: location.key }), [shown, location.key])
   const close = useCallback(() => setPanel(null), [])
   const shortcut = useLatest(toggle)
   useEffect(() => {
@@ -37,7 +37,7 @@ export function useToolsSlot() {
     document.addEventListener('keydown', onKey)
     return () => document.removeEventListener('keydown', onKey)
   }, [shortcut])
-  return useMemo(() => ({ open: shown === 'tools', helpOpen: shown === 'hudson', toggle, toggleHelp, close, memory }), [shown, toggle, toggleHelp, close, memory])
+  return useMemo(() => ({ open: shown === 'tools', helpOpen: shown === 'help', toggle, toggleHelp, close, memory }), [shown, toggle, toggleHelp, close, memory])
 }
 
 export type ToolsSlot = ReturnType<typeof useToolsSlot>

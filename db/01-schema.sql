@@ -552,7 +552,7 @@ IF OBJECT_ID(N'app.AppUser',N'U') IS NULL CREATE TABLE app.AppUser(
  SessionsValidFromUtc DATETIME2(3) NULL, AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppUser_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AppUser_Subject UNIQUE(ExternalSubject), CONSTRAINT UQ_AppUser_Email UNIQUE(EmailAddress),
  CONSTRAINT CK_AppUser_Status CHECK(UserStatusCode IN(N'ACTIVE',N'DISABLED',N'LOCKED')),
- CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT')));
+ CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT',N'LEASING_STAFF',N'HOUSEHOLD',N'LIVING_STAFF')));
 GO
 /* Sign-in sessions (ADR-003). One row per issued refresh token; only a SHA-256 hash is stored. A token is used once: refreshing marks it used and issues the next
    in the same family. A used or revoked token coming back ends the whole family. */
@@ -569,7 +569,7 @@ IF OBJECT_ID(N'app.Role',N'U') IS NULL CREATE TABLE app.Role(
  RoleName NVARCHAR(120) NOT NULL, PersonaCode NVARCHAR(20) NULL, IsSystemRole BIT NOT NULL DEFAULT(1), AccessDomainCode NVARCHAR(30) NOT NULL DEFAULT N'EMPLOYEE',
  CONSTRAINT UQ_AppRole_PublicId UNIQUE(PublicId),
  CONSTRAINT UQ_AppRole_Code UNIQUE(RoleCode),
- CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT')));
+ CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT',N'LEASING_STAFF',N'HOUSEHOLD',N'LIVING_STAFF')));
 GO
 IF OBJECT_ID(N'app.Permission',N'U') IS NULL CREATE TABLE app.Permission(
  PermissionKey BIGINT IDENTITY PRIMARY KEY, PermissionCode NVARCHAR(80) NOT NULL, PermissionName NVARCHAR(140) NOT NULL, Description NVARCHAR(300) NULL,
@@ -622,7 +622,7 @@ IF OBJECT_ID(N'app.AccessDomainPermission',N'U') IS NULL CREATE TABLE app.Access
  AccessDomainPermissionKey BIGINT IDENTITY PRIMARY KEY, AccessDomainCode NVARCHAR(30) NOT NULL, PermissionKey BIGINT NOT NULL,
  CONSTRAINT UQ_AccessDomainPermission UNIQUE(AccessDomainCode,PermissionKey),
  CONSTRAINT FK_AccessDomainPermission_Permission FOREIGN KEY(PermissionKey) REFERENCES app.Permission(PermissionKey),
- CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT')));
+ CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT',N'LEASING_STAFF',N'HOUSEHOLD',N'LIVING_STAFF')));
 GO
 CREATE OR ALTER TRIGGER app.trgUserRoleDomain ON app.UserRole AFTER INSERT, UPDATE AS
 BEGIN
@@ -633,23 +633,23 @@ BEGIN
  END
 END;
 GO
-/* A database made before the Campus apps (CE4) has the three domain checks without FAMILY, VENDOR, PROSPECT and CONNECT (and before Campus Living, RESIDENT): widen them in place, so the schema script can be run again without a reset. */
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppUser_Domain' AND parent_object_id=OBJECT_ID(N'app.AppUser') AND definition NOT LIKE N'%CONNECT%')
+/* A database made before the Campus apps (CE4) has the three domain checks without the newer domains (RESIDENT for Campus Living, FAMILY, VENDOR, PROSPECT and CONNECT for the Campus apps, LEASING_STAFF for Campus Leasing's staff, HOUSEHOLD for a roommate and LIVING_STAFF for Campus Living's staff): widen them in place, so the schema script can be run again without a reset. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppUser_Domain' AND parent_object_id=OBJECT_ID(N'app.AppUser') AND definition NOT LIKE N'%LIVING_STAFF%')
 BEGIN
  ALTER TABLE app.AppUser DROP CONSTRAINT CK_AppUser_Domain;
- ALTER TABLE app.AppUser ADD CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT'));
+ ALTER TABLE app.AppUser ADD CONSTRAINT CK_AppUser_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT',N'LEASING_STAFF',N'HOUSEHOLD',N'LIVING_STAFF'));
 END
 GO
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppRole_Domain' AND parent_object_id=OBJECT_ID(N'app.Role') AND definition NOT LIKE N'%CONNECT%')
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AppRole_Domain' AND parent_object_id=OBJECT_ID(N'app.Role') AND definition NOT LIKE N'%LIVING_STAFF%')
 BEGIN
  ALTER TABLE app.Role DROP CONSTRAINT CK_AppRole_Domain;
- ALTER TABLE app.Role ADD CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT'));
+ ALTER TABLE app.Role ADD CONSTRAINT CK_AppRole_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT',N'LEASING_STAFF',N'HOUSEHOLD',N'LIVING_STAFF'));
 END
 GO
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AccessDomainPermission_Domain' AND parent_object_id=OBJECT_ID(N'app.AccessDomainPermission') AND definition NOT LIKE N'%CONNECT%')
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_AccessDomainPermission_Domain' AND parent_object_id=OBJECT_ID(N'app.AccessDomainPermission') AND definition NOT LIKE N'%LIVING_STAFF%')
 BEGIN
  ALTER TABLE app.AccessDomainPermission DROP CONSTRAINT CK_AccessDomainPermission_Domain;
- ALTER TABLE app.AccessDomainPermission ADD CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT'));
+ ALTER TABLE app.AccessDomainPermission ADD CONSTRAINT CK_AccessDomainPermission_Domain CHECK(AccessDomainCode IN(N'EMPLOYEE',N'INVESTOR',N'UNIVERSITY_PARTNER',N'PLATFORM_ADMIN',N'RESIDENT',N'FAMILY',N'VENDOR',N'PROSPECT',N'CONNECT',N'LEASING_STAFF',N'HOUSEHOLD',N'LIVING_STAFF'));
 END
 GO
 IF OBJECT_ID(N'app.AccessDelegation',N'U') IS NULL CREATE TABLE app.AccessDelegation(
@@ -2062,13 +2062,23 @@ IF OBJECT_ID(N'app.Relationship',N'U') IS NULL CREATE TABLE app.Relationship(
  CONSTRAINT FK_Relationship_Organization FOREIGN KEY(OrganizationKey) REFERENCES app.Organization(OrganizationKey),
  CONSTRAINT FK_Relationship_Resident FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
  CONSTRAINT FK_Relationship_GrantedBy FOREIGN KEY(GrantedByUserKey) REFERENCES app.AppUser(AppUserKey),
- CONSTRAINT CK_Relationship_Product CHECK(ProductCode IN(N'family',N'crew',N'leasing',N'connect')),
+ CONSTRAINT CK_Relationship_Product CHECK(ProductCode IN(N'family',N'crew',N'leasing',N'connect',N'living')),
  CONSTRAINT CK_Relationship_Status CHECK(StatusCode IN(N'ACTIVE',N'REVOKED',N'EXPIRED')),
  CONSTRAINT CK_Relationship_Dates CHECK(EndUtc IS NULL OR EndUtc>StartUtc),
  /* A family relationship is about one resident, a crew or connect relationship about one organization, and a prospect's about neither. */
  CONSTRAINT CK_Relationship_Scope CHECK((ProductCode=N'family' AND ResidentProfileKey IS NOT NULL AND OrganizationKey IS NULL)
    OR (ProductCode IN(N'crew',N'connect') AND OrganizationKey IS NOT NULL AND ResidentProfileKey IS NULL)
-   OR (ProductCode=N'leasing' AND OrganizationKey IS NULL AND ResidentProfileKey IS NULL)));
+   OR (ProductCode IN(N'leasing',N'living') AND OrganizationKey IS NULL AND ResidentProfileKey IS NULL)));
+GO
+/* A database made before the Campus Living personas (LVP1) has the two relationship checks without 'living'. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_Relationship_Product' AND parent_object_id=OBJECT_ID(N'app.Relationship') AND definition NOT LIKE N'%living%')
+BEGIN
+ ALTER TABLE app.Relationship DROP CONSTRAINT CK_Relationship_Product, CK_Relationship_Scope;
+ ALTER TABLE app.Relationship ADD CONSTRAINT CK_Relationship_Product CHECK(ProductCode IN(N'family',N'crew',N'leasing',N'connect',N'living'));
+ ALTER TABLE app.Relationship ADD CONSTRAINT CK_Relationship_Scope CHECK((ProductCode=N'family' AND ResidentProfileKey IS NOT NULL AND OrganizationKey IS NULL)
+   OR (ProductCode IN(N'crew',N'connect') AND OrganizationKey IS NOT NULL AND ResidentProfileKey IS NULL)
+   OR (ProductCode IN(N'leasing',N'living') AND OrganizationKey IS NULL AND ResidentProfileKey IS NULL));
+END
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Relationship_User' AND object_id=OBJECT_ID(N'app.Relationship'))
  CREATE INDEX IX_Relationship_User ON app.Relationship(AppUserKey,ProductCode,StatusCode);
@@ -2284,6 +2294,8 @@ IF OBJECT_ID(N'app.ResidentTouchpoint',N'U') IS NULL CREATE TABLE app.ResidentTo
  TitleText NVARCHAR(200) NOT NULL, BodyText NVARCHAR(1000) NOT NULL, AckCode NVARCHAR(40) NULL, AckVersion NVARCHAR(10) NULL, StatusCode NVARCHAR(16) NOT NULL,
  IssuedDate DATE NULL, IssuedOffsetDays INT NULL, DueDate DATE NULL, DueOffsetDays INT NULL, ExtensionCount INT NOT NULL DEFAULT(0),
  ResponseText NVARCHAR(500) NULL, ResponseRating TINYINT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ IssuerText NVARCHAR(60) NULL, RelevantUntilDate DATE NULL, RelevantUntilOffsetDays INT NULL, ReplacedByTouchpointKey BIGINT NULL,
+ CONSTRAINT FK_ResidentTouchpoint_ReplacedBy FOREIGN KEY(ReplacedByTouchpointKey) REFERENCES app.ResidentTouchpoint(ResidentTouchpointKey),
  CONSTRAINT UQ_ResidentTouchpoint_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_ResidentTouchpoint_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
  CONSTRAINT CK_ResidentTouchpoint_Kind CHECK(KindCode IN(N'NOTICE',N'STATUS_UPDATE',N'REQUEST',N'ACKNOWLEDGEMENT',N'PULSE')),
@@ -2733,6 +2745,8 @@ IF OBJECT_ID(N'app.ResidentRequest',N'U') IS NULL CREATE TABLE app.ResidentReque
  CategoryCode NVARCHAR(20) NOT NULL, DescriptionText NVARCHAR(300) NOT NULL, PermissionToEnter BIT NOT NULL, HasPets BIT NOT NULL, PhotoCode NVARCHAR(30) NULL,
  StatusCode NVARCHAR(12) NOT NULL, CreatedDate DATE NULL, OffsetDays INT NULL, Rating TINYINT NULL, RatingNote NVARCHAR(200) NULL, FollowUpWanted BIT NOT NULL DEFAULT(0),
  UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ UrgencyCode NVARCHAR(10) NOT NULL CONSTRAINT DF_ResidentRequest_Urgency DEFAULT(N'ROUTINE'), LocationCode NVARCHAR(12) NULL, ContactCode NVARCHAR(10) NOT NULL CONSTRAINT DF_ResidentRequest_Contact DEFAULT(N'APP'),
+ CONSTRAINT CK_ResidentRequest_Urgency CHECK(UrgencyCode IN(N'ROUTINE',N'SOON',N'URGENT')), CONSTRAINT CK_ResidentRequest_Contact CHECK(ContactCode IN(N'APP',N'EMAIL',N'PHONE')),
  CONSTRAINT UQ_ResidentRequest_PublicId UNIQUE(PublicId),
  CONSTRAINT FK_ResidentRequest_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
  CONSTRAINT CK_ResidentRequest_Status CHECK(StatusCode IN(N'RECEIVED',N'SCHEDULED',N'IN_PROGRESS',N'DONE')),
@@ -2764,7 +2778,7 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_GuestPass_Profile' AND o
 GO
 IF OBJECT_ID(N'app.Amenity',N'U') IS NULL CREATE TABLE app.Amenity(
  AmenityKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, AmenityCode NVARCHAR(20) NOT NULL, Label NVARCHAR(40) NOT NULL,
- Capacity INT NOT NULL, SlotMinutes INT NOT NULL, OpenMinute INT NOT NULL, CloseMinute INT NOT NULL,
+ Capacity INT NOT NULL, SlotMinutes INT NOT NULL, OpenMinute INT NOT NULL, CloseMinute INT NOT NULL, RulesText NVARCHAR(200) NULL, AccessText NVARCHAR(200) NULL,
  CONSTRAINT UQ_Amenity_PublicId UNIQUE(PublicId), CONSTRAINT UQ_Amenity_Code UNIQUE(PropertyKey,AmenityCode),
  CONSTRAINT FK_Amenity_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_Amenity_Size CHECK(Capacity>0 AND SlotMinutes>0 AND OpenMinute BETWEEN 0 AND 1439 AND CloseMinute BETWEEN 1 AND 1440 AND CloseMinute>OpenMinute));
@@ -2800,6 +2814,12 @@ GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UQ_HouseholdMember_Profile' AND object_id=OBJECT_ID(N'app.HouseholdMember')) CREATE UNIQUE INDEX UQ_HouseholdMember_Profile ON app.HouseholdMember(ResidentProfileKey) WHERE ResidentProfileKey IS NOT NULL;
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdMember_Household' AND object_id=OBJECT_ID(N'app.HouseholdMember')) CREATE INDEX IX_HouseholdMember_Household ON app.HouseholdMember(ResidentHouseholdKey);
+GO
+/* LVP1: a roommate who signs in but holds no lease. Their member row carries their account instead of a resident profile. */
+IF COL_LENGTH(N'app.HouseholdMember',N'AppUserKey') IS NULL
+ ALTER TABLE app.HouseholdMember ADD AppUserKey BIGINT NULL CONSTRAINT FK_HouseholdMember_User REFERENCES app.AppUser(AppUserKey);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UQ_HouseholdMember_User' AND object_id=OBJECT_ID(N'app.HouseholdMember')) CREATE UNIQUE INDEX UQ_HouseholdMember_User ON app.HouseholdMember(AppUserKey) WHERE AppUserKey IS NOT NULL;
 GO
 IF OBJECT_ID(N'app.HouseholdAgreementVersion',N'U') IS NULL CREATE TABLE app.HouseholdAgreementVersion(
  HouseholdAgreementVersionKey BIGINT IDENTITY PRIMARY KEY, ResidentHouseholdKey BIGINT NOT NULL, VersionNo INT NOT NULL, ChoicesText NVARCHAR(200) NOT NULL,
@@ -3369,12 +3389,378 @@ GO
 /* One open application per person. */
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_LeasingHandoff_Open' AND object_id=OBJECT_ID(N'app.LeasingHandoff')) CREATE UNIQUE INDEX UX_LeasingHandoff_Open ON app.LeasingHandoff(AppUserKey) WHERE StatusCode IN(N'HANDED_OFF',N'IN_REVIEW');
 GO
+/* LSG9: the public facts a prospect compares (fees, deposits, utilities, parking, transit, pets, accessibility, policies, how to reach the team), each with the date it was last reviewed; the room type and lease
+   lengths of each floor plan; and nearby places with estimated times. All fictional and words only: a fee is a published figure with its period, never added into a total, and there is no safety score. */
+IF COL_LENGTH(N'app.LeasingListing',N'ReviewedOn') IS NULL ALTER TABLE app.LeasingListing ADD ReviewedOn DATE NULL;
+GO
+IF OBJECT_ID(N'app.LeasingPropertyFact',N'U') IS NULL CREATE TABLE app.LeasingPropertyFact(
+ LeasingPropertyFactKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, TopicCode NVARCHAR(20) NOT NULL, FactCode NVARCHAR(30) NOT NULL, LabelText NVARCHAR(80) NOT NULL, DetailText NVARCHAR(300) NOT NULL,
+ Amount DECIMAL(10,2) NULL, PeriodCode NVARCHAR(10) NULL, ReviewedOn DATE NOT NULL,
+ CONSTRAINT UQ_LeasingPropertyFact UNIQUE(PropertyKey,FactCode),
+ CONSTRAINT FK_LeasingPropertyFact_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingPropertyFact_Topic CHECK(TopicCode IN(N'FEE',N'DEPOSIT',N'UTILITY',N'PARKING',N'TRANSIT',N'PETS',N'ACCESSIBILITY',N'POLICY',N'CONTACT')),
+ CONSTRAINT CK_LeasingPropertyFact_Period CHECK(PeriodCode IS NULL OR PeriodCode IN(N'ONCE',N'MONTHLY')),
+ CONSTRAINT CK_LeasingPropertyFact_Amount CHECK(Amount IS NULL OR (Amount>=0 AND PeriodCode IS NOT NULL)));
+GO
+IF OBJECT_ID(N'app.LeasingPlanOffer',N'U') IS NULL CREATE TABLE app.LeasingPlanOffer(
+ FloorPlanKey BIGINT NOT NULL PRIMARY KEY, RoomTypeCode NVARCHAR(10) NOT NULL, Lease5 BIT NOT NULL, Lease10 BIT NOT NULL, Lease12 BIT NOT NULL,
+ CONSTRAINT FK_LeasingPlanOffer_FloorPlan FOREIGN KEY(FloorPlanKey) REFERENCES dw.DimFloorPlan(FloorPlanKey),
+ CONSTRAINT CK_LeasingPlanOffer_Room CHECK(RoomTypeCode IN(N'PRIVATE',N'SHARED')));
+GO
+IF OBJECT_ID(N'app.LeasingNearbyPlace',N'U') IS NULL CREATE TABLE app.LeasingNearbyPlace(
+ LeasingNearbyPlaceKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(10) NOT NULL, PlaceName NVARCHAR(100) NOT NULL, WalkMinutes SMALLINT NULL, TransitMinutes SMALLINT NULL,
+ SourceText NVARCHAR(120) NOT NULL, ReviewedOn DATE NOT NULL,
+ CONSTRAINT UQ_LeasingNearbyPlace UNIQUE(PropertyKey,PlaceName),
+ CONSTRAINT FK_LeasingNearbyPlace_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingNearbyPlace_Kind CHECK(KindCode IN(N'CAMPUS',N'TRANSIT',N'GROCERY',N'HEALTH',N'FOOD',N'STUDY')),
+ CONSTRAINT CK_LeasingNearbyPlace_Time CHECK(WalkMinutes IS NOT NULL OR TransitMinutes IS NOT NULL));
+GO
+/* LSG9: a prospect's own label and note on a saved place; who hosts a tour window and what a booking asks for (party size, one access need); and the optional marketing consent, kept apart from tour and
+   application messages, with the preferred move-in term. */
+IF COL_LENGTH(N'app.LeasingSavedPlace',N'LabelText') IS NULL ALTER TABLE app.LeasingSavedPlace ADD LabelText NVARCHAR(40) NULL, NoteText NVARCHAR(300) NULL;
+GO
+IF COL_LENGTH(N'app.LeasingTourWindow',N'HostName') IS NULL ALTER TABLE app.LeasingTourWindow ADD HostName NVARCHAR(80) NULL;
+GO
+IF COL_LENGTH(N'app.LeasingTourBooking',N'PartySize') IS NULL ALTER TABLE app.LeasingTourBooking ADD PartySize TINYINT NOT NULL CONSTRAINT DF_LeasingTourBooking_Party DEFAULT(1), AccessNeedCode NVARCHAR(12) NULL, HostName NVARCHAR(80) NULL;
+GO
+IF COL_LENGTH(N'app.LeasingProspectProfile',N'MarketingOptIn') IS NULL ALTER TABLE app.LeasingProspectProfile ADD MarketingOptIn BIT NOT NULL CONSTRAINT DF_LeasingProspectProfile_Marketing DEFAULT(0), MarketingAtUtc DATETIME2(3) NULL, PreferredTermCode NVARCHAR(20) NULL;
+GO
+
 IF OBJECT_ID(N'app.LeasingLivingInvitation',N'U') IS NULL CREATE TABLE app.LeasingLivingInvitation(
  LeasingLivingInvitationKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, LeasingHandoffKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, CodeText NVARCHAR(20) NOT NULL, IssuedAtUtc DATETIME2(3) NOT NULL,
  CONSTRAINT UQ_LeasingLivingInvitation_Handoff UNIQUE(LeasingHandoffKey), CONSTRAINT UQ_LeasingLivingInvitation_Code UNIQUE(CodeText),
  CONSTRAINT FK_LeasingLivingInvitation_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_LeasingLivingInvitation_Handoff FOREIGN KEY(LeasingHandoffKey) REFERENCES app.LeasingHandoff(LeasingHandoffKey),
  CONSTRAINT FK_LeasingLivingInvitation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+
+/* Campus Leasing applicant workspace (LSG10, docs/campus-leasing-personas-plan.md). An application hangs off one hand-off. The requirement list is data (NULL property or applicant type means every one).
+   A document is a sample code and a reference, never a file. Events are the status the source reported; messages are what was said to or by the applicant. */
+IF OBJECT_ID(N'app.LeasingRequirement',N'U') IS NULL CREATE TABLE app.LeasingRequirement(
+ LeasingRequirementKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NULL, ApplicantTypeCode NVARCHAR(15) NULL, RequirementCode NVARCHAR(30) NOT NULL, KindCode NVARCHAR(10) NOT NULL,
+ TitleText NVARCHAR(100) NOT NULL, ExplainText NVARCHAR(300) NOT NULL, SourceText NVARCHAR(100) NOT NULL, OwnerCode NVARCHAR(10) NOT NULL, DueDays INT NULL, SortOrder INT NOT NULL,
+ CONSTRAINT UQ_LeasingRequirement UNIQUE(PropertyKey,ApplicantTypeCode,RequirementCode),
+ CONSTRAINT FK_LeasingRequirement_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingRequirement_Type CHECK(ApplicantTypeCode IS NULL OR ApplicantTypeCode IN(N'STUDENT',N'INTERNATIONAL',N'WORKING')),
+ CONSTRAINT CK_LeasingRequirement_Kind CHECK(KindCode IN(N'DETAILS',N'IDENTITY',N'DOCUMENT',N'SUBMIT',N'GUARANTOR',N'SCREENING',N'FEE',N'SIGNATURE')),
+ CONSTRAINT CK_LeasingRequirement_Owner CHECK(OwnerCode IN(N'APPLICANT',N'GUARANTOR',N'PROPERTY',N'PROVIDER')),
+ CONSTRAINT CK_LeasingRequirement_Due CHECK(DueDays IS NULL OR DueDays>=0));
+GO
+IF OBJECT_ID(N'app.LeasingApplication',N'U') IS NULL CREATE TABLE app.LeasingApplication(
+ LeasingApplicationKey BIGINT IDENTITY PRIMARY KEY, LeasingHandoffKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ ApplicantTypeCode NVARCHAR(15) NULL, TermCode NVARCHAR(20) NULL, RoomPreferenceCode NVARCHAR(10) NULL, LeaseMonths TINYINT NULL, FirstTimeRenter BIT NOT NULL DEFAULT(0),
+ IdentityStateCode NVARCHAR(15) NOT NULL DEFAULT N'NOT_STARTED', IdentityAtUtc DATETIME2(3) NULL, SubmittedAtUtc DATETIME2(3) NULL, CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingApplication_Handoff UNIQUE(LeasingHandoffKey),
+ CONSTRAINT FK_LeasingApplication_Handoff FOREIGN KEY(LeasingHandoffKey) REFERENCES app.LeasingHandoff(LeasingHandoffKey),
+ CONSTRAINT FK_LeasingApplication_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_LeasingApplication_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingApplication_Identity CHECK(IdentityStateCode IN(N'NOT_STARTED',N'PENDING',N'VERIFIED',N'NEEDS_REVIEW',N'FAILED')),
+ CONSTRAINT CK_LeasingApplication_Type CHECK(ApplicantTypeCode IS NULL OR ApplicantTypeCode IN(N'STUDENT',N'INTERNATIONAL',N'WORKING')),
+ CONSTRAINT CK_LeasingApplication_Months CHECK(LeaseMonths IS NULL OR LeaseMonths IN(5,10,12)));
+GO
+IF OBJECT_ID(N'app.LeasingDocument',N'U') IS NULL CREATE TABLE app.LeasingDocument(
+ LeasingDocumentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LeasingApplicationKey BIGINT NOT NULL, RequirementCode NVARCHAR(30) NOT NULL, VersionNumber INT NOT NULL,
+ SampleCode NVARCHAR(20) NOT NULL, ReferenceCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'SUBMITTED', ReasonCode NVARCHAR(20) NULL, SubmittedAtUtc DATETIME2(3) NOT NULL, ReviewedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingDocument_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingDocument_Version UNIQUE(LeasingApplicationKey,RequirementCode,VersionNumber),
+ CONSTRAINT FK_LeasingDocument_Application FOREIGN KEY(LeasingApplicationKey) REFERENCES app.LeasingApplication(LeasingApplicationKey),
+ CONSTRAINT CK_LeasingDocument_Status CHECK(StatusCode IN(N'SUBMITTED',N'ACCEPTED',N'REPLACE_REQUESTED')),
+ CONSTRAINT CK_LeasingDocument_Version CHECK(VersionNumber>=1));
+GO
+IF OBJECT_ID(N'app.LeasingApplicationEvent',N'U') IS NULL CREATE TABLE app.LeasingApplicationEvent(
+ LeasingApplicationEventKey BIGINT IDENTITY PRIMARY KEY, LeasingApplicationKey BIGINT NOT NULL, StatusCode NVARCHAR(20) NOT NULL, SourceStatusText NVARCHAR(100) NOT NULL, SourceText NVARCHAR(80) NOT NULL, ObservedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingApplicationEvent_Application FOREIGN KEY(LeasingApplicationKey) REFERENCES app.LeasingApplication(LeasingApplicationKey),
+ CONSTRAINT CK_LeasingApplicationEvent_Status CHECK(StatusCode IN(N'STARTED',N'SUBMITTED',N'AWAITING_THIRD_PARTY',N'ACTION_REQUIRED',N'APPROVED',N'DECLINED',N'LEASE_PREPARATION',N'LEASE_EXECUTED',N'WITHDRAWN')));
+GO
+IF OBJECT_ID(N'app.LeasingApplicationMessage',N'U') IS NULL CREATE TABLE app.LeasingApplicationMessage(
+ LeasingApplicationMessageKey BIGINT IDENTITY PRIMARY KEY, LeasingApplicationKey BIGINT NOT NULL, KindCode NVARCHAR(10) NOT NULL, FromText NVARCHAR(80) NOT NULL, TitleText NVARCHAR(150) NOT NULL, BodyText NVARCHAR(600) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingApplicationMessage_Application FOREIGN KEY(LeasingApplicationKey) REFERENCES app.LeasingApplication(LeasingApplicationKey),
+ CONSTRAINT CK_LeasingApplicationMessage_Kind CHECK(KindCode IN(N'DECISION',N'REQUEST',N'REMINDER',N'QUESTION')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingApplication_User' AND object_id=OBJECT_ID(N'app.LeasingApplication')) CREATE INDEX IX_LeasingApplication_User ON app.LeasingApplication(AppUserKey,CreatedAtUtc);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingApplication_Property' AND object_id=OBJECT_ID(N'app.LeasingApplication')) CREATE INDEX IX_LeasingApplication_Property ON app.LeasingApplication(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingApplicationEvent_Application' AND object_id=OBJECT_ID(N'app.LeasingApplicationEvent')) CREATE INDEX IX_LeasingApplicationEvent_Application ON app.LeasingApplicationEvent(LeasingApplicationKey,ObservedAtUtc);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingApplicationMessage_Application' AND object_id=OBJECT_ID(N'app.LeasingApplicationMessage')) CREATE INDEX IX_LeasingApplicationMessage_Application ON app.LeasingApplicationMessage(LeasingApplicationKey,CreatedAtUtc);
+GO
+
+/* Campus Leasing co-applicants and guarantors (LSG11, docs/campus-leasing-personas-plan.md). An invitation is a hashed, expiring token; accepting it makes the invitee's own account. A party's
+   identity state and documents are their own and are never shown to the applicant. A document is a sample code and a reference; a payment and a signature are what the simulated services report:
+   no card, bank or signature data exists. */
+IF OBJECT_ID(N'app.LeasingParty',N'U') IS NULL CREATE TABLE app.LeasingParty(
+ LeasingPartyKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LeasingApplicationKey BIGINT NOT NULL, KindCode NVARCHAR(15) NOT NULL, InviteeEmail NVARCHAR(254) NOT NULL,
+ TokenHash VARBINARY(32) NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'PENDING', AppUserKey BIGINT NULL, ApplicantTypeCode NVARCHAR(15) NULL,
+ IdentityStateCode NVARCHAR(15) NOT NULL DEFAULT N'NOT_STARTED', CreatedAtUtc DATETIME2(3) NOT NULL, AcceptedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingParty_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingParty_Token UNIQUE(TokenHash),
+ CONSTRAINT FK_LeasingParty_Application FOREIGN KEY(LeasingApplicationKey) REFERENCES app.LeasingApplication(LeasingApplicationKey),
+ CONSTRAINT FK_LeasingParty_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingParty_Kind CHECK(KindCode IN(N'CO_APPLICANT',N'GUARANTOR')),
+ CONSTRAINT CK_LeasingParty_Status CHECK(StatusCode IN(N'PENDING',N'ACCEPTED',N'REVOKED')),
+ CONSTRAINT CK_LeasingParty_Identity CHECK(IdentityStateCode IN(N'NOT_STARTED',N'PENDING',N'VERIFIED',N'NEEDS_REVIEW',N'FAILED')),
+ CONSTRAINT CK_LeasingParty_Type CHECK(ApplicantTypeCode IS NULL OR ApplicantTypeCode IN(N'STUDENT',N'INTERNATIONAL',N'WORKING')));
+GO
+IF OBJECT_ID(N'app.LeasingPartyDocument',N'U') IS NULL CREATE TABLE app.LeasingPartyDocument(
+ LeasingPartyDocumentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LeasingPartyKey BIGINT NOT NULL, RequirementCode NVARCHAR(30) NOT NULL, VersionNumber INT NOT NULL,
+ SampleCode NVARCHAR(20) NOT NULL, ReferenceCode NVARCHAR(20) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'SUBMITTED', ReasonCode NVARCHAR(20) NULL, SubmittedAtUtc DATETIME2(3) NOT NULL, ReviewedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingPartyDocument_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingPartyDocument_Version UNIQUE(LeasingPartyKey,RequirementCode,VersionNumber),
+ CONSTRAINT FK_LeasingPartyDocument_Party FOREIGN KEY(LeasingPartyKey) REFERENCES app.LeasingParty(LeasingPartyKey),
+ CONSTRAINT CK_LeasingPartyDocument_Status CHECK(StatusCode IN(N'SUBMITTED',N'ACCEPTED',N'REPLACE_REQUESTED')),
+ CONSTRAINT CK_LeasingPartyDocument_Version CHECK(VersionNumber>=1));
+GO
+IF OBJECT_ID(N'app.LeasingPayment',N'U') IS NULL CREATE TABLE app.LeasingPayment(
+ LeasingPaymentKey BIGINT IDENTITY PRIMARY KEY, LeasingApplicationKey BIGINT NOT NULL, FeeCode NVARCHAR(30) NOT NULL, Amount DECIMAL(10,2) NOT NULL, ReferenceCode NVARCHAR(20) NOT NULL, PaidAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingPayment UNIQUE(LeasingApplicationKey,FeeCode),
+ CONSTRAINT FK_LeasingPayment_Application FOREIGN KEY(LeasingApplicationKey) REFERENCES app.LeasingApplication(LeasingApplicationKey),
+ CONSTRAINT CK_LeasingPayment_Fee CHECK(FeeCode IN(N'APPLICATION_FEE',N'SECURITY_DEPOSIT')),
+ CONSTRAINT CK_LeasingPayment_Amount CHECK(Amount>=0));
+GO
+IF OBJECT_ID(N'app.LeasingSignature',N'U') IS NULL CREATE TABLE app.LeasingSignature(
+ LeasingSignatureKey BIGINT IDENTITY PRIMARY KEY, LeasingApplicationKey BIGINT NOT NULL, LeasingPartyKey BIGINT NULL, StatusCode NVARCHAR(10) NOT NULL, ReferenceCode NVARCHAR(20) NOT NULL, ObservedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingSignature_Signer UNIQUE(LeasingApplicationKey,LeasingPartyKey),
+ CONSTRAINT FK_LeasingSignature_Application FOREIGN KEY(LeasingApplicationKey) REFERENCES app.LeasingApplication(LeasingApplicationKey),
+ CONSTRAINT FK_LeasingSignature_Party FOREIGN KEY(LeasingPartyKey) REFERENCES app.LeasingParty(LeasingPartyKey),
+ CONSTRAINT CK_LeasingSignature_Status CHECK(StatusCode IN(N'SIGNED',N'DECLINED')));
+GO
+IF OBJECT_ID(N'app.LeasingShare',N'U') IS NULL CREATE TABLE app.LeasingShare(
+ LeasingShareKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), OwnerUserKey BIGINT NOT NULL, SupporterEmail NVARCHAR(254) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ExpiresAtUtc DATETIME2(3) NOT NULL, RevokedAtUtc DATETIME2(3) NULL,
+ IncludeNotes BIT NOT NULL DEFAULT(0), IncludePlanLinks BIT NOT NULL DEFAULT(0), AllowCallbackLink BIT NOT NULL DEFAULT(0), LeasingTourBookingKey BIGINT NULL, TourNotes NVARCHAR(500) NULL, FamilyConfirmedAtUtc DATETIME2(3) NULL,
+ Attendees INT NULL, ArrivalCode NVARCHAR(10) NULL, AccessNeedCode NVARCHAR(12) NULL,
+ CONSTRAINT UQ_LeasingShare_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingShare_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_LeasingShare_Tour FOREIGN KEY(LeasingTourBookingKey) REFERENCES app.LeasingTourBooking(LeasingTourBookingKey),
+ CONSTRAINT CK_LeasingShare_Dates CHECK(ExpiresAtUtc>CreatedAtUtc),
+ CONSTRAINT CK_LeasingShare_Attendees CHECK(Attendees IS NULL OR Attendees BETWEEN 1 AND 4));
+GO
+IF OBJECT_ID(N'app.LeasingShareProperty',N'U') IS NULL CREATE TABLE app.LeasingShareProperty(
+ LeasingSharePropertyKey BIGINT IDENTITY PRIMARY KEY, LeasingShareKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL,
+ CONSTRAINT UQ_LeasingShareProperty UNIQUE(LeasingShareKey,PropertyKey),
+ CONSTRAINT FK_LeasingShareProperty_Share FOREIGN KEY(LeasingShareKey) REFERENCES app.LeasingShare(LeasingShareKey),
+ CONSTRAINT FK_LeasingShareProperty_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.LeasingShareAccess',N'U') IS NULL CREATE TABLE app.LeasingShareAccess(
+ LeasingShareAccessKey BIGINT IDENTITY PRIMARY KEY, LeasingShareKey BIGINT NOT NULL, AccessedOn DATE NOT NULL,
+ CONSTRAINT UQ_LeasingShareAccess UNIQUE(LeasingShareKey,AccessedOn),
+ CONSTRAINT FK_LeasingShareAccess_Share FOREIGN KEY(LeasingShareKey) REFERENCES app.LeasingShare(LeasingShareKey));
+GO
+IF OBJECT_ID(N'app.LeasingCallback',N'U') IS NULL CREATE TABLE app.LeasingCallback(
+ LeasingCallbackKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RequesterUserKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, TopicCode NVARCHAR(12) NOT NULL, NoteText NVARCHAR(300) NULL,
+ PreferenceCode NVARCHAR(10) NOT NULL, PhoneText NVARCHAR(30) NULL, LeasingShareKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingCallback_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingCallback_User FOREIGN KEY(RequesterUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_LeasingCallback_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LeasingCallback_Share FOREIGN KEY(LeasingShareKey) REFERENCES app.LeasingShare(LeasingShareKey),
+ CONSTRAINT CK_LeasingCallback_Preference CHECK(PreferenceCode IN(N'EMAIL',N'PHONE')),
+ CONSTRAINT CK_LeasingCallback_Phone CHECK(PreferenceCode<>N'PHONE' OR PhoneText IS NOT NULL));
+GO
+IF OBJECT_ID(N'app.LeasingSupporterPreference',N'U') IS NULL CREATE TABLE app.LeasingSupporterPreference(
+ LeasingSupporterPreferenceKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, CategoriesText NVARCHAR(100) NOT NULL, ChannelCode NVARCHAR(10) NOT NULL, ChangedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingSupporterPreference_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingSupporterPreference_Channel CHECK(ChannelCode IN(N'EMAIL',N'IN_APP')));
+GO
+IF OBJECT_ID(N'app.LeasingMoveInGuide',N'U') IS NULL CREATE TABLE app.LeasingMoveInGuide(
+ PropertyKey BIGINT NOT NULL PRIMARY KEY, ArrivalText NVARCHAR(300) NOT NULL, ParkingText NVARCHAR(300) NOT NULL, LoadingText NVARCHAR(300) NOT NULL, ServicesText NVARCHAR(300) NOT NULL, ReviewedOn DATE NOT NULL,
+ CONSTRAINT FK_LeasingMoveInGuide_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingParty_Application' AND object_id=OBJECT_ID(N'app.LeasingParty')) CREATE INDEX IX_LeasingParty_Application ON app.LeasingParty(LeasingApplicationKey,StatusCode);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingParty_User' AND object_id=OBJECT_ID(N'app.LeasingParty')) CREATE INDEX IX_LeasingParty_User ON app.LeasingParty(AppUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingSignature_Party' AND object_id=OBJECT_ID(N'app.LeasingSignature')) CREATE INDEX IX_LeasingSignature_Party ON app.LeasingSignature(LeasingPartyKey);
+GO
+
+/* Campus Leasing consultant desk (LSG13, docs/campus-leasing-personas-plan.md). A lead is (property, email) over the public records; nothing is copied. These hold only what the team adds: owner and one
+   next step, a history line for each change, contacts recorded (never sent; a request id stops a repeat), decisions on possible matches, and what was done with a hand-off. */
+IF OBJECT_ID(N'app.LeasingLeadWork',N'U') IS NULL CREATE TABLE app.LeasingLeadWork(
+ LeasingLeadWorkKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, Email NVARCHAR(254) NOT NULL, OwnerUserKey BIGINT NULL, NextCode NVARCHAR(30) NULL, NextDueOn DATE NULL, Version INT NOT NULL DEFAULT 0, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingLeadWork UNIQUE(PropertyKey,Email),
+ CONSTRAINT FK_LeasingLeadWork_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LeasingLeadWork_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingLeadWork_Next CHECK(NextCode IS NULL OR NextCode IN(N'TOUR_FOLLOWUP',N'PRICING_QUESTION',N'GUARANTOR_INVITE',N'APPLICATION_REMINDER',N'CALL_BACK')),
+ CONSTRAINT CK_LeasingLeadWork_Due CHECK((NextCode IS NULL AND NextDueOn IS NULL) OR (NextCode IS NOT NULL AND NextDueOn IS NOT NULL)));
+GO
+IF OBJECT_ID(N'app.LeasingLeadHistory',N'U') IS NULL CREATE TABLE app.LeasingLeadHistory(
+ LeasingLeadHistoryKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, Email NVARCHAR(254) NOT NULL, KindCode NVARCHAR(15) NOT NULL, DetailText NVARCHAR(200) NOT NULL, ActorUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL, DueOn DATE NULL, DoneOn DATE NULL,
+ CONSTRAINT FK_LeasingLeadHistory_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LeasingLeadHistory_Actor FOREIGN KEY(ActorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingLeadHistory_Kind CHECK(KindCode IN(N'OWNER',N'NEXT',N'DONE',N'TOUR_BOOKED',N'TOUR_CHANGED')));
+GO
+IF OBJECT_ID(N'app.LeasingInteraction',N'U') IS NULL CREATE TABLE app.LeasingInteraction(
+ LeasingInteractionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, Email NVARCHAR(254) NOT NULL, ActorUserKey BIGINT NOT NULL, RequestPublicId UNIQUEIDENTIFIER NOT NULL,
+ ChannelCode NVARCHAR(10) NOT NULL, DirectionCode NVARCHAR(3) NOT NULL, CategoryCode NVARCHAR(30) NOT NULL, NoteText NVARCHAR(300) NULL, DeliveryCode NVARCHAR(20) NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingInteraction_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingInteraction_Request UNIQUE(ActorUserKey,RequestPublicId),
+ CONSTRAINT FK_LeasingInteraction_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LeasingInteraction_Actor FOREIGN KEY(ActorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingInteraction_Channel CHECK(ChannelCode IN(N'CALL',N'EMAIL',N'SMS',N'APP')),
+ CONSTRAINT CK_LeasingInteraction_Direction CHECK(DirectionCode IN(N'IN',N'OUT')),
+ CONSTRAINT CK_LeasingInteraction_Delivery CHECK((DirectionCode=N'OUT' AND DeliveryCode=N'RECORDED_NOT_SENT') OR (DirectionCode=N'IN' AND DeliveryCode=N'RECEIVED')));
+GO
+IF OBJECT_ID(N'app.LeasingMatchReview',N'U') IS NULL CREATE TABLE app.LeasingMatchReview(
+ LeasingMatchReviewKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, EmailA NVARCHAR(254) NOT NULL, EmailB NVARCHAR(254) NOT NULL, DecisionCode NVARCHAR(10) NOT NULL, ActorUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingMatchReview UNIQUE(PropertyKey,EmailA,EmailB),
+ CONSTRAINT FK_LeasingMatchReview_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LeasingMatchReview_Actor FOREIGN KEY(ActorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingMatchReview_Decision CHECK(DecisionCode IN(N'SAME',N'DIFFERENT')));
+GO
+IF OBJECT_ID(N'app.LeasingEscalationNote',N'U') IS NULL CREATE TABLE app.LeasingEscalationNote(
+ LeasingEscalationNoteKey BIGINT IDENTITY PRIMARY KEY, SourcePublicId UNIQUEIDENTIFIER NOT NULL, PropertyKey BIGINT NOT NULL, ReplyText NVARCHAR(300) NULL, KnowledgeGap BIT NOT NULL DEFAULT(0), ActorUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingEscalationNote_Source UNIQUE(SourcePublicId),
+ CONSTRAINT FK_LeasingEscalationNote_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LeasingEscalationNote_Actor FOREIGN KEY(ActorUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLeadHistory_Lead' AND object_id=OBJECT_ID(N'app.LeasingLeadHistory')) CREATE INDEX IX_LeasingLeadHistory_Lead ON app.LeasingLeadHistory(PropertyKey,Email,AtUtc);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingInteraction_Lead' AND object_id=OBJECT_ID(N'app.LeasingInteraction')) CREATE INDEX IX_LeasingInteraction_Lead ON app.LeasingInteraction(PropertyKey,Email,AtUtc);
+GO
+/* LSG14: the tour coordinator's day over the LSG4 bookings. A tour site and its route are property-owned words with a version. The self-guided credential and its events stand in for an access provider:
+   only four digits are kept and nothing opens. Messages are recorded, never sent. A walk-in is an ordinary booking marked on its visit row. */
+IF OBJECT_ID(N'app.LeasingTourSite',N'U') IS NULL CREATE TABLE app.LeasingTourSite(
+ LeasingTourSiteKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MeetingPointText NVARCHAR(160) NOT NULL, AccessText NVARCHAR(300) NOT NULL, EmergencyText NVARCHAR(300) NOT NULL, RouteVersion INT NOT NULL, ReviewedOn DATE NOT NULL, SelfGuided BIT NOT NULL DEFAULT 0,
+ CONSTRAINT UQ_LeasingTourSite UNIQUE(PropertyKey), CONSTRAINT FK_LeasingTourSite_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.LeasingTourStop',N'U') IS NULL CREATE TABLE app.LeasingTourStop(
+ LeasingTourStopKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(6) NOT NULL, SortNumber INT NOT NULL, StopName NVARCHAR(100) NOT NULL, PointsText NVARCHAR(400) NOT NULL, NeedsLiveCheck BIT NOT NULL DEFAULT 0, ClosedText NVARCHAR(200) NULL, AlternativeText NVARCHAR(200) NULL,
+ CONSTRAINT UQ_LeasingTourStop UNIQUE(PropertyKey,KindCode,SortNumber), CONSTRAINT FK_LeasingTourStop_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey), CONSTRAINT CK_LeasingTourStop_Kind CHECK(KindCode IN(N'STOP',N'TOPIC')));
+GO
+IF OBJECT_ID(N'app.LeasingTourUnit',N'U') IS NULL CREATE TABLE app.LeasingTourUnit(
+ LeasingTourUnitKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, UnitLabel NVARCHAR(60) NOT NULL, CONSTRAINT UQ_LeasingTourUnit UNIQUE(PropertyKey,UnitLabel), CONSTRAINT FK_LeasingTourUnit_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+IF OBJECT_ID(N'app.LeasingTourVisit',N'U') IS NULL CREATE TABLE app.LeasingTourVisit(
+ LeasingTourVisitKey BIGINT IDENTITY PRIMARY KEY, LeasingTourBookingKey BIGINT NOT NULL, WalkIn BIT NOT NULL DEFAULT 0, ArrivedAtUtc DATETIME2(3) NULL, ArrivedParty TINYINT NULL, MatchCode NVARCHAR(10) NULL,
+ ShownText NVARCHAR(300) NULL, QuestionsText NVARCHAR(300) NULL, InterestCode NVARCHAR(10) NULL, ReasonCode NVARCHAR(16) NULL, FollowUpRequested BIT NOT NULL DEFAULT 0, ImpressionText NVARCHAR(300) NULL, OutcomeByUserKey BIGINT NULL, OutcomeAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingTourVisit UNIQUE(LeasingTourBookingKey), CONSTRAINT FK_LeasingTourVisit_Booking FOREIGN KEY(LeasingTourBookingKey) REFERENCES app.LeasingTourBooking(LeasingTourBookingKey), CONSTRAINT FK_LeasingTourVisit_By FOREIGN KEY(OutcomeByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingTourVisit_Match CHECK(MatchCode IS NULL OR MatchCode IN(N'CODE',N'CONTACT',N'WALK_IN')),
+ CONSTRAINT CK_LeasingTourVisit_Interest CHECK(InterestCode IS NULL OR InterestCode IN(N'HIGH',N'SOME',N'UNSURE',N'NOT_NOW')));
+GO
+IF OBJECT_ID(N'app.LeasingTourCredential',N'U') IS NULL CREATE TABLE app.LeasingTourCredential(
+ LeasingTourCredentialKey BIGINT IDENTITY PRIMARY KEY, LeasingTourBookingKey BIGINT NOT NULL, LastFour CHAR(4) NOT NULL, IssuedAtUtc DATETIME2(3) NOT NULL, IssuedByUserKey BIGINT NULL, RevokedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_LeasingTourCredential_Booking FOREIGN KEY(LeasingTourBookingKey) REFERENCES app.LeasingTourBooking(LeasingTourBookingKey), CONSTRAINT FK_LeasingTourCredential_By FOREIGN KEY(IssuedByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_LeasingTourCredential_Live' AND object_id=OBJECT_ID(N'app.LeasingTourCredential')) CREATE UNIQUE INDEX UX_LeasingTourCredential_Live ON app.LeasingTourCredential(LeasingTourBookingKey) WHERE RevokedAtUtc IS NULL;
+GO
+IF OBJECT_ID(N'app.LeasingTourAccessEvent',N'U') IS NULL CREATE TABLE app.LeasingTourAccessEvent(
+ LeasingTourAccessEventKey BIGINT IDENTITY PRIMARY KEY, LeasingTourCredentialKey BIGINT NOT NULL, KindCode NVARCHAR(8) NOT NULL, ResourceText NVARCHAR(80) NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingTourAccessEvent_Credential FOREIGN KEY(LeasingTourCredentialKey) REFERENCES app.LeasingTourCredential(LeasingTourCredentialKey),
+ CONSTRAINT CK_LeasingTourAccessEvent_Kind CHECK(KindCode IN(N'ISSUED',N'USED',N'DENIED',N'REVOKED')));
+GO
+IF OBJECT_ID(N'app.LeasingTourReadiness',N'U') IS NULL CREATE TABLE app.LeasingTourReadiness(
+ LeasingTourReadinessKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, CheckDate DATE NOT NULL, FailedItems NVARCHAR(100) NOT NULL, SubstituteUnit NVARCHAR(60) NULL, NoteText NVARCHAR(300) NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingTourReadiness UNIQUE(PropertyKey,CheckDate), CONSTRAINT FK_LeasingTourReadiness_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey), CONSTRAINT FK_LeasingTourReadiness_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF OBJECT_ID(N'app.LeasingTourException',N'U') IS NULL CREATE TABLE app.LeasingTourException(
+ LeasingTourExceptionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LeasingTourBookingKey BIGINT NOT NULL, ReasonCode NVARCHAR(16) NOT NULL, NoteText NVARCHAR(300) NULL, OwnerUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ResolutionText NVARCHAR(300) NULL, ClosedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingTourException_PublicId UNIQUE(PublicId), CONSTRAINT FK_LeasingTourException_Booking FOREIGN KEY(LeasingTourBookingKey) REFERENCES app.LeasingTourBooking(LeasingTourBookingKey), CONSTRAINT FK_LeasingTourException_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingTourException_Reason CHECK(ReasonCode IN(N'LATE_HOST',N'LOCKED_SPACE',N'VISITOR_CONCERN',N'PROPERTY_ISSUE',N'ACCESS_DENIED')));
+GO
+IF OBJECT_ID(N'app.LeasingTourMessage',N'U') IS NULL CREATE TABLE app.LeasingTourMessage(
+ LeasingTourMessageKey BIGINT IDENTITY PRIMARY KEY, LeasingTourBookingKey BIGINT NOT NULL, KindCode NVARCHAR(20) NOT NULL, ChannelCode NVARCHAR(10) NOT NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingTourMessage_Booking FOREIGN KEY(LeasingTourBookingKey) REFERENCES app.LeasingTourBooking(LeasingTourBookingKey), CONSTRAINT FK_LeasingTourMessage_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingTourMessage_Kind CHECK(KindCode IN(N'REMINDER',N'MEETING_POINT',N'ROUTE_CHANGE',N'CANCELLED',N'RESCHEDULE_OFFER')),
+ CONSTRAINT CK_LeasingTourMessage_Channel CHECK(ChannelCode IN(N'EMAIL',N'PHONE')));
+GO
+IF OBJECT_ID(N'app.LeasingTourCloseout',N'U') IS NULL CREATE TABLE app.LeasingTourCloseout(
+ LeasingTourCloseoutKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, CloseDate DATE NOT NULL, NoteText NVARCHAR(300) NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingTourCloseout UNIQUE(PropertyKey,CloseDate), CONSTRAINT FK_LeasingTourCloseout_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey), CONSTRAINT FK_LeasingTourCloseout_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+
+/* LSG15: the leasing manager's records. The approved offer policy (fictional; a concession programme is only flagged against it, never changed), an overlay on Mycroft findings (the finding is
+   never changed; the latest row wins), recovery plans with milestones and check-ins (Campus Leasing's own record, not an Insights action) and frozen weekly briefs. */
+IF OBJECT_ID(N'app.LeasingOfferPolicy',N'U') IS NULL CREATE TABLE app.LeasingOfferPolicy(
+ LeasingOfferPolicyKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MaxAmountPerBed DECIMAL(19,4) NOT NULL, MaxBedCap INT NOT NULL, EffectiveDate DATE NOT NULL, ApprovedByText NVARCHAR(80) NOT NULL,
+ CONSTRAINT UQ_LeasingOfferPolicy UNIQUE(PropertyKey,EffectiveDate), CONSTRAINT FK_LeasingOfferPolicy_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeasingOfferPolicy_Limits CHECK(MaxAmountPerBed>=0 AND MaxBedCap>=0));
+GO
+IF OBJECT_ID(N'app.LeasingFindingReview',N'U') IS NULL CREATE TABLE app.LeasingFindingReview(
+ LeasingFindingReviewKey BIGINT IDENTITY PRIMARY KEY, FindingKey BIGINT NOT NULL, StateCode NVARCHAR(15) NOT NULL, OwnerUserKey BIGINT NULL, ReasonCode NVARCHAR(30) NULL, DeferUntil DATE NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingFindingReview_Finding FOREIGN KEY(FindingKey) REFERENCES mycroft.Finding(FindingKey),
+ CONSTRAINT FK_LeasingFindingReview_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_LeasingFindingReview_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingFindingReview_State CHECK(StateCode IN(N'ACKNOWLEDGED',N'ASSIGNED',N'DEFERRED')),
+ CONSTRAINT CK_LeasingFindingReview_Parts CHECK((StateCode<>N'ASSIGNED' OR OwnerUserKey IS NOT NULL) AND (StateCode<>N'DEFERRED' OR (ReasonCode IS NOT NULL AND DeferUntil IS NOT NULL))));
+GO
+IF OBJECT_ID(N'app.LeasingRecoveryPlan',N'U') IS NULL CREATE TABLE app.LeasingRecoveryPlan(
+ LeasingRecoveryPlanKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, MeasureCode NVARCHAR(30) NOT NULL, BaselineValue DECIMAL(19,4) NULL, BaselineDate DATE NOT NULL,
+ TargetValue DECIMAL(19,4) NOT NULL, OwnerUserKey BIGINT NOT NULL, ReviewOn DATE NOT NULL, TacticCodes NVARCHAR(200) NOT NULL, StatusCode NVARCHAR(12) NOT NULL DEFAULT N'OPEN', CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ClosedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingRecoveryPlan_PublicId UNIQUE(PublicId), CONSTRAINT FK_LeasingRecoveryPlan_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_LeasingRecoveryPlan_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey), CONSTRAINT FK_LeasingRecoveryPlan_By FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingRecoveryPlan_Status CHECK(StatusCode IN(N'OPEN',N'COMPLETED',N'CANCELLED')));
+GO
+IF OBJECT_ID(N'app.LeasingRecoveryMilestone',N'U') IS NULL CREATE TABLE app.LeasingRecoveryMilestone(
+ LeasingRecoveryMilestoneKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LeasingRecoveryPlanKey BIGINT NOT NULL, TitleText NVARCHAR(120) NOT NULL, DueDate DATE NOT NULL, DoneAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingRecoveryMilestone_PublicId UNIQUE(PublicId), CONSTRAINT FK_LeasingRecoveryMilestone_Plan FOREIGN KEY(LeasingRecoveryPlanKey) REFERENCES app.LeasingRecoveryPlan(LeasingRecoveryPlanKey));
+GO
+IF OBJECT_ID(N'app.LeasingRecoveryCheck',N'U') IS NULL CREATE TABLE app.LeasingRecoveryCheck(
+ LeasingRecoveryCheckKey BIGINT IDENTITY PRIMARY KEY, LeasingRecoveryPlanKey BIGINT NOT NULL, CheckedOn DATE NOT NULL, MeasureValue DECIMAL(19,4) NULL, NoteText NVARCHAR(300) NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingRecoveryCheck_Plan FOREIGN KEY(LeasingRecoveryPlanKey) REFERENCES app.LeasingRecoveryPlan(LeasingRecoveryPlanKey), CONSTRAINT FK_LeasingRecoveryCheck_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF OBJECT_ID(N'app.LeasingBrief',N'U') IS NULL CREATE TABLE app.LeasingBrief(
+ LeasingBriefKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), WeekStart DATE NOT NULL, ContentJson NVARCHAR(MAX) NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'DRAFT',
+ CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ApprovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingBrief_PublicId UNIQUE(PublicId), CONSTRAINT FK_LeasingBrief_By FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingBrief_Status CHECK(StatusCode IN(N'DRAFT',N'APPROVED')), CONSTRAINT CK_LeasingBrief_Json CHECK(ISJSON(ContentJson)=1));
+GO
+
+/* LSG16: the marketing manager's records. Versions of a listing's words (publishing one writes app.LeasingListing), a campaign registry with simulated spend, the campaign code a public lead carried,
+   landing pages and one-title experiments, simulated review and survey themes with a person's reply, simulated promotional sends (nothing is sent) and frozen marketing packs. A second person approves. */
+IF OBJECT_ID(N'app.LeasingContentVersion',N'U') IS NULL CREATE TABLE app.LeasingContentVersion(
+ LeasingContentVersionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, VersionNo INT NOT NULL, Headline NVARCHAR(120) NOT NULL, Summary NVARCHAR(600) NOT NULL,
+ WalkNote NVARCHAR(200) NULL, VerifiedOn DATE NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'DRAFT', OwnerUserKey BIGINT NOT NULL, ReviewerUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, DecidedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingContentVersion_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingContentVersion_No UNIQUE(PropertyKey,VersionNo),
+ CONSTRAINT FK_LeasingContentVersion_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey), CONSTRAINT FK_LeasingContentVersion_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey), CONSTRAINT FK_LeasingContentVersion_Reviewer FOREIGN KEY(ReviewerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingContentVersion_Status CHECK(StatusCode IN(N'DRAFT',N'IN_REVIEW',N'PUBLISHED',N'SUPERSEDED',N'RETIRED')),
+ CONSTRAINT CK_LeasingContentVersion_Second CHECK(ReviewerUserKey IS NULL OR ReviewerUserKey<>OwnerUserKey));
+GO
+IF OBJECT_ID(N'app.LeasingCampaign',N'U') IS NULL CREATE TABLE app.LeasingCampaign(
+ LeasingCampaignKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), CampaignCode NVARCHAR(40) NOT NULL, CampaignName NVARCHAR(100) NOT NULL, PropertyKey BIGINT NOT NULL, ChannelCode NVARCHAR(12) NOT NULL,
+ TermCode NVARCHAR(20) NULL, StartDate DATE NOT NULL, EndDate DATE NOT NULL, PlannedBudget DECIMAL(19,4) NOT NULL, CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingCampaign_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingCampaign_Code UNIQUE(CampaignCode),
+ CONSTRAINT FK_LeasingCampaign_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey), CONSTRAINT FK_LeasingCampaign_By FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingCampaign_Channel CHECK(ChannelCode IN(N'PAID',N'ORGANIC',N'REFERRAL',N'UNIVERSITY',N'EMAIL')),
+ CONSTRAINT CK_LeasingCampaign_Dates CHECK(EndDate>=StartDate), CONSTRAINT CK_LeasingCampaign_Budget CHECK(PlannedBudget>=0));
+GO
+IF OBJECT_ID(N'app.LeasingCampaignSpend',N'U') IS NULL CREATE TABLE app.LeasingCampaignSpend(
+ LeasingCampaignSpendKey BIGINT IDENTITY PRIMARY KEY, LeasingCampaignKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, SpendAmount DECIMAL(19,4) NOT NULL, PlatformLeads INT NOT NULL,
+ CONSTRAINT UQ_LeasingCampaignSpend UNIQUE(LeasingCampaignKey,MonthStartDate),
+ CONSTRAINT FK_LeasingCampaignSpend_Campaign FOREIGN KEY(LeasingCampaignKey) REFERENCES app.LeasingCampaign(LeasingCampaignKey), CONSTRAINT CK_LeasingCampaignSpend_Values CHECK(SpendAmount>=0 AND PlatformLeads>=0));
+GO
+IF OBJECT_ID(N'app.LeasingCampaignAlias',N'U') IS NULL CREATE TABLE app.LeasingCampaignAlias(
+ LeasingCampaignAliasKey BIGINT IDENTITY PRIMARY KEY, RawCode NVARCHAR(40) NOT NULL, LeasingCampaignKey BIGINT NOT NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingCampaignAlias UNIQUE(RawCode),
+ CONSTRAINT FK_LeasingCampaignAlias_Campaign FOREIGN KEY(LeasingCampaignKey) REFERENCES app.LeasingCampaign(LeasingCampaignKey), CONSTRAINT FK_LeasingCampaignAlias_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+IF OBJECT_ID(N'app.LeasingLeadAttribution',N'U') IS NULL CREATE TABLE app.LeasingLeadAttribution(
+ LeasingLeadKey BIGINT NOT NULL PRIMARY KEY, CampaignCodeText NVARCHAR(40) NOT NULL, VariantCode NVARCHAR(1) NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingLeadAttribution_Lead FOREIGN KEY(LeasingLeadKey) REFERENCES app.LeasingLead(LeasingLeadKey), CONSTRAINT CK_LeasingLeadAttribution_Variant CHECK(VariantCode IS NULL OR VariantCode IN(N'A',N'B')));
+GO
+IF OBJECT_ID(N'app.LeasingLandingPage',N'U') IS NULL CREATE TABLE app.LeasingLandingPage(
+ LeasingLandingPageKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LeasingCampaignKey BIGINT NOT NULL, VersionNo INT NOT NULL, HeroTitle NVARCHAR(100) NOT NULL, BlockCodes NVARCHAR(100) NOT NULL,
+ StatusCode NVARCHAR(10) NOT NULL DEFAULT N'DRAFT', OwnerUserKey BIGINT NOT NULL, ReviewerUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, DecidedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingLandingPage_PublicId UNIQUE(PublicId), CONSTRAINT UQ_LeasingLandingPage_No UNIQUE(LeasingCampaignKey,VersionNo),
+ CONSTRAINT FK_LeasingLandingPage_Campaign FOREIGN KEY(LeasingCampaignKey) REFERENCES app.LeasingCampaign(LeasingCampaignKey), CONSTRAINT FK_LeasingLandingPage_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey), CONSTRAINT FK_LeasingLandingPage_Reviewer FOREIGN KEY(ReviewerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingLandingPage_Status CHECK(StatusCode IN(N'DRAFT',N'IN_REVIEW',N'PUBLISHED',N'SUPERSEDED',N'RETIRED')),
+ CONSTRAINT CK_LeasingLandingPage_Second CHECK(ReviewerUserKey IS NULL OR ReviewerUserKey<>OwnerUserKey));
+GO
+IF OBJECT_ID(N'app.LeasingExperiment',N'U') IS NULL CREATE TABLE app.LeasingExperiment(
+ LeasingExperimentKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LeasingCampaignKey BIGINT NOT NULL, Hypothesis NVARCHAR(200) NOT NULL, VariantTitle NVARCHAR(100) NOT NULL, StartDate DATE NOT NULL, EndDate DATE NOT NULL,
+ MinimumViews INT NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'DRAFT', ViewsA INT NOT NULL DEFAULT 0, ViewsB INT NOT NULL DEFAULT 0, OwnerUserKey BIGINT NOT NULL, ReviewerUserKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_LeasingExperiment_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingExperiment_Campaign FOREIGN KEY(LeasingCampaignKey) REFERENCES app.LeasingCampaign(LeasingCampaignKey), CONSTRAINT FK_LeasingExperiment_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey), CONSTRAINT FK_LeasingExperiment_Reviewer FOREIGN KEY(ReviewerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingExperiment_Status CHECK(StatusCode IN(N'DRAFT',N'RUNNING',N'ENDED')), CONSTRAINT CK_LeasingExperiment_Dates CHECK(EndDate>=StartDate),
+ CONSTRAINT CK_LeasingExperiment_Second CHECK(ReviewerUserKey IS NULL OR ReviewerUserKey<>OwnerUserKey));
+GO
+IF OBJECT_ID(N'app.LeasingFeedback',N'U') IS NULL CREATE TABLE app.LeasingFeedback(
+ LeasingFeedbackKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, SourceCode NVARCHAR(10) NOT NULL, ReceivedOn DATE NOT NULL, Rating TINYINT NOT NULL, ThemeCode NVARCHAR(12) NOT NULL,
+ CommentText NVARCHAR(300) NOT NULL, ReplyText NVARCHAR(500) NULL, ReplyByUserKey BIGINT NULL, ReplyAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingFeedback_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingFeedback_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey), CONSTRAINT FK_LeasingFeedback_ReplyBy FOREIGN KEY(ReplyByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingFeedback_Source CHECK(SourceCode IN(N'REVIEW',N'SURVEY')), CONSTRAINT CK_LeasingFeedback_Rating CHECK(Rating BETWEEN 1 AND 5),
+ CONSTRAINT CK_LeasingFeedback_Theme CHECK(ThemeCode IN(N'TOURS',N'RESPONSE',N'LISTING',N'PRICE',N'APPLICATION',N'PROPERTY')));
+GO
+IF OBJECT_ID(N'app.LeasingPromoSend',N'U') IS NULL CREATE TABLE app.LeasingPromoSend(
+ LeasingPromoSendKey BIGINT IDENTITY PRIMARY KEY, LeasingCampaignKey BIGINT NOT NULL, Email NVARCHAR(254) NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_LeasingPromoSend_Campaign FOREIGN KEY(LeasingCampaignKey) REFERENCES app.LeasingCampaign(LeasingCampaignKey));
+GO
+IF OBJECT_ID(N'app.LeasingMarketingPack',N'U') IS NULL CREATE TABLE app.LeasingMarketingPack(
+ LeasingMarketingPackKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PeriodStart DATE NOT NULL, PeriodEnd DATE NOT NULL, VersionNo INT NOT NULL, PropertyKeys NVARCHAR(400) NOT NULL, ContentJson NVARCHAR(MAX) NOT NULL,
+ StatusCode NVARCHAR(10) NOT NULL DEFAULT N'DRAFT', CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ApprovedByUserKey BIGINT NULL, ApprovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_LeasingMarketingPack_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_LeasingMarketingPack_By FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey), CONSTRAINT FK_LeasingMarketingPack_ApprovedBy FOREIGN KEY(ApprovedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_LeasingMarketingPack_Status CHECK(StatusCode IN(N'DRAFT',N'SUBMITTED',N'APPROVED')), CONSTRAINT CK_LeasingMarketingPack_Json CHECK(ISJSON(ContentJson)=1),
+ CONSTRAINT CK_LeasingMarketingPack_Second CHECK(ApprovedByUserKey IS NULL OR ApprovedByUserKey<>CreatedByUserKey));
 GO
 
 /* Campus Connect agreements and entitlements (CON1, docs/campus-ecosystem-plan.md section 9). An agreement the partner organization may see through Campus Connect: it points at a
@@ -3706,6 +4092,33 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLead_Property' AN
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingQuestion_Property' AND object_id=OBJECT_ID(N'app.LeasingQuestion')) CREATE INDEX IX_LeasingQuestion_Property ON app.LeasingQuestion(PropertyKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingSavedPlace_Property' AND object_id=OBJECT_ID(N'app.LeasingSavedPlace')) CREATE INDEX IX_LeasingSavedPlace_Property ON app.LeasingSavedPlace(PropertyKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingHandoff_Property' AND object_id=OBJECT_ID(N'app.LeasingHandoff')) CREATE INDEX IX_LeasingHandoff_Property ON app.LeasingHandoff(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingOfferPolicy_Property' AND object_id=OBJECT_ID(N'app.LeasingOfferPolicy')) CREATE INDEX IX_LeasingOfferPolicy_Property ON app.LeasingOfferPolicy(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingFindingReview_Finding' AND object_id=OBJECT_ID(N'app.LeasingFindingReview')) CREATE INDEX IX_LeasingFindingReview_Finding ON app.LeasingFindingReview(FindingKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingFindingReview_OwnerUser' AND object_id=OBJECT_ID(N'app.LeasingFindingReview')) CREATE INDEX IX_LeasingFindingReview_OwnerUser ON app.LeasingFindingReview(OwnerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingFindingReview_ByUser' AND object_id=OBJECT_ID(N'app.LeasingFindingReview')) CREATE INDEX IX_LeasingFindingReview_ByUser ON app.LeasingFindingReview(ByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingRecoveryPlan_Property' AND object_id=OBJECT_ID(N'app.LeasingRecoveryPlan')) CREATE INDEX IX_LeasingRecoveryPlan_Property ON app.LeasingRecoveryPlan(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingRecoveryPlan_OwnerUser' AND object_id=OBJECT_ID(N'app.LeasingRecoveryPlan')) CREATE INDEX IX_LeasingRecoveryPlan_OwnerUser ON app.LeasingRecoveryPlan(OwnerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingRecoveryPlan_CreatedByUser' AND object_id=OBJECT_ID(N'app.LeasingRecoveryPlan')) CREATE INDEX IX_LeasingRecoveryPlan_CreatedByUser ON app.LeasingRecoveryPlan(CreatedByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingRecoveryMilestone_LeasingRecoveryPlan' AND object_id=OBJECT_ID(N'app.LeasingRecoveryMilestone')) CREATE INDEX IX_LeasingRecoveryMilestone_LeasingRecoveryPlan ON app.LeasingRecoveryMilestone(LeasingRecoveryPlanKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingRecoveryCheck_LeasingRecoveryPlan' AND object_id=OBJECT_ID(N'app.LeasingRecoveryCheck')) CREATE INDEX IX_LeasingRecoveryCheck_LeasingRecoveryPlan ON app.LeasingRecoveryCheck(LeasingRecoveryPlanKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingRecoveryCheck_ByUser' AND object_id=OBJECT_ID(N'app.LeasingRecoveryCheck')) CREATE INDEX IX_LeasingRecoveryCheck_ByUser ON app.LeasingRecoveryCheck(ByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingBrief_CreatedByUser' AND object_id=OBJECT_ID(N'app.LeasingBrief')) CREATE INDEX IX_LeasingBrief_CreatedByUser ON app.LeasingBrief(CreatedByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingContentVersion_OwnerUser' AND object_id=OBJECT_ID(N'app.LeasingContentVersion')) CREATE INDEX IX_LeasingContentVersion_OwnerUser ON app.LeasingContentVersion(OwnerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingContentVersion_ReviewerUser' AND object_id=OBJECT_ID(N'app.LeasingContentVersion')) CREATE INDEX IX_LeasingContentVersion_ReviewerUser ON app.LeasingContentVersion(ReviewerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingCampaign_Property' AND object_id=OBJECT_ID(N'app.LeasingCampaign')) CREATE INDEX IX_LeasingCampaign_Property ON app.LeasingCampaign(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingCampaign_CreatedByUser' AND object_id=OBJECT_ID(N'app.LeasingCampaign')) CREATE INDEX IX_LeasingCampaign_CreatedByUser ON app.LeasingCampaign(CreatedByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingCampaignAlias_LeasingCampaign' AND object_id=OBJECT_ID(N'app.LeasingCampaignAlias')) CREATE INDEX IX_LeasingCampaignAlias_LeasingCampaign ON app.LeasingCampaignAlias(LeasingCampaignKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingCampaignAlias_ByUser' AND object_id=OBJECT_ID(N'app.LeasingCampaignAlias')) CREATE INDEX IX_LeasingCampaignAlias_ByUser ON app.LeasingCampaignAlias(ByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLandingPage_OwnerUser' AND object_id=OBJECT_ID(N'app.LeasingLandingPage')) CREATE INDEX IX_LeasingLandingPage_OwnerUser ON app.LeasingLandingPage(OwnerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLandingPage_ReviewerUser' AND object_id=OBJECT_ID(N'app.LeasingLandingPage')) CREATE INDEX IX_LeasingLandingPage_ReviewerUser ON app.LeasingLandingPage(ReviewerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingExperiment_LeasingCampaign' AND object_id=OBJECT_ID(N'app.LeasingExperiment')) CREATE INDEX IX_LeasingExperiment_LeasingCampaign ON app.LeasingExperiment(LeasingCampaignKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingExperiment_OwnerUser' AND object_id=OBJECT_ID(N'app.LeasingExperiment')) CREATE INDEX IX_LeasingExperiment_OwnerUser ON app.LeasingExperiment(OwnerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingExperiment_ReviewerUser' AND object_id=OBJECT_ID(N'app.LeasingExperiment')) CREATE INDEX IX_LeasingExperiment_ReviewerUser ON app.LeasingExperiment(ReviewerUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingFeedback_Property' AND object_id=OBJECT_ID(N'app.LeasingFeedback')) CREATE INDEX IX_LeasingFeedback_Property ON app.LeasingFeedback(PropertyKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingFeedback_ReplyByUser' AND object_id=OBJECT_ID(N'app.LeasingFeedback')) CREATE INDEX IX_LeasingFeedback_ReplyByUser ON app.LeasingFeedback(ReplyByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingPromoSend_LeasingCampaign' AND object_id=OBJECT_ID(N'app.LeasingPromoSend')) CREATE INDEX IX_LeasingPromoSend_LeasingCampaign ON app.LeasingPromoSend(LeasingCampaignKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingMarketingPack_CreatedByUser' AND object_id=OBJECT_ID(N'app.LeasingMarketingPack')) CREATE INDEX IX_LeasingMarketingPack_CreatedByUser ON app.LeasingMarketingPack(CreatedByUserKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingMarketingPack_ApprovedByUser' AND object_id=OBJECT_ID(N'app.LeasingMarketingPack')) CREATE INDEX IX_LeasingMarketingPack_ApprovedByUser ON app.LeasingMarketingPack(ApprovedByUserKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeasingLivingInvitation_Property' AND object_id=OBJECT_ID(N'app.LeasingLivingInvitation')) CREATE INDEX IX_LeasingLivingInvitation_Property ON app.LeasingLivingInvitation(PropertyKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectAgreement_PartnershipAgreement' AND object_id=OBJECT_ID(N'app.ConnectAgreement')) CREATE INDEX IX_ConnectAgreement_PartnershipAgreement ON app.ConnectAgreement(PartnershipAgreementKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectAgreementProject_Project' AND object_id=OBJECT_ID(N'app.ConnectAgreementProject')) CREATE INDEX IX_ConnectAgreementProject_Project ON app.ConnectAgreementProject(ProjectKey);
@@ -3715,6 +4128,107 @@ IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectRecord_ConnectAgr
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectLink_ConnectAgreement' AND object_id=OBJECT_ID(N'app.ConnectLink')) CREATE INDEX IX_ConnectLink_ConnectAgreement ON app.ConnectLink(ConnectAgreementKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectEmergencyNotice_ConnectAgreement' AND object_id=OBJECT_ID(N'app.ConnectEmergencyNotice')) CREATE INDEX IX_ConnectEmergencyNotice_ConnectAgreement ON app.ConnectEmergencyNotice(ConnectAgreementKey);
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ConnectComment_ConnectPackage' AND object_id=OBJECT_ID(N'app.ConnectComment')) CREATE INDEX IX_ConnectComment_ConnectPackage ON app.ConnectComment(ConnectPackageKey);
+GO
+/* Campus Living resident gaps (LVP2): request detail, two-way updates and recovery cases, parcel problems, amenity rules and waitlist, event interests and notice context. */
+IF COL_LENGTH(N'app.ResidentRequest',N'UrgencyCode') IS NULL ALTER TABLE app.ResidentRequest ADD UrgencyCode NVARCHAR(10) NOT NULL CONSTRAINT DF_ResidentRequest_Urgency DEFAULT(N'ROUTINE') CONSTRAINT CK_ResidentRequest_Urgency CHECK(UrgencyCode IN(N'ROUTINE',N'SOON',N'URGENT'));
+IF COL_LENGTH(N'app.ResidentRequest',N'LocationCode') IS NULL ALTER TABLE app.ResidentRequest ADD LocationCode NVARCHAR(12) NULL;
+IF COL_LENGTH(N'app.ResidentRequest',N'ContactCode') IS NULL ALTER TABLE app.ResidentRequest ADD ContactCode NVARCHAR(10) NOT NULL CONSTRAINT DF_ResidentRequest_Contact DEFAULT(N'APP') CONSTRAINT CK_ResidentRequest_Contact CHECK(ContactCode IN(N'APP',N'EMAIL',N'PHONE'));
+IF COL_LENGTH(N'app.Amenity',N'RulesText') IS NULL ALTER TABLE app.Amenity ADD RulesText NVARCHAR(200) NULL;
+IF COL_LENGTH(N'app.Amenity',N'AccessText') IS NULL ALTER TABLE app.Amenity ADD AccessText NVARCHAR(200) NULL;
+IF COL_LENGTH(N'app.ResidentTouchpoint',N'IssuerText') IS NULL ALTER TABLE app.ResidentTouchpoint ADD IssuerText NVARCHAR(60) NULL;
+IF COL_LENGTH(N'app.ResidentTouchpoint',N'RelevantUntilDate') IS NULL ALTER TABLE app.ResidentTouchpoint ADD RelevantUntilDate DATE NULL;
+IF COL_LENGTH(N'app.ResidentTouchpoint',N'RelevantUntilOffsetDays') IS NULL ALTER TABLE app.ResidentTouchpoint ADD RelevantUntilOffsetDays INT NULL;
+IF COL_LENGTH(N'app.ResidentTouchpoint',N'ReplacedByTouchpointKey') IS NULL ALTER TABLE app.ResidentTouchpoint ADD ReplacedByTouchpointKey BIGINT NULL CONSTRAINT FK_ResidentTouchpoint_ReplacedBy REFERENCES app.ResidentTouchpoint(ResidentTouchpointKey);
+GO
+IF OBJECT_ID(N'app.ResidentRequestNote',N'U') IS NULL CREATE TABLE app.ResidentRequestNote(
+ ResidentRequestNoteKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentRequestKey BIGINT NOT NULL,
+ AuthorCode NVARCHAR(10) NOT NULL, KindCode NVARCHAR(10) NOT NULL, NoteText NVARCHAR(300) NOT NULL, CreatedDate DATE NULL, OffsetDays INT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentRequestNote_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ResidentRequestNote_Request FOREIGN KEY(ResidentRequestKey) REFERENCES app.ResidentRequest(ResidentRequestKey),
+ CONSTRAINT CK_ResidentRequestNote_Who CHECK((AuthorCode=N'RESIDENT' AND KindCode IN(N'CLARIFY',N'FOLLOW_UP')) OR (AuthorCode=N'TEAM' AND KindCode=N'REPLY')),
+ CONSTRAINT CK_ResidentRequestNote_When CHECK((CreatedDate IS NOT NULL AND OffsetDays IS NULL) OR (CreatedDate IS NULL AND OffsetDays IS NOT NULL)));
+IF OBJECT_ID(N'app.ResidentRecoveryCase',N'U') IS NULL CREATE TABLE app.ResidentRecoveryCase(
+ ResidentRecoveryCaseKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentRequestKey BIGINT NOT NULL,
+ ReasonText NVARCHAR(200) NOT NULL, StatusCode NVARCHAR(10) NOT NULL, ReplyText NVARCHAR(300) NULL, OpenedDate DATE NOT NULL, ClosedDate DATE NULL,
+ CONSTRAINT UQ_ResidentRecoveryCase_PublicId UNIQUE(PublicId), CONSTRAINT UQ_ResidentRecoveryCase_Request UNIQUE(ResidentRequestKey),
+ CONSTRAINT FK_ResidentRecoveryCase_Request FOREIGN KEY(ResidentRequestKey) REFERENCES app.ResidentRequest(ResidentRequestKey),
+ CONSTRAINT CK_ResidentRecoveryCase_Status CHECK(StatusCode IN(N'OPEN',N'CLOSED')));
+IF OBJECT_ID(N'app.ResidentPackageIssue',N'U') IS NULL CREATE TABLE app.ResidentPackageIssue(
+ ResidentPackageIssueKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentPackageKey BIGINT NOT NULL,
+ IssueCode NVARCHAR(12) NOT NULL, NoteText NVARCHAR(200) NULL, StatusCode NVARCHAR(10) NOT NULL, ReplyText NVARCHAR(300) NULL, ReportedDate DATE NOT NULL,
+ CONSTRAINT UQ_ResidentPackageIssue_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_ResidentPackageIssue_Package FOREIGN KEY(ResidentPackageKey) REFERENCES app.ResidentPackage(ResidentPackageKey),
+ CONSTRAINT CK_ResidentPackageIssue_Code CHECK(IssueCode IN(N'MISSING',N'DAMAGED',N'MISDELIVERED')),
+ CONSTRAINT CK_ResidentPackageIssue_Status CHECK(StatusCode IN(N'OPEN',N'RESOLVED')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ResidentPackageIssue_Open' AND object_id=OBJECT_ID(N'app.ResidentPackageIssue'))
+ CREATE UNIQUE INDEX UX_ResidentPackageIssue_Open ON app.ResidentPackageIssue(ResidentPackageKey) WHERE StatusCode=N'OPEN';
+IF OBJECT_ID(N'app.AmenityWaitlist',N'U') IS NULL CREATE TABLE app.AmenityWaitlist(
+ AmenityWaitlistKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL, AmenityKey BIGINT NOT NULL,
+ BookDate DATE NOT NULL, StartMinute INT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_AmenityWaitlist_PublicId UNIQUE(PublicId), CONSTRAINT UQ_AmenityWaitlist_Slot UNIQUE(ResidentProfileKey,AmenityKey,BookDate,StartMinute),
+ CONSTRAINT FK_AmenityWaitlist_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_AmenityWaitlist_Amenity FOREIGN KEY(AmenityKey) REFERENCES app.Amenity(AmenityKey),
+ CONSTRAINT CK_AmenityWaitlist_Start CHECK(StartMinute BETWEEN 0 AND 1439));
+IF OBJECT_ID(N'app.ResidentEventInterest',N'U') IS NULL CREATE TABLE app.ResidentEventInterest(
+ ResidentEventInterestKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL,
+ CONSTRAINT UQ_ResidentEventInterest UNIQUE(ResidentProfileKey,KindCode),
+ CONSTRAINT FK_ResidentEventInterest_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentEventInterest_Kind CHECK(KindCode IN(N'SOCIAL',N'STUDY',N'WELLNESS',N'CULTURE',N'FOOD')));
+GO
+/* LVP3: the roommate's side of a household. A member who has left has ExitedAtUtc set and reaches nothing from then on. A share is what a resident chose to show the household: one
+   repair request, their arrival slot, or one amenity booking with a named participant. Tasks, notes, observations and arrival plans belong to members. Nothing here holds a balance,
+   lease, message or photo file. Rows are reached only through the signed-in member. */
+IF COL_LENGTH(N'app.HouseholdMember',N'ExitedAtUtc') IS NULL ALTER TABLE app.HouseholdMember ADD ExitedAtUtc DATETIME2(3) NULL;
+GO
+IF OBJECT_ID(N'app.HouseholdShare',N'U') IS NULL CREATE TABLE app.HouseholdShare(
+ HouseholdShareKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentHouseholdKey BIGINT NOT NULL, ByMemberKey BIGINT NOT NULL,
+ KindCode NVARCHAR(8) NOT NULL, ResidentRequestKey BIGINT NULL, AmenityBookingKey BIGINT NULL, ParticipantMemberKey BIGINT NULL, ReplyCode NVARCHAR(10) NULL, RevokedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_HouseholdShare_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_HouseholdShare_Household FOREIGN KEY(ResidentHouseholdKey) REFERENCES app.ResidentHousehold(ResidentHouseholdKey),
+ CONSTRAINT FK_HouseholdShare_Member FOREIGN KEY(ByMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT FK_HouseholdShare_Participant FOREIGN KEY(ParticipantMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT FK_HouseholdShare_Request FOREIGN KEY(ResidentRequestKey) REFERENCES app.ResidentRequest(ResidentRequestKey),
+ CONSTRAINT FK_HouseholdShare_Booking FOREIGN KEY(AmenityBookingKey) REFERENCES app.AmenityBooking(AmenityBookingKey),
+ CONSTRAINT CK_HouseholdShare_Kind CHECK((KindCode=N'REQUEST' AND ResidentRequestKey IS NOT NULL) OR KindCode=N'ARRIVAL' OR (KindCode=N'BOOKING' AND AmenityBookingKey IS NOT NULL AND ParticipantMemberKey IS NOT NULL)),
+ CONSTRAINT CK_HouseholdShare_Reply CHECK(ReplyCode IS NULL OR ReplyCode IN(N'COMING',N'NOT_COMING')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdShare_Household' AND object_id=OBJECT_ID(N'app.HouseholdShare')) CREATE INDEX IX_HouseholdShare_Household ON app.HouseholdShare(ResidentHouseholdKey);
+GO
+IF OBJECT_ID(N'app.HouseholdTask',N'U') IS NULL CREATE TABLE app.HouseholdTask(
+ HouseholdTaskKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentHouseholdKey BIGINT NOT NULL, CreatorMemberKey BIGINT NOT NULL, AssigneeMemberKey BIGINT NULL,
+ TitleText NVARCHAR(80) NOT NULL, IsPrivate BIT NOT NULL DEFAULT(0), DueDate DATE NULL, OffsetDays INT NULL, DoneAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_HouseholdTask_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_HouseholdTask_Household FOREIGN KEY(ResidentHouseholdKey) REFERENCES app.ResidentHousehold(ResidentHouseholdKey),
+ CONSTRAINT FK_HouseholdTask_Creator FOREIGN KEY(CreatorMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT FK_HouseholdTask_Assignee FOREIGN KEY(AssigneeMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdTask_Household' AND object_id=OBJECT_ID(N'app.HouseholdTask')) CREATE INDEX IX_HouseholdTask_Household ON app.HouseholdTask(ResidentHouseholdKey);
+GO
+IF OBJECT_ID(N'app.HouseholdTaskNote',N'U') IS NULL CREATE TABLE app.HouseholdTaskNote(
+ HouseholdTaskNoteKey BIGINT IDENTITY PRIMARY KEY, HouseholdTaskKey BIGINT NOT NULL, HouseholdMemberKey BIGINT NOT NULL, NoteText NVARCHAR(300) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT FK_HouseholdTaskNote_Task FOREIGN KEY(HouseholdTaskKey) REFERENCES app.HouseholdTask(HouseholdTaskKey),
+ CONSTRAINT FK_HouseholdTaskNote_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdTaskNote_Task' AND object_id=OBJECT_ID(N'app.HouseholdTaskNote')) CREATE INDEX IX_HouseholdTaskNote_Task ON app.HouseholdTaskNote(HouseholdTaskKey);
+GO
+IF OBJECT_ID(N'app.HouseholdObservation',N'U') IS NULL CREATE TABLE app.HouseholdObservation(
+ HouseholdObservationKey BIGINT IDENTITY PRIMARY KEY, HouseholdMemberKey BIGINT NOT NULL, AreaCode NVARCHAR(30) NOT NULL, ConditionCode NVARCHAR(8) NOT NULL, NoteText NVARCHAR(200) NULL, PhotoCode NVARCHAR(30) NULL,
+ UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_HouseholdObservation UNIQUE(HouseholdMemberKey,AreaCode),
+ CONSTRAINT FK_HouseholdObservation_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT CK_HouseholdObservation_Condition CHECK(ConditionCode IN(N'OK',N'DEFECT')));
+GO
+IF OBJECT_ID(N'app.HouseholdArrival',N'U') IS NULL CREATE TABLE app.HouseholdArrival(
+ HouseholdArrivalKey BIGINT IDENTITY PRIMARY KEY, HouseholdMemberKey BIGINT NOT NULL, ArrivalDate DATE NOT NULL, WindowCode NVARCHAR(10) NOT NULL, Shared BIT NOT NULL,
+ CONSTRAINT UQ_HouseholdArrival_Member UNIQUE(HouseholdMemberKey),
+ CONSTRAINT FK_HouseholdArrival_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey),
+ CONSTRAINT CK_HouseholdArrival_Window CHECK(WindowCode IN(N'MORNING',N'AFTERNOON',N'EVENING')));
+GO
+IF OBJECT_ID(N'app.HouseholdAccessLog',N'U') IS NULL CREATE TABLE app.HouseholdAccessLog(
+ HouseholdAccessLogKey BIGINT IDENTITY PRIMARY KEY, HouseholdMemberKey BIGINT NOT NULL, ActionCode NVARCHAR(20) NOT NULL, OccurredAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_HouseholdAccessLog_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_HouseholdAccessLog_Member' AND object_id=OBJECT_ID(N'app.HouseholdAccessLog')) CREATE INDEX IX_HouseholdAccessLog_Member ON app.HouseholdAccessLog(HouseholdMemberKey,OccurredAtUtc);
 GO
 /* Audit lookups by time, by what was touched and by who. */
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_AuditEvent_Time' AND object_id=OBJECT_ID(N'audit.AuditEvent')) CREATE INDEX IX_AuditEvent_Time ON audit.AuditEvent(OccurredAtUtc DESC);

@@ -20,6 +20,9 @@ export type AppId = ConstituentId | ExtensionId
 export const APP_IDS: readonly AppId[] = [...CONSTITUENT_IDS, ...EXTENSION_IDS]
 export const isExtension = (id: string): id is ExtensionId => (EXTENSION_IDS as readonly string[]).includes(id)
 
+/** The team's apps, whose helper is Winston (a test keeps this equal to the "Our Team" section). Every other app has Hudson. */
+const OWL_APPS: readonly ProductId[] = ['insights', 'projects', 'talent', 'safety']
+
 export interface Product {
   id: ProductId
   name: string
@@ -33,7 +36,7 @@ export interface Product {
   /** The browser chrome colour (`theme-color`) and the install manifest for the product. */
   themeColor: string
   manifest: string
-  /** Who keeps the person company in tips, introductions and empty states. */
+  /** Who keeps the person company as helper and in pictures: Winston the owl for the team's apps, Hudson the dog for residents and partners. */
   companion: 'owl' | 'hudson'
   /** Who the product is for, in a few words (shown on the choose-your-app page). */
   audience: string
@@ -58,7 +61,7 @@ export const CONSTITUENT_THEME_COLORS: Readonly<Record<AppId, string>> = {
 function constituent(id: AppId, name: string, shortName: string, tagline: string, slogan: string, audience: string, closing: string): Product {
   return {
     id, name, shortName, tagline, slogan, audience, closing, aboutPath: `/${id}/about`, signInPath: `/${id}/sign-in`, homePath: `/${id}`,
-    themeColor: CONSTITUENT_THEME_COLORS[id], manifest: `/${id}.webmanifest`, companion: 'hudson', preview: true, placeholderArt: false,
+    themeColor: CONSTITUENT_THEME_COLORS[id], manifest: `/${id}.webmanifest`, preview: true, placeholderArt: false, companion: OWL_APPS.includes(id) ? 'owl' : 'hudson',
   }
 }
 
@@ -92,6 +95,9 @@ export const PRODUCTS: Readonly<Record<ProductId, Product>> = {
   safety: constituent('safety', 'Campus Safety', 'Safety', 'SAFETY READINESS, SIMPLIFIED', 'Prepare. Report. Respond.', 'For residents, staff and responders',
     'Know what to do. Speak up. Learn and prevent.'),
 }
+
+/** The name of a product's helper. */
+export const helperName = (id: ProductId): 'Winston' | 'Hudson' => (PRODUCTS[id].companion === 'owl' ? 'Winston' : 'Hudson')
 
 /** The address prefix of every product but Campus Insights, which owns every other address. */
 const PREFIXES: readonly { prefix: string; id: ProductId }[] = PRODUCT_IDS.filter((id) => id !== 'insights').map((id) => ({ prefix: `/${id}`, id }))
@@ -129,9 +135,9 @@ export const themeProductForPath = (pathname: string): ProductId => (isSuitePath
 export const isPreviewProduct = (id: ProductId): boolean => PRODUCTS[id].preview
 
 /**
- * The product an account belongs to, from the access domain the server reports at sign-in: RESIDENT is Campus Living, FAMILY, VENDOR (Crew), PROSPECT (Leasing) and CONNECT
+ * The product an account belongs to, from the access domain the server reports at sign-in: RESIDENT, HOUSEHOLD (a roommate) and LIVING_STAFF are Campus Living, FAMILY, VENDOR (Crew), PROSPECT and LEASING_STAFF (Leasing) and CONNECT
  * their own apps, and every other domain, including UNIVERSITY_PARTNER (which keeps using the Insights Partnerships screens, decision D6), is Campus Insights.
  */
-const DOMAIN_PRODUCT: Readonly<Record<string, ProductId>> = { RESIDENT: 'living', FAMILY: 'family', VENDOR: 'crew', PROSPECT: 'leasing', CONNECT: 'connect' }
+const DOMAIN_PRODUCT: Readonly<Record<string, ProductId>> = { RESIDENT: 'living', FAMILY: 'family', VENDOR: 'crew', PROSPECT: 'leasing', LEASING_STAFF: 'leasing', CONNECT: 'connect', HOUSEHOLD: 'living', LIVING_STAFF: 'living' }
 
 export const productForDomain = (accessDomain: string): ProductId => DOMAIN_PRODUCT[accessDomain] ?? 'insights'

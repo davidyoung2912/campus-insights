@@ -2,14 +2,16 @@ import { useId, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { useWide } from '../hooks/useWide'
 import { Button } from '../ui/Button'
+import { helperName } from '../product/product'
+import { useProduct } from '../product/useProduct'
 import { Companion } from '../ui/Companion'
 import { Dialog } from '../ui/Dialog'
 import { DockPanel } from '../ui/DockPanel'
-import { MessageCircleQuestion, Send } from '../ui/icons'
+import { Compass, MessageCircleQuestion, Send } from '../ui/icons'
 import { answerFor, MAX_QUESTION_CHARS, questionProblem, type HelpTopic } from './helpModel'
 
-/** What a frame tells Hudson: the page in view, the help topics of the app, and a few starter questions that each open one topic. */
-export interface HudsonHelp {
+/** What a frame tells the helper: the page in view, the help topics of the app, and a few starter questions that each open one topic. */
+export interface AppHelp {
   pageTitle: string
   pageText: string
   topics: readonly HelpTopic[]
@@ -19,11 +21,12 @@ export interface HudsonHelp {
 type Shown = { question: string; matches: readonly HelpTopic[] }
 
 /**
- * Hudson, the helper of the apps other than Campus Insights (Winston is Insights only): a question box answered from the app's own fixed help text, starter questions, and the page's
+ * The helper of the apps other than Campus Insights (the Insights assistant is features/assistant), named for the product: a question box answered from the app's own fixed help text, starter questions, and the page's
  * help. Docked beside the page on wide screens, a dialog below that. It calls no server, reads no account data and changes nothing.
  */
-export function HudsonSheet({ appName, help, onClose }: { appName: string; help: HudsonHelp; onClose: () => void }) {
+export function HelperSheet({ appName, help, onClose }: { appName: string; help: AppHelp; onClose: () => void }) {
   const Frame = useWide() ? DockPanel : Dialog
+  const name = helperName(useProduct().id)
   const inputId = useId()
   const errorId = useId()
   const [text, setText] = useState('')
@@ -39,18 +42,18 @@ export function HudsonSheet({ appName, help, onClose }: { appName: string; help:
     setText('')
     answer.current?.focus({ preventScroll: true })
   }
-  const open = (starter: HudsonHelp['starters'][number]) => {
+  const open = (starter: AppHelp['starters'][number]) => {
     const t = help.topics.find((x) => x.id === starter.topicId)
     setProblem(null)
     setShown({ question: starter.label, matches: t ? [t] : [] })
   }
 
   return (
-    <Frame title="Hudson" subtext={`Help on ${help.pageTitle}`} icon={MessageCircleQuestion} compact onClose={onClose}>
+    <Frame title={name} subtext={`Help on ${help.pageTitle}`} icon={name === 'Winston' ? Compass : MessageCircleQuestion} compact onClose={onClose}>
       <div className="stack winston-sheet">
         <div className="constituent-hello">
           <Companion pose="wave" size={64} />
-          <p>Hi, I am Hudson. Ask me how something in {appName} works.</p>
+          <p>Hi, I am {name}. Ask me how something in {appName} works.</p>
         </div>
         <form className="winston-ask" onSubmit={(e) => { e.preventDefault(); ask(text) }} noValidate>
           <label htmlFor={inputId}>Ask a question</label>
@@ -93,7 +96,7 @@ export function HudsonSheet({ appName, help, onClose }: { appName: string; help:
             <div className="fold__body"><p>{help.pageText}</p></div>
           </details>
         </div>
-        <p className="muted winston-foot">Hudson answers from the help written for {appName}. He does not look at your account and changes nothing.</p>
+        <p className="muted winston-foot">{name} answers from the help written for {appName} and does not look at your account or change anything.</p>
       </div>
     </Frame>
   )

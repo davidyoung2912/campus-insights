@@ -8,11 +8,15 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { ErrorSummary, Field, SelectField } from '../../../shared/ui/Field'
-import { ArrowRight, Ban, CalendarCheck, CalendarClock, CalendarPlus, RefreshCw, Search } from '../../../shared/ui/icons'
+import { ArrowRight, Ban, CalendarCheck, CalendarClock, CalendarPlus, Download, RefreshCw, Search } from '../../../shared/ui/icons'
 import { Skeleton } from '../../../shared/ui/Skeleton'
+import { saveBlob } from '../../../shared/ui/download'
 import { FOLLOW_UPS } from '../domain/leasingBrowse'
+import { tourCalendar } from '../domain/leasingCalendar'
+import { useConstituent } from '../hooks/constituentContext'
+import { useLeasingProspectTours } from '../hooks/useLeasingProspect'
 import {
-  askAboutVisit, bookingTone, bookingWhen, changeNote, EMPTY_FIND, EMPTY_TOUR, findSchema, groupByDay, offerSummary, placesText, serverTourErrors, slotKey, splitSlotKey, tourSchema,
+  ACCESS_CHOICES, PARTY_CHOICES, askAboutVisit, bookingTone, bookingWhen, changeNote, EMPTY_FIND, EMPTY_TOUR, findSchema, groupByDay, offerSummary, placesText, serverTourErrors, slotKey, splitSlotKey, tourSchema,
   type FindValues, type TourValues,
 } from '../domain/leasingTour'
 import { useBookTour, useCancelTour, useFindTour, useLeadChallenge, useLeasingProperties, useRescheduleTour, useTourSlots } from '../hooks/useLeasingPublic'
@@ -51,6 +55,40 @@ function SlotPicker({ slots, value, onChange, error }: { slots: readonly TourSlo
   )
 }
 
+function CalendarButton({ booking }: { booking: TourBookingData }) {
+  return (
+    <Button icon={Download} variant="secondary" aria-label={`Calendar file for ${booking.propertyName}, ${bookingWhen(booking)}`}
+      onClick={() => saveBlob(new Blob([tourCalendar(booking)], { type: 'text/calendar' }), 'campus-leasing-tour.ics')}>Calendar file</Button>
+  )
+}
+
+/** A verified prospect's own tours (LSG9). */
+function MyTours() {
+  const q = useLeasingProspectTours(true)
+  if (q.isPending) return <Skeleton height="6rem" />
+  if (q.isError || !q.data) return <Failed what="Your tours" retry={() => void q.refetch()} />
+  const d = q.data.data
+  return (
+    <Card labelledBy="ls-mine-h">
+      <h2 id="ls-mine-h">Your tours</h2>
+      <p className="muted">{d.note}</p>
+      {d.verified && d.tours.length === 0 && <p>No tour is booked with your address.</p>}
+      <ul className="family-tasks">
+        {d.tours.map((t) => (
+          <li key={t.reference} className="family-task">
+            <div>
+              <strong>{t.propertyName}</strong>
+              <p>{bookingWhen(t)}. {t.statusLabel}{t.hostName ? `. With ${t.hostName}` : ''}</p>
+              <p className="muted">Reference <code>{t.reference}</code></p>
+            </div>
+            {t.status === 'BOOKED' && <div className="family-task__when"><CalendarButton booking={t} /></div>}
+          </li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 /** A booking as its owner sees it: when, the reference to keep, the reminders that would be sent, and (while it can change) move or cancel. The email stays in memory only. */
 function BookingCard({ booking, email, onUpdate }: { booking: TourBookingData; email: string; onUpdate: (b: TourBookingData) => void }) {
   const [moving, setMoving] = useState(false)
@@ -75,6 +113,8 @@ function BookingCard({ booking, email, onUpdate }: { booking: TourBookingData; e
         <p>About {booking.minutes} minutes, with a person from the property. Times are local to the property.</p>
       </Banner>
       <p>Reference to keep: <code>{booking.reference}</code></p>
+      <p>{booking.partySize === 1 ? 'One person' : `${booking.partySize} people`}{booking.hostName ? `, with ${booking.hostName}` : ''}{booking.accessNeed ? `. Access need: ${booking.accessNeed}` : ''}.</p>
+      {booking.status === 'BOOKED' && <p><CalendarButton booking={booking} /></p>}
       <p className="muted">Booked with {booking.emailMasked}. {changeNote(booking)}</p>
       {booking.reminders.length > 0 && (
         <>
@@ -130,6 +170,8 @@ function BookForm({ onBooked }: { onBooked: (b: TourBookingData, email: string) 
   const { register, handleSubmit, setError, setValue, control, formState: { errors } } = useForm<TourValues>({ resolver: zodResolver(tourSchema), defaultValues: EMPTY_TOUR })
   const slot = useWatch({ control, name: 'slot' })
   const followUp = useWatch({ control, name: 'followUp' })
+  const partySize = useWatch({ control, name: 'partySize' })
+  const accessNeed = useWatch({ control, name: 'accessNeed' })
   const c = challenge.data?.data
   if (props.isPending) return <Skeleton height="10rem" />
   if (props.isError || !props.data) return <Failed what="The properties" retry={() => void props.refetch()} />
@@ -139,7 +181,7 @@ function BookForm({ onBooked }: { onBooked: (b: TourBookingData, email: string) 
     if (!c || !ref || !propertyId) return
     book.mutate({
       propertyId, slotDate: ref.date, startTime: ref.startTime, givenName: v.givenName, email: v.email, phone: v.phone === '' ? null : v.phone, followUp: v.followUp,
-      consent: v.consent, consentVersion: c.consentVersion, challenge: c.token, website: trap,
+      consent: v.consent, consentVersion: c.consentVersion, challenge: c.token, website: trap, partySize: Number(v.partySize), accessNeed: v.accessNeed === '' ? null : v.accessNeed,
     }, {
       onSuccess: (r) => onBooked(r.data, v.email.trim()),
       onError: (e) => {
@@ -175,6 +217,8 @@ function BookForm({ onBooked }: { onBooked: (b: TourBookingData, email: string) 
           <ErrorSummary title="Please fix the following" errors={[...problems, ...(sv ? [sv] : [])]} />
           <form onSubmit={(e) => void handleSubmit(send)(e)} noValidate>
             <SlotPicker slots={offer.slots} value={slot} onChange={(k) => setValue('slot', k, { shouldValidate: true })} error={errors.slot?.message} />
+            <SelectField label="How many are coming?" value={partySize} options={PARTY_CHOICES} onChange={(v) => setValue('partySize', v)} />
+            <SelectField label="Access need (optional)" value={accessNeed} emptyLabel="None" options={ACCESS_CHOICES} onChange={(v) => setValue('accessNeed', v)} />
             <Field label="First name" autoComplete="given-name" error={errors.givenName?.message} {...register('givenName')} />
             <Field label="Email address" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false} error={errors.email?.message} {...register('email')} />
             <SelectField label="How should we remind you?" value={followUp} options={FOLLOW_UPS} onChange={(v) => setValue('followUp', v as TourValues['followUp'])} />
@@ -215,6 +259,7 @@ function FindForm({ onFound }: { onFound: (b: TourBookingData, email: string) =>
 
 export function LeasingTourPage() {
   const [shown, setShown] = useState<{ booking: TourBookingData; email: string } | null>(null)
+  const { signedIn, profile } = useConstituent()
   if (shown) {
     return (
       <>
@@ -226,6 +271,7 @@ export function LeasingTourPage() {
   const open = (b: TourBookingData, email: string) => setShown({ booking: b, email })
   return (
     <>
+      {signedIn && (profile.code === 'verified' || profile.code === 'applicant') && <MyTours />}
       <BookForm onBooked={open} />
       <FindForm onFound={open} />
       <Banner kind="info" title="Self-guided tours">

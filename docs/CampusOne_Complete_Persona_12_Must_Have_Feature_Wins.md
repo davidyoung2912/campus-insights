@@ -1438,7 +1438,7 @@ Campus Leasing should be a distinct pre-lease experience. It should not expose i
 - **Key dependencies:** [CI] action workflow; certified leasing metrics.
 
 
-#### LE06-12 — Winston Leasing Review Brief
+#### LE06-12 — Hudson Leasing Review Brief
 
 - **Priority:** 12 of 12  
 - **Short description:** Prepare an evidence-linked weekly review and coaching summary.  
@@ -4104,7 +4104,7 @@ Campus Connect should provide an agreement-specific view into the Campus relatio
 - **Key dependencies:** [CI] certified metrics; agreement objectives; action workflow.
 
 
-#### CN06-12 — Winston Partnership Brief and Handoff
+#### CN06-12 — Hudson Partnership Brief and Handoff
 
 - **Priority:** 12 of 12  
 - **Short description:** Prepare an internal evidence-linked partnership review.  

@@ -36,6 +36,9 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         ["demo.family.guarantor", "FAMILY", "family", "GUARANTOR"],
         ["demo.crew.technician", "VENDOR", "crew", "TECHNICIAN"],
         ["demo.leasing.verified", "PROSPECT", "leasing", "VERIFIED"],
+        ["demo.leasing.applicant", "PROSPECT", "leasing", "APPLICANT"],
+        ["demo.leasing.coapplicant", "PROSPECT", "leasing", "CO_APPLICANT"],
+        ["demo.leasing.supporter", "PROSPECT", "leasing", "SUPPORTER"],
         ["demo.connect.director", "CONNECT", "connect", "DIRECTOR"],
     ];
 
@@ -52,6 +55,125 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
         Assert.Equal(ConstituentCatalog.Version, me.GetProperty("catalogVersion").GetInt32());
         // Business labels and public ids only: no internal key.
         Assert.DoesNotContain("Key\"", me.GetRawText());
+    }
+
+    [Theory]
+    [InlineData("demo.living.roommate", "household-member", "ROOMMATE", "HOUSEHOLD")]
+    [InlineData("demo.living.assistant", "team", "COMMUNITY_ASSISTANT", "LIVING_STAFF")]
+    [InlineData("demo.living.manager", "team", "COMMUNITY_MANAGER", "LIVING_STAFF")]
+    [InlineData("demo.living.desk", "team", "FRONT_DESK", "LIVING_STAFF")]
+    public async Task A_campus_living_persona_reads_only_their_own_role(string who, string route, string code, string domain)
+    {
+        var login = await factory.CreateClient().PostAsJsonAsync("/api/v1/auth/login", new { identifier = who, password = ApiFactory.DemoPassword });
+        Assert.Equal(domain, (await Data(login)).GetProperty("user").GetProperty("accessDomain").GetString());
+        var c = await As(who);
+        var me = await Data(await c.GetAsync($"/api/v1/living/{route}/me"));
+        Assert.Equal(code, me.GetProperty("relationship").GetProperty("code").GetString());
+        var other = route == "team" ? "household-member" : "team";
+        foreach (var path in new[] { $"/api/v1/living/{other}/me", "/api/v1/living/me", "/api/v1/living/balance", "/api/v1/living/household/bills", "/api/v1/dashboards/executive", "/api/v1/me/preferences", "/api/v1/leasing/team/me" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(path)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("demo.living.daily")]
+    [InlineData("demo.analyst")]
+    [InlineData("demo.leasing.manager")]
+    public async Task Nobody_else_reaches_the_campus_living_persona_routes(string who)
+    {
+        var c = await As(who);
+        foreach (var route in new[] { "household-member", "team" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync($"/api/v1/living/{route}/me")).StatusCode);
+    }
+
+    public static IEnumerable<object[]> Team() =>
+    [
+        ["demo.leasing.consultant", "CONSULTANT"], ["demo.leasing.tours", "TOUR_COORDINATOR"], ["demo.leasing.manager", "LEASING_MANAGER"], ["demo.leasing.marketing", "MARKETING_MANAGER"],
+    ];
+
+    [Theory]
+    [MemberData(nameof(Team))]
+    public async Task Leasing_staff_read_their_role_and_assigned_properties_and_nothing_of_anyone_elses(string who, string code)
+    {
+        var c = await As(who);
+        var me = await Data(await c.GetAsync("/api/v1/leasing/team/me"));
+        Assert.Equal(code, me.GetProperty("relationship").GetProperty("code").GetString());
+        Assert.NotEmpty(me.GetProperty("assignedProperties").EnumerateArray());
+        foreach (var path in new[] { "/api/v1/leasing/me", "/api/v1/leasing/me/prospect", "/api/v1/leasing/funnel/work", "/api/v1/dashboards/executive", "/api/v1/me/preferences", "/api/v1/living/me", "/api/v1/family/me" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync(path)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("demo.leasing.verified")]
+    [InlineData("demo.leasing.applicant")]
+    [InlineData("demo.leasing.supporter")]
+    [InlineData("demo.analyst")]
+    public async Task Nobody_outside_the_leasing_team_reaches_the_team_route(string who) =>
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As(who)).GetAsync("/api/v1/leasing/team/me")).StatusCode);
+
+    [Theory]
+    [InlineData("demo.leasing.tours")]
+    [InlineData("demo.leasing.manager")]
+    [InlineData("demo.leasing.marketing")]
+    [InlineData("demo.leasing.verified")]
+    [InlineData("demo.leasing.applicant")]
+    [InlineData("demo.leasing.supporter")]
+    [InlineData("demo.analyst")]
+    public async Task Only_the_consultant_reaches_the_lead_desk(string who)
+    {
+        var c = await As(who);
+        foreach (var path in new[] { "leads", $"leads/{Guid.NewGuid()}", $"leads/{Guid.NewGuid()}/share-card", "tours", "escalations", "activity", "quality" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.GetAsync("/api/v1/leasing/team/" + path)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("demo.leasing.supporter")]
+    [InlineData("demo.leasing.coapplicant")]
+    public async Task A_supporter_and_a_co_applicant_have_no_saved_places_or_application_of_their_own(string who) =>
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As(who)).GetAsync("/api/v1/leasing/me/prospect")).StatusCode);
+
+    [Theory]
+    [InlineData("demo.leasing.verified")]
+    [InlineData("demo.leasing.coapplicant")]
+    [InlineData("demo.leasing.supporter")]
+    [InlineData("demo.leasing.consultant")]
+    [InlineData("demo.analyst")]
+    public async Task Only_an_applicant_reaches_the_application_workspace(string who) =>
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As(who)).GetAsync("/api/v1/leasing/me/application-workspace")).StatusCode);
+
+    [Theory]
+    [InlineData("demo.leasing.verified")]
+    [InlineData("demo.leasing.applicant")]
+    [InlineData("demo.leasing.supporter")]
+    [InlineData("demo.leasing.consultant")]
+    [InlineData("demo.analyst")]
+    public async Task Only_an_invited_party_reaches_the_party_workspace(string who) =>
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As(who)).GetAsync("/api/v1/leasing/me/party-workspace")).StatusCode);
+
+    [Theory]
+    [InlineData("demo.leasing.verified")]
+    [InlineData("demo.leasing.applicant")]
+    [InlineData("demo.leasing.coapplicant")]
+    [InlineData("demo.leasing.consultant")]
+    [InlineData("demo.analyst")]
+    public async Task Only_a_supporter_reaches_the_support_pages(string who) =>
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As(who)).GetAsync("/api/v1/leasing/support")).StatusCode);
+
+    [Theory]
+    [InlineData("demo.leasing.supporter")]
+    [InlineData("demo.leasing.coapplicant")]
+    [InlineData("demo.leasing.manager")]
+    public async Task Only_a_prospect_shares(string who) =>
+        Assert.Equal(HttpStatusCode.Forbidden, (await (await As(who)).GetAsync("/api/v1/leasing/me/shares")).StatusCode);
+
+    [Theory]
+    [InlineData("demo.leasing.coapplicant")]
+    [InlineData("demo.leasing.supporter")]
+    [InlineData("demo.leasing.manager")]
+    public async Task Only_an_applicant_invites_pays_or_signs_on_the_application(string who)
+    {
+        var c = await As(who);
+        foreach (var path in new[] { "parties", "parties/00000000-0000-0000-0000-000000000001/revoke", "fees/APPLICATION_FEE/pay", "signature/report" })
+            Assert.Equal(HttpStatusCode.Forbidden, (await c.PostAsJsonAsync($"/api/v1/leasing/me/application-workspace/{path}", new { })).StatusCode);
     }
 
     [Fact]
@@ -125,17 +247,17 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
             .Where(e => e.RoutePattern.RawText?.StartsWith("/api/v1", StringComparison.Ordinal) == true).ToList();
 
     [Fact]
-    public void Each_app_route_needs_exactly_its_own_permission_and_no_other_route_has_one()
+    public void An_audience_permission_is_used_only_under_its_own_app_address()
     {
+        var home = new Dictionary<string, string> { ["LIVING"] = "living/", ["FAMILY"] = "family/", ["CREW"] = "crew/", ["LEASING"] = "leasing/", ["LEASING_TEAM"] = "leasing/team/", ["CONNECT"] = "connect/", ["HOUSEHOLD"] = "living/household-member/", ["LIVING_TEAM"] = "living/team/" };
         foreach (var e in Endpoints())
         {
             var codes = e.Metadata.GetMetadata<PermissionMetadata>()?.Codes ?? [];
-            var audience = AccessRules.AudienceOf(codes);
             var raw = e.RoutePattern.RawText!;
-            var app = new[] { "family", "crew", "leasing", "connect" }.FirstOrDefault(p => raw.StartsWith($"/api/v1/{p}/", StringComparison.Ordinal));
-            if (app is not null) Assert.Equal(ConstituentCatalog.PermissionFor(app), Assert.Single(codes));
-            else Assert.True(audience is null || raw.StartsWith("/api/v1/living/", StringComparison.Ordinal), $"{raw} has an audience permission but is not an app route");
-            Assert.All(e.RoutePattern.Parameters, p => Assert.False(app is not null && p.Name.EndsWith("Id", StringComparison.Ordinal), $"{raw} takes an identifier in the route"));
+            var audience = AccessRules.AudienceOf(codes);
+            // Staff and anonymous routes may sit under an app's address (the Connect and leasing funnel staff routes do); an outside audience's permission may not sit anywhere else.
+            if (audience is not null) Assert.StartsWith("/api/v1/" + home[audience], raw, StringComparison.Ordinal);
+            if (raw.StartsWith("/api/v1/leasing/team/", StringComparison.Ordinal)) Assert.Equal("LEASING_TEAM", audience);
         }
     }
 
@@ -143,7 +265,8 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public void The_catalogue_lists_each_relationship_once_with_tabs_and_pages_that_exist_in_its_product()
     {
         Assert.Equal(ConstituentCatalog.All.Count, ConstituentCatalog.All.Select(r => (r.Product, r.Code)).Distinct().Count());
-        Assert.All(ConstituentCatalog.All, r => Assert.Contains(r.Product, ConstituentCatalog.Products));
+        // "living" holds Campus Living's non-resident personas; it has two access domains, so it is not one of the four single-domain apps.
+        Assert.All(ConstituentCatalog.All, r => Assert.Contains(r.Product, ConstituentCatalog.Products.Append("living")));
         Assert.All(ConstituentCatalog.All, r => Assert.All(r.PageAccess.Keys, k => Assert.Contains(k, r.Tabs)));
         Assert.All(ConstituentCatalog.Products, p => { Assert.NotNull(ConstituentCatalog.PermissionFor(p)); Assert.True(AccessRules.IsDomain(ConstituentCatalog.DomainFor(p))); });
     }

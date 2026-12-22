@@ -157,7 +157,8 @@ public sealed class TouchpointService(ITouchpointStore store, IClock clock, IAud
     private static TouchpointItemData Item(TouchpointRow r, DateOnly today) => new(
         r.PublicId, r.TemplateCode, r.KindCode, r.CategoryCode, r.StageCode, r.TitleText, r.BodyText, r.StatusCode, r.IssuedOn, r.DueOn,
         r.DueOn is null ? null : r.DueOn.Value.DayNumber - today.DayNumber, TouchpointLifecycle.NeedsYou(r.KindCode, r.StatusCode), TouchpointLifecycle.IsUnseen(r.StatusCode),
-        TouchpointLifecycle.Allowed(r.KindCode, r.StatusCode, r.ExtensionCount, r.DueOn is not null));
+        TouchpointLifecycle.Allowed(r.KindCode, r.StatusCode, r.ExtensionCount, r.DueOn is not null),
+        r.IssuerText, r.RelevantUntil, r.RelevantUntil < today, r.ReplacedById, r.ReplacedByTitle);
 
     private static TouchpointDetailData Detail(TouchpointDetailRow d, DateOnly today)
     {

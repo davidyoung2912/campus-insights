@@ -2,8 +2,9 @@ import { Route, Routes } from 'react-router'
 import { useProduct } from '../../../../shared/product/useProduct'
 import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { NotFound } from '../../../../shared/ui/NotFound'
-import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, type LucideIcon } from '../../../../shared/ui/icons'
+import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, Sparkles, type LucideIcon } from '../../../../shared/ui/icons'
 import { SiteLayout } from '../../ui/SiteLayout'
+import { AppIntelligencePage } from '../../ui/AgentViews'
 import { constituentSite } from '../domain/content'
 import { PRODUCT_PAGES } from '../domain/pages'
 import { Architecture, Overview, Security, Status, Trust } from './ConstituentPages'
@@ -12,7 +13,7 @@ import { ProductPage, Try } from './ProductPages'
 import { SuiteRolePage } from '../../suite/ui/SuiteRolePage'
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
-  '': House, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,
+  '': House, intelligence: Sparkles, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,
   relationships: Users, tasks: ClipboardCheck, money: Wallet, movein: KeyRound,
   queue: Truck, field: Wrench, review: HardHat, scorecards: Gauge,
   browse: Search, tours: MapPin, ask: MessageSquare, apply: FileText,
@@ -32,6 +33,7 @@ export default function ConstituentAboutSite() {
   return (
     <Routes>
       <Route index element={wrap('', <Overview id={id} page={home} />)} />
+      <Route path="intelligence" element={wrap('intelligence', <AppIntelligencePage id={id} page={page('intelligence')} />)} />
       <Route path="campus-one" element={wrap('campus-one', <SuiteRolePage id={id} page={page('campus-one')} />)} />
       {PRODUCT_PAGES[id].map((p) => <Route key={p.path} path={p.path} element={wrap(p.path, <ProductPage id={id} page={page(p.path)} />)} />)}
       <Route path="next" element={wrap('next', <NextPlanPage id={id} page={page('next')} statusPath={`${PRODUCTS[id].aboutPath}/status`} />)} />

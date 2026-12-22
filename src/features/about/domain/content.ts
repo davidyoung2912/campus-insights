@@ -4,6 +4,8 @@
  * portfolio, universities, people and figures are all synthetic.
  */
 
+import { DEMO_ACCOUNT_GROUPS, type DemoAccountGroup } from '../../../shared/auth/demoAccounts'
+
 export type IconName =
   | 'chart' | 'finance' | 'facilities' | 'marketing' | 'asset' | 'actions' | 'forecast' | 'reports' | 'data'
   | 'shield' | 'lock' | 'users' | 'badge' | 'phone' | 'bot' | 'layers' | 'key' | 'flow'
@@ -22,6 +24,7 @@ export interface SitePage {
 /** The sub pages, in navigation order: what sells the product first, the technical pages last. `path` is relative to /about ('' is the overview). */
 export const SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'Student-housing operating intelligence', summary: 'What Campus Insights is and why it is different.' },
+  { path: 'intelligence', label: 'Intelligence', title: 'Intelligence that works for you', summary: 'Software intelligence that notices, explains and prepares, so people spend their time deciding. Every step is checked, explained and yours to approve.' },
   { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other five apps do becomes something a team can see, decide and act on.' },
   { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
@@ -36,7 +39,6 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'value', label: 'Value', title: 'What is it worth to you?', summary: 'Your beds, your rent, your assumptions. See the arithmetic.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
   { path: 'architecture', label: 'Architecture', title: 'How it is built', summary: 'The database, the API and the screens, from a one-page picture down to the tables, the routes and the breakpoints.', group: 'technical' },
-  { path: 'intelligence', label: 'Intelligence', title: 'Intelligence that works for you', summary: 'Software intelligence that notices, explains and prepares, so people spend their time deciding. Every step is checked, explained and yours to approve.', group: 'technical' },
   { path: 'entrata', label: 'Entrata', title: 'Better with Entrata', summary: 'How Campus Insights is planned to work alongside Entrata: every data route, a considerate connection, and Entrata staying the system of record.', group: 'technical' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.', group: 'technical' },
   { path: 'security', label: 'Security', title: 'Access that the server decides', summary: 'Scope, separation of duties and data that never rests on the device.', group: 'technical' },
@@ -132,17 +134,10 @@ export const STORIES: readonly Story[] = [
   { code: 'Scenario 6', title: 'A utility spike', text: 'Consumption leaves its expected band, an investigation is opened and the saving is recorded.' },
 ]
 
-export interface RoleGroup { title: string; blurb: string; usernames: readonly string[] }
+export type RoleGroup = DemoAccountGroup
 
 /** What each demonstration role is for, keyed by user name (the sign-in list in shared/auth/demoAccounts is the source for names). */
-export const ROLE_GROUPS: readonly RoleGroup[] = [
-  { title: 'Leadership', blurb: 'The whole picture, briefed in sentences that print the same numbers as the cards.', usernames: ['demo.ceo', 'demo.coo', 'demo.cfo'] },
-  { title: 'Properties and regions', blurb: 'Close to the beds: pace, occupancy, readiness and the queue of things to fix.', usernames: ['demo.regional.east', 'demo.pm.e001', 'demo.asset.east'] },
-  { title: 'Commercial', blurb: 'Demand, conversion and the channels that create it.', usernames: ['demo.leasing', 'demo.marketing', 'demo.analyst'] },
-  { title: 'Operations and delivery', blurb: 'Work orders, vendors and capital projects.', usernames: ['demo.facilities', 'demo.procurement', 'demo.development'] },
-  { title: 'Partners, investors and risk', blurb: 'Restricted views that open only with a grant of their own type.', usernames: ['demo.partner', 'demo.investor', 'demo.legal'] },
-  { title: 'Data', blurb: 'Keeping every figure current, certified and explainable.', usernames: ['demo.dataadmin'] },
-]
+export const ROLE_GROUPS: readonly RoleGroup[] = DEMO_ACCOUNT_GROUPS
 
 export const ROLE_BLURBS: Readonly<Record<string, string>> = {
   'demo.ceo': 'An executive cockpit: briefing, scorecard and the material movements across all 16 properties.',

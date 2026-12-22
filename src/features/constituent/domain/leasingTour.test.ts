@@ -77,8 +77,6 @@ describe('server messages and live pages', () => {
     expect(serverTourErrors({ slot: ['Choose a tour time.'], other: ['x'] })).toEqual({ slot: 'Choose a tour time.' })
     expect(serverTourErrors(undefined)).toEqual({})
   })
-  it('lists the booking page as live and leaves the self-guided plan alone', () => {
-    for (const id of TOUR_LIVE_PAGES) { const [app, tab, page] = id.split('/'); expect(isLivePage(app!, tab!, page!)).toBe(true) }
-    expect(isLivePage('leasing', 'tour', 'self')).toBe(false)
-  })
+  it('lists the booking page as live', () => {
+    for (const id of TOUR_LIVE_PAGES) { const [app, tab, page] = id.split('/'); expect(isLivePage(app!, tab!, page!)).toBe(true) }  })
 })

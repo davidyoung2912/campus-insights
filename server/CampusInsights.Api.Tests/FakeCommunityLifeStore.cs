@@ -24,7 +24,7 @@ public sealed class FakeCommunityLifeStore : ICommunityLifeStore
 
     public void Reset()
     {
-        Events.Clear(); Posts.Clear(); Clubs.Clear(); Claims.Clear(); Bills.Clear();
+        Interests.Clear(); Events.Clear(); Posts.Clear(); Clubs.Clear(); Claims.Clear(); Bills.Clear();
         var open = new Ev { Title = "Welcome pizza night", Offset = 3, Cap = 20, SeedGoing = 5, Diet = "VEGAN,HALAL" };
         var full = new Ev { Title = "Cooking class", Kind = "FOOD", Offset = 5, Cap = 2, SeedGoing = 2 };
         var past = new Ev { Title = "Quiz night", Offset = -2 };
@@ -48,6 +48,15 @@ public sealed class FakeCommunityLifeStore : ICommunityLifeStore
     public Task<IReadOnlyList<EventRow>?> EventsAsync(long userKey, DateOnly today, CancellationToken ct) =>
         Task.FromResult<IReadOnlyList<EventRow>?>(!Is(userKey) ? null : Events.Select(e =>
             new EventRow(e.Id, e.Kind, e.Title, "Details.", "Lounge", On(today, e.Offset), 1080, 90, e.Cap < 0 ? null : e.Cap, Going(e), e.Diet, e.Mine, e.MyDiet)).ToList());
+
+    public List<string> Interests { get; } = [];
+    public Task<IReadOnlyList<string>> InterestsAsync(long userKey, CancellationToken ct) => Task.FromResult<IReadOnlyList<string>>(Is(userKey) ? Interests.ToList() : []);
+    public Task<bool> SetInterestsAsync(long userKey, IReadOnlyList<string> kinds, CancellationToken ct)
+    {
+        if (!Is(userKey)) return Task.FromResult(false);
+        Interests.Clear(); Interests.AddRange(kinds);
+        return Task.FromResult(true);
+    }
 
     public Task<RsvpOutcome> RsvpAsync(long userKey, Guid id, string? diet, int maxUpcoming, DateOnly today, CancellationToken ct)
     {

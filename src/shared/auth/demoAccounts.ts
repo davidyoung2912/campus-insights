@@ -12,6 +12,22 @@ export interface DemoAccount {
   role: string
 }
 
+export interface DemoAccountGroup {
+  title: string
+  blurb: string
+  usernames: readonly string[]
+}
+
+/** How the sign-in page and the About site group the personas. Every account is in exactly one group. */
+export const DEMO_ACCOUNT_GROUPS: readonly DemoAccountGroup[] = [
+  { title: 'Leadership', blurb: 'The whole portfolio: performance, operations and finance.', usernames: ['demo.ceo', 'demo.coo', 'demo.cfo'] },
+  { title: 'Properties and Regions', blurb: 'Close to the beds: occupancy, readiness and the queue of things to fix.', usernames: ['demo.asset.east', 'demo.regional.east', 'demo.pm.e001'] },
+  { title: 'Leasing and Marketing', blurb: 'Demand, conversion and the channels that create it.', usernames: ['demo.leasing', 'demo.marketing', 'demo.analyst'] },
+  { title: 'Operations and Delivery', blurb: 'Work orders, vendors and capital projects.', usernames: ['demo.facilities', 'demo.procurement', 'demo.development'] },
+  { title: 'Partners, Investors and Risk', blurb: 'Restricted views of university partnerships, investor reporting and compliance.', usernames: ['demo.partner', 'demo.investor', 'demo.legal'] },
+  { title: 'Data', blurb: 'Keeping every figure current, certified and explainable.', usernames: ['demo.dataadmin'] },
+]
+
 export const DEMO_ACCOUNTS: readonly DemoAccount[] = [
   { username: 'demo.ceo', name: 'Executive', role: 'Whole portfolio' },
   { username: 'demo.coo', name: 'COO', role: 'Operations across the portfolio' },

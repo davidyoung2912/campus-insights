@@ -32,8 +32,9 @@ public sealed class DapperOccupancyStore(IDbConnectionFactory db) : IOccupancySt
     {
         await using var c = await db.OpenAsync(ct);
         return (await c.QueryAsync<OccupancyInventoryRow>(new CommandDefinition($"""
-            SELECT p.PublicId AS PropertyId, p.PropertyCode, p.PropertyName, r.PublicId AS RegionId, r.RegionName, i.SnapshotDate,
-                   i.TotalBedCapacity, i.RentableBeds, i.OfflineBeds, i.PhysicalOccupiedBeds, i.LeasedBeds, i.AvailableBeds
+            SELECT p.PublicId AS PropertyId, p.PropertyCode, p.PropertyName, i.SnapshotDate,
+                   i.TotalBedCapacity, i.RentableBeds, i.OfflineBeds, i.PhysicalOccupiedBeds, i.LeasedBeds, i.AvailableBeds,
+                   r.PublicId AS RegionId, r.RegionName
             {ScopedProperties}
             LEFT JOIN sem.fnOccupancyInventoryAsOf(@asOf) i ON i.PropertyKey = p.PropertyKey
             WHERE {Filters}
