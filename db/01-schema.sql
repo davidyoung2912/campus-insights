@@ -5300,5 +5300,25 @@ IF OBJECT_ID(N'dw.FactTaxAssessment',N'U') IS NULL CREATE TABLE dw.FactTaxAssess
  CONSTRAINT CK_TaxAssessment_Result CHECK(ResultCode IS NULL OR ResultCode IN(N'WON',N'SETTLED',N'LOST')),
  CONSTRAINT CK_TaxAssessment_Dates CHECK(AppealDeadline>=NoticeDate));
 GO
+/* CASH, RESERVES AND HEDGES (industry expansion V3b, E10). Weekly receipts and payments by property and owning entity, reserves and interest-rate caps. No account number,
+   bank or payment instruction is held. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactCashWeek',N'U') IS NULL CREATE TABLE dw.FactCashWeek(
+ CashWeekKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, LegalEntityKey BIGINT NOT NULL, WeekStart DATE NOT NULL,
+ Receipts DECIMAL(19,4) NOT NULL, Payments DECIMAL(19,4) NOT NULL, ClosingBalance DECIMAL(19,4) NOT NULL, PlannedNet DECIMAL(19,4) NOT NULL, FloorBalance DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_CashWeek UNIQUE(PropertyKey,WeekStart),
+ CONSTRAINT FK_CashWeek_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_CashWeek_Entity FOREIGN KEY(LegalEntityKey) REFERENCES dw.DimLegalEntity(LegalEntityKey));
+IF OBJECT_ID(N'dw.FactReserve',N'U') IS NULL CREATE TABLE dw.FactReserve(
+ ReserveKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, ReserveCode NVARCHAR(16) NOT NULL, AsOfDate DATE NOT NULL, RequiredAmount DECIMAL(19,4) NOT NULL, BalanceAmount DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_Reserve UNIQUE(PropertyKey,ReserveCode,AsOfDate),
+ CONSTRAINT FK_Reserve_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Reserve_Code CHECK(ReserveCode IN(N'REPLACEMENT',N'TAX',N'INSURANCE')));
+IF OBJECT_ID(N'dw.FactRateHedge',N'U') IS NULL CREATE TABLE dw.FactRateHedge(
+ RateHedgeKey BIGINT IDENTITY PRIMARY KEY, LoanKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, StrikePercent DECIMAL(7,4) NOT NULL, StartDate DATE NOT NULL, ExpiryDate DATE NOT NULL,
+ CONSTRAINT UQ_RateHedge UNIQUE(LoanKey,StartDate),
+ CONSTRAINT FK_RateHedge_Loan FOREIGN KEY(LoanKey) REFERENCES dw.FactLoan(LoanKey),
+ CONSTRAINT FK_RateHedge_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_RateHedge_Dates CHECK(ExpiryDate>StartDate));
+GO
 SET NOEXEC OFF;
 GO

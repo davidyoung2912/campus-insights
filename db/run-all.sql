@@ -90,6 +90,7 @@
 :r $(DbFolder)/seed/80-early-warning.sql
 :r $(DbFolder)/seed/81-cycles-commentary.sql
 :r $(DbFolder)/seed/82-v3-tax.sql
+:r $(DbFolder)/seed/83-v3-cash.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

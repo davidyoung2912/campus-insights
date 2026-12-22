@@ -2048,3 +2048,14 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 | Expected bill | 10,000,000 at 1.3% | 130,000 |
 | Appeal value, middle case | 10% cut, 25% fee, 2 years | 19,500 |
 | Appeal value, high case | 16% cut, 15% fee, 3 years | 53,040 |
+
+## 93. Cash and reserves (V3b, E10)
+
+`CashReviewTests`. Starting values (13 weeks of history and horizon, hedge warning 90 days, a miss below 75% of plan) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Projected balance | 1,000 now, weekly net 100 and 100, 500 due in week 2 | 1,100; 700; 800 |
+| Projection with no history | no weeks | none |
+| Interest, uncapped | 1,000,000 at 5% plus 1 point | 60,000 |
+| Interest, capped | plus 2 points, cap 5.5% | 55,000 |

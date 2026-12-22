@@ -63,6 +63,7 @@ public static class ReviewCatalog
         new("people", "Staffing", "Vacancies, overtime and workload by role", PermissionCodes.OperationsRead),
         new("risk", "Risk and insurance", "Incidents, inspections, policies and the risk register", PermissionCodes.RiskRead),
         new("tax", "Property tax", "Assessments, bills against budget and appeal deadlines", PermissionCodes.FinanceRead),
+        new("cash", "Cash and reserves", "Weekly cash, reserve requirements and rate hedges", PermissionCodes.FinanceRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -263,6 +264,14 @@ public static class ReviewCatalog
         Move("tax", "record-result", "Record the result", PermissionCodes.PlanWork, "TAX_APPEAL", [ReviewStatus.Approved], ReviewStatus.Done,
             Choice("choice", "Result", "WON", "SETTLED", "LOST"), Number("secondAmount", "Agreed value", 0, 500000000, required: false)),
         About("tax", "update-accrual", "Update the accrual", PermissionCodes.PlanWork, "TAX_ACCRUAL", ReviewStatus.Done, Number("amount", "Accrual for the year", 0, 50000000)) with { KeepSubject = false },
+
+        About("cash", "propose-transfer", "Propose a transfer", PermissionCodes.PlanWork, "CASH_TRANSFER", ReviewStatus.Pending, Number("amount", "Amount", 1, 20000000), Text("note", "From and to which account")) with { KeepSubject = false },
+        .. Decision("cash", "transfer", PermissionCodes.PlanApprove, "CASH_TRANSFER"),
+        About("cash", "request-draw", "Request a reserve draw", PermissionCodes.PlanWork, "RESERVE_DRAW", ReviewStatus.Pending, Number("amount", "Amount", 1, 20000000), Text("note", "What it pays for")),
+        .. Decision("cash", "draw", PermissionCodes.PlanApprove, "RESERVE_DRAW"),
+        About("cash", "start-hedge", "Start hedge renewal", PermissionCodes.PlanWork, "HEDGE_RENEWAL", ReviewStatus.Open, Date("targetDate", "Cover needed by")),
+        Move("cash", "close-hedge", "Mark covered", PermissionCodes.PlanWork, "HEDGE_RENEWAL", Open, ReviewStatus.Done, Text("note", "Reference")),
+        About("cash", "explain-week", "Explain the week", PermissionCodes.PlanWork, "CASH_MISS", ReviewStatus.Done, Text("note", "Why it fell short")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

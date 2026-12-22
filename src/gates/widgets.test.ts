@@ -40,7 +40,7 @@ describe('widget library', () => {
     expect(configs.flatMap((c) => [...c[2]!.matchAll(/"([\w-]+)"/g)].map((k) => `${c[1]}:${k[1]}`)).filter((code) => !codes.has(code))).toEqual([])
   })
   it('asks for what each dashboard endpoint asks for', () => {
-    expect(pagePermissions.size).toBe(39)
+    expect(pagePermissions.size).toBe(40)
     for (const [page, needed] of pagePermissions) expect({ page, needed }).toEqual({ page, needed: endpointPermissions(page) })
   })
 })

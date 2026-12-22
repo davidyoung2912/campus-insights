@@ -338,6 +338,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/83-v3-cash.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

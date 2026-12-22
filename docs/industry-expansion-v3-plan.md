@@ -5,7 +5,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5, 7.1 and 9). 
 | Part | Domain | Review code | Status |
 |---|---|---|---|
 | V3a | E9 Property tax and assessments | `tax` | built; front end checked, C# and SQL not run |
-| V3b | E10 Cash, reserves and rate hedges | `cash` | to do |
+| V3b | E10 Cash, reserves and rate hedges | `cash` | built; front end checked, C# and SQL not run |
 | V3c | E11 Acquisitions and disposals | `deals` | to do |
 | V3d | E12 Management agreements and owner services | `agreements` | to do |
 | V3e | E13 Weather, emergencies and continuity | `emergencies` | to do |
@@ -53,4 +53,4 @@ None blocking.
 
 ## Changed from the plan
 
-(none yet)
+- V3b: the thirteen weeks are a CONTROL chart (value inside a range), since a fan is not a widget chart kind. The projection takes off the tax bills of V3a.

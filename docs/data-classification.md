@@ -129,3 +129,5 @@ Residents' asks (arrival, cancellation, roommate preferences, room change, add-o
 All synthetic. New facts are read-only to the API; what a person records is an `app.ReviewRecord` row. Never cached by the service worker.
 
 Property tax (`dw.FactTaxAssessment`) holds assessed values, rates and appeal dates per property: no payment detail and no tax identifier.
+
+Cash, reserves and hedges (`dw.FactCashWeek`, `dw.FactReserve`, `dw.FactRateHedge`): weekly totals and caps against a property and owning entity. No account number, bank or payment instruction, and the app moves no money.
