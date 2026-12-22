@@ -4,17 +4,17 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5, 7.1 and 9). 
 
 | Part | Domain | Review code | Status |
 |---|---|---|---|
-| V3a | E9 Property tax and assessments | `tax` | built; front end checked, C# and SQL not run |
-| V3b | E10 Cash, reserves and rate hedges | `cash` | built; front end checked, C# and SQL not run |
-| V3c | E11 Acquisitions and disposals | `deals` | built; front end checked, C# and SQL not run |
-| V3d | E12 Management agreements and owner services | `agreements` | built; front end checked, C# and SQL not run |
-| V3e | E13 Weather, emergencies and continuity | `emergencies` | built; front end checked, C# and SQL not run |
-| V3f | E14 Energy performance | `energy` | built; front end checked, C# and SQL not run |
-| V3g | E15 Licences, permits, training and rule changes | `licences` | built; front end checked, C# and SQL not run |
-| V3h | E16 Furniture, pests, water and mould | `condition` | built; front end checked, C# and SQL not run |
-| V3i | E27 Opening a new building, and the showcase demo script (parent 7.1) | `openings` | built; front end checked, C# and SQL not run |
-| V3j | Exception rules; screens in other apps | | built; front end checked, C# and SQL not run |
-| V3k | Deep pass: tools, Winston entries, introductions, demo lines, hub events | | built; front end checked, C# and SQL not run |
+| V3a | E9 Property tax and assessments | `tax` | built; builds and runs (reported by the user) |
+| V3b | E10 Cash, reserves and rate hedges | `cash` | built; builds and runs (reported by the user) |
+| V3c | E11 Acquisitions and disposals | `deals` | built; builds and runs (reported by the user) |
+| V3d | E12 Management agreements and owner services | `agreements` | built; builds and runs (reported by the user) |
+| V3e | E13 Weather, emergencies and continuity | `emergencies` | built; builds and runs (reported by the user) |
+| V3f | E14 Energy performance | `energy` | built; builds and runs (reported by the user) |
+| V3g | E15 Licences, permits, training and rule changes | `licences` | built; builds and runs (reported by the user) |
+| V3h | E16 Furniture, pests, water and mould | `condition` | built; builds and runs (reported by the user) |
+| V3i | E27 Opening a new building, and the showcase demo script (parent 7.1) | `openings` | built; builds and runs (reported by the user) |
+| V3j | Exception rules; screens in other apps | | built; builds and runs (reported by the user) |
+| V3k | Deep pass: tools, Winston entries, introductions, demo lines, hub events | | built; builds and runs (reported by the user) |
 
 ## Summary
 
