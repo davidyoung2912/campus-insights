@@ -49,6 +49,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
     public FakeLivingStore Living { get; } = new();
     public FakeConstituentStore Constituents { get; } = new();
     public FakeFamilySharingStore FamilySharing { get; } = new();
+    public FakeFamilySupporterStore FamilySupporter { get; } = new();
+    public FakeFamilyGuarantorStore FamilyGuarantor { get; } = new();
+    public FakeFamilyDelegateStore FamilyDelegate { get; } = new();
+    public FakeFamilyPayerStore FamilyPayer { get; } = new();
     public FakeTouchpointStore Touchpoints { get; } = new();
     public FakeMoveInStore MoveIn { get; } = new();
     public FakeDailyStore Daily { get; } = new();
@@ -95,6 +99,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         foreach (var (guid, name, role, domain, product, code, org, property) in new (string, string, string, string, string, string, string?, string?)[]
         {
             ("f1111111-1111-1111-1111-111111111111", "demo.family.guarantor", "FAMILY_MEMBER", "FAMILY", "family", "GUARANTOR", null, "Harborstone"),
+            ("f5555555-5555-5555-5555-555555555555", "demo.family.payer", "FAMILY_MEMBER", "FAMILY", "family", "PAYER", null, "Harborstone"),
             ("f2222222-2222-2222-2222-222222222222", "demo.family.emergency", "FAMILY_MEMBER", "FAMILY", "family", "EMERGENCY", null, "Harborstone"),
             ("f3333333-3333-3333-3333-333333333333", "demo.family.supporter", "FAMILY_MEMBER", "FAMILY", "family", "SUPPORTER", null, "Harborstone"),
             ("f4444444-4444-4444-4444-444444444444", "demo.family.delegate", "FAMILY_MEMBER", "FAMILY", "family", "DELEGATE", null, "Harborstone"),
@@ -121,6 +126,13 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
         Living.ResidentKey = Users.Get("demo.living.daily").Id;
         FamilySharing.ResidentKey = Users.Get("demo.living.daily").Id;
         FamilySharing.GranteeKey = Users.Get("demo.family.supporter").Id;
+        FamilySupporter.SupporterKey = Users.Get("demo.family.supporter").Id;
+        FamilyGuarantor.GuarantorKey = Users.Get("demo.family.guarantor").Id;
+        FamilyPayer.PayerKey = Users.Get("demo.family.payer").Id;
+        FamilyDelegate.DelegateKey = Users.Get("demo.family.delegate").Id;
+        FamilyDelegate.EmergencyKey = Users.Get("demo.family.emergency").Id;
+        FamilyDelegate.DeskKey = Users.Get("demo.living.desk").Id;
+        FamilyDelegate.ResidentKey = Users.Get("demo.living.daily").Id;
         Touchpoints.OwnerKey = Living.ResidentKey;
         Touchpoints.OtherKey = 90_001; // another resident, who has no sign-in in the fixture: only their items matter
         Touchpoints.Reset();
@@ -203,6 +215,14 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<IConstituentStore>(Constituents);
             services.RemoveAll<IFamilySharingStore>();
             services.AddSingleton<IFamilySharingStore>(FamilySharing);
+            services.RemoveAll<IFamilySupporterStore>();
+            services.AddSingleton<IFamilySupporterStore>(FamilySupporter);
+            services.RemoveAll<IFamilyGuarantorStore>();
+            services.AddSingleton<IFamilyGuarantorStore>(FamilyGuarantor);
+            services.RemoveAll<IFamilyPayerStore>();
+            services.AddSingleton<IFamilyPayerStore>(FamilyPayer);
+            services.RemoveAll<IFamilyDelegateStore>();
+            services.AddSingleton<IFamilyDelegateStore>(FamilyDelegate);
             services.RemoveAll<ILivingStore>();
             services.AddSingleton<ILivingStore>(Living);
             services.RemoveAll<ITouchpointStore>();

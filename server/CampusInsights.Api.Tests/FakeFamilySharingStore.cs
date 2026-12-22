@@ -16,7 +16,12 @@ public sealed class FakeFamilySharingStore : IFamilySharingStore
     public Task<ResidentShares> SharesAsync(long userKey, CancellationToken ct) => Task.FromResult(new ResidentShares(
         userKey == ResidentKey
             ? [new FamilyShareRow { PublicId = ShareId, RelationshipCode = "SUPPORTER", DisplayName = "Jordan", Email = "jordan@example.com", StatusCode = "ACTIVE", Topics = "MOVE_IN_STATUS" }]
-            : [], [], []));
+            : [], [], [], []));
+
+    public Task<bool> AssignTaskAsync(long userKey, Guid relationshipId, string taskCode, DateOnly dueDate, DateTime nowUtc, CancellationToken ct) =>
+        Task.FromResult(userKey == ResidentKey && relationshipId == ShareId);
+
+    public Task<bool> WithdrawTaskAsync(long userKey, Guid taskId, CancellationToken ct) => Task.FromResult(false);
 
     public Task<Guid?> InviteAsync(long userKey, NewShareInvitation invitation, CancellationToken ct)
     {

@@ -12,7 +12,8 @@ public sealed record FamilyAccessEntryData(string Person, string RelationshipNam
 /// <summary>The resident's "Family access" page. Today is the real date that access expiry is measured by.</summary>
 public sealed record FamilySharingData(
     IReadOnlyList<FamilyShareData> Shares, IReadOnlyList<FamilyShareTopicData> Topics, IReadOnlyList<FamilyAccessEntryData> Log,
-    DateOnly Today, DateOnly MoveInDate, int SupporterMaxDays, int DelegateMaxDays, string Note);
+    DateOnly Today, DateOnly MoveInDate, int SupporterMaxDays, int DelegateMaxDays, string Note,
+    IReadOnlyList<FamilyTaskChoiceData> TaskChoices, IReadOnlyList<FamilyAssignedTaskData> Tasks, DateOnly TaskToday, int TaskMaxDays);
 
 public sealed record CreateFamilyShareRequest(string? RelationshipCode, string? Email, IReadOnlyList<string>? Topics, string? Purpose, DateOnly? LastDay, bool EndsAtMoveIn);
 

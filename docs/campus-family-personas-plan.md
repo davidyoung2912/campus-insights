@@ -6,12 +6,12 @@ Plan for the four Campus Family personas of `docs/CampusOne_Complete_Persona_12_
 
 | Phase | Scope | Status |
 | --- | --- | --- |
-| FAM5 | Identity foundation: family supporter and move-in delegate relationships, two accounts, menus and one page per feature (24), preview rows removed | Built (front end checked with test, lint, tsc, build, api and db checks), awaiting your database step and `dotnet` run |
-| FAM6 | Resident-controlled sharing: invite, choose what is shared, expiry, revoke, access log (Campus Living), and the scope view for supporter and delegate | Built (front end checked with test, lint, tsc, build, api and db checks), awaiting your schema re-run, seed 55 and `dotnet` run |
-| FAM7 | Family supporter pages | Not started |
-| FAM8 | Move-in delegate and emergency contact pages | Not started |
-| FAM9 | Guarantor gaps | Not started |
-| FAM10 | Authorized payer gaps | Not started |
+| FAM5 | Identity foundation: family supporter and move-in delegate relationships, two accounts, menus and one page per feature (24), preview rows removed | Built; `dotnet` build and SQL run verified by you (2026-12-22) |
+| FAM6 | Resident-controlled sharing: invite, choose what is shared, expiry, revoke, access log (Campus Living), and the scope view for supporter and delegate | Built; `dotnet` build and SQL run verified by you (2026-12-22) |
+| FAM7 | Family supporter pages | Built; `dotnet` build and SQL run verified by you (2026-12-22) |
+| FAM8 | Move-in delegate and emergency contact pages | Built; `dotnet` build and SQL run verified by you (2026-12-22) |
+| FAM9 | Guarantor gaps | Built; `dotnet` build and SQL run verified by you (2026-12-22) |
+| FAM10 | Authorized payer gaps | Built; `dotnet` build and SQL run verified by you (2026-12-22) |
 | FAM11 | Staff side and close-out: proof review, family cases, Insights exceptions, coverage, accessibility, About labels | Not started |
 
 ## 1. Summary
@@ -158,3 +158,36 @@ Each backend phase ends with a run list; each is one commit when you ask.
 - Changed from the plan: the access log records the scope view only; FAM7 and FAM8 add an entry for each shared topic a page opens. Starting values, untuned: supporter up to 180 days, delegate up to 90, one log entry per five minutes.
 - Limit: an email that already has an account cannot accept a second invitation (the FAM1 rule), so a person whose access was stopped cannot be re-invited to the same address. The demo accounts come back by re-running seed 55.
 - To check when FAM7 reads shared data: every read filters by live grant and, for a delegate, the move-in end (`FamilySharingStore.OwnShare` and `ScopeAsync`).
+
+### FAM7
+
+- The nine supporter pages (FA01-02 to 08, 10, 11) draw real data. Resident side: on Family access, each person with tasks shared can be given a task, and it can be taken back.
+- Schema: `app.FamilyShareTask`, `app.FamilySupportCase`, `ChannelCode` and three supporter categories on `app.FamilyNotificationPref`. Seed `56-family-supporter.sql` gives the demo supporter two tasks and one answered question.
+- Changed from the plan: "move-in milestones you mark as shared" is two fixed milestones (arrival time booked, checklist steps done of required) shared by the one topic, not marked one by one; the topic's wording says so. Tasks are a fixed list of four (no free text between resident and supporter). Questions wait for staff answering (FAM11); only the seeded one has an answer. The answers page is a fixed list of questions, not an assistant. The public guides are fixed words in the client.
+- The access log now records each shared topic a supporter page opens (once in five minutes).
+- Starting values, untuned: a task due up to 180 days ahead, due soon within 7, questions of 10 to 300 characters with at most 3 waiting.
+
+### FAM8
+
+- The ten delegate pages (FA04-02 to 10, 12) draw real data. The emergency contact gained a Contacts tab with the verification and notice pages (catalogue version 6).
+- Schema: `app.FamilyPickup`, `app.FamilyArrivalDelay`, `app.FamilyContactVerification`; no constraint changed (delegate notice choices reuse the supporter's category codes). Seed `57-family-delegate.sql` gives the demo delegate two tasks and a room key pickup (code `PU-DEMO42`), and clears their delay report and number.
+- "A named staff step" is the front desk: Campus Living's Packages page has "Delegate pickups", where the desk types the code. The resident names what may be collected (room key, parcel or welcome pack) on Family access, and sees delay reports there.
+- Changed from the plan: the arrival pass is a text reference of its own, never the resident's move-in pass code. The guides and the help directory are fixed words in the client. A delay report goes to the resident only; staff see it with FAM11. "Last update" is shown only for facts that keep a time.
+- Starting values, untuned: pickup code 14 days, delay up to 14 days ahead, verification code 10 minutes and 5 tries.
+
+### FAM9
+
+- Four guarantor pages on the Documents tab: Your obligation (FA02-01, 02, 12), Changes and renewals (FA02-09), History and receipts (FA02-11), Ask about your guaranty (FA02-10). The insurance page gained the requirement, the expiry reminder and the receipt (FA02-05, 06).
+- Schema: `app.FamilyGuaranty` (one row per version), `SubmittedAtUtc` and `SubmittedByUserKey` on `app.FamilyDocument` so a later staff review cannot erase the guarantor's receipt, `OBLIGATION` on the access log, two more case topics. Cases and the view log reuse the family tables. Seed `58-family-guarantor.sql`.
+- End state: from the day after the current record's end date the Documents, Money, Move-in and notification routes answer 403 with the reason; the record, history and help stay open. Nothing is written when it ends. A guarantor with no record keeps FAM2 to FAM4 access.
+- A match that is under review or absent shows no summary. Staff resolving it, and answering cases, is FAM11. The seed holds only a matched, active example.
+- Changed from the plan: receipts are shown on screen, not downloaded as files. A proof given again after being sent back replaces the earlier receipt.
+- Starting value, untuned: insurance reminder 30 days before the end.
+
+### FAM10
+
+- Seven payer pages on the Money tab: Your authority (FA03-01, 10), Payment history with export (FA03-04, 08, 09), Failed payments (FA03-07), Autopay (FA03-05), Payment reminders (FA03-06), Billing answers (FA03-11), Payment support (FA03-09, 12). The charges page gained the statement reference, latest payment state and as-of time (FA03-02).
+- The simulated payment page can also decline. Every payment is recorded; a declined one changes no charge and nothing is retried. A charge with a payment still pending cannot be paid again.
+- End state: from the day after the authority ends the charge, payment, notification and billing-answer routes answer 403; the authority record, history, receipts and help stay open. A payer with no record keeps the FAM3 access.
+- Changed from the plan: pending, reversed and applied states come from the simulated source (the seed shows reversed, declined and applied); a payment made here shows as confirmed. The guarantor keeps Charges and Pay only. The new reminders sit beside the FAM4 money choice on Me and do not replace it.
+- Starting values, untuned: autopay limit at most 10,000; 3 questions waiting.

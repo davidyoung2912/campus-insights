@@ -14,6 +14,7 @@ import { Check, Plus, RefreshCw, Save, Search, Send, X } from '../../../shared/u
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDay } from '../domain/familyTasks'
 import { handoffState, orderPackages, queueSummary } from '../domain/livingDesk'
+import { useDeskDelegatePickups, useReleaseDelegatePickup } from '../hooks/useFamilyDelegate'
 import { useDeskWorkspace, useDeskWrite } from '../hooks/useLivingDesk'
 import { Failed, Line, List, Section } from './staffParts'
 
@@ -115,6 +116,27 @@ function Parcel({ p }: { p: DeskPackage }) {
   )
 }
 
+/** A resident's move-in delegate collects with a task code (FAM8); handing over is recorded here. */
+function DelegatePickups() {
+  const query = useDeskDelegatePickups()
+  const release = useReleaseDelegatePickup()
+  const [code, setCode] = useState('')
+  const d = query.data
+  if (!d) return null
+  return (
+    <Section title="Delegate pickups">
+      <List items={d.waiting} empty="No delegate pickup is waiting."
+        row={(p) => ({ key: p.id, node: <Line title={`${p.itemLabel} for ${p.resident}, unit ${p.unit}`} detail={`To ${p.delegate}, until ${day(p.expiresAtUtc)}`} /> })} />
+      <form className="form-flow" onSubmit={(e) => { e.preventDefault(); release.mutate(code, { onSuccess: () => setCode('') }) }}>
+        <Field label="Code the delegate shows" value={code} maxLength={12} onChange={(e) => setCode(e.target.value)} />
+        <Button icon={Check} type="submit" disabled={code.trim().length < 6 || release.isPending}>Hand over</Button>
+        <Failed error={release.error} />
+      </form>
+      <p className="muted">{d.note}</p>
+    </Section>
+  )
+}
+
 const PackagesPage = () => (
   <Page>
     {(d) => (
@@ -122,6 +144,7 @@ const PackagesPage = () => (
         <Section title="Waiting and reported parcels">
           <List items={orderPackages(d.packages)} empty="No parcels are waiting." row={(p) => ({ key: p.id, node: <Parcel p={p} /> })} />
         </Section>
+        <DelegatePickups />
         <ResidentFinder>{(r) => <Intake d={d} resident={r} />}</ResidentFinder>
       </>
     )}

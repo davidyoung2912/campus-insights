@@ -43,7 +43,18 @@ public sealed class FamilyScopeRow
     public string? Topics { get; set; }
 }
 
-public sealed record ResidentShares(IReadOnlyList<FamilyShareRow> Relationships, IReadOnlyList<FamilyShareRow> Invitations, IReadOnlyList<FamilyAccessRow> Log);
+public sealed class FamilyAssignedTaskRow
+{
+    public Guid PublicId { get; set; }
+    public Guid ShareId { get; set; }
+    public string TaskCode { get; set; } = "";
+    public DateTime DueDate { get; set; }
+    public string StatusCode { get; set; } = "";
+    public DateTime? AcknowledgedAtUtc { get; set; }
+}
+
+public sealed record ResidentShares(
+    IReadOnlyList<FamilyShareRow> Relationships, IReadOnlyList<FamilyShareRow> Invitations, IReadOnlyList<FamilyAccessRow> Log, IReadOnlyList<FamilyAssignedTaskRow> Tasks);
 
 public sealed record NewShareInvitation(
     string RelationshipCode, string Email, string Topics, string Purpose, DateTime? AccessEndUtc, bool EndsAtMoveIn, byte[] TokenHash, DateTime ExpiresAtUtc);
@@ -60,6 +71,10 @@ public interface IFamilySharingStore
     /// <summary>Ends the access, its grants and the person's open sessions. False when the resident has no such active share.</summary>
     Task<bool> RevokeAsync(long userKey, Guid relationshipId, DateTime nowUtc, CancellationToken ct);
     Task<bool> WithdrawInvitationAsync(long userKey, Guid invitationId, CancellationToken ct);
+    /// <summary>Gives a task to one of the resident's own active shares that has the tasks topic. False when there is no such share or the task is already on their list.</summary>
+    Task<bool> AssignTaskAsync(long userKey, Guid relationshipId, string taskCode, DateOnly dueDate, DateTime nowUtc, CancellationToken ct);
+    /// <summary>Takes back one of the resident's own tasks. False when nothing matched.</summary>
+    Task<bool> WithdrawTaskAsync(long userKey, Guid taskId, CancellationToken ct);
     /// <summary>The person's own supporter or delegate access in force, recording that they opened it. Null when there is none.</summary>
     Task<FamilyScopeRow?> ScopeAsync(long userKey, Guid? relationshipId, DateOnly today, DateTime nowUtc, CancellationToken ct);
     /// <summary>The person ends their own access. False when there is none.</summary>
@@ -107,11 +122,44 @@ public sealed class DapperFamilySharingStore(IDbConnectionFactory db) : IFamilyS
             JOIN app.FamilyAccessLog l ON l.RelationshipKey = r.RelationshipKey
             JOIN app.AppUser u ON u.AppUserKey = r.AppUserKey
             ORDER BY l.OccurredAtUtc DESC, l.FamilyAccessLogKey DESC;
+
+            SELECT TOP (100) t.PublicId, r.PublicId AS ShareId, t.TaskCode, t.DueDate, t.StatusCode, t.AcknowledgedAtUtc
+            FROM app.fnResidentSelf(@userKey) s
+            JOIN app.Relationship r ON r.ResidentProfileKey = s.ResidentProfileKey AND r.ProductCode = N'family' AND r.RelationshipCode IN {Roles}
+            JOIN app.FamilyShareTask t ON t.RelationshipKey = r.RelationshipKey AND t.StatusCode <> N'WITHDRAWN'
+            ORDER BY t.DueDate, t.FamilyShareTaskKey;
             """, new { userKey }, cancellationToken: ct));
         var relationships = (await q.ReadAsync<FamilyShareRow>()).ToList();
         var invitations = (await q.ReadAsync<FamilyShareRow>()).ToList();
         var log = (await q.ReadAsync<FamilyAccessRow>()).ToList();
-        return new ResidentShares(relationships, invitations, log);
+        var tasks = (await q.ReadAsync<FamilyAssignedTaskRow>()).ToList();
+        return new ResidentShares(relationships, invitations, log, tasks);
+    }
+
+    public async Task<bool> AssignTaskAsync(long userKey, Guid relationshipId, string taskCode, DateOnly dueDate, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteAsync(new CommandDefinition($"""
+            INSERT INTO app.FamilyShareTask(RelationshipKey, TaskCode, DueDate, CreatedAtUtc)
+            SELECT r.RelationshipKey, @taskCode, @due, @nowUtc
+            FROM app.fnResidentSelf(@userKey) s
+            JOIN app.Relationship r ON r.ResidentProfileKey = s.ResidentProfileKey AND r.ProductCode = N'family' AND r.RelationshipCode IN {Roles}
+            WHERE r.PublicId = @relationshipId AND r.StatusCode = N'ACTIVE' AND (r.EndUtc IS NULL OR r.EndUtc > @nowUtc)
+              AND EXISTS(SELECT 1 FROM app.ConsentGrant g WHERE g.RelationshipKey = r.RelationshipKey AND g.TopicCode = N'MOVE_IN_TASKS' AND g.StatusCode = N'ACTIVE')
+              AND NOT EXISTS(SELECT 1 FROM app.FamilyShareTask t WITH (UPDLOCK, HOLDLOCK) WHERE t.RelationshipKey = r.RelationshipKey AND t.TaskCode = @taskCode AND t.StatusCode <> N'WITHDRAWN')
+            """, new { userKey, relationshipId, taskCode, due = dueDate.ToDateTime(TimeOnly.MinValue), nowUtc }, cancellationToken: ct)) > 0;
+    }
+
+    public async Task<bool> WithdrawTaskAsync(long userKey, Guid taskId, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return await c.ExecuteAsync(new CommandDefinition($"""
+            UPDATE t SET StatusCode = N'WITHDRAWN', CompletedAtUtc = NULL
+            FROM app.fnResidentSelf(@userKey) s
+            JOIN app.Relationship r ON r.ResidentProfileKey = s.ResidentProfileKey AND r.ProductCode = N'family' AND r.RelationshipCode IN {Roles}
+            JOIN app.FamilyShareTask t ON t.RelationshipKey = r.RelationshipKey
+            WHERE t.PublicId = @taskId AND t.StatusCode <> N'WITHDRAWN'
+            """, new { userKey, taskId }, cancellationToken: ct)) > 0;
     }
 
     public async Task<Guid?> InviteAsync(long userKey, NewShareInvitation n, CancellationToken ct)

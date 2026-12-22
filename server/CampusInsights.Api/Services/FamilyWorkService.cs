@@ -33,7 +33,11 @@ public sealed class FamilyWorkService(IFamilyWorkStore store, IAuditLog audit, I
         }).ToList();
         var documents = rows.Documents.Select(d => new FamilyDocumentData(d.PublicId, d.DocumentCode, FamilyTaskRules.DocumentTitle(d.DocumentCode), FamilyTaskRules.DocumentExplanation(d.DocumentCode),
             d.StatusCode, FamilyTaskRules.StatusLabel(d.StatusCode), d.ReferenceCode, d.ExpiryDate is { } e ? DateOnly.FromDateTime(e) : null,
-            FamilyTaskRules.CanSign(code, d.IsDesignatedSigner, d.DocumentCode, d.StatusCode), FamilyTaskRules.CanProvideProof(code, d.DocumentCode, d.StatusCode))).ToList();
+            FamilyTaskRules.CanSign(code, d.IsDesignatedSigner, d.DocumentCode, d.StatusCode), FamilyTaskRules.CanProvideProof(code, d.DocumentCode, d.StatusCode),
+            d.DocumentCode == FamilyTaskRules.InsuranceProof ? FamilyGuarantyRules.InsuranceRequirement : null,
+            d.DocumentCode == FamilyTaskRules.InsuranceProof && d.ExpiryDate is { } x ? FamilyGuarantyRules.InsuranceReminder(DateOnly.FromDateTime(x), today) : null,
+            d.DocumentCode == FamilyTaskRules.InsuranceProof && d.SubmittedAtUtc is { } at ? FamilyGuarantyRules.ProofReceipt(d.PublicId, at) : null,
+            d.SubmittedAtUtc)).ToList();
         return new FamilyTasksData(code, rule.Name, rows.Relationship.PropertyName, today, tasks, documents,
             "Documents are a status and a reference code only. Signing opens a simulated page and nothing is sent to a signing or insurance provider; the property team's review is not part of the demonstration.");
     }
@@ -69,6 +73,7 @@ public sealed class FamilyWorkService(IFamilyWorkStore store, IAuditLog audit, I
         var rows = await store.LoadAsync(user.Id, relationshipId, clock.UtcNow, ct) ?? throw ApiException.NotFound();
         var rule = ConstituentCatalog.Find("family", rows.Relationship.RelationshipCode);
         if (rule is null || !rule.Tabs.Contains(FamilyTaskRules.RequiredTab)) throw ApiException.Forbidden("Your relationship does not include these pages.");
+        if (FamilyGuarantyRules.ClosedReason(rows.Relationship.GuarantyEndDate, clock.Today) is { } closed) throw ApiException.Forbidden(closed);
         return (rows, rule);
     }
 }

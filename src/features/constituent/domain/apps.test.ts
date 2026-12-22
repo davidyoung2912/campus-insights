@@ -51,7 +51,7 @@ describe('the four app definitions', () => {
   it('shows an emergency contact only the building notices', () => {
     const app = APPS.family
     const p = findProfile(app, 'emergency')!
-    expect(tabsFor(app, p).map((t) => t.key)).toEqual(['home', 'move-in', 'me'])
+    expect(tabsFor(app, p).map((t) => t.key)).toEqual(['home', 'move-in', 'contacts', 'me'])
     expect(pagesFor(p, app.tabs.find((t) => t.key === 'move-in')!).map((x) => x.key)).toEqual(['notices'])
     expect(canReachTab(p, 'money')).toBe(false)
   })

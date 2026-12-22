@@ -16435,6 +16435,12 @@ paths:
         schema:
           type: string
           format: uuid
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayFamilyChargeRequest'
       responses:
         '200':
           description: Successful response.
@@ -21537,6 +21543,1563 @@ paths:
         '503': *id002
       x-required-permissions:
       - FAMILY.USE
+  /api/v1/family/supporter/progress:
+    get:
+      summary: "Get the shared move-in progress"
+      description: "Whether an arrival time is booked and how far the required checklist has got, with no item named. Empty with shared false unless the resident shares move-in progress. Opening shared data is recorded for the resident."
+      operationId: getFamilySupporterProgress
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyProgressDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/arrival:
+    get:
+      summary: "Get arrival information"
+      description: "The property arrival, parking and loading notices, and the booked arrival time only when the resident shares it."
+      operationId: getFamilySupporterArrival
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyArrivalDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/tasks:
+    get:
+      summary: "List the tasks the resident gave me"
+      description: "Empty with shared false unless the resident shares tasks. A deadline within 7 days is due soon (a starting value, untuned)."
+      operationId: getFamilySupporterTasks
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySupportTasksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/tasks/{taskId}/acknowledge:
+    post:
+      summary: "Acknowledge a task"
+      description: "Own open task only; otherwise 409."
+      operationId: acknowledgeFamilySupporterTask
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySupportTasksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/tasks/{taskId}/done:
+    post:
+      summary: "Mark a task done"
+      description: "Own open task only; otherwise 409. Changes no lease, key, payment or inspection."
+      operationId: completeFamilySupporterTask
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySupportTasksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/contact:
+    get:
+      summary: "Get my notification choices and building notices"
+      description: "Each category is off until chosen. Building notices of a subscribed category are listed with their issue time, and what would be sent is shown; nothing is sent."
+      operationId: getFamilySupporterContact
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyContactDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/contact/{category}:
+    put:
+      summary: "Change a notification choice"
+      description: "The supporter own choice and channel for SUPPORT_EMERGENCY, SUPPORT_SERVICE or SUPPORT_TASKS."
+      operationId: setFamilySupporterContact
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyContactChangeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyContactDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/cases:
+    get:
+      summary: "List my questions"
+      description: "The supporter own questions and any answers."
+      operationId: getFamilySupporterCases
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyCasesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+    post:
+      summary: "Ask a question"
+      description: "A topic and 10 to 300 characters with no run of 12 or more digits. At most 3 waiting (409), a starting value, untuned. Staff answering arrives with FAM11."
+      operationId: createFamilySupporterCase
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFamilyCaseRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyCasesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/supporter/answers:
+    get:
+      summary: "Get the approved answers"
+      description: "Fixed questions answered from public and shared facts, naming what has not been shared. There is no free question box."
+      operationId: getFamilySupporterAnswers
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyAnswersDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/living/family/{relationshipId}/tasks:
+    post:
+      summary: "Give a family member a task"
+      description: "A task from the fixed list, due within 180 days (a starting value, untuned). Needs tasks shared with that person; a task they already have answers 409."
+      operationId: assignLivingFamilyTask
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: relationshipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignFamilyTaskRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySharingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/family/guaranty:
+    get:
+      summary: "My guaranty record"
+      description: "The matched obligation, its plain summary and dated records, for a guarantor. An ambiguous or missing match returns no record. Stays open after the guaranty ends."
+      operationId: getFamilyGuaranty
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyGuarantyDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/guaranty/history:
+    get:
+      summary: "My history and receipts"
+      description: "Only the signed-in guarantor's own actions and receipts."
+      operationId: getFamilyGuarantyHistory
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyGuarantyHistoryDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/guaranty/cases:
+    get:
+      summary: "My guaranty questions"
+      description: "Cases tied to the guarantor's own guaranty."
+      operationId: getFamilyGuarantyCases
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyCasesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+    post:
+      summary: "Ask about my guaranty"
+      description: "Topic GUARANTY, DOCUMENTS or OTHER and 10 to 300 characters. At most 3 waiting (409), a starting value, untuned. Staff answering arrives with FAM11."
+      operationId: askFamilyGuarantyCase
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFamilyCaseRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyCasesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/authority:
+    get:
+      summary: "Get my payment authority"
+      description: "The basis, the charges it covers and when it ends. Stays open after it has ended."
+      operationId: getFamilyPayerAuthority
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPayerAuthorityDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/payments:
+    get:
+      summary: "List my payments"
+      description: "Own payments with the states the simulated source reports, receipts and the safe next step."
+      operationId: getFamilyPayments
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPaymentsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/payments/export:
+    get:
+      summary: "Export my payments (CSV)"
+      description: "Own payments only, built by the server."
+      operationId: exportFamilyPayments
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            text/csv:
+              schema:
+                type: string
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/autopay:
+    get:
+      summary: "Get my autopay mandate"
+      description: "A record of a choice; nothing is charged from it."
+      operationId: getFamilyAutopay
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyAutopayViewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+    put:
+      summary: "Set autopay"
+      description: "A limit up to 10,000 (a starting value, untuned) and a last day no later than the authority ends. Replaces a live mandate. 403 after the authority has ended."
+      operationId: setFamilyAutopay
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SetFamilyAutopayRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyAutopayViewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/autopay/end:
+    post:
+      summary: "End autopay"
+      description: "409 when there is none."
+      operationId: endFamilyAutopay
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyAutopayViewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/reminders:
+    get:
+      summary: "Get my payment reminder choices"
+      description: "What would be sent, never with an amount."
+      operationId: getFamilyPayerReminders
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyRemindersDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/reminders/{category}:
+    put:
+      summary: "Change a payment reminder"
+      description: "PAY_DUE, PAY_FAILED or PAY_CONFIRMED."
+      operationId: setFamilyPayerReminder
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyContactChangeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyRemindersDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/cases:
+    get:
+      summary: "List my payment questions"
+      description: "Cases tied to the payer, with their transaction references."
+      operationId: getFamilyPayerCases
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPayerCasesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+    post:
+      summary: "Ask about a payment"
+      description: "Topic PAYMENT, DISPUTE, REFUND or OTHER; a dispute or refund needs one of your own transaction references. Card and account numbers are refused. At most 3 waiting (409), a starting value, untuned."
+      operationId: askFamilyPayerCase
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFamilyPayerCaseRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPayerCasesDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/payer/answers:
+    get:
+      summary: "Get fixed billing answers"
+      description: "Fixed answers about charges and authority; nothing is generated. 403 after the authority has ended."
+      operationId: getFamilyBillingAnswers
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyBillingAnswersDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/living/family/tasks/{taskId}/withdraw:
+    post:
+      summary: "Take back a family task"
+      description: "Own task only; any other id answers 404."
+      operationId: withdrawLivingFamilyTask
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySharingDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/family/delegate/arrival:
+    get:
+      summary: "Get the arrival appointment and pass"
+      description: "The property arrival notices, and the booked slot with a text pass only when the resident shares the appointment. The pass is not a key."
+      operationId: getFamilyDelegateArrival
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDelegateArrivalDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/delegate/tasks:
+    get:
+      summary: "List my assigned logistics tasks"
+      description: "Empty with shared false unless the resident shares tasks."
+      operationId: getFamilyDelegateTasks
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySupportTasksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/delegate/tasks/{taskId}/done:
+    post:
+      summary: "Mark a delegate task done"
+      description: "Own open task only; otherwise 409."
+      operationId: completeFamilyDelegateTask
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: taskId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilySupportTasksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/delegate/pickups:
+    get:
+      summary: "List my pickups"
+      description: "Task codes for what the resident named, only when pickup is shared. A code lasts 14 days (a starting value, untuned) and opens nothing."
+      operationId: getFamilyDelegatePickups
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyPickupsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/delegate/status:
+    get:
+      summary: "Get the shared status, field by field"
+      description: "Each field says whether it is shared, and when it last changed where that is kept."
+      operationId: getFamilyDelegateStatus
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyStatusDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/delegate/delay:
+    get:
+      summary: "Get my arrival delay report"
+      description: "Shared false unless the resident shares the appointment."
+      operationId: getFamilyDelegateDelay
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDelayViewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+    post:
+      summary: "Report an arrival delay"
+      description: "A reason and a new time within 14 days (a starting value, untuned). Replaces an open report and changes no booking."
+      operationId: reportFamilyDelegateDelay
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReportFamilyDelayRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDelayViewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/delegate/delay/withdraw:
+    post:
+      summary: "Take back my delay report"
+      description: "409 when there is none."
+      operationId: withdrawFamilyDelegateDelay
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyDelayViewDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/delegate/receipt:
+    get:
+      summary: "Get my activity receipt"
+      description: "Own completed tasks and pickups handed over."
+      operationId: getFamilyDelegateReceipt
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyReceiptDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/contacts/verification:
+    get:
+      summary: "Get my contact number"
+      description: "For a delegate or emergency contact."
+      operationId: getFamilyContactVerification
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyVerificationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/contacts/verification/start:
+    post:
+      summary: "Ask for a verification code"
+      description: "The code is returned to be shown because nothing is sent. It lasts 10 minutes (a starting value, untuned)."
+      operationId: startFamilyContactVerification
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StartFamilyVerificationRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyVerificationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/contacts/verification/confirm:
+    post:
+      summary: "Confirm my contact number"
+      description: "400 when the code is wrong, expired or tried 5 times."
+      operationId: confirmFamilyContactVerification
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConfirmFamilyVerificationRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyVerificationDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/contacts/notices:
+    get:
+      summary: "Get my notice choices and current notices"
+      description: "Emergencies are always on. An emergency contact has no other category."
+      operationId: getFamilyContactNotices
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyContactNoticeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/family/contacts/notices/{category}:
+    put:
+      summary: "Change a notice choice"
+      description: "400 when turning emergencies off."
+      operationId: setFamilyContactNotice
+      tags:
+      - "Campus Family"
+      parameters:
+      - name: category
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: relationshipId
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FamilyContactChangeRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyContactNoticeDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FAMILY.USE
+  /api/v1/living/family/delegates:
+    get:
+      summary: "List delegate pickups and delay reports"
+      description: "The resident never sees a pickup code."
+      operationId: getLivingFamilyDelegates
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyResidentDelegateDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/family/{relationshipId}/pickups:
+    post:
+      summary: "Name something a delegate may collect"
+      description: "Own delegate with pickup shared; one waiting pickup of each item (409)."
+      operationId: nameLivingFamilyPickup
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: relationshipId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NameFamilyPickupRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyResidentDelegateDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/family/pickups/{pickupId}/withdraw:
+    post:
+      summary: "Take back a waiting pickup"
+      description: "404 when there is none."
+      operationId: withdrawLivingFamilyPickup
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: pickupId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FamilyResidentDelegateDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/team/desk/delegate-pickups:
+    get:
+      summary: "List delegate pickups waiting at my property"
+      description: "Without codes. 403 without a front desk assignment."
+      operationId: getDeskDelegatePickups
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskDelegatePickupsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
+  /api/v1/living/team/desk/delegate-pickups/release:
+    post:
+      summary: "Hand over a delegate pickup"
+      description: "By the code the delegate shows, recorded in the staff member name. 400 when nothing waiting matches."
+      operationId: releaseDeskDelegatePickup
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReleaseDelegatePickupRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeskDelegatePickupsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGDESK.USE
 components:
   securitySchemes:
     bearerAuth:
@@ -26535,6 +28098,18 @@ components:
           type: boolean
         canProvideProof:
           type: boolean
+        requirement:
+          type: [string, 'null']
+          description: What the lease asks for (proof of insurance only).
+        expiryReminder:
+          type: [string, 'null']
+          description: Set when the cover has ended or ends within 30 days (a starting value, untuned).
+        receiptCode:
+          type: [string, 'null']
+          description: The receipt for a proof the signed-in person gave.
+        submittedAtUtc:
+          type: [string, 'null']
+          format: date-time
       required: [id, code, title, explanation, status, statusLabel, canSign, canProvideProof]
       additionalProperties: false
     VendorCoverageData:
@@ -29211,6 +30786,1184 @@ components:
           format: date-time
       required: [person, relationshipName, what, occurredAtUtc]
       additionalProperties: false
+    FamilyMilestoneData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        state:
+          type: string
+      required: [code, title, state]
+      additionalProperties: false
+    FamilyProgressData:
+      type: object
+      properties:
+        shared:
+          type: boolean
+        milestones:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyMilestoneData'
+        note:
+          type: string
+      required: [shared, milestones, note]
+      additionalProperties: false
+    FamilyProgressDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyProgressData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyAppointmentData:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+      required: [date, startMinute]
+      additionalProperties: false
+    FamilyArrivalData:
+      type: object
+      properties:
+        propertyName:
+          type:
+          - string
+          - 'null'
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyNoticeData'
+        appointmentShared:
+          type: boolean
+        appointment:
+          oneOf:
+          - $ref: '#/components/schemas/FamilyAppointmentData'
+          - type: 'null'
+        note:
+          type: string
+      required: [propertyName, notices, appointmentShared, appointment, note]
+      additionalProperties: false
+    FamilyArrivalDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyArrivalData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilySupportTaskData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        code:
+          type: string
+        title:
+          type: string
+        instruction:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        state:
+          type: string
+        acknowledged:
+          type: boolean
+        completedAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required: [id, code, title, instruction, dueDate, state, acknowledged, completedAtUtc]
+      additionalProperties: false
+    FamilySupportTasksData:
+      type: object
+      properties:
+        shared:
+          type: boolean
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilySupportTaskData'
+        note:
+          type: string
+      required: [shared, tasks, note]
+      additionalProperties: false
+    FamilySupportTasksDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilySupportTasksData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyContactCategoryData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        explanation:
+          type: string
+        enabled:
+          type: boolean
+        channel:
+          type: string
+        chosenAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+      required: [code, title, explanation, enabled, channel, chosenAtUtc]
+      additionalProperties: false
+    FamilyChannelData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required: [code, label]
+      additionalProperties: false
+    FamilyContactLogData:
+      type: object
+      properties:
+        text:
+          type: string
+        channel:
+          type: string
+      required: [text, channel]
+      additionalProperties: false
+    FamilyContactData:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyContactCategoryData'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyChannelData'
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyNoticeData'
+        wouldSend:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyContactLogData'
+        note:
+          type: string
+      required: [categories, channels, notices, wouldSend, note]
+      additionalProperties: false
+    FamilyContactDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyContactData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyContactChangeRequest:
+      type: object
+      properties:
+        enabled:
+          type: boolean
+        channel:
+          type: string
+      required: [enabled, channel]
+      additionalProperties: false
+    FamilyCaseTopicData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required: [code, label]
+      additionalProperties: false
+    FamilyCaseData:
+      type: object
+      properties:
+        reference:
+          type: string
+        topicLabel:
+          type: string
+        message:
+          type: string
+        status:
+          type: string
+        answer:
+          type:
+          - string
+          - 'null'
+        createdAtUtc:
+          type: string
+          format: date-time
+        answeredAtUtc:
+          type:
+          - string
+          - 'null'
+          format: date-time
+        transactionReference:
+          type: [string, "null"]
+      required: [reference, topicLabel, message, status, answer, createdAtUtc, answeredAtUtc, transactionReference]
+      additionalProperties: false
+    FamilyCasesData:
+      type: object
+      properties:
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyCaseTopicData'
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyCaseData'
+        note:
+          type: string
+      required: [topics, cases, note]
+      additionalProperties: false
+    FamilyCasesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyCasesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyPayerAuthorityRecordData:
+      type: object
+      properties:
+        sourceReference:
+          type: string
+        basis:
+          type: string
+        effectiveDate:
+          type: string
+          format: date
+        expiryDate:
+          type: string
+          format: date
+        state:
+          type: string
+        stateLabel:
+          type: string
+      required: [sourceReference, basis, effectiveDate, expiryDate, state, stateLabel]
+      additionalProperties: false
+    FamilyPayerAuthorityData:
+      type: object
+      properties:
+        propertyName:
+          type: [string, "null"]
+        record:
+          oneOf:
+          - $ref: '#/components/schemas/FamilyPayerAuthorityRecordData'
+          - type: 'null'
+        scope:
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+      required: [propertyName, record, scope, note]
+      additionalProperties: false
+    FamilyPayerAuthorityDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyPayerAuthorityData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    FamilyPaymentData:
+      type: object
+      properties:
+        transactionReference:
+          type: string
+        chargeTitle:
+          type: string
+        statementReference:
+          type: [string, "null"]
+        amount:
+          type: number
+          format: double
+        status:
+          type: string
+        statusLabel:
+          type: string
+        receiptReference:
+          type: [string, "null"]
+        nextStep:
+          type: [string, "null"]
+        createdAtUtc:
+          type: string
+          format: date-time
+        updatedAtUtc:
+          type: string
+          format: date-time
+      required: [transactionReference, chargeTitle, statementReference, amount, status, statusLabel, receiptReference, nextStep, createdAtUtc, updatedAtUtc]
+      additionalProperties: false
+    FamilyPaymentsData:
+      type: object
+      properties:
+        currency:
+          type: string
+        asOfUtc:
+          type: string
+          format: date-time
+        payments:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyPaymentData'
+        note:
+          type: string
+      required: [currency, asOfUtc, payments, note]
+      additionalProperties: false
+    FamilyPaymentsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyPaymentsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    FamilyAutopayData:
+      type: object
+      properties:
+        limitAmount:
+          type: number
+          format: double
+        endDate:
+          type: string
+          format: date
+        startedAtUtc:
+          type: string
+          format: date-time
+        lapsed:
+          type: boolean
+      required: [limitAmount, endDate, startedAtUtc, lapsed]
+      additionalProperties: false
+    FamilyAutopayViewData:
+      type: object
+      properties:
+        mandate:
+          oneOf:
+          - $ref: '#/components/schemas/FamilyAutopayData'
+          - type: 'null'
+        canSet:
+          type: boolean
+        authorityEnds:
+          type: [string, "null"]
+          format: date
+        maxLimit:
+          type: number
+          format: double
+        note:
+          type: string
+      required: [mandate, canSet, authorityEnds, maxLimit, note]
+      additionalProperties: false
+    FamilyAutopayViewDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyAutopayViewData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    SetFamilyAutopayRequest:
+      type: object
+      properties:
+        limitAmount:
+          type: number
+          format: double
+        endDate:
+          type: string
+          format: date
+      required: [limitAmount, endDate]
+      additionalProperties: false
+    FamilyReminderCategoryData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        explanation:
+          type: string
+        enabled:
+          type: boolean
+        channel:
+          type: string
+        changedAtUtc:
+          type: [string, "null"]
+          format: date-time
+      required: [code, title, explanation, enabled, channel, changedAtUtc]
+      additionalProperties: false
+    FamilyRemindersData:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyReminderCategoryData'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyChannelData'
+        wouldSend:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyContactLogData'
+        note:
+          type: string
+      required: [categories, channels, wouldSend, note]
+      additionalProperties: false
+    FamilyRemindersDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyRemindersData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    FamilyPayerCasesData:
+      type: object
+      properties:
+        topics:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyCaseTopicData'
+        cases:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyCaseData'
+        transactionReferences:
+          type: array
+          items:
+            type: string
+        note:
+          type: string
+      required: [topics, cases, transactionReferences, note]
+      additionalProperties: false
+    FamilyPayerCasesDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyPayerCasesData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    CreateFamilyPayerCaseRequest:
+      type: object
+      properties:
+        topicCode:
+          type: string
+        message:
+          type: string
+        transactionReference:
+          type: [string, "null"]
+      required: [topicCode, message]
+      additionalProperties: false
+    FamilyBillingAnswersData:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyAnswerData'
+        note:
+          type: string
+      required: [answers, note]
+      additionalProperties: false
+    FamilyBillingAnswersDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyBillingAnswersData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required: [data, meta]
+      additionalProperties: false
+    PayFamilyChargeRequest:
+      type: object
+      properties:
+        outcome:
+          type: string
+      required: []
+      additionalProperties: false
+    FamilyGuarantyRecordData:
+      type: object
+      properties:
+        sourceReference:
+          type: string
+        coveredLabel:
+          type: string
+        limitAmount:
+          type: [number, 'null']
+        effectiveDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        state:
+          type: string
+          enum: [ACTIVE, UPCOMING, ENDED]
+        stateLabel:
+          type: string
+        summary:
+          type: string
+      required: [sourceReference, coveredLabel, effectiveDate, endDate, state, stateLabel, summary]
+      additionalProperties: false
+    FamilyGuarantyChangeData:
+      type: object
+      properties:
+        version:
+          type: integer
+          format: int32
+        kindLabel:
+          type: string
+        recordedUtc:
+          type: string
+          format: date-time
+        coveredLabel:
+          type: string
+        limitAmount:
+          type: [number, 'null']
+        effectiveDate:
+          type: string
+          format: date
+        endDate:
+          type: string
+          format: date
+        current:
+          type: boolean
+      required: [version, kindLabel, recordedUtc, coveredLabel, effectiveDate, endDate, current]
+      additionalProperties: false
+    FamilyGuarantyData:
+      type: object
+      properties:
+        match:
+          type: string
+          enum: [MATCHED, REVIEW, NOT_MATCHED]
+        matchText:
+          type: string
+        propertyName:
+          type: [string, 'null']
+        record:
+          oneOf:
+          - $ref: '#/components/schemas/FamilyGuarantyRecordData'
+          - type: 'null'
+        changes:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyGuarantyChangeData'
+        note:
+          type: string
+      required: [match, matchText, changes, note]
+      additionalProperties: false
+    FamilyGuarantyDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyGuarantyData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyGuarantyHistoryItem:
+      type: object
+      properties:
+        kind:
+          type: string
+          enum: [SIGNED, PROOF, PAYMENT, CHECKLIST, CASE, VIEW]
+        label:
+          type: string
+        occurredAtUtc:
+          type: string
+          format: date-time
+        receiptCode:
+          type: [string, 'null']
+      required: [kind, label, occurredAtUtc]
+      additionalProperties: false
+    FamilyGuarantyHistoryData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyGuarantyHistoryItem'
+        note:
+          type: string
+      required: [items, note]
+      additionalProperties: false
+    FamilyGuarantyHistoryDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyGuarantyHistoryData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyArrivalPassData:
+      type: object
+      properties:
+        reference:
+          type: string
+        name:
+          type: string
+        propertyName:
+          type: [string, "null"]
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+      required: [reference, name, propertyName, date, startMinute]
+      additionalProperties: false
+    FamilyDelegateArrivalData:
+      type: object
+      properties:
+        propertyName:
+          type: [string, "null"]
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyNoticeData'
+        appointmentShared:
+          type: boolean
+        appointment:
+          oneOf:
+          - $ref: '#/components/schemas/FamilyAppointmentData'
+          - type: "null"
+        pass:
+          oneOf:
+          - $ref: '#/components/schemas/FamilyArrivalPassData'
+          - type: "null"
+        note:
+          type: string
+      required: [propertyName, notices, appointmentShared, appointment, pass, note]
+      additionalProperties: false
+    FamilyDelegateArrivalDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyDelegateArrivalData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyPickupData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemLabel:
+          type: string
+        code:
+          type: [string, "null"]
+        state:
+          type: string
+        expiresAtUtc:
+          type: string
+          format: date-time
+        releasedAtUtc:
+          type: [string, "null"]
+          format: date-time
+      required: [id, itemLabel, code, state, expiresAtUtc, releasedAtUtc]
+      additionalProperties: false
+    FamilyPickupsData:
+      type: object
+      properties:
+        shared:
+          type: boolean
+        pickups:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyPickupData'
+        note:
+          type: string
+      required: [shared, pickups, note]
+      additionalProperties: false
+    FamilyPickupsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyPickupsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyStatusFieldData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        shared:
+          type: boolean
+        value:
+          type: string
+        updatedAtUtc:
+          type: [string, "null"]
+          format: date-time
+      required: [code, label, shared, value, updatedAtUtc]
+      additionalProperties: false
+    FamilyStatusData:
+      type: object
+      properties:
+        fields:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyStatusFieldData'
+        note:
+          type: string
+      required: [fields, note]
+      additionalProperties: false
+    FamilyStatusDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyStatusData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyDelayData:
+      type: object
+      properties:
+        reasonLabel:
+          type: string
+        expectedDate:
+          type: string
+          format: date
+        expectedMinute:
+          type: integer
+        reportedAtUtc:
+          type: string
+          format: date-time
+      required: [reasonLabel, expectedDate, expectedMinute, reportedAtUtc]
+      additionalProperties: false
+    FamilyDelayReasonData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required: [code, label]
+      additionalProperties: false
+    FamilyDelayViewData:
+      type: object
+      properties:
+        shared:
+          type: boolean
+        reasons:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyDelayReasonData'
+        current:
+          oneOf:
+          - $ref: '#/components/schemas/FamilyDelayData'
+          - type: "null"
+        today:
+          type: string
+          format: date
+        maxDays:
+          type: integer
+        note:
+          type: string
+      required: [shared, reasons, current, today, maxDays, note]
+      additionalProperties: false
+    FamilyDelayViewDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyDelayViewData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ReportFamilyDelayRequest:
+      type: object
+      properties:
+        reasonCode:
+          type: string
+        expectedDate:
+          type: string
+          format: date
+        expectedMinute:
+          type: integer
+      required: [reasonCode, expectedDate, expectedMinute]
+      additionalProperties: false
+    FamilyReceiptEntryData:
+      type: object
+      properties:
+        text:
+          type: string
+        atUtc:
+          type: string
+          format: date-time
+      required: [text, atUtc]
+      additionalProperties: false
+    FamilyReceiptData:
+      type: object
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyReceiptEntryData'
+        note:
+          type: string
+      required: [entries, note]
+      additionalProperties: false
+    FamilyReceiptDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyReceiptData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyVerificationData:
+      type: object
+      properties:
+        phone:
+          type: [string, "null"]
+        verifiedAtUtc:
+          type: [string, "null"]
+          format: date-time
+        pendingPhone:
+          type: [string, "null"]
+        shownCode:
+          type: [string, "null"]
+        codeExpiresAtUtc:
+          type: [string, "null"]
+          format: date-time
+        note:
+          type: string
+      required: [phone, verifiedAtUtc, pendingPhone, shownCode, codeExpiresAtUtc, note]
+      additionalProperties: false
+    FamilyVerificationDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyVerificationData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    StartFamilyVerificationRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+      required: [phone]
+      additionalProperties: false
+    ConfirmFamilyVerificationRequest:
+      type: object
+      properties:
+        code:
+          type: string
+      required: [code]
+      additionalProperties: false
+    FamilyContactNoticeData:
+      type: object
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyContactCategoryData'
+        channels:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyChannelData'
+        notices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyNoticeData'
+        note:
+          type: string
+      required: [categories, channels, notices, note]
+      additionalProperties: false
+    FamilyContactNoticeDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyContactNoticeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyPickupItemData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+      required: [code, label]
+      additionalProperties: false
+    FamilyResidentPickupData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        shareId:
+          type: string
+          format: uuid
+        itemLabel:
+          type: string
+        state:
+          type: string
+        expiresAtUtc:
+          type: string
+          format: date-time
+      required: [id, shareId, itemLabel, state, expiresAtUtc]
+      additionalProperties: false
+    FamilyResidentDelayData:
+      type: object
+      properties:
+        person:
+          type: string
+        reasonLabel:
+          type: string
+        expectedDate:
+          type: string
+          format: date
+        expectedMinute:
+          type: integer
+        reportedAtUtc:
+          type: string
+          format: date-time
+      required: [person, reasonLabel, expectedDate, expectedMinute, reportedAtUtc]
+      additionalProperties: false
+    FamilyResidentDelegateData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyPickupItemData'
+        pickups:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyResidentPickupData'
+        delays:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyResidentDelayData'
+        note:
+          type: string
+      required: [items, pickups, delays, note]
+      additionalProperties: false
+    FamilyResidentDelegateDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyResidentDelegateData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    NameFamilyPickupRequest:
+      type: object
+      properties:
+        itemCode:
+          type: string
+      required: [itemCode]
+      additionalProperties: false
+    DeskDelegatePickupData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        itemLabel:
+          type: string
+        delegate:
+          type: string
+        resident:
+          type: string
+        unit:
+          type: string
+        expiresAtUtc:
+          type: string
+          format: date-time
+      required: [id, itemLabel, delegate, resident, unit, expiresAtUtc]
+      additionalProperties: false
+    DeskDelegatePickupsData:
+      type: object
+      properties:
+        waiting:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeskDelegatePickupData'
+        note:
+          type: string
+      required: [waiting, note]
+      additionalProperties: false
+    DeskDelegatePickupsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/DeskDelegatePickupsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    ReleaseDelegatePickupRequest:
+      type: object
+      properties:
+        code:
+          type: string
+      required: [code]
+      additionalProperties: false
+    CreateFamilyCaseRequest:
+      type: object
+      properties:
+        topicCode:
+          type: string
+        message:
+          type: string
+      required: [topicCode, message]
+      additionalProperties: false
+    FamilyAnswerData:
+      type: object
+      properties:
+        code:
+          type: string
+        question:
+          type: string
+        answer:
+          type: string
+        basis:
+          type: string
+        available:
+          type: boolean
+      required: [code, question, answer, basis, available]
+      additionalProperties: false
+    FamilyAnswersData:
+      type: object
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyAnswerData'
+        note:
+          type: string
+      required: [answers, note]
+      additionalProperties: false
+    FamilyAnswersDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/FamilyAnswersData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    FamilyTaskChoiceData:
+      type: object
+      properties:
+        code:
+          type: string
+        title:
+          type: string
+        instruction:
+          type: string
+      required: [code, title, instruction]
+      additionalProperties: false
+    FamilyAssignedTaskData:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        shareId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        dueDate:
+          type: string
+          format: date
+        status:
+          type: string
+        acknowledged:
+          type: boolean
+      required: [id, shareId, title, dueDate, status, acknowledged]
+      additionalProperties: false
+    AssignFamilyTaskRequest:
+      type: object
+      properties:
+        taskCode:
+          type: string
+        dueDate:
+          type: string
+          format: date
+      required: [taskCode, dueDate]
+      additionalProperties: false
     FamilySharingData:
       type: object
       properties:
@@ -29240,7 +31993,21 @@ components:
           format: int32
         note:
           type: string
-      required: [shares, topics, log, today, moveInDate, supporterMaxDays, delegateMaxDays, note]
+        taskChoices:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyTaskChoiceData'
+        tasks:
+          type: array
+          items:
+            $ref: '#/components/schemas/FamilyAssignedTaskData'
+        taskToday:
+          type: string
+          format: date
+        taskMaxDays:
+          type: integer
+          format: int32
+      required: [shares, topics, log, today, moveInDate, supporterMaxDays, delegateMaxDays, note, taskChoices, tasks, taskToday, taskMaxDays]
       additionalProperties: false
     FamilySharingDataEnvelope:
       type: object
@@ -29396,7 +32163,13 @@ components:
           - 'null'
         canPay:
           type: boolean
-      required: [id, code, title, explanation, amount, dueDate, state, canPay]
+        statementReference:
+          type: [string, "null"]
+        paymentStatus:
+          type: [string, "null"]
+        paymentStatusLabel:
+          type: [string, "null"]
+      required: [id, code, title, explanation, amount, dueDate, state, canPay, statementReference, paymentStatus, paymentStatusLabel]
       additionalProperties: false
     FamilyChargesData:
       type: object
@@ -29423,7 +32196,10 @@ components:
             $ref: '#/components/schemas/FamilyChargeData'
         note:
           type: string
-      required: [relationshipCode, relationshipName, asOfDate, currency, balanceDue, charges, note]
+        asOfUtc:
+          type: string
+          format: date-time
+      required: [relationshipCode, relationshipName, asOfDate, currency, balanceDue, charges, note, asOfUtc]
       additionalProperties: false
     FamilyPayResult:
       type: object

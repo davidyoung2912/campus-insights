@@ -116,6 +116,14 @@ import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
 import { PagePlan } from './PagePlan'
 import { FamilySharingPage } from './FamilySharing'
 import { sharingViewOf } from '../domain/familySharing'
+import { FamilySupporterPage } from './FamilySupporter'
+import { FamilyDelegatePage } from './FamilyDelegate'
+import { supporterViewOf } from '../domain/familySupporter'
+import { delegateViewOf } from '../domain/familyDelegate'
+import { guarantyViewOf } from '../domain/familyGuaranty'
+import { FamilyGuarantyRecordPage } from './FamilyGuaranty'
+import { FamilyPayerPage } from './FamilyPayer'
+import { payerViewOf } from '../domain/familyPayer'
 import { SubNav } from './SubNav'
 
 import { HouseholdPage } from './LivingHouseholdPages'
@@ -213,6 +221,14 @@ function LivePage({ page, app, party }: { page: string; app: string; party: bool
   if (app === 'crew') return page === 'batches' ? <CrewBatchesPage /> : page === 'schedule' ? <CrewSchedulePage /> : <CrewQueuePage />
   const sharing = sharingViewOf(page)
   if (sharing) return <FamilySharingPage view={sharing} />
+  const supporter = supporterViewOf(page)
+  if (supporter) return <FamilySupporterPage view={supporter} />
+  const delegate = delegateViewOf(page)
+  if (delegate) return <FamilyDelegatePage view={delegate} />
+  const guaranty = guarantyViewOf(page)
+  if (guaranty) return <FamilyGuarantyRecordPage view={guaranty} />
+  const payer = payerViewOf(page)
+  if (payer) return <FamilyPayerPage view={payer} />
   if (page === 'tasks') return <FamilyTasksPage />
   if (page === 'guaranty') return <FamilyGuarantyPage />
   if (page === 'charges') return <FamilyChargesPage />

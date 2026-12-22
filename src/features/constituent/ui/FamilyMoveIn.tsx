@@ -22,7 +22,7 @@ function Loading({ query }: { query: ReturnType<typeof useFamilyMoveIn> }) {
   if (query.isPending) return <Skeleton height="8rem" />
   return (
     <Banner kind="warning" title="Move-in information could not load" action={<Button icon={ListChecks} variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>
-      <p>{isApiError(query.error) && query.error.code === 'forbidden' ? 'Your relationship does not include these pages.' : 'The server could not be reached. Nothing was changed.'}</p>
+      <p>{isApiError(query.error) && query.error.code === 'forbidden' ? query.error.message : 'The server could not be reached. Nothing was changed.'}</p>
     </Banner>
   )
 }

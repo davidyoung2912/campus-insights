@@ -17,7 +17,7 @@ export function useFamilyPay(relationshipId: string | undefined) {
   const qc = useQueryClient()
   const userId = useSession()?.user.userId ?? ''
   return useMutation({
-    mutationFn: (chargeId: string) => payFamilyCharge(chargeId, relationshipId),
+    mutationFn: (v: { chargeId: string; outcome: 'APPROVE' | 'DECLINE' }) => payFamilyCharge(v.chargeId, v.outcome, relationshipId),
     onSuccess: () => qc.invalidateQueries({ queryKey: queryKeys.constituent({ userId, persona: null }, 'family') }),
   })
 }

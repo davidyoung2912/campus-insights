@@ -27,6 +27,8 @@ export function endsLine(share: Pick<FamilyShareData, 'lastDay' | 'endsAtMoveIn'
 
 export const STATUS_LABELS: Readonly<Record<string, string>> = { ACTIVE: 'Active', PENDING: 'Invited', EXPIRED: 'Expired', ENDED: 'Stopped' }
 
+export const taskStatusText = (t: { status: string; acknowledged: boolean }) => (t.status === 'DONE' ? 'done' : t.acknowledged ? 'seen, not done yet' : 'not seen yet')
+
 export const isOpen = (share: Pick<FamilyShareData, 'status'>) => share.status === 'ACTIVE' || share.status === 'PENDING'
 
 export interface ShareDraft {

@@ -35,6 +35,14 @@ public static class FamilySharingEndpoints
                 Results.Ok(Envelope.Of(http, clock, await svc.RevokeAsync(await current.LoadAsync(ct), relationshipId, ct), DataStatuses.Illustrative)))
             .WithTags(living).RequirePermission(PermissionCodes.LivingUse).WithName("revokeLivingFamilyShare");
 
+        v1.MapPost("/living/family/{relationshipId:guid}/tasks", async (Guid relationshipId, AssignFamilyTaskRequest? request, HttpContext http, ICurrentUser current, IFamilySharingService svc, IClock clock, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.AssignTaskAsync(await current.LoadAsync(ct), relationshipId, request ?? new AssignFamilyTaskRequest(null, null), ct), DataStatuses.Illustrative)))
+            .WithTags(living).RequirePermission(PermissionCodes.LivingUse).WithName("assignLivingFamilyTask");
+
+        v1.MapPost("/living/family/tasks/{taskId:guid}/withdraw", async (Guid taskId, HttpContext http, ICurrentUser current, IFamilySharingService svc, IClock clock, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.WithdrawTaskAsync(await current.LoadAsync(ct), taskId, ct), DataStatuses.Illustrative)))
+            .WithTags(living).RequirePermission(PermissionCodes.LivingUse).WithName("withdrawLivingFamilyTask");
+
         v1.MapGet("/family/sharing", async (HttpContext http, ICurrentUser current, IFamilySharingService svc, IClock clock, Guid? relationshipId, CancellationToken ct) =>
                 Results.Ok(Envelope.Of(http, clock, await svc.ScopeAsync(await current.LoadAsync(ct), relationshipId, ct), DataStatuses.Illustrative)))
             .WithTags(family).RequirePermission(PermissionCodes.FamilyUse).WithName("getFamilySharing");

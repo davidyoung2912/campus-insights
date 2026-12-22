@@ -34,6 +34,7 @@ public class ConstituentApiTests(ApiFactory factory) : IClassFixture<ApiFactory>
     public static IEnumerable<object[]> Accounts() =>
     [
         ["demo.family.guarantor", "FAMILY", "family", "GUARANTOR"],
+        ["demo.family.payer", "FAMILY", "family", "PAYER"],
         ["demo.family.supporter", "FAMILY", "family", "SUPPORTER"],
         ["demo.family.delegate", "FAMILY", "family", "DELEGATE"],
         ["demo.crew.technician", "VENDOR", "crew", "TECHNICIAN"],

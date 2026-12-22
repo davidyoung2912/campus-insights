@@ -25,7 +25,7 @@ function Loading({ query }: { query: ReturnType<typeof useFamilyTasks> }) {
   if (query.isPending) return <Skeleton height="8rem" />
   return (
     <Banner kind="warning" title="Your tasks could not load" action={<Button icon={ListChecks} variant="secondary" onClick={() => void query.refetch()}>Try again</Button>}>
-      <p>{isApiError(query.error) && query.error.code === 'forbidden' ? 'Your relationship does not include these pages.' : 'The server could not be reached. Nothing was changed.'}</p>
+      <p>{isApiError(query.error) && query.error.code === 'forbidden' ? query.error.message : 'The server could not be reached. Nothing was changed.'}</p>
     </Banner>
   )
 }
@@ -69,9 +69,13 @@ function DocumentSummary({ doc }: { doc: FamilyDocumentData }) {
         <span className={`family-badge family-badge--${documentTone(doc)}`}>{doc.statusLabel}</span>
       </div>
       <p>{doc.explanation}</p>
+      {doc.requirement && <p>{doc.requirement}</p>}
+      {doc.expiryReminder && <Banner kind="warning" title="Insurance reminder"><p>{doc.expiryReminder}</p></Banner>}
       <dl className="constituent-facts">
         {doc.referenceCode && <div><dt>Reference</dt><dd>{doc.referenceCode}</dd></div>}
         {doc.expiryDate && <div><dt>Cover ends</dt><dd>{formatDay(doc.expiryDate)}</dd></div>}
+        {doc.receiptCode && <div><dt>Receipt</dt><dd>{doc.receiptCode}</dd></div>}
+        {doc.receiptCode && doc.submittedAtUtc && <div><dt>Given</dt><dd>{formatDay(doc.submittedAtUtc.slice(0, 10))}</dd></div>}
       </dl>
     </>
   )

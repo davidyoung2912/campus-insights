@@ -230,6 +230,22 @@
       "kind": "seed"
     },
     {
+      "file": "seed/56-family-supporter.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/57-family-delegate.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/58-family-guarantor.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/59-family-payer.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

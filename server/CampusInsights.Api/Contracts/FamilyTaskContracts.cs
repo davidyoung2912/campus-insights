@@ -6,7 +6,8 @@ public sealed record FamilyTaskData(
 
 /// <summary>A document the relationship is a party to: a status and a reference code, never the document. CanSign and CanProvideProof are decided by the server.</summary>
 public sealed record FamilyDocumentData(
-    Guid Id, string Code, string Title, string Explanation, string Status, string StatusLabel, string? ReferenceCode, DateOnly? ExpiryDate, bool CanSign, bool CanProvideProof);
+    Guid Id, string Code, string Title, string Explanation, string Status, string StatusLabel, string? ReferenceCode, DateOnly? ExpiryDate, bool CanSign, bool CanProvideProof,
+    string? Requirement, string? ExpiryReminder, string? ReceiptCode, DateTime? SubmittedAtUtc);
 
 public sealed record FamilyTasksData(
     string RelationshipCode, string RelationshipName, string? PropertyName, DateOnly AsOfDate, IReadOnlyList<FamilyTaskData> Tasks, IReadOnlyList<FamilyDocumentData> Documents, string Note);

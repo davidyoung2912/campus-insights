@@ -74,6 +74,9 @@ public sealed class FamilyMoveInService(IFamilyMoveInStore store, IFamilyMoneySt
                 var state = FamilyTaskRules.TaskState(t.StatusCode, due, today);
                 if (state is FamilyTaskRules.Overdue or FamilyTaskRules.DueSoon) candidates.Add(new(FamilyMoveInRules.Document, $"{FamilyTaskRules.TaskTitle(t.TaskCode)} is {When(due, today)}."));
             }
+        if (rule.Tabs.Contains(FamilyTaskRules.RequiredTab) && await work.LoadAsync(user.Id, relationshipId, clock.UtcNow, ct) is { } held)
+            foreach (var d in held.Documents.Where(d => d.DocumentCode == FamilyTaskRules.InsuranceProof && d.ExpiryDate is not null))
+                if (FamilyGuarantyRules.InsuranceReminder(DateOnly.FromDateTime(d.ExpiryDate!.Value), today) is { } reminder) candidates.Add(new(FamilyMoveInRules.Document, reminder));
         if (rule.Tabs.Contains(FamilyMoveInRules.RequiredTab) && code == "GUARANTOR")
             foreach (var i in rows.Checklist.Where(i => i.StatusCode == FamilyMoveInRules.Open))
                 candidates.Add(new(FamilyMoveInRules.MoveIn, $"Checklist: {FamilyMoveInRules.ChecklistTitle(i.ItemCode)}."));
@@ -109,6 +112,8 @@ public sealed class FamilyMoveInService(IFamilyMoveInStore store, IFamilyMoneySt
         var rows = await store.LoadAsync(user.Id, relationshipId, clock.UtcNow, ct) ?? throw ApiException.NotFound();
         var rule = ConstituentCatalog.Find("family", rows.Relationship.RelationshipCode);
         if (rule is null || (requiredTab is not null && !rule.Tabs.Contains(requiredTab))) throw ApiException.Forbidden("Your relationship does not include these pages.");
+        if ((FamilyGuarantyRules.ClosedReason(rows.Relationship.GuarantyEndDate, clock.Today) ?? FamilyPayerRules.ClosedReason(rows.Relationship.PayerExpiryDate, clock.Today)) is { } closed)
+            throw ApiException.Forbidden(closed);
         return (rows, rule);
     }
 }

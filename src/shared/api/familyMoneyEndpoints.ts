@@ -5,6 +5,6 @@ import type { Envelope, FamilyChargesData, FamilyPayResult } from './types'
 export const getFamilyCharges = (relationshipId?: string, signal?: AbortSignal) =>
   http.get<Envelope<FamilyChargesData>>('/family/charges', { query: { relationshipId }, signal })
 
-/** The simulated payment page, confirmed. The amount is the server's; nothing is sent to a payment provider. */
-export const payFamilyCharge = (chargeId: string, relationshipId?: string) =>
-  http.post<Envelope<FamilyPayResult>>(`/family/charges/${chargeId}/pay`, undefined, { query: { relationshipId } })
+/** The simulated payment page, confirmed or declined. The amount is the server's; nothing is sent to a payment provider. */
+export const payFamilyCharge = (chargeId: string, outcome: 'APPROVE' | 'DECLINE', relationshipId?: string) =>
+  http.post<Envelope<FamilyPayResult>>(`/family/charges/${chargeId}/pay`, { outcome }, { query: { relationshipId } })

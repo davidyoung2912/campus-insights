@@ -12,6 +12,8 @@ public interface IFamilySharingService
     Task<FamilySharingData> UpdateAsync(UserRecord user, Guid relationshipId, UpdateFamilyShareRequest request, CancellationToken ct);
     Task<FamilySharingData> RevokeAsync(UserRecord user, Guid relationshipId, CancellationToken ct);
     Task<FamilySharingData> WithdrawAsync(UserRecord user, Guid invitationId, CancellationToken ct);
+    Task<FamilySharingData> AssignTaskAsync(UserRecord user, Guid relationshipId, AssignFamilyTaskRequest request, CancellationToken ct);
+    Task<FamilySharingData> WithdrawTaskAsync(UserRecord user, Guid taskId, CancellationToken ct);
     Task<FamilyScopeData> ScopeAsync(UserRecord user, Guid? relationshipId, CancellationToken ct);
     Task LeaveAsync(UserRecord user, Guid? relationshipId, CancellationToken ct);
 }
@@ -39,7 +41,28 @@ public sealed class FamilySharingService(IFamilySharingStore store, IAuditLog au
         var log = shares.Log.Select(l => new FamilyAccessEntryData(l.DisplayName, Name(l.RelationshipCode),
             FamilySharingRules.Topics.FirstOrDefault(t => t.Code == l.WhatCode)?.Label ?? "Looked at what is shared with them", l.OccurredAtUtc)).ToList();
         return new FamilySharingData(people, FamilySharingRules.Topics.Select(Topic).ToList(), log, DateOnly.FromDateTime(now), moveIn,
-            FamilySharingRules.SupporterMaxDays, FamilySharingRules.DelegateMaxDays, ResidentNote);
+            FamilySharingRules.SupporterMaxDays, FamilySharingRules.DelegateMaxDays, ResidentNote,
+            FamilySupporterRules.TaskChoices.Select(t => new FamilyTaskChoiceData(t.Code, t.Title, t.Instruction)).ToList(),
+            shares.Tasks.Select(t => new FamilyAssignedTaskData(t.PublicId, t.ShareId, FamilySupporterRules.FindTask(t.TaskCode)?.Title ?? t.TaskCode,
+                DateOnly.FromDateTime(t.DueDate), t.StatusCode, t.AcknowledgedAtUtc is not null)).ToList(),
+            today, FamilySupporterRules.MaxTaskDays);
+    }
+
+    public async Task<FamilySharingData> AssignTaskAsync(UserRecord user, Guid relationshipId, AssignFamilyTaskRequest request, CancellationToken ct)
+    {
+        var errors = FamilySupporterRules.CheckAssign(request.TaskCode, request.DueDate, clock.Today);
+        if (errors.Count > 0) throw ApiException.Invalid(errors: errors);
+        if (!await store.AssignTaskAsync(user.Id, relationshipId, request.TaskCode!, request.DueDate!.Value, clock.UtcNow, ct))
+            throw ApiException.Conflict("That task could not be given. Check that tasks are shared with this person and that they do not already have it.");
+        await audit.WriteAsync(user.ExternalSubject, "FAMILY_TASK_ASSIGNED", "Relationship", relationshipId, AuditOutcome.Success, new { task = request.TaskCode }, ct);
+        return await ResidentViewAsync(user, ct);
+    }
+
+    public async Task<FamilySharingData> WithdrawTaskAsync(UserRecord user, Guid taskId, CancellationToken ct)
+    {
+        if (!await store.WithdrawTaskAsync(user.Id, taskId, ct)) throw ApiException.NotFound("There is no such task to take back.");
+        await audit.WriteAsync(user.ExternalSubject, "FAMILY_TASK_WITHDRAWN", "FamilyShareTask", taskId, AuditOutcome.Success, null, ct);
+        return await ResidentViewAsync(user, ct);
     }
 
     public async Task<CreatedFamilyInvitation> InviteAsync(UserRecord user, CreateFamilyShareRequest request, CancellationToken ct)

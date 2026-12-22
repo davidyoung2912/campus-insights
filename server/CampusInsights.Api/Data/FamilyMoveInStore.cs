@@ -42,8 +42,8 @@ public sealed class DapperFamilyMoveInStore(IDbConnectionFactory db) : IFamilyMo
     public async Task<FamilyMoveInRows?> LoadAsync(long userKey, Guid? relationshipId, DateTime nowUtc, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        var rel = await c.QuerySingleOrDefaultAsync<(long Key, long Profile, Guid PublicId, string Code, string? Property, long? PropertyKey)?>(new CommandDefinition("""
-            SELECT TOP (1) r.RelationshipKey, r.ResidentProfileKey, r.PublicId, r.RelationshipCode, p.PropertyName, ra.PropertyKey
+        var rel = await c.QuerySingleOrDefaultAsync<(long Key, long Profile, Guid PublicId, string Code, string? Property, long? PropertyKey, DateTime? GuarantyEnd, DateTime? PayerExpiry)?>(new CommandDefinition($"""
+            SELECT TOP (1) r.RelationshipKey, r.ResidentProfileKey, r.PublicId, r.RelationshipCode, p.PropertyName, ra.PropertyKey, {FamilyGuarantySql.EndDate} AS GuarantyEnd, {FamilyPayerSql.ExpiryDate} AS PayerExpiry
             FROM app.Relationship r
             JOIN app.ResidentProfile rp ON rp.ResidentProfileKey = r.ResidentProfileKey
             JOIN dw.DimResidentAccount ra ON ra.ResidentAccountKey = rp.ResidentAccountKey
@@ -66,7 +66,7 @@ public sealed class DapperFamilyMoveInStore(IDbConnectionFactory db) : IFamilyMo
         var prefs = (await c.QueryAsync<(string CategoryCode, bool IsEnabled)>(new CommandDefinition(
             "SELECT CategoryCode, IsEnabled FROM app.FamilyNotificationPref WHERE RelationshipKey = @rel", new { rel = x.Key }, cancellationToken: ct)))
             .ToDictionary(p => p.CategoryCode, p => p.IsEnabled);
-        return new FamilyMoveInRows(new FamilyRelationshipRow { PublicId = x.PublicId, RelationshipCode = x.Code, PropertyName = x.Property }, notices, checklist, prefs);
+        return new FamilyMoveInRows(new FamilyRelationshipRow { PublicId = x.PublicId, RelationshipCode = x.Code, PropertyName = x.Property, GuarantyEndDate = x.GuarantyEnd, PayerExpiryDate = x.PayerExpiry }, notices, checklist, prefs);
     }
 
     public async Task<bool> CompleteAsync(long userKey, Guid relationshipId, string itemCode, DateTime nowUtc, CancellationToken ct)

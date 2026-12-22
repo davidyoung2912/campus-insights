@@ -63,6 +63,10 @@
 :r $(DbFolder)/seed/53-living-manager.sql
 :r $(DbFolder)/seed/54-family-personas.sql
 :r $(DbFolder)/seed/55-family-sharing.sql
+:r $(DbFolder)/seed/56-family-supporter.sql
+:r $(DbFolder)/seed/57-family-delegate.sql
+:r $(DbFolder)/seed/58-family-guarantor.sql
+:r $(DbFolder)/seed/59-family-payer.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

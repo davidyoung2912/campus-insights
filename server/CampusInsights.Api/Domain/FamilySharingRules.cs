@@ -21,7 +21,7 @@ public static class FamilySharingRules
 
     public static readonly IReadOnlyList<Topic> Topics =
     [
-        new(MoveInStatus, "Move-in progress", "The move-in milestones you mark as shared.", [Supporter, Delegate]),
+        new(MoveInStatus, "Move-in progress", "Whether an arrival time is booked and how far your move-in checklist has got. No item names.", [Supporter, Delegate]),
         new(MoveInLogistics, "Arrival appointment", "The day, time and place of your booked move-in slot.", [Supporter, Delegate]),
         new(MoveInTasks, "Tasks you give them", "Move-in tasks you assign to this person, and whether they are done.", [Supporter, Delegate]),
         new(MoveInPickup, "Key or item pickup", "A one-time task code for collecting what you name. It opens no door.", [Delegate]),

@@ -1340,6 +1340,41 @@ Pure rules in `Domain/FamilyMoveInRules.cs`, checked by `FamilyMoveInRulesTests.
 
 Seed `19-family-movein.sql`: five notices for the pre-arrival resident's property (arrival, parking, loading, a service notice for the east-wing water shut-off, and an emergency notice about the north entrance, posted 12 Dec 2026 to 15 Jan 2027) and the guarantor's four checklist items (save the contact done 9 Dec; the other three open). Walk-through: sign in at `/family/sign-in` as the guarantor, open Move-in, read arrival and parking, tick the checklist, read notices (the emergency is first), then open Me, turn Money off and see the overdue charge move to "Not sent"; the emergency contact sees the emergency notice only and cannot turn it off; the payer has no Move-in tab but can switch Money reminders. Reset the demonstration to start again.
 
+## 53f. Campus Family supporter (FAM7)
+
+Pure rules in `Domain/FamilySupporterRules.cs`, checked by `FamilySupporterRulesTests.cs` (server) and `familySupporter.test.ts` (client words). No metric: progress is the count of required readiness items done over required (section 44's catalogue), shown as counts. Starting values, untuned: `MaxTaskDays` 180, due soon 7 days, `MinMessageLength` 10, `MaxMessageLength` 300, `MaxOpenCases` 3; a run of 12 or more digits is refused. With one of seven required items submitted and another only started, progress reads "1 of 7 steps done".
+
+Walk-through (after the schema re-run, seeds 55 and 56 and the `dotnet` run): sign in to Campus Family as `demo.family.supporter`. Move-in shows progress and a checklist with two tasks; Property and Arrival Information says the arrival time is not shared. Sign in to Campus Living as `demo.living.prearrival`, open Me, Family access: give a third task, and tick "Arrival appointment" with Change; the supporter then sees the booked time once one is booked.
+
+## 53g. Campus Family move-in delegate and emergency contact (FAM8)
+
+Pure rules in `Domain/FamilyDelegateRules.cs`, checked by `FamilyDelegateRulesTests.cs` (server) and `familyDelegate.test.ts` (client words). No metric. Starting values, untuned: `PickupDays` 14, `MaxDelayDays` 14, `CodeMinutes` 10, `MaxCodeAttempts` 5. A pickup is EXPIRED from the instant its end is reached; a released one stays RELEASED. A delay 14 days ahead is accepted and 15 refused. A phone number has 7 to 15 digits. Emergency notices cannot be turned off.
+
+Walk-through (after the schema re-run, seeds 55 and 57 and the `dotnet` run): sign in to Campus Family as `demo.family.delegate`. Arrival shows the appointment and pass once `demo.living.prearrival` has booked a move-in time; Assigned Logistics Task Checklist has two tasks; Authorized Item or Key Pickup shows code `PU-DEMO42`. Sign in to Campus Living as `demo.living.desk`, open Packages, and enter that code under Delegate pickups; the delegate's receipt then lists it. Report a delay as the delegate and see it on the resident's Family access page. As `demo.family.emergency`, Contacts confirms a number with the shown code.
+
+## 53h. Campus Family guarantor record (FAM9)
+
+Operational rules, not KPIs.
+
+- End state: the last day of the record is covered; with end 14 December and today 15 December the task, payment, move-in and notification routes are closed, with end 15 December they are open.
+- Match: MATCHED shows the summary; REVIEW or any other code shows none; no record is NOT_MATCHED.
+- Insurance reminder: none 31 days before the end, "ends on" from 30 days (untuned), "ended on" the day after.
+- Demonstration guarantor (seed 58): two records, limit $12,000 then $11,400, 1 December 2026 to 31 December 2027, one answered question.
+
+## 53i. Campus Family authorized payer (FAM10)
+
+Seed `59-family-payer.sql`, sign in as `demo.family.payer`. No KPI changes; these are the figures and states to check.
+
+| Check | Expected |
+| --- | --- |
+| Balance to pay | $1,370.00 (first month's rent 1,150.00 and parking permit 220.00); utility set-up 75.00 is paid |
+| Payment history | 3 rows, newest first: TXN-DEMO03 declined (parking), TXN-DEMO02 reversed (rent), TXN-DEMO01 applied (utility) |
+| Failed payments | 2 rows (declined and reversed), each with a next step |
+| Authority | PAUTH-DEMO-0001, in force, ends after 31 December 2027 |
+| Guarantor | Money tab shows Charges and Pay only; `/family/payer/*` answers 403 |
+
+Starting values, untuned: autopay limit at most 10,000 a payment; 3 questions waiting.
+
 ## 53c. Campus Family task centre (FAM2)
 
 Pure rules in `Domain/FamilyTaskRules.cs`, checked by `FamilyTaskRulesTests.cs` (server) and `familyTasks.test.ts` (client words). Starting values, untuned: a deadline within 7 days is due soon (`DueSoonDays`) and proof of insurance must run at least 30 days from today (`MinCoverDays`). The business date is `clock.Today`.

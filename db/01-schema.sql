@@ -2137,6 +2137,65 @@ GO
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FamilyAccessLog_Relationship' AND object_id=OBJECT_ID(N'app.FamilyAccessLog'))
  CREATE INDEX IX_FamilyAccessLog_Relationship ON app.FamilyAccessLog(RelationshipKey,OccurredAtUtc);
 GO
+/* The family supporter (FAM7). A task is one of a fixed list the resident assigns to one relationship (no free text); a support case is a short question with a reference, answered by staff
+   (FAM11); a supporter's notification choices reuse app.FamilyNotificationPref with a channel. Nothing is sent. */
+IF OBJECT_ID(N'app.FamilyShareTask',N'U') IS NULL CREATE TABLE app.FamilyShareTask(
+ FamilyShareTaskKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RelationshipKey BIGINT NOT NULL, TaskCode NVARCHAR(30) NOT NULL, DueDate DATE NOT NULL,
+ StatusCode NVARCHAR(20) NOT NULL DEFAULT N'OPEN', AcknowledgedAtUtc DATETIME2(3) NULL, CompletedAtUtc DATETIME2(3) NULL, CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_FamilyShareTask_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_FamilyShareTask_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilyShareTask_Code CHECK(TaskCode IN(N'PLAN_TRAVEL',N'CONFIRM_ARRIVAL',N'GATHER_SUPPLIES',N'HELP_UNLOAD')),
+ CONSTRAINT CK_FamilyShareTask_Status CHECK(StatusCode IN(N'OPEN',N'DONE',N'WITHDRAWN')),
+ CONSTRAINT CK_FamilyShareTask_Done CHECK((StatusCode=N'DONE' AND CompletedAtUtc IS NOT NULL) OR (StatusCode<>N'DONE' AND CompletedAtUtc IS NULL)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_FamilyShareTask_Live' AND object_id=OBJECT_ID(N'app.FamilyShareTask'))
+ CREATE UNIQUE INDEX UX_FamilyShareTask_Live ON app.FamilyShareTask(RelationshipKey,TaskCode) WHERE StatusCode<>N'WITHDRAWN';
+GO
+IF OBJECT_ID(N'app.FamilySupportCase',N'U') IS NULL CREATE TABLE app.FamilySupportCase(
+ FamilySupportCaseKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, ReferenceCode NVARCHAR(16) NOT NULL,
+ TopicCode NVARCHAR(20) NOT NULL, MessageText NVARCHAR(300) NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'OPEN', AnswerText NVARCHAR(500) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), AnsweredAtUtc DATETIME2(3) NULL, TransactionReference NVARCHAR(16) NULL,
+ CONSTRAINT UQ_FamilySupportCase_Reference UNIQUE(ReferenceCode),
+ CONSTRAINT FK_FamilySupportCase_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilySupportCase_Topic CHECK(TopicCode IN(N'MOVE_IN',N'PROPERTY',N'ACCESS',N'OTHER')),
+ CONSTRAINT CK_FamilySupportCase_Status CHECK(StatusCode IN(N'OPEN',N'ANSWERED')),
+ CONSTRAINT CK_FamilySupportCase_Answer CHECK((StatusCode=N'ANSWERED' AND AnswerText IS NOT NULL AND AnsweredAtUtc IS NOT NULL) OR (StatusCode=N'OPEN' AND AnswerText IS NULL)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FamilySupportCase_Relationship' AND object_id=OBJECT_ID(N'app.FamilySupportCase'))
+ CREATE INDEX IX_FamilySupportCase_Relationship ON app.FamilySupportCase(RelationshipKey,CreatedAtUtc);
+GO
+/* Move-in delegate and emergency contact (FAM8). A pickup code is a task code a named staff member checks, not a key. A delay report changes no booking. The contact number is the person's
+   own; its verification code is shown on the page because nothing is sent. */
+IF OBJECT_ID(N'app.FamilyPickup',N'U') IS NULL CREATE TABLE app.FamilyPickup(
+ FamilyPickupKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), RelationshipKey BIGINT NOT NULL, ItemCode NVARCHAR(20) NOT NULL, TaskCode NVARCHAR(12) NOT NULL,
+ StatusCode NVARCHAR(20) NOT NULL DEFAULT N'OPEN', ExpiresAtUtc DATETIME2(3) NOT NULL, ReleasedAtUtc DATETIME2(3) NULL, ReleasedByUserKey BIGINT NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_FamilyPickup_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_FamilyPickup_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT FK_FamilyPickup_ReleasedBy FOREIGN KEY(ReleasedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_FamilyPickup_Item CHECK(ItemCode IN(N'ROOM_KEY',N'PARCEL',N'WELCOME_PACK')),
+ CONSTRAINT CK_FamilyPickup_Status CHECK(StatusCode IN(N'OPEN',N'RELEASED',N'WITHDRAWN')),
+ CONSTRAINT CK_FamilyPickup_Released CHECK((StatusCode=N'RELEASED' AND ReleasedAtUtc IS NOT NULL AND ReleasedByUserKey IS NOT NULL) OR (StatusCode<>N'RELEASED' AND ReleasedAtUtc IS NULL AND ReleasedByUserKey IS NULL)));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_FamilyPickup_Open' AND object_id=OBJECT_ID(N'app.FamilyPickup'))
+ CREATE UNIQUE INDEX UX_FamilyPickup_Open ON app.FamilyPickup(RelationshipKey,ItemCode) WHERE StatusCode=N'OPEN';
+GO
+IF OBJECT_ID(N'app.FamilyArrivalDelay',N'U') IS NULL CREATE TABLE app.FamilyArrivalDelay(
+ FamilyArrivalDelayKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, ReasonCode NVARCHAR(20) NOT NULL, ExpectedDate DATE NOT NULL, ExpectedMinute INT NOT NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(), WithdrawnAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_FamilyArrivalDelay_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilyArrivalDelay_Reason CHECK(ReasonCode IN(N'TRAFFIC',N'TRANSPORT',N'WEATHER',N'OTHER')),
+ CONSTRAINT CK_FamilyArrivalDelay_Minute CHECK(ExpectedMinute BETWEEN 0 AND 1439));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_FamilyArrivalDelay_Live' AND object_id=OBJECT_ID(N'app.FamilyArrivalDelay'))
+ CREATE UNIQUE INDEX UX_FamilyArrivalDelay_Live ON app.FamilyArrivalDelay(RelationshipKey) WHERE WithdrawnAtUtc IS NULL;
+GO
+IF OBJECT_ID(N'app.FamilyContactVerification',N'U') IS NULL CREATE TABLE app.FamilyContactVerification(
+ FamilyContactVerificationKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, ContactPhone NVARCHAR(20) NULL, VerifiedAtUtc DATETIME2(3) NULL,
+ PendingPhone NVARCHAR(20) NULL, PendingCode NVARCHAR(6) NULL, PendingExpiresAtUtc DATETIME2(3) NULL, Attempts INT NOT NULL DEFAULT 0,
+ CONSTRAINT UQ_FamilyContactVerification UNIQUE(RelationshipKey),
+ CONSTRAINT FK_FamilyContactVerification_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey));
+GO
 /* Campus Family tasks and documents (FAM2). A task is something a family relationship is asked to do for one resident; a document is a reference code and a status, never the document.
    The designated signer is a relationship, so nobody else can sign for them. Both are reached only through the signed-in person's own active relationship to the resident. */
 IF OBJECT_ID(N'app.FamilyDocument',N'U') IS NULL CREATE TABLE app.FamilyDocument(
@@ -2159,12 +2218,42 @@ IF OBJECT_ID(N'app.FamilyTask',N'U') IS NULL CREATE TABLE app.FamilyTask(
  CONSTRAINT CK_FamilyTask_Document CHECK(DocumentCode IS NULL OR DocumentCode IN(N'GUARANTY',N'INSURANCE_PROOF')),
  CONSTRAINT CK_FamilyTask_Status CHECK(StatusCode IN(N'OPEN',N'DONE')));
 GO
+/* The guarantor's matched obligation (FAM9): dated records from a simulated source, one row per version so earlier ones are kept. Who signed or gave a document, and when, is kept apart from
+   the last change, so a later review does not erase the guarantor's own receipt. */
+IF OBJECT_ID(N'app.FamilyGuaranty',N'U') IS NULL CREATE TABLE app.FamilyGuaranty(
+ FamilyGuarantyKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, VersionNo INT NOT NULL, KindCode NVARCHAR(20) NOT NULL, MatchCode NVARCHAR(20) NOT NULL,
+ SourceReference NVARCHAR(40) NOT NULL, CoveredCode NVARCHAR(20) NOT NULL, LimitAmount DECIMAL(12,2) NULL, EffectiveDate DATE NOT NULL, EndDate DATE NOT NULL, RecordedUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_FamilyGuaranty_Version UNIQUE(RelationshipKey,VersionNo),
+ CONSTRAINT FK_FamilyGuaranty_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilyGuaranty_Kind CHECK(KindCode IN(N'ORIGINAL',N'CHANGE',N'RENEWAL')),
+ CONSTRAINT CK_FamilyGuaranty_Match CHECK(MatchCode IN(N'MATCHED',N'REVIEW')),
+ CONSTRAINT CK_FamilyGuaranty_Covered CHECK(CoveredCode IN(N'RENT_AND_FEES',N'RENT_ONLY')),
+ CONSTRAINT CK_FamilyGuaranty_Limit CHECK(LimitAmount IS NULL OR LimitAmount>0),
+ CONSTRAINT CK_FamilyGuaranty_Dates CHECK(EndDate>EffectiveDate));
+GO
+IF COL_LENGTH(N'app.FamilyDocument',N'SubmittedAtUtc') IS NULL ALTER TABLE app.FamilyDocument ADD SubmittedAtUtc DATETIME2(3) NULL, SubmittedByUserKey BIGINT NULL;
+GO
+UPDATE app.FamilyDocument SET SubmittedAtUtc=UpdatedAtUtc, SubmittedByUserKey=UpdatedByUserKey
+WHERE SubmittedAtUtc IS NULL AND UpdatedByUserKey IS NOT NULL AND StatusCode IN(N'SIGNED',N'SUBMITTED');
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_FamilyAccessLog_What' AND parent_object_id=OBJECT_ID(N'app.FamilyAccessLog') AND definition NOT LIKE N'%OBLIGATION%')
+BEGIN
+ ALTER TABLE app.FamilyAccessLog DROP CONSTRAINT CK_FamilyAccessLog_What;
+ ALTER TABLE app.FamilyAccessLog ADD CONSTRAINT CK_FamilyAccessLog_What CHECK(WhatCode IN(N'SCOPE',N'MOVE_IN_STATUS',N'MOVE_IN_LOGISTICS',N'MOVE_IN_TASKS',N'MOVE_IN_PICKUP',N'OBLIGATION'));
+END
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_FamilySupportCase_Topic' AND parent_object_id=OBJECT_ID(N'app.FamilySupportCase') AND definition NOT LIKE N'%GUARANTY%')
+BEGIN
+ ALTER TABLE app.FamilySupportCase DROP CONSTRAINT CK_FamilySupportCase_Topic;
+ ALTER TABLE app.FamilySupportCase ADD CONSTRAINT CK_FamilySupportCase_Topic CHECK(TopicCode IN(N'MOVE_IN',N'PROPERTY',N'ACCESS',N'OTHER',N'GUARANTY',N'DOCUMENTS'));
+END
+GO
 /* Campus Family charges (FAM3). A charge is raised by a simulated authority for one kind of relationship (the guarantor or an authorized payer) and read here; this table is not a ledger.
    Paying records the authority's confirmation reference and who paid. No card or bank detail has a column. */
 IF OBJECT_ID(N'app.FamilyCharge',N'U') IS NULL CREATE TABLE app.FamilyCharge(
  FamilyChargeKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ResidentProfileKey BIGINT NOT NULL, ChargeCode NVARCHAR(30) NOT NULL,
  RelationshipCode NVARCHAR(40) NOT NULL, Amount DECIMAL(12,2) NOT NULL, DueDate DATE NOT NULL, StatusCode NVARCHAR(20) NOT NULL DEFAULT N'DUE',
- PaidAtUtc DATETIME2(3) NULL, PaidByUserKey BIGINT NULL, ConfirmationReference NVARCHAR(40) NULL,
+ PaidAtUtc DATETIME2(3) NULL, PaidByUserKey BIGINT NULL, ConfirmationReference NVARCHAR(40) NULL, StatementReference NVARCHAR(40) NULL,
  CONSTRAINT UQ_FamilyCharge_PublicId UNIQUE(PublicId), CONSTRAINT UQ_FamilyCharge UNIQUE(ResidentProfileKey,ChargeCode,RelationshipCode),
  CONSTRAINT FK_FamilyCharge_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
  CONSTRAINT FK_FamilyCharge_PaidBy FOREIGN KEY(PaidByUserKey) REFERENCES app.AppUser(AppUserKey),
@@ -2201,6 +2290,63 @@ IF OBJECT_ID(N'app.FamilyNotificationPref',N'U') IS NULL CREATE TABLE app.Family
  CONSTRAINT FK_FamilyNotificationPref_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
  CONSTRAINT CK_FamilyNotificationPref_Category CHECK(CategoryCode IN(N'FINANCIAL',N'DOCUMENT',N'MOVE_IN',N'EMERGENCY')),
  CONSTRAINT CK_FamilyNotificationPref_Emergency CHECK(CategoryCode<>N'EMERGENCY' OR IsEnabled=1));
+GO
+IF COL_LENGTH(N'app.FamilyNotificationPref',N'ChannelCode') IS NULL ALTER TABLE app.FamilyNotificationPref ADD ChannelCode NVARCHAR(10) NULL;
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_FamilyNotificationPref_Category' AND parent_object_id=OBJECT_ID(N'app.FamilyNotificationPref') AND definition NOT LIKE N'%SUPPORT_TASKS%')
+BEGIN
+ ALTER TABLE app.FamilyNotificationPref DROP CONSTRAINT CK_FamilyNotificationPref_Category;
+ ALTER TABLE app.FamilyNotificationPref ADD CONSTRAINT CK_FamilyNotificationPref_Category CHECK(CategoryCode IN(N'FINANCIAL',N'DOCUMENT',N'MOVE_IN',N'EMERGENCY',N'SUPPORT_EMERGENCY',N'SUPPORT_SERVICE',N'SUPPORT_TASKS'));
+END
+GO
+/* Authorized payer (FAM10). The authority is a dated record from a simulated source. A payment record holds a reference and the state the source reports, never a card or bank detail; an
+   autopay mandate records a choice and nothing runs from it. */
+IF OBJECT_ID(N'app.FamilyPayerMandate',N'U') IS NULL CREATE TABLE app.FamilyPayerMandate(
+ FamilyPayerMandateKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, SourceReference NVARCHAR(40) NOT NULL, BasisCode NVARCHAR(40) NOT NULL,
+ EffectiveDate DATE NOT NULL, ExpiryDate DATE NOT NULL, RecordedUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_FamilyPayerMandate UNIQUE(RelationshipKey),
+ CONSTRAINT FK_FamilyPayerMandate_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilyPayerMandate_Basis CHECK(BasisCode IN(N'LEASE_PAYER_AUTHORIZATION')),
+ CONSTRAINT CK_FamilyPayerMandate_Dates CHECK(ExpiryDate>EffectiveDate));
+GO
+IF COL_LENGTH(N'app.FamilyCharge',N'StatementReference') IS NULL ALTER TABLE app.FamilyCharge ADD StatementReference NVARCHAR(40) NULL;
+GO
+IF OBJECT_ID(N'app.FamilyPaymentAttempt',N'U') IS NULL CREATE TABLE app.FamilyPaymentAttempt(
+ FamilyPaymentAttemptKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, FamilyChargeKey BIGINT NOT NULL, ReferenceCode NVARCHAR(16) NOT NULL,
+ ConfirmationReference NVARCHAR(40) NULL, Amount DECIMAL(12,2) NOT NULL, StatusCode NVARCHAR(20) NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_FamilyPaymentAttempt_Reference UNIQUE(ReferenceCode),
+ CONSTRAINT FK_FamilyPaymentAttempt_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT FK_FamilyPaymentAttempt_Charge FOREIGN KEY(FamilyChargeKey) REFERENCES app.FamilyCharge(FamilyChargeKey),
+ CONSTRAINT CK_FamilyPaymentAttempt_Amount CHECK(Amount>0),
+ CONSTRAINT CK_FamilyPaymentAttempt_Status CHECK(StatusCode IN(N'PENDING',N'SUCCEEDED',N'DECLINED',N'REVERSED',N'APPLIED')));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FamilyPaymentAttempt_Relationship' AND object_id=OBJECT_ID(N'app.FamilyPaymentAttempt'))
+ CREATE INDEX IX_FamilyPaymentAttempt_Relationship ON app.FamilyPaymentAttempt(RelationshipKey,CreatedAtUtc);
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FamilyPaymentAttempt_Charge' AND object_id=OBJECT_ID(N'app.FamilyPaymentAttempt'))
+ CREATE INDEX IX_FamilyPaymentAttempt_Charge ON app.FamilyPaymentAttempt(FamilyChargeKey,CreatedAtUtc);
+GO
+IF OBJECT_ID(N'app.FamilyAutopay',N'U') IS NULL CREATE TABLE app.FamilyAutopay(
+ FamilyAutopayKey BIGINT IDENTITY PRIMARY KEY, RelationshipKey BIGINT NOT NULL, LimitAmount DECIMAL(12,2) NOT NULL, EndDate DATE NOT NULL, StartedAtUtc DATETIME2(3) NOT NULL, EndedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_FamilyAutopay_Relationship FOREIGN KEY(RelationshipKey) REFERENCES app.Relationship(RelationshipKey),
+ CONSTRAINT CK_FamilyAutopay_Limit CHECK(LimitAmount>0));
+GO
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_FamilyAutopay_Live' AND object_id=OBJECT_ID(N'app.FamilyAutopay'))
+ CREATE UNIQUE INDEX UX_FamilyAutopay_Live ON app.FamilyAutopay(RelationshipKey) WHERE EndedAtUtc IS NULL;
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_FamilyNotificationPref_Category' AND parent_object_id=OBJECT_ID(N'app.FamilyNotificationPref') AND definition NOT LIKE N'%PAY_DUE%')
+BEGIN
+ ALTER TABLE app.FamilyNotificationPref DROP CONSTRAINT CK_FamilyNotificationPref_Category;
+ ALTER TABLE app.FamilyNotificationPref ADD CONSTRAINT CK_FamilyNotificationPref_Category CHECK(CategoryCode IN(N'FINANCIAL',N'DOCUMENT',N'MOVE_IN',N'EMERGENCY',N'SUPPORT_EMERGENCY',N'SUPPORT_SERVICE',N'SUPPORT_TASKS',N'PAY_DUE',N'PAY_FAILED',N'PAY_CONFIRMED'));
+END
+GO
+IF COL_LENGTH(N'app.FamilySupportCase',N'TransactionReference') IS NULL ALTER TABLE app.FamilySupportCase ADD TransactionReference NVARCHAR(16) NULL;
+GO
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_FamilySupportCase_Topic' AND parent_object_id=OBJECT_ID(N'app.FamilySupportCase') AND definition NOT LIKE N'%DISPUTE%')
+BEGIN
+ ALTER TABLE app.FamilySupportCase DROP CONSTRAINT CK_FamilySupportCase_Topic;
+ ALTER TABLE app.FamilySupportCase ADD CONSTRAINT CK_FamilySupportCase_Topic CHECK(TopicCode IN(N'MOVE_IN',N'PROPERTY',N'ACCESS',N'OTHER',N'GUARANTY',N'DOCUMENTS',N'PAYMENT',N'DISPUTE',N'REFUND'));
+END
 GO
 /* Campus Crew vendor directory (CRW1). A vendor company is an app.Organization of type VENDOR; this is what is known about it: its trade categories, the properties it is approved for,
    its roster (a given name and a role, linked to a sign-in only where the person has one) and its compliance documents (a reference code and an end date, never the document).

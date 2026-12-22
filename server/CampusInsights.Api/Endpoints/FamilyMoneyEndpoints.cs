@@ -19,8 +19,8 @@ public static class FamilyMoneyEndpoints
                 Results.Ok(Envelope.Of(http, clock, await svc.ChargesAsync(await current.LoadAsync(ct), relationshipId, ct), DataStatuses.Illustrative)))
             .WithTags(tag).RequirePermission(PermissionCodes.FamilyUse).WithName("getFamilyCharges");
 
-        v1.MapPost("/family/charges/{chargeId:guid}/pay", async (Guid chargeId, HttpContext http, ICurrentUser current, IFamilyMoneyService svc, IClock clock, Guid? relationshipId, CancellationToken ct) =>
-                Results.Ok(Envelope.Of(http, clock, await svc.PayAsync(await current.LoadAsync(ct), relationshipId, chargeId, ct), DataStatuses.Illustrative)))
+        v1.MapPost("/family/charges/{chargeId:guid}/pay", async (Guid chargeId, PayFamilyChargeRequest? request, HttpContext http, ICurrentUser current, IFamilyMoneyService svc, IClock clock, Guid? relationshipId, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.PayAsync(await current.LoadAsync(ct), relationshipId, chargeId, request?.Outcome, ct), DataStatuses.Illustrative)))
             .WithTags(tag).RequirePermission(PermissionCodes.FamilyUse).WithName("payFamilyCharge");
         return v1;
     }

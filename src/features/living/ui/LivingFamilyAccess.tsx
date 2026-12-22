@@ -5,14 +5,16 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Dialog } from '../../../shared/ui/Dialog'
-import { Ban, Save, Send, SlidersHorizontal, Users, X } from '../../../shared/ui/icons'
+import { Ban, ListPlus, Save, Send, SlidersHorizontal, Trash2, Users, X } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import {
-  draftProblems, endsLine, isOpen, latestDay, PURPOSE_MAX, ROLE_CHOICES, sharedLine, STATUS_LABELS, topicsFor, type ShareRole,
+  draftProblems, endsLine, isOpen, latestDay, PURPOSE_MAX, ROLE_CHOICES, sharedLine, STATUS_LABELS, taskStatusText, topicsFor, type ShareRole,
 } from '../domain/familyAccess'
 import { longDate } from '../domain/livingNav'
-import { useFamilyAccess, useInvite, useStopShare, useUpdateShare } from '../hooks/useFamilyAccess'
+import { useAssignTask, useFamilyAccess, useInvite, usePickupWrite, useResidentDelegates, useStopShare, useUpdateShare, useWithdrawTask } from '../hooks/useFamilyAccess'
+
+const clockTime = (minute: number) => `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`
 
 const problemOf = (e: unknown) => (e ? (isApiError(e) ? e.message : 'That did not go through. Nothing was changed.') : '')
 
@@ -96,6 +98,98 @@ function ShareForm({ d, share, busy, onSubmit, onCancel }: { d: FamilySharingDat
   )
 }
 
+/** The tasks the resident has given one person (FAM7): a fixed list, so no free text passes between them. */
+function ShareTasks({ d, share }: { d: FamilySharingData; share: FamilyShareData }) {
+  const id = useId()
+  const assign = useAssignTask()
+  const withdraw = useWithdrawTask()
+  const tasks = d.tasks.filter((t) => t.shareId === share.id)
+  const [taskCode, setCode] = useState('')
+  const [dueDate, setDue] = useState('')
+  const failure = problemOf(assign.error ?? withdraw.error)
+  return (
+    <details>
+      <summary>Tasks for {share.person} ({tasks.length})</summary>
+      {failure && <Banner kind="warning" title="Not saved"><p>{failure}</p></Banner>}
+      <ul className="plain">
+        {tasks.map((t) => (
+          <li key={t.id}>
+            {t.title}, by {longDate(t.dueDate)}: {taskStatusText(t)}{' '}
+            <Button icon={Trash2} variant="secondary" disabled={withdraw.isPending} onClick={() => withdraw.mutate(t.id)}>Take back<span className="visually-hidden"> {t.title}</span></Button>
+          </li>
+        ))}
+      </ul>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (taskCode && dueDate) assign.mutate({ id: share.id, body: { taskCode, dueDate } }, { onSuccess: () => { setCode(''); setDue('') } }) }}>
+        <div className="field">
+          <div className="field__top"><label htmlFor={`${id}-task`}>Task</label></div>
+          <select id={`${id}-task`} className="field__input" required value={taskCode} onChange={(e) => setCode(e.target.value)}>
+            <option value="">Choose a task</option>
+            {d.taskChoices.filter((c) => !tasks.some((t) => t.title === c.title)).map((c) => <option key={c.code} value={c.code}>{c.title}</option>)}
+          </select>
+        </div>
+        <div className="field">
+          <div className="field__top"><label htmlFor={`${id}-due`}>Needed by</label></div>
+          <input id={`${id}-due`} type="date" className="field__input" required min={d.taskToday} max={latestDay(d.taskToday, d.taskMaxDays)} value={dueDate} onChange={(e) => setDue(e.target.value)} />
+        </div>
+        <div className="row"><Button icon={ListPlus} type="submit" variant="secondary" disabled={assign.isPending}>Give task</Button></div>
+      </form>
+    </details>
+  )
+}
+
+/** What one delegate may collect (FAM8). The code is theirs; the resident sees only its state. */
+function SharePickups({ share }: { share: FamilyShareData }) {
+  const id = useId()
+  const query = useResidentDelegates()
+  const write = usePickupWrite()
+  const [itemCode, setItem] = useState('')
+  const d = query.data
+  if (!d) return null
+  const pickups = d.pickups.filter((p) => p.shareId === share.id)
+  return (
+    <details>
+      <summary>Pickups for {share.person} ({pickups.length})</summary>
+      {write.error && <Banner kind="warning" title="Not saved"><p>{problemOf(write.error)}</p></Banner>}
+      <ul className="plain">
+        {pickups.map((p) => (
+          <li key={p.id}>
+            {p.itemLabel}: {p.state === 'RELEASED' ? 'handed over' : p.state === 'EXPIRED' ? 'out of date' : `waiting until ${longDate(p.expiresAtUtc)}`}{' '}
+            {p.state === 'OPEN' && (
+              <Button icon={Trash2} variant="secondary" disabled={write.isPending} onClick={() => write.mutate({ pickupId: p.id })}>Take back<span className="visually-hidden"> {p.itemLabel}</span></Button>
+            )}
+          </li>
+        ))}
+      </ul>
+      <form className="stack" onSubmit={(e) => { e.preventDefault(); if (itemCode) write.mutate({ shareId: share.id, itemCode }, { onSuccess: () => setItem('') }) }}>
+        <div className="field">
+          <div className="field__top"><label htmlFor={`${id}-item`}>What may they collect?</label></div>
+          <select id={`${id}-item`} className="field__input" required value={itemCode} onChange={(e) => setItem(e.target.value)}>
+            <option value="">Choose an item</option>
+            {d.items.map((i) => <option key={i.code} value={i.code}>{i.label}</option>)}
+          </select>
+        </div>
+        <div className="row"><Button icon={ListPlus} type="submit" variant="secondary" disabled={write.isPending}>Name pickup</Button></div>
+      </form>
+      <p className="muted">{d.note}</p>
+    </details>
+  )
+}
+
+function Delays() {
+  const delays = useResidentDelegates().data?.delays ?? []
+  if (delays.length === 0) return null
+  return (
+    <Card labelledBy="lv-fa-delay">
+      <h2 id="lv-fa-delay">Running late</h2>
+      <ul>
+        {delays.map((x) => (
+          <li key={`${x.person}-${x.reportedAtUtc}`}>{x.person}: {x.reasonLabel.toLowerCase()}, now expected {longDate(x.expectedDate)} at {clockTime(x.expectedMinute)}. Your booking has not changed.</li>
+        ))}
+      </ul>
+    </Card>
+  )
+}
+
 /** Family access (FAM6): who the resident shares with, what and until when, and who has looked. */
 export default function LivingFamilyAccess() {
   const query = useFamilyAccess()
@@ -130,6 +224,7 @@ export default function LivingFamilyAccess() {
           {link && <Banner kind="info" title="Invitation ready"><p>Nothing was sent. Pass this link on yourself: <a href={link}>{window.location.origin + link}</a>. It is shown only now.</p></Banner>}
         </div>
         {failure && <Banner kind="warning" title="Not saved"><p>{failure}</p></Banner>}
+        <Delays />
         <Card labelledBy="lv-fa-people">
           <h2 id="lv-fa-people">People you share with</h2>
           {open.length === 0 && <p>Nobody has access.</p>}
@@ -138,6 +233,8 @@ export default function LivingFamilyAccess() {
               <li key={s.id} className="living-check">
                 <div className="living-check__head"><strong>{s.person}</strong> <span className="muted">{s.relationshipName} · {STATUS_LABELS[s.status]}</span></div>
                 <p>{sharedLine(s, d.topics)} {endsLine(s, d.moveInDate)}</p>
+                {s.kind === 'RELATIONSHIP' && s.topics.includes('MOVE_IN_TASKS') && <ShareTasks d={d} share={s} />}
+                {s.kind === 'RELATIONSHIP' && s.topics.includes('MOVE_IN_PICKUP') && <SharePickups share={s} />}
                 {form === s.id ? (
                   <ShareForm d={d} share={s} busy={update.isPending} onCancel={() => show(null)}
                     onSubmit={(v) => update.mutate({ id: s.id, body: { topics: v.topics as UpdateFamilyShareRequest['topics'], purpose: v.purpose.trim(), lastDay: v.lastDay || null, endsAtMoveIn: v.endsAtMoveIn } }, { onSuccess: () => setForm(null) })} />
