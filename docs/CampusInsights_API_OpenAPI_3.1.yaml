@@ -13925,6 +13925,30 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/my-data:
+    get:
+      summary: "Download my own data"
+      description: "One CSV of the signed-in resident's own record, built by the server from the same reads as the pages: details, updates and answers, charges, repairs, parcels, guest passes, bookings, move-in and move-out records, renewal answer, household sharing, community items and notification choices. Pickup, fast-pass and guest pass codes are left out, nothing about another resident is included and no identifier is written. Audited with the row count only."
+      operationId: downloadLivingMyData
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: The CSV file.
+          content:
+            text/csv:
+              schema: { type: string, format: binary }
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
   /api/v1/living/touchpoints:
     get:
       summary: "List my touchpoints"
@@ -15789,6 +15813,224 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/move-out:
+    get:
+      summary: "Your move-out"
+      description: "The self-audit, inspection and key-return times, deposit tracker, forwarding address, final bills and check-in. Names no resident."
+      operationId: getLivingMoveOut
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveOutDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/move-out/checks/{itemCode}:
+    put:
+      summary: "Tick a move-out item"
+      description: "Marks a self-audit or final-bill item done or not done."
+      operationId: setLivingMoveOutCheck
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: itemCode
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveOutCheckRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveOutDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/move-out/bookings/{kind}:
+    put:
+      summary: "Book an inspection or key return"
+      description: "kind is INSPECTION or KEYS. Books or moves your time within the last days of the lease. 409 when the time is full or your keys are returned."
+      operationId: bookLivingMoveOut
+      tags:
+      - "Campus Living"
+      parameters:
+      - name: kind
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveOutBookRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveOutDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/move-out/forwarding:
+    put:
+      summary: "Give a forwarding address"
+      description: "Saved for you only; no staff read returns it."
+      operationId: setLivingForwardingAddress
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ForwardingRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveOutDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/move-out/pulse:
+    post:
+      summary: "Say how moving out went"
+      description: "A score of 1 to 5 and whether to keep hearing from the building. 409 until keys are returned."
+      operationId: answerLivingMoveOutPulse
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveOutPulseRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveOutDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/living/move-out/demo-advance:
+    post:
+      summary: "Move move-out along (demonstration)"
+      description: "For demonstration residents only: records the keys as returned, then the deposit as returned. 404 when demonstration controls are off."
+      operationId: advanceLivingMoveOutDemo
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MoveOutDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+  /api/v1/turns/move-outs:
+    get:
+      summary: "Resident move-outs for a property"
+      description: "Units with a booked inspection or key return. No resident is named and no turn stage moves. 404 for a property outside your scope."
+      operationId: getTurnMoveOuts
+      tags:
+      - "Turns & Maintenance"
+      parameters:
+      - name: propertyId
+        in: query
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TurnMoveOutsDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
   /api/v1/living/renewal/decision:
     post:
       summary: "Answer your renewal offer"
@@ -37973,6 +38215,380 @@ components:
       - standardRent
       - termMonths
       - newTermStarts
+      additionalProperties: false
+    MoveOutDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/MoveOutData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    TurnMoveOutsDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/TurnMoveOutsData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    MoveOutCheckData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        detail:
+          type: string
+        estimate:
+          type:
+          - number
+          - 'null'
+          format: double
+        done:
+          type: boolean
+      required:
+      - code
+      - label
+      - detail
+      - estimate
+      - done
+      additionalProperties: false
+    MoveOutAuditData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveOutCheckData'
+        done:
+          type: integer
+          format: int32
+        total:
+          type: integer
+          format: int32
+        estimateOpen:
+          type: number
+          format: double
+      required:
+      - items
+      - done
+      - total
+      - estimateOpen
+      additionalProperties: false
+    MoveOutTimeData:
+      type: object
+      properties:
+        startMinute:
+          type: integer
+          format: int32
+        remaining:
+          type: integer
+          format: int32
+      required:
+      - startMinute
+      - remaining
+      additionalProperties: false
+    MoveOutDayData:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        times:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveOutTimeData'
+      required:
+      - date
+      - times
+      additionalProperties: false
+    MoveOutBookingData:
+      type: object
+      properties:
+        kind:
+          type: string
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+      required:
+      - kind
+      - date
+      - startMinute
+      additionalProperties: false
+    MoveOutStepData:
+      type: object
+      properties:
+        code:
+          type: string
+        label:
+          type: string
+        done:
+          type: boolean
+      required:
+      - code
+      - label
+      - done
+      additionalProperties: false
+    DepositLineData:
+      type: object
+      properties:
+        touchpointId:
+          type: string
+          format: uuid
+        label:
+          type: string
+        amount:
+          type: number
+          format: double
+        explanation:
+          type: string
+        evidenceCode:
+          type: string
+        status:
+          type: string
+        moveInCondition:
+          type:
+          - string
+          - 'null'
+        moveInNote:
+          type:
+          - string
+          - 'null'
+        moveInPhotoCode:
+          type:
+          - string
+          - 'null'
+      required:
+      - touchpointId
+      - label
+      - amount
+      - explanation
+      - evidenceCode
+      - status
+      - moveInCondition
+      - moveInNote
+      - moveInPhotoCode
+      additionalProperties: false
+    DepositData:
+      type: object
+      properties:
+        held:
+          type: number
+          format: double
+        agreed:
+          type: number
+          format: double
+        onHold:
+          type: number
+          format: double
+        toReturn:
+          type: number
+          format: double
+        lines:
+          type: array
+          items:
+            $ref: '#/components/schemas/DepositLineData'
+      required:
+      - held
+      - agreed
+      - onHold
+      - toReturn
+      - lines
+      additionalProperties: false
+    ForwardingData:
+      type: object
+      properties:
+        line:
+          type: string
+        city:
+          type: string
+        state:
+          type: string
+        zip:
+          type: string
+      required:
+      - line
+      - city
+      - state
+      - zip
+      additionalProperties: false
+    MoveOutData:
+      type: object
+      properties:
+        leaseEnd:
+          type: string
+          format: date
+        daysLeft:
+          type: integer
+          format: int32
+        audit:
+          $ref: '#/components/schemas/MoveOutAuditData'
+        days:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveOutDayData'
+        bookings:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveOutBookingData'
+        steps:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveOutStepData'
+        deposit:
+          oneOf:
+          - $ref: '#/components/schemas/DepositData'
+          - type: 'null'
+        forwarding:
+          oneOf:
+          - $ref: '#/components/schemas/ForwardingData'
+          - type: 'null'
+        bills:
+          type: array
+          items:
+            $ref: '#/components/schemas/MoveOutCheckData'
+        keysReturned:
+          type: boolean
+        refunded:
+          type: boolean
+        pulse:
+          type:
+          - integer
+          - 'null'
+          format: int32
+        alumniUpdates:
+          type:
+          - boolean
+          - 'null'
+        demoControls:
+          type: boolean
+        note:
+          type: string
+      required:
+      - leaseEnd
+      - daysLeft
+      - audit
+      - days
+      - bookings
+      - steps
+      - deposit
+      - forwarding
+      - bills
+      - keysReturned
+      - refunded
+      - pulse
+      - alumniUpdates
+      - demoControls
+      - note
+      additionalProperties: false
+    MoveOutCheckRequest:
+      type: object
+      properties:
+        done:
+          type: boolean
+      required:
+      - done
+      additionalProperties: false
+    MoveOutBookRequest:
+      type: object
+      properties:
+        date:
+          type: string
+          format: date
+        startMinute:
+          type: integer
+          format: int32
+      required:
+      - date
+      - startMinute
+      additionalProperties: false
+    ForwardingRequest:
+      type: object
+      properties:
+        line:
+          type:
+          - string
+          - 'null'
+        city:
+          type:
+          - string
+          - 'null'
+        state:
+          type:
+          - string
+          - 'null'
+        zip:
+          type:
+          - string
+          - 'null'
+      required:
+      - line
+      - city
+      - state
+      - zip
+      additionalProperties: false
+    MoveOutPulseRequest:
+      type: object
+      properties:
+        score:
+          type: integer
+          format: int32
+        alumniUpdates:
+          type: boolean
+      required:
+      - score
+      - alumniUpdates
+      additionalProperties: false
+    TurnMoveOutData:
+      type: object
+      properties:
+        unitCode:
+          type: string
+        leaseEnd:
+          type: string
+          format: date
+        inspectionOn:
+          type:
+          - string
+          - 'null'
+          format: date
+        keysBookedOn:
+          type:
+          - string
+          - 'null'
+          format: date
+        keysReturned:
+          type: boolean
+      required:
+      - unitCode
+      - leaseEnd
+      - inspectionOn
+      - keysBookedOn
+      - keysReturned
+      additionalProperties: false
+    TurnMoveOutsData:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/TurnMoveOutData'
+        note:
+          type: string
+      required:
+      - items
+      - note
       additionalProperties: false
     LivingRenewalData:
       type: object

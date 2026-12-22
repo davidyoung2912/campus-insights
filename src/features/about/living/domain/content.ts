@@ -13,7 +13,7 @@ export const LIVING_SITE_PAGES: readonly SitePage[] = [
   { path: 'fix', label: 'Fix it fast', title: 'A repair you can follow like a delivery', summary: 'Ask once, see where it is and say how it went. This is planned; here is what it will do.' },
   { path: 'loop', label: 'Always in the loop', title: 'Told what you need to know, when you need it', summary: 'Updates, requests and things to confirm, with limits on how often and when you are bothered.' },
   { path: 'community', label: 'Community', title: 'Find your people', summary: 'Events, roommates and neighbours. Planned; nothing is posted about you without your say.' },
-  { path: 'renew', label: 'Renew and move out', title: 'Stay, switch or go, without surprises', summary: 'Your offer and your roommates\' answers work in the demonstration. Deposits are planned.' },
+  { path: 'renew', label: 'Renew and move out', title: 'Stay, switch or go, without surprises', summary: 'Your offer, your roommates\' answers, your self-audit and your deposit work in the demonstration. No money moves.' },
   { path: 'guarantors', label: 'Parents and guarantors', title: 'What a guarantor will be able to see', summary: 'Planned, and described here only as a plan.' },
   { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },
   { path: 'try', label: 'Try it', title: 'Meet six residents', summary: 'One resident for each phase of a lease. Pick one and look around.' },
@@ -37,7 +37,7 @@ export type Availability = 'Working' | 'Preview' | 'Planned'
 
 export interface Item { title: string; text: string; status: Availability }
 
-/** The phase pages that work end to end (CL8: pre-arrival and move-in). A gate checks this against `LivingStageCatalog.LivePages`. */
+/** The phase pages that work end to end (all six phases, CL8 to CL12). A gate checks this against `LivingStageCatalog.LivePages`. */
 export const LIVE_ROUTES: readonly string[] = [
   '/living/pre-arrival/get-ready', '/living/pre-arrival/get-ready/documents', '/living/pre-arrival/get-ready/insurance',
   '/living/pre-arrival/arrival', '/living/pre-arrival/arrival/fast-pass', '/living/pre-arrival/arrival/parking', '/living/pre-arrival/arrival/countdown',
@@ -46,15 +46,15 @@ export const LIVE_ROUTES: readonly string[] = [
   '/living/pre-arrival/roommates', '/living/pre-arrival/roommates/packing', '/living/community/roommates', '/living/community/roommates/chores', '/living/community/roommates/bills',
   '/living/community/events', '/living/community/neighbours', '/living/community/neighbours/board', '/living/community/neighbours/clubs',
   '/living/renewal/offer', '/living/renewal/group', '/living/renewal/compare',
+  '/living/move-out/checklist', '/living/move-out/deposit', '/living/move-out/deposit/forwarding',
+  '/living/move-out/wrap-up', '/living/move-out/wrap-up/final-bills', '/living/move-out/wrap-up/farewell',
 ]
 
-/** The pages drawn as read-only previews (the first page of the move-out phase). Every other phase page is planned. A gate checks this against the server's catalogue. */
-export const PREVIEW_ROUTES: readonly string[] = [
-  '/living/move-out/checklist',
-]
+/** The pages drawn as read-only previews (none since CL12). A gate checks this against the server's catalogue. */
+export const PREVIEW_ROUTES: readonly string[] = []
 
 /** The counts quoted on the Status page; a gate checks them against LivingStageCatalog.cs. */
-export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, live: 31, previews: 1 } as const
+export const CATALOGUE_COUNTS = { phases: 6, tabs: 18, pages: 37, live: 37, previews: 0 } as const
 
 /** What a visitor can do in the app today, apart from the phase pages. */
 export const WORKING: readonly Item[] = [
@@ -66,6 +66,7 @@ export const WORKING: readonly Item[] = [
   { title: 'Your household', text: 'Meet the roommates who chose to share a first name, a short intro and a few interests, write a household agreement that everyone confirms, and see whose turn each chore is. It is your household\'s own understanding, not part of anyone\'s lease, and the chore rota is not checked or scored.', status: 'Working' },
   { title: 'Community life', text: 'See events at your building and take a place with any dietary needs, which only you and the host see; read building announcements; add to a board for lost and found, swaps and questions that the property team checks first and neighbours can report; join clubs; claim what to bring from a shared packing list; and keep track of shared bills with an equal split and a short list of who pays whom. Nothing is collected: the bill split is only a record, and neighbours are never named.', status: 'Working' },
   { title: 'Your renewal', text: 'See your offer with the date it closes and the lower early rate, compare staying, transferring, upgrading and moving out, say which you intend, and see who in your household has answered but never what they said. Nothing is signed or paid, and you can change your answer until the offer closes.', status: 'Working' },
+  { title: 'Moving out', text: 'Work through a self-audit with estimated charges, book your inspection and key return, follow your deposit with each deduction explained and confirm or dispute it, save a forwarding address, and see drop-off points and the accounts to close. No money moves and no door is involved.', status: 'Working' },
   { title: 'Sign in as one of six residents', text: 'Each is at a different point of the lease, so each sees a different set of tabs.', status: 'Working' },
   { title: 'Navigation that follows your phase', text: 'The server decides which tabs and pages you have from where you are in your lease. A phone shows at most five tabs.', status: 'Working' },
   { title: 'Home and Me', text: 'Home shows where you are and what is next. Me holds your details, settings and a way to replay your introduction.', status: 'Working' },
@@ -76,7 +77,7 @@ export const WORKING: readonly Item[] = [
   { title: 'Move to the next phase', text: 'A demonstration button that moves a resident on a phase, so you can see the whole journey without waiting for a calendar.', status: 'Working' },
 ]
 
-export const PHASE_ITEMS = 'The pages of the first three phases work, and the roommate pages of Pre-Arrival and Community, with events, announcements, the board and clubs, and the renewal pages. The first page of the move-out phase is a read-only preview with that resident\'s own dates. Everything else is listed in the navigation, marked Planned, and does nothing yet.'
+export const PHASE_ITEMS = 'The pages of all six phases work in the demonstration, on fictional data. Nothing is paid, signed or unlocked, and keys and refunds are simulated.'
 
 /* ---------- Overview ---------- */
 
@@ -126,12 +127,12 @@ export const CHANNELS: readonly Channel[] = [
 
 export const QUIET_HOURS = { start: '22:00', end: '07:00' } as const
 
-/* ---------- Planned pages ---------- */
+/* ---------- The deeper pages ---------- */
 
 export const FIX_STEPS: readonly Item[] = [
-  { title: 'Tell us what is wrong', text: 'Pick what it is, add a photo and say whether we may come in when you are out.', status: 'Planned' },
-  { title: 'Follow it', text: 'See each step from received to done, like a delivery, with the time you can expect someone.', status: 'Planned' },
-  { title: 'Say how it went', text: 'A tap to rate the repair, and a way to reopen it if it is not fixed.', status: 'Planned' },
+  { title: 'Tell us what is wrong', text: 'Pick what it is, add a photo and say whether we may come in when you are out. The photo is a sample you pick.', status: 'Working' },
+  { title: 'Follow it', text: 'See each step from received to done, like a delivery, with the time you can expect someone.', status: 'Working' },
+  { title: 'Say how it went', text: 'A tap to rate the repair, with a private follow-up note when it went badly.', status: 'Working' },
 ]
 
 export const COMMUNITY_ITEMS: readonly Item[] = [
@@ -145,7 +146,7 @@ export const RENEW_ITEMS: readonly Item[] = [
   { title: 'Your offer', text: 'In plain words, with the date it closes, the lower early rate and a way to say what you intend. It signs nothing.', status: 'Working' },
   { title: 'Your roommates\' answers', text: 'See who in your household has answered, never what they answered or why.', status: 'Working' },
   { title: 'Stay, transfer or upgrade', text: 'Compare staying, moving to another home, upgrading and leaving, side by side with today\'s rent.', status: 'Working' },
-  { title: 'Checklist and deposit tracker', text: 'A self-audit before you leave, then your deposit followed from move-out to refund, with a way to dispute a deduction.', status: 'Planned' },
+  { title: 'Checklist and deposit tracker', text: 'A self-audit before you leave, then your deposit followed from move-out to a simulated refund, with a way to dispute a deduction.', status: 'Working' },
 ]
 
 export const GUARANTOR_ITEMS: readonly Item[] = [
@@ -162,5 +163,6 @@ export const PRIVACY_POINTS: readonly { title: string; text: string }[] = [
   { title: 'No card numbers, no signatures', text: 'Campus Living will hand you to the building\'s payment and signing providers. It never takes your card details.' },
   { title: 'Names stay out of the numbers', text: 'The staff side of the demonstration shows residents as codes and units, never names.' },
   { title: 'Nothing is sent', text: 'Push, text message and email are simulated. A log shows what would have been sent, and nothing leaves the app.' },
-  { title: 'On this device', text: 'Only your display settings, which introductions you have seen and your sign-in session are kept on the device. Reset Demonstration on the sign-in page clears them.' },
+  { title: 'Your copy', text: 'Privacy and my data, under Me, gives you your own record as a file the server builds. It leaves out codes that open things and says nothing about anyone else.' },
+  { title: 'On this device', text: 'Only your display settings, which introductions and tips you have seen, your Home arrangement and your sign-in session are kept on the device. Reset Demonstration on the sign-in page clears them.' },
 ]

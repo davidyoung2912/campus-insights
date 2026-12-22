@@ -38,8 +38,6 @@ function Items({ items }: { items: readonly Item[] }) {
   )
 }
 
-const PLANNED_LEAD = 'Nothing on this page works yet. It says what is planned, so you can judge the idea; the status of each part is marked.'
-
 export function Overview({ page }: { page: SitePage }) {
   return (
     <>
@@ -104,7 +102,7 @@ export function Fix({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="idea" kicker="Fix it fast" art={<Badge2 src={HERO_LOGOS.livingFix} />} />
-      <Band id="fix" title="Three steps" lead={PLANNED_LEAD}><Items items={FIX_STEPS} /></Band>
+      <Band id="fix" title="Three steps" lead="These work in the demonstration, on synthetic data. A demonstration button stands in for the property team."><Items items={FIX_STEPS} /></Band>
     </>
   )
 }
@@ -131,7 +129,7 @@ export function Community({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="idea" kicker="Community" art={<Badge2 src={HERO_LOGOS.livingCommunity} />} />
-      <Band id="community" title="Planned" lead={`${PLANNED_LEAD} The first page of this phase is a preview of the events list.`}><Items items={COMMUNITY_ITEMS} /></Band>
+      <Band id="community" title="What you can do" lead="Each part says whether it works or is still planned."><Items items={COMMUNITY_ITEMS} /></Band>
     </>
   )
 }
@@ -140,7 +138,7 @@ export function Renew({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="thinking" kicker="Renew and move out" art={<Badge2 src={HERO_LOGOS.livingRenew} />} />
-      <Band id="renew" title="Two decisions, made calmly" lead="Renewal and move-out are each a phase of their own. Renewal works in the demonstration; move-out is a preview and a plan."><Items items={RENEW_ITEMS} /></Band>
+      <Band id="renew" title="Two decisions, made calmly" lead="Renewal and move-out are each a phase of their own. Both work in the demonstration, on fictional data."><Items items={RENEW_ITEMS} /></Band>
     </>
   )
 }
@@ -233,11 +231,11 @@ export function Status({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="checklist" kicker="Status" art={<Badge2 src={HERO_LOGOS.livingStatus} />} />
-      <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.live} of those pages work (the first five phases), ${c.previews} are previews and the other ${c.pages - c.live - c.previews} are planned.`}>
+      <Band id="counts" title="The map" lead={`The navigation has ${c.phases} phases, ${c.tabs} tabs and ${c.pages} pages. ${c.live} of those pages work, ${c.previews} are previews and ${c.pages - c.live - c.previews} are planned.`}>
         <p className="muted">Pages that are planned are in the app's navigation so the whole shape is visible, and each says so when opened.</p>
       </Band>
       <Band id="working" tone="warm" title="What works today"><Items items={WORKING} /></Band>
-      <Band id="next" title="What is not built" lead="Paying, signing, move-out, deposits and guarantor access are planned. Hudson as a conversation, and the assistant on the staff side, are out of scope for now.">
+      <Band id="next" title="What is not built" lead="Paying, signing and moving money are planned. Hudson as a conversation, and the assistant on the staff side, are out of scope for now.">
         <p className="muted">Where staff will see and act on what residents tell the building is the next piece of work.</p>
       </Band>
     </>

@@ -91,6 +91,6 @@ export interface SectionGroup {
 export function allSections(me: Pick<LivingMeData, 'tabs'>): SectionGroup[] {
   const groups: SectionGroup[] = [{ label: 'Home', items: [{ label: 'Home', route: HOME_ROUTE, status: 'LIVE' }, { label: 'Updates', route: UPDATES_ROUTE, status: 'LIVE' }] }]
   for (const t of phaseTabs(me.tabs)) groups.push({ label: t.label, tabKey: t.key, items: t.pages.map((p) => ({ key: p.key, label: p.label, route: p.route, status: p.availability })) })
-  groups.push({ label: 'Me', items: [{ label: 'Me', route: ME_ROUTE, status: 'LIVE' }, { label: 'Display settings', route: `${ME_ROUTE}/settings`, status: 'LIVE' }, { label: 'How you are told', route: `${ME_ROUTE}/notifications`, status: 'LIVE' }, { label: 'All sections', route: `${ME_ROUTE}/sections`, status: 'LIVE' }] })
+  groups.push({ label: 'Me', items: [{ label: 'Me', route: ME_ROUTE, status: 'LIVE' }, { label: 'Display settings', route: `${ME_ROUTE}/settings`, status: 'LIVE' }, { label: 'How you are told', route: `${ME_ROUTE}/notifications`, status: 'LIVE' }, { label: 'My records', route: `${ME_ROUTE}/records`, status: 'LIVE' }, { label: 'Privacy and my data', route: `${ME_ROUTE}/privacy`, status: 'LIVE' }, { label: 'Words we use', route: `${ME_ROUTE}/words`, status: 'LIVE' }, { label: 'All sections', route: `${ME_ROUTE}/sections`, status: 'LIVE' }] })
   return groups
 }

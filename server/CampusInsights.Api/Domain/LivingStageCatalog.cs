@@ -74,6 +74,7 @@ public static class LivingStageCatalog
         "introductions", "agreement", "chores",
         "events", "announcements", "board", "clubs", "packing", "bills",
         "your-offer", "sync", "options",
+        "self-audit", "tracker", "forwarding", "donations", "final-bills", "farewell",
     };
 
     public static string Availability(LivingPageConfig page) => LivePages.Contains(page.Key) ? "LIVE" : page.Preview ? "PREVIEW" : "PLANNED";

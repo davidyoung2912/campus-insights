@@ -1133,6 +1133,14 @@ All limits are untuned starting values in `DailyParameters`. Nothing here is a r
 - Seed (`db/seed/34-living-daily.sql`): four requests, four parcels (two waiting for Priya, one past the hold), two guest passes, four amenities and five bookings. `02-verify.sql` checks 4 requests and 4 amenities.
 - Tests: `DailyRulesTests`, `DailyApiTests`, `src/features/living/domain/daily.test.ts`, `src/gates/livingMoveIn.test.ts` (live pages).
 
+## 44f. Move-out (Campus Living CL12)
+
+Starting values, untuned (`MoveOutParameters`): inspection and key return on the last 7 days of the lease (never today or earlier), 3 residents per property, kind and time.
+
+- **Deposit:** held less agreed less on hold. Agreed is the acknowledged lines; on hold is every line not agreed or withdrawn. Sam's seed: 600 held, lines 85 (open) and 60 (disputed): agreed 0, on hold 145, to be returned 455. If Sam confirms the kitchen line: agreed 85, on hold 60, returned 455.
+- **Self-audit:** Sam has 6 of 10 done (walls, windows, lights, appliances, furniture, trash); what is left is kitchen 85, bathroom 60, floors 60 and belongings 50 = 255 estimated.
+- Tests: `MoveOutRulesTests`, `MoveOutApiTests`, `src/features/living/domain/moveOut.test.ts`.
+
 ## 45. Mycroft simulated capture (Mycroft M1)
 
 Not a metric: the checks that the simulated change capture behaves like the parts of SQL Server change data capture the capture engine depends on. `db/fixtures/mycroft-capture-fixture.sql` makes two throwaway tables (A with `Code`, `Amount` and an uncaptured `Note`; B with `Code`, `Amount`), enables capture on them through `cdcsim.usp_EnableTable` (the procedure the nine real sources use), applies the writes below with real commits, and removes everything. The expected values are worked by hand.

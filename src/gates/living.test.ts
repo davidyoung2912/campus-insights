@@ -44,6 +44,18 @@ describe('client and catalogue agree', () => {
   })
 })
 
+describe('the 100-feature coverage document', () => {
+  const doc = readFileSync('docs/living-requirements-coverage.md', 'utf8')
+  const rows = [...doc.matchAll(/^\| (\d+) \| [^|]+ \| (Built|Partly|Not built) \| [^|]+ \|$/gm)]
+  it('lists every feature once', () => {
+    expect(rows.map((m) => Number(m[1]))).toEqual(Array.from({ length: 100 }, (_, i) => i + 1))
+  })
+  it('states the counts its rows add up to', () => {
+    const of = (s: string) => rows.filter((m) => m[2] === s).length
+    expect(doc).toContain(`Built: ${of('Built')}. Partly: ${of('Partly')}. Not built: ${of('Not built')}.`)
+  })
+})
+
 describe('the products stay apart', () => {
   const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]))
   const living = walk('src/features/living').filter((f) => /\.tsx?$/.test(f) && !/\.test\./.test(f))

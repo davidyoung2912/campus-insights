@@ -165,7 +165,7 @@ public class LivingStageTests
         var keys = LivingStageCatalog.Stages.SelectMany(s => s.Tabs).SelectMany(t => t.Pages).ToList();
         Assert.All(LivingStageCatalog.LivePages, k => Assert.Contains(keys, p => p.Key == k));
         Assert.All(keys.Where(p => LivingStageCatalog.LivePages.Contains(p.Key)), p => Assert.Equal("LIVE", LivingStageCatalog.Availability(p)));
-        Assert.Equal("PREVIEW", LivingStageCatalog.Availability(keys.Single(p => p.Key == "self-audit")));
-        Assert.Equal("PLANNED", LivingStageCatalog.Availability(keys.Single(p => p.Key == "tracker")));
+        // Every page works since CL12.
+        Assert.Equal(keys.Count, LivingStageCatalog.LivePages.Count);
     }
 }

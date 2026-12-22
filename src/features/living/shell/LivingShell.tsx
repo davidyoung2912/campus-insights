@@ -21,6 +21,7 @@ import { useTouchpointSummary } from '../hooks/useTouchpoints'
 import { useLiving } from '../hooks/livingContext'
 import { livingHelp } from '../domain/livingHelpTopics'
 import { SearchAndHelp } from '../../../shared/helper/SearchAndHelp'
+import { LivingRecordSearch } from '../ui/LivingRecordSearch'
 import { livingTabIcon } from './livingIcons'
 
 const living = PRODUCTS.living
@@ -60,7 +61,7 @@ export function LivingShell() {
               <Bell aria-hidden="true" />
               {badge && <span className="topbar__count" aria-hidden="true">{badge}</span>}
             </Link>
-            <SearchAndHelp appName={living.name} aboutPath={living.aboutPath} help={help} />
+            <SearchAndHelp appName={living.name} aboutPath={living.aboutPath} help={help} More={LivingRecordSearch} />
             <Link className="topbar__btn" to="/living/me" aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
             <button type="button" className="topbar__btn" aria-label="Sign out" title="Sign out" onClick={() => void signOut()}><LogOut aria-hidden="true" /></button>
           </div>

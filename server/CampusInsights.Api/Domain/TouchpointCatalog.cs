@@ -29,6 +29,8 @@ public static class TouchpointCatalog
         T("NOTICE_WELCOME_GUIDE", "NOTICE", "SERVICE", "MOVE_IN", "Wi-Fi and building guide", null, "", "NONE", null, 9),
         T("NOTICE_MOVE_IN_WEEK", "NOTICE", "SERVICE", "PRE_ARRIVAL,MOVE_IN", "Your move-in week", null, "", "NONE", null, 9),
         T("NOTICE_RENT_REMINDER", "NOTICE", "ACTION", "DAILY,COMMUNITY,RENEWAL", "Rent reminder", null, "", "NONE", null, 9),
+        T("NOTICE_FILTER_CHANGE", "NOTICE", "SERVICE", "MOVE_IN,DAILY,COMMUNITY,RENEWAL", "Air filter change", null, "", "NONE", null, 10),
+        T("NOTICE_PEST_VISIT", "NOTICE", "SERVICE", "MOVE_IN,DAILY,COMMUNITY,RENEWAL", "Pest control visit", null, "", "NONE", null, 10),
         T("NOTICE_EVENT", "NOTICE", "COMMUNITY", "MOVE_IN,DAILY,COMMUNITY,RENEWAL", "Building event", null, "", "NONE", null, 17),
         T("STATUS_REPAIR", "STATUS_UPDATE", "SERVICE", "MOVE_IN,DAILY,COMMUNITY,RENEWAL", "Repair update", null, "", "NONE", null, 10),
         T("STATUS_PACKAGE", "STATUS_UPDATE", "SERVICE", "DAILY,COMMUNITY,RENEWAL", "Package update", null, "", "NONE", null, 14),

@@ -29,6 +29,16 @@ public static class LivingEndpoints
             Results.Ok(Envelope.Of(http, clock, await living.NextPhaseAsync(await current.LoadAsync(ct), ct), DataStatuses.Illustrative)))
             .RequirePermission(PermissionCodes.LivingUse).WithName("advanceLivingDemoPhase");
 
+        // "Privacy and my data": the resident's own record as a CSV the server builds, never the browser.
+        g.MapGet("/my-data", async (HttpContext http, ICurrentUser current, ILivingRecordsService records, IAuditLog audit, CancellationToken ct) =>
+        {
+            var user = await current.LoadAsync(ct);
+            var file = await records.MyDataAsync(user, ct);
+            await audit.WriteAsync(user.ExternalSubject, "LIVING_DATA_DOWNLOAD", "LIVING", null, AuditOutcome.Success, new { rows = file.Rows }, ct);
+            http.Response.Headers.CacheControl = "no-store";
+            return Results.File(file.Bytes, "text/csv; charset=utf-8", file.FileName);
+        }).RequirePermission(PermissionCodes.LivingUse).WithName("downloadLivingMyData");
+
         return v1;
     }
 }

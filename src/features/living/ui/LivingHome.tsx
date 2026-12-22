@@ -1,10 +1,14 @@
+import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { LinkButton } from '../../../shared/ui/Button'
+import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Companion } from '../../../shared/ui/Companion'
-import { House, ListChecks } from '../../../shared/ui/icons'
+import { House, ListChecks, Pin, SlidersHorizontal } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { landingOf, phaseLine, phaseTabs } from '../domain/livingNav'
+import { allSections, HOME_ROUTE, landingOf, phaseLine, phaseTabs } from '../domain/livingNav'
+import type { HomeBlockId } from '../domain/homeLayout'
+import { useHomeLayout } from '../hooks/useHomeLayout'
+import { HomeArrange } from './HomeArrange'
 import { LivingIntroGate } from './LivingIntroGate'
 import { LivingConnect } from './LivingConnect'
 import { NeedsYou } from './NeedsYou'
@@ -22,27 +26,34 @@ export default function LivingHome() {
 
 function HomeBody() {
   const { me } = useLiving()
+  const { layout, save, reset } = useHomeLayout()
+  const [arranging, setArranging] = useState(false)
   if (!me) return null
   const { profile, stage } = me
   const next = stage.nextStageCode ? STAGE_LABELS[stage.nextStageCode] : undefined
-  return (
-    <>
-      <PageHeader title={`Hi, ${profile.firstName}`} subtext="Your home, one phase at a time" icon={House} />
-      <div className="page">
-        <Card hero labelledBy="lv-phase-h">
-          <div className="living-phase">
-            <Companion pose={STAGE_POSE[stage.code] ?? 'wave'} size={120} />
-            <div>
-              <p className="muted">Your phase</p>
-              <h2 id="lv-phase-h">{stage.label}</h2>
-              <p>{stage.summary}</p>
-              <p>{phaseLine(stage.code, profile)}</p>
-              {next && <p className="muted">Next: {next}</p>}
-            </div>
-          </div>
-        </Card>
-        <NeedsYou />
-        <LivingConnect />
+  // Only pages that work can be pinned; a pin from an earlier phase is kept but not drawn until that page is back.
+  const pages = allSections(me).flatMap((g) => g.items).filter((i) => i.status === 'LIVE' && i.route !== HOME_ROUTE)
+  const pinned = layout.pins.flatMap((r) => pages.filter((p) => p.route === r))
+  const blocks: Record<HomeBlockId, ReactNode> = {
+    needs: <NeedsYou />,
+    university: <LivingConnect />,
+    pins: pinned.length > 0 && (
+      <>
+        <h2>Pinned</h2>
+        <ul className="living-tiles">
+          {pinned.map((p) => (
+            <li key={p.route}>
+              <Link to={p.route} className="card living-tile">
+                <Pin aria-hidden="true" className="living-tile__icon" />
+                <span className="living-tile__text"><strong>{p.label}</strong>{p.key && <span className="muted">{PAGE_BLURBS[p.key]}</span>}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </>
+    ),
+    phase: (
+      <>
         <h2>In this phase</h2>
         <ul className="living-tiles">
           {phaseTabs(me.tabs).map((t) => {
@@ -62,7 +73,31 @@ function HomeBody() {
             )
           })}
         </ul>
-        <p className="row"><LinkButton icon={ListChecks} to="/living/me/sections" variant="secondary">All sections</LinkButton></p>
+      </>
+    ),
+  }
+  return (
+    <>
+      <PageHeader title={`Hi, ${profile.firstName}`} subtext="Your home, one phase at a time" icon={House} />
+      <div className="page">
+        <Card hero labelledBy="lv-phase-h">
+          <div className="living-phase">
+            <Companion pose={STAGE_POSE[stage.code] ?? 'wave'} size={120} />
+            <div>
+              <p className="muted">Your phase</p>
+              <h2 id="lv-phase-h">{stage.label}</h2>
+              <p>{stage.summary}</p>
+              <p>{phaseLine(stage.code, profile)}</p>
+              {next && <p className="muted">Next: {next}</p>}
+            </div>
+          </div>
+        </Card>
+        {layout.order.filter((id) => !layout.hidden.includes(id)).map((id) => <Fragment key={id}>{blocks[id]}</Fragment>)}
+        <p className="row">
+          <Button icon={SlidersHorizontal} variant="secondary" aria-haspopup="dialog" onClick={() => setArranging(true)}>Arrange Home</Button>
+          <LinkButton icon={ListChecks} to="/living/me/sections" variant="secondary">All sections</LinkButton>
+        </p>
+        {arranging && <HomeArrange layout={layout} pages={pages} onChange={save} onReset={reset} onClose={() => setArranging(false)} />}
       </div>
     </>
   )

@@ -1,5 +1,5 @@
 import { Card } from '../../../shared/ui/Card'
-import { Bell, CircleUser, House, ListChecks, Settings, type LucideIcon } from '../../../shared/ui/icons'
+import { Bell, BookOpen, CircleUser, FileText, ShieldCheck, House, ListChecks, Settings, type LucideIcon } from '../../../shared/ui/icons'
 import { LinkList } from '../../../shared/ui/LinkList'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { allSections } from '../domain/livingNav'
@@ -16,6 +16,9 @@ const FIXED: Readonly<Record<string, { icon: LucideIcon; text: string }>> = {
   '/living/me': { icon: CircleUser, text: 'Your details and lease dates, and the way into everything else.' },
   '/living/me/settings': { icon: Settings, text: 'Text size, colours and motion on this device.' },
   '/living/me/notifications': { icon: Bell, text: 'Choose how and when you are told about things.' },
+  '/living/me/records': { icon: FileText, text: 'Your lease, confirmations, move-in record and repairs, ready to print.' },
+  '/living/me/privacy': { icon: ShieldCheck, text: 'What is kept about you, who sees it and a copy to download.' },
+  '/living/me/words': { icon: BookOpen, text: 'What the words in Campus Living mean.' },
   '/living/me/sections': { icon: ListChecks, text: 'Every page you can open in this phase, and whether it works yet.' },
 }
 

@@ -2,6 +2,7 @@ import type { HelpTopic } from '../../../shared/helper/helpModel'
 import type { HudsonHelp } from '../../../shared/helper/HudsonSheet'
 import type { LivingMeData } from '../../../shared/api/types'
 import { helpFor } from './livingCopy'
+import { LIVING_WORDS } from './livingGlossary'
 import { allSections } from './livingNav'
 
 /**
@@ -10,7 +11,7 @@ import { allSections } from './livingNav'
  */
 export function livingHelp(me: Pick<LivingMeData, 'tabs'>, pathname: string, pageKey: string | undefined): HudsonHelp {
   const pages: HelpTopic[] = allSections(me).flatMap((g) => g.items.map((it) => ({
-    id: it.route, title: it.label, text: `${helpFor(it.route, it.key)}${it.status === 'LIVE' ? '' : ` It is a ${it.status.toLowerCase()} and does not work yet.`}`, route: it.route, keywords: [g.label],
+    id: it.route, title: it.label, text: `${helpFor(it.route, it.key)}${it.status === 'LIVE' ? '' : ` It is a ${it.status.toLowerCase()} and does not work yet.`}`, route: it.route, keywords: it.route === '/living/me/words' ? [g.label, ...LIVING_WORDS.map((w) => w.term)] : [g.label],
   })))
   const topics: HelpTopic[] = [
     { id: 'navigation', title: 'Finding your way', text: 'The tabs follow your lease. Me, then All sections, lists every page you can open. A page marked Preview or Planned is not working yet.', route: '/living/me/sections', keywords: ['menu', 'tab', 'pages', 'where', 'phase'] },

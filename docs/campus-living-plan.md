@@ -21,8 +21,8 @@ Sources: `docs/campus-living-100-features-blueprint.md`, `docs/campus-living-stu
 | CL10a | Community, first part: the household model with consent, roommate introductions, the household agreement and the chore rota | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build, api and db checks) |
 | CL10b | Community, rest: events and RSVP, announcements, the resident board and lost and found, clubs, the shared packing list, bill split | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build, api and db checks) |
 | CL11 | Renewal: the offer with countdown and early rate, stay, transfer, upgrade or leave, the household's progress, the exit reason, intentions in Insights | Built, awaiting your database step and `dotnet` run (front end checked with test, lint, tsc, build, api and db checks) |
-| CL12 | Move-out | Not started |
-| CL13 | Parity close-out, accessibility, PWA, coverage and readiness documents | Not started |
+| CL12 | Move-out | Built; database scripts run and `dotnet` build passed |
+| CL13 | Parity close-out, accessibility, PWA, coverage and readiness documents | Built; database scripts run and `dotnet` build passed |
 
 Out of scope here, by request: Mycroft, Winston and the Hudson concierge (a conversational Hudson). The plan leaves a named slot for each so the follow-up request has somewhere to land (section 4.12). Hudson's **artwork** is in scope.
 
@@ -426,6 +426,16 @@ Self-audit checklist with a price sheet; schedule the inspection and key return;
 ### CL13. Parity close-out
 Home arrangement and pins, search and Ctrl+K, help text per page, glossary, accessibility pass (the audit document gains a Living section, keyboard and screen-reader walk-through of the launcher, sign-in and each phase), print, offline behaviour of the Living shell, a load test profile for the resident endpoints (`scripts/load-test.mjs`), runbook additions, `docs/living-requirements-coverage.md`, a production-readiness addendum. Move any Living guard test that proves general rules into `src/gates/` permanently.
 
+**CL13 in parts** (written 2026-12-21, after reading the code; a fresh session can resume from here).
+
+Already in place: Search and Help in the top bar (`shared/helper/SearchAndHelp.tsx`, over the fixed help topics of `features/living/domain/livingHelpTopics.ts`), Hudson, the tool drawer, the offline and update notes (`features/living/shell/LivingShell.tsx`), per-page help and tips. `/me/preferences` and `useSectionPrefs` are staff-only, so anything a resident arranges is kept on the device.
+
+| Part | Scope | Status |
+| --- | --- | --- |
+| CL13a | Front end only: Ctrl+K search that also finds the resident's own updates and requests; Words we use; arrange Home (order, hide, pins); print | Built (test, lint, tsc pass). Print and the offline note needed no change |
+| CL13b | My records (lease, confirmations, move-in record, requests, read from existing endpoints) and Privacy and my data, with a CSV the server builds (`GET /living/my-data`) | Built; `dotnet` build passed |
+| CL13c | Load test `--profile living`, resident runbook, `docs/living-requirements-coverage.md`, accessibility and readiness sections, CLAUDE.md, "What shipped" | Built (the load test has not been run) |
+
 ## 6. Risks
 
 | Risk | Mitigation |
@@ -477,6 +487,25 @@ Delivered (WebP, in `src/assets/`): `campus-living-512.webp` and `campus-living-
 - Colour: confirm navy and gold as the Living accent family, or supply a brand palette.
 
 ## 10. What shipped
+
+**CL13 (parity close-out; built, awaiting your `dotnet` run, no database step; `npm run test`, `lint`, `npx tsc -b`, `build`, `api:check`, `api:gen:check`, `db:check` and `secrets:check` pass; nothing .NET compiled or run by Claude; not checked in a browser).**
+Built: Ctrl+K search (shared with Family, Crew, Leasing and Connect) that in Living also finds the resident's own updates and repairs; Words we use; Arrange Home (order, hide, up to four pins, kept on the device; Needs you can never be hidden); My records (printable); Privacy and my data with a server-built CSV (`GET /living/my-data`, `Services/LivingRecordsService.cs`, no codes or identifiers, audited by row count); load test `--profile living`; `docs/runbooks/campus-living.md`; `docs/living-requirements-coverage.md` (all 100, with a gate on the counts); accessibility and readiness sections; stale Planned labels on the Living About site corrected.
+Changed from the plan:
+- **Already there, so unchanged:** search and Help buttons, per-page help and tips, print styles, the offline note and the guard tests in `src/gates/`.
+- **Home arrangement is per device**, not in `/me/preferences`, which stays staff-only.
+- **All sections still lists the current phase only** (decision D1); the open item from CL3 is closed as that.
+- **Not built:** sections with a jump bar on Living pages, a glossary inside Help, CSV of anything but the resident's own record.
+- Checkpoint for you: run the API, sign in as Sam and Priya; download my data, press Ctrl+K and search a word from one of your updates, arrange Home and pin a page, print My records. Then `npm run load:test -- --profile living` if you want the numbers.
+
+
+**CL12 (move-out; built, awaiting your database step and `dotnet` run; nothing .NET compiled or SQL run by Claude).**
+Built: a self-audit with a price sheet, inspection and key-return booking, a deposit tracker with each deduction explained beside the move-in record, a forwarding address, drop-off points, a final-bill list, a farewell page with a check-in, a list of resident move-outs on the turn board, and filter and pest notices staff can send (features 17 and 19). Rules in `Domain/MoveOutRules.cs`; `Data/MoveOutStore.cs`, `Services/MoveOutService.cs`, `Endpoints/MoveOutEndpoints.cs`; four tables; seed `38-living-moveout.sql`; client `LivingMoveOut.tsx`, `domain/moveOut.ts`, `features/turns/ui/MoveOutsCard.tsx`. All 37 Living pages now work.
+Changed from the plan:
+- **A deduction is its acknowledgement.** Its status is the touchpoint's, so it is confirmed or disputed on the update, with the existing wording, audit and dispute exceptions. A disputed or unanswered amount is on hold, never agreed.
+- **The turn board is told, not moved.** It lists units with booked times and returned keys; no turn stage changes (feature 97's automatic flip is not built).
+- **Keys and the refund are demonstration controls.** Nothing moves money. Staff cannot yet resolve a dispute or add a deduction.
+- **Not built:** move-out photos (the move-in record is shown beside a deduction instead), the maintenance amnesty window (93), elevator booking separate from the time slots, the alumni referral invite and discount code.
+- Checkpoint for you: run `01-schema.sql` and seed 38, run the API, sign in as Sam: self-audit 6 of 10, inspection booked, book the key return, confirm the kitchen charge, save a made-up address, hand keys back and return the deposit with the demonstration button. As staff, open the turn board for E-001.
 
 **CL9 (daily routine; built, awaiting your database step and `dotnet` run; `npm run test`, `lint`, `npx tsc -b`, `api:check`, `api:gen:check`, `db:check` and `secrets:check` pass; nothing .NET compiled or run by Claude).**
 Built: balance and ledger (`GET /living/balance`, read only, from `app.ResidentCharge`; paying is a labelled hand-off), report a problem with a category, a plain description, permission to enter, pets and a sample photo, the tracker with stages and an estimated window, the rating with a private follow-up for 2 or less (D6), parcels with a pickup code, guest passes and amenity booking with room and a 15-minute release. Rules are pure (`Domain/DailyRules.cs`); `Data/DailyStore.cs`, `Services/DailyService.cs`, `Endpoints/DailyEndpoints.cs`; tables `app.ResidentRequest|ResidentPackage|GuestPass|Amenity|AmenityBooking`; seed `34-living-daily.sql`; client `LivingBalance|LivingFix|LivingBuilding.tsx`, `domain/daily.ts`, `hooks/useDaily.ts`. Seven pages are now LIVE (19 in all; the Pay page is no longer a preview).

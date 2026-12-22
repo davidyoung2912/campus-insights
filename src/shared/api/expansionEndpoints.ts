@@ -2,8 +2,7 @@
 import { http } from '../auth/instance'
 import type {
   ActionCollaborationData, ApprovalInboxData, CollectionCaseRequest, ConcessionRequest, Envelope, MaintenanceData, PricingData, RateChangeRequest, ResidentCollectionsData, ShareRecipientData,
-  ShareRequest, ShareResultData, TriageRequest, TurnBoardData, WriteOffRequestBody, FollowThroughData, TeamQueueData, SnapshotListData, SnapshotDetailData, SnapshotCreateRequest, DemoDateData,
-} from './types'
+  ShareRequest, ShareResultData, TriageRequest, TurnBoardData, WriteOffRequestBody, FollowThroughData, TeamQueueData, SnapshotListData, SnapshotDetailData, SnapshotCreateRequest, DemoDateData, TurnMoveOutsData } from './types'
 
 export const getCollaboration = (actionId: string, signal?: AbortSignal) => http.get<Envelope<ActionCollaborationData>>(`/actions/${actionId}/collaboration`, { signal })
 export const setActionKind = (actionId: string, kindCode: string) => http.put<Envelope<ActionCollaborationData>>(`/actions/${actionId}/kind`, { kindCode })
@@ -30,6 +29,7 @@ export const requestWriteOff = (accountId: string, body: WriteOffRequestBody) =>
 export const decideWriteOff = (id: string, approve: boolean) => http.post<Envelope<ResidentCollectionsData>>(`/collections/write-offs/${id}/decide`, { approve })
 
 export const getTurnBoard = (propertyId: string, signal?: AbortSignal) => http.get<Envelope<TurnBoardData>>('/turns/board', { query: { propertyId }, signal })
+export const getTurnMoveOuts = (propertyId: string, signal?: AbortSignal) => http.get<Envelope<TurnMoveOutsData>>('/turns/move-outs', { query: { propertyId }, signal })
 export const advanceTurn = (id: string) => http.post<Envelope<TurnBoardData>>(`/turns/${id}/advance`, {})
 export const failTurnInspection = (id: string) => http.post<Envelope<TurnBoardData>>(`/turns/${id}/fail-inspection`, {})
 export const setTurnVendor = (id: string, vendorCode: string) => http.put<Envelope<TurnBoardData>>(`/turns/${id}/vendor`, { vendorCode })

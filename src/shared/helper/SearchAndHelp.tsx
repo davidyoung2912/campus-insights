@@ -1,10 +1,13 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState, type ComponentType } from 'react'
 import { Link } from 'react-router'
 import { Dialog } from '../ui/Dialog'
 import { BookOpen, CircleCheck, CircleHelp, Info, Search, TriangleAlert } from '../ui/icons'
 import { MAX_QUESTION_CHARS } from './helpModel'
 import type { HudsonHelp } from './HudsonSheet'
-import { searchPages } from './searchModel'
+import { isSearchShortcut, searchPages } from './searchModel'
+
+/** What an app may add under the page results: the person's own things that match what was typed. */
+export type MoreResults = ComponentType<{ query: string; onClose: () => void }>
 
 const LABELS = [
   { badge: 'good', icon: CircleCheck, name: 'Working', text: 'You can use it in the demonstration, on synthetic data.' },
@@ -12,7 +15,7 @@ const LABELS = [
   { badge: 'neutral', icon: Info, name: 'Planned', text: 'An idea for later. Nothing of it exists.' },
 ] as const
 
-function SearchSheet({ help, onClose }: { help: HudsonHelp; onClose: () => void }) {
+function SearchSheet({ help, onClose, More }: { help: HudsonHelp; onClose: () => void; More?: MoreResults }) {
   const id = useId()
   const [text, setText] = useState('')
   const found = searchPages(text, help.topics)
@@ -32,6 +35,7 @@ function SearchSheet({ help, onClose }: { help: HudsonHelp; onClose: () => void 
             </li>
           ))}
         </ul>
+        {More && <More query={text} onClose={onClose} />}
       </div>
     </Dialog>
   )
@@ -69,14 +73,23 @@ function HelpSheetFor({ appName, aboutPath, help, onClose }: { appName: string; 
 }
 
 /** The Search and Help buttons of the top bar of the apps other than Campus Insights, with their dialogs. They need no network and read no account data. */
-export function SearchAndHelp({ appName, aboutPath, help }: { appName: string; aboutPath: string; help: HudsonHelp }) {
+export function SearchAndHelp({ appName, aboutPath, help, More }: { appName: string; aboutPath: string; help: HudsonHelp; More?: MoreResults }) {
   const [open, setOpen] = useState<'search' | 'help' | null>(null)
   const close = () => setOpen(null)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!isSearchShortcut(e)) return
+      e.preventDefault()
+      setOpen('search')
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   return (
     <>
-      <button type="button" className="topbar__btn" aria-label="Search" aria-haspopup="dialog" onClick={() => setOpen('search')}><Search aria-hidden="true" /></button>
+      <button type="button" className="topbar__btn" aria-label="Search" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" onClick={() => setOpen('search')}><Search aria-hidden="true" /></button>
       <button type="button" className="topbar__btn topbar__btn--text topbar__btn--compact" aria-label="Help" aria-haspopup="dialog" onClick={() => setOpen('help')}><CircleHelp aria-hidden="true" /> <span>Help</span></button>
-      {open === 'search' && <SearchSheet help={help} onClose={close} />}
+      {open === 'search' && <SearchSheet help={help} onClose={close} More={More} />}
       {open === 'help' && <HelpSheetFor appName={appName} aboutPath={aboutPath} help={help} onClose={close} />}
     </>
   )

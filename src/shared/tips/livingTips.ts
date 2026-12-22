@@ -52,6 +52,30 @@ export const LIVING_TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     'These choices are kept on this device only. Another device has its own.',
     'Reset tips brings back every tip you have dismissed with Got It!.',
   ],
+  words: [
+    'Words we use explains the words you meet around the app, in plain English.',
+    'The words are listed in alphabetical order.',
+    'Search, at the top of every page or with Ctrl+K, finds this page when you type one of the words.',
+    'A confirmation is never given by opening something. You always tick the box yourself.',
+    'Simulated means pretended for the demonstration: nothing is sent, paid, signed or unlocked.',
+    'These are everyday explanations, not the terms of your lease.',
+  ],
+  records: [
+    'My records brings together your lease, what you were asked to confirm, your move-in record and your repairs.',
+    'Each item under "Things you were asked to confirm" opens the update with its exact wording.',
+    'A disputed item stays marked as disputed. It is never counted as agreed.',
+    'Print makes a paper or PDF copy of this page.',
+    'The move-in record is what you entered when you moved in. It is useful to keep until your deposit is settled.',
+    'For a copy of everything held about you, open Privacy and my data.',
+  ],
+  privacy: [
+    'This page says what is kept about you and who can see it.',
+    'Download my data gives you a CSV file, which opens in any spreadsheet.',
+    'Pickup, fast-pass and guest pass codes are left out of the file, because they open things.',
+    'Nothing about another resident is in your file.',
+    'The file is saved on this device. Delete it if the device is shared.',
+    'Everyone and everything in this demonstration is fictional.',
+  ],
   sections: [
     'This page lists everything you can open in Campus Living, grouped by where it lives.',
     'A page marked Preview shows what it will do, with your own dates. It does not work yet.',
@@ -101,16 +125,32 @@ export const LIVING_TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> =
     'Compare sets staying, transferring, upgrading and moving out side by side.',
   ],
   'move-out-checklist': [
-    'Checklist will help you leave your home right. Today this page is a preview.',
-    'Your lease end date and the days left come from your lease record.',
-    'Deposit and Wrap Up, the other tabs for this phase, are planned.',
-    'Photos of the condition you leave your home in protect your deposit. That part is not built yet.',
-    'Nothing here is saved or sent yet.',
-    'The Help button explains what this page will be for.',
+    'Tick each thing as you finish it. The amounts are estimates of a charge, not a quote.',
+    'Your list saves as you go.',
+    'Book the move-out inspection and your key return in the last days of your lease.',
+    'A time shown as full is taken; pick another.',
+    'Booking your key return marks that request done in Updates.',
+    'Deposit shows what has been deducted and why.',
+  ],
+  'move-out-deposit': [
+    'The steps show where your deposit has got to.',
+    'Each deduction shows its reason, an evidence reference and what you recorded at move-in.',
+    'Confirm or dispute a deduction on its update. Opening it is never agreement.',
+    'An amount you have not agreed to is on hold, not taken as agreed.',
+    'Forwarding address is where your statement and last post would go.',
+    'Nothing here moves money.',
+  ],
+  'move-out-wrap-up': [
+    'Donation drop-off lists where to take what you are not keeping.',
+    'Never leave the furniture that came with the room.',
+    'Final bills is a list of accounts to close for your lease end date.',
+    'Ticking a bill only records that you did it. Nothing is cancelled for you.',
+    'Farewell has a short check-in after your keys are returned.',
+    'Nothing here is sent outside the demonstration.',
   ],
 }
 
-const FIXED: Readonly<Record<string, string>> = { '/living': 'home', '/living/me': 'me', '/living/me/settings': 'settings', '/living/me/sections': 'sections', '/living/me/notifications': 'notifications', '/living/updates': 'updates' }
+const FIXED: Readonly<Record<string, string>> = { '/living': 'home', '/living/me': 'me', '/living/me/settings': 'settings', '/living/me/sections': 'sections', '/living/me/words': 'words', '/living/me/records': 'records', '/living/me/privacy': 'privacy', '/living/me/notifications': 'notifications', '/living/updates': 'updates' }
 
 /** The tip id for a Campus Living address, or null when the page has no tips. */
 export function livingTipId(pathname: string): string | null {

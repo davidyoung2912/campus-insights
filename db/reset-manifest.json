@@ -158,6 +158,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/38-living-moveout.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

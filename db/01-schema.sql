@@ -2938,6 +2938,37 @@ IF OBJECT_ID(N'app.HouseholdRenewalMark',N'U') IS NULL CREATE TABLE app.Househol
  CONSTRAINT UQ_HouseholdRenewalMark_Member UNIQUE(HouseholdMemberKey),
  CONSTRAINT FK_HouseholdRenewalMark_Member FOREIGN KEY(HouseholdMemberKey) REFERENCES app.HouseholdMember(HouseholdMemberKey));
 GO
+/* CAMPUS LIVING (CL12): move-out. Bookings are stored as days before the lease end, so a demonstration resident's stay the same however long the database sits. A deduction's
+   status is its acknowledgement touchpoint's, so there is one place to confirm or dispute. The forwarding address is the resident's own and is never read by a staff query. */
+IF OBJECT_ID(N'app.ResidentMoveOutCheck',N'U') IS NULL CREATE TABLE app.ResidentMoveOutCheck(
+ ResidentMoveOutCheckKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, ItemCode NVARCHAR(30) NOT NULL,
+ CONSTRAINT UQ_ResidentMoveOutCheck UNIQUE(ResidentProfileKey,ItemCode),
+ CONSTRAINT FK_ResidentMoveOutCheck_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey));
+GO
+IF OBJECT_ID(N'app.ResidentMoveOutBooking',N'U') IS NULL CREATE TABLE app.ResidentMoveOutBooking(
+ ResidentMoveOutBookingKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, DaysBeforeEnd INT NOT NULL, StartMinute INT NOT NULL,
+ BookedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_ResidentMoveOutBooking UNIQUE(ResidentProfileKey,KindCode),
+ CONSTRAINT FK_ResidentMoveOutBooking_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentMoveOutBooking_Kind CHECK(KindCode IN(N'INSPECTION',N'KEYS')),
+ CONSTRAINT CK_ResidentMoveOutBooking_When CHECK(DaysBeforeEnd>=0 AND StartMinute BETWEEN 0 AND 1439));
+GO
+IF OBJECT_ID(N'app.ResidentDeposit',N'U') IS NULL CREATE TABLE app.ResidentDeposit(
+ ResidentDepositKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, HeldAmount DECIMAL(9,2) NOT NULL,
+ ForwardLine NVARCHAR(120) NULL, ForwardCity NVARCHAR(60) NULL, ForwardState NCHAR(2) NULL, ForwardZip NCHAR(5) NULL, PulseScore TINYINT NULL, AlumniUpdates BIT NULL,
+ CONSTRAINT UQ_ResidentDeposit_Profile UNIQUE(ResidentProfileKey),
+ CONSTRAINT FK_ResidentDeposit_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT CK_ResidentDeposit_Held CHECK(HeldAmount>=0),
+ CONSTRAINT CK_ResidentDeposit_Pulse CHECK(PulseScore IS NULL OR PulseScore BETWEEN 1 AND 5));
+GO
+IF OBJECT_ID(N'app.ResidentDepositLine',N'U') IS NULL CREATE TABLE app.ResidentDepositLine(
+ ResidentDepositLineKey BIGINT IDENTITY PRIMARY KEY, ResidentProfileKey BIGINT NOT NULL, ResidentTouchpointKey BIGINT NOT NULL, AreaCode NVARCHAR(30) NULL,
+ LabelText NVARCHAR(100) NOT NULL, Amount DECIMAL(9,2) NOT NULL, ExplanationText NVARCHAR(300) NOT NULL, EvidenceCode NVARCHAR(20) NOT NULL,
+ CONSTRAINT UQ_ResidentDepositLine_Touchpoint UNIQUE(ResidentTouchpointKey),
+ CONSTRAINT FK_ResidentDepositLine_Profile FOREIGN KEY(ResidentProfileKey) REFERENCES app.ResidentProfile(ResidentProfileKey),
+ CONSTRAINT FK_ResidentDepositLine_Touchpoint FOREIGN KEY(ResidentTouchpointKey) REFERENCES app.ResidentTouchpoint(ResidentTouchpointKey),
+ CONSTRAINT CK_ResidentDepositLine_Amount CHECK(Amount>0));
+GO
 /* MYCROFT (Phase M1, docs/mycroft-plan.md section 6.7). The always-on intelligence behind Winston: registered sources and their captured columns, a durable capture checkpoint, an immutable event
    inbox, rules and their immutable versions, a deduplicated evaluation queue, findings with evidence and history, who may see a finding and what they did with it, delivery, a change feed
    per person, runtime settings, administrator audit, simulator runs, model-use records (counts and hashes only, never prompt or answer text) and demonstration resets.

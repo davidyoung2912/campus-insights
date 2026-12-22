@@ -73,6 +73,8 @@ public static class ResidentCommsRules
         ["NOTICE_WELCOME_GUIDE"] = "How to join the Wi-Fi, where the laundry room is, and who to call after hours.",
         ["NOTICE_MOVE_IN_WEEK"] = "Move-in is close. Your arrival window, the loading zone and the first-night checklist are in the Arrival tab.",
         ["NOTICE_RENT_REMINDER"] = "Your rent is coming due. You can see what you owe on the Pay tab.",
+        ["NOTICE_FILTER_CHANGE"] = "The air filter in your home is due to be changed. A technician may need to come in.",
+        ["NOTICE_PEST_VISIT"] = "A pest control visit is planned for your building. Ask the front desk if you want your home included.",
         ["NOTICE_EVENT"] = "There is an event in your building. Everyone is welcome.",
         ["REQ_INSURANCE"] = "Add your policy reference code and the dates it covers. Only the reference code is kept here, never the policy document.",
         ["REQ_GUARANTOR"] = "Your guarantor still has steps to finish. Ask them to complete the link they were sent, then mark this done.",
@@ -89,7 +91,7 @@ public static class ResidentCommsRules
     };
 
     /// <summary>Only a notice carries a day, and only a notice about something that happens on a day.</summary>
-    public static bool TakesDate(TouchpointTemplate t) => t.Kind == TouchpointKinds.Notice && t.Code is "NOTICE_OUTAGE" or "NOTICE_EVENT" or "NOTICE_EMERGENCY";
+    public static bool TakesDate(TouchpointTemplate t) => t.Kind == TouchpointKinds.Notice && t.Code is "NOTICE_OUTAGE" or "NOTICE_EVENT" or "NOTICE_EMERGENCY" or "NOTICE_FILTER_CHANGE" or "NOTICE_PEST_VISIT";
 
     /// <summary>The words a resident reads: the fixed sentence, then the day when one was given.</summary>
     public static string Body(TouchpointTemplate t, DateOnly? onDate)

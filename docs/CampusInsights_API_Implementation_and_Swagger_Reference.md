@@ -1667,6 +1667,7 @@ The demonstration date replaces "today" for business dates only. Sign-in, access
 | --- | --- |
 | `GET /living/me`, `POST /living/me/phase-seen` | `LIVING.USE` (residents only) |
 | `POST /living/demo/next-phase` | `LIVING.USE`; 404 unless `Living:DemoControls`; demonstration residents only; audited |
+| `GET /living/my-data` | `LIVING.USE`; a CSV of the resident's own record, no codes or identifiers; `no-store`; audited with the row count |
 
 A resident token reaches only `LIVING.*` endpoints, and no other token reaches them. No route takes a resident identifier: the record is resolved from the token. `POST /auth/login` returns `user.accessDomain`.
 
@@ -1741,6 +1742,8 @@ All `LIVING.USE` (residents only); none names a resident. Items and areas are ad
 | `GET /living/household/bills`, `POST /living/household/bills`, `DELETE /living/household/bills/{id}` | Shared bills paid by a member, an equal split in cents, each person's net and a short settle-up list. Non-binding: nothing is collected. You may remove only a bill you paid. |
 | `GET /living/renewal/offer`, `POST /living/renewal/decision`, `GET /living/renewal/group` | CL11: the resident's renewal offer, their answer (explicit tick and wording version; changeable until the offer closes; signs nothing) and who in the household has answered, never what. |
 | `GET /analytics/renewals/intentions` (`LEASING.READ`) | CL11, for staff: counts of answers and leaving reasons in scope; no resident, home or property. |
+| `GET /living/move-out`, `PUT .../checks/{itemCode}`, `PUT .../bookings/{kind}`, `PUT .../forwarding`, `POST .../pulse`, `POST .../demo-advance` | CL12: self-audit, inspection and key-return times, deposit tracker, forwarding address, final bills and check-in. Deductions are confirmed or disputed through their update. Nothing moves money. |
+| `GET /turns/move-outs` (`OPERATIONS.READ`) | CL12, for staff: units in a property with a booked inspection or key return; no resident is named and no turn stage moves. |
 | `GET /living/readiness` | The checklist in three groups with each item's status, `allowed` actions and progress (required items done over required items; `percent` is absent when nothing is required). |
 | `POST /living/readiness/{itemCode}/act` | `START`, `COMPLETE`, `REFERENCE` (4 to 24 letters, digits or hyphens; a business code, never a document) or `RESET`. 409 for an action the item does not allow now or a staff-verified item; 400 for a bad reference. Recording or removing the readiness milestone follows from progress. Audited with codes only. |
 | `GET /living/arrival` | Move-in date, open slots at the resident's property (room left, `full`, `mine`), the booking and its fast-pass code. Past slots are not offered. |

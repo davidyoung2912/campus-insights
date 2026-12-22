@@ -218,6 +218,8 @@ UNION ALL
 SELECT N'MoveInSlotsSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=28 THEN N'PASS' ELSE N'FAIL' END Result FROM app.MoveInSlot;
 SELECT N'LivingRenewalSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6 AND (SELECT COUNT(*) FROM app.HouseholdRenewalMark)=2
  AND EXISTS(SELECT 1 FROM app.ResidentRenewalDecision) THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentRenewalOffer;
+SELECT N'LivingMoveOutSeeded' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=6 AND (SELECT COUNT(*) FROM app.ResidentDepositLine)=2
+ AND (SELECT COUNT(*) FROM app.ResidentMoveOutCheck)=7 THEN N'PASS' ELSE N'FAIL' END Result FROM app.ResidentDeposit;
 SELECT N'ChecklistItemUnknown' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result
 FROM app.ResidentChecklist WHERE ItemCode NOT IN(N'confirm-details',N'emergency-contact',N'read-handbook',N'lease-signature',N'payment-setup',N'student-status',N'renters-insurance',N'guarantor');
 SELECT N'InspectionSubmittedWithoutAllAreas' CheckName,COUNT_BIG(*) ActualValue,CASE WHEN COUNT_BIG(*)=0 THEN N'PASS' ELSE N'FAIL' END Result

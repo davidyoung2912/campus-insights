@@ -13,6 +13,7 @@ import { PageHeader } from '../../../shared/ui/PageHeader'
 import { ScenarioSwitcher } from '../../../shared/ui/ScenarioSwitcher'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
 import { boardColumns, readyChart, riskLabel, TURN_STAGES } from '../logic/turnModel'
+import { MoveOutsCard } from './MoveOutsCard'
 
 type Write = Parameters<ReturnType<typeof usePropertySheet<TurnBoardData>>['save']['mutate']>[0]
 
@@ -73,6 +74,7 @@ function Body({ d, save, busy }: { d: TurnBoardData; save: (w: Write) => void; b
           </section>
         ))}
       </div>
+      <MoveOutsCard propertyId={d.propertyId} />
       <ChartWidget chart={readyChart(d)} headingLevel={2} />
       {d.charts?.map((c) => <ChartWidget key={c.title} chart={c} headingLevel={2} />)}
       {open && <TurnDialog item={open} d={d} save={save} busy={busy} onClose={() => setOpenId(null)} />}

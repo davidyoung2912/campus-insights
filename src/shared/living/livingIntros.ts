@@ -139,7 +139,7 @@ export const LIVING_INTROS: readonly LivingIntro[] = [
     goals: ['Leave your home in the condition you found it', 'Know what, if anything, will be deducted and why', 'Tell the building where to send what is yours'],
     needs: ['A checklist so nothing surprises me', 'To see what costs what before I leave', 'My deposit tracked from start to finish', 'A way to dispute a deduction'],
     features: [
-      { title: 'Self-audit and key return', text: 'A checklist to leave your home right, with photos and the return of your keys.', page: 'Self-audit and key return', route: '/living/move-out/checklist' },
+      { title: 'Self-audit and key return', text: 'A checklist to leave your home right, with estimated charges, and times for your inspection and key return.', page: 'Self-audit and key return', route: '/living/move-out/checklist' },
       { title: 'Deposit tracker', text: 'Follow your deposit from move-out to refund.', page: 'Deposit tracker', route: '/living/move-out/deposit' },
       { title: 'Forwarding address', text: 'Where to send your deposit and any last post.', page: 'Forwarding address', route: '/living/move-out/deposit/forwarding' },
       { title: 'Donation drop-off', text: 'Drop off what you are not taking with you.', page: 'Donation drop-off', route: '/living/move-out/wrap-up' },

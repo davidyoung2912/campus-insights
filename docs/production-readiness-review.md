@@ -91,6 +91,25 @@ Not production ready. Nothing in CE4 to CON6 has been compiled by Claude; the ow
 | Wording on money, guaranty and legal status read by a person | OPEN | untuned (plan D10) |
 | Accessibility and browser checks | OPEN | listed in `docs/accessibility-audit.md` |
 
+## Campus Living (added 2026-12-21, CL13)
+
+Not production ready. Parts of CL8 to CL13 have not been compiled or run by Claude; the owner runs the schema, seeds, `dotnet build` and `dotnet test`. Feature by feature: `docs/living-requirements-coverage.md`.
+
+| Gate | Status | Evidence |
+|---|---|---|
+| A resident reaches only their own record, and nothing of Insights; staff reach no Living route | MET (owner runs) | `app.fnResidentSelf`, `PermissionFilter`, `LivingApiTests` |
+| No identifier or internal key in Living routes or payloads (a touchpoint's public id excepted) | MET (owner runs) | `LivingApiTests`, `touchpoints.test.ts` |
+| Acknowledgement is explicit, versioned and can be disputed; silence is never agreement | MET (owner runs) | `TouchpointTests` |
+| A resident can take a copy of their own data | MET (owner runs) | `GET /living/my-data`, `LivingRecordsApiTests` |
+| Deletion, correction and retention of resident data | OPEN | no process and no retention period |
+| Real sign-in, push, SMS, email, payment, signature, access and insurance | OPEN | all simulated |
+| Photo upload with limits and metadata removal | OPEN | sample photos only (D4) |
+| Staff handling of requests, disputes, board moderation and extensions | OPEN | partly demonstration controls |
+| Reminder and expiry jobs | OPEN | rules are tested, no job applies them |
+| Consent and legal wording read by a person; review-prompt rule (D6) | OPEN | untuned |
+| Runbook and load profile | PARTLY | `docs/runbooks/campus-living.md`, `--profile living`; neither exercised |
+| Accessibility and browser checks | OPEN | listed in `docs/accessibility-audit.md` |
+
 ## Winston (added 2026-12-07)
 
 Not production ready. In place: a fixed tool list with no write path, prepared steps that use the existing endpoints under the person's own permission, per-kind and overall switches (`Winston:Enabled`, `Winston:DisabledKinds`), and counts-only measurement. Outstanding: the `dotnet` build and tests for the latest changes, the schema run for `ops.WinstonProposalCount`, any browser or screen reader check, an evaluation with a model key, and a decision on whether a model may read ownership and legal data.

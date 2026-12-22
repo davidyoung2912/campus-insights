@@ -40,3 +40,15 @@ Covered by the same automated checks (lint, contrast, `accessibility.test.ts`). 
 Checked in the code only: the drawer reuses `DockPanel` or `Dialog`; focus follows a tool opening and returns to its button; the pin and group buttons keep one name and report pressed or expanded; copy, save and update results are announced.
 
 By hand: Alt+T and Escape; focus return when opened from the edge tab (it is hidden while the drawer is docked); switching to Winston from **Ask Winston** (focus should land in Winston); **Create an action** while already on Work; the range sliders' announced values; 200% zoom and 320 px width with a result open; the pin's pressed state in all three themes.
+
+## Campus Living (added 2026-12-21, CL13)
+
+Covered by the same automated checks (lint, contrast in light and dark for Living's colours, `accessibility.test.ts`, the shared dialog). Not tried in a browser or with a screen reader. For the manual pass:
+
+- Keyboard only: the launcher, the sign-in, then each of the six demonstration residents' tabs; the bottom bar and the left rail.
+- Search (button and Ctrl+K): focus moves into the dialog, results are announced, Escape returns focus.
+- Arrange Home: each Up, Down, Show, Hide, Pin and Unpin button says which block or page it acts on; check focus after a block moves or a button becomes disabled.
+- Acknowledging: the unticked box, the disabled Confirm, the dispute reason and its error.
+- Move-in inspection, move-out booking times, amenity slots: target size on a phone (2.5.8).
+- My records printed, and at 200% and 400% zoom.
+- Privacy and my data: the download's progress and result are announced.

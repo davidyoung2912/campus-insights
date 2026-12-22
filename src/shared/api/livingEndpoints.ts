@@ -1,11 +1,15 @@
 import { http } from '../auth/instance'
-import type { LivingRenewalData, LivingRenewalGroupData, RenewalDecisionRequest, AnnouncementsData, BillsData, BoardData, ClubsData, EventsData, NewBillRequest, NewPostRequest, PackingData, ReportPostRequest, RsvpRequest, ChoresData, HouseholdAgreementData, HouseholdData, ProposeAgreementRequest, SaveSharingRequest, AmenitiesData, AmenityBookRequest, BalanceData, GuestsData, NewGuestRequest, NewRequestRequest, PackagesData, RateRequestRequest, RequestsData, ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData } from './types'
+import type { LivingRenewalData, LivingRenewalGroupData, RenewalDecisionRequest, AnnouncementsData, BillsData, BoardData, ClubsData, EventsData, NewBillRequest, NewPostRequest, PackingData, ReportPostRequest, RsvpRequest, ChoresData, HouseholdAgreementData, HouseholdData, ProposeAgreementRequest, SaveSharingRequest, AmenitiesData, AmenityBookRequest, BalanceData, GuestsData, NewGuestRequest, NewRequestRequest, PackagesData, RateRequestRequest, RequestsData, ConnectRelayShownData, ArrivalData, DeliveryLogData, InspectionData, InspectionSaveRequest, ReadinessActRequest, ReadinessData, Envelope, LivingMeData, NotificationPrefsData, NotificationPrefsRequest, TouchpointDetailData, TouchpointListData, TouchpointRespondRequest, TouchpointSummaryData, MoveOutData, MoveOutCheckRequest, MoveOutBookRequest, ForwardingRequest, MoveOutPulseRequest,
+} from './types'
 
 /** Campus Living reads and writes. None takes an identifier: "me" is whoever the token says, resolved on the server. */
 export const getLivingMe = (signal?: AbortSignal) => http.get<Envelope<LivingMeData>>('/living/me', { signal })
 
 /** Remembers that the resident has seen the current lease phase (the phase introduction calls it). */
 export const markPhaseSeen = () => http.post<Envelope<LivingMeData>>('/living/me/phase-seen')
+
+/** The resident's own record as a CSV the server builds. */
+export const downloadMyData = () => http.getBlob('/living/my-data')
 
 /** Demonstration only: moves the demonstration resident to the next lease phase. Answers 404 when the switch is off, 403 for a real resident, 409 in the last phase. */
 export const advanceDemoPhase = () => http.post<Envelope<LivingMeData>>('/living/demo/next-phase')
@@ -99,3 +103,9 @@ export const markChoreDone = (code: string) => http.post<Envelope<ChoresData>>(`
 export const getRenewalOffer = (signal?: AbortSignal) => http.get<Envelope<LivingRenewalData>>('/living/renewal/offer', { signal })
 export const decideRenewal = (body: RenewalDecisionRequest) => http.post<Envelope<LivingRenewalData>>('/living/renewal/decision', body)
 export const getRenewalGroup = (signal?: AbortSignal) => http.get<Envelope<LivingRenewalGroupData>>('/living/renewal/group', { signal })
+export const getMoveOut = (signal?: AbortSignal) => http.get<Envelope<MoveOutData>>('/living/move-out', { signal })
+export const setMoveOutCheck = (code: string, body: MoveOutCheckRequest) => http.put<Envelope<MoveOutData>>(`/living/move-out/checks/${code}`, body)
+export const bookMoveOut = (kind: string, body: MoveOutBookRequest) => http.put<Envelope<MoveOutData>>(`/living/move-out/bookings/${kind}`, body)
+export const setForwardingAddress = (body: ForwardingRequest) => http.put<Envelope<MoveOutData>>('/living/move-out/forwarding', body)
+export const answerMoveOutPulse = (body: MoveOutPulseRequest) => http.post<Envelope<MoveOutData>>('/living/move-out/pulse', body)
+export const advanceMoveOutDemo = () => http.post<Envelope<MoveOutData>>('/living/move-out/demo-advance')
