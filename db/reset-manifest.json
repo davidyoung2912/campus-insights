@@ -330,6 +330,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/81-cycles-commentary.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

@@ -201,6 +201,13 @@ Source: `docs/CampusOne_North_Star_Future_Operating_System_Vision.md`. A vision,
 
 Page tips in the constituent frame (front end only, not checked in a browser): at least six for every tab page, Me, All sections and Display settings of every app it draws, keyed by `domain/constituentApps/tipKey.ts` and passed to `PageHeader` (`tipId`), so a locked page and the introduction show none. Words: `src/shared/tips/suiteTips.ts` (Winston: Projects, Talent, Safety) and `src/shared/tips/apps/` (Hudson: one file per app, `frame.ts` for settings and sections), loaded on demand by `TipCard`. `src/gates/suiteTips.test.ts` keeps them in step with the app definitions. Resident Campus Living tips stay in `shared/tips/livingTips.ts`, keyed by address.
 
+## Collaboration C7: operating cycles and commentary
+
+Plan `collaboration-c7-plan.md`. Tables `app.Cycle`, `.CycleStep`, `.CycleTemplateStep`, `.Commentary`, `.PartnerPackBlock`; seed `81-cycles-commentary.sql`.
+Server: `Domain/CycleRules.cs` (the six templates, periods, opening and completing, late effect) and `Domain/CommentaryRules.cs` (subjects, who reads, writes and reviews, draft from figures); tests `CycleRulesTests.cs`. `Data/CycleStore.cs` (owners, sweep, evidence SQL), `Data/CommentaryStore.cs`, `Services/{Cycle,Commentary}Service.cs`, `Endpoints/{Cycle,Commentary}Endpoints.cs` (`/cycles`, `/cycle-templates`, `/commentary`, `/partnerships/{id}/packs/{packId}/commentary`). The sweep runs from `ExceptionRuleRunner` (hourly) and after every change. New evidence needs a code, a branch of the SQL and `gates/cycles.test.ts`, which also keeps seed 81 in step with the month close template.
+Client: `features/work/ui/{CyclesScreen,CycleScreen,CommentaryScreen}.tsx`, `features/work/logic/cycles.ts`, `shared/coordination/ui/LockedCommentary.tsx` (on Meeting packs), `features/partnerships/ui/PackCommentary.tsx`, `shared/api/cycleEndpoints.ts`.
+Rules: money subjects and summaries need finance access; nobody reviews their own block; commentary words never go into a notice, Slack or the audit log; time taken is by step, never by person.
+
 ## Collaboration C5: early warning
 
 Plan `collaboration-c5-plan.md`. Tables `app.HeadsUp`, `app.KnockOnAlert`, `ops.KnockOnRule`; seed `80-early-warning.sql`; fixtures section 91.

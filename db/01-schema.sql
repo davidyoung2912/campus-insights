@@ -5238,5 +5238,58 @@ IF OBJECT_ID(N'app.KnockOnAlert',N'U') IS NULL CREATE TABLE app.KnockOnAlert(
  CONSTRAINT FK_KnockOnAlert_Recipient FOREIGN KEY(RecipientUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT CK_KnockOnAlert_Response CHECK(ResponseCode IS NULL OR ResponseCode IN(N'USEFUL',N'NOT_RELEVANT',N'CASE')));
 GO
+
+/* Operating cycles and write-once commentary (collaboration C7). A cycle is one run of a template for a period; its steps carry their own owner and date, so changing a template leaves a
+   running cycle alone. Commentary is one block per place, period and subject. */
+IF OBJECT_ID(N'app.Cycle',N'U') IS NULL CREATE TABLE app.Cycle(
+ CycleKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), TemplateCode NVARCHAR(30) NOT NULL, PeriodStartDate DATE NOT NULL,
+ StartedByUserKey BIGINT NOT NULL, StartedAtUtc DATETIME2(3) NOT NULL, CompletedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Cycle_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_Cycle_Period UNIQUE(TemplateCode,PeriodStartDate),
+ CONSTRAINT FK_Cycle_StartedBy FOREIGN KEY(StartedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.CycleStep',N'U') IS NULL CREATE TABLE app.CycleStep(
+ CycleStepKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), CycleKey BIGINT NOT NULL, StepCode NVARCHAR(30) NOT NULL, Title NVARCHAR(100) NOT NULL,
+ PropertyKey BIGINT NULL, DutyCode NVARCHAR(20) NULL, RoleCode NVARCHAR(40) NULL, OwnerUserKey BIGINT NULL, DueDate DATE NOT NULL, EvidenceCode NVARCHAR(30) NULL,
+ AfterCodes NVARCHAR(300) NOT NULL DEFAULT N'', Position INT NOT NULL, StateCode NVARCHAR(10) NOT NULL, OpenedAtUtc DATETIME2(3) NULL, CompletedAtUtc DATETIME2(3) NULL,
+ CompletedByUserKey BIGINT NULL, NoteText NVARCHAR(300) NULL, OverdueToldAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_CycleStep_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_CycleStep_Once UNIQUE(CycleKey,StepCode,PropertyKey),
+ CONSTRAINT FK_CycleStep_Cycle FOREIGN KEY(CycleKey) REFERENCES app.Cycle(CycleKey),
+ CONSTRAINT FK_CycleStep_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_CycleStep_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CycleStep_CompletedBy FOREIGN KEY(CompletedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CycleStep_State CHECK(StateCode IN(N'WAITING',N'OPEN',N'DONE')));
+/* A change to a template: a new due day for one of its steps, or a step a manager added (with a title and a duty). */
+IF OBJECT_ID(N'app.CycleTemplateStep',N'U') IS NULL CREATE TABLE app.CycleTemplateStep(
+ CycleTemplateStepKey BIGINT IDENTITY PRIMARY KEY, TemplateCode NVARCHAR(30) NOT NULL, StepCode NVARCHAR(30) NOT NULL, Title NVARCHAR(100) NULL, DutyCode NVARCHAR(20) NULL,
+ DueDay INT NOT NULL, PerProperty BIT NOT NULL DEFAULT(0), AfterCodes NVARCHAR(300) NOT NULL DEFAULT N'', UpdatedByUserKey BIGINT NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CycleTemplateStep UNIQUE(TemplateCode,StepCode),
+ CONSTRAINT FK_CycleTemplateStep_User FOREIGN KEY(UpdatedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF OBJECT_ID(N'app.Commentary',N'U') IS NULL CREATE TABLE app.Commentary(
+ CommentaryKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), LevelCode NVARCHAR(10) NOT NULL, PropertyKey BIGINT NULL, RegionKey BIGINT NULL,
+ OrganizationKey BIGINT NULL, PeriodStartDate DATE NOT NULL, SubjectCode NVARCHAR(40) NOT NULL, WhatText NVARCHAR(600) NOT NULL, WhyText NVARCHAR(600) NULL, DoingText NVARCHAR(600) NULL,
+ HelpText NVARCHAR(600) NULL, StatusCode NVARCHAR(10) NOT NULL, AuthorUserKey BIGINT NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL, SubmittedAtUtc DATETIME2(3) NULL,
+ ReviewedByUserKey BIGINT NULL, ReviewedAtUtc DATETIME2(3) NULL, ReviewedActual DECIMAL(19,4) NULL, ReviewedBudget DECIMAL(19,4) NULL, LockedByUserKey BIGINT NULL,
+ LockedAtUtc DATETIME2(3) NULL, ReturnQuestion NVARCHAR(300) NULL,
+ CONSTRAINT UQ_Commentary_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_Commentary_Once UNIQUE(LevelCode,PeriodStartDate,SubjectCode,PropertyKey,RegionKey,OrganizationKey),
+ CONSTRAINT FK_Commentary_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Commentary_Region FOREIGN KEY(RegionKey) REFERENCES dw.DimRegion(RegionKey),
+ CONSTRAINT FK_Commentary_Organization FOREIGN KEY(OrganizationKey) REFERENCES dw.DimOrganization(OrganizationKey),
+ CONSTRAINT FK_Commentary_Author FOREIGN KEY(AuthorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Commentary_Reviewer FOREIGN KEY(ReviewedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Commentary_LockedBy FOREIGN KEY(LockedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Commentary_Status CHECK(StatusCode IN(N'DRAFT',N'SUBMITTED',N'REVIEWED',N'LOCKED')),
+ CONSTRAINT CK_Commentary_Level CHECK((LevelCode=N'PROPERTY' AND PropertyKey IS NOT NULL AND RegionKey IS NULL AND OrganizationKey IS NULL)
+   OR (LevelCode=N'REGION' AND RegionKey IS NOT NULL AND PropertyKey IS NULL AND OrganizationKey IS NULL)
+   OR (LevelCode=N'PORTFOLIO' AND OrganizationKey IS NOT NULL AND PropertyKey IS NULL AND RegionKey IS NULL)));
+/* The locked blocks chosen to go out with a partner pack (COM-04). */
+IF OBJECT_ID(N'app.PartnerPackBlock',N'U') IS NULL CREATE TABLE app.PartnerPackBlock(
+ PartnerPackBlockKey BIGINT IDENTITY PRIMARY KEY, PartnerPackKey BIGINT NOT NULL, CommentaryKey BIGINT NOT NULL, AddedByUserKey BIGINT NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_PartnerPackBlock UNIQUE(PartnerPackKey,CommentaryKey),
+ CONSTRAINT FK_PartnerPackBlock_Pack FOREIGN KEY(PartnerPackKey) REFERENCES app.PartnerPack(PartnerPackKey),
+ CONSTRAINT FK_PartnerPackBlock_Commentary FOREIGN KEY(CommentaryKey) REFERENCES app.Commentary(CommentaryKey),
+ CONSTRAINT FK_PartnerPackBlock_User FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
 SET NOEXEC OFF;
 GO

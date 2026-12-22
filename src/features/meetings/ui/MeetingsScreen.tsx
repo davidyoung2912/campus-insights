@@ -3,6 +3,7 @@ import { Link } from 'react-router'
 import type { MeetingPackData } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
+import { LockedCommentary } from '../../../shared/coordination/ui/LockedCommentary'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { CalendarDays, CalendarCheck, Archive, ArchiveRestore, Trash2, Plus, CalendarPlus } from '../../../shared/ui/icons'
@@ -26,6 +27,7 @@ export default function MeetingsScreen() {
         {q.isError && <p role="alert">Meeting packs could not be loaded.</p>}
         {q.isSuccess && packs.length === 0 && <p>No meeting packs yet. Create one below.</p>}
         {packs.map((p) => <PackCard key={p.packId} pack={p} />)}
+        <LockedCommentary />
         <NewPack />
       </div>
     </>

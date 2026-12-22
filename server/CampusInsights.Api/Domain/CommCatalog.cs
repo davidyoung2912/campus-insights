@@ -109,6 +109,10 @@ public static class CommCatalog
         E("KNOCKON_SUMMARY", "Several things may affect your work", "KNOCKON", Attention.Info, Redaction.CountOnly),
         E("HEADSUP_RAISED", "A heads-up for your duty", "HEADSUP", Attention.ByDate),
         E("HEADSUP_CLOSED", "Your heads-up was closed", "HEADSUP", Attention.Info, Redaction.InAppOnly),
+        E("CYCLE_STEP_OPEN", "A cycle step is yours to do", "CYCLE_STEP", Attention.ByDate),
+        E("CYCLE_STEP_OVERDUE", "A cycle step is late", "CYCLE_STEP", Attention.ByDate),
+        E("COMMENTARY_SUBMITTED", "Commentary is waiting for your review", "COMMENTARY", Attention.ByDate, Redaction.InAppOnly),
+        E("COMMENTARY_RETURNED", "Your commentary was returned with a question", "COMMENTARY", Attention.ByDate, Redaction.InAppOnly),
         E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
     ];
 

@@ -5,7 +5,7 @@ import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin, Radar } from '../../../shared/ui/icons'
+import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox, FolderOpen, CalendarCheck, Megaphone, MapPin, Radar, RefreshCw, StickyNote } from '../../../shared/ui/icons'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
@@ -85,6 +85,8 @@ export default function WorkScreen() {
         <RelatedPages pages={[
           { to: '/work/day', label: 'The day', icon: CalendarCheck, permission: 'PORTFOLIO.READ' },
           { to: '/work/ahead', label: 'Ahead', icon: Radar, permission: 'PORTFOLIO.READ' },
+          { to: '/work/cycles', label: 'Cycles', icon: RefreshCw, permission: 'PORTFOLIO.READ' },
+          { to: '/work/commentary', label: 'Commentary', icon: StickyNote, permission: 'PORTFOLIO.READ' },
           { to: '/work/announcements', label: 'Announcements', icon: Megaphone, permission: 'PORTFOLIO.READ' },
           { to: '/work/places', label: 'Places', icon: MapPin, permission: 'PORTFOLIO.READ' },
           { to: '/work/approvals', label: 'Waiting for my approval', icon: ThumbsUp, permission: 'PORTFOLIO.READ' },

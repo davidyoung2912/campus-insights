@@ -41,6 +41,9 @@ public sealed class ExceptionRuleRunner(IServiceScopeFactory scopes, ILogger<Exc
                 // And tells other teams what may affect them (EWS-04).
                 var knockOns = await scope.ServiceProvider.GetRequiredService<IEarlyWarningService>().RunKnockOnAsync(stoppingToken);
                 if (knockOns > 0) log.LogInformation("Raised {Count} knock-on alerts", knockOns);
+                // And moves operating cycles on from the records, telling owners what opened or is late (CYC-02, 03).
+                var cycleSteps = await scope.ServiceProvider.GetRequiredService<ICycleService>().SweepAsync(stoppingToken);
+                if (cycleSteps > 0) log.LogInformation("Moved {Count} cycle steps", cycleSteps);
             }
             catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Scheduled exception rule run failed"); }
         }

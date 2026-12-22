@@ -88,6 +88,11 @@ IF SCHEMA_ID(N'slacksim') IS NOT NULL EXEC(N'DROP SCHEMA slacksim');
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.PartnerPackBlock;
+DROP TABLE IF EXISTS app.Commentary;
+DROP TABLE IF EXISTS app.CycleTemplateStep;
+DROP TABLE IF EXISTS app.CycleStep;
+DROP TABLE IF EXISTS app.Cycle;
 DROP TABLE IF EXISTS app.KnockOnAlert;
 DROP TABLE IF EXISTS ops.KnockOnRule;
 DROP TABLE IF EXISTS app.HeadsUp;

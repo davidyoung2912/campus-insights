@@ -12,7 +12,7 @@
 | SL3 | Events from every app, Share to Slack, preferences, digests | L | additive | built (SQL and C# not run): `collaboration-sl3-plan.md` |
 | C5 | Early warning: horizon, knock-on alerts, heads-ups, projected exceptions | L | additive | built (SQL and C# not run): `collaboration-c5-plan.md` |
 | C6 | Incident command and resident notices | L | additive | proposed |
-| C7 | Operating cycles and write-once commentary | L | additive | proposed |
+| C7 | Operating cycles and write-once commentary | L | additive | built (.NET and SQL not run): `collaboration-c7-plan.md` |
 | SL4 | `/campus` commands, shortcuts, modals, App Home, link previews, temporary channels | M | small | proposed |
 | C8 | Meetings that carry themselves, decisions, committees, approvals that do not stall | M | additive | proposed |
 | C9 | Shared work with vendors, universities and owners, through the apps they already have | L | additive | proposed |

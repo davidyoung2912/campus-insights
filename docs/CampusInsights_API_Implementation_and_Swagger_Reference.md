@@ -1982,6 +1982,19 @@ Residents and families never call these: an announcement for them is written to 
 
 The horizon is computed on each read. Alerts are raised by the hourly job.
 
+## Operating cycles and commentary (collaboration C7)
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/cycles`; `GET .../{cycleId}` | PORTFOLIO.READ; steps only at your properties | Cycles and templates; the board with owners, dates, late effect and time per step |
+| `POST /api/v1/cycles` | RESPONSIBILITY.MANAGE or PLAN.APPROVE | Start a cycle for a period |
+| `POST /api/v1/cycles/{cycleId}/steps/{stepId}/complete` | ACTIONS.WRITE; the step's owner or a manager | Complete a step no record can show |
+| `PUT /api/v1/cycle-templates/{code}/steps/{step}`; `POST .../steps` | RESPONSIBILITY.MANAGE or PLAN.APPROVE | Change a due day or add a step; running cycles keep their copy |
+| `GET /api/v1/commentary?period=` | PORTFOLIO.READ; money subjects and summaries need FINANCE.READ | Blocks by place and subject with figures, last period and who will read |
+| `PUT /api/v1/commentary`; `POST .../{id}/submit` | ACTIONS.WRITE; summaries also a manager | Write and submit a block |
+| `POST /api/v1/commentary/{id}/review|return|lock` | A manager; review and return by someone other than the author | Review, return with a question, lock |
+| `GET`, `PUT /api/v1/partnerships/{id}/packs/{packId}/commentary` | PARTNER.READ on the agreement | Choose locked, non-money blocks for a draft pack |
+
 ### Entries from other apps (industry expansion V2l)
 
 `GET` and `POST /living/asks` (`LIVING.USE`): what a resident can ask of the office and what they have asked. `POST /leasing/me/group-enquiry` (`LEASING.USE`): a group or short-stay enquiry about a listed property. `POST /leasing/team/leads/{leadId}/lost` (`LEASINGTEAM.LEADS`): why a lead did not go ahead. Each files a record on the matching Insights review.
