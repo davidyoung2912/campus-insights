@@ -370,7 +370,7 @@ public static class ReviewCatalog
 
         Create("programmes", "plan-event", "Plan an event", PermissionCodes.ActionsWrite, "EVENT_PLAN", ReviewStatus.Open, Text("title", "What the event is"), Number("amount", "Budget", 0, 20000), Date("targetDate", "On")),
         Move("programmes", "close-event", "Record it held", PermissionCodes.ActionsWrite, "EVENT_PLAN", Open, ReviewStatus.Done, Number("secondAmount", "Attendance", 0, 5000)),
-        About("programmes", "approve-event-budget", "Ask to approve the budget", PermissionCodes.ActionsWrite, "EVENT_BUDGET", ReviewStatus.Pending),
+        About("programmes", "ask-event-budget", "Ask to approve the budget", PermissionCodes.ActionsWrite, "EVENT_BUDGET", ReviewStatus.Pending),
         .. Decision("programmes", "event-budget", PermissionCodes.SupplyApprove, "EVENT_BUDGET"),
         About("programmes", "record-attendance", "Record attendance", PermissionCodes.ActionsWrite, "ATTENDANCE_RECORD", ReviewStatus.Done, Number("secondAmount", "Attendance", 0, 5000)),
         About("programmes", "repeat-programme", "Repeat it", PermissionCodes.ActionsWrite, "PROGRAMME_CALL", ReviewStatus.Done, Text("note", "What to change")),

@@ -62,7 +62,7 @@ public static class ProgrammeReviews
         page.List("planned", "Planned, soonest first", [("Property", "TEXT"), ("Type", "TEXT"), ("On", "DATE"), ("Budget", "CURRENCY")],
             f.Events.Where(e => e.EventDate > page.AsOf).OrderBy(e => e.EventDate).ThenBy(e => e.EventCode, StringComparer.Ordinal).Select(e => new ReviewLine(e.EventCode,
                 [page.Name(e.PropertyCode), Words(e.TypeCode), e.EventDate, e.PlannedCost], $"{Words(e.TypeCode)} event at {page.Name(e.PropertyCode)}", Property(e.PropertyCode),
-                Actions: ["approve-event-budget"], Amount: e.PlannedCost)),
+                Actions: ["ask-event-budget"], Amount: e.PlannedCost)),
             "Nothing is planned.");
         page.List("thin", "Few came", [("Property", "TEXT"), ("Type", "TEXT"), ("On", "DATE"), ("Spent", "CURRENCY"), ("Came", "COUNT")],
             thin.OrderByDescending(e => e.ActualCost).ThenBy(e => e.EventCode, StringComparer.Ordinal).Select(e => new ReviewLine(e.EventCode,
