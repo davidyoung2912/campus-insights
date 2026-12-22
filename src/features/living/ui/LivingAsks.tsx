@@ -38,7 +38,7 @@ export function LivingAsks() {
         {chosen && chosen.choices.length > 0 && (
           <SelectField label="Which?" value={choice} emptyLabel="Pick one" options={chosen.choices.map((c) => ({ value: c.code, label: c.label }))} onChange={setChoice} />
         )}
-        {chosen && <Field label="Anything to add (optional)" maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />}
+        {chosen && <Field label="Anything to add (optional)" hint={chosen.code === 'ACCOMMODATION_ASK' ? 'Do not include medical details. A person will contact you.' : undefined} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />}
         <Button icon={Send} disabled={!chosen || (chosen.choices.length > 0 && !choice) || send.isPending} onClick={() => send.mutate()}>Send</Button>
         {problem && <p role="alert" className="field__error">{problem}</p>}
       </div>

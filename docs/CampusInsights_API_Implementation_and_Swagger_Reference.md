@@ -2074,3 +2074,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `campus` (`PORTFOLIO.READ`; `GET /dashboards/campus`): planning and records need `ACTIONS.WRITE`; admissions marketing needs `MARKET.WORK`.
 
 Industry expansion V4 adds nine count rule kinds: `LISTINGS_MISSING_FEES_ABOVE`, `REQUESTS_UNREPLIED_ABOVE`, `PROGRAMME_THIN_ABOVE`, `LOW_REVIEWS_UNANSWERED_ABOVE`, `NETWORK_BREACH_DAYS_ABOVE`, `LIVE_FOBS_ABOVE`, `SERVICE_WORK_LATE_ABOVE`, `URGENT_PART_WAITS_ABOVE`, `LARGE_EVENTS_AHEAD_ABOVE`.
+
+Industry expansion V4 screens in other apps: `GET /leasing/public/properties/{propertyId}/fees` (anonymous, rate limited) lists the approved mandatory monthly fees; `POST /living/asks` takes `ACCOMMODATION_ASK`, `LOCKOUT_REPORT` and `LOST_FOB`; `POST /crew/jobs/{jobId}/unit-records` also takes `PART_USED` and `DOOR_REPAIR`.

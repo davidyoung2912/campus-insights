@@ -181,3 +181,5 @@ Stores and suppliers (`dw.FactStockItem`, `FactSupplierOrder`, `FactTurnKit`, `F
 Campus intelligence (`dw.FactCampusDate`, `FactHousingRule`, `FactAdmissionSignal`, `FactCampusBedYear`, `FactShuttleDay`, `FactShuttleHour`, `FactPropertyAccess`, `FactCampusEvent`, `FactCampusSafetyMonth`): campus and property level only. Nothing identifies or tracks a student.
 
 V4 exception rules hold counts by property. None reads the conduct, accommodation or control tables.
+
+An accommodation request from a resident holds what is asked (a coded choice) and an optional note, read only by accommodation roles. The form asks the resident to leave out medical details.

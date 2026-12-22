@@ -6847,6 +6847,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/leasing/public/properties/{propertyId}/fees": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The monthly fees every lease at a listed property pays
+         * @description Anonymous and rate limited. Approved mandatory fees from the fee register, shown beside the rent. An unknown or unpublished property answers 404.
+         */
+        get: operations["getLeasingListingFees"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/leasing/public/properties/{propertyId}": {
         parameters: {
             query?: never;
@@ -9273,8 +9293,8 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Record a treatment or a replacement needed on a job's unit
-         * @description Files a record onto the Insights review of furniture, pests and water, for the property office to close. The job must be accepted, visible to the person and for a unit. The same record waiting for the unit answers 409. Audited with the kind only.
+         * Record a treatment, replacement, used part or door repair on a job's unit
+         * @description Files a record onto the Insights review that handles it (condition, supply chain or access), to be closed there. The job must be accepted, visible to the person and for a unit. The same record waiting for the unit answers 409. Audited with the kind only.
          */
         post: operations["createCrewUnitRecord"];
         delete?: never;
@@ -18168,7 +18188,7 @@ export interface components {
         };
         CreateCrewUnitRecordRequest: {
             /** @enum {string} */
-            kind: "TREATMENT" | "FURNITURE_ORDER";
+            kind: "TREATMENT" | "FURNITURE_ORDER" | "PART_USED" | "DOOR_REPAIR";
             note: string;
         };
         LateOpeningData: {
@@ -18180,6 +18200,14 @@ export interface components {
         };
         LeadLostRequest: {
             reason: string;
+        };
+        ListingFeeData: {
+            label: string;
+            monthlyAmount: number;
+        };
+        ListingFeesEnvelope: {
+            data: components["schemas"]["ListingFeeData"][];
+            meta: components["schemas"]["ResponseMeta"];
         };
         ResidentAsksDataEnvelope: {
             data: components["schemas"]["ResidentAsksData"];
@@ -72048,6 +72076,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeasingPublicListEnvelope"];
+                };
+            };
+            /** @description Validation or filter error. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Resource not found or intentionally concealed due to scope. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Rate or budget limit reached. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unexpected server error; correlation ID is supplied. */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Required dependency is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    getLeasingListingFees: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                propertyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful response. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingFeesEnvelope"];
                 };
             };
             /** @description Validation or filter error. */

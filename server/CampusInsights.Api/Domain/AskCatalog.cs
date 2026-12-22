@@ -12,6 +12,9 @@ public static class AskCatalog
         new("MATCH_PREFS", "My roommate preferences", "assignments", ["QUIET", "SOCIAL", "EARLY_RISER", "NIGHT_OWL"]),
         new("ROOM_ASK", "Ask to change room", "assignments", ["NOISE", "ROOMMATE", "ACCESSIBILITY", "OTHER"]),
         new("ADDON_ASK", "Ask for parking, a pet, furniture or storage", "addons", ["PARKING", "PET", "FURNITURE", "STORAGE"]),
+        new("ACCOMMODATION_ASK", "Ask for an accommodation", "accommodations", ["GROUND_FLOOR", "ACCESSIBLE_ROOM", "ASSISTANCE_ANIMAL", "OTHER"]),
+        new("LOCKOUT_REPORT", "I am locked out", "access", []),
+        new("LOST_FOB", "I lost my key or fob", "access", []),
     ];
 
     /// <summary>Why a lead did not go ahead; the warehouse history uses the same codes.</summary>

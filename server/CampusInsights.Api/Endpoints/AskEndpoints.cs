@@ -44,6 +44,10 @@ public static class AskEndpoints
                 Results.Ok(Envelope.Of(http, clock, await svc.LateOpeningsAsync(await current.LoadAsync(ct), ct), DataStatuses.Illustrative)))
             .WithTags("Campus Leasing").RequirePermission(PermissionCodes.LeasingTeamManage).WithName("getLeasingLateOpenings");
 
+        v1.MapGet("/leasing/public/properties/{propertyId:guid}/fees", async (Guid propertyId, HttpContext http, IAskService svc, IClock clock, CancellationToken ct) =>
+                Results.Ok(Envelope.Of(http, clock, await svc.ListingFeesAsync(propertyId, ct), DataStatuses.Illustrative)))
+            .AllowAnonymous().RequireRateLimiting(AuthEndpoints.BrowseLimiter).WithTags("Campus Leasing").WithName("getLeasingListingFees");
+
         return v1;
     }
 }

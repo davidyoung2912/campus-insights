@@ -61,6 +61,7 @@ public static class AccessReviews
                 [k.KeyCode, page.Name(k.PropertyCode), k.MoveOutDate, k.ReturnedDate], $"Fob {k.KeyCode}", Property(k.PropertyCode),
                 Actions: k.ReturnedDate is null ? ["deactivate-fob", "charge-replacement"] : ["deactivate-fob"])),
             "Every fob has been deactivated.");
+        page.RecordList("asked", "Reported by residents and technicians", ["LOCKOUT_REPORT", "LOST_FOB", "DOOR_REPAIR"], [], "Nothing is waiting.");
         page.RecordList("work", "Fobs, faults and charges", ["FOB_DEACTIVATE", "SITE_FAULT", "KEY_CHARGE"], [("Amount", "CURRENCY", r => r.Amount)], "Nothing recorded here.");
         page.RecordList("patrols", "Patrol cover changes", ["PATROL_CHANGE"], [("Hours a week", "COUNT", r => r.Amount)], "No change has been recorded.");
         page.Command("adjust-patrol");

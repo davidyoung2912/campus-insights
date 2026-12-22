@@ -140,6 +140,7 @@ public static class SupplyChainReviews
         page.List("jumps", "Prices well above their usual level", [("Part", "TEXT"), ("Latest", "CURRENCY"), ("Usual", "CURRENCY")],
             jumps.Select(p => new ReviewLine(p.Part, [Part(p.Part), p.Latest, p.Usual], $"Price of {Part(p.Part)}", page.Properties.FirstOrDefault()?.PropertyId)),
             "No price has jumped.");
+        page.RecordList("used", "Parts used on jobs", ["PART_USED"], [], "Nothing is waiting.");
         page.RecordList("work", "Issues, orders, transfers and claims", ["PART_ISSUE", "PART_ORDER", "PART_TRANSFER", "SUBSTITUTE_PART", "SHORT_DELIVERY", "WARRANTY_CLAIM", "RECALL_ACTION", "TOOL_BOOKING"],
             [("Quantity", "COUNT", r => r.Amount)], "Nothing recorded here.");
         page.RecordList("approvals", "Count adjustments, bulk buys and turn orders", ["COUNT_ADJUST", "BULK_BUY", "TURN_ORDER"], [("Quantity", "COUNT", r => r.Amount)], "Nothing is waiting.");

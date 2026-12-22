@@ -11982,6 +11982,33 @@ paths:
         '500': *id001
         '503': *id002
       security: []
+  /api/v1/leasing/public/properties/{propertyId}/fees:
+    get:
+      summary: "The monthly fees every lease at a listed property pays"
+      description: "Anonymous and rate limited. Approved mandatory fees from the fee register, shown beside the rent. An unknown or unpublished property answers 404."
+      operationId: getLeasingListingFees
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: propertyId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingFeesEnvelope'
+        '400': *id003
+        '404': *id006
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      security: []
   /api/v1/leasing/public/properties/{propertyId}:
     get:
       summary: "One property on the Campus Leasing public pages"
@@ -15889,8 +15916,8 @@ paths:
       - CREW.USE
   /api/v1/crew/jobs/{jobId}/unit-records:
     post:
-      summary: "Record a treatment or a replacement needed on a job's unit"
-      description: "Files a record onto the Insights review of furniture, pests and water, for the property office to close. The job must be accepted, visible to the person and for a unit. The same record waiting for the unit answers 409. Audited with the kind only."
+      summary: "Record a treatment, replacement, used part or door repair on a job's unit"
+      description: "Files a record onto the Insights review that handles it (condition, supply chain or access), to be closed there. The job must be accepted, visible to the person and for a unit. The same record waiting for the unit answers 409. Audited with the kind only."
       operationId: createCrewUnitRecord
       tags:
       - "Campus Crew"
@@ -31356,7 +31383,7 @@ components:
       type: object
       required: [kind, note]
       properties:
-        kind: { type: string, enum: [TREATMENT, FURNITURE_ORDER] }
+        kind: { type: string, enum: [TREATMENT, FURNITURE_ORDER, PART_USED, DOOR_REPAIR] }
         note: { type: string, maxLength: 200 }
     LateOpeningData:
       type: object
@@ -31371,6 +31398,25 @@ components:
       required: [reason]
       properties:
         reason: { type: string }
+    ListingFeeData:
+      type: object
+      required: [label, monthlyAmount]
+      properties:
+        label: { type: string }
+        monthlyAmount: { type: number }
+    ListingFeesEnvelope:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingFeeData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
     ResidentAsksDataEnvelope:
       type: object
       properties:

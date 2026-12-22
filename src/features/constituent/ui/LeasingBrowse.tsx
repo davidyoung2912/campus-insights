@@ -13,7 +13,7 @@ import { Skeleton } from '../../../shared/ui/Skeleton'
 import {
   asOfText, availabilityWords, bedroomLabel, leadHeading, openBedsText, rateText, EMPTY_FILTER, EMPTY_LEAD, filterProperties, FOLLOW_UPS, isFiltered, leadSchema, resultCount, serverLeadErrors, termLabel, filterFromParams, filterToParams, matchReasons, leaseFitsTerm, FEATURE_LABELS, RENT_BANDS, ROOM_TYPES, TERM_CHOICES, type BrowseFilter, type LeadValues,
 } from '../domain/leasingBrowse'
-import { useLeadChallenge, useLeasingProperties, useLeasingProperty, useSubmitLead } from '../hooks/useLeasingPublic'
+import { useLeadChallenge, useLeasingProperties, useLeasingProperty, useListingFees, useSubmitLead } from '../hooks/useLeasingPublic'
 import { useConstituent } from '../hooks/constituentContext'
 import { useShortlist } from '../hooks/useShortlist'
 import { hasPlan, MAX_COMPARE, togglePlan } from '../domain/leasingShortlist'
@@ -135,6 +135,18 @@ function FloorPlans({ d }: { d: LeasingPropertyDetail }) {
 }
 
 /** The lead form: consent at its current wording, a follow-up choice, and a simulated bot check. Nothing is sent to anyone; the receipt says so. */
+/** Fees on every lease, beside the rent. Nothing shows when none is recorded. */
+function ListingFees({ propertyId }: { propertyId: string }) {
+  const fees = useListingFees(propertyId).data?.data ?? []
+  if (fees.length === 0) return null
+  return (
+    <>
+      <h3>Monthly fees on every lease, on top of rent</h3>
+      <ul>{fees.map((f) => <li key={f.label}>{f.label}: ${f.monthlyAmount.toFixed(2)} a month</li>)}</ul>
+    </>
+  )
+}
+
 function LeadForm({ d, terms }: { d: LeasingPropertyDetail; terms: readonly string[] }) {
   const challenge = useLeadChallenge(true)
   const submit = useSubmitLead()
@@ -223,6 +235,7 @@ export function LeasingPropertyPage() {
         <h3>Floor plans, open beds and rent</h3>
         <p><strong>{d.availability.statusLabel}</strong></p>
         <FloorPlans d={d} />
+        <ListingFees propertyId={d.id} />
         <p className="muted"><Search className="btn__icon" aria-hidden="true" /> {d.availabilityNote}</p>
       </Card>
       <p><LinkButton icon={CalendarPlus} variant="secondary" to={`/leasing/tour?property=${encodeURIComponent(d.id)}`}>Book a staffed tour</LinkButton></p>

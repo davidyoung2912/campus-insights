@@ -35,6 +35,12 @@ public sealed class AskOpeningRow
     public int SignedBeds { get; set; }
 }
 
+public sealed class AskFeeRow
+{
+    public string FeeTypeCode { get; set; } = "";
+    public decimal MonthlyAmount { get; set; }
+}
+
 /// <summary>A record a person outside the Insights workbench files onto a review. The property is one the caller has already been checked against.</summary>
 public sealed record NewAsk(string ReviewCode, string KindCode, long? PropertyKey, Guid? PropertyId, string? SubjectCode, string Title, decimal? Amount, DateOnly? TargetDate, string? Choice, string? Note,
     long UserKey, DateOnly Today, DateTime Now);
@@ -48,6 +54,8 @@ public interface IAskStore
     Task<AskJobRow?> JobAsync(Guid jobId, CancellationToken ct);
     /// <summary>Units forecast ready after the opening date and not ready yet, with the beds already signed in them.</summary>
     Task<IReadOnlyList<AskOpeningRow>> LateOpeningsAsync(long userKey, DateTime nowUtc, DateOnly today, CancellationToken ct);
+    /// <summary>Approved fees every lease at the property pays.</summary>
+    Task<IReadOnlyList<AskFeeRow>> MandatoryFeesAsync(Guid propertyId, DateOnly today, CancellationToken ct);
 }
 
 public sealed class DapperAskStore(IDbConnectionFactory db, ICommHub hub) : IAskStore
@@ -90,6 +98,16 @@ public sealed class DapperAskStore(IDbConnectionFactory db, ICommHub hub) : IAsk
             GROUP BY p.PropertyName, o.PlannedOpenDate
             ORDER BY o.PlannedOpenDate, p.PropertyName
             """, new { userKey, nowUtc, today = today.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task<IReadOnlyList<AskFeeRow>> MandatoryFeesAsync(Guid propertyId, DateOnly today, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        return (await c.QueryAsync<AskFeeRow>(new CommandDefinition("""
+            SELECT f.FeeTypeCode, f.MonthlyAmount FROM dw.FactFee f JOIN dw.DimProperty p ON p.PropertyKey = f.PropertyKey
+            WHERE p.PublicId = @propertyId AND f.IsMandatory = 1 AND f.ApprovedDate <= @today
+            ORDER BY f.FeeTypeCode
+            """, new { propertyId, today = today.ToDateTime(TimeOnly.MinValue) }, cancellationToken: ct))).ToList();
     }
 
     public async Task<bool> AddAsync(NewAsk ask, CancellationToken ct)

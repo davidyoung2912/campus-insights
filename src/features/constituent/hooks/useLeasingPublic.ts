@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { cancelLeasingTour, createLeasingLead, createLeasingQuestion, createLeasingTour, findLeasingTour, getLeasingLeadChallenge, listLeasingTourSlots, rescheduleLeasingTour, listLeasingAnswers, getLeasingProperty, listLeasingProperties } from '../../../shared/api/leasingPublicEndpoints'
+import { cancelLeasingTour, createLeasingLead, createLeasingQuestion, createLeasingTour, findLeasingTour, getLeasingLeadChallenge, listLeasingTourSlots, rescheduleLeasingTour, listLeasingAnswers, getLeasingProperty, listLeasingProperties, getLeasingListingFees } from '../../../shared/api/leasingPublicEndpoints'
 import type { CreateLeasingLeadRequest, CreateLeasingQuestionRequest, CreateTourRequest, RescheduleTourRequest } from '../../../shared/api/types'
 
 /** Public content: the same for everyone, so the key holds no person. Nothing is kept beyond the page's own cache. */
@@ -9,6 +9,10 @@ export function useLeasingProperties() {
 
 export function useLeasingProperty(propertyId: string | null) {
   return useQuery({ queryKey: ['leasing-public', 'property', propertyId ?? ''], queryFn: ({ signal }) => getLeasingProperty(propertyId!, signal), enabled: !!propertyId, retry: false })
+}
+
+export function useListingFees(propertyId: string) {
+  return useQuery({ queryKey: ['leasing-public', 'fees', propertyId], queryFn: ({ signal }) => getLeasingListingFees(propertyId, signal), staleTime: 60_000, retry: false })
 }
 
 /** A fresh simulated bot check each time the form opens; never cached, so a token is not reused. */

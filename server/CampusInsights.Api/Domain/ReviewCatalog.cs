@@ -391,6 +391,7 @@ public static class ReviewCatalog
 
         About("accommodations", "acknowledge-request", "Acknowledge", PermissionCodes.AccommodationWork, "ACCOMMODATION_ACK", ReviewStatus.Done),
         About("accommodations", "ask-information", "Ask for information", PermissionCodes.AccommodationWork, "ACCOMMODATION_INFO", ReviewStatus.Open, Date("targetDate", "Answer by")),
+        Move("accommodations", "close-ask", "Mark handled", PermissionCodes.AccommodationWork, "ACCOMMODATION_ASK", Open, ReviewStatus.Done, Text("note", "What was done")),
         Move("accommodations", "close-information", "Mark received", PermissionCodes.AccommodationWork, "ACCOMMODATION_INFO", Open, ReviewStatus.Done),
         About("accommodations", "record-decision", "Record a decision", PermissionCodes.AccommodationWork, "ACCOMMODATION_DECISION", ReviewStatus.Pending, Choice("choice", "Decision", "APPROVED", "ALTERNATIVE", "DECLINED")),
         .. Decision("accommodations", "accommodation", PermissionCodes.AccommodationDecide, "ACCOMMODATION_DECISION"),
@@ -409,6 +410,9 @@ public static class ReviewCatalog
         About("access", "charge-replacement", "Ask to charge a replacement", PermissionCodes.ActionsWrite, "KEY_CHARGE", ReviewStatus.Pending, Number("amount", "Charge", 0, 500)),
         .. Decision("access", "key-charge", PermissionCodes.CollectionsApprove, "KEY_CHARGE"),
         About("access", "raise-fault", "Raise the fault", PermissionCodes.ActionsWrite, "SITE_FAULT", ReviewStatus.Open, Date("targetDate", "Repair by")),
+        Move("access", "close-lockout", "Mark let in", PermissionCodes.ActionsWrite, "LOCKOUT_REPORT", Open, ReviewStatus.Done),
+        Move("access", "close-lost-fob", "Mark replaced", PermissionCodes.ActionsWrite, "LOST_FOB", Open, ReviewStatus.Done),
+        Move("access", "close-door", "Mark checked", PermissionCodes.ActionsWrite, "DOOR_REPAIR", Open, ReviewStatus.Done),
         Move("access", "close-fault", "Mark repaired", PermissionCodes.ActionsWrite, "SITE_FAULT", Open, ReviewStatus.Done, Text("note", "What was done")),
         Create("access", "adjust-patrol", "Adjust patrol cover", PermissionCodes.ActionsWrite, "PATROL_CHANGE", ReviewStatus.Done, Number("amount", "Hours a week", 0, 168), Text("title", "Why")),
 
@@ -429,6 +433,7 @@ public static class ReviewCatalog
         Move("supplychain", "receive-order", "Mark received", PermissionCodes.SupplyWork, "PART_ORDER", Open, ReviewStatus.Done),
         About("supplychain", "issue-part", "Issue", PermissionCodes.SupplyWork, "PART_ISSUE", ReviewStatus.Done, Number("amount", "Quantity", 1, 10000), Text("note", "Work order code")) with { KeepSubject = false },
         About("supplychain", "transfer-part", "Transfer in", PermissionCodes.SupplyWork, "PART_TRANSFER", ReviewStatus.Open, Number("amount", "Quantity", 1, 10000), Text("note", "From which property")),
+        Move("supplychain", "close-used-part", "Take off stock", PermissionCodes.SupplyWork, "PART_USED", Open, ReviewStatus.Done),
         Move("supplychain", "close-transfer", "Mark arrived", PermissionCodes.SupplyWork, "PART_TRANSFER", Open, ReviewStatus.Done),
         About("supplychain", "count-stock", "Record a count", PermissionCodes.SupplyWork, "COUNT_ADJUST", ReviewStatus.Pending, Number("amount", "Counted", 0, 10000)),
         About("supplychain", "adjust-count", "Ask to adjust the record", PermissionCodes.SupplyWork, "COUNT_ADJUST", ReviewStatus.Pending, Number("amount", "Counted", 0, 10000), Text("note", "Why it differs")),

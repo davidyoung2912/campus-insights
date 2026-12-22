@@ -74,7 +74,7 @@ function AskDialog({ job, topics, busy, serverError, onClose, onSend }: {
   )
 }
 
-const RECORD_KINDS = [{ value: 'TREATMENT', label: 'The unit was treated' }, { value: 'FURNITURE_ORDER', label: 'Something needs replacing' }]
+const RECORD_KINDS = [{ value: 'TREATMENT', label: 'The unit was treated' }, { value: 'FURNITURE_ORDER', label: 'Something needs replacing' }, { value: 'PART_USED', label: 'A part was used' }, { value: 'DOOR_REPAIR', label: 'A door or lock was repaired' }]
 
 function RecordDialog({ job, busy, error, onClose, onSend }: { job: CrewJobData; busy: boolean; error: string; onClose: () => void; onSend: (kind: string, note: string) => void }) {
   const [kind, setKind] = useState('')

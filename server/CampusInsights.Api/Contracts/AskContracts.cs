@@ -10,3 +10,4 @@ public sealed record LeadLostRequest(string? Reason);
 /// <summary>A technician records on a job that a unit was treated (TREATMENT) or needs something replaced (FURNITURE_ORDER).</summary>
 public sealed record CreateCrewUnitRecordRequest(string? Kind, string? Note);
 public sealed record LateOpeningData(string PropertyName, DateOnly PlannedOpenDate, int UnitsLate, int SignedBeds);
+public sealed record ListingFeeData(string Label, decimal MonthlyAmount);

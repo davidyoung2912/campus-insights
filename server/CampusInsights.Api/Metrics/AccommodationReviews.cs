@@ -72,6 +72,7 @@ public static class AccommodationReviews
                 [a.RequestCode, page.Name(a.PropertyCode), Words(a.TypeCode), Step(Waiting(a)!), Due(a)], $"Accommodation request {a.RequestCode}", Property(a.PropertyCode),
                 Actions: Waiting(a) switch { "RECEIVED" => ["acknowledge-request"], "ACKNOWLEDGED" => ["ask-information", "record-decision"], _ => ["schedule-adjustment"] })),
             "No request is open.");
+        page.RecordList("asked", "Asked for by residents", ["ACCOMMODATION_ASK"], [], "Nothing is waiting.");
         page.RecordList("decisions", "Decisions waiting and recorded", ["ACCOMMODATION_DECISION"], [], "No decision has been recorded here.");
         page.RecordList("work", "Acknowledgements, questions and schedules", ["ACCOMMODATION_ACK", "ACCOMMODATION_INFO", "ADJUSTMENT_DATE"], [("By", "DATE", r => r.TargetDate)], "Nothing recorded here.");
         return page.Build("Request types, stages and dates to the as-of date. No diagnosis, document or reason is held. The limits are untuned starting values, not legal deadlines.");
