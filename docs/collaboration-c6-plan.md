@@ -9,9 +9,9 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C6; requi
 | C6c | Status line and after-action review (INC-06, 07) | written (not compiled) |
 | C6d | Resident and family notices (RES-01..05) | server written (not compiled); the reply link is part of C6g |
 | C6e | Temporary Slack incident channel (simulated) and cards | written (not compiled) |
-| C6f | OpenAPI, API reference, generated types | not started |
-| C6g | Screens | not started |
-| C6h | Seed 92, Winston pages, About labels, code map, `db:gen`, `db:check` | not started |
+| C6f | OpenAPI, API reference, generated types | built; api:check and api:gen:check pass |
+| C6g | Screens | built; test, lint, tsc and build pass; not seen in a browser |
+| C6h | Seed 92, Winston pages, About labels, code map, `db:gen`, `db:check` | built; `db:check` passes (seed 92 not run) |
 
 ## Summary
 
@@ -61,4 +61,12 @@ Situation report every 2 hours (critical), 4 hours (serious), 24 hours (minor); 
 
 ## Changed from the plan
 
-Nothing yet.
+- Resident notices are `app.ResidentNotice`, not new columns on `app.ResidentBroadcast`.
+- A notice links to the repair report form; it does not fill in a topic, because a notice type does not map to one repair category.
+- Family copies only come from whole-property notices, into the family property notices.
+- The Living team reads the incident list, status lines and the check; it has no incident detail page or conversation.
+- Staff status lines show on Home and The day, not on place pages. Crew, Connect and Leasing show none.
+- A role hand-over is logged and notified; there is no reminder for one left unaccepted.
+- Incidents are not linked to the V3e emergency history (read only in `dw`).
+- The playbook change from a review is recorded text; playbooks are code.
+- Situation reports have no separate Slack wording: only declared, report late, resident safety and stood down make cards.

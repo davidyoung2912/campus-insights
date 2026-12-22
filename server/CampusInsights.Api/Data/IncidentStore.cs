@@ -71,6 +71,17 @@ public sealed class DapperIncidentStore(IDbConnectionFactory db, ICommHub hub) :
             .Select(x => new IncidentProperty(x.Key, x.Id, x.Name)).ToList();
     }
 
+    private sealed class TaskRow
+    {
+        public Guid Id { get; set; }
+        public string Phase { get; set; } = "";
+        public string Role { get; set; } = "";
+        public string Title { get; set; } = "";
+        public DateOnly? Due { get; set; }
+        public bool Done { get; set; }
+        public string? DoneBy { get; set; }
+    }
+
     private sealed class SummaryRow
     {
         public Guid Id { get; set; }
@@ -135,11 +146,11 @@ public sealed class DapperIncidentStore(IDbConnectionFactory db, ICommHub hub) :
                 open && IncidentRules.MayAccept(userKey, row.Offered));
         }).ToList();
 
-        var tasks = (await c.QueryAsync<IncidentTaskView>(Q("""
+        var tasks = (await c.QueryAsync<TaskRow>(Q("""
             SELECT t.PublicId AS Id, t.PhaseCode AS Phase, t.RoleCode AS Role, t.Title, t.DueDate AS Due,
               CAST(CASE WHEN t.DoneAtUtc IS NULL THEN 0 ELSE 1 END AS BIT) AS Done, u.DisplayName AS DoneBy
             FROM app.IncidentTask t LEFT JOIN app.AppUser u ON u.AppUserKey = t.DoneByUserKey WHERE t.IncidentKey = @key ORDER BY t.PhaseCode DESC, t.IncidentTaskKey
-            """))).ToList();
+            """))).Select(t => new IncidentTaskView(t.Id, t.Phase, t.Role, t.Title, t.Due, t.Done, t.DoneBy)).ToList();
         var log = (await c.QueryAsync<(string Kind, string Text, string? By, DateTime At)>(Q("""
             SELECT TOP (200) l.KindCode, l.BodyText, u.DisplayName, l.AtUtc FROM app.IncidentLogEntry l LEFT JOIN app.AppUser u ON u.AppUserKey = l.ByUserKey
             WHERE l.IncidentKey = @key ORDER BY l.IncidentLogEntryKey DESC

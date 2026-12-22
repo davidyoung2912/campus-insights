@@ -99,6 +99,7 @@
 :r $(DbFolder)/seed/89-v3-condition.sql
 :r $(DbFolder)/seed/90-v3-openings.sql
 :r $(DbFolder)/seed/91-v3-rules.sql
+:r $(DbFolder)/seed/92-incidents.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

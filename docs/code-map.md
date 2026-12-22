@@ -297,3 +297,10 @@ V2i to V2k (`addons`, `shortstays`, `movedays`): `dw.FactAddOnInventory|FactAddO
 - Expansion V3 rules: nine count kinds in `ExceptionRules.cs`, seed 91 (tax, licences and openings on).
 - Expansion V3 other apps: `AskService` files Crew unit records onto the condition review and answers the leasing manager's late openings (`CrewJobs.tsx`, `LeasingManager.tsx`).
 - Expansion V3k: nine tools (`Metrics/CostToolCalculators.cs`), Winston page entries, introductions and hand-offs in `Domain/ReviewHandoffs.cs`.
+
+## Collaboration C6: incident command and resident notices
+
+Plan `collaboration-c6-plan.md`. Tables `app.Incident`, `.IncidentProperty`, `.IncidentRole`, `.IncidentLogEntry`, `.SituationReport`, `.IncidentTask`, `.IncidentCheck`, `.IncidentReview`, `.ResidentNotice`; `comm.SlackChannelBinding.IncidentKey` and purpose INCIDENT; seed `92-incidents.sql` (grants `INCIDENT.MANAGE`).
+Server: `Domain/{Incident,ResidentNotice}Rules.cs` (tests `IncidentRulesTests.cs`); `Data/{Incident,ResidentNotice,SlackIncident}Store.cs`; `Services/{Incident,ResidentNotice}Service.cs`; `Endpoints/{Incident,ResidentNotice}Endpoints.cs` (`/incidents`, `/resident-notices`, `/living/team/incidents`, `/living/team/notices`, `/living/incident-status`). Late reports and urgent resident reports are found by the sweep in `AppEventRunner`; the incident's Slack channel is opened and archived by `SlackDeliveryWorker`. Conversation subject `INCIDENT`.
+Client: `features/work/ui/{Incidents,ResidentNotices}Screen.tsx`, `IncidentView.tsx` (`/work/incidents`, `/work/notices`), `shared/coordination/ui/{Incidents,ResidentNotices,IncidentStatusLines}.tsx`, `shared/api/incidentEndpoints.ts`.
+Rules: not an alarm system, and the screens say so; a status line and a notice need a second person before residents see them; "reachable and safe" stores no location; a notice audience is a place or lease phase; family copies only for a whole property; Slack cards carry type, severity, property and reference and go only to that incident's channel.

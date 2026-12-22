@@ -374,6 +374,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/92-incidents.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },
