@@ -1,0 +1,71 @@
+namespace CampusInsights.Api.Domain;
+
+/// <summary>How loudly something arrives (ATT-01). Only <see cref="Now"/> interrupts.</summary>
+public static class Attention
+{
+    public const string Now = "NOW";
+    public const string ByDate = "BY_DATE";
+    public const string Info = "INFO";
+
+    public static readonly IReadOnlyList<string> All = [Now, ByDate, Info];
+}
+
+/// <summary>What a message may show outside the app. Slack reads this from SL1; nothing leaves the app today.</summary>
+public static class Redaction
+{
+    /// <summary>A title, a property and a reference. No names, amounts or free text.</summary>
+    public const string Reference = "REFERENCE";
+    /// <summary>A count only.</summary>
+    public const string CountOnly = "COUNT_ONLY";
+    /// <summary>Never leaves the app.</summary>
+    public const string InAppOnly = "IN_APP_ONLY";
+}
+
+/// <summary>One kind of business event. <see cref="Code"/> is also the bell's notification type code.</summary>
+public sealed record CommEventType(string Code, string Label, string SourceApp, string SubjectType, string AttentionCode, string? DutyCode, string RedactionCode, int Version = 1);
+
+/// <summary>
+/// The published event catalogue (HUB-01, plan 6.5). Every event raised must be listed here; src/gates/commCatalog.test.ts checks it. Events that repeat are made once by the
+/// deduplication key the raiser gives.
+/// </summary>
+public static class CommCatalog
+{
+    public const string Insights = "INSIGHTS";
+    public const string Mycroft = "MYCROFT";
+
+    private static CommEventType E(string code, string label, string subject, string attention, string redaction = Redaction.Reference, string source = Insights, string? duty = null)
+        => new(code, label, source, subject, attention, duty, redaction);
+
+    public static readonly IReadOnlyList<CommEventType> Events =
+    [
+        E("EXCEPTION_OWNER", "You own an exception", "EXCEPTION", Attention.Now),
+        E("EXCEPTION_OVERDUE", "An exception missed its response time", "EXCEPTION", Attention.Now),
+        E("EXCEPTION", "New exception, for information", "EXCEPTION", Attention.Info),
+        E("EXCEPTION_SUMMARY", "Several new exceptions", "EXCEPTION", Attention.Info, Redaction.CountOnly),
+        E("DATA_FEED", "A data feed needs attention", "DATASET", Attention.Info, duty: "DATA"),
+        E("ACTION_ASSIGNED", "An action was assigned to you", "ACTION", Attention.ByDate),
+        E("ACTION_COMMENT", "New comment on an action", "ACTION", Attention.Info, Redaction.InAppOnly),
+        E("ACTION_MENTION", "You were mentioned on an action", "ACTION", Attention.ByDate, Redaction.InAppOnly),
+        E("ACTION_SHARED", "You were added to an action", "ACTION", Attention.Info),
+        E("ACTION_ESCALATED", "An action was escalated", "ACTION", Attention.Now),
+        E("ACTION_REQUEST", "A question for you", "ACTION", Attention.ByDate, Redaction.InAppOnly),
+        E("ACTION_ANSWERED", "Your question was answered", "ACTION", Attention.Info, Redaction.InAppOnly),
+        E("ACTION_HANDOFF", "An action is being handed to you", "ACTION", Attention.ByDate),
+        E("HANDOFF_ACCEPTED", "Your hand-off was accepted", "ACTION", Attention.Info),
+        E("HANDOFF_RETURNED", "Your hand-off was returned", "ACTION", Attention.ByDate),
+        E("MYCROFT_FINDING", "A finding for you", "FINDING", Attention.ByDate, source: Mycroft),
+        E("NOTE_MENTION", "You were mentioned in a note", "NOTE", Attention.ByDate, Redaction.InAppOnly),
+        E("NOTE_REPLY", "A reply to your note", "NOTE", Attention.Info, Redaction.InAppOnly),
+        E("FOLLOW_ACTION", "Something you follow changed", "ACTION", Attention.Info),
+        E("FOLLOW_PROPERTY", "A property you follow changed", "PROPERTY", Attention.Info),
+        E("SHARED_PAGE", "You were sent a page", "PAGE", Attention.Info, Redaction.InAppOnly),
+        E("REPORT_SHARED", "A scheduled report will be sent to you", "REPORT", Attention.Info, Redaction.InAppOnly),
+        E("EXPORT_READY", "Your report is ready", "REPORT", Attention.Info, Redaction.InAppOnly),
+        E("TARGET_DECISION", "A target was decided", "TARGET", Attention.Info, Redaction.InAppOnly),
+        E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
+    ];
+
+    private static readonly Dictionary<string, CommEventType> ByCode = Events.ToDictionary(e => e.Code, StringComparer.Ordinal);
+
+    public static CommEventType? Find(string code) => ByCode.GetValueOrDefault(code);
+}

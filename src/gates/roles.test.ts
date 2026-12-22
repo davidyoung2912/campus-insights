@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 const walk = (dir: string): string[] => readdirSync(dir).flatMap((n) => (statSync(join(dir, n)).isDirectory() ? walk(join(dir, n)) : [join(dir, n)]))
 const api = walk('server/CampusInsights.Api').filter((f) => f.endsWith('.cs') && !f.includes(`${sep}bin${sep}`) && !f.includes(`${sep}obj${sep}`))
-const SCHEMAS = 'ref|stg|dw|sem|app|ops|audit|mycroft|cdcsim'
+const SCHEMAS = 'ref|stg|dw|sem|app|ops|audit|mycroft|cdcsim|comm'
 
 /** "INSERT ops.AiUsage" and the like, from the SQL in the C# source. A MERGE needs both INSERT and UPDATE (and DELETE if it deletes). */
 function writes(source: string): string[] {

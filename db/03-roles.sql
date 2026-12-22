@@ -30,6 +30,8 @@ GRANT SELECT ON SCHEMA::ops TO ci_api;
 GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::app TO ci_api;
 GRANT INSERT ON SCHEMA::audit TO ci_api;
 GRANT SELECT ON SCHEMA::audit TO ci_api;
+/* comm (collaboration C1): the communication hub is the API's own, like app. */
+GRANT SELECT, INSERT, UPDATE, DELETE ON SCHEMA::comm TO ci_api;
 /* ci_api writes outside app: one grant per table the API writes, no more (src/gates/roles.test.ts keeps this list in step with the code). */
 GRANT INSERT ON OBJECT::ops.AiUsage TO ci_api;
 GRANT INSERT, UPDATE ON OBJECT::ops.WinstonProposalCount TO ci_api;

@@ -79,6 +79,14 @@ DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.Mute;
+DROP TABLE IF EXISTS app.Absence;
+DROP TABLE IF EXISTS comm.Switch;
+DROP TABLE IF EXISTS comm.ChangeFeed;
+DROP TABLE IF EXISTS comm.StaffSetting;
+DROP TABLE IF EXISTS comm.Preference;
+DROP TABLE IF EXISTS comm.Delivery;
+DROP TABLE IF EXISTS comm.Event;
 DROP TABLE IF EXISTS app.ExceptionAssignment;
 DROP TABLE IF EXISTS app.Responsibility;
 DROP TABLE IF EXISTS app.YouSaidUpdate;
@@ -474,6 +482,7 @@ DROP TABLE IF EXISTS ref.Currency;
 GO
 
 /* Schemas (only after they are empty; dbo is never touched) */
+IF SCHEMA_ID(N'comm') IS NOT NULL EXEC(N'DROP SCHEMA comm');
 IF SCHEMA_ID(N'mycroft') IS NOT NULL EXEC(N'DROP SCHEMA mycroft');
 IF SCHEMA_ID(N'stg') IS NOT NULL EXEC(N'DROP SCHEMA stg');
 IF SCHEMA_ID(N'audit') IS NOT NULL EXEC(N'DROP SCHEMA audit');

@@ -45,6 +45,10 @@ The collections, turn board and maintenance pages list rows, where earlier pages
 
 `app.Responsibility` and `app.ExceptionAssignment` hold which staff member answers for a duty or an exception, and a short reason when one is passed on. Internal: seen only by staff who can already see the property, never by an outside audience, never exported, never cached by the service worker. A reason is free text of at most 300 characters and must not name a resident or prospect.
 
+## Communication hub (collaboration C1)
+
+`comm.Event` and `comm.Delivery` record what happened and who was told, on which channel and why. Internal. An event carries a title and a short summary of the record it is about, so it follows that record's access: it is checked when made and again when opened, and delivery activity never shows message text. `comm.Preference`, `comm.StaffSetting` and `app.Mute` are a person's own choices. `app.Absence` says who is away and who covers, seen by staff who would hand that person work; it holds dates only, never a reason. Email, text, push and Slack rows are simulated: nothing is sent and no address is used.
+
 ## Offline behaviour
 
 - The app shell opens offline (navigations fall back to `index.html`), shows a persistent "You are offline" note, and loads no figures. Figures load again when the connection returns.

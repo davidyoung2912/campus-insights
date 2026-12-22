@@ -250,6 +250,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/61-communication.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

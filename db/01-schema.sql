@@ -37,6 +37,7 @@ IF SCHEMA_ID(N'ops') IS NULL EXEC(N'CREATE SCHEMA ops AUTHORIZATION dbo');
 IF SCHEMA_ID(N'audit') IS NULL EXEC(N'CREATE SCHEMA audit AUTHORIZATION dbo');
 IF SCHEMA_ID(N'stg') IS NULL EXEC(N'CREATE SCHEMA stg AUTHORIZATION dbo');
 IF SCHEMA_ID(N'mycroft') IS NULL EXEC(N'CREATE SCHEMA mycroft AUTHORIZATION dbo');
+IF SCHEMA_ID(N'comm') IS NULL EXEC(N'CREATE SCHEMA comm AUTHORIZATION dbo');
 GO
 
 /* REFERENCE TABLES */
@@ -4617,8 +4618,14 @@ IF OBJECT_ID(N'app.ExceptionAssignment',N'U') IS NULL CREATE TABLE app.Exception
  CONSTRAINT FK_ExceptionAssignment_Exception FOREIGN KEY(ExceptionKey) REFERENCES app.Exception(ExceptionKey),
  CONSTRAINT FK_ExceptionAssignment_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_ExceptionAssignment_By FOREIGN KEY(AssignedByUserKey) REFERENCES app.AppUser(AppUserKey),
- CONSTRAINT CK_ExceptionAssignment_Source CHECK(SourceCode IN(N'ROUTED',N'TAKEN',N'REASSIGNED',N'RETURNED')),
- CONSTRAINT CK_ExceptionAssignment_End CHECK((EndedAtUtc IS NULL AND EndCode IS NULL) OR (EndedAtUtc IS NOT NULL AND EndCode IN(N'REASSIGNED',N'NOT_MINE'))));
+ CONSTRAINT CK_ExceptionAssignment_Source CHECK(SourceCode IN(N'ROUTED',N'TAKEN',N'REASSIGNED',N'RETURNED',N'ESCALATED')),
+ CONSTRAINT CK_ExceptionAssignment_End CHECK((EndedAtUtc IS NULL AND EndCode IS NULL) OR (EndedAtUtc IS NOT NULL AND EndCode IN(N'REASSIGNED',N'NOT_MINE',N'MISSED'))));
+/* C1 adds the passing on of a missed response time: an existing table gets the wider checks. */
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionAssignment_Source' AND definition NOT LIKE N'%ESCALATED%')
+ ALTER TABLE app.ExceptionAssignment DROP CONSTRAINT CK_ExceptionAssignment_Source, CK_ExceptionAssignment_End;
+IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionAssignment_Source')
+ ALTER TABLE app.ExceptionAssignment ADD CONSTRAINT CK_ExceptionAssignment_Source CHECK(SourceCode IN(N'ROUTED',N'TAKEN',N'REASSIGNED',N'RETURNED',N'ESCALATED')),
+  CONSTRAINT CK_ExceptionAssignment_End CHECK((EndedAtUtc IS NULL AND EndCode IS NULL) OR (EndedAtUtc IS NOT NULL AND EndCode IN(N'REASSIGNED',N'NOT_MINE',N'MISSED')));
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ExceptionAssignment_Current' AND object_id=OBJECT_ID(N'app.ExceptionAssignment')) CREATE UNIQUE INDEX UX_ExceptionAssignment_Current ON app.ExceptionAssignment(ExceptionKey) WHERE EndedAtUtc IS NULL;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ExceptionAssignment_Owner' AND object_id=OBJECT_ID(N'app.ExceptionAssignment')) CREATE INDEX IX_ExceptionAssignment_Owner ON app.ExceptionAssignment(OwnerUserKey,EndedAtUtc);
 GO
@@ -4644,6 +4651,70 @@ IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_PropertyAnnual
 IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ProjectStageGate_SecondPerson' AND parent_object_id=OBJECT_ID(N'app.ProjectStageGate')) ALTER TABLE app.ProjectStageGate ADD CONSTRAINT CK_ProjectStageGate_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>RequestedByUserKey);
 IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ConnectPackage_SecondPerson' AND parent_object_id=OBJECT_ID(N'app.ConnectPackage')) ALTER TABLE app.ConnectPackage ADD CONSTRAINT CK_ConnectPackage_SecondPerson CHECK(DecidedByUserKey IS NULL OR DecidedByUserKey<>CreatedByUserKey);
 IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_PageSnapshot_Json' AND parent_object_id=OBJECT_ID(N'app.PageSnapshot')) ALTER TABLE app.PageSnapshot ADD CONSTRAINT CK_PageSnapshot_Json CHECK(ISJSON(ContentJson)=1);
+GO
+/* COMMUNICATION HUB (collaboration C1, docs/collaboration-c1-plan.md). A business event is written once, in the same transaction as the change that caused it; comm.Delivery records who was
+   told, on which channel and why. app.AppNotification stays the bell's table. Only the app list is real: every other channel is recorded as simulated and nothing leaves the app. */
+IF OBJECT_ID(N'comm.Event',N'U') IS NULL CREATE TABLE comm.Event(
+ EventKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), EventCode NVARCHAR(40) NOT NULL, EventVersion INT NOT NULL, SourceAppCode NVARCHAR(16) NOT NULL,
+ SubjectTypeCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NULL, PropertyKey BIGINT NULL, DutyCode NVARCHAR(20) NULL, SeverityCode NVARCHAR(20) NULL, AttentionCode NVARCHAR(8) NOT NULL,
+ ActorUserKey BIGINT NULL, Title NVARCHAR(160) NOT NULL, Summary NVARCHAR(500) NOT NULL, TargetRoute NVARCHAR(300) NULL, DedupText NVARCHAR(160) NULL, OccurredAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CommEvent_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_CommEvent_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_CommEvent_Actor FOREIGN KEY(ActorUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CommEvent_Attention CHECK(AttentionCode IN(N'NOW',N'BY_DATE',N'INFO')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_CommEvent_Dedup' AND object_id=OBJECT_ID(N'comm.Event')) CREATE UNIQUE INDEX UX_CommEvent_Dedup ON comm.Event(DedupText) WHERE DedupText IS NOT NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CommEvent_Subject' AND object_id=OBJECT_ID(N'comm.Event')) CREATE INDEX IX_CommEvent_Subject ON comm.Event(SubjectTypeCode,SubjectPublicId);
+IF OBJECT_ID(N'comm.Delivery',N'U') IS NULL CREATE TABLE comm.Delivery(
+ DeliveryKey BIGINT IDENTITY PRIMARY KEY, EventKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, ChannelCode NVARCHAR(8) NOT NULL, OutcomeCode NVARCHAR(20) NOT NULL, IsSimulated BIT NOT NULL,
+ ReasonCode NVARCHAR(20) NOT NULL, CoveringForUserKey BIGINT NULL, AppNotificationKey BIGINT NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_CommDelivery_Event FOREIGN KEY(EventKey) REFERENCES comm.Event(EventKey),
+ CONSTRAINT FK_CommDelivery_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CommDelivery_CoveringFor FOREIGN KEY(CoveringForUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CommDelivery_Notification FOREIGN KEY(AppNotificationKey) REFERENCES app.AppNotification(AppNotificationKey),
+ CONSTRAINT CK_CommDelivery_Channel CHECK(ChannelCode IN(N'IN_APP',N'PUSH',N'SMS',N'EMAIL',N'SLACK')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CommDelivery_Event' AND object_id=OBJECT_ID(N'comm.Delivery')) CREATE INDEX IX_CommDelivery_Event ON comm.Delivery(EventKey);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CommDelivery_User' AND object_id=OBJECT_ID(N'comm.Delivery')) CREATE INDEX IX_CommDelivery_User ON comm.Delivery(AppUserKey,CreatedAtUtc DESC);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CommDelivery_Notification' AND object_id=OBJECT_ID(N'comm.Delivery')) CREATE INDEX IX_CommDelivery_Notification ON comm.Delivery(AppNotificationKey) WHERE AppNotificationKey IS NOT NULL;
+/* Staff choices for the outward channels, by event code or '*' for all. No row means the default (off). The app list cannot be turned off here. */
+IF OBJECT_ID(N'comm.Preference',N'U') IS NULL CREATE TABLE comm.Preference(
+ PreferenceKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, KindCode NVARCHAR(40) NOT NULL, ChannelCode NVARCHAR(8) NOT NULL, ModeCode NVARCHAR(8) NOT NULL,
+ CONSTRAINT UQ_CommPreference UNIQUE(AppUserKey,KindCode,ChannelCode),
+ CONSTRAINT FK_CommPreference_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CommPreference_Mode CHECK(ModeCode IN(N'NOW',N'DAILY',N'OFF')));
+IF OBJECT_ID(N'comm.StaffSetting',N'U') IS NULL CREATE TABLE comm.StaffSetting(
+ StaffSettingKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, QuietStartMinute SMALLINT NOT NULL, QuietEndMinute SMALLINT NOT NULL,
+ CONSTRAINT UQ_CommStaffSetting UNIQUE(AppUserKey),
+ CONSTRAINT FK_CommStaffSetting_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CommStaffSetting_Quiet CHECK(QuietStartMinute BETWEEN 0 AND 1439 AND QuietEndMinute BETWEEN 0 AND 1439));
+/* The per-person cursor (LIV-03): a live hint may be missed, a row here is not. */
+IF OBJECT_ID(N'comm.ChangeFeed',N'U') IS NULL CREATE TABLE comm.ChangeFeed(
+ ChangeFeedKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, KindCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_CommChangeFeed_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CommChangeFeed_User' AND object_id=OBJECT_ID(N'comm.ChangeFeed')) CREATE INDEX IX_CommChangeFeed_User ON comm.ChangeFeed(AppUserKey,ChangeFeedKey);
+/* Kill switches (HUB-08). A row means off. */
+IF OBJECT_ID(N'comm.Switch',N'U') IS NULL CREATE TABLE comm.Switch(
+ SwitchKey BIGINT IDENTITY PRIMARY KEY, ScopeCode NVARCHAR(8) NOT NULL, TargetCode NVARCHAR(40) NOT NULL, ChangedByUserKey BIGINT NULL, ChangedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_CommSwitch UNIQUE(ScopeCode,TargetCode),
+ CONSTRAINT FK_CommSwitch_User FOREIGN KEY(ChangedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CommSwitch_Scope CHECK(ScopeCode IN(N'EVENT',N'CHANNEL',N'APP')));
+/* Cover while away (MYW-05). Dates are business dates. */
+IF OBJECT_ID(N'app.Absence',N'U') IS NULL CREATE TABLE app.Absence(
+ AbsenceKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), AppUserKey BIGINT NOT NULL, CoverUserKey BIGINT NOT NULL, StartDate DATE NOT NULL, EndDate DATE NOT NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL, CancelledAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Absence_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Absence_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Absence_Cover FOREIGN KEY(CoverUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Absence_Dates CHECK(EndDate>=StartDate),
+ CONSTRAINT CK_Absence_Cover CHECK(CoverUserKey<>AppUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Absence_User' AND object_id=OBJECT_ID(N'app.Absence')) CREATE INDEX IX_Absence_User ON app.Absence(AppUserKey,EndDate);
+/* Muting a record or place (ATT-03), and snoozing a row (MYW-03). */
+IF OBJECT_ID(N'app.Mute',N'U') IS NULL CREATE TABLE app.Mute(
+ MuteKey BIGINT IDENTITY PRIMARY KEY, AppUserKey BIGINT NOT NULL, KindCode NVARCHAR(8) NOT NULL, SubjectTypeCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NOT NULL,
+ UntilUtc DATETIME2(3) NULL, CreatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_Mute UNIQUE(AppUserKey,KindCode,SubjectTypeCode,SubjectPublicId),
+ CONSTRAINT FK_Mute_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Mute_Kind CHECK(KindCode IN(N'MUTE',N'SNOOZE')),
+ CONSTRAINT CK_Mute_Snooze CHECK(KindCode<>N'SNOOZE' OR UntilUtc IS NOT NULL));
 GO
 SET NOEXEC OFF;
 GO
