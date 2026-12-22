@@ -8,7 +8,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 | V4b | E18 Resident requests and response | `requests` | built; front end checked, C# and SQL not run |
 | V4c | E19 Community programmes | `programmes` | built; front end checked, C# and SQL not run |
 | V4d | E20 Reputation and public reviews | `reputation` | built; front end checked, C# and SQL not run |
-| V4e | E21 Conduct and community standards | `conduct` | to do |
+| V4e | E21 Conduct and community standards | `conduct` | built; front end checked, C# and SQL not run |
 | V4f | E22 Accommodation requests | `accommodations` | to do |
 | V4g | E23 Internet and building technology | `network` | to do |
 | V4h | E24 Access, keys and site security | `access` | to do |

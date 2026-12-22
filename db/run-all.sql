@@ -105,6 +105,7 @@
 :r $(DbFolder)/seed/95-v4-requests.sql
 :r $(DbFolder)/seed/96-v4-programmes.sql
 :r $(DbFolder)/seed/97-v4-reputation.sql
+:r $(DbFolder)/seed/98-v4-conduct.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

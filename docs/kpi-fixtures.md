@@ -2152,3 +2152,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 106. Reputation and public reviews (V4d)
 
 `ReputationReviewTests`, as of 1 December 2026: stars 5, 4, 3, 2 from August to November average 3.5 and fall three months running (untuned).
+
+## 107. Conduct and community standards (V4e)
+
+`ConductReviewTests`, as of 1 December 2026: an open case due 30 November is overdue; due 1 December, or closed, is not. A cluster is 12 cases in thirty days (untuned).

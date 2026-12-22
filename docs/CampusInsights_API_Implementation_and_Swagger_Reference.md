@@ -2056,3 +2056,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `programmes` (`PORTFOLIO.READ`; `GET /dashboards/programmes`): planning and records need `ACTIONS.WRITE`; a budget is approved by a second person with `SUPPLY.APPROVE`.
 
 `reputation` (`LEASING.READ`; `GET /dashboards/reputation`): every action needs `MARKET.WORK`.
+
+`conduct` (`CONDUCT.READ`; `GET /dashboards/conduct`): restricted by `CONDUCT.READ`; every action needs `CONDUCT.WORK`. Single cases are listed only with one property in view.

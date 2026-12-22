@@ -163,3 +163,5 @@ Service requests (`dw.FactServiceRequest`): topic, channel and times. No residen
 Programmes (`dw.FactProgrammeEvent`): counts and cost by event. No resident is named.
 
 Public reviews (`dw.FactPublicReview`, `FactReviewTheme`): invented star ratings and theme codes. No review text and no reviewer.
+
+Conduct (`dw.FactConductCase`): restricted. Codes by building; no resident, narrative or health information. Counts only above one property. Sends nothing to Slack.

@@ -41,6 +41,11 @@ public static class PermissionCodes
     public const string DealsRead = "DEALS.READ";
     public const string DealsWork = "DEALS.WORK";
     public const string DealsApprove = "DEALS.APPROVE";
+    public const string ConductRead = "CONDUCT.READ";
+    public const string ConductWork = "CONDUCT.WORK";
+    public const string AccommodationRead = "ACCOMMODATION.READ";
+    public const string AccommodationWork = "ACCOMMODATION.WORK";
+    public const string AccommodationDecide = "ACCOMMODATION.DECIDE";
     public const string SupplyWork = "SUPPLY.WORK";
     public const string SupplyApprove = "SUPPLY.APPROVE";
     public const string MarketWork = "MARKET.WORK";

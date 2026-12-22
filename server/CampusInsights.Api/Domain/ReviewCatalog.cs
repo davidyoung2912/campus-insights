@@ -75,6 +75,7 @@ public static class ReviewCatalog
         new("requests", "Resident requests and response", "When requests arrive, how fast they are answered and what is still open", PermissionCodes.OperationsRead),
         new("programmes", "Community programmes", "Events planned and held, what they cost and how many came", PermissionCodes.PortfolioRead),
         new("reputation", "Reputation and public reviews", "Ratings by channel, what reviews praise and criticise and what is unanswered", PermissionCodes.LeasingRead),
+        new("conduct", "Conduct and community standards", "Coded violations, notices, outcomes and follow-ups by building", PermissionCodes.ConductRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -373,6 +374,13 @@ public static class ReviewCatalog
         About("reputation", "open-recovery", "Open a recovery plan", PermissionCodes.MarketWork, "REPUTATION_PLAN", ReviewStatus.Open, Text("title", "What will change"), Date("targetDate", "Check again on")),
         Move("reputation", "close-recovery-plan", "Mark done", PermissionCodes.MarketWork, "REPUTATION_PLAN", Open, ReviewStatus.Done),
         About("reputation", "resolve-theme", "Mark a theme resolved", PermissionCodes.MarketWork, "THEME_RESOLVED", ReviewStatus.Done, Choice("choice", "Theme", "MAINTENANCE", "STAFF", "NOISE", "INTERNET", "VALUE", "CLEANLINESS")) with { KeepSubject = false },
+
+        Create("conduct", "log-concern", "Log a concern", PermissionCodes.ConductWork, "CONDUCT_CONCERN", ReviewStatus.Done,
+            Choice("choice", "Type", "QUIET_HOURS", "GUESTS", "PETS", "SMOKING", "PARKING", "TRASH", "COMMON_AREA"), Text("title", "Building")),
+        About("conduct", "record-notice", "Record a notice", PermissionCodes.ConductWork, "CONDUCT_NOTICE", ReviewStatus.Done),
+        About("conduct", "set-follow-up", "Set a follow-up", PermissionCodes.ConductWork, "CONDUCT_FOLLOW_UP", ReviewStatus.Open, Date("targetDate", "Follow up on")),
+        Move("conduct", "close-follow-up", "Mark followed up", PermissionCodes.ConductWork, "CONDUCT_FOLLOW_UP", Open, ReviewStatus.Done),
+        About("conduct", "close-case", "Close with an outcome", PermissionCodes.ConductWork, "CONDUCT_CLOSE", ReviewStatus.Done, Choice("choice", "Outcome", "REMINDER", "WARNING", "FEE", "NO_ACTION")),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

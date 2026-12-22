@@ -5609,5 +5609,15 @@ IF OBJECT_ID(N'dw.FactReviewTheme',N'U') IS NULL CREATE TABLE dw.FactReviewTheme
  CONSTRAINT UQ_ReviewTheme UNIQUE(PropertyKey,MonthStartDate,ThemeCode),
  CONSTRAINT FK_ReviewTheme_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
 GO
+/* CONDUCT AND COMMUNITY STANDARDS (industry expansion V4e, E21). Coded cases by building. No resident, no narrative and nothing about health. Restricted; read-only to the API. */
+IF OBJECT_ID(N'dw.FactConductCase',N'U') IS NULL CREATE TABLE dw.FactConductCase(
+ ConductCaseKey BIGINT IDENTITY PRIMARY KEY, CaseCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, BuildingKey BIGINT NOT NULL, TypeCode NVARCHAR(12) NOT NULL, OccurredAtUtc DATETIME2(0) NOT NULL,
+ NoticeDate DATE NULL, FollowUpDueDate DATE NULL, ClosedDate DATE NULL, OutcomeCode NVARCHAR(10) NULL, IsRepeat BIT NOT NULL,
+ CONSTRAINT UQ_ConductCase_Code UNIQUE(CaseCode),
+ CONSTRAINT FK_ConductCase_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_ConductCase_Building FOREIGN KEY(BuildingKey) REFERENCES dw.DimBuilding(BuildingKey),
+ CONSTRAINT CK_ConductCase_Type CHECK(TypeCode IN(N'QUIET_HOURS',N'GUESTS',N'PETS',N'SMOKING',N'PARKING',N'TRASH',N'COMMON_AREA')),
+ CONSTRAINT CK_ConductCase_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'REMINDER',N'WARNING',N'FEE',N'NO_ACTION')));
+GO
 SET NOEXEC OFF;
 GO

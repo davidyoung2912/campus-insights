@@ -115,6 +115,9 @@ public static class WorklistDashboardEndpoints
         v1.MapGet("/dashboards/reputation", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("reputation", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.LeasingRead).WithName("getReputationDashboard").WithTags(tag);
+        v1.MapGet("/dashboards/conduct", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("conduct", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.ConductRead).WithName("getConductDashboard").WithTags(tag);
 
         v1.MapGet("/dashboards/openings", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("openings", q, http, current, s, clock, ct))

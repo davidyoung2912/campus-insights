@@ -398,6 +398,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/98-v4-conduct.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

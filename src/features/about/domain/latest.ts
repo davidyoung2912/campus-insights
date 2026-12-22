@@ -10,7 +10,7 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
-  { value: '32', label: 'working reviews' },
+  { value: '33', label: 'working reviews' },
   { value: '51', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
@@ -94,6 +94,7 @@ export const REVIEW_CARDS: readonly ReviewCard[] = [
   { code: 'requests', icon: 'users', title: 'Resident requests and response', see: 'When requests arrive, how long a first reply takes, what is open by topic and whether replies are inside target.', act: ['Claim or reassign a request', 'Escalate or link it to a work order', 'Set after-hours cover'] },
   { code: 'programmes', icon: 'users', title: 'Community programmes', see: 'Events on the year, attendance by type, budget against spend and attendance beside renewal, which is an association only.', act: ['Plan an event and approve its budget', 'Record attendance', 'Repeat or retire a programme'] },
   { code: 'reputation', icon: 'marketing', title: 'Reputation and public reviews', see: 'Themes praised and criticised, rating rank over time, rating beside conversion and low reviews waiting for a reply.', act: ['Assign a response and record it sent', 'Open a recovery plan', 'Mark a theme resolved'] },
+  { code: 'conduct', icon: 'lock', title: 'Conduct and community standards', see: 'Violation types, clusters by building, notice to outcome and quiet-hours timing. Counts only above one property, and no names.', act: ['Log a concern code', 'Record a notice and a follow-up date', 'Close with an outcome code'] },
   { code: 'openings', icon: 'asset', title: 'Opening a new building', see: 'What the opening date depends on, punch items, units ready and the signed beds at stake.', act: ['Close an item with evidence', 'Declare a date at risk for a second person', 'Propose fallback housing'] },
   { code: 'people', icon: 'users', title: 'Staffing', see: 'Vacancies, overtime and workload by role, never by name.', act: ['Open a requisition', 'Ask for and approve overtime', 'Plan seasonal staffing'] },
   { code: 'risk', icon: 'shield', title: 'Risk and insurance', see: 'Incidents, inspections, policies and the risk register.', act: ['Add a corrective action', 'Close it with an evidence reference', 'Start a policy renewal'] },
