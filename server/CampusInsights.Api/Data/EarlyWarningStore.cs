@@ -180,7 +180,7 @@ public sealed class DapperEarlyWarningStore(IDbConnectionFactory db, ICommHub hu
         WHERE r.StatusCode = N'APPROVED' AND r.DecidedAtUtc > DATEADD(DAY, -@rateDays, @now)
         GROUP BY p.PropertyCode, p.PropertyKey
         UNION ALL
-        SELECT N'PACE_MOVED', p.PropertyCode, p.PropertyKey, t.TermName, 1
+        SELECT N'PACE_MOVED', p.PropertyCode, p.PropertyKey, t.AcademicTermName, 1
         FROM dw.FactLeasingPaceSnapshot s JOIN dw.DimProperty p ON p.PropertyKey = s.PropertyKey JOIN dw.DimAcademicTerm t ON t.AcademicTermKey = s.AcademicTermKey
         CROSS APPLY(SELECT TOP(1) o.NetLeasedBeds, o.TargetBeds FROM dw.FactLeasingPaceSnapshot o WHERE o.PropertyKey = s.PropertyKey AND o.AcademicTermKey = s.AcademicTermKey
             AND o.SnapshotDateKey <= CONVERT(INT, CONVERT(CHAR(8), DATEADD(DAY, -@paceDays, @today), 112)) ORDER BY o.SnapshotDateKey DESC) w
