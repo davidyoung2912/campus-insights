@@ -7,7 +7,7 @@
 | V2 | E25, E26, E28, then E1 to E8: work the revenue and protect it | one, additive | built and passing; deep pass after review ([plan](industry-expansion-v2-plan.md)) |
 | V3 | E9 to E16 and E27: costs, capital, ownership, compliance and openings | one, additive | built; builds and runs ([plan](industry-expansion-v3-plan.md)) |
 | V4 | E17 to E24 and E29 to E32: residents, buildings and how the company works | one, additive | proposed |
-| V5 | Opportunity board, playbooks, field mode, benchmarks, tools, Winston | one small, additive | proposed |
+| V5 | Opportunity board, playbooks, field mode, benchmarks, tools, Winston | one small, additive | in progress ([plan](industry-expansion-v5-plan.md)) |
 | V6 | Entity pages, cause explorer, planners that optimise, process intelligence, value record | one, additive | proposed |
 | V7 | Living simulation, decision lab, predictions with a track record, automation builder | one, additive, in the current database | proposed |
 

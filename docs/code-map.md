@@ -340,3 +340,7 @@ Rules: not an alarm system, and the screens say so; a status line and a notice n
 ## Collaboration SL5: simulated Slack Connect
 
 Plan `collaboration-sl5-plan.md`. A share (`comm.SlackExternalShare`, seed 109) is proposed with ADMIN.ACCESS and approved by a different person with COMMS.EXTERNAL_APPROVE; approval makes a `CONNECT` binding with `AllowExternal`. Rules `Domain/SlackConnectRules.cs` (tests `SlackConnectTests.cs`), `Data/SlackConnectStore.cs`, `Services/Slack/SlackConnectService.cs`, screen `/me/slack/shared`. Only C9 publications post (`PublicationService` calls the service on publish, preview and withdraw). Isolation: `SlackRules` routing and Share to Slack skip external bindings, the generic channel switch refuses them, no `/campus` and no unfurl in them; a new way of posting must skip them too.
+
+## Industry expansion V5 (plan `docs/industry-expansion-v5-plan.md`)
+
+V5a opportunity board: review `opportunities`. `Metrics/OpportunityReviews.cs` (pure; `Find` then `Board`), loader `Data/ReviewStore.Opportunities.cs` (beds against target only), sources loaded per permission in `ReviewService.OpportunitySourcesAsync`, `ReviewLine.Link` opens the source review. Fixtures: section 116.

@@ -171,6 +171,29 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
 
     private sealed record Page(BuiltReview Built, ReviewScope Scope, IReadOnlyList<ReviewPropertyRow> Properties, IReadOnlyList<ReviewRecordRow> Records);
 
+    /// <summary>The board's sources, each read only when the person may read the review it belongs to.</summary>
+    private async Task<OpportunityFacts> OpportunitySourcesAsync(ReviewScope scope, IReadOnlySet<string> permissions, CancellationToken ct)
+    {
+        bool May(string review) => permissions.Contains(ReviewCatalog.Find(review)!.ReadPermission);
+        var records = new Dictionary<string, IReadOnlyList<ReviewRecordRow>>(StringComparer.Ordinal);
+        foreach (var review in OpportunityReviews.Sources.Where(May))
+            records[review] = await store.RecordsAsync(scope, review, ct);
+
+        return new OpportunityFacts(
+            May("assurance") ? await store.AssuranceAsync(scope, ct) : null,
+            May("payments") ? await store.PaymentsAsync(scope, ct) : null,
+            May("network") ? await store.NetworkAsync(scope, ct) : null,
+            May("supplychain") ? await store.SupplyChainAsync(scope, ct) : null,
+            May("utilities") ? await store.UtilitiesAsync(scope, ct) : null,
+            May("leads") ? await store.UnfilledBedsAsync(scope, ct) : null,
+            May("changes") ? await store.ChangesAsync(scope, ct) : null,
+            May("addons") ? await store.AddOnsAsync(scope, ct) : null,
+            May("tax") ? await store.TaxAsync(scope, ct) : null,
+            May("deposits") ? await store.DepositsAsync(scope, ct) : null,
+            May("energy") ? await store.EnergyAsync(scope, ct) : null)
+        { Records = records };
+    }
+
     private async Task<Page> BuildAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct)
     {
         var definition = ReviewCatalog.Find(reviewCode) ?? throw ApiException.NotFound();
@@ -225,6 +248,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "supplychain" => SupplyChainReviews.SupplyChain(page, await store.SupplyChainAsync(scope, ct)),
             "campus" => CampusSignalReviews.CampusSignal(page, await store.CampusSignalAsync(scope, ct)),
             "openings" => OpeningReviews.Openings(page, await store.OpeningsAsync(scope, ct)),
+            OpportunityReviews.Code => OpportunityReviews.Board(page, await OpportunitySourcesAsync(scope, permissions, ct)),
             _ => throw ApiException.NotFound(),
         };
         return new Page(built, scope, properties, records);

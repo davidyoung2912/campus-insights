@@ -4,7 +4,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.3 and 3.4). This file
 
 | Part | Contents | Database | Status |
 |---|---|---|---|
-| V5a | Opportunity board | none | in progress |
+| V5a | Opportunity board | none | built, awaiting your `dotnet` run |
 | V5b | Playbooks: a fired rule drafts an action with a checklist, an owner and a measure to watch | none | to do |
 | V5c | Planners in the tool drawer | none | to do |
 | V5d | Benchmark workbench | none | to do |
@@ -80,4 +80,4 @@ The parts above, back to back, one commit each. Stop after V5f for one `dotnet` 
 
 ## Changed from the plan
 
-None yet.
+- V5a: the board is review `opportunities`, with Home widgets like the others. Utility overage already sent for billing shows as Raised rather than being removed.

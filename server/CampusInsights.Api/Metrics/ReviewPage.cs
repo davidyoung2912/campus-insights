@@ -16,7 +16,7 @@ public sealed record BuiltReview(ReviewData Data, IReadOnlyDictionary<string, Re
 
 /// <summary>A row about something in the facts. <c>Key</c> is its business code; <c>Actions</c> are offered only if the person may do them and no live record already covers it.</summary>
 /// <summary><c>Amount</c> is carried onto a record raised from the row, when its action asks for none.</summary>
-public sealed record ReviewLine(string Key, object?[] Cells, string Title, Guid? PropertyId = null, Guid? ProjectId = null, string[]? Actions = null, decimal? Amount = null);
+public sealed record ReviewLine(string Key, object?[] Cells, string Title, Guid? PropertyId = null, Guid? ProjectId = null, string[]? Actions = null, decimal? Amount = null, ReviewLink? Link = null);
 
 /// <summary>
 /// Puts one review together (pure). It is the single place that decides what is offered: an action appears only when the person holds its permission, a record is in a state that
@@ -112,7 +112,7 @@ public sealed class ReviewPage(ReviewDefinition definition, DateOnly asOf, IRead
                 if (Offer(rule) is { } action) offered.Add(action);
             }
             if (offered.Count > 0) Target(line, offered);
-            rows.Add(new ReviewListRow(line.Key, Cells(line.Cells), offered, Queues: QueuesAbout(line.Key, offered.Count > 0)));
+            rows.Add(new ReviewListRow(line.Key, Cells(line.Cells), offered, line.Link, Queues: QueuesAbout(line.Key, offered.Count > 0)));
         }
         _lists.Add(new ReviewList(key, title, Columns(columns), rows, empty, all.Count));
     }
