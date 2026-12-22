@@ -5597,5 +5597,17 @@ IF OBJECT_ID(N'dw.FactProgrammeEvent',N'U') IS NULL CREATE TABLE dw.FactProgramm
  CONSTRAINT FK_ProgrammeEvent_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_ProgrammeEvent_Type CHECK(TypeCode IN(N'SOCIAL',N'WELCOME',N'ACADEMIC',N'WELLBEING',N'SERVICE')));
 GO
+/* REPUTATION AND PUBLIC REVIEWS (industry expansion V4d, E20). Invented ratings and theme codes. No review text and no reviewer. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactPublicReview',N'U') IS NULL CREATE TABLE dw.FactPublicReview(
+ PublicReviewKey BIGINT IDENTITY PRIMARY KEY, ReviewCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, ChannelCode NVARCHAR(10) NOT NULL, PostedDate DATE NOT NULL, Stars TINYINT NOT NULL, ThemeCode NVARCHAR(12) NOT NULL, RespondedDate DATE NULL,
+ CONSTRAINT UQ_PublicReview_Code UNIQUE(ReviewCode),
+ CONSTRAINT FK_PublicReview_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_PublicReview_Stars CHECK(Stars BETWEEN 1 AND 5),
+ CONSTRAINT CK_PublicReview_Response CHECK(RespondedDate IS NULL OR RespondedDate>=PostedDate));
+IF OBJECT_ID(N'dw.FactReviewTheme',N'U') IS NULL CREATE TABLE dw.FactReviewTheme(
+ ReviewThemeKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, MonthStartDate DATE NOT NULL, ThemeCode NVARCHAR(12) NOT NULL, PraiseCount INT NOT NULL, CriticiseCount INT NOT NULL,
+ CONSTRAINT UQ_ReviewTheme UNIQUE(PropertyKey,MonthStartDate,ThemeCode),
+ CONSTRAINT FK_ReviewTheme_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
 SET NOEXEC OFF;
 GO

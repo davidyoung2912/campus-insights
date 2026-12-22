@@ -394,6 +394,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/97-v4-reputation.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

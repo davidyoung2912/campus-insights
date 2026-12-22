@@ -161,3 +161,5 @@ Fees and listings (`dw.FactFee`, `FactListingCheck`, `FactDisclosureRule`): pric
 Service requests (`dw.FactServiceRequest`): topic, channel and times. No resident and no message text.
 
 Programmes (`dw.FactProgrammeEvent`): counts and cost by event. No resident is named.
+
+Public reviews (`dw.FactPublicReview`, `FactReviewTheme`): invented star ratings and theme codes. No review text and no reviewer.

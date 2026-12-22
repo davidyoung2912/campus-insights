@@ -74,6 +74,7 @@ public static class ReviewCatalog
         new("fees", "Fees and price disclosure", "What a resident pays beyond rent, what listings show and what is waived", PermissionCodes.PortfolioRead),
         new("requests", "Resident requests and response", "When requests arrive, how fast they are answered and what is still open", PermissionCodes.OperationsRead),
         new("programmes", "Community programmes", "Events planned and held, what they cost and how many came", PermissionCodes.PortfolioRead),
+        new("reputation", "Reputation and public reviews", "Ratings by channel, what reviews praise and criticise and what is unanswered", PermissionCodes.LeasingRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -366,6 +367,12 @@ public static class ReviewCatalog
         About("programmes", "record-attendance", "Record attendance", PermissionCodes.ActionsWrite, "ATTENDANCE_RECORD", ReviewStatus.Done, Number("secondAmount", "Attendance", 0, 5000)),
         About("programmes", "repeat-programme", "Repeat it", PermissionCodes.ActionsWrite, "PROGRAMME_CALL", ReviewStatus.Done, Text("note", "What to change")),
         About("programmes", "retire-programme", "Retire it", PermissionCodes.ActionsWrite, "PROGRAMME_CALL", ReviewStatus.Done, Text("note", "Why")),
+
+        About("reputation", "assign-response", "Assign a response", PermissionCodes.MarketWork, "REVIEW_RESPONSE", ReviewStatus.Open, Date("targetDate", "Reply by")),
+        Move("reputation", "record-sent", "Record it sent", PermissionCodes.MarketWork, "REVIEW_RESPONSE", Open, ReviewStatus.Done),
+        About("reputation", "open-recovery", "Open a recovery plan", PermissionCodes.MarketWork, "REPUTATION_PLAN", ReviewStatus.Open, Text("title", "What will change"), Date("targetDate", "Check again on")),
+        Move("reputation", "close-recovery-plan", "Mark done", PermissionCodes.MarketWork, "REPUTATION_PLAN", Open, ReviewStatus.Done),
+        About("reputation", "resolve-theme", "Mark a theme resolved", PermissionCodes.MarketWork, "THEME_RESOLVED", ReviewStatus.Done, Choice("choice", "Theme", "MAINTENANCE", "STAFF", "NOISE", "INTERNET", "VALUE", "CLEANLINESS")) with { KeepSubject = false },
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

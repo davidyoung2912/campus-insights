@@ -28,6 +28,7 @@ export const COLLECTION_PAGES: readonly { route: string; title: string }[] = [
   { route: '/reviews/fees', title: 'Fees and price disclosure review' },
   { route: '/reviews/requests', title: 'Resident requests and response review' },
   { route: '/reviews/programmes', title: 'Community programmes review' },
+  { route: '/reviews/reputation', title: 'Reputation and public reviews review' },
   { route: '/reviews/condition', title: 'Furniture, pests and water review' },
   { route: '/reviews/licences', title: 'Licences and rules review' },
   { route: '/reviews/energy', title: 'Energy and sustainability review' },
