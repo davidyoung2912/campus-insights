@@ -2027,3 +2027,14 @@ Starting values, untuned: inventory use target 90%, readiness good at 95% and wa
 | summer-block | 10 beds, 7 nights, 30 | 2,100; no value with no rate |
 | move-staffing | 13 booked, 2 staff, 6 an hour each | needs 3: 1 hour short, 1 staff hour |
 | cash-outlook | no receipts | no weekly average and no outlook |
+
+## 91. Early warning (C5)
+
+Starting values, untuned: see `collaboration-c5-plan.md`.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Share of answered alerts marked not relevant | 3 answered, 1 not relevant | 33.3% |
+| The same with nothing answered | 0 answered | UNAVAILABLE, never 0 |
+| Load by week | 2 late turn items, 1 today (2026-12-22), 4 in seven days | 3 in the week of 2026-12-21, 4 in the next |
+| Readiness | late; else will miss; else no owner; else no activity; else on track | the first that applies |

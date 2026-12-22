@@ -326,6 +326,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/80-early-warning.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

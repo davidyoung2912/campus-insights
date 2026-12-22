@@ -16,7 +16,7 @@ import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
 import { ToolsDrawerContext } from '../shared/tools/toolsSlot'
 import { EverydayToolsDrawer } from './EverydayTools'
-import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, WorkCase, Places, Place, PlaceThreadPage, Announcements, DayPage, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth } from './screens'
+import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, WorkCase, Places, Place, PlaceThreadPage, Announcements, DayPage, Ahead, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth } from './screens'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -102,6 +102,7 @@ export default function App() {
                 <Route path="work/announcements" element={<Announcements />} />
                 <Route path="work/announcements/:announcementId" element={<Announcements />} />
                 <Route path="work/day" element={<DayPage />} />
+                <Route path="work/ahead" element={<Ahead />} />
                 <Route path="analysis" element={<Analysis />} />
                 <Route path="me/winston" element={<Assistant />} />
                 <Route path="me/assistant" element={<KeepStateRedirect to="/me/winston" />} />

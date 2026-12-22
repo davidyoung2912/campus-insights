@@ -89,7 +89,7 @@ internal static class SlackPlanner
         {
             var card = SlackRules.Compose(facts, options.AppBaseUrl, actions.Contains(binding.Key), stage);
             // A counted event comes round again each week, so its card is known by the event, not only the record.
-            var dedup = AppEvents.Find(kind) is not null && message.DedupText is { } own ? $"{own}:{binding.Key}" : SlackRules.DedupText(kind, message.SubjectId, binding.Key);
+            var dedup = (AppEvents.Find(kind) is not null || kind is SlackCardKinds.KnockOn or SlackCardKinds.HeadsUp) && message.DedupText is { } own ? $"{own}:{binding.Key}" : SlackRules.DedupText(kind, message.SubjectId, binding.Key);
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT comm.SlackOutbox(SlackInstallationKey, SlackChannelBindingKey, EventKey, CardKindCode, SubjectPublicId, DedupText, FallbackText, BlocksJson, TemplateVersion, StateText, NextAttemptAtUtc, CreatedAtUtc)
                 SELECT @installation, @BindingKey, @eventKey, @kind, @SubjectId, @dedup, @FallbackText, @BlocksJson, @Version, @state, @Now, @Now

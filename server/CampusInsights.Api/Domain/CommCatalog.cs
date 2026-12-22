@@ -105,6 +105,10 @@ public static class CommCatalog
         E("LEAD_FOLLOWUP", "Prospect follow-ups overdue", "PROPERTY", Attention.Info, Redaction.CountOnly, Leasing, "LEASING"),
         E("RENEWAL_DEADLINE", "Renewal offers near their deadline", "PROPERTY", Attention.Info, Redaction.CountOnly, Leasing, "RENEWALS"),
         E("GUARANTOR_OVERDUE", "Guarantor tasks overdue", "PROPERTY", Attention.Info, Redaction.CountOnly, Family, "COLLECTIONS"),
+        E("KNOCKON_RAISED", "Something may affect your work", "KNOCKON", Attention.ByDate),
+        E("KNOCKON_SUMMARY", "Several things may affect your work", "KNOCKON", Attention.Info, Redaction.CountOnly),
+        E("HEADSUP_RAISED", "A heads-up for your duty", "HEADSUP", Attention.ByDate),
+        E("HEADSUP_CLOSED", "Your heads-up was closed", "HEADSUP", Attention.Info, Redaction.InAppOnly),
         E("ACCESS_DELEGATION", "Delegated access", "ACCESS", Attention.Info, Redaction.InAppOnly),
     ];
 

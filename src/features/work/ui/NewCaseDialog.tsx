@@ -16,11 +16,11 @@ import { problemText } from '../logic/problemText'
 /** Where the case starts from: a record, whose property comes with it, or nothing. */
 export interface CaseSource { type: 'EXCEPTION' | 'FINDING' | 'ACTION' | 'REVIEW'; id: string; title: string }
 
-export function NewCaseDialog({ source, onClose, onCreated }: { source?: CaseSource; onClose: () => void; onCreated: (c: CaseDetail) => void }) {
+export function NewCaseDialog({ source, initialTitle, onClose, onCreated }: { source?: CaseSource; initialTitle?: string; onClose: () => void; onCreated: (c: CaseDetail) => void }) {
   const { owner, selection } = useWorkspace()
   const options = useQuery({ queryKey: queryKeys.work(owner, 'case-options'), queryFn: ({ signal }) => getCaseOptions(signal) })
   const [templateCode, setTemplate] = useState('')
-  const [title, setTitle] = useState(source?.title.slice(0, 160) ?? '')
+  const [title, setTitle] = useState((source?.title ?? initialTitle ?? '').slice(0, 160))
   const [propertyId, setProperty] = useState(selection?.propertyId ?? '')
   // The teams a template suggests start ticked; the person decides before anything is created.
   const [duties, setDuties] = useState<string[]>([])

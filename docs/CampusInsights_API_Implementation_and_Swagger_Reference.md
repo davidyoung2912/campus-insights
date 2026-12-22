@@ -1971,6 +1971,17 @@ Staff only. A case belongs to one property and grants nothing: each linked recor
 
 Residents and families never call these: an announcement for them is written to the announcement or notice store they already read.
 
+## Early warning (collaboration C5)
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/early-warning/horizon?days=14|30|90` | PORTFOLIO.READ; each kind also needs its own screen's permission | What is coming at your properties, with readiness and its rule, and load by duty and week |
+| `GET /api/v1/early-warning/knock-ons`; `POST .../{alertId}/response` | PORTFOLIO.READ; your own alerts | Alerts that another team's problem may affect you; answer useful, not relevant or case |
+| `GET /api/v1/early-warning/rules`; `PUT .../{ruleCode}` | RESPONSIBILITY.MANAGE | Not-relevant share by rule; switch a rule on or off |
+| `GET`, `POST /api/v1/heads-ups`; `POST .../{headsUpId}/close`, also under `/living/team` and `/leasing/team` | PORTFOLIO.READ; LIVINGTEAM.USE; LEASINGTEAM.USE | Say something may happen; close it as happened, prevented or did not happen |
+
+The horizon is computed on each read. Alerts are raised by the hourly job.
+
 ### Entries from other apps (industry expansion V2l)
 
 `GET` and `POST /living/asks` (`LIVING.USE`): what a resident can ask of the office and what they have asked. `POST /leasing/me/group-enquiry` (`LEASING.USE`): a group or short-stay enquiry about a listed property. `POST /leasing/team/leads/{leadId}/lost` (`LEASINGTEAM.LEADS`): why a lead did not go ahead. Each files a record on the matching Insights review.

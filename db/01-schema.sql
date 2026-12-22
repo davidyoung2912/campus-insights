@@ -5213,6 +5213,30 @@ IF OBJECT_ID(N'dw.FactArrival',N'U') IS NULL CREATE TABLE dw.FactArrival(
  CONSTRAINT FK_Arrival_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT FK_Arrival_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
  CONSTRAINT CK_Arrival_Issue CHECK(IssueCode IS NULL OR IssueCode IN(N'CLEANING',N'DAMAGE',N'KEY_FOB',N'INTERNET',N'APPLIANCE',N'FURNITURE')));
+/* EARLY WARNING (collaboration C5, docs/collaboration-c5-plan.md). A heads-up is something a member of staff says may happen. A knock-on alert tells another team that one team's
+   problem may affect them; one row per rule, subject, ISO week and receiver. The horizon itself is computed, not stored. */
+IF OBJECT_ID(N'app.HeadsUp',N'U') IS NULL CREATE TABLE app.HeadsUp(
+ HeadsUpKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, DutyCode NVARCHAR(20) NOT NULL, NoteText NVARCHAR(300) NOT NULL,
+ ExpectedDate DATE NOT NULL, RaisedByUserKey BIGINT NOT NULL, RaisedAtUtc DATETIME2(3) NOT NULL, OwnerUserKey BIGINT NULL, OutcomeCode NVARCHAR(16) NULL, ClosedByUserKey BIGINT NULL, ClosedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_HeadsUp_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_HeadsUp_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_HeadsUp_RaisedBy FOREIGN KEY(RaisedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_HeadsUp_Owner FOREIGN KEY(OwnerUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_HeadsUp_ClosedBy FOREIGN KEY(ClosedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_HeadsUp_Outcome CHECK((OutcomeCode IS NULL AND ClosedAtUtc IS NULL) OR (OutcomeCode IN(N'HAPPENED',N'PREVENTED',N'DID_NOT_HAPPEN') AND ClosedAtUtc IS NOT NULL)));
+IF OBJECT_ID(N'ops.KnockOnRule',N'U') IS NULL CREATE TABLE ops.KnockOnRule(
+ KnockOnRuleKey BIGINT IDENTITY PRIMARY KEY, RuleCode NVARCHAR(30) NOT NULL, IsEnabled BIT NOT NULL DEFAULT(1), UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
+ CONSTRAINT UQ_KnockOnRule_Code UNIQUE(RuleCode));
+IF OBJECT_ID(N'app.KnockOnAlert',N'U') IS NULL CREATE TABLE app.KnockOnAlert(
+ KnockOnAlertKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), KnockOnRuleKey BIGINT NOT NULL, SubjectCode NVARCHAR(80) NOT NULL, PropertyKey BIGINT NULL,
+ PeriodCode NVARCHAR(10) NOT NULL, RecipientUserKey BIGINT NOT NULL, DutyCode NVARCHAR(20) NULL, WhatText NVARCHAR(200) NOT NULL, RaisedAtUtc DATETIME2(3) NOT NULL,
+ ResponseCode NVARCHAR(12) NULL, RespondedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_KnockOnAlert_PublicId UNIQUE(PublicId),
+ CONSTRAINT UQ_KnockOnAlert_Once UNIQUE(KnockOnRuleKey,SubjectCode,PeriodCode,RecipientUserKey),
+ CONSTRAINT FK_KnockOnAlert_Rule FOREIGN KEY(KnockOnRuleKey) REFERENCES ops.KnockOnRule(KnockOnRuleKey),
+ CONSTRAINT FK_KnockOnAlert_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_KnockOnAlert_Recipient FOREIGN KEY(RecipientUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_KnockOnAlert_Response CHECK(ResponseCode IS NULL OR ResponseCode IN(N'USEFUL',N'NOT_RELEVANT',N'CASE')));
 GO
 SET NOEXEC OFF;
 GO

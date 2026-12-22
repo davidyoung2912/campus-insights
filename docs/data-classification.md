@@ -60,6 +60,8 @@ SL2 adds `comm.SlackUserLink` (which workspace member is which person; no email 
 
 ## Conversations (collaboration C2)
 
+`app.HeadsUp`, `app.KnockOnAlert` and `ops.KnockOnRule` (early warning) hold what staff say may happen and what one team was told about another's problem. Internal. A heads-up's text is free text that may hold personal detail: it follows property access, is never copied into the audit log, a notice, Slack or a model, and is not counted by person. An alert holds only counts, codes and names of vendors, projects and data feeds; an answer to it is used only in totals by rule.
+
 `app.Room`, `.RoomThread`, `.Announcement`, `.Acknowledgement`, `.AnnouncementQuestion`, `.DayEntry`, `.Checklist` and `.ChecklistTick` hold place pages, announcements and who has confirmed them, and the site team's day book and checks. Internal. Titles, messages, questions, answers and day book entries are free text that may hold personal detail: each follows property access, none is copied into the audit log or a model, and coverage is shown by property, never by person. A day book entry names a unit, never a resident. Only a published staff announcement's title may reach Slack; a resident or family one reaches only the store those people already read.
 
 `app.CaseFile`, `.CaseLink`, `.CaseParticipant`, `.CaseEvent`, `app.Blocker`, `app.FigureQuestion` and `.FigureQuestionTarget` hold the cases staff run, what work is waiting on, and questions on figures with their answers. Internal; titles, causes, notes, questions and answers are free text that may hold personal detail, so each follows the property and record access, and none is copied into the audit log, Slack or a model.

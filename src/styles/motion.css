@@ -58,7 +58,7 @@
     & :is(.lucide-rotate-ccw, .lucide-rotate-ccw-clock) { animation: ico-spin-back 3.2s cubic-bezier(0.6, 0, 0.3, 1) infinite; }
     & :is(.lucide-plus, .lucide-x, .lucide-settings, .lucide-compass) { animation: ico-turn 2.6s ease-in-out infinite; }
     & :is(.lucide-check, .lucide-check-check, .lucide-circle-check, .lucide-badge-check, .lucide-clipboard-check, .lucide-shield-check, .lucide-calendar-check, .lucide-thumbs-up, .lucide-star, .lucide-target, .lucide-save, .lucide-user-plus, .lucide-circle-user) { animation: ico-pop 2.4s ease-in-out infinite; }
-    & :is(.lucide-bell, .lucide-bell-off, .lucide-alarm-clock, .lucide-megaphone, .lucide-triangle-exclamation-point, .lucide-ban, .lucide-key-round, .lucide-pin-off, .lucide-pencil, .lucide-square-pen, .lucide-wrench, .lucide-paperclip, .lucide-search, .lucide-funnel, .lucide-flask-conical) { animation: ico-wiggle 2.8s ease-in-out infinite; }
+    & :is(.lucide-bell, .lucide-flag, .lucide-bell-off, .lucide-alarm-clock, .lucide-megaphone, .lucide-triangle-exclamation-point, .lucide-ban, .lucide-key-round, .lucide-pin-off, .lucide-pencil, .lucide-square-pen, .lucide-wrench, .lucide-paperclip, .lucide-search, .lucide-funnel, .lucide-flask-conical) { animation: ico-wiggle 2.8s ease-in-out infinite; }
     /* Part of the icon moves: the bin lid, the arrow into a tray or door, the columns of a chart. */
     & :is(.lucide-trash, .lucide-download, .lucide-upload, .lucide-log-in, .lucide-chart-column) { animation: none; }
     & .lucide-trash > path:nth-child(n + 4) { transform-origin: 3px 6px; animation: ico-lid 2.4s ease-in-out infinite; }

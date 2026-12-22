@@ -6,7 +6,7 @@ import { inAppRoute } from '../../../shared/handoffs/handoff'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { ArrowRight, CalendarCheck, Megaphone, RotateCcw, Send } from '../../../shared/ui/icons'
+import { ArrowRight, CalendarCheck, Flag, Megaphone, RotateCcw, Send } from '../../../shared/ui/icons'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useTeamInbox } from '../hooks/useTeamInbox'
 
@@ -29,6 +29,7 @@ export default function TeamInbox({ app }: { app: TeamApp }) {
       <div className="work-actions">
         {app === 'living' && <LinkButton icon={CalendarCheck} variant="secondary" to="/living/team/day">The day</LinkButton>}
         <LinkButton icon={Megaphone} variant="secondary" to={app === 'living' ? '/living/team/announcements' : '/leasing/team/announcements'}>Announcements</LinkButton>
+        <LinkButton icon={Flag} variant="secondary" to={app === 'living' ? '/living/team/heads-ups' : '/leasing/team/heads-ups'}>Heads-ups</LinkButton>
       </div>
       {query.isPending && <PageLoading label="Loading your inbox" />}
       {query.isError && (

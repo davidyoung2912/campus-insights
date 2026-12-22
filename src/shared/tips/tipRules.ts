@@ -33,6 +33,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/work/announcements',
   '/work/announcements/:announcementId',
   '/work/day',
+  '/work/ahead',
   '/reviews',
   '/reviews/:reviewCode',
   '/analysis',

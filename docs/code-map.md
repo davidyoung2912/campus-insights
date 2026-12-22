@@ -201,6 +201,13 @@ Source: `docs/CampusOne_North_Star_Future_Operating_System_Vision.md`. A vision,
 
 Page tips in the constituent frame (front end only, not checked in a browser): at least six for every tab page, Me, All sections and Display settings of every app it draws, keyed by `domain/constituentApps/tipKey.ts` and passed to `PageHeader` (`tipId`), so a locked page and the introduction show none. Words: `src/shared/tips/suiteTips.ts` (Winston: Projects, Talent, Safety) and `src/shared/tips/apps/` (Hudson: one file per app, `frame.ts` for settings and sections), loaded on demand by `TipCard`. `src/gates/suiteTips.test.ts` keeps them in step with the app definitions. Resident Campus Living tips stay in `shared/tips/livingTips.ts`, keyed by address.
 
+## Collaboration C5: early warning
+
+Plan `collaboration-c5-plan.md`. Tables `app.HeadsUp`, `app.KnockOnAlert`, `ops.KnockOnRule`; seed `80-early-warning.sql`; fixtures section 91.
+Server: `Domain/EarlyWarningRules.cs` (horizon kinds and their permissions, readiness, load, knock-on catalogue and wording; tests `EarlyWarningRulesTests.cs`), `Data/EarlyWarningStore.cs` (horizon SQL, finding SQL, heads-ups), `Services/EarlyWarningService.cs`, `Endpoints/EarlyWarningEndpoints.cs` (`/early-warning/*`, `/heads-ups` and the team copies). Knock-ons run from `ExceptionRuleRunner` (hourly). A new knock-on rule needs a catalogue entry, wording in `What`, a branch of the finding SQL and a seed 80 row (`gates/knockOn.test.ts`); a new horizon source needs a `Kinds` entry and a branch of the fact SQL.
+Client: `features/work/ui/AheadScreen.tsx` (`/work/ahead`), `features/work/logic/ahead.ts`, `shared/coordination/ui/HeadsUps.tsx` (also `/living/team/heads-ups`, `/leasing/team/heads-ups`), `shared/api/earlyWarningEndpoints.ts`.
+Rules: an alert says "may affect", never a cause; no rate or count is by person; heads-up text never goes into a notice, Slack or the audit log.
+
 ## Collaboration C1: communication hub
 
 - Plan and status: `collaboration-c1-plan.md`.

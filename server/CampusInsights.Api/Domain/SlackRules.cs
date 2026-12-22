@@ -16,6 +16,9 @@ public static class SlackCardKinds
     public const string DataFeed = "DATA_FEED";
     public const string Handoff = "REVIEW_HANDOFF";
     public const string Announcement = "ANNOUNCEMENT";
+    /// <summary>Early warning (C5). Posted once, like other work.</summary>
+    public const string KnockOn = "KNOCK_ON";
+    public const string HeadsUp = "HEADS_UP";
 }
 
 public static class SlackCategories
@@ -86,6 +89,8 @@ public static class SlackRules
         "MYCROFT_FINDING" => SlackCardKinds.Finding,
         "DATA_FEED" => SlackCardKinds.DataFeed,
         "REVIEW_HANDOFF" => SlackCardKinds.Handoff,
+        "KNOCKON_RAISED" => SlackCardKinds.KnockOn,
+        "HEADSUP_RAISED" => SlackCardKinds.HeadsUp,
         "ANNOUNCEMENT" or "ANNOUNCEMENT_CONFIRM" => SlackCardKinds.Announcement,
         // Events from the other apps (SL3) keep their event code as the card kind.
         _ => AppEvents.Find(eventCode)?.Code,
@@ -95,7 +100,7 @@ public static class SlackRules
     {
         SlackCardKinds.Finding => SlackCategories.Finding,
         SlackCardKinds.DataFeed => SlackCategories.Data,
-        SlackCardKinds.Handoff => SlackCategories.Work,
+        SlackCardKinds.Handoff or SlackCardKinds.KnockOn or SlackCardKinds.HeadsUp => SlackCategories.Work,
         SlackCardKinds.Announcement => SlackCategories.Announcement,
         _ => AppEvents.Find(kind) is null ? SlackCategories.Exception : SlackCategories.Work,
     };
@@ -197,6 +202,7 @@ public static class SlackRules
         SlackCardKinds.Finding when subjectId is { } id => $"/findings/{id:D}",
         SlackCardKinds.ExceptionRaised or SlackCardKinds.ExceptionOverdue when subjectId is { } id => $"/work/exceptions/{id:D}",
         SlackCardKinds.Announcement when subjectId is { } id => $"/work/announcements/{id:D}",
+        SlackCardKinds.KnockOn or SlackCardKinds.HeadsUp => "/work/ahead",
         _ => "/work",
     };
 
@@ -207,6 +213,8 @@ public static class SlackRules
         SlackCardKinds.Finding => "Mycroft has a finding.",
         SlackCardKinds.Handoff => "Work was handed over from a review.",
         SlackCardKinds.Announcement => "A staff announcement was published.",
+        SlackCardKinds.KnockOn => "Something may affect your work.",
+        SlackCardKinds.HeadsUp => "A heads-up was raised.",
         _ => AppEvents.Find(kind)?.Headline ?? "A data feed needs attention.",
     };
 

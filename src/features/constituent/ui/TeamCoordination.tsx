@@ -4,9 +4,10 @@ import { listAnnouncements, type TeamBase } from '../../../shared/api/coordinati
 import { coordinationProblem } from '../../../shared/coordination/logic/coordination'
 import { AnnouncementRows, AnnouncementView } from '../../../shared/coordination/ui/Announcements'
 import { DayView } from '../../../shared/coordination/ui/DayView'
+import { HeadsUps } from '../../../shared/coordination/ui/HeadsUps'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
-import { ArrowLeft, CalendarCheck, Megaphone } from '../../../shared/ui/icons'
+import { ArrowLeft, CalendarCheck, Flag, Megaphone } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 
@@ -31,6 +32,16 @@ export function TeamAnnouncements({ base }: { base: TeamBase }) {
           </>
         )}
       </div>
+    </>
+  )
+}
+
+/** Heads-ups for a team app: say something may happen, and close it. */
+export function TeamHeadsUps({ base }: { base: TeamBase }) {
+  return (
+    <>
+      <PageHeader title="Heads-ups" subtext="Say something may happen" icon={Flag} back />
+      <div className="page"><HeadsUps base={base} /></div>
     </>
   )
 }

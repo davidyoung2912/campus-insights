@@ -262,6 +262,8 @@ services.AddScoped<IAnnouncementStore, DapperAnnouncementStore>();
 services.AddScoped<IAnnouncementService, AnnouncementService>();
 services.AddScoped<IDayStore, DapperDayStore>();
 services.AddScoped<IDayService, DayService>();
+services.AddScoped<IEarlyWarningStore, DapperEarlyWarningStore>();
+services.AddScoped<IEarlyWarningService, EarlyWarningService>();
 services.AddScoped<ICommChangeStore, DapperCommChangeStore>();
 // Slack, simulated (collaboration SL1): no real adapter exists, so anything but Slack:Mode=Simulated sends nothing.
 services.AddScoped<ISlackOutboxStore, DapperSlackOutboxStore>();
@@ -547,6 +549,7 @@ v1.MapCaseEndpoints();
 v1.MapPlaceEndpoints();
 v1.MapAnnouncementEndpoints();
 v1.MapDayEndpoints();
+v1.MapEarlyWarningEndpoints();
 v1.MapReportCollabEndpoints();
 v1.MapPartnerWorkEndpoints();
 v1.MapDevelopmentGateEndpoints();

@@ -27437,6 +27437,371 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/AnnouncementQuestionRequest'
+  /api/v1/early-warning/horizon:
+    get:
+      summary: "What is coming in 14, 30 or 90 days"
+      operationId: getHorizon
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HorizonEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: days, in: query, required: false, schema: { type: integer } }
+  /api/v1/early-warning/knock-ons:
+    get:
+      summary: "Alerts raised for me"
+      operationId: listKnockOnAlerts
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnockOnAlertListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/early-warning/knock-ons/{alertId}/response:
+    post:
+      summary: "Say whether an alert was useful"
+      operationId: answerKnockOnAlert
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnockOnAlertListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: alertId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnockOnResponseRequest'
+  /api/v1/early-warning/rules:
+    get:
+      summary: "Knock-on rules and how often they were not relevant"
+      operationId: listKnockOnRules
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnockOnRuleListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/early-warning/rules/{ruleCode}:
+    put:
+      summary: "Switch a knock-on rule on or off"
+      operationId: setKnockOnRule
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/KnockOnRuleListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: ruleCode, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/KnockOnRuleRequest'
+  /api/v1/heads-ups:
+    get:
+      summary: "Open and recently closed heads-ups"
+      operationId: listHeadsUps
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Raise a heads-up"
+      operationId: raiseHeadsUp
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadsUpRequest'
+  /api/v1/heads-ups/{headsUpId}/close:
+    post:
+      summary: "Close a heads-up with how it came out"
+      operationId: closeHeadsUp
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: headsUpId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadsUpCloseRequest'
+  /api/v1/living/team/heads-ups:
+    get:
+      summary: "Open and recently closed heads-ups"
+      operationId: listLivingHeadsUps
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Raise a heads-up"
+      operationId: raiseLivingHeadsUp
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadsUpRequest'
+  /api/v1/living/team/heads-ups/{headsUpId}/close:
+    post:
+      summary: "Close a heads-up with how it came out"
+      operationId: closeLivingHeadsUp
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: headsUpId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadsUpCloseRequest'
+  /api/v1/leasing/team/heads-ups:
+    get:
+      summary: "Open and recently closed heads-ups"
+      operationId: listLeasingHeadsUps
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Raise a heads-up"
+      operationId: raiseLeasingHeadsUp
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadsUpRequest'
+  /api/v1/leasing/team/heads-ups/{headsUpId}/close:
+    post:
+      summary: "Close a heads-up with how it came out"
+      operationId: closeLeasingHeadsUp
+      tags:
+      - EarlyWarning
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HeadsUpBoardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: headsUpId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HeadsUpCloseRequest'
   /api/v1/day:
     get:
       summary: "The morning board and day book for a property"
@@ -28653,6 +29018,147 @@ components:
         entryTypes: { type: array, items: { $ref: '#/components/schemas/DayChoice' } }
         people: { type: array, items: { $ref: '#/components/schemas/DayPerson' } }
       required: [propertyId, propertyName, date, properties, canWrite, arrivals, tours, urgent, visits, deadlines, cover, entries, checks, duties, entryTypes, people]
+    HorizonItem:
+      type: object
+      properties:
+        kind: { type: string }
+        label: { type: string }
+        detail: { type: string }
+        date: { type: string, format: date }
+        count: { type: integer }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        dutyCode: { type: string }
+        dutyLabel: { type: string }
+        readiness: { type: string }
+        readinessRule: { type: string }
+        route: { type: string }
+        projected: { type: boolean }
+        basis: { type: string }
+        leadDays: { type: integer }
+      required: [kind, label, date, count, dutyCode, dutyLabel, readiness, readinessRule, route, projected]
+    HorizonLoad:
+      type: object
+      properties:
+        dutyCode: { type: string }
+        dutyLabel: { type: string }
+        weekStart: { type: string, format: date }
+        count: { type: integer }
+      required: [dutyCode, dutyLabel, weekStart, count]
+    Horizon:
+      type: object
+      properties:
+        asOf: { type: string, format: date }
+        days: { type: integer }
+        items: { type: array, items: { $ref: '#/components/schemas/HorizonItem' } }
+        load: { type: array, items: { $ref: '#/components/schemas/HorizonLoad' } }
+      required: [asOf, days, items, load]
+    KnockOnAlertData:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        ruleCode: { type: string }
+        ruleLabel: { type: string }
+        what: { type: string }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        dutyLabel: { type: string }
+        mightDo: { type: string }
+        raisedAtUtc: { type: string, format: date-time }
+        response: { type: string }
+      required: [id, ruleCode, ruleLabel, what, mightDo, raisedAtUtc]
+    KnockOnResponseRequest:
+      type: object
+      properties:
+        response: { type: string }
+    KnockOnRuleData:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+        enabled: { type: boolean }
+        raised: { type: integer }
+        answered: { type: integer }
+        notRelevant: { type: integer }
+        notRelevantPercent: { type: number }
+      required: [code, label, enabled, raised, answered, notRelevant]
+    KnockOnRuleRequest:
+      type: object
+      properties:
+        enabled: { type: boolean }
+      required: [enabled]
+    HeadsUpChoice:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+      required: [code, label]
+    HeadsUpPlace:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    HeadsUpData:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        dutyCode: { type: string }
+        dutyLabel: { type: string }
+        text: { type: string }
+        expectedDate: { type: string, format: date }
+        raisedByName: { type: string }
+        raisedAtUtc: { type: string, format: date-time }
+        ownerName: { type: string }
+        outcome: { type: string }
+        closedAtUtc: { type: string, format: date-time }
+        canClose: { type: boolean }
+      required: [id, propertyId, propertyName, dutyCode, dutyLabel, text, expectedDate, raisedByName, raisedAtUtc, canClose]
+    HeadsUpBoard:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/HeadsUpData' } }
+        properties: { type: array, items: { $ref: '#/components/schemas/HeadsUpPlace' } }
+        duties: { type: array, items: { $ref: '#/components/schemas/HeadsUpChoice' } }
+      required: [items, properties, duties]
+    HeadsUpRequest:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        dutyCode: { type: string }
+        text: { type: string }
+        expectedDate: { type: string, format: date }
+      required: [propertyId]
+    HeadsUpCloseRequest:
+      type: object
+      properties:
+        outcome: { type: string }
+    HorizonEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/Horizon' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    KnockOnAlertListEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/KnockOnAlertData' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    KnockOnRuleListEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/KnockOnRuleData' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    HeadsUpBoardEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/HeadsUpBoard' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
     DayEntryRequest:
       type: object
       properties:

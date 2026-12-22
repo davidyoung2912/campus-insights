@@ -354,6 +354,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Only a staff announcement can reach the simulated Slack.',
     'The Back button returns you to the page you came from.',
   ],
+  '/work/ahead': [
+    'Alerts come first. Say whether each was useful so the rules can be tuned.',
+    'Needs attention shows what is late, has nobody named or has had no activity.',
+    'Choose 14, 30 or 90 days.',
+    'Anyone can raise a heads-up: what may happen and by when.',
+    'A projected item states what it is based on.',
+    'The Back button returns you to the page you came from.',
+  ],
   '/work/day': [
     'The board is built from records; nothing is typed to make it.',
     'Choose the property at the top.',

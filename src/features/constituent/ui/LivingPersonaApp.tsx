@@ -5,7 +5,7 @@ import { getLivingHouseholdMe, getLivingTeamMe } from '../../../shared/api/const
 import { LIVING_HOUSEHOLD_APP, LIVING_TEAM_APP } from '../domain/livingPersonas'
 import { SignedInFrame } from './ConstituentFrame'
 import { PAGE_ROUTES } from './pageRoutes'
-import { TeamAnnouncements, TeamDay } from './TeamCoordination'
+import { TeamAnnouncements, TeamDay, TeamHeadsUps } from './TeamCoordination'
 import '../../../styles/constituent.css'
 import '../../../styles/living.css'
 
@@ -19,6 +19,7 @@ export default function LivingPersonaApp() {
       <Route element={<SignedInFrame app={household ? LIVING_HOUSEHOLD_APP : LIVING_TEAM_APP} userId={session.user.userId} load={household ? getLivingHouseholdMe : getLivingTeamMe} />}>
         {!household && <Route path="announcements" element={<TeamAnnouncements base="/living/team" />} />}
         {!household && <Route path="day" element={<TeamDay />} />}
+        {!household && <Route path="heads-ups" element={<TeamHeadsUps base="/living/team" />} />}
         {PAGE_ROUTES}
       </Route>
       <Route path="*" element={<NotFound />} />
