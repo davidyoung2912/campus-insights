@@ -1,7 +1,7 @@
 import type { ConstituentId } from '../../../shared/product/product'
-import { page, type AppDef, type PageDef, type ProfileDef, type TabDef } from '../../../domain/constituentApps/types'
+import { appBase, page, type AppDef, type PageDef, type ProfileDef, type TabDef } from '../../../domain/constituentApps/types'
 
-export { page }
+export { appBase, page }
 export type { AppDef, PageDef, ProfileDef, TabDef } from '../../../domain/constituentApps/types'
 export type { PageStatus, TabArea } from '../../../domain/constituentApps/types'
 
@@ -239,7 +239,7 @@ export function pagesFor(profile: ProfileDef, tab: TabDef): readonly PageDef[] {
 
 /** The address of a tab landing page or one of its other pages. Home is the app's own address. */
 export function tabRoute(app: AppDef, tab: TabDef, pageKey?: string): string {
-  const base = tab.key === 'home' ? `/${app.id}` : `/${app.id}/${tab.key}`
+  const base = tab.key === 'home' ? appBase(app) : `${appBase(app)}/${tab.key}`
   return pageKey && pageKey !== tab.pages[0]?.key ? `${base}/${pageKey}` : base
 }
 
@@ -247,7 +247,7 @@ export const findTab = (app: AppDef, key: string | undefined): TabDef | undefine
 
 /** Which tab an address belongs to (Home at the app's own address, Me at /me). */
 export function tabForPath(app: AppDef, pathname: string): TabDef | undefined {
-  const rest = pathname.replace(new RegExp(`^/${app.id}/?`), '').split('/')[0] ?? ''
+  const rest = pathname.replace(new RegExp(`^${appBase(app)}/?`), '').split('/')[0] ?? ''
   return findTab(app, rest === '' ? 'home' : rest)
 }
 

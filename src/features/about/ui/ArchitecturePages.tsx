@@ -1,6 +1,7 @@
 import { createElement, useId, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { Button, LinkButton } from '../../../shared/ui/Button'
+import { PhoneMenu } from '../../../shared/ui/PhoneMenu'
 import { ArrowLeft, ArrowRight, Bell, BadgeCheck, BookOpen, Bot, Compass, Database, ExternalLink, FlaskConical, Gauge, Grid3x3, KeyRound, Layers, LayoutGrid, List, Lock, Palette, Play, Search, ShieldCheck, Smartphone, Workflow, type LucideIcon } from '../../../shared/ui/icons'
 import type { SitePage } from '../domain/content'
 import {
@@ -181,21 +182,23 @@ function SectionRibbon({ label, parts }: { label: string; parts: readonly ArchPa
   const part = parts[at]!
   return (
     <div className="mk-wrap mk-band mk-band--tight" id={id}>
-      <div className="mk-ribbon" role="tablist" aria-label={label}>
-        {parts.map((p, i) => (
-          <button key={p.id} type="button" role="tab" id={id + p.id} aria-selected={i === at} aria-controls={id + 'panel'} tabIndex={i === at ? 0 : -1} className="mk-tab mk-tab--sub"
-            onClick={() => go(i)}
-            onKeyDown={(e) => {
-              const n = e.key === 'ArrowRight' ? (i + 1) % parts.length : e.key === 'ArrowLeft' ? (i - 1 + parts.length) % parts.length : e.key === 'Home' ? 0 : e.key === 'End' ? parts.length - 1 : null
-              if (n === null) return
-              e.preventDefault()
-              go(n)
-              requestAnimationFrame(() => document.getElementById(id + parts[n]!.id)?.focus())
-            }}>
-            {createElement(ICONS[p.icon], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}
-          </button>
-        ))}
-      </div>
+      <PhoneMenu label={label} current={`${part.label} · ${at + 1} of ${parts.length}`} icon={ICONS[part.icon]}>
+        <div className="mk-ribbon" role="tablist" aria-label={label}>
+          {parts.map((p, i) => (
+            <button key={p.id} type="button" role="tab" id={id + p.id} aria-selected={i === at} aria-controls={id + 'panel'} tabIndex={i === at ? 0 : -1} className="mk-tab mk-tab--sub"
+              onClick={() => go(i)}
+              onKeyDown={(e) => {
+                const n = e.key === 'ArrowRight' ? (i + 1) % parts.length : e.key === 'ArrowLeft' ? (i - 1 + parts.length) % parts.length : e.key === 'Home' ? 0 : e.key === 'End' ? parts.length - 1 : null
+                if (n === null) return
+                e.preventDefault()
+                go(n)
+                requestAnimationFrame(() => document.getElementById(id + parts[n]!.id)?.focus())
+              }}>
+              {createElement(ICONS[p.icon], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{p.label}
+            </button>
+          ))}
+        </div>
+      </PhoneMenu>
       <div role="tabpanel" id={id + 'panel'} aria-labelledby={id + part.id} className="mk-ribbon__panel">
         {part.blocks.map((b, i) => <Block key={part.id + i} b={b} />)}
       </div>

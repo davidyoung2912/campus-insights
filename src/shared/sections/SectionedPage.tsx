@@ -2,8 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { useLocation } from 'react-router'
 import { openWinston } from '../winston/openWinston'
 import { Button } from '../ui/Button'
+import { PhoneMenu } from '../ui/PhoneMenu'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronUp, ChevronsDownUp, ChevronsUpDown, Compass, Link2, ListOrdered, RotateCcw, X, type LucideIcon } from '../ui/icons'
-import { arrange, isCustomised, moveSection, sectionAnchor, sectionFromHash, setAllCollapsed, toggleCollapsed, type SectionBadge, type SectionIconName } from './sectionModel'
+import { arrange, isCustomised, moveSection, revealScroll, sectionAnchor, sectionFromHash, setAllCollapsed, toggleCollapsed, type SectionBadge, type SectionIconName } from './sectionModel'
 import { SECTION_ICONS } from './sectionIcons'
 import { useSectionPrefs } from './useSectionPrefs'
 import { publishSections, setSectionInView } from './sectionContext'
@@ -14,7 +15,7 @@ export interface SectionItem { id: string; title: string; icon: SectionIconName;
 const reducedMotion = () => typeof document !== 'undefined' && (document.documentElement.dataset.motion === 'reduced' || window.matchMedia('(prefers-reduced-motion: reduce)').matches)
 
 /**
- * A long page cut into headed sections: a jump bar at the top that stays in view as you scroll, a collapse button at the far right of every heading (the title does the same), Sort sections to
+ * A long page cut into headed sections: one bar at the top that stays in view as you scroll (jump buttons, then Collapse all and Sort sections), a collapse button at the far right of every heading (the title does the same), Sort sections to
  * reorder them, and a link to each section. The person's order and collapsed sections are saved to their preferences, for the page or, with `scope`, for that scope alone (one property). Collapsed
  * content stays in the document (hidden), so a section keeps its state, and printing shows everything.
  */
@@ -25,8 +26,9 @@ export function SectionedPage({ page, scope, items }: { page: string; scope?: st
   const [chipGone, setChipGone] = useState<string | null>(null)
   const [sorting, setSorting] = useState(false)
   const [copied, setCopied] = useState<string | null>(null)
+  const [inView, setInView] = useState<string | null>(null)
   const root = useRef<HTMLDivElement>(null)
-  const nav = useRef<HTMLElement>(null)
+  const bar = useRef<HTMLDivElement>(null)
   const headings = useRef(new Map<string, HTMLElement>())
   const ids = items.map((i) => i.id)
   const order = arrange(ids, prefs.order)
@@ -40,17 +42,17 @@ export function SectionedPage({ page, scope, items }: { page: string; scope?: st
   useLayoutEffect(() => {
     const top = document.querySelector<HTMLElement>('.shell__top')
     const el = root.current
-    const bar = nav.current
-    if (!el || !bar) return
+    const stuck = bar.current
+    if (!el || !stuck) return
     const measure = () => {
       const t = top ? top.getBoundingClientRect().height : 0
       el.style.setProperty('--sections-top', `${t}px`)
-      document.documentElement.style.setProperty('--sticky-top', `${t + bar.getBoundingClientRect().height}px`)
+      document.documentElement.style.setProperty('--sticky-top', `${t + stuck.getBoundingClientRect().height}px`)
     }
     measure()
     const observer = new ResizeObserver(measure)
     if (top) observer.observe(top)
-    observer.observe(bar)
+    observer.observe(stuck)
     return () => { observer.disconnect(); document.documentElement.style.removeProperty('--sticky-top') }
   }, [items.length])
 
@@ -84,6 +86,21 @@ export function SectionedPage({ page, scope, items }: { page: string; scope?: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, shape])
   useEffect(() => () => { publishSections(null) }, [page])
+  // A section opened near the foot of the screen would open out of sight, so once it is open the page moves up to show it.
+  const opening = useRef<string | null>(null)
+  useEffect(() => {
+    const id = opening.current
+    if (!id || collapsed.includes(id)) return
+    opening.current = null
+    const el = headings.current.get(id)?.closest('section')
+    if (!el) return
+    const stuck = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sticky-top')) || 0
+    const tabs = document.querySelector<HTMLElement>('.tabs')
+    const foot = tabs && getComputedStyle(tabs).position === 'fixed' ? tabs.getBoundingClientRect().height : 0
+    const by = revealScroll(el.getBoundingClientRect(), stuck, window.innerHeight - foot)
+    if (by > 0) window.scrollBy({ top: by, behavior: reducedMotion() ? 'auto' : 'smooth' })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shape])
   useEffect(() => {
     const el = root.current
     if (!el || typeof IntersectionObserver === 'undefined') return
@@ -92,6 +109,7 @@ export function SectionedPage({ page, scope, items }: { page: string; scope?: st
       for (const e of entries) { const id = (e.target as HTMLElement).dataset.sectionId; if (id) { if (e.isIntersecting) seen.add(id); else seen.delete(id) } }
       const first = [...el.querySelectorAll<HTMLElement>('section.sect')].map((n) => n.dataset.sectionId).find((id) => id && seen.has(id))
       setSectionInView(page, first ?? null)
+      setInView(first ?? null)
     }, { rootMargin: '-30% 0px -60% 0px' })
     el.querySelectorAll('section.sect').forEach((n) => observer.observe(n))
     return () => observer.disconnect()
@@ -105,6 +123,9 @@ export function SectionedPage({ page, scope, items }: { page: string; scope?: st
     const timer = window.setTimeout(() => setFaded(hash), 2600)
     return () => window.clearTimeout(timer)
   }, [linked, hash, winstonArrival])
+
+  const here = inView ? byId.get(inView) : undefined
+  const needing = sorted.filter((s) => s.badge?.attention).length
 
   const copy = async (id: string) => {
     const url = `${window.location.origin}${window.location.pathname}${window.location.search}#${sectionAnchor(page, id)}`
@@ -121,25 +142,33 @@ export function SectionedPage({ page, scope, items }: { page: string; scope?: st
           <Button variant="tertiary" className="btn--small" icon={X} onClick={() => setChipGone(hash)}>Dismiss</Button>
         </p>
       )}
-      <div className="sections__tools">
-        <Button variant="secondary" className="btn--small" icon={allCollapsed ? ChevronsUpDown : ChevronsDownUp} onClick={() => save({ order: prefs.order, collapsed: setAllCollapsed(ids, !allCollapsed) })}>{allCollapsed ? 'Expand all' : 'Collapse all'}</Button>
-        <Button variant="secondary" className="btn--small" icon={ListOrdered} aria-pressed={sorting} onClick={() => setSorting(!sorting)}>Sort sections</Button>
-        {isCustomised(prefs) && <Button variant="secondary" className="btn--small" icon={RotateCcw} onClick={() => save({ order: [], collapsed: [] })}>Reset this page</Button>}
+      <div ref={bar} className="sections__bar">
+        <nav aria-label="Sections on this page" className="subnav sections__nav">
+          <PhoneMenu overlay label="Sections on this page" current={here?.title ?? 'Jump to a section'} icon={here ? SECTION_ICONS[here.icon] : ListOrdered}
+            extra={needing > 0 && <span className="sections__badge sections__badge--attention">{needing}<span className="visually-hidden"> {needing === 1 ? 'section needs' : 'sections need'} attention</span></span>}>
+            {sorted.map((s) => (
+              <button key={s.id} type="button" className="subnav__link" onClick={() => jump(s.id)}>
+                {icon(SECTION_ICONS[s.icon])}{s.title}
+                {s.badge && <span className={s.badge.attention ? 'sections__badge sections__badge--attention' : 'sections__badge'}>{s.badge.count}<span className="visually-hidden"> {s.badge.noun}</span></span>}
+              </button>
+            ))}
+          </PhoneMenu>
+        </nav>
+        <div className="sections__tools">
+          <Button variant="secondary" className="btn--small" icon={allCollapsed ? ChevronsUpDown : ChevronsDownUp} onClick={() => save({ order: prefs.order, collapsed: setAllCollapsed(ids, !allCollapsed) })}><span className="sections__word">{allCollapsed ? 'Expand all' : 'Collapse all'}</span></Button>
+          <Button variant="secondary" className="btn--small" icon={ListOrdered} aria-pressed={sorting} onClick={() => setSorting(!sorting)}><span className="sections__word">Sort sections</span></Button>
+          {isCustomised(prefs) && <Button variant="secondary" className="btn--small" icon={RotateCcw} onClick={() => save({ order: [], collapsed: [] })}><span className="sections__word">Reset this page</span></Button>}
+        </div>
       </div>
-      <nav ref={nav} aria-label="Sections on this page" className="subnav sections__nav">
-        {sorted.map((s) => (
-          <button key={s.id} type="button" className="subnav__link" onClick={() => jump(s.id)}>
-            {icon(SECTION_ICONS[s.icon])}{s.title}
-            {s.badge && <span className={s.badge.attention ? 'sections__badge sections__badge--attention' : 'sections__badge'}>{s.badge.count}<span className="visually-hidden"> {s.badge.noun}</span></span>}
-          </button>
-        ))}
-      </nav>
       <p role="status" className="visually-hidden">{copied ? `Link to ${byId.get(copied)?.title ?? 'the section'} copied.` : ''}</p>
       {failed && <p role="alert" className="muted">Your section choices were not saved. They apply until you leave this page.</p>}
       {sorted.map((s, i) => {
         const closed = collapsed.includes(s.id)
         const Icon = SECTION_ICONS[s.icon]
-        const toggle = () => save({ order: prefs.order, collapsed: toggleCollapsed(collapsed, s.id) })
+        const toggle = () => {
+          save({ order: prefs.order, collapsed: toggleCollapsed(collapsed, s.id) })
+          if (closed) opening.current = s.id
+        }
         return (
           <section key={s.id} id={sectionAnchor(page, s.id)} data-section-id={s.id} className={['sect', closed ? 'sect--collapsed' : '', s.bare ? 'sect--bare' : '', arrived === s.id ? 'sect--arrived' : ''].filter(Boolean).join(' ')} aria-labelledby={domId(s.id, 'h')}>
             <div className="sect__head">

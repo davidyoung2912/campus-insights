@@ -1,4 +1,5 @@
 import { Route } from 'react-router'
+import { PREVIEW_PRODUCT_IDS } from '../domain/constituentApps/preview/personas'
 import { EXTENSION_IDS } from '../shared/product/product'
 import { ConstituentAboutSite, ConstituentApp, SuiteAbout } from './screens'
 
@@ -15,6 +16,7 @@ export const PreviewProductRoutes = (
     <Route path="connect/about/*" element={<ConstituentAboutSite />} />
     {EXTENSION_IDS.map((id) => <Route key={`${id}-about`} path={`${id}/about/*`} element={<ConstituentAboutSite />} />)}
     {EXTENSION_IDS.map((id) => <Route key={id} path={`${id}/*`} element={<ConstituentApp />} />)}
+    {PREVIEW_PRODUCT_IDS.map((id) => <Route key={`${id}-preview`} path={`${id}/preview/*`} element={<ConstituentApp />} />)}
     <Route path="family/*" element={<ConstituentApp />} />
     <Route path="crew/*" element={<ConstituentApp />} />
     <Route path="leasing/*" element={<ConstituentApp />} />

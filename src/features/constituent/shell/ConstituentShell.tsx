@@ -11,11 +11,11 @@ import { LiveClock } from '../../../shared/ui/LiveClock'
 import { Logo } from '../../../shared/ui/Logo'
 import { OfflineNote } from '../../../shared/ui/OfflineNote'
 import { UpdateBanner } from '../../../shared/ui/UpdateBanner'
-import { tabForPath, tabRoute, tabsFor } from '../domain/apps'
+import { appBase, tabForPath, tabRoute, tabsFor } from '../domain/apps'
 import { constituentHelp } from '../domain/helpTopics'
 import { SearchAndHelp } from '../../../shared/helper/SearchAndHelp'
 import { useConstituent } from '../hooks/constituentContext'
-import { choosePersona } from '../../../shared/constituent/personaChoice'
+import { choosePersona, previewKey } from '../../../shared/constituent/personaChoice'
 import { authProvider } from '../../../shared/auth/instance'
 import { constituentTabIcon } from './constituentIcons'
 
@@ -37,7 +37,7 @@ export function ConstituentShell() {
   const help = constituentHelp(app, profile, pathname, product.name)
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
-    if (preview) choosePersona(app.id, null)
+    if (preview) choosePersona(app.base ? previewKey(app.id) : app.id, null)
     void navigate(signedIn || preview ? product.signInPath : '/')
   }
   return (
@@ -45,19 +45,19 @@ export function ConstituentShell() {
       <a className="skip-link" href="#main">Skip to main content</a>
       <div className="shell__top">
         <header className="topbar">
-          <div className="topbar__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="topbar__logo" size={40} decorative small product={app.id} /></Link> <Link className="brand__text" to={product.homePath}>{product.name}</Link></div>
+          <div className="topbar__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="topbar__logo" size={40} decorative small product={app.id} /></Link> <Link className="brand__text" to={appBase(app)}>{product.name}</Link></div>
           <LiveClock className="topbar__clock" />
           <div className="topbar__actions">
             <HudsonButton slot={tools} />
             <ToolsButton slot={tools} />
             <SearchAndHelp appName={product.name} aboutPath={product.aboutPath} help={help} />
-            <Link className="topbar__btn" to={`/${app.id}/me`} aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
+            <Link className="topbar__btn" to={`${appBase(app)}/me`} aria-label="Me: profile and settings"><CircleUser aria-hidden="true" /></Link>
             <button type="button" className="topbar__btn" aria-label={signedIn || preview ? 'Sign out' : 'Leave'} title={signedIn || preview ? 'Sign out' : 'Leave'} onClick={() => void leave()}><LogOut aria-hidden="true" /></button>
           </div>
         </header>
       </div>
       <nav className="tabs" aria-label="Main">
-        <div className="tabs__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="tabs__logo" size={48} decorative small product={app.id} /></Link> <Link className="brand__text" to={product.homePath}>{product.name}</Link></div>
+        <div className="tabs__brand"><Link to={product.aboutPath} aria-label={`About ${product.name}`}><Logo className="tabs__logo" size={48} decorative small product={app.id} /></Link> <Link className="brand__text" to={appBase(app)}>{product.name}</Link></div>
         {tabs.map((t) => {
           const Icon = constituentTabIcon(app.id, t.key)
           return (

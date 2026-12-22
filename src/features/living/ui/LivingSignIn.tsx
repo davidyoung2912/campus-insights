@@ -7,6 +7,8 @@ import { SESSION_ENDED_KEY } from '../../../shared/auth/httpProvider'
 import { AuthError } from '../../../shared/auth/provider'
 import { DEMO_PASSWORD } from '../../../shared/auth/demoAccounts'
 import { signInErrorMessage, signInSchema, type SignInValues } from '../../../shared/auth/signIn'
+import { forgetPersonas } from '../../../shared/constituent/personaChoice'
+import { PreviewPersonas } from '../../../shared/constituent/PreviewPersonas'
 import { clearDeviceData, sessionStore } from '../../../shared/data/deviceStorage'
 import { PRODUCTS } from '../../../shared/product/product'
 import { resetSettings } from '../../../shared/settings/store'
@@ -77,6 +79,7 @@ export default function LivingSignIn() {
   }
   const resetDemo = () => {
     clearDeviceData()
+    forgetPersonas()
     resetSettings()
     setServerError('')
     setWasReset(true)
@@ -123,6 +126,7 @@ export default function LivingSignIn() {
             ))}
           </ul>
         </section>
+        <PreviewPersonas app="living" />
         <section className="signin__divided" aria-labelledby="living-reset-h">
           <h2 id="living-reset-h">Reset Demonstration</h2>
           <p>Clears the settings and saved choices {living.name} keeps on this device and returns it to the defaults. It does not change any data on the server.</p>

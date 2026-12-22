@@ -319,6 +319,11 @@ span.arrange-list__label { cursor: default; }
 .task:hover { background: var(--brand-tint); border-color: var(--primary-dark); }
 .task svg { flex: none; width: 1.15rem; height: 1.15rem; }
 @media (min-width: 640px) { .tasks__list { display: flex; flex-wrap: wrap; } }
+.btn.tasks__more { display: none; }
+@media (max-width: 40rem) {
+  .tasks__list:not(.tasks__list--all) .tasks__extra { display: none; }
+  .btn.tasks__more { display: flex; width: 100%; justify-content: center; margin-top: var(--space-2); }
+}
 
 .chart__drill { display: grid; gap: var(--space-2); margin-top: var(--space-3); }
 .chart__drill ul { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
@@ -779,8 +784,20 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 /* Page sections: a tools row, a jump bar that stays under the app's top bar, then headed, collapsible blocks. The collapse button sits at the far right of the heading line. */
 .sections { display: flex; flex-direction: column; gap: var(--space-4); }
 .sections__tools { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-2); }
-.sections__nav { position: sticky; top: var(--sections-top, 0); z-index: 5; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding-block: var(--space-2); background: var(--bg); border-bottom: var(--border-width) solid var(--border); scrollbar-width: thin; }
+.sections__bar { position: sticky; top: var(--sections-top, 0); z-index: 5; display: flex; align-items: center; gap: var(--space-3); padding-block: var(--space-2); background: var(--bg); border-bottom: var(--border-width) solid var(--border); }
+.sections__bar .sections__nav { flex: 1; min-width: 0; flex-wrap: nowrap; overflow-x: auto; margin: 0; scrollbar-width: thin; }
+.sections__bar .sections__tools { flex: none; flex-wrap: nowrap; margin: 0; padding-inline-start: var(--space-3); border-inline-start: var(--border-width) solid var(--border); }
 .sections__nav .subnav__link { flex: none; white-space: nowrap; }
+@media (max-width: 40rem) {
+  .sections__bar { gap: var(--space-2); }
+  .sections__bar .sections__nav { overflow: visible; }
+  /* The open list spans the whole bar, not just the picker's share of it. */
+  .sections__nav .phone-menu { position: static; }
+  .sections__nav .subnav__link { justify-content: flex-start; width: 100%; }
+  .sections__bar .sections__tools { gap: var(--space-2); padding: 0; border: 0; }
+  .sections__tools .btn { min-width: var(--target-min); min-height: var(--target-min); justify-content: center; }
+  .sections__word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .sections__badge { display: inline-flex; align-items: center; justify-content: center; min-width: 1.35rem; padding: 0 0.35rem; margin-inline-start: var(--space-1); border-radius: 0.7rem; background: var(--brand-tint); color: var(--text); font-size: var(--fs-caption); font-weight: 700; font-variant-numeric: tabular-nums; }
 .sections__badge--attention { background: var(--danger); color: var(--on-danger); }
 .sect { scroll-margin-top: calc(var(--sticky-top, 0px) + var(--space-3)); }
@@ -795,7 +812,7 @@ a.pmap__tile:hover, .pmap__tile.is-hot, .pmap__tile.is-linked { border-color: va
 .sect__body h3 { color: var(--sec); }
 .sect--bare .sect__body > * > :is(h2, h3):first-child, .sect--bare .sect__body > :is(h2, h3):first-child { display: none; }
 .sect--collapsed .sect__head { margin-bottom: 0; }
-@media print { .sections__tools, .sect__toggle, .sect__moves { display: none !important; } .sections__nav { position: static; } .sect__body[hidden] { display: flex !important; } }
+@media print { .sections__tools, .sect__toggle, .sect__moves { display: none !important; } .sections__bar { position: static; } .sect__body[hidden] { display: flex !important; } }
 
 /* Arriving from a Winston link: the heading row is outlined for a moment; it never moves, so Reduce motion needs nothing extra. */
 .sect--arrived .sect__head { outline: 3px solid var(--primary); outline-offset: 4px; border-radius: var(--radius-sm, 6px); transition: outline-color 0.6s ease; }

@@ -31,9 +31,10 @@
 .mk-nav__link--next:hover { background: #ffe066; box-shadow: 0 0 0 3px #f2c200, 0 0 12px 2px rgba(242, 194, 0, 0.55); transform: translateY(-1px); }
 .mk-nav__link--next[aria-current='page'] { background: #ffd43b; color: #1f1a00; box-shadow: 0 0 0 3px #b58900; }
 @media (prefers-reduced-motion: reduce) { .mk-nav__link--next, .mk-nav__link--next:hover { transition: none; transform: none; } }
-/* Phones: every page link on screen, four across with the icon above the words, rather than a row that runs off the side. It scrolls away, because three rows held at the top would hide the page. */
+/* Phones: the menu folds into one button (PhoneMenu), so it can stay at the top; opened, every page link shows, four across with the icon above the words. */
 @media (max-width: 40rem) {
-  .mk-nav { position: static; }
+  .mk-nav .phone-menu__toggle { margin: var(--space-1) var(--space-3); width: calc(100% - 2 * var(--space-3)); }
+  .mk-nav .phone-menu__panel--open { gap: 0; }
   .mk-nav__list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .mk-nav__list > li { display: flex; }
   .mk-nav__link { flex: 1; flex-direction: column; justify-content: center; gap: 2px; padding: var(--space-1); font-size: var(--fs-caption); line-height: 1.2; text-align: center; white-space: normal; }
@@ -173,6 +174,7 @@
 /* The chart gallery. Jump targets clear the sticky menu through html's scroll-padding (--sticky-top, set by SiteLayout). */
 .mk-jumps { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
 .mk-jumps .chip { text-decoration: none; }
+@media (max-width: 40rem) { .mk-jumps, .mk-ribbon { flex-direction: column; align-items: stretch; } .mk-ribbon { margin-bottom: 0; border-bottom: 0; padding-bottom: 0; } .mk-ribbon + * { margin-top: 0; } .mk-ribbon__panel { margin-top: var(--space-4); } .mk-jumps .chip, .mk-ribbon .mk-tab { justify-content: flex-start; width: 100%; } }
 .mk-gallery__bar { margin-bottom: var(--space-4); }
 .mk-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 30rem), 1fr)); gap: var(--space-4); align-items: start; }
 .mk-gallery > * { min-width: 0; }

@@ -102,6 +102,12 @@ export const isDefaultOrder = (ids: readonly string[], order: readonly string[])
 
 export const toggleCollapsed = (collapsed: readonly string[], id: string): string[] => (collapsed.includes(id) ? collapsed.filter((c) => c !== id) : [...collapsed, id])
 
+/**
+ * How far to scroll up after opening a section so that it can be seen: enough to bring its end above `bottom`, but never so far that its heading goes under what is stuck at `top`.
+ * All in viewport pixels; 0 when it already fits.
+ */
+export const revealScroll = (section: { top: number; bottom: number }, top: number, bottom: number): number => Math.max(0, Math.min(section.bottom - bottom, section.top - top))
+
 /** Collapses every section, or expands them all. */
 export const setAllCollapsed = (ids: readonly string[], collapse: boolean): string[] => (collapse ? [...ids] : [])
 

@@ -2,7 +2,7 @@ import { Card } from '../../../shared/ui/Card'
 import { ListChecks, Settings } from '../../../shared/ui/icons'
 import { LinkList } from '../../../shared/ui/LinkList'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { pagesFor, tabRoute, tabsFor } from '../domain/apps'
+import { appBase, pagesFor, tabRoute, tabsFor } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 
@@ -24,7 +24,7 @@ export default function ConstituentSections() {
                 icon: constituentTabIcon(app.id, tab.key),
                 text: p.intro,
               })),
-              ...(tab.key === 'me' ? [{ code: 'settings', to: `/${app.id}/me/settings`, label: 'Display settings', icon: Settings, text: 'Text size, colours and motion on this device.' }] : []),
+              ...(tab.key === 'me' ? [{ code: 'settings', to: `${appBase(app)}/me/settings`, label: 'Display settings', icon: Settings, text: 'Text size, colours and motion on this device.' }] : []),
             ]} />
           </Card>
         ))}

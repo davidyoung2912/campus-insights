@@ -7,7 +7,7 @@ import { Companion } from '../../../shared/ui/Companion'
 import { House } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PRODUCTS } from '../../../shared/product/product'
-import { tabsFor } from '../domain/apps'
+import { appBase, tabsFor } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 
@@ -19,7 +19,7 @@ export default function ConstituentWelcome() {
   const { app, profile, signedIn, preview } = useConstituent()
   const navigate = useNavigate()
   const product = PRODUCTS[app.id]
-  const go = () => { markConstituentIntroSeen(app.id, profile.code); void navigate(product.homePath, { replace: true }) }
+  const go = () => { markConstituentIntroSeen(app.id, profile.code); void navigate(appBase(app), { replace: true }) }
   const tabs = tabsFor(app, profile).filter((t) => t.key !== 'home' && t.key !== 'me')
   return (
     <>

@@ -7,6 +7,9 @@ import { deviceStore } from '../data/deviceStorage'
  */
 export const PERSONA_KEY = 'campus-insights:preview-persona'
 
+/** The key a preview persona of an app with accounts is kept under, apart from the proposed apps' own. */
+export const previewKey = (appId: string): string => `${appId}-preview`
+
 type ReadStore = Pick<Storage, 'getItem'>
 type WriteStore = Pick<Storage, 'getItem' | 'setItem'>
 

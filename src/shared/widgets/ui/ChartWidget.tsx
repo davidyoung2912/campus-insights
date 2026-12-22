@@ -245,6 +245,12 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
     if (x < box.left - slack || x > W - box.right + slack || vy < box.top - slack || vy > H - box.bottom + slack) return null
     return nearestIndex(x, centres)
   }
+  /** The end of a drag counts wherever the finger or mouse drifted to, so a range is not lost by straying off the plot. */
+  const dragIndexAt = (e: PointerEvent<HTMLDivElement>) => {
+    const r = e.currentTarget.getBoundingClientRect()
+    const x = toViewX(e.clientX, r.left, r.width, W)
+    return bars ? bandIndex(Math.min(Math.max(x, box.left), W - box.right - 1), box, cats.length) : nearestIndex(x, centres)
+  }
   const announceAt = (i: number | null) => setAnnounce(i === null ? '' : readoutAt(all, cats, i, hidden, asOf)?.text ?? '')
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Escape') { hoverAt(null); pinAt(null); setAnnounce(''); return }
@@ -262,10 +268,11 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
       tabIndex={0}
       role="application"
       aria-label={`Interactive chart. ${cats.length} points. Use the arrow keys to read each point, Enter to keep one, Escape to clear.`}
-      onPointerMove={(e) => { if (e.pointerType !== 'touch') hoverAt(indexAt(e)) }}
+      onPointerMove={(e) => { if (e.pointerType !== 'touch' || dragFrom !== null) hoverAt(indexAt(e) ?? (dragFrom !== null ? dragIndexAt(e) : null)) }}
       onPointerLeave={() => hoverAt(null)}
-      onPointerDown={(e) => { const at = indexAt(e); if (onBrush && e.pointerType !== 'touch') setDragFrom(at); const next = pinNext(pinned, at); pinAt(next); if (e.pointerType === 'touch') hoverAt(null); announceAt(next) }}
-      onPointerUp={(e) => { if (dragFrom !== null && onBrush) { const to = indexAt(e); if (to !== null && Math.abs(to - dragFrom) >= 2) { setPinned(null); onBrush(dragFrom, to) } } setDragFrom(null) }}
+      onPointerDown={(e) => { const at = indexAt(e); if (onBrush) setDragFrom(at); const next = pinNext(pinned, at); pinAt(next); if (e.pointerType === 'touch') hoverAt(null); announceAt(next) }}
+      onPointerUp={(e) => { if (dragFrom !== null && onBrush) { const to = dragIndexAt(e); if (to !== null && Math.abs(to - dragFrom) >= 2) { setPinned(null); onBrush(dragFrom, to) } } setDragFrom(null); if (e.pointerType === 'touch') hoverAt(null) }}
+      onPointerCancel={() => { setDragFrom(null); hoverAt(null) }}
       onKeyDown={onKey}
       onBlur={() => hoverAt(null)}
     >
@@ -293,6 +300,7 @@ function Plot({ kind, series: all, hidden, asOf, unit, yLabel, xLabel, onBrush, 
       ))}
       {yLabel && <text x={12} y={(box.top + H - box.bottom) / 2} className="chart__axis" transform={`rotate(-90 12 ${(box.top + H - box.bottom) / 2})`} textAnchor="middle" dy="0" >{yLabel}</text>}
       {xLabel && <text x={(box.left + W - box.right) / 2} y={H - 2} textAnchor="middle" className="chart__axis">{xLabel}</text>}
+      {dragFrom !== null && hover !== null && hover !== dragFrom && <rect x={Math.min(centres[dragFrom], centres[hover])} y={box.top} width={Math.abs(centres[hover] - centres[dragFrom])} height={H - box.top - box.bottom} className="chart__band" />}
       {active !== null && (bars
         ? <rect x={box.left + band * active} y={box.top} width={band} height={H - box.top - box.bottom} className="chart__band" />
         : <line x1={centres[active]} x2={centres[active]} y1={box.top} y2={H - box.bottom} className="chart__crosshair" />)}

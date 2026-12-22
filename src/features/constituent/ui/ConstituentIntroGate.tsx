@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Navigate } from 'react-router'
 import { constituentIntroSeen } from '../../../shared/welcome/constituentIntro'
+import { appBase } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 
 /**
@@ -9,6 +10,6 @@ import { useConstituent } from '../hooks/constituentContext'
  */
 export function ConstituentIntroGate({ children }: { children: ReactNode }) {
   const { app, profile, signedIn, preview } = useConstituent()
-  if ((signedIn || preview || app.publicEntry) && !constituentIntroSeen(app.id, profile.code)) return <Navigate to={`/${app.id}/welcome`} replace />
+  if ((signedIn || preview || app.publicEntry) && !constituentIntroSeen(app.id, profile.code)) return <Navigate to={`${appBase(app)}/welcome`} replace />
   return <>{children}</>
 }

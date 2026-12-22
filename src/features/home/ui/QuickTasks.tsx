@@ -5,7 +5,7 @@ import { OpenToolContext } from '../../../shared/tools/openToolContext'
 import { ToolIcon } from '../../../shared/tools/toolIcon'
 import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
-import { Coins, AlarmClock, ArrowDown, ArrowUp, Building2, CircleCheck, ClipboardCheck, Compass, Database, FileText, HardHat, Handshake, Info, KeyRound, Landmark, Layers, ListChecks, MapPin, Megaphone, OctagonAlert, Pin, PiggyBank, Plus, Scale, ShieldCheck, ShoppingCart, SlidersHorizontal, TrendingUp, ChartColumn, Wrench, CalendarDays, type LucideIcon, PinOff, RotateCcw, Gauge, Users } from '../../../shared/ui/icons'
+import { Coins, AlarmClock, ArrowDown, ArrowUp, Building2, CircleCheck, ClipboardCheck, Compass, Database, FileText, HardHat, Handshake, Info, KeyRound, Landmark, Layers, ListChecks, MapPin, Megaphone, OctagonAlert, Pin, PiggyBank, Plus, Scale, ShieldCheck, ShoppingCart, SlidersHorizontal, TrendingUp, ChartColumn, Wrench, CalendarDays, type LucideIcon, PinOff, RotateCcw, Gauge, Users, ChevronDown, ChevronUp } from '../../../shared/ui/icons'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useQuickTasks } from '../hooks/useQuickTasks'
 import { MAX_TASKS, movePin, setPinned, type QuickTask } from '../logic/quickTasks'
@@ -36,11 +36,17 @@ function Task({ task }: { task: QuickTask }) {
   return <button type="button" className="task" aria-haspopup={target.kind === 'tool' ? 'dialog' : undefined} onClick={run}>{content}</button>
 }
 
+const PHONE_TASKS = 4
+
 /** The person's own row of shortcuts on Home: the role's list until they pin and order their own. */
 export function QuickTasks() {
   const quick = useQuickTasks()
   const [editing, setEditing] = useState(false)
   const heading = useId()
+  const list = useId()
+  const [all, setAll] = useState(false)
+  // A phone shows the first few, in the person's own order, and folds the rest. A button that would hide only one is not worth having.
+  const extra = quick.tasks.length > PHONE_TASKS + 1 ? quick.tasks.length - PHONE_TASKS : 0
   if (quick.loading) return null
   return (
     <section className="tasks" aria-labelledby={heading}>
@@ -48,7 +54,8 @@ export function QuickTasks() {
         <h2 id={heading}>Quick tasks</h2>
         {quick.canEdit && <Button variant="tertiary" icon={SlidersHorizontal} aria-haspopup="dialog" onClick={() => setEditing(true)}>Edit<span className="visually-hidden"> quick tasks</span></Button>}
       </div>
-      {quick.tasks.length === 0 ? <p className="muted">No quick tasks pinned.</p> : <ul className="tasks__list">{quick.tasks.map((t) => <li key={t.code}><Task task={t} /></li>)}</ul>}
+      {quick.tasks.length === 0 ? <p className="muted">No quick tasks pinned.</p> : <ul id={list} className={all ? 'tasks__list tasks__list--all' : 'tasks__list'}>{quick.tasks.map((t, i) => <li key={t.code} className={extra > 0 && i >= PHONE_TASKS ? 'tasks__extra' : undefined}><Task task={t} /></li>)}</ul>}
+      {extra > 0 && <Button variant="tertiary" className="tasks__more" icon={all ? ChevronUp : ChevronDown} aria-expanded={all} aria-controls={list} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `${extra} more`}<span className="visually-hidden"> quick tasks</span></Button>}
       {editing && <EditTasks quick={quick} onClose={() => setEditing(false)} />}
     </section>
   )

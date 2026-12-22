@@ -32,7 +32,7 @@ export function ProposedSignIn({ app }: { app: AppDef }) {
         <LinkButton icon={ArrowLeft} to="/" variant="secondary">Choose another app</LinkButton>
       </p>
       <section className="signin__divided" aria-labelledby="ps-personas-h">
-        <h2 id="ps-personas-h">Demonstration Personas</h2>
+        <h2 id="ps-personas-h">Demonstration Accounts</h2>
         <p>Pick a persona to sign in with one tap.</p>
         <ul className="demo-accounts">
           {app.profiles.map((p) => (

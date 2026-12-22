@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { SECTION_PLANS } from './sectionPlans'
-import { isCustomised, pageKey, sectionAnchor, sectionFromHash, arrange, groupSections, isDefaultOrder, moveSection, readSectionPrefs, setAllCollapsed, toggleCollapsed, withSectionPrefs, worthSections, SECTIONS_KEY, MAX_PAGES } from './sectionModel'
+import { isCustomised, pageKey, sectionAnchor, sectionFromHash, arrange, groupSections, revealScroll, isDefaultOrder, moveSection, readSectionPrefs, setAllCollapsed, toggleCollapsed, withSectionPrefs, worthSections, SECTIONS_KEY, MAX_PAGES } from './sectionModel'
 
 const plan = SECTION_PLANS.FINANCE!
 
@@ -91,5 +91,13 @@ describe('links and scope', () => {
   it('says when anything has been changed', () => {
     expect(isCustomised({ order: [], collapsed: [] })).toBe(false)
     expect(isCustomised({ order: [], collapsed: ['a'] })).toBe(true)
+  })
+})
+
+describe('revealScroll', () => {
+  it('scrolls only as far as the opened section needs, keeping its heading below the bar', () => {
+    expect(revealScroll({ top: 200, bottom: 500 }, 100, 600)).toBe(0)
+    expect(revealScroll({ top: 500, bottom: 700 }, 100, 600)).toBe(100)
+    expect(revealScroll({ top: 500, bottom: 1400 }, 100, 600)).toBe(400)
   })
 })

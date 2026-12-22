@@ -1,3 +1,4 @@
+import type { AppId } from '../../../shared/product/product'
 import { useParams } from 'react-router'
 import { Banner } from '../../../shared/ui/Banner'
 import { LinkButton } from '../../../shared/ui/Button'
@@ -6,7 +7,7 @@ import { Companion } from '../../../shared/ui/Companion'
 import { House, LogIn } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { PageHeader } from '../../../shared/ui/PageHeader'
-import { canReachTab, findTab, pagesFor, type TabDef } from '../domain/apps'
+import { appBase, canReachTab, findTab, pagesFor, type TabDef } from '../domain/apps'
 import { useConstituent } from '../hooks/constituentContext'
 import { constituentTabIcon } from '../shell/constituentIcons'
 import ConstituentHome from './ConstituentHome'
@@ -36,7 +37,7 @@ function Locked({ tab }: { tab: TabDef }) {
             <p>Which pages you see follows your relationship, and the server will enforce the same rule when real accounts arrive. Hiding a button is never the control.</p>
           </div>
           <p className="row">
-            <LinkButton icon={House} to={`/${app.id}`} variant="secondary">Back to Home</LinkButton>
+            <LinkButton icon={House} to={appBase(app)} variant="secondary">Back to Home</LinkButton>
             {app.publicEntry && <LinkButton icon={LogIn} to={`/${app.id}/sign-in`}>Verify to continue</LinkButton>}
           </p>
         </Card>
@@ -80,7 +81,7 @@ export default function ConstituentTabPage() {
       <PageHeader title={landing ? tab.label : page.label} subtext={tab.blurb} icon={constituentTabIcon(app.id, tab.key)} back={!landing} />
       <div className="page">
         <SubNav app={app} tab={tab} pages={pages} current={page.key} />
-        {isLivePage(app.id, tab.key, page.key) ? <LivePage page={page.key} app={app.id} /> : <PagePlan page={page} />}
+        {!app.base && isLivePage(app.id, tab.key, page.key) ? <LivePage page={page.key} app={app.id as AppId} /> : <PagePlan page={page} />}
       </div>
     </>
   )

@@ -9,6 +9,8 @@ import { signInErrorMessage, signInSchema, type SignInValues } from '../../../sh
 import { useSession } from '../../../shared/auth/useSession'
 import { clearDeviceData } from '../../../shared/data/deviceStorage'
 import { resetSettings } from '../../../shared/settings/store'
+import { forgetPersonas } from '../../../shared/constituent/personaChoice'
+import { PreviewPersonas } from '../../../shared/constituent/PreviewPersonas'
 import { CONSTITUENT_ACCOUNTS } from '../../../shared/constituent/accounts'
 import { PRODUCTS, productForDomain } from '../../../shared/product/product'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -55,7 +57,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
       setBusy(false)
     }
   }
-  const resetDemo = () => { clearDeviceData(); resetSettings(); setServerError(''); setWasReset(true) }
+  const resetDemo = () => { clearDeviceData(); forgetPersonas(); resetSettings(); setServerError(''); setWasReset(true) }
   const accounts = CONSTITUENT_ACCOUNTS.filter((a) => a.app === app.id)
   const problems = [errors.identifier?.message, errors.password?.message, serverError].filter((x): x is string => !!x)
   return (
@@ -96,6 +98,7 @@ export function ConstituentSignIn({ app }: { app: AppDef }) {
             })}
           </ul>
         </section>
+        <PreviewPersonas app={app.id} />
         <section className="signin__divided" aria-labelledby="cs-reset-h">
           <h2 id="cs-reset-h">Reset Demonstration</h2>
           <p>Clears the settings, saved choices and introductions {product.name} keeps on this device and returns it to the defaults. It does not change any data on the server.</p>

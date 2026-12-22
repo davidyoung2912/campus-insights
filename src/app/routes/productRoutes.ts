@@ -33,6 +33,7 @@ export function signedInRedirect(pathname: string, product: ProductId): string |
   const home = PRODUCTS[product].homePath
   if (p === '/sign-in' || p === '/living/sign-in' || (isPreviewAddress(p) && p.endsWith('/sign-in') && productForPath(p) === product)) return home
   if (p === '/living/about' || p.startsWith('/living/about/')) return null
+  if (p === '/living/preview' || p.startsWith('/living/preview/')) return null // preview personas are open to everyone
   if (isPreviewAddress(p)) return null // an app's own frame sends a person of another product home
   if (product === 'insights' && productForPath(p) === 'living') return '/'
   if (product === 'living' && productForPath(p) === 'insights' && !(p === '/about' || p.startsWith('/about/'))) return '/living'

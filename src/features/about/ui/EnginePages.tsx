@@ -1,5 +1,6 @@
 import { LinkButton } from '../../../shared/ui/Button'
-import { BookOpen, ChartColumn, Compass, LayoutGrid, LogIn, MessageSquare, Rocket } from '../../../shared/ui/icons'
+import { BookOpen, ChartColumn, Compass, LayoutGrid, ListOrdered, LogIn, MessageSquare, Rocket } from '../../../shared/ui/icons'
+import { PhoneMenu } from '../../../shared/ui/PhoneMenu'
 import type { SitePage } from '../domain/content'
 import { MYCROFT_AUTONOMY, MYCROFT_DETAILS, MYCROFT_DOES, MYCROFT_FUTURE, MYCROFT_HUMAN, MYCROFT_LOOP, MYCROFT_NEXT, type DetailBlock } from '../domain/engines'
 import type { Capability } from '../domain/next'
@@ -30,9 +31,11 @@ function DetailSection({ b }: { b: DetailBlock }) {
 export function DetailsView({ name, blocks, intro }: { name: string; blocks: readonly DetailBlock[]; intro: string }) {
   return (
     <Band id={`${name}-details`} title={`${name} in detail`} lead={intro}>
-      <ul className="mk-jumps" aria-label={`Sections about ${name}`}>
-        {blocks.map((b) => <li key={b.id}><a className="chip" href={`#${b.id}`}>{b.title}</a></li>)}
-      </ul>
+      <PhoneMenu label={`Sections about ${name}`} current="Jump to a section" icon={ListOrdered}>
+        <ul className="mk-jumps" aria-label={`Sections about ${name}`}>
+          {blocks.map((b) => <li key={b.id}><a className="chip" href={`#${b.id}`}>{b.title}</a></li>)}
+        </ul>
+      </PhoneMenu>
       {blocks.map((b) => <DetailSection key={b.id} b={b} />)}
     </Band>
   )

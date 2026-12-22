@@ -1,3 +1,4 @@
+import { appBase } from '../domain/apps'
 import { useNavigate } from 'react-router'
 import { PRODUCTS } from '../../../shared/product/product'
 import { useQueryClient } from '@tanstack/react-query'
@@ -8,7 +9,7 @@ import { ArrowLeft, BookOpen, CircleUser, ListChecks, LogIn, LogOut, Settings, U
 import { LinkList } from '../../../shared/ui/LinkList'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useConstituent } from '../hooks/constituentContext'
-import { choosePersona } from '../../../shared/constituent/personaChoice'
+import { choosePersona, previewKey } from '../../../shared/constituent/personaChoice'
 import { authProvider } from '../../../shared/auth/instance'
 import { ConnectAgreements } from './ConnectAgreements'
 import { CrewCompany } from './CrewCompany'
@@ -20,10 +21,11 @@ export default function ConstituentMe() {
   const { app, profile, signedIn, preview, me: server } = useConstituent()
   const queryClient = useQueryClient()
   const navigate = useNavigate()
+  const product = PRODUCTS[app.id]
   const me = app.tabs.find((t) => t.key === 'me')!
   const leave = async () => {
     if (signedIn) { await authProvider.signOut(); queryClient.clear() }
-    if (preview) choosePersona(app.id, null)
+    if (preview) choosePersona(app.base ? previewKey(app.id) : app.id, null)
     void navigate(signedIn || preview ? PRODUCTS[app.id].signInPath : '/')
   }
   return (
@@ -50,10 +52,10 @@ export default function ConstituentMe() {
           <hr className="button-stack__rule" />
         </div>
         <LinkList listKey={`${app.id}-me`} label="Your pages" items={[
-          { code: 'intro', to: `/${app.id}/welcome`, label: 'My introduction', icon: BookOpen, text: 'What this app is for and what your relationship lets you do.' },
-          { code: 'sections', to: `/${app.id}/me/sections`, label: 'All sections', icon: ListChecks, text: 'Every page you can open, and whether it works yet.' },
-          { code: 'settings', to: `/${app.id}/me/settings`, label: 'Display settings', icon: Settings, text: 'Text size, colours and motion on this device.' },
-          { code: 'sign-in', to: `/${app.id}/sign-in`, label: signedIn || preview ? 'Sign in as someone else' : 'Sign in', icon: app.publicEntry ? LogIn : Users, text: 'Try another demonstration relationship.' },
+          { code: 'intro', to: `${appBase(app)}/welcome`, label: 'My introduction', icon: BookOpen, text: 'What this app is for and what your relationship lets you do.' },
+          { code: 'sections', to: `${appBase(app)}/me/sections`, label: 'All sections', icon: ListChecks, text: 'Every page you can open, and whether it works yet.' },
+          { code: 'settings', to: `${appBase(app)}/me/settings`, label: 'Display settings', icon: Settings, text: 'Text size, colours and motion on this device.' },
+          { code: 'sign-in', to: product.signInPath, label: signedIn || preview ? 'Sign in as someone else' : 'Sign in', icon: app.publicEntry ? LogIn : Users, text: 'Try another demonstration relationship.' },
           { code: 'apps', to: '/', label: 'Choose another app', icon: ArrowLeft, text: 'Go back to the list of Campus apps.' },
         ]} />
       </div>

@@ -329,3 +329,16 @@ textarea.tool-brief { max-width: 100%; font-size: var(--fs-caption); }
 .finding__list li { padding-block: var(--space-2); border-bottom: var(--border-width) solid var(--border); }
 .finding__meta { color: var(--text-muted); font-size: var(--fs-caption); }
 .finding__form { display: grid; gap: var(--space-3); max-width: 32rem; }
+
+/* A button group folded away on phones (shared/ui/PhoneMenu.tsx). Wider screens see only the group. */
+.phone-menu, .phone-menu__panel { display: contents; }
+.btn.phone-menu__toggle { display: none; }
+@media (max-width: 40rem) {
+  .phone-menu { display: block; position: relative; width: 100%; }
+  .btn.phone-menu__toggle { display: flex; width: 100%; justify-content: flex-start; min-height: var(--target-min); }
+  .phone-menu__current { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+  .phone-menu__chevron { flex: none; width: 1.25rem; height: 1.25rem; }
+  .phone-menu__panel { display: none; }
+  .phone-menu__panel--open { display: grid; gap: var(--space-2); padding-block: var(--space-2); }
+  .phone-menu--overlay > .phone-menu__panel { position: absolute; top: 100%; left: 0; right: 0; z-index: 20; max-height: 70vh; overflow-y: auto; overscroll-behavior: contain; padding: var(--space-2); background: var(--bg); border-bottom: var(--border-width) solid var(--border); box-shadow: 0 12px 24px rgba(0, 0, 0, 0.25); }
+}

@@ -1,10 +1,16 @@
 import { describe, expect, it } from 'vitest'
 import { PRODUCT_IDS, PRODUCTS } from '../../../shared/product/product'
-import { LAUNCHER_ACCENTS, LAUNCHER_CARDS } from './launcher'
+import { LAUNCHER_ACCENTS, LAUNCHER_CARDS, LAUNCHER_SECTIONS } from './launcher'
 
 describe('launcher cards', () => {
-  it('shows every product with Campus Leasing second, each card leading to its sign-in', () => {
-    expect(LAUNCHER_CARDS.map((c) => c.id)).toEqual(['insights', 'leasing', 'living', 'family', 'crew', 'connect', 'capital', 'projects', 'talent', 'marketplace', 'safety'])
+  it('groups the apps by who uses them, Campus Insights first', () => {
+    expect(LAUNCHER_SECTIONS.map((s) => [s.title, s.cards.map((c) => c.id)])).toEqual([
+      ['Our Team', ['insights', 'projects', 'talent', 'safety']],
+      ['Residents & Families', ['leasing', 'living', 'family', 'marketplace']],
+      ['Partners', ['crew', 'connect', 'capital']],
+    ])
+  })
+  it('shows every product once, each card leading to its sign-in', () => {
     expect([...LAUNCHER_CARDS.map((c) => c.id)].sort()).toEqual([...PRODUCT_IDS].sort())
     for (const c of LAUNCHER_CARDS) {
       expect(c.to).toBe(PRODUCTS[c.id].signInPath)

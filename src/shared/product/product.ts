@@ -102,8 +102,15 @@ export function productForPath(pathname: string): ProductId {
   return 'insights'
 }
 
-/** The order the choose-your-app page shows the six apps in; every list of the apps (the About sites, the launcher) follows it. Campus Leasing is second, because a visitor with no account is the likeliest to arrive. */
-export const CHOOSE_ORDER: readonly ProductId[] = ['insights', 'leasing', 'living', 'family', 'crew', 'connect', 'capital', 'projects', 'talent', 'marketplace', 'safety']
+/** The sections of the choose-your-app page, by who uses each app, in the order shown. Residents' apps follow the resident's journey; partners' run from day-to-day to long-term. */
+export const APP_SECTIONS: readonly { id: string; title: string; apps: readonly ProductId[] }[] = [
+  { id: 'team', title: 'Our Team', apps: ['insights', 'projects', 'talent', 'safety'] },
+  { id: 'residents', title: 'Residents & Families', apps: ['leasing', 'living', 'family', 'marketplace'] },
+  { id: 'partners', title: 'Partners', apps: ['crew', 'connect', 'capital'] },
+]
+
+/** The order of the apps section by section; every list of the apps (the About sites, the launcher) follows it. */
+export const CHOOSE_ORDER: readonly ProductId[] = APP_SECTIONS.flatMap((s) => s.apps)
 
 /** One colour per app, spread around the colour wheel (the launcher cards and the suite pages use them). */
 export const LAUNCHER_ACCENTS: Readonly<Record<ProductId, string>> = {

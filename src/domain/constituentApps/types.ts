@@ -54,7 +54,9 @@ export interface ProfileDef {
 }
 
 export interface AppDef {
-  id: AppId
+  id: AppId | 'living'
+  /** Where the app is mounted when it is not at /<id> (a preview persona: /<id>/preview). */
+  base?: string
   /** What Home says under the heading. */
   homeIntro: string
   /** What the Me page calls the relationship card. */
@@ -68,6 +70,9 @@ export interface AppDef {
   tabs: readonly TabDef[]
   profiles: readonly ProfileDef[]
 }
+
+/** The address an app is mounted at. */
+export const appBase = (app: AppDef): string => app.base ?? `/${app.id}`
 
 export const page = (key: string, label: string, intro: string, willDo: readonly string[], phase: string, source: string, pose: CompanionPose, status: PageStatus = 'Preview'): PageDef =>
   ({ key, label, intro, willDo, status, phase, source, pose })

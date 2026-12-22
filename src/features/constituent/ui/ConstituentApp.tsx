@@ -1,10 +1,12 @@
-import { Navigate, Route, Routes, useNavigate } from 'react-router'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { getConstituentMe } from '../../../shared/api/constituentEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
 import { authProvider } from '../../../shared/auth/instance'
 import { useSession } from '../../../shared/auth/useSession'
-import { useChosenPersona } from '../../../shared/constituent/personaChoice'
+import { previewKey, useChosenPersona } from '../../../shared/constituent/personaChoice'
+import { previewApp } from '../../../domain/constituentApps/preview/apps'
+import { previewPersonas } from '../../../domain/constituentApps/preview/personas'
 import { isExtension, PRODUCTS, productForDomain, type AppId, type ConstituentId, type ExtensionId } from '../../../shared/product/product'
 import { useProduct } from '../../../shared/product/useProduct'
 import { Banner } from '../../../shared/ui/Banner'
@@ -87,26 +89,51 @@ function PreviewFrame({ id }: { id: ExtensionId }) {
   )
 }
 
+/** The pages every frame draws, relative to the app's base address. */
+const PAGE_ROUTES = (
+  <>
+    <Route index element={<ConstituentIntroGate><ConstituentHome /></ConstituentIntroGate>} />
+    <Route path="welcome" element={<ConstituentWelcome />} />
+    <Route path="me" element={<ConstituentMe />} />
+    <Route path="me/settings" element={<ConstituentSettings />} />
+    <Route path="me/sections" element={<ConstituentSections />} />
+    <Route path=":tab" element={<ConstituentTabPage />} />
+    <Route path=":tab/:page" element={<ConstituentTabPage />} />
+    <Route path="*" element={<NotFound />} />
+  </>
+)
+
+/** A persona with no account yet, at /<app>/preview: the one chosen on the sign-in page, with its own menu and placeholder pages. */
+function PreviewPersona({ id }: { id: string }) {
+  const code = useChosenPersona(previewKey(id))
+  const persona = previewPersonas(id).find((p) => p.code === code)
+  if (!persona) return <Navigate to={`/${id}/sign-in`} replace />
+  const app = previewApp(persona)
+  return (
+    <Routes>
+      <Route element={<ConstituentContext.Provider value={{ app, profile: app.profiles[0]!, signedIn: false, preview: true }}><ConstituentShell /></ConstituentContext.Provider>}>
+        {PAGE_ROUTES}
+      </Route>
+    </Routes>
+  )
+}
+
 /**
  * One lazy chunk for Campus Family, Crew, Leasing and Connect and the five proposed apps, mounted at /<id>/* (app/PreviewProductRoutes.tsx). The app comes from the address, so one component serves all
  * of them. The pages are still placeholders (docs/campus-ecosystem-plan.md); the sign-in and the relationship behind them are real.
  */
 export default function ConstituentApp() {
   const id = useProduct().id as AppId
+  const { pathname } = useLocation()
+  // Campus Living has no constituent app of its own: only its preview personas are drawn by this frame.
+  if (pathname.split('/')[2] === 'preview') return <PreviewPersona id={id} />
   const app = ALL_APPS[id]
   return (
     <Routes>
       <Route path="sign-in" element={isExtension(id) ? <ProposedSignIn app={app} /> : <ConstituentSignIn app={app} />} />
       {id === 'family' && <Route path="invite/:token" element={<FamilyInvite />} />}
       <Route element={isExtension(id) ? <PreviewFrame id={id} /> : <Frame id={id} />}>
-        <Route index element={<ConstituentIntroGate><ConstituentHome /></ConstituentIntroGate>} />
-        <Route path="welcome" element={<ConstituentWelcome />} />
-        <Route path="me" element={<ConstituentMe />} />
-        <Route path="me/settings" element={<ConstituentSettings />} />
-        <Route path="me/sections" element={<ConstituentSections />} />
-        <Route path=":tab" element={<ConstituentTabPage />} />
-        <Route path=":tab/:page" element={<ConstituentTabPage />} />
-        <Route path="*" element={<NotFound />} />
+        {PAGE_ROUTES}
       </Route>
     </Routes>
   )
