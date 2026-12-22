@@ -1,0 +1,39 @@
+import { useQuery } from '@tanstack/react-query'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router'
+import { listIncidents } from '../../../shared/api/incidentEndpoints'
+import { coordinationProblem } from '../../../shared/coordination/logic/coordination'
+import { EMERGENCY_NOTE, IncidentRows } from '../../../shared/coordination/ui/Incidents'
+import { Banner } from '../../../shared/ui/Banner'
+import { Button } from '../../../shared/ui/Button'
+import { Plus, Siren } from '../../../shared/ui/icons'
+import { PageHeader } from '../../../shared/ui/PageHeader'
+import { PageLoading } from '../../../shared/ui/Skeleton'
+import { DeclareIncidentDialog } from './DeclareIncidentDialog'
+import { IncidentView } from './IncidentView'
+
+/** Declare a storm, leak or outage once and run it from one place (INC). The list, or one incident when the address names it. */
+export default function IncidentsScreen() {
+  const { incidentId } = useParams()
+  const navigate = useNavigate()
+  const [declaring, setDeclaring] = useState(false)
+  const query = useQuery({ queryKey: ['incidents', ''], queryFn: ({ signal }) => listIncidents('', signal), enabled: !incidentId })
+  const list = query.data?.data
+  return (
+    <>
+      <PageHeader title="Incidents" subtext="Storms, leaks and outages, run from one place" icon={Siren} back />
+      <div className="page">
+        <p className="muted">{EMERGENCY_NOTE}</p>
+        {incidentId ? <IncidentView incidentId={incidentId} /> : (
+          <>
+            {list?.canDeclare && <div className="button-row"><Button icon={Plus} onClick={() => setDeclaring(true)}>Declare an incident</Button></div>}
+            {query.isPending && <PageLoading label="Loading incidents" />}
+            {query.isError && <Banner kind="warning" title="Incidents could not be loaded"><p>{coordinationProblem(query.error)}</p></Banner>}
+            {list && <IncidentRows items={list.items} base="" />}
+          </>
+        )}
+        {declaring && list && <DeclareIncidentDialog options={list} onClose={() => setDeclaring(false)} onDeclared={(id) => { setDeclaring(false); void navigate(`/work/incidents/${id}`) }} />}
+      </div>
+    </>
+  )
+}

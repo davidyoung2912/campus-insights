@@ -1,3 +1,4 @@
+import { IncidentStatusLines } from '../../../shared/coordination/ui/IncidentStatusLines'
 import { Fragment, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -80,6 +81,7 @@ function HomeBody() {
     <>
       <PageHeader title={`Hi, ${profile.firstName}`} subtext="Your home, one phase at a time" icon={House} />
       <div className="page">
+        <IncidentStatusLines source="/living/incident-status" />
         <Card hero labelledBy="lv-phase-h">
           <div className="living-phase">
             <Companion pose={STAGE_POSE[stage.code] ?? 'wave'} size={120} />

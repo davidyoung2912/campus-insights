@@ -5,9 +5,12 @@ import { coordinationProblem } from '../../../shared/coordination/logic/coordina
 import { AnnouncementRows, AnnouncementView } from '../../../shared/coordination/ui/Announcements'
 import { DayView } from '../../../shared/coordination/ui/DayView'
 import { HeadsUps } from '../../../shared/coordination/ui/HeadsUps'
+import { TeamIncidentList } from '../../../shared/coordination/ui/Incidents'
+import { IncidentStatusLines } from '../../../shared/coordination/ui/IncidentStatusLines'
+import { ResidentNotices } from '../../../shared/coordination/ui/ResidentNotices'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button } from '../../../shared/ui/Button'
-import { ArrowLeft, CalendarCheck, Flag, Megaphone } from '../../../shared/ui/icons'
+import { ArrowLeft, CalendarCheck, Flag, Megaphone, Siren } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 
@@ -46,12 +49,35 @@ export function TeamHeadsUps({ base }: { base: TeamBase }) {
   )
 }
 
+/** Incidents at the Living team's properties: what is open, and the reachable-and-safe check. */
+export function TeamIncidents() {
+  return (
+    <>
+      <PageHeader title="Incidents" subtext="Storms, leaks and outages at your properties" icon={Siren} back />
+      <div className="page"><TeamIncidentList /></div>
+    </>
+  )
+}
+
+/** The community manager's resident notices. */
+export function TeamNotices() {
+  return (
+    <>
+      <PageHeader title="Resident notices" subtext="Approved by a second person before residents see them" icon={Megaphone} back />
+      <div className="page"><ResidentNotices base="/living/team/notices" /></div>
+    </>
+  )
+}
+
 /** The Living team's morning board and day book. */
 export function TeamDay() {
   return (
     <>
       <PageHeader title="The day" subtext="The morning board and day book for one property" icon={CalendarCheck} back />
-      <div className="page"><DayView base="/living/team" /></div>
+      <div className="page">
+        <IncidentStatusLines source="/living/team/incidents/status" />
+        <DayView base="/living/team" />
+      </div>
     </>
   )
 }

@@ -1,3 +1,4 @@
+import { IncidentStatusLines } from '../../../shared/coordination/ui/IncidentStatusLines'
 import { useMinimumDuration } from '../../../shared/hooks/useMinimumDuration'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { Card } from '../../../shared/ui/Card'
@@ -30,6 +31,7 @@ export default function HomeScreen() {
     <>
       <PageHeader title={title} subtext={user ? `Signed in as ${user.displayName}` : 'Your briefing'} icon={House} />
       <div className="page">
+        <IncidentStatusLines source="/incidents/status" />
         <WinstonBriefing />
         <SinceCard />
         <QuickTasks />

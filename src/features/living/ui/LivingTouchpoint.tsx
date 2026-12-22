@@ -176,6 +176,7 @@ export default function LivingTouchpoint() {
           {d.responseText && <p><strong>Your reason:</strong> {d.responseText}</p>}
           {d.rating !== null && d.rating !== undefined && <p><strong>Your answer:</strong> {d.rating} out of 5</p>}
         </Card>
+        {item.templateCode?.startsWith('COMPOSED_') && <p className="row"><LinkButton icon={MessageSquare} to="/living/daily/fix/report" variant="secondary">Report a problem about this</LinkButton></p>}
         {item.kind === 'ACKNOWLEDGEMENT' && <AcknowledgementActions d={d} run={run} busy={busy} />}
         {item.kind === 'REQUEST' && <RequestActions d={d} run={run} busy={busy} />}
         {item.kind === 'PULSE' && <PulseActions d={d} run={run} busy={busy} />}

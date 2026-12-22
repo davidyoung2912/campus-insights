@@ -105,6 +105,8 @@ export const CAPABILITIES: readonly Capability[] = [
     'Twenty-eight kinds of rule, checked every hour',
     'Exceptions turn into actions with owners, helpers, checklists and escalation',
     'Actions can link to a business-plan initiative or the report they follow up',
+    'Incidents with named roles, first tasks, situation reports, a kept log and a review. Not an alarm system',
+    'Resident notices written from required parts and approved by a second person. Email and text are recorded, not sent',
   ] },
   { icon: 'forecast', title: 'Forecasts and scenarios', lead: 'Plan with a baseline that is scored against what actually happened.', items: [
     'Baseline leasing and occupancy forecasts with backtests',
