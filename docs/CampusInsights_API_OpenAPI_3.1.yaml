@@ -17,6 +17,8 @@ tags:
 - name: Announcements
   description: Announcements, confirmations and questions.
 - name: Day
+- name: Incidents
+- name: Resident notices
   description: The site team's morning board, day book and checks.
 - name: Cases
   description: Cases, blockers and questions on figures.
@@ -28956,6 +28958,736 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/PackBlockRequest'
+  /api/v1/incidents:
+    get:
+      summary: "List incidents"
+      operationId: listIncidents
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Declare incident"
+      operationId: declareIncident
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentDeclareRequest'
+  /api/v1/incidents/status:
+    get:
+      summary: "List incident status"
+      operationId: listIncidentStatus
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentStatusListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/incidents/{id}:
+    get:
+      summary: "Get incident"
+      operationId: getIncident
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/incidents/{id}/log:
+    post:
+      summary: "Log incident"
+      operationId: logIncident
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentTextRequest'
+  /api/v1/incidents/{id}/tasks:
+    post:
+      summary: "Add incident task"
+      operationId: addIncidentTask
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentTaskRequest'
+  /api/v1/incidents/{id}/reports:
+    post:
+      summary: "Report incident"
+      operationId: reportIncident
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentReportRequest'
+  /api/v1/incidents/{id}/status:
+    put:
+      summary: "Write incident status"
+      operationId: writeIncidentStatus
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentTextRequest'
+  /api/v1/incidents/{id}/status/approve:
+    post:
+      summary: "Approve incident status"
+      operationId: approveIncidentStatus
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/incidents/{id}/severity:
+    post:
+      summary: "Set incident severity"
+      operationId: setIncidentSeverity
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentSeverityRequest'
+  /api/v1/incidents/{id}/stand-down:
+    post:
+      summary: "Stand down incident"
+      operationId: standDownIncident
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/incidents/{id}/review:
+    post:
+      summary: "Review incident"
+      operationId: reviewIncident
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentReviewRequest'
+  /api/v1/incidents/{id}/safe:
+    post:
+      summary: "Answer incident check"
+      operationId: answerIncidentCheck
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/incidents/{id}/roles/{role}/accept:
+    post:
+      summary: "Accept incident role"
+      operationId: acceptIncidentRole
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: role, in: path, required: true, schema: { type: string } }
+  /api/v1/incidents/{id}/roles/{role}/offer:
+    post:
+      summary: "Offer incident role"
+      operationId: offerIncidentRole
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: role, in: path, required: true, schema: { type: string } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentOfferRequest'
+  /api/v1/incidents/{id}/tasks/{taskId}:
+    put:
+      summary: "Tick incident task"
+      operationId: tickIncidentTask
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: taskId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IncidentTickRequest'
+  /api/v1/living/team/incidents:
+    get:
+      summary: "List living incidents"
+      operationId: listLivingIncidents
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/living/team/incidents/status:
+    get:
+      summary: "List living incident status"
+      operationId: listLivingIncidentStatus
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentStatusListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/living/team/incidents/{id}/safe:
+    post:
+      summary: "Answer living incident check"
+      operationId: answerLivingIncidentCheck
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentDetailEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: id, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/incident-status:
+    get:
+      summary: "Get resident incident status"
+      operationId: getResidentIncidentStatus
+      tags:
+      - Incidents
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IncidentStatusListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/resident-notices:
+    get:
+      summary: "List resident notices"
+      operationId: listResidentNotices
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Write resident notice"
+      operationId: writeResidentNotice
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidentNoticeRequest'
+  /api/v1/resident-notices/{noticeId}/decision:
+    post:
+      summary: "Decide resident notice"
+      operationId: decideResidentNotice
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: noticeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidentNoticeDecisionRequest'
+  /api/v1/resident-notices/{noticeId}/withdraw:
+    post:
+      summary: "Withdraw resident notice"
+      operationId: withdrawResidentNotice
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: noticeId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/living/team/notices:
+    get:
+      summary: "List resident notices team"
+      operationId: listResidentNoticesTeam
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+    post:
+      summary: "Write resident notice team"
+      operationId: writeResidentNoticeTeam
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidentNoticeRequest'
+  /api/v1/living/team/notices/{noticeId}/decision:
+    post:
+      summary: "Decide resident notice team"
+      operationId: decideResidentNoticeTeam
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: noticeId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ResidentNoticeDecisionRequest'
+  /api/v1/living/team/notices/{noticeId}/withdraw:
+    post:
+      summary: "Withdraw resident notice team"
+      operationId: withdrawResidentNoticeTeam
+      tags:
+      - Resident notices
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentNoticeListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: noticeId, in: path, required: true, schema: { type: string, format: uuid } }
 components:
   securitySchemes:
     bearerAuth:
@@ -59200,6 +59932,263 @@ components:
     CycleBoardEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/CycleBoard"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     CommentaryBoardEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/CommentaryBoard"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
     PackBlockListEnvelope: {"type":"object","properties":{"data":{"$ref":"#/components/schemas/PackBlockList"},"meta":{"$ref":"#/components/schemas/ResponseMeta"}},"required":["data","meta"]}
+    IncidentCode:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+      required: [code, label]
+    IncidentPlace:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    IncidentSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string }
+        title: { type: string }
+        type: { type: string }
+        severity: { type: string }
+        state: { type: string }
+        properties: { type: array, items: { type: string } }
+        declaredAtUtc: { type: string, format: date-time }
+        reportLate: { type: boolean }
+        checkWaiting: { type: boolean }
+      required: [id, reference, title, type, severity, state, properties, declaredAtUtc, reportLate, checkWaiting]
+    IncidentList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/IncidentSummary' } }
+        canDeclare: { type: boolean }
+        properties: { type: array, items: { $ref: '#/components/schemas/IncidentPlace' } }
+        types: { type: array, items: { $ref: '#/components/schemas/IncidentCode' } }
+        severities: { type: array, items: { $ref: '#/components/schemas/IncidentCode' } }
+      required: [items, canDeclare, properties, types, severities]
+    IncidentRoleView:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+        holder: { type: string }
+        offeredTo: { type: [string, 'null'] }
+        canOffer: { type: boolean }
+        canAccept: { type: boolean }
+      required: [code, label, holder, canOffer, canAccept]
+    IncidentTaskView:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        phase: { type: string }
+        role: { type: string }
+        title: { type: string }
+        due: { type: [string, 'null'], format: date }
+        done: { type: boolean }
+        doneBy: { type: [string, 'null'] }
+      required: [id, phase, role, title, done]
+    IncidentLogView:
+      type: object
+      properties:
+        kind: { type: string }
+        text: { type: string }
+        by: { type: [string, 'null'] }
+        atUtc: { type: string, format: date-time }
+      required: [kind, text, atUtc]
+    IncidentReportView:
+      type: object
+      properties:
+        number: { type: integer }
+        happening: { type: string }
+        doing: { type: string }
+        next: { type: string }
+        by: { type: string }
+        atUtc: { type: string, format: date-time }
+      required: [number, happening, doing, next, by, atUtc]
+    IncidentCheckView:
+      type: object
+      properties:
+        asked: { type: integer }
+        answered: { type: integer }
+        mineWaiting: { type: boolean }
+        waiting: { type: array, items: { type: string } }
+      required: [asked, answered, mineWaiting, waiting]
+    IncidentStatusView:
+      type: object
+      properties:
+        text: { type: [string, 'null'] }
+        state: { type: [string, 'null'] }
+        canWrite: { type: boolean }
+        canApprove: { type: boolean }
+      required: [canWrite, canApprove]
+    IncidentReviewView:
+      type: object
+      properties:
+        wentWell: { type: string }
+        toChange: { type: string }
+        playbook: { type: [string, 'null'] }
+        by: { type: string }
+        atUtc: { type: string, format: date-time }
+      required: [wentWell, toChange, by, atUtc]
+    IncidentPerson:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+      required: [id, name]
+    IncidentDetail:
+      type: object
+      properties:
+        summary: { $ref: '#/components/schemas/IncidentSummary' }
+        roles: { type: array, items: { $ref: '#/components/schemas/IncidentRoleView' } }
+        tasks: { type: array, items: { $ref: '#/components/schemas/IncidentTaskView' } }
+        log: { type: array, items: { $ref: '#/components/schemas/IncidentLogView' } }
+        reports: { type: array, items: { $ref: '#/components/schemas/IncidentReportView' } }
+        reportDueAtUtc: { type: [string, 'null'], format: date-time }
+        check: { $ref: '#/components/schemas/IncidentCheckView' }
+        status: { $ref: '#/components/schemas/IncidentStatusView' }
+        review: { oneOf: [{ $ref: '#/components/schemas/IncidentReviewView' }, { type: 'null' }] }
+        people: { type: array, items: { $ref: '#/components/schemas/IncidentPerson' } }
+        canWrite: { type: boolean }
+        canReport: { type: boolean }
+        canManage: { type: boolean }
+      required: [summary, roles, tasks, log, reports, check, status, people, canWrite, canReport, canManage]
+    IncidentStatusLine:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        reference: { type: string }
+        property: { type: string }
+        severity: { type: string }
+        text: { type: string }
+      required: [id, reference, property, severity, text]
+    IncidentStatusList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/IncidentStatusLine' } }
+      required: [items]
+    IncidentDeclareRequest:
+      type: object
+      properties:
+        type: { type: [string, 'null'] }
+        severity: { type: [string, 'null'] }
+        title: { type: [string, 'null'] }
+        propertyIds: { type: [array, 'null'], items: { type: string, format: uuid } }
+    IncidentTextRequest:
+      type: object
+      properties:
+        text: { type: [string, 'null'] }
+    IncidentTaskRequest:
+      type: object
+      properties:
+        role: { type: [string, 'null'] }
+        title: { type: [string, 'null'] }
+    IncidentTickRequest:
+      type: object
+      properties:
+        done: { type: boolean }
+    IncidentReportRequest:
+      type: object
+      properties:
+        happening: { type: [string, 'null'] }
+        doing: { type: [string, 'null'] }
+        next: { type: [string, 'null'] }
+    IncidentOfferRequest:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+    IncidentSeverityRequest:
+      type: object
+      properties:
+        severity: { type: [string, 'null'] }
+    IncidentReviewRequest:
+      type: object
+      properties:
+        wentWell: { type: [string, 'null'] }
+        toChange: { type: [string, 'null'] }
+        playbook: { type: [string, 'null'] }
+        followUps: { type: [array, 'null'], items: { type: string } }
+    NoticePartData:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+      required: [code, label]
+    NoticeTemplateData:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+        opening: { type: string }
+        parts: { type: array, items: { $ref: '#/components/schemas/NoticePartData' } }
+      required: [code, label, opening, parts]
+    ResidentNoticeData:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        template: { type: string }
+        audienceKind: { type: string }
+        audienceCode: { type: [string, 'null'] }
+        title: { type: string }
+        body: { type: string }
+        familyCopy: { type: boolean }
+        state: { type: string }
+        by: { type: string }
+        createdAtUtc: { type: string, format: date-time }
+        sentCount: { type: [integer, 'null'] }
+        incidentReference: { type: [string, 'null'] }
+        canDecide: { type: boolean }
+        canWithdraw: { type: boolean }
+      required: [id, propertyId, propertyName, template, audienceKind, title, body, familyCopy, state, by, createdAtUtc, canDecide, canWithdraw]
+    ResidentNoticeList:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/ResidentNoticeData' } }
+        templates: { type: array, items: { $ref: '#/components/schemas/NoticeTemplateData' } }
+        properties: { type: array, items: { $ref: '#/components/schemas/IncidentPlace' } }
+        incidents: { type: array, items: { $ref: '#/components/schemas/IncidentPlace' } }
+      required: [items, templates, properties, incidents]
+    ResidentNoticeRequest:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        template: { type: [string, 'null'] }
+        audienceKind: { type: [string, 'null'] }
+        audienceCode: { type: [string, 'null'] }
+        parts: { type: [object, 'null'], additionalProperties: { type: string } }
+        familyCopy: { type: boolean }
+        incidentId: { type: [string, 'null'], format: uuid }
+    ResidentNoticeDecisionRequest:
+      type: object
+      properties:
+        approve: { type: boolean }
+    IncidentListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/IncidentList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    IncidentStatusListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/IncidentStatusList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    IncidentDetailEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/IncidentDetail' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    ResidentNoticeListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/ResidentNoticeList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
   responses:
     '400': *id003
     '401': *id004

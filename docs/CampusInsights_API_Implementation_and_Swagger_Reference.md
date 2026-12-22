@@ -2020,3 +2020,21 @@ Industry expansion V3 adds reviews behind the same two routes, each with a Home 
 `openings` (`PORTFOLIO.READ`; `GET /dashboards/openings`): `close-item`, `declare-risk` and `propose-fallback` need `PLAN.WORK`; their approvals need `PLAN.APPROVE` and a second person; `accept-unit` and `notify-leaseholders` need `ACTIONS.WRITE`. Nothing is sent to a leaseholder.
 
 Nine exception rule kinds cover the V3 reviews, three on by default.
+
+## Incident command and resident notices (collaboration C6)
+
+The app is not an alarm system and contacts no emergency service. Plan `collaboration-c6-plan.md`.
+
+| Route | Permission | Does |
+|---|---|---|
+| `GET /api/v1/incidents`, `/incidents/{id}`, `/incidents/status` | PORTFOLIO.READ, at least one affected property | List, one incident, the status lines for my properties |
+| `POST /api/v1/incidents` | INCIDENT.MANAGE at every property named | Declare: roles filled, playbook tasks, "reachable and safe" asked |
+| `POST .../{id}/log`, `/tasks`, `PUT .../tasks/{taskId}`, `POST .../reports`, `PUT .../status`, `POST .../roles/{role}/offer` | ACTIONS.WRITE, plus the role rules | Run it |
+| `POST .../{id}/status/approve`, `/severity`, `/stand-down`, `/review` | the lead or INCIDENT.MANAGE (the writer never approves their own line) | Approve the line, change severity, stand down, review and close |
+| `POST .../{id}/safe`, `/roles/{role}/accept` | PORTFOLIO.READ | Answer the check; take an offered role |
+| `/api/v1/living/team/incidents`, `/status`, `/{id}/safe` | LIVINGTEAM.USE | The Living team's view and check |
+| `GET /api/v1/living/incident-status` | LIVING.USE | A resident's approved status lines |
+| `GET`, `POST /api/v1/resident-notices`, `POST .../{noticeId}/decision`, `/withdraw` | RESIDENTCOMMS.READ, RESIDENTCOMMS.SEND | Resident notices: written from parts, approved by a second person |
+| the same under `/api/v1/living/team/notices` | LIVINGMANAGE.USE | The community manager's copy of those routes |
+
+Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned): a situation report every 2, 4 or 24 hours by severity; status line 160 characters; notice part 120, composed notice 400.
