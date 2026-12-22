@@ -35,7 +35,7 @@ public interface IActionService : IWorkReader
 /// state change. Anyone with ACTIONS.WRITE who can see the property may create, assign, update, comment and close; the endpoint checks the permission, the store checks the
 /// scope. An assignee has to be able to see the property too. Nothing here sees an internal key except the caller's own user id, which it only hands to the store.
 /// </summary>
-public sealed partial class ActionService(IActionStore store, IAuditLog audit, IClock clock) : IActionService
+public sealed partial class ActionService(IActionStore store, IAuditLog audit, IClock clock, IResponsibilityStore? responsibility = null) : IActionService
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
@@ -79,6 +79,8 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         var now = clock.UtcNow;
         var id = await store.CreateExceptionAsync(user.Id, now, new NewException(NewCode("EXC"), type!, severity!, r.PropertyId!.Value, metric, title!, Clean(r.Description), r.EstimatedExposure), ct)
             ?? throw ApiException.NotFound("Property not found.");
+        // Every open exception gets an owner when raised (RSP-03); a duty with nobody named leaves it unowned and shows as a gap.
+        if (responsibility is not null) await responsibility.RouteUnownedAsync(now, ct);
         await audit.WriteAsync(user.ExternalSubject, "EXCEPTION_CREATED", "EXCEPTION", id, AuditOutcome.Success, new { severity, type, propertyId = r.PropertyId }, ct);
         return await GetExceptionAsync(user, id, ct);
     }
@@ -229,7 +231,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         var evidence = e.PropertyId is { } p ? new[] { $"/performance/properties/{p}" } : Array.Empty<string>();
         return new ExceptionDetail(e.ExceptionId, e.ExceptionCode, e.ExceptionTypeCode, e.SeverityCode, e.StatusCode, e.PropertyId, e.PropertyName, e.MetricCode, e.Title, e.Description,
             e.EstimatedExposure, e.CurrencyCode, e.DetectedAtUtc, e.ResolvedAtUtc, evidence, actions.Select(a => ToSummary(a, today)).ToList(),
-            e.RuleCode, e.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue);
+            e.RuleCode, e.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue, e.OwnerName);
     }
 
     private static void PlanLinkErrors(Dictionary<string, string[]> errors, string? initiative, string? goal, decimal? expected)
@@ -280,7 +282,7 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
     }
 
     private static ExceptionSummary ToSummary(ExceptionRow r) => new(r.ExceptionId, r.SeverityCode, r.StatusCode, r.Title, r.ExceptionCode, r.PropertyId, r.PropertyName, r.MetricCode, r.DetectedAtUtc,
-        r.EstimatedExposure is { } x ? (double)x : null, r.CurrencyCode);
+        r.EstimatedExposure is { } x ? (double)x : null, r.CurrencyCode, r.OwnerName);
 
     private static ActionSummary ToSummary(ActionRow r, DateOnly today) => new(r.ActionId, r.Title, r.PriorityCode, r.StatusCode, r.DueDate, r.AssignedToName, r.PropertyId, r.PropertyName, Lifecycle.IsOverdue(r.StatusCode, r.DueDate, today));
 

@@ -7,7 +7,7 @@ namespace CampusInsights.Api.Contracts;
 public sealed record ExceptionDetail(Guid ExceptionId, string ExceptionCode, string ExceptionTypeCode, string SeverityCode, string StatusCode, Guid? PropertyId, string? PropertyName,
     string? MetricCode, string Title, string? Description, decimal? EstimatedExposure, string? CurrencyCode, DateTime DetectedAtUtc, DateTime? ResolvedAtUtc,
     IReadOnlyList<string> EvidenceLinks, IReadOnlyList<ActionSummary> Actions,
-    string? RuleCode = null, string? RuleName = null, DateOnly? PeriodMonthStartDate = null, decimal? ObservedValue = null, decimal? ThresholdValue = null);
+    string? RuleCode = null, string? RuleName = null, DateOnly? PeriodMonthStartDate = null, decimal? ObservedValue = null, decimal? ThresholdValue = null, string? OwnerName = null);
 
 public sealed record ActionItem(Guid ActionId, string ActionCode, Guid? ExceptionId, Guid? PropertyId, string? PropertyName, Guid? AssignedToUserId, string? AssignedToName,
     Guid CreatedByUserId, string Title, string? Description, string PriorityCode, string StatusCode, DateOnly? DueDate, DateTime CreatedAtUtc, DateTime? CompletedAtUtc, bool IsOverdue,

@@ -5,7 +5,7 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C0). This
 | Part | Scope | Status |
 |---|---|---|
 | C0a | Schema (`app.Responsibility`, `app.ExceptionAssignment`, `app.fnDutyCandidates`), seed 60, pure rules and tests | built (C# tests and SQL not run) |
-| C0b | Routing on raise, ownership and map endpoints, owner notices (RSP-01..04, 06, 07), OpenAPI | to do |
+| C0b | Routing on raise, ownership and map endpoints, owner notices (RSP-01..04, 06, 07), OpenAPI | built (not compiled; C# tests not run) |
 | C0c | Screens: exception owner, "Who handles this", map and coverage | to do |
 | C0d | ASK-04, ASK-05, MTG-05, G13 | to do |
 
@@ -39,4 +39,6 @@ None for C0.
 
 ## Changed from the plan
 
-(recorded as parts ship)
+- Candidates must also hold `PORTFOLIO.READ`, so the data administrator and the Living and Leasing staff apps cannot own an Insights exception. Staff apps join with RSP-08 (C1).
+- The data-feed duty is seeded on the analyst, not the data administrator.
+- Acknowledge and "not mine" need only `PORTFOLIO.READ` (and being the owner), so procurement can answer for its own items.

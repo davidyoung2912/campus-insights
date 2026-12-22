@@ -23,6 +23,7 @@ public sealed class ExceptionRow
     public DateOnly? PeriodMonthStartDate { get; set; }
     public decimal? ObservedValue { get; set; }
     public decimal? ThresholdValue { get; set; }
+    public string? OwnerName { get; set; }
 }
 
 public sealed class ActionRow
@@ -134,12 +135,14 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
         JOIN dw.DimRegion r ON r.RegionKey = p.RegionKey
         LEFT JOIN ref.Currency cur ON cur.CurrencyId = e.CurrencyId
         LEFT JOIN ops.ExceptionRule rl ON rl.ExceptionRuleKey = e.ExceptionRuleKey
+        LEFT JOIN app.ExceptionAssignment ea ON ea.ExceptionKey = e.ExceptionKey AND ea.EndedAtUtc IS NULL
+        LEFT JOIN app.AppUser ow ON ow.AppUserKey = ea.OwnerUserKey
         """;
 
     private const string ExceptionColumns = """
         SELECT e.PublicId AS ExceptionId, e.ExceptionCode, e.ExceptionTypeCode, e.SeverityCode, e.StatusCode, p.PublicId AS PropertyId, p.PropertyName, e.MetricCode,
                e.Title, e.Description, e.EstimatedExposure, cur.CurrencyCode, e.DetectedAtUtc, e.ResolvedAtUtc,
-               rl.RuleCode, rl.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue
+               rl.RuleCode, rl.RuleName, e.PeriodMonthStartDate, e.ObservedValue, e.ThresholdValue, ow.DisplayName AS OwnerName
         """;
 
     private const string ActionFrom = """

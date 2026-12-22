@@ -64,7 +64,7 @@ BEGIN TRY
  /* Across the organization. */
  INSERT INTO #Map
  SELECT v.DutyCode,N'ORGANIZATION',NULL,NULL,o.OrganizationKey,v.PrimarySubject,v.BackupSubject FROM dw.DimOrganization o
- CROSS JOIN(VALUES(N'DATA',N'demo.dataadmin',N'demo.analyst'),(N'CLOSE',N'demo.cfo',N'demo.analyst'),(N'VENDOR',N'demo.procurement',N'demo.coo'),(N'PARTNER',N'demo.partner',N'demo.coo'))v(DutyCode,PrimarySubject,BackupSubject)
+ CROSS JOIN(VALUES(N'DATA',N'demo.analyst',N'demo.coo'),(N'CLOSE',N'demo.cfo',N'demo.analyst'),(N'VENDOR',N'demo.procurement',N'demo.coo'),(N'PARTNER',N'demo.partner',N'demo.coo'))v(DutyCode,PrimarySubject,BackupSubject)
  WHERE o.OrganizationCode=N'CI-MGMT';
 
  IF EXISTS(SELECT 1 FROM #Map m WHERE NOT EXISTS(SELECT 1 FROM app.AppUser u WHERE u.ExternalSubject=m.PrimarySubject)

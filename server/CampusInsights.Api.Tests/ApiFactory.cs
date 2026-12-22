@@ -171,6 +171,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.RemoveAll<IOccupancyStore>();
             services.RemoveAll<ILeasingStore>();
             services.RemoveAll<IActionStore>();
+            services.RemoveAll<IResponsibilityStore>();
+            services.AddSingleton<IResponsibilityStore>(new FakeResponsibilityStore());
             services.RemoveAll<IDataOpsStore>();
             services.AddSingleton<IDataOpsStore>(new FixtureDatasetStore());
             services.RemoveAll<IDevelopmentGateStore>();

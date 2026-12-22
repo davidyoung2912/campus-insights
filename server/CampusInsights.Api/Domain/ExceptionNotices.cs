@@ -54,12 +54,14 @@ public static class ExceptionNotices
 
     public static bool IsUrgent(FreshException e) => e.SeverityCode is "CRITICAL" or "HIGH";
 
-    public static IReadOnlyList<ExceptionNotice> Plan(IReadOnlyList<FreshException> raised, IReadOnlyList<NoticeRecipient> recipients)
+    public static IReadOnlyList<ExceptionNotice> Plan(IReadOnlyList<FreshException> raised, IReadOnlyList<NoticeRecipient> recipients,
+        IReadOnlyDictionary<Guid, long>? owners = null)
     {
         var notices = new List<ExceptionNotice>();
         foreach (var person in recipients.GroupBy(r => r.UserKey).OrderBy(g => g.Key))
         {
-            var mine = raised.Where(e => IsUrgent(e) && person.Any(r => r.PropertyId == e.PropertyId && RolesFor(e.RuleKindCode).Contains(r.RoleCode))).ToList();
+            // The owner has already had an "action needed" notice, so they are not also told for information.
+            var mine = raised.Where(e => IsUrgent(e) && !(owners?.GetValueOrDefault(e.ExceptionId) == person.Key) && person.Any(r => r.PropertyId == e.PropertyId && RolesFor(e.RuleKindCode).Contains(r.RoleCode))).ToList();
 
             foreach (var feed in mine.Where(e => e.RuleKindCode == ExceptionRules.DatasetStatusAtLeast).GroupBy(e => e.DatasetCode))
                 notices.Add(new ExceptionNotice(person.Key, "DATA_FEED", "A data feed needs attention", $"The {feed.Key} dataset is not current. Dashboards that read it show the same.", "/me/data-health", feed.First().ExceptionId));
@@ -68,7 +70,7 @@ public static class ExceptionNotices
             if (others.Count > MaxPerPerson)
                 notices.Add(new ExceptionNotice(person.Key, "EXCEPTION_SUMMARY", $"{others.Count} new exceptions need attention", $"The first is: {others[0].Title}.", "/work?tab=exceptions", null));
             else
-                notices.AddRange(others.Select(e => new ExceptionNotice(person.Key, "EXCEPTION", e.SeverityCode == "CRITICAL" ? "New critical exception" : "New high exception", e.Title, $"/work/exceptions/{e.ExceptionId}", e.ExceptionId)));
+                notices.AddRange(others.Select(e => new ExceptionNotice(person.Key, "EXCEPTION", e.SeverityCode == "CRITICAL" ? "For information: new critical exception" : "For information: new high exception", e.Title, $"/work/exceptions/{e.ExceptionId}", e.ExceptionId)));
         }
         return notices;
     }

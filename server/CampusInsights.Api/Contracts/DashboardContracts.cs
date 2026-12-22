@@ -42,7 +42,7 @@ public sealed record Widget(string Key, string WidgetType, string Title, int? Pr
     ChartWidget? Chart = null, DataTableWidget? Table = null, string? Text = null, IReadOnlyList<IReadOnlyDictionary<string, object?>>? Items = null, string? Route = null);
 
 public sealed record ExceptionSummary(Guid ExceptionId, string SeverityCode, string StatusCode, string Title, string? ExceptionCode = null, Guid? PropertyId = null, string? PropertyName = null,
-    string? MetricCode = null, DateTime? DetectedAtUtc = null, double? EstimatedExposure = null, string? CurrencyCode = null);
+    string? MetricCode = null, DateTime? DetectedAtUtc = null, double? EstimatedExposure = null, string? CurrencyCode = null, string? OwnerName = null);
 
 public sealed record ActionSummary(Guid ActionId, string Title, string PriorityCode, string StatusCode, DateOnly? DueDate = null, string? AssignedToName = null, Guid? PropertyId = null,
     string? PropertyName = null, bool? IsOverdue = null);

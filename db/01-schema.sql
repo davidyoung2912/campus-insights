@@ -4621,7 +4621,7 @@ IF OBJECT_ID(N'app.ExceptionAssignment',N'U') IS NULL CREATE TABLE app.Exception
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_ExceptionAssignment_Current' AND object_id=OBJECT_ID(N'app.ExceptionAssignment')) CREATE UNIQUE INDEX UX_ExceptionAssignment_Current ON app.ExceptionAssignment(ExceptionKey) WHERE EndedAtUtc IS NULL;
 IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_ExceptionAssignment_Owner' AND object_id=OBJECT_ID(N'app.ExceptionAssignment')) CREATE INDEX IX_ExceptionAssignment_Owner ON app.ExceptionAssignment(OwnerUserKey,EndedAtUtc);
 GO
-/* The people in line for a duty at a property, best first: property, then region, then organization; primary before backup. Only active people who can see the property. */
+/* The people in line for a duty at a property, best first: property, then region, then organization; primary before backup. Only active people who can open an exception (PORTFOLIO.READ) and see the property. */
 CREATE OR ALTER FUNCTION app.fnDutyCandidates(@PropertyKey BIGINT,@DutyCode NVARCHAR(20),@AsOfUtc DATETIME2(3))
 RETURNS TABLE AS RETURN
  SELECT u.AppUserKey, CAST(s.LevelRank*2+v.BackupRank AS INT) AS CandidateRank, r.ScopeTypeCode, CAST(v.BackupRank AS BIT) AS IsBackup
@@ -4632,7 +4632,8 @@ RETURNS TABLE AS RETURN
  CROSS APPLY(VALUES(CASE r.ScopeTypeCode WHEN N'PROPERTY' THEN 0 WHEN N'REGION' THEN 1 ELSE 2 END))s(LevelRank)
  CROSS APPLY(VALUES(r.PrimaryUserKey,0),(r.BackupUserKey,1))v(UserKey,BackupRank)
  JOIN app.AppUser u ON u.AppUserKey=v.UserKey AND u.UserStatusCode=N'ACTIVE'
- WHERE p.PropertyKey=@PropertyKey AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey,@AsOfUtc) a WHERE a.PropertyKey=p.PropertyKey);
+ WHERE p.PropertyKey=@PropertyKey AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey,@AsOfUtc) a WHERE a.PropertyKey=p.PropertyKey)
+   AND EXISTS(SELECT 1 FROM app.UserRole ur JOIN app.RolePermission rp ON rp.RoleKey=ur.RoleKey JOIN app.Permission pm ON pm.PermissionKey=rp.PermissionKey AND pm.PermissionCode=N'PORTFOLIO.READ' WHERE ur.AppUserKey=u.AppUserKey AND ur.EffectiveStartUtc<=@AsOfUtc AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc>@AsOfUtc));
 GO
 /* DATABASE-SIDE CHECKS ADDED AFTER THE FIRST BASELINE (docs/sql-design-review.md, 3c and 2f). An approval is decided by someone other than the person who asked for it; the C# rules already say so
    (AccessRules.MayDecide, StageGates.MayDecide, PropertyStructure.MayDecideTarget, ReportApproval), and these make the table refuse it too, like CK_RateChange_SecondPerson. A snapshot's content is JSON. Adding a

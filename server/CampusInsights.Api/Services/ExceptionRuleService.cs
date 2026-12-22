@@ -18,7 +18,7 @@ public interface IExceptionRuleService
 /// dismisses one has acknowledged it for that month. Every run and every rule change is audited. A run is started by an administrator (<c>ADMIN.DATA</c>) or by the timer
 /// (<see cref="ExceptionRuleRunner"/>); either way a newly raised CRITICAL or HIGH exception is notified in the app to the people <see cref="ExceptionNotices"/> picks.
 /// </summary>
-public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog audit, IClock clock) : IExceptionRuleService
+public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog audit, IClock clock, IResponsibilityStore? responsibility = null) : IExceptionRuleService
 {
     public async Task<ExceptionRuleListData> ListAsync(CancellationToken ct) =>
         new((await store.RulesAsync(ct)).Select(Map).ToList());
@@ -74,7 +74,9 @@ public sealed class ExceptionRuleService(IExceptionRuleStore store, IAuditLog au
         var result = new ExceptionRuleRunData(asOf, period, items.Count, items.Sum(i => i.Raised), items.Sum(i => i.AlreadyRaised), items);
         var urgent = added.Where(ExceptionNotices.IsUrgent).ToList();
         var recipients = await store.RecipientsAsync(urgent.SelectMany(x => ExceptionNotices.RolesFor(x.RuleKindCode)).Distinct().ToList(), urgent.Select(x => x.PropertyId).Distinct().ToList(), now, ct);
-        var notices = ExceptionNotices.Plan(urgent, recipients);
+        // Owners are named and told first (RSP-03, RSP-06); everyone else hears about it for information.
+        var owners = responsibility is null ? null : await responsibility.RouteUnownedAsync(now, ct);
+        var notices = ExceptionNotices.Plan(urgent, recipients, owners);
         await store.NotifyAsync(notices, now, ct);
         await audit.WriteAsync(actorSubject, "EXCEPTION_RULES_RUN", "EXCEPTION_RULE", null, AuditOutcome.Success,
             new { trigger, asOfDate = asOf, rules = result.RulesEvaluated, raised = result.Raised, alreadyRaised = result.AlreadyRaised, notified = notices.Count }, ct);

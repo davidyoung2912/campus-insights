@@ -236,6 +236,8 @@ if (mycroftOptions.Enabled)
     if (mycroftOptions.Capture.IsSimulated) services.AddHostedService<SimulatedCaptureAgentWorker>();
 }
 services.AddScoped<IActionStore, DapperActionStore>();
+services.AddScoped<IResponsibilityStore, DapperResponsibilityStore>();
+services.AddScoped<IResponsibilityService, ResponsibilityService>();
 services.AddScoped<IActionService, ActionService>();
 services.AddScoped<IWorkReader>(sp => sp.GetRequiredService<IActionService>());
 services.AddScoped<ICollaborationStore, DapperCollaborationStore>();
@@ -497,6 +499,7 @@ v1.MapReportCollabEndpoints();
 v1.MapPartnerWorkEndpoints();
 v1.MapDevelopmentGateEndpoints();
 v1.MapActionEndpoints();
+v1.MapResponsibilityEndpoints();
 v1.MapCollaborationEndpoints();
 v1.MapPricingEndpoints();
 v1.MapResidentCollectionsEndpoints();

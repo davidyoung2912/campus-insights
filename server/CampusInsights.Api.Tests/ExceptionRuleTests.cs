@@ -159,6 +159,8 @@ public class ExceptionRuleTests
     [Fact]
     public void Many_new_exceptions_become_one_summary_and_a_dataset_is_said_once()
     {
+        var owned = New(ExceptionRules.PastDueAbove, P1);
+        Assert.Empty(ExceptionNotices.Plan([owned], [Person(1, "FINANCE", P1)], new Dictionary<Guid, long> { [owned.ExceptionId] = 1 }));
         var many = Enumerable.Range(0, ExceptionNotices.MaxPerPerson + 1).Select(_ => New(ExceptionRules.OccupancyBelow, P1)).ToList();
         var summary = Assert.Single(ExceptionNotices.Plan(many, [Person(1, "COO", P1)]));
         Assert.Equal("EXCEPTION_SUMMARY", summary.TypeCode);
