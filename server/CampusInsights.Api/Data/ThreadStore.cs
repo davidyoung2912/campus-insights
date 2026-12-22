@@ -94,6 +94,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Review => "SELECT x.ReviewRecordKey AS RecordKey, x.PropertyKey, x.ProjectKey, x.ReviewCode, x.Title, x.RequestedByUserKey AS OwnerKey FROM app.ReviewRecord x WHERE x.PublicId = @id",
         ThreadSubjects.Property or ThreadSubjects.Chart => "SELECT p.PropertyKey AS RecordKey, p.PropertyKey, p.PropertyName AS Title FROM dw.DimProperty p WHERE p.PublicId = @id",
         ThreadSubjects.Project => "SELECT pr.ProjectKey AS RecordKey, pr.ProjectKey, pr.ProjectName AS Title FROM dw.DimProject pr WHERE pr.PublicId = @id",
+        ThreadSubjects.Case => "SELECT k.CaseFileKey AS RecordKey, k.PropertyKey, k.Title, k.LeadUserKey AS OwnerKey, k.TurnUserKey AS SecondOwnerKey FROM app.CaseFile k WHERE k.PublicId = @id",
         ThreadSubjects.ResidentRequest => """
             SELECT q.ResidentRequestKey AS RecordKey, a.PropertyKey, N'A repair request' AS Title FROM app.ResidentRequest q
             JOIN app.ResidentProfile rp ON rp.ResidentProfileKey = q.ResidentProfileKey JOIN dw.DimResidentAccount a ON a.ResidentAccountKey = rp.ResidentAccountKey
@@ -127,6 +128,7 @@ public sealed class DapperThreadStore(IDbConnectionFactory db, ICommHub hub) : I
         ThreadSubjects.Note => $"/me/team?propertyId={s.PropertyId:D}&note={s.Id:D}",
         ThreadSubjects.Review => $"/reviews/{s.ReviewCode}",
         ThreadSubjects.Property or ThreadSubjects.Chart => $"/performance/properties/{s.Id:D}",
+        ThreadSubjects.Case => $"/work/cases/{s.Id:D}",
         ThreadSubjects.ResidentRequest => "/living/team/desk",
         ThreadSubjects.CrewJob => "/crew-review",
         ThreadSubjects.ConnectPackage => "/partnerships",

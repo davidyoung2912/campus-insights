@@ -37,21 +37,30 @@ const LINKS: Readonly<Record<string, (id: string | undefined) => NotificationLin
   NOTE_MENTION: page('/me/team', 'Open the team page'),
   FOLLOW_PROPERTY: page('/me/following', 'Open what you follow'),
   FOLLOW_ACTION: record('/work/actions', 'Open the action'),
+  CASE_LEAD_OFFER: record('/work/cases', 'Open the case'),
+  CASE_LEAD_ANSWERED: record('/work/cases', 'Open the case'),
+  CASE_ADDED: record('/work/cases', 'Open the case'),
   // A Mycroft finding (M3). Its own screen arrives in M5; until then the alerts page is where the notice is read.
   MYCROFT_FINDING: (id) => (id && GUID.test(id) ? { to: `/findings/${id}`, label: 'Open the finding' } : { to: '/alerts', label: 'Open alerts' }),
 }
 
 const NOTE_ROUTE = /^\/me\/team\?propertyId=[0-9a-f-]{36}&note=[0-9a-f-]{36}$/i
 
+/** Blockers and questions are about a record or a figure, not themselves, so the server's address is used when it has exactly the expected shape. */
+const WORK_ROUTE = /^\/work\/(actions|cases)\/[0-9a-f-]{36}$/i
+const FIGURE_ROUTE = /^\/(reviews\/[a-z-]+|performance\/properties\/[0-9a-f-]{36})(\?propertyId=[0-9a-f-]{36})?$/i
+
 export const notificationLink = (n: { typeCode: string; relatedEntityId?: string; targetRoute?: string }): NotificationLink | null => {
   if (n.typeCode === 'SHARED_PAGE') return n.targetRoute && isShareLink(n.targetRoute) ? { to: n.targetRoute, label: 'Open the page' } : null
   // A reply or mention opens the note itself (G13), when the server's address is exactly that.
   if ((n.typeCode === 'NOTE_REPLY' || n.typeCode === 'NOTE_MENTION') && n.targetRoute && NOTE_ROUTE.test(n.targetRoute)) return { to: n.targetRoute, label: 'Open the note' }
+  if (n.typeCode === 'BLOCKER_WAITING' || n.typeCode === 'BLOCKER_CLEARED') return n.targetRoute && WORK_ROUTE.test(n.targetRoute) ? { to: n.targetRoute, label: 'Open the work' } : null
+  if (n.typeCode === 'FIGURE_QUESTION' || n.typeCode === 'FIGURE_ANSWERED') return n.targetRoute && FIGURE_ROUTE.test(n.targetRoute) ? { to: n.targetRoute, label: 'Open the figure' } : null
   return LINKS[n.typeCode]?.(n.relatedEntityId) ?? null
 }
 
 /** Notices that ask the reader to do something (RSP-06); every other notice is for information. */
-const ACTION_NEEDED: ReadonlySet<string> = new Set(['EXCEPTION_OWNER', 'EXCEPTION_OVERDUE', 'ACTION_ASSIGNED', 'ACTION_REQUEST', 'ACTION_HANDOFF', 'HANDOFF_RETURNED', 'REMINDER_EXCEPTION', 'REMINDER_ACTION'])
+const ACTION_NEEDED: ReadonlySet<string> = new Set(['EXCEPTION_OWNER', 'EXCEPTION_OVERDUE', 'ACTION_ASSIGNED', 'ACTION_REQUEST', 'ACTION_HANDOFF', 'HANDOFF_RETURNED', 'REMINDER_EXCEPTION', 'REMINDER_ACTION', 'CASE_LEAD_OFFER', 'BLOCKER_WAITING', 'FIGURE_QUESTION'])
 
 export const actionNeeded = (typeCode: string): boolean => ACTION_NEEDED.has(typeCode)
 

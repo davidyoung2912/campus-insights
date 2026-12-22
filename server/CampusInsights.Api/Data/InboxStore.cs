@@ -90,6 +90,29 @@ public sealed class DapperInboxStore(IDbConnectionFactory db, ICommHub hub) : II
           AND NOT EXISTS(SELECT 1 FROM mycroft.FindingInteraction i WHERE i.FindingKey = f.FindingKey AND i.AppUserKey = @userKey
                          AND (i.InteractionCode IN(N'ACKNOWLEDGED', N'DISMISSED') OR (i.InteractionCode = N'SNOOZED' AND i.SnoozeUntilUtc > @now)))
         UNION ALL
+        SELECT CASE WHEN k.OfferedUserKey = @userKey THEN N'CASE_OFFER' ELSE N'MY_CASE' END, N'CASE', k.PublicId, k.PublicId, k.Title, p.PropertyName, NULL, k.NextDate, NULL, k.UpdatedAtUtc, 0, 0,
+               l.DisplayName, NULL, N'/work/cases/' + LOWER(CONVERT(NVARCHAR(36), k.PublicId))
+        FROM app.CaseFile k JOIN dw.DimProperty p ON p.PropertyKey = k.PropertyKey JOIN app.AppUser l ON l.AppUserKey = k.LeadUserKey
+        WHERE k.StageCode <> N'CLOSED' AND k.PropertyKey IN {Allowed} AND (k.OfferedUserKey = @userKey OR k.LeadUserKey = @userKey OR k.TurnUserKey = @userKey)
+        UNION ALL
+        SELECT CASE WHEN b.OnUserKey = @userKey THEN N'BLOCKING' ELSE N'BLOCKED_ON' END, b.ItemTypeCode, b.ItemPublicId, b.PublicId, COALESCE(a.Title, k.Title), p.PropertyName, NULL, a.DueDate, NULL, b.CreatedAtUtc, 0,
+               CASE WHEN b.OnUserKey = @userKey THEN 1 ELSE 0 END, o.DisplayName, o.AppUserKey,
+               CASE WHEN b.ItemTypeCode = N'ACTION' THEN N'/work/actions/' ELSE N'/work/cases/' END + LOWER(CONVERT(NVARCHAR(36), b.ItemPublicId))
+        FROM app.Blocker b JOIN dw.DimProperty p ON p.PropertyKey = b.PropertyKey
+        LEFT JOIN app.ActionItem a ON b.ItemTypeCode = N'ACTION' AND a.PublicId = b.ItemPublicId
+        LEFT JOIN app.CaseFile k ON b.ItemTypeCode = N'CASE' AND k.PublicId = b.ItemPublicId
+        JOIN app.AppUser o ON o.AppUserKey = CASE WHEN b.OnUserKey = @userKey THEN b.CreatedByUserKey ELSE b.OnUserKey END
+        WHERE b.ClearedAtUtc IS NULL AND b.PropertyKey IN {Allowed} AND ISNULL(a.StatusCode, N'') NOT IN(N'COMPLETED', N'CANCELLED') AND ISNULL(k.StageCode, N'') <> N'CLOSED'
+          AND (b.OnUserKey = @userKey OR (b.OnUserKey <> @userKey AND COALESCE(a.AssignedToUserKey, k.LeadUserKey) = @userKey))
+        UNION ALL
+        SELECT CASE WHEN q.AskedByUserKey = @userKey THEN N'ASKED_FIGURE' ELSE N'FIGURE_FOR_ME' END, N'QUESTION', q.PublicId, q.PublicId, q.QuestionText, p.PropertyName, NULL, q.RespondByDate, NULL, q.AskedAtUtc, 0,
+               CASE WHEN q.AskedByUserKey = @userKey THEN 0 ELSE 1 END, o.DisplayName, o.AppUserKey,
+               CASE WHEN q.AnchorKindCode = N'REVIEW' THEN N'/reviews/' + q.AnchorCode ELSE N'/performance/properties/' + LOWER(CONVERT(NVARCHAR(36), p.PublicId)) END
+        FROM app.FigureQuestion q JOIN dw.DimProperty p ON p.PropertyKey = q.PropertyKey
+        CROSS APPLY(SELECT TOP (1) u.DisplayName, u.AppUserKey FROM app.FigureQuestionTarget t JOIN app.AppUser u ON u.AppUserKey = CASE WHEN q.AskedByUserKey = @userKey THEN t.AppUserKey ELSE q.AskedByUserKey END
+                    WHERE t.FigureQuestionKey = q.FigureQuestionKey AND (q.AskedByUserKey = @userKey OR t.AppUserKey = @userKey) ORDER BY u.DisplayName) o
+        WHERE q.AnsweredAtUtc IS NULL AND q.PropertyKey IN {Allowed}
+        UNION ALL
         SELECT N'MY_APPROVAL_REQUEST', N'APPROVAL', NULL, NULL, v.Title, v.Place, NULL, NULL, NULL, v.RequestedAtUtc, 0, 0, NULL, NULL, v.Route
         FROM (
             SELECT N'Rate change, ' + fp.FloorPlanName AS Title, p.PropertyName AS Place, r.RequestedAtUtc, N'/pricing' AS Route

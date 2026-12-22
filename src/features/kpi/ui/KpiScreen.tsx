@@ -19,6 +19,8 @@ import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { relatedWork, trendChart } from '../logic/kpiPage'
 import { SectionedPage } from '../../../shared/sections/SectionedPage'
 import { ManagedTable } from '../../../shared/widgets/ui/ManagedTable'
+import { AskFigureButton } from '../../../shared/ask/AskFigure'
+import { NotesPanel } from '../../../shared/notes/ui/NotesPanel'
 
 /** One measure: where it stands, how it has moved, which properties are behind it, what it means and what is being done about it. */
 export default function KpiScreen() {
@@ -59,6 +61,7 @@ export default function KpiScreen() {
             <p className="kpi__value">{isNumber(m.value) ? money(m.value, m.unit, data.currencyCode) : NOT_AVAILABLE}</p>
             {m.yardstick && <YardstickLine yardstick={m.yardstick} />}
             <p><TrustBadge status={detail.data?.meta.dataStatus} /></p>
+            {selection?.propertyId && <div className="work-actions"><AskFigureButton anchor={{ propertyId: selection.propertyId, anchorKind: 'METRIC', anchorCode: data.definition.code, label: data.definition.name }} /></div>}
           </Card>
         )}
         {data.note && <Card info><p>{data.note}</p></Card>}
@@ -76,6 +79,7 @@ export default function KpiScreen() {
           ) },
           ...(user?.permissions.includes('ACTIONS.WRITE') ? [{ id: 'work', title: 'Exceptions and actions', icon: 'work' as const, bare: true, node: <Work code={data.definition.code} name={data.definition.name} /> }] : []),
         ]} />
+        {selection?.propertyId && <NotesPanel anchor={{ propertyId: selection.propertyId }} heading="Notes on this property" />}
       </div>
     </>
   )

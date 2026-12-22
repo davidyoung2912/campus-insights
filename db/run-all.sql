@@ -71,6 +71,7 @@
 :r $(DbFolder)/seed/61-communication.sql
 :r $(DbFolder)/seed/62-slack.sql
 :r $(DbFolder)/seed/63-threads.sql
+:r $(DbFolder)/seed/64-cases.sql
 :r $(DbFolder)/02-verify.sql
 :r $(DbFolder)/mycroft-capture-sim.sql
 :r $(DbFolder)/mycroft-simulator.sql

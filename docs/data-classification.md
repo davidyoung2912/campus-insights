@@ -58,6 +58,8 @@ SL2 adds `comm.SlackUserLink` (which workspace member is which person; no email 
 
 ## Conversations (collaboration C2)
 
+`app.CaseFile`, `.CaseLink`, `.CaseParticipant`, `.CaseEvent`, `app.Blocker`, `app.FigureQuestion` and `.FigureQuestionTarget` hold the cases staff run, what work is waiting on, and questions on figures with their answers. Internal; titles, causes, notes, questions and answers are free text that may hold personal detail, so each follows the property and record access, and none is copied into the audit log, Slack or a model.
+
 `comm.Thread`, `comm.Message`, `comm.MessageRevision`, `comm.Mention`, `comm.Reaction` and `comm.ThreadRead` hold what people write on records and charts, earlier wording, who was named and how far each person has read. Internal, and free text: it may hold personal detail, so it follows the access of its record, is never cached on the device, copied into a notice, the audit log, Slack or a model. A withdrawn message is kept and shown as withdrawn.
 
 ## Offline behaviour

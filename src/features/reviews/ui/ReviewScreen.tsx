@@ -26,6 +26,7 @@ import { actionRequest, incomplete, pickable, queueCounts, startValues } from '.
 import { ReviewActionButtons } from './ReviewActionButtons'
 import { ReviewListCard, type ListHandlers } from './ReviewListCard'
 import { ReviewRowPanel } from './ReviewRowPanel'
+import { NotesPanel } from '../../../shared/notes/ui/NotesPanel'
 
 interface Picked { action: ReviewAction; rowRef?: string; rowRefs?: string[]; subject?: string }
 /** The row panel: which list it came from and the rows it steps through, fixed when it was opened so a change does not reshuffle them. */
@@ -99,6 +100,7 @@ export default function ReviewScreen() {
           <ShareButton />
           {propertyId && <WhoHandlesButton propertyId={propertyId} askRoute={`/reviews/${reviewCode}`} />}
         </div>
+        {propertyId && <NotesPanel anchor={{ propertyId }} heading="Notes on this property" />}
       </div>
       {opened && openList && openRow && !picked && (
         <ReviewRowPanel reviewCode={reviewCode} list={openList} row={openRow} at={opened.rowRefs.indexOf(opened.rowRef)} of={opened.rowRefs.length} busy={save.isPending}

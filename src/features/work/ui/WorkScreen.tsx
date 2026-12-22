@@ -5,7 +5,7 @@ import { useActions, useExceptions, useWorkMutation } from '../hooks/useWork'
 import { ACTION_VIEWS, actionViewFrom, applyActionView, type ActionViewKey } from '../logic/workRules'
 import { Button } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
-import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox } from '../../../shared/ui/icons'
+import { CalendarDays, ListChecks, Plus, TriangleAlert, Bell, CircleUser, Layers, AlarmClock, Ban, CircleCheck, ThumbsUp, type LucideIcon, ListPlus, Inbox, FolderOpen } from '../../../shared/ui/icons'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { getActionCalendar } from '../../../shared/api/reviewEndpoints'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
@@ -15,6 +15,7 @@ import { hasOutcomeCheck } from '../../../shared/widgets/logic/recommendation'
 import { WinstonBriefing } from '../../../shared/winston/WinstonBriefing'
 import { NotificationList } from '../../../shared/notifications/NotificationList'
 import { InboxSection } from './InboxSection'
+import { CasesSection } from './CasesSection'
 import { ExceptionRow } from './ExceptionRow'
 import { TeamQueue } from './TeamQueue'
 import { NewActionDialog } from './NewActionDialog'
@@ -22,12 +23,13 @@ import { PlaybookDialog } from './PlaybookDialog'
 import { NewExceptionDialog } from './NewExceptionDialog'
 import { ActionRow, QueryGate } from './WorkParts'
 
-const TAB_ICONS: Record<Tab, LucideIcon> = { inbox: Inbox, actions: ListChecks, exceptions: TriangleAlert, notifications: Bell }
+const TAB_ICONS: Record<Tab, LucideIcon> = { inbox: Inbox, cases: FolderOpen, actions: ListChecks, exceptions: TriangleAlert, notifications: Bell }
 const ACTION_VIEW_ICONS: Record<ActionViewKey, LucideIcon> = { mine: CircleUser, property: Layers, overdue: AlarmClock, blocked: Ban, done: CircleCheck }
 
-type Tab = 'inbox' | 'actions' | 'exceptions' | 'notifications'
+type Tab = 'inbox' | 'cases' | 'actions' | 'exceptions' | 'notifications'
 const TABS: readonly { key: Tab; label: string }[] = [
   { key: 'inbox', label: 'Inbox' },
+  { key: 'cases', label: 'Cases' },
   { key: 'actions', label: 'Actions' },
   { key: 'exceptions', label: 'Exceptions' },
   { key: 'notifications', label: 'Notifications' },
@@ -86,6 +88,7 @@ export default function WorkScreen() {
           {TABS.map((t) => <Link key={t.key} to={`/work?tab=${t.key}`} replace aria-current={t.key === tab ? 'page' : undefined} className="subnav__link">{createElement(TAB_ICONS[t.key], { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{t.label}</Link>)}
         </nav>
         {tab === 'inbox' && <InboxSection />}
+        {tab === 'cases' && <CasesSection />}
         {tab === 'actions' && (
           <>
             <div className="work-toolbar">

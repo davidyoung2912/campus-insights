@@ -16,7 +16,7 @@ import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
 import { ToolsDrawerContext } from '../shared/tools/toolsSlot'
 import { EverydayToolsDrawer } from './EverydayTools'
-import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth } from './screens'
+import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Notices, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, WorkCase, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare, Slack, SlackHealth } from './screens'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -95,6 +95,7 @@ export default function App() {
                 <Route path="work" element={<Work />} />
                 <Route path="work/actions/:actionId" element={<WorkAction />} />
                 <Route path="work/exceptions/:exceptionId" element={<WorkException />} />
+                <Route path="work/cases/:caseId" element={<WorkCase />} />
                 <Route path="analysis" element={<Analysis />} />
                 <Route path="me/winston" element={<Assistant />} />
                 <Route path="me/assistant" element={<KeepStateRedirect to="/me/winston" />} />

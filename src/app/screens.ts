@@ -30,6 +30,7 @@ export const Snapshots = screen(() => import('../features/reports/ui/SnapshotsSc
 export const Work = screen(() => import('../features/work/ui/WorkScreen'))
 export const WorkAction = screen(() => import('../features/work/ui/ActionScreen'))
 export const WorkException = screen(() => import('../features/work/ui/ExceptionScreen'))
+export const WorkCase = screen(() => import('../features/work/ui/CaseScreen'))
 export const Analysis = screen(() => import('../features/forecast/ui/ForecastScreen'))
 export const Assistant = screen(() => import('../features/assistant/ui/AssistantScreen'))
 export const DataHealth = screen(() => import('../features/dataops/ui/DataHealthScreen'))

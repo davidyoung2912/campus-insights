@@ -26,6 +26,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/work/approvals',
   '/work/actions/:actionId',
   '/work/exceptions/:exceptionId',
+  '/work/cases/:caseId',
   '/reviews',
   '/reviews/:reviewCode',
   '/analysis',

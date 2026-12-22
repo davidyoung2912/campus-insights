@@ -4886,5 +4886,77 @@ IF OBJECT_ID(N'comm.ThreadRead',N'U') IS NULL CREATE TABLE comm.ThreadRead(
  CONSTRAINT FK_ThreadRead_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
  CONSTRAINT FK_ThreadRead_Message FOREIGN KEY(LastReadMessageKey) REFERENCES comm.Message(MessageKey));
 GO
+/* CASES, BLOCKERS AND QUESTIONS ON FIGURES (collaboration C3, docs/collaboration-c3-plan.md). A case grants no access: each link is read by the record's own rule. */
+IF OBJECT_ID(N'app.CaseFile',N'U') IS NULL CREATE TABLE app.CaseFile(
+ CaseFileKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, Title NVARCHAR(160) NOT NULL, TemplateCode NVARCHAR(30) NULL,
+ SourceTypeCode NVARCHAR(20) NOT NULL, StageCode NVARCHAR(12) NOT NULL DEFAULT N'SPOTTED', LeadUserKey BIGINT NOT NULL, OfferedUserKey BIGINT NULL,
+ StandsText NVARCHAR(500) NULL, TurnUserKey BIGINT NULL, NextDate DATE NULL, CauseText NVARCHAR(500) NULL, IsCauseUnknown BIT NOT NULL DEFAULT(0),
+ OutcomeCode NVARCHAR(12) NULL, OutcomeText NVARCHAR(500) NULL, StakeAmount DECIMAL(19,4) NULL, StakeBasisText NVARCHAR(200) NULL,
+ OpenedByUserKey BIGINT NOT NULL, OpenedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL, ClosedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_CaseFile_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_CaseFile_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_CaseFile_Lead FOREIGN KEY(LeadUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CaseFile_Offered FOREIGN KEY(OfferedUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CaseFile_Turn FOREIGN KEY(TurnUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CaseFile_OpenedBy FOREIGN KEY(OpenedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CaseFile_Stage CHECK(StageCode IN(N'SPOTTED',N'DIAGNOSING',N'DECIDING',N'DOING',N'CHECKING',N'CLOSED')),
+ CONSTRAINT CK_CaseFile_Outcome CHECK((StageCode=N'CLOSED' AND OutcomeCode IS NOT NULL AND ClosedAtUtc IS NOT NULL) OR (StageCode<>N'CLOSED' AND ClosedAtUtc IS NULL)),
+ CONSTRAINT CK_CaseFile_OutcomeCode CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'FIXED',N'IMPROVED',N'NO_CHANGE',N'NOT_A_PROBLEM')),
+ CONSTRAINT CK_CaseFile_Stake CHECK((StakeAmount IS NULL AND StakeBasisText IS NULL) OR (StakeAmount IS NOT NULL AND StakeBasisText IS NOT NULL)));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CaseFile_Property' AND object_id=OBJECT_ID(N'app.CaseFile')) CREATE INDEX IX_CaseFile_Property ON app.CaseFile(PropertyKey,StageCode);
+IF OBJECT_ID(N'app.CaseLink',N'U') IS NULL CREATE TABLE app.CaseLink(
+ CaseLinkKey BIGINT IDENTITY PRIMARY KEY, CaseFileKey BIGINT NOT NULL, SubjectTypeCode NVARCHAR(20) NOT NULL, SubjectPublicId UNIQUEIDENTIFIER NOT NULL,
+ AddedByUserKey BIGINT NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL, RemovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_CaseLink_Case FOREIGN KEY(CaseFileKey) REFERENCES app.CaseFile(CaseFileKey),
+ CONSTRAINT FK_CaseLink_AddedBy FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CaseLink_Type CHECK(SubjectTypeCode IN(N'EXCEPTION',N'FINDING',N'ACTION',N'REVIEW',N'NOTE',N'CREW_JOB')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_CaseLink_Current' AND object_id=OBJECT_ID(N'app.CaseLink')) CREATE UNIQUE INDEX UX_CaseLink_Current ON app.CaseLink(CaseFileKey,SubjectTypeCode,SubjectPublicId) WHERE RemovedAtUtc IS NULL;
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CaseLink_Subject' AND object_id=OBJECT_ID(N'app.CaseLink')) CREATE INDEX IX_CaseLink_Subject ON app.CaseLink(SubjectTypeCode,SubjectPublicId);
+IF OBJECT_ID(N'app.CaseParticipant',N'U') IS NULL CREATE TABLE app.CaseParticipant(
+ CaseParticipantKey BIGINT IDENTITY PRIMARY KEY, CaseFileKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL, DutyCode NVARCHAR(20) NOT NULL,
+ AddedByUserKey BIGINT NOT NULL, AddedAtUtc DATETIME2(3) NOT NULL, RemovedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT FK_CaseParticipant_Case FOREIGN KEY(CaseFileKey) REFERENCES app.CaseFile(CaseFileKey),
+ CONSTRAINT FK_CaseParticipant_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_CaseParticipant_AddedBy FOREIGN KEY(AddedByUserKey) REFERENCES app.AppUser(AppUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'UX_CaseParticipant_Current' AND object_id=OBJECT_ID(N'app.CaseParticipant')) CREATE UNIQUE INDEX UX_CaseParticipant_Current ON app.CaseParticipant(CaseFileKey,AppUserKey) WHERE RemovedAtUtc IS NULL;
+IF OBJECT_ID(N'app.CaseEvent',N'U') IS NULL CREATE TABLE app.CaseEvent(
+ CaseEventKey BIGINT IDENTITY PRIMARY KEY, CaseFileKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, DetailText NVARCHAR(500) NULL, ByUserKey BIGINT NOT NULL, AtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT FK_CaseEvent_Case FOREIGN KEY(CaseFileKey) REFERENCES app.CaseFile(CaseFileKey),
+ CONSTRAINT FK_CaseEvent_By FOREIGN KEY(ByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_CaseEvent_Kind CHECK(KindCode IN(N'OPENED',N'STAGE',N'LEAD',N'LINK',N'PEOPLE',N'STANDS',N'BLOCKER')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_CaseEvent_Case' AND object_id=OBJECT_ID(N'app.CaseEvent')) CREATE INDEX IX_CaseEvent_Case ON app.CaseEvent(CaseFileKey,AtUtc);
+/* What an action or a case is waiting on, and who can unstick it (BLK). */
+IF OBJECT_ID(N'app.Blocker',N'U') IS NULL CREATE TABLE app.Blocker(
+ BlockerKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), ItemTypeCode NVARCHAR(8) NOT NULL, ItemPublicId UNIQUEIDENTIFIER NOT NULL, PropertyKey BIGINT NOT NULL,
+ KindCode NVARCHAR(12) NOT NULL, OnTypeCode NVARCHAR(20) NULL, OnPublicId UNIQUEIDENTIFIER NULL, OnUserKey BIGINT NULL, NoteText NVARCHAR(300) NULL,
+ CreatedByUserKey BIGINT NOT NULL, CreatedAtUtc DATETIME2(3) NOT NULL, ClearedByUserKey BIGINT NULL, ClearedAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_Blocker_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_Blocker_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Blocker_OnUser FOREIGN KEY(OnUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Blocker_CreatedBy FOREIGN KEY(CreatedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_Blocker_ClearedBy FOREIGN KEY(ClearedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_Blocker_Item CHECK(ItemTypeCode IN(N'ACTION',N'CASE')),
+ CONSTRAINT CK_Blocker_Kind CHECK(KindCode IN(N'ACTION',N'APPROVAL',N'ANSWER',N'VENDOR_JOB',N'DATA_FEED',N'OTHER')),
+ CONSTRAINT CK_Blocker_On CHECK((OnTypeCode IS NULL AND OnPublicId IS NULL) OR (OnTypeCode IS NOT NULL AND OnPublicId IS NOT NULL)));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Blocker_Item' AND object_id=OBJECT_ID(N'app.Blocker')) CREATE INDEX IX_Blocker_Item ON app.Blocker(ItemTypeCode,ItemPublicId,ClearedAtUtc);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_Blocker_OnUser' AND object_id=OBJECT_ID(N'app.Blocker')) CREATE INDEX IX_Blocker_OnUser ON app.Blocker(OnUserKey,ClearedAtUtc);
+/* A question on a figure and its answer (ASK). The figure is named by codes and public ids, never by its value. */
+IF OBJECT_ID(N'app.FigureQuestion',N'U') IS NULL CREATE TABLE app.FigureQuestion(
+ FigureQuestionKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, AnchorKindCode NVARCHAR(8) NOT NULL, AnchorCode NVARCHAR(60) NOT NULL,
+ RowRefText NVARCHAR(100) NOT NULL DEFAULT N'', AcademicYearPublicId UNIQUEIDENTIFIER NULL, TermTypeCode NVARCHAR(20) NULL, QuestionText NVARCHAR(500) NOT NULL,
+ AskedByUserKey BIGINT NOT NULL, AskedAtUtc DATETIME2(3) NOT NULL, RespondByDate DATE NOT NULL, AnswerText NVARCHAR(1000) NULL, AnsweredByUserKey BIGINT NULL, AnsweredAtUtc DATETIME2(3) NULL,
+ CONSTRAINT UQ_FigureQuestion_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_FigureQuestion_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_FigureQuestion_AskedBy FOREIGN KEY(AskedByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_FigureQuestion_AnsweredBy FOREIGN KEY(AnsweredByUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_FigureQuestion_Anchor CHECK(AnchorKindCode IN(N'METRIC',N'REVIEW')),
+ CONSTRAINT CK_FigureQuestion_Answer CHECK((AnsweredAtUtc IS NULL AND AnswerText IS NULL AND AnsweredByUserKey IS NULL) OR (AnsweredAtUtc IS NOT NULL AND AnswerText IS NOT NULL AND AnsweredByUserKey IS NOT NULL)));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_FigureQuestion_Anchor' AND object_id=OBJECT_ID(N'app.FigureQuestion')) CREATE INDEX IX_FigureQuestion_Anchor ON app.FigureQuestion(PropertyKey,AnchorCode);
+IF OBJECT_ID(N'app.FigureQuestionTarget',N'U') IS NULL CREATE TABLE app.FigureQuestionTarget(
+ FigureQuestionTargetKey BIGINT IDENTITY PRIMARY KEY, FigureQuestionKey BIGINT NOT NULL, AppUserKey BIGINT NOT NULL,
+ CONSTRAINT UQ_FigureQuestionTarget UNIQUE(FigureQuestionKey,AppUserKey),
+ CONSTRAINT FK_FigureQuestionTarget_Question FOREIGN KEY(FigureQuestionKey) REFERENCES app.FigureQuestion(FigureQuestionKey),
+ CONSTRAINT FK_FigureQuestionTarget_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
 SET NOEXEC OFF;
 GO

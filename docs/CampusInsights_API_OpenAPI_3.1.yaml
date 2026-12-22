@@ -12,6 +12,8 @@ servers:
 - url: https://api.example.invalid
   description: Placeholder deployment URL; replace per environment
 tags:
+- name: Cases
+  description: Cases, blockers and questions on figures.
 - name: Inbox
   description: One inbox, notice choices, cover, delivery activity and measures.
 - name: System
@@ -25707,6 +25709,535 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ThreadPresenceRequest'
+  /api/v1/cases:
+    get:
+      summary: "Cases I can see"
+      operationId: listCases
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: state, in: query, required: false, schema: { type: string } }
+      - { name: propertyId, in: query, required: false, schema: { type: string, format: uuid } }
+      - { name: subjectType, in: query, required: false, schema: { type: string } }
+      - { name: subjectId, in: query, required: false, schema: { type: string, format: uuid } }
+    post:
+      summary: "Open a case"
+      operationId: createCase
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseCreateRequest'
+  /api/v1/cases/options:
+    get:
+      summary: "Properties, templates and teams for a new case"
+      operationId: getCaseOptions
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseOptionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+  /api/v1/cases/{caseId}:
+    get:
+      summary: "One case with what the reader may see of it"
+      operationId: getCase
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+    put:
+      summary: "Where it stands, whose turn, next date and money at stake"
+      operationId: updateCase
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseUpdateRequest'
+  /api/v1/cases/{caseId}/linkable:
+    get:
+      summary: "Open records that could be added"
+      operationId: listCaseLinkable
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseLinkableEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/cases/{caseId}/stage:
+    post:
+      summary: "Move the case to another stage"
+      operationId: moveCaseStage
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseStageRequest'
+  /api/v1/cases/{caseId}/lead:
+    post:
+      summary: "Offer the lead to someone"
+      operationId: offerCaseLead
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseLeadRequest'
+  /api/v1/cases/{caseId}/lead/accept:
+    post:
+      summary: "Accept the lead"
+      operationId: acceptCaseLead
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/cases/{caseId}/lead/return:
+    post:
+      summary: "Return the offer with a reason"
+      operationId: returnCaseLead
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseReturnRequest'
+  /api/v1/cases/{caseId}/links:
+    post:
+      summary: "Add a record to the case"
+      operationId: addCaseLink
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseLinkRequest'
+  /api/v1/cases/{caseId}/links/{subjectType}/{subjectId}:
+    delete:
+      summary: "Take a record off the case"
+      operationId: removeCaseLink
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: subjectType, in: path, required: true, schema: { type: string } }
+      - { name: subjectId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/cases/{caseId}/participants:
+    post:
+      summary: "Add a person for a team"
+      operationId: addCaseParticipant
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CaseParticipantRequest'
+  /api/v1/cases/{caseId}/participants/{userId}:
+    delete:
+      summary: "Take a person off the case"
+      operationId: removeCaseParticipant
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CaseEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: caseId, in: path, required: true, schema: { type: string, format: uuid } }
+      - { name: userId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/blockers:
+    get:
+      summary: "What an action or a case is waiting on, as a chain"
+      operationId: listBlockers
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockerListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: itemType, in: query, required: true, schema: { type: string } }
+      - { name: itemId, in: query, required: true, schema: { type: string, format: uuid } }
+    post:
+      summary: "Record what work is waiting on"
+      operationId: addBlocker
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BlockerListEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BlockerAddRequest'
+  /api/v1/blockers/{blockerId}/clear:
+    post:
+      summary: "Say the blocker is cleared"
+      operationId: clearBlocker
+      tags:
+      - Cases
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: blockerId, in: path, required: true, schema: { type: string, format: uuid } }
+  /api/v1/figure-questions:
+    get:
+      summary: "Questions and answers on a figure"
+      operationId: listFigureQuestions
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FigureQuestionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: propertyId, in: query, required: true, schema: { type: string, format: uuid } }
+      - { name: anchorKind, in: query, required: true, schema: { type: string } }
+      - { name: anchorCode, in: query, required: true, schema: { type: string } }
+    post:
+      summary: "Ask about a figure"
+      operationId: askFigureQuestion
+      tags:
+      - Cases
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FigureQuestionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FigureAskRequest'
+  /api/v1/figure-questions/{questionId}/answer:
+    put:
+      summary: "Answer a question you were asked"
+      operationId: answerFigureQuestion
+      tags:
+      - Cases
+      responses:
+        '204':
+          description: Successful response.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      parameters:
+      - { name: questionId, in: path, required: true, schema: { type: string, format: uuid } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/FigureAnswerRequest'
 components:
   securitySchemes:
     bearerAuth:
@@ -26180,6 +26711,295 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    CasePerson:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+      required: [userId, displayName]
+    CaseSummary:
+      type: object
+      properties:
+        caseId: { type: string, format: uuid }
+        title: { type: string }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        stage: { type: string }
+        leadName: { type: string }
+        stands: { type: string }
+        turnName: { type: string }
+        nextDate: { type: string, format: date }
+        lead: { type: boolean }
+        offeredToMe: { type: boolean }
+        openBlockers: { type: integer }
+        openedAtUtc: { type: string, format: date-time }
+        closedAtUtc: { type: string, format: date-time }
+      required: [caseId, title, propertyId, propertyName, stage, leadName, lead, offeredToMe, openBlockers, openedAtUtc]
+    CaseLinkData:
+      type: object
+      properties:
+        subjectType: { type: string }
+        subjectId: { type: string, format: uuid }
+        title: { type: string }
+        status: { type: string }
+        route: { type: string }
+      required: [subjectType, subjectId, title, route]
+    CaseParticipantData:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        displayName: { type: string }
+        dutyCode: { type: string }
+        dutyLabel: { type: string }
+      required: [userId, displayName, dutyCode, dutyLabel]
+    CaseTimelineEntry:
+      type: object
+      properties:
+        kind: { type: string }
+        text: { type: string }
+        byName: { type: string }
+        atUtc: { type: string, format: date-time }
+      required: [kind, text, byName, atUtc]
+    CaseDetail:
+      type: object
+      properties:
+        caseId: { type: string, format: uuid }
+        title: { type: string }
+        propertyId: { type: string, format: uuid }
+        propertyName: { type: string }
+        stage: { type: string }
+        leadId: { type: string, format: uuid }
+        leadName: { type: string }
+        lead: { type: boolean }
+        offeredName: { type: string }
+        offeredToMe: { type: boolean }
+        stands: { type: string }
+        turnUserId: { type: string, format: uuid }
+        turnName: { type: string }
+        nextDate: { type: string, format: date }
+        cause: { type: string }
+        causeUnknown: { type: boolean }
+        outcome: { type: string }
+        outcomeText: { type: string }
+        stakeAmount: { type: number }
+        stakeBasis: { type: string }
+        currencyCode: { type: string }
+        openedAtUtc: { type: string, format: date-time }
+        closedAtUtc: { type: string, format: date-time }
+        canEdit: { type: boolean }
+        links: { type: array, items: { $ref: '#/components/schemas/CaseLinkData' } }
+        hiddenLinks: { type: integer }
+        participants: { type: array, items: { $ref: '#/components/schemas/CaseParticipantData' } }
+        timeline: { type: array, items: { $ref: '#/components/schemas/CaseTimelineEntry' } }
+        people: { type: array, items: { $ref: '#/components/schemas/CasePerson' } }
+      required: [caseId, title, propertyId, propertyName, stage, leadId, leadName, lead, offeredToMe, causeUnknown, currencyCode, openedAtUtc, canEdit, links, hiddenLinks, participants, timeline, people]
+    CaseTemplateData:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+        title: { type: string }
+        duties: { type: array, items: { type: string } }
+      required: [code, label, title, duties]
+    CaseProperty:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        name: { type: string }
+      required: [propertyId, name]
+    CaseDuty:
+      type: object
+      properties:
+        code: { type: string }
+        label: { type: string }
+      required: [code, label]
+    CaseOptions:
+      type: object
+      properties:
+        properties: { type: array, items: { $ref: '#/components/schemas/CaseProperty' } }
+        templates: { type: array, items: { $ref: '#/components/schemas/CaseTemplateData' } }
+        duties: { type: array, items: { $ref: '#/components/schemas/CaseDuty' } }
+      required: [properties, templates, duties]
+    CaseCreateRequest:
+      type: object
+      properties:
+        title: { type: string }
+        propertyId: { type: string, format: uuid }
+        templateCode: { type: string }
+        sourceType: { type: string }
+        sourceId: { type: string, format: uuid }
+        dutyCodes: { type: array, items: { type: string } }
+      required: [title]
+    CaseUpdateRequest:
+      type: object
+      properties:
+        title: { type: string }
+        stands: { type: string }
+        turnUserId: { type: string, format: uuid }
+        nextDate: { type: string, format: date }
+        stakeAmount: { type: number }
+        stakeBasis: { type: string }
+      required: [title]
+    CaseStageRequest:
+      type: object
+      properties:
+        stage: { type: string }
+        cause: { type: string }
+        causeUnknown: { type: boolean }
+        outcome: { type: string }
+        outcomeText: { type: string }
+      required: [stage, causeUnknown]
+    CaseLeadRequest:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+      required: [userId]
+    CaseReturnRequest:
+      type: object
+      properties:
+        reason: { type: string }
+      required: [reason]
+    CaseLinkRequest:
+      type: object
+      properties:
+        subjectType: { type: string }
+        subjectId: { type: string, format: uuid }
+      required: [subjectType, subjectId]
+    CaseParticipantRequest:
+      type: object
+      properties:
+        userId: { type: string, format: uuid }
+        dutyCode: { type: string }
+      required: [userId, dutyCode]
+    BlockerAddRequest:
+      type: object
+      properties:
+        itemType: { type: string }
+        itemId: { type: string, format: uuid }
+        kind: { type: string }
+        onActionId: { type: string, format: uuid }
+        onUserId: { type: string, format: uuid }
+        note: { type: string }
+      required: [itemType, itemId, kind]
+    FigureAskRequest:
+      type: object
+      properties:
+        propertyId: { type: string, format: uuid }
+        anchorKind: { type: string }
+        anchorCode: { type: string }
+        rowRef: { type: string }
+        academicYearId: { type: string, format: uuid }
+        termType: { type: string }
+        text: { type: string }
+        userIds: { type: array, items: { type: string, format: uuid } }
+        dutyCode: { type: string }
+        respondBy: { type: string, format: date }
+      required: [propertyId, anchorKind, anchorCode, text, respondBy]
+    FigureAnswerRequest:
+      type: object
+      properties:
+        text: { type: string }
+      required: [text]
+    BlockerData:
+      type: object
+      properties:
+        blockerId: { type: string, format: uuid }
+        itemType: { type: string }
+        itemId: { type: string, format: uuid }
+        itemTitle: { type: string }
+        kind: { type: string }
+        onId: { type: string, format: uuid }
+        onTitle: { type: string }
+        onName: { type: string }
+        note: { type: string }
+        byName: { type: string }
+        createdAtUtc: { type: string, format: date-time }
+        depth: { type: integer }
+        first: { type: boolean }
+        canClear: { type: boolean }
+      required: [blockerId, itemType, itemId, itemTitle, kind, byName, createdAtUtc, depth, first, canClear]
+    BlockerAction:
+      type: object
+      properties:
+        actionId: { type: string, format: uuid }
+        title: { type: string }
+      required: [actionId, title]
+    BlockerList:
+      type: object
+      properties:
+        blockers: { type: array, items: { $ref: '#/components/schemas/BlockerData' } }
+        canAdd: { type: boolean }
+        people: { type: array, items: { $ref: '#/components/schemas/CasePerson' } }
+        actions: { type: array, items: { $ref: '#/components/schemas/BlockerAction' } }
+      required: [blockers, canAdd, people, actions]
+    FigureTargetData:
+      type: object
+      properties:
+        displayName: { type: string }
+        me: { type: boolean }
+      required: [displayName, me]
+    FigureQuestionData:
+      type: object
+      properties:
+        questionId: { type: string, format: uuid }
+        anchorKind: { type: string }
+        anchorCode: { type: string }
+        rowRef: { type: string }
+        academicYearId: { type: string, format: uuid }
+        termType: { type: string }
+        text: { type: string }
+        askedByName: { type: string }
+        askedAtUtc: { type: string, format: date-time }
+        respondBy: { type: string, format: date }
+        askedOf: { type: array, items: { $ref: '#/components/schemas/FigureTargetData' } }
+        answer: { type: string }
+        answeredByName: { type: string }
+        answeredAtUtc: { type: string, format: date-time }
+        canAnswer: { type: boolean }
+      required: [questionId, anchorKind, anchorCode, rowRef, text, askedByName, askedAtUtc, respondBy, askedOf, canAnswer]
+    FigureQuestions:
+      type: object
+      properties:
+        questions: { type: array, items: { $ref: '#/components/schemas/FigureQuestionData' } }
+        people: { type: array, items: { $ref: '#/components/schemas/CasePerson' } }
+        duties: { type: array, items: { $ref: '#/components/schemas/CaseDuty' } }
+      required: [questions, people, duties]
+    CaseListEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/CaseSummary' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    CaseEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/CaseDetail' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    CaseOptionsEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/CaseOptions' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    CaseLinkableEnvelope:
+      type: object
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/CaseLinkData' } }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    BlockerListEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/BlockerList' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
+    FigureQuestionsEnvelope:
+      type: object
+      properties:
+        data: { $ref: '#/components/schemas/FigureQuestions' }
+        meta: { $ref: '#/components/schemas/ResponseMeta' }
+      required: [data, meta]
     SlackInstallation:
       type: object
       properties:

@@ -35,7 +35,7 @@ public interface IActionService : IWorkReader
 /// state change. Anyone with ACTIONS.WRITE who can see the property may create, assign, update, comment and close; the endpoint checks the permission, the store checks the
 /// scope. An assignee has to be able to see the property too. Nothing here sees an internal key except the caller's own user id, which it only hands to the store.
 /// </summary>
-public sealed partial class ActionService(IActionStore store, IAuditLog audit, IClock clock, IResponsibilityStore? responsibility = null) : IActionService
+public sealed partial class ActionService(IActionStore store, IAuditLog audit, IClock clock, IResponsibilityStore? responsibility = null, IBlockerStore? blockers = null) : IActionService
 {
     public const int DefaultPageSize = 25;
     public const int MaxPageSize = 100;
@@ -168,6 +168,10 @@ public sealed partial class ActionService(IActionStore store, IAuditLog audit, I
         if (statusChange && !Lifecycle.CanMoveAction(row.StatusCode, status!)) throw ApiException.Conflict($"An action cannot move from {row.StatusCode} to {status}.");
         // Closed work is read-only until it is reopened.
         if (Lifecycle.ActionClosed(row.StatusCode) && !(statusChange && status == Lifecycle.Open)) throw ApiException.Conflict("A closed action cannot be edited. Reopen it first.");
+
+        // Blocked needs a reason (BLK-01): recording one is what marks the action blocked.
+        if (statusChange && status == Lifecycle.Blocked && blockers is not null && !await blockers.HasOpenAsync(BlockerRules.ItemAction, actionId, ct))
+            throw ApiException.Conflict("Say what the action is waiting on: add a blocker.");
 
         var completedAt = statusChange && status == Lifecycle.Completed ? now : (DateTime?)null;
         var clearCompleted = statusChange && row.StatusCode == Lifecycle.Completed;

@@ -1,4 +1,5 @@
 using CampusInsights.Api.Contracts;
+using CampusInsights.Api.Domain;
 using CampusInsights.Api.Metrics;
 using CampusInsights.Api.Services;
 
@@ -9,6 +10,11 @@ public class FinanceViewsTests
 {
     private static readonly OccupancyFilter All = new();
     private static readonly FinancePeriod Both = new(FinanceFixtures.Oct, FinanceFixtures.Nov);
+
+    private sealed class FixedClock(DateTime now) : IClock
+    {
+        public DateTime UtcNow => now;
+    }
 
     private static Task<FinanceResult> Result() => new FinanceService(new FixtureFinanceStore(), new FakeReferenceStore(), new FixedClock(new DateTime(2026, 12, 6, 12, 0, 0, DateTimeKind.Utc)))
         .FinanceAsync(102, FinanceFixtures.AsOf, Both, All, CancellationToken.None);

@@ -23,6 +23,15 @@ describe('notificationLink', () => {
   })
 })
 
+describe('work and figure notices', () => {
+  it('follow the server address only when it has the expected shape', () => {
+    expect(notificationLink({ typeCode: 'BLOCKER_WAITING', targetRoute: `/work/cases/${id}` })?.to).toBe(`/work/cases/${id}`)
+    expect(notificationLink({ typeCode: 'FIGURE_QUESTION', targetRoute: `/performance/properties/${id}` })?.to).toBe(`/performance/properties/${id}`)
+    expect(notificationLink({ typeCode: 'BLOCKER_CLEARED', targetRoute: 'https://example.test/x' })).toBeNull()
+    expect(notificationLink({ typeCode: 'CASE_ADDED', relatedEntityId: id })?.to).toBe(`/work/cases/${id}`)
+  })
+})
+
 describe('unreadBadge', () => {
   it('shows nothing for none and caps a large count', () => {
     expect(unreadBadge(0)).toBeNull()

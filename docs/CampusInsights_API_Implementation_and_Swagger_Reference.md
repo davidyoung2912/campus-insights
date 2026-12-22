@@ -1933,3 +1933,20 @@ Acting from Slack (SL2): a press is checked by signature (HMAC SHA-256, five-min
 A missed hint loses nothing: the cursor is the guarantee. Starting values, untuned: 100 changes a page, the server looks for new rows every 2 seconds, and `Jobs:LiveHintsEnabled=false` switches the pushing off.
 
 Starting values, untuned: an action due more than 7 days ahead is Coming up; a snooze lasts at most 14 days; cover runs at most 60 days; measures look back 30 days (at most 90).
+
+## Cases, blockers and questions on figures (collaboration C3)
+
+Staff only. A case belongs to one property and grants nothing: each linked record is read by that record's own rule, and records a reader may not see are only counted.
+
+| Route | Permission | What it does |
+|---|---|---|
+| `GET /api/v1/cases`, `/cases/options`, `/cases/{caseId}` | PORTFOLIO.READ, and the property | List, choices and one case |
+| `POST /api/v1/cases`, `PUT /cases/{caseId}`, `GET /cases/{caseId}/linkable` | ACTIONS.WRITE | Open, change, find records to add |
+| `POST /cases/{caseId}/stage`, `/lead`, `/lead/accept`, `/lead/return` | ACTIONS.WRITE | Stages spotted to closed; offer and answer the lead |
+| `POST`, `DELETE /cases/{caseId}/links`, `/participants` | ACTIONS.WRITE | Records and people on the case |
+| `GET /api/v1/blockers`; `POST /api/v1/blockers` | PORTFOLIO.READ; ACTIONS.WRITE | The chain under an action or a case; record a blocker (an open action becomes BLOCKED) |
+| `POST /api/v1/blockers/{blockerId}/clear` | ACTIONS.WRITE, or the person waited on | Clear it; no status changes |
+| `GET`, `POST /api/v1/figure-questions`; `PUT .../{questionId}/answer` | PORTFOLIO.READ, the property and the figure's permission | Ask about a number and answer it; only those asked answer |
+
+`PATCH` of an action to BLOCKED is refused (409) when it has no open blocker.
+

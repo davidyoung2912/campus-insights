@@ -25,6 +25,8 @@ import { ActionOutcomeCard } from './ActionOutcomeCard'
 import { ShareButton } from '../../../shared/share/ShareButton'
 import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
 import { NewActionDialog } from './NewActionDialog'
+import { BlockerCard } from './BlockerCard'
+import { CasesCard } from './CasesCard'
 
 /** One action: its facts, the moves the lifecycle allows, and its conversation. */
 export default function ActionScreen() {
@@ -73,7 +75,8 @@ function ActionBody({ id }: { id: string }) {
             </fieldset>
           )}
           <div className="work-actions">
-            {nextActionStatuses(a.statusCode).map((to) => (
+            {/* Marking blocked needs a reason, so it lives with "Waiting on" below. */}
+            {nextActionStatuses(a.statusCode).filter((to) => to !== 'BLOCKED').map((to) => (
               <Button icon={moveIcon(to)} key={to} variant={to === 'COMPLETED' ? 'primary' : 'secondary'} disabled={move.isPending} onClick={() => {
                 if (to !== 'COMPLETED') { move.mutate({ statusCode: to }); return }
                 const amount = parseAmount(outcomeAmount)
@@ -89,6 +92,8 @@ function ActionBody({ id }: { id: string }) {
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
         <ActionOutcomeCard actionId={id} />
+        <BlockerCard itemType="ACTION" itemId={id} />
+        <CasesCard source={{ type: 'ACTION', id, title: a.title }} />
         <ActionCollaboration actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <FollowThrough actionId={id} propertyId={a.propertyId} closed={a.statusCode === 'COMPLETED' || a.statusCode === 'CANCELLED'} />
         <WhoWasTold subjectType="ACTION" subjectId={id} />

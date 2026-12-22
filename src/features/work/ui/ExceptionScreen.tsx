@@ -1,3 +1,4 @@
+import { CasesCard } from './CasesCard'
 import { ThreadPanel } from '../../../shared/threads/ui/ThreadPanel'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
@@ -73,6 +74,7 @@ function ExceptionBody({ id }: { id: string }) {
           {move.isError && <Banner kind="danger" title="The status was not changed"><p>{problemText(move.error, 'the change')}</p></Banner>}
         </Card>
         <ExceptionOwnerCard exceptionId={e.exceptionId} propertyId={e.propertyId} closed={e.statusCode === 'RESOLVED' || e.statusCode === 'DISMISSED'} />
+        <CasesCard source={{ type: 'EXCEPTION', id: e.exceptionId, title: e.title }} />
         <WhoWasTold subjectType="EXCEPTION" subjectId={e.exceptionId} />
         <Card>
           <ThreadPanel subjectType="EXCEPTION" subjectId={e.exceptionId} onMakeAction={(m) => { setDraft(m.text ?? ''); setCreating(true) }} />

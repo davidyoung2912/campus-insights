@@ -88,6 +88,13 @@ IF SCHEMA_ID(N'slacksim') IS NOT NULL EXEC(N'DROP SCHEMA slacksim');
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.FigureQuestionTarget;
+DROP TABLE IF EXISTS app.FigureQuestion;
+DROP TABLE IF EXISTS app.Blocker;
+DROP TABLE IF EXISTS app.CaseEvent;
+DROP TABLE IF EXISTS app.CaseParticipant;
+DROP TABLE IF EXISTS app.CaseLink;
+DROP TABLE IF EXISTS app.CaseFile;
 DROP TABLE IF EXISTS comm.ThreadRead;
 DROP TABLE IF EXISTS comm.Reaction;
 DROP TABLE IF EXISTS comm.Mention;

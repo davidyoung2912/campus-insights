@@ -1,4 +1,6 @@
-import { Link } from 'react-router'
+import { Link, useParams } from 'react-router'
+import { AskFigureButton } from '../../ask/AskFigure'
+import { useOptionalWorkspace } from '../../workspace/useWorkspace'
 import { ArrowDown, ArrowRight, ArrowUp, Minus } from '../../ui/icons'
 import { changeDisplay, severityDisplay } from '../logic/favourability'
 import { sparkline } from '../logic/sparkline'
@@ -19,6 +21,10 @@ const ARROWS = { up: ArrowUp, down: ArrowDown, flat: ArrowRight, none: Minus } a
 /** One headline figure. A missing value reads "Not available" (never 0); the change shows direction and judgement in words and a symbol. */
 export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
   const m = card.metric
+  // A question is asked about one property's figure: a portfolio figure differs by who is looking.
+  const params = useParams()
+  const workspace = useOptionalWorkspace()
+  const propertyId = params.propertyId ?? workspace?.selection?.propertyId
   const hasValue = isNumber(m.value)
   const text = hasValue ? (m.displayValue || formatValue(m.value, m.unit)) : NOT_AVAILABLE
   const change = changeDisplay(m.trend, m.favorability)
@@ -72,6 +78,7 @@ export function KpiCard({ card, now }: { card: KpiCardData; now: number }) {
         {trust.rank > 0 && <TrustBadge certification={m.certificationStatus} />}
         {sev && <span className={`badge badge--${sev.tone}`}>{sev.label}</span>}
         <AskWinstonButton question={definitionQuestion(card.title, m.code)} about={card.title} label="Explain" />
+        {workspace && propertyId && /^[A-Z]{2,4}-\d{3}$/.test(m.code) && <AskFigureButton anchor={{ propertyId, anchorKind: 'METRIC', anchorCode: m.code, label: card.title }} />}
         {route && <Link className="kpi__link" to={route}>Details</Link>}
       </div>
     </article>

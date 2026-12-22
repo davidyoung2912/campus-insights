@@ -30,6 +30,13 @@ public static class InboxSources
     public const string DeskHandoff = "DESK_HANDOFF";
     public const string LeadNext = "LEAD_NEXT";
     public const string TourException = "TOUR_EXCEPTION";
+    public const string CaseOffer = "CASE_OFFER";
+    /// <summary>A case I lead, or where it is my turn.</summary>
+    public const string MyCase = "MY_CASE";
+    public const string Blocking = "BLOCKING";
+    public const string BlockedOn = "BLOCKED_ON";
+    public const string FigureForMe = "FIGURE_FOR_ME";
+    public const string AskedFigure = "ASKED_FIGURE";
 }
 
 public static class InboxRowActions
@@ -169,7 +176,8 @@ public static class InboxRules
         var lane = s.SourceCode switch
         {
             InboxSources.AskedQuestion or InboxSources.OfferedHandoff or InboxSources.GivenAction or InboxSources.AssignedException or InboxSources.MyApprovalRequest => InboxLanes.Waiting,
-            InboxSources.DutySent => InboxLanes.Waiting,
+            InboxSources.DutySent or InboxSources.BlockedOn or InboxSources.AskedFigure => InboxLanes.Waiting,
+            InboxSources.MyCase when s.DueDate is null || s.DueDate > today.AddDays(ComingUpDays) => InboxLanes.ComingUp,
             InboxSources.DutyResult => InboxLanes.Info,
             InboxSources.HelpingAction => InboxLanes.ComingUp,
             InboxSources.MyAction or InboxSources.TeamDuty or InboxSources.LeadNext when s.DueDate > today.AddDays(ComingUpDays) => InboxLanes.ComingUp,
@@ -196,6 +204,9 @@ public static class InboxRules
                 snooze = false;
                 break;
             case InboxSources.DutySent or InboxSources.DutyResult: snooze = false; break;
+            case InboxSources.CaseOffer or InboxSources.Blocking or InboxSources.FigureForMe: actions.Add(InboxRowActions.Open); snooze = false; break;
+            // No reminder or snooze on these: both are kept by record types the inbox already knows.
+            case InboxSources.MyCase or InboxSources.BlockedOn or InboxSources.AskedFigure: actions.Add(InboxRowActions.Open); snooze = false; break;
             case InboxSources.TeamDuty or InboxSources.DeskHandoff or InboxSources.LeadNext or InboxSources.TourException:
                 actions.Add(InboxRowActions.Open);
                 snooze = false;
@@ -222,6 +233,12 @@ public static class InboxRules
             InboxSources.DutyResult => s.StatusCode == DutyHandoffRules.Done ? $"{s.WithName} marked it done" : $"Returned by {s.WithName}: {s.Note}",
             InboxSources.DeskHandoff => $"Shift handoff from {s.WithName}",
             InboxSources.TourException => "A tour problem you own",
+            InboxSources.CaseOffer => $"{s.WithName} wants you to lead this case",
+            InboxSources.MyCase => s.DueDate is not { } next ? "Your case, no next date" : next < today ? $"Next step was due {next:d MMM}" : $"Next step {next:d MMM}",
+            InboxSources.Blocking => $"{s.WithName} is waiting on you",
+            InboxSources.BlockedOn => $"Blocked, waiting on {s.WithName} since {s.SinceUtc:d MMM}",
+            InboxSources.FigureForMe => $"{s.WithName} asked about a figure",
+            InboxSources.AskedFigure => $"Asked {s.WithName} since {s.SinceUtc:d MMM}",
             _ => $"With {s.WithName} since {s.SinceUtc:d MMM}",
         };
         return new InboxRow(lane, s.SourceCode, s.SubjectType, s.SubjectId, s.RowId ?? s.SubjectId, s.Title, s.Place, s.Severity, s.DueDate, dueAt, s.SinceUtc,

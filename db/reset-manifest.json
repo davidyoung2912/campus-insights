@@ -262,6 +262,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/64-cases.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

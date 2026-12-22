@@ -3,6 +3,7 @@ import { Coins, Landmark, CalendarCheck } from '../../../shared/ui/icons'
 import { CollectionsForecastCard } from './CollectionsForecastCard'
 import { ForecastQualityCards } from './ForecastQualityCards'
 import { RelatedPages } from '../../../shared/property/RelatedPages'
+import { NotesPanel } from '../../../shared/notes/ui/NotesPanel'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { DashboardBody } from '../../../shared/widgets/ui/DashboardBody'
@@ -24,6 +25,7 @@ export default function FinanceScreen() {
       <div className="page">
         <RelatedPages pages={[{ to: '/collections', label: 'Resident collections', icon: Coins, permission: 'COLLECTIONS.WORK' }, { to: '/reviews/capital', label: 'Capital and debt', icon: Landmark, permission: 'FINANCE.READ' }, { to: '/reviews/close', label: 'Budget and close', icon: CalendarCheck, permission: 'PLAN.WORK' }]} />
         <DashboardBody exportPage="finance" result={result} label="the finance workspace" extras={{ receivables: <CollectionsForecastCard />, forecast: <ForecastQualityCards />, scenarios: <ScenarioSwitcher area="finance" /> }} />
+        {selection?.propertyId && <NotesPanel anchor={{ propertyId: selection.propertyId }} heading="Notes on this property" />}
       </div>
     </>
   )

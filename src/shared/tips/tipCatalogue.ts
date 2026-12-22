@@ -315,6 +315,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'Closing an action keeps its history. Nothing is deleted.',
     'The Back button returns you to the list you came from.',
   ],
+  '/work/cases/:caseId': [
+    'A case gathers the records about one problem at one property.',
+    'Where it stands, whose turn it is and the next date are at the top.',
+    'Add a blocker to say what the case is waiting on; the person named is told.',
+    'You see only the records your access includes; the others are counted, not shown.',
+    'From deciding on, a case needs a cause, or a note that the cause is unknown.',
+    'The Back button returns you to the list you came from.',
+  ],
   '/work/exceptions/:exceptionId': [
     'An exception is something a rule found in the data, such as a metric outside its limit.',
     'The detail says what was found, for which property and when.',
