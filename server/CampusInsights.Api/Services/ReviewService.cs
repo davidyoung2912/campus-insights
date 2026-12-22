@@ -9,7 +9,7 @@ namespace CampusInsights.Api.Services;
 public interface IReviewService
 {
     Task<IReadOnlyList<ReviewSummary>> ListAsync(CancellationToken ct);
-    Task<ReviewData> GetAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct);
+    Task<ReviewData> GetAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct, string? measure = null);
     Task<ReviewData> ActAsync(UserRecord user, string reviewCode, string actionCode, ReviewActionRequest request, CancellationToken ct);
     Task<ReviewBulkData> BulkAsync(UserRecord user, string reviewCode, string actionCode, ReviewBulkRequest request, CancellationToken ct);
     Task<ReviewRowDetail> DetailAsync(UserRecord user, string reviewCode, string rowRef, Guid? propertyId, CancellationToken ct);
@@ -30,8 +30,8 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
         return ReviewCatalog.All.Where(r => permissions.Contains(r.ReadPermission)).Select(r => new ReviewSummary(r.Code, r.Title, r.Subtitle)).ToList();
     }
 
-    public async Task<ReviewData> GetAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct)
-        => (await BuildAsync(user, reviewCode, propertyId, ct)).Built.Data;
+    public async Task<ReviewData> GetAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct, string? measure = null)
+        => (await BuildAsync(user, reviewCode, propertyId, ct, measure)).Built.Data;
 
     public async Task<ReviewData> ActAsync(UserRecord user, string reviewCode, string actionCode, ReviewActionRequest request, CancellationToken ct)
     {
@@ -194,7 +194,17 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
         { Records = records };
     }
 
-    private async Task<Page> BuildAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct)
+    /// <summary>The benchmark reads every property in scope; the page's property is only the one picked out.</summary>
+    private async Task<BuiltReview> BenchmarkAsync(ReviewPage page, ReviewScope scope, IReadOnlySet<string> permissions, IReadOnlyList<ReviewPropertyRow> properties, string? measureCode, CancellationToken ct)
+    {
+        var offered = BenchmarkReviews.Measures.Where(m => permissions.Contains(m.Permission)).ToList();
+        var measure = measureCode is null ? offered[0] : BenchmarkReviews.Measures.FirstOrDefault(m => m.Code == measureCode) ?? throw ApiException.NotFound();
+        if (!offered.Contains(measure)) throw ApiException.Forbidden();
+        var rows = await store.BenchmarkAsync(scope with { PropertyId = null }, measure.Code, ct);
+        return BenchmarkReviews.Benchmark(page, rows, measure, offered, scope.PropertyId is null ? null : properties.FirstOrDefault()?.PropertyName);
+    }
+
+    private async Task<Page> BuildAsync(UserRecord user, string reviewCode, Guid? propertyId, CancellationToken ct, string? measure = null)
     {
         var definition = ReviewCatalog.Find(reviewCode) ?? throw ApiException.NotFound();
         var permissions = await access.PermissionsAsync(ct);
@@ -249,6 +259,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "campus" => CampusSignalReviews.CampusSignal(page, await store.CampusSignalAsync(scope, ct)),
             "openings" => OpeningReviews.Openings(page, await store.OpeningsAsync(scope, ct)),
             OpportunityReviews.Code => OpportunityReviews.Board(page, await OpportunitySourcesAsync(scope, permissions, ct)),
+            BenchmarkReviews.Code => await BenchmarkAsync(page, scope, permissions, properties, measure, ct),
             _ => throw ApiException.NotFound(),
         };
         return new Page(built, scope, properties, records);

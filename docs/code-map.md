@@ -348,3 +348,5 @@ V5a opportunity board: review `opportunities`. `Metrics/OpportunityReviews.cs` (
 V5b rule playbooks ("suggested plan", not the roll-out `features/work/logic/playbook.ts` nor `app.Playbook`): `Domain/RulePlans.cs` (one plan per rule kind, gated by `RulePlanTests`), `GET /exceptions/{id}/plan`, `NewActionDialog` prop `plan`.
 
 V5c planners `hold-sell` and `penalty-exposure`: `Metrics/PlanToolCalculators.cs`, catalogue version 8. Fixtures: section 117.
+
+V5d benchmarks: review `benchmarks` (`Metrics/BenchmarkReviews.cs`, `Data/ReviewStore.Benchmarks.cs`); `ReviewData.Picker` and the `measure` query value. Fixtures: section 118.

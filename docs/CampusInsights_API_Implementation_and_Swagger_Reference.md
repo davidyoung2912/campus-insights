@@ -2109,3 +2109,5 @@ Staff (`PORTFOLIO.READ`, then `OPERATIONS.READ` for vendor jobs, `PARTNER.READ` 
 `GET /exceptions/{exceptionId}/plan` (`PORTFOLIO.READ`): the drafted action of the rule that raised the exception: title, details, due date, checklist steps, what to watch, the review that holds the work and the exception's owner. Read-only; 404 where no rule raised it. Due days are starting values, untuned (`Domain/RulePlans.cs`).
 
 Tools added: `hold-sell` (`FINANCE.READ`; cap rate, selling cost, years, growth, discount) and `penalty-exposure` (any of `PORTFOLIO.READ`, `OPERATIONS.READ`, `RISK.READ`; each line only with its own). Both read-only. Starting values are untuned.
+
+`benchmarks` (`PORTFOLIO.READ`; `GET /reviews/benchmarks?measure=`, `GET /dashboards/benchmarks`): `PHYSICAL_OCCUPANCY`, `LEASED_OCCUPANCY` or `NOI_MARGIN` (`FINANCE.READ`, else 403). `propertyId` picks one property out and does not narrow the comparison. Values are ratios of sums.

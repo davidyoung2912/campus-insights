@@ -139,6 +139,9 @@ public static class WorklistDashboardEndpoints
         v1.MapGet("/dashboards/campus", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("campus", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.PortfolioRead).WithName("getCampusSignalDashboard").WithTags(tag);
+        v1.MapGet("/dashboards/benchmarks", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("benchmarks", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.PortfolioRead).WithName("getBenchmarksDashboard").WithTags(tag);
         v1.MapGet("/dashboards/opportunities", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("opportunities", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.PortfolioRead).WithName("getOpportunitiesDashboard").WithTags(tag);

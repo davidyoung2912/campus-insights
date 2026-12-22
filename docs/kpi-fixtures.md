@@ -2196,3 +2196,7 @@ As of 2026-11-10. A lease with 300 not billed, 50 billed short and 120 applied a
 ## 117. Hold or sell, and missed-date exposure (V5c)
 
 NOI 100 at a 10% cap rate, no selling cost, one year held, no growth, 25% discount: sell now 1,000; income 80; later sale 800; hold 880; difference -120. One deposit of 400 a day past its deadline: 1 late, 400 held. Starting values (untuned): selling cost 2%, five years, growth 2%, discount 8%.
+
+## 118. Benchmark workbench (V5d)
+
+90/100 and 190/200 and 0/0: the whole is 0.9333, ranks are B first and A second, the property with nothing to divide by has no rank, and no rows give no value.

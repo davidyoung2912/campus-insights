@@ -191,3 +191,5 @@ V4 exception rules hold counts by property. None reads the conduct, accommodatio
 An accommodation request from a resident holds what is asked (a coded choice) and an optional note, read only by accommodation roles. The form asks the resident to leave out medical details.
 
 The opportunity board (V5a) holds nothing of its own: it shows lease codes, property names and amounts already on the source reviews, under each source's permission.
+
+The benchmark workbench (V5d) shows property and region measures already on the finance and occupancy pages, under the same permissions.

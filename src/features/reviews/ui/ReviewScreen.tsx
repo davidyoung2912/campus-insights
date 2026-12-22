@@ -40,8 +40,11 @@ export default function ReviewScreen() {
   const { owner, selection, user } = useWorkspace()
   const propertyId = selection?.propertyId
   const client = useQueryClient()
-  const key = queryKeys.analytics(owner, `review-${reviewCode}`, { propertyId })
-  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getReview(reviewCode, propertyId, signal) })
+  // The one choice a page may offer (the benchmark's measure); it belongs to the review it was made on.
+  const [choice, setChoice] = useState<{ review: string; value: string } | null>(null)
+  const measure = choice?.review === reviewCode ? choice.value : undefined
+  const key = queryKeys.analytics(owner, `review-${reviewCode}`, { propertyId, ...(measure ? { measure } : {}) })
+  const query = useQuery({ queryKey: key, queryFn: ({ signal }) => getReview(reviewCode, propertyId, signal, measure) })
   const [outcome, setOutcome] = useState<{ done: number; failed: string[] } | null>(null)
   const [opened, setOpened] = useState<Opened | null>(null)
   const save = useMutation({
@@ -92,10 +95,11 @@ export default function ReviewScreen() {
             {outcome.failed.length > 0 && <p>{[...new Set(outcome.failed)].join(' ')}</p>}
           </Banner>
         )}
-        {data && <Body key={`${reviewCode}-${propertyId ?? ''}`} data={data} pick={pick} handlers={handlers} />}
+        {data?.picker && <SelectField label={data.picker.label} value={data.picker.selected} options={data.picker.options} onChange={(value) => setChoice({ review: reviewCode, value })} />}
+        {data && <Body key={`${reviewCode}-${propertyId ?? ''}-${measure ?? ''}`} data={data} pick={pick} handlers={handlers} />}
         <div className="work-actions">
           {data && user?.permissions.includes('REPORTS.EXPORT') && (
-            <FileDownload icon={Download} label="Download as Excel" fileName={`${reviewCode}-review-${data.asOfDate}.xlsx`} fetchFile={() => getReviewWorkbook(reviewCode, propertyId)} />
+            <FileDownload icon={Download} label="Download as Excel" fileName={`${reviewCode}-review-${data.asOfDate}.xlsx`} fetchFile={() => getReviewWorkbook(reviewCode, propertyId, data.picker?.selected)} />
           )}
           <ShareButton />
           {propertyId && <WhoHandlesButton propertyId={propertyId} askRoute={`/reviews/${reviewCode}`} />}

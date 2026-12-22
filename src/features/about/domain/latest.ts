@@ -10,7 +10,7 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '38', label: 'tools beside the page' },
-  { value: '41', label: 'working reviews' },
+  { value: '42', label: 'working reviews' },
   { value: '60', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
@@ -66,6 +66,7 @@ export interface ReviewCard { code: string; icon: Point['icon']; title: string; 
 
 export const REVIEW_CARDS: readonly ReviewCard[] = [
   { code: 'opportunities', icon: 'finance', title: 'Opportunity board', see: 'Findings with money from the other reviews in one ranked list: owed once, missed each month, estimated savings and money at risk, each with its basis. No total is taken across kinds.', act: ['Read the largest findings first', 'See what already has a record raised', 'Open the review that owns a finding'] },
+  { code: 'benchmarks', icon: 'chart', title: 'Benchmarks', see: 'Physical occupancy, leased occupancy or NOI margin for every property: a strip, rank month by month, regions side by side and the year before.', act: ['Pick a measure', 'See where a property stands', 'Compare with a year earlier'] },
   { code: 'leads', icon: 'marketing', title: 'Lead desk', see: 'Inquiries, how fast they are answered, what is waiting and why leads are lost.', act: ['Ask a property for follow-up', 'See who has waited longest', 'Mark a follow-up done'] },
   { code: 'renewals', icon: 'users', title: 'Renewal desk', see: 'Every expiring lease, its offer, the answer and the beds at risk.', act: ['Send an offer record', 'Propose another price for a second person', 'Release a declined bed'] },
   { code: 'assurance', icon: 'finance', title: 'Revenue assurance', see: 'Each lease against what was billed, its concession and its cover.', act: ['Ask to back-bill or write off, with approval', 'End a concession that ran on', 'Record a cover certificate'] },

@@ -44,6 +44,7 @@ public static class ReviewCatalog
     public static readonly IReadOnlyList<ReviewDefinition> All =
     [
         new("opportunities", "Opportunity board", "Every finding with money on it, ranked, with its basis and the review that owns it", PermissionCodes.PortfolioRead),
+        new("benchmarks", "Benchmarks", "One measure across every property: where each stands, its rank month by month and the year before", PermissionCodes.PortfolioRead),
         new("leads", "Lead desk", "Inquiries, replies, what is waiting and why leads are lost", PermissionCodes.LeasingRead),
         new("renewals", "Renewal desk", "Offers, answers, deadlines and beds at risk", PermissionCodes.LeasingRead),
         new("assurance", "Revenue assurance", "Leases against what was billed, concessions and cover", PermissionCodes.FinanceRead),

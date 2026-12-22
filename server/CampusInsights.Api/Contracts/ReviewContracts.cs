@@ -24,7 +24,10 @@ public sealed record ReviewList(string Key, string Title, IReadOnlyList<TableCol
 public sealed record ReviewFigure(string Key, string Label, string Unit, decimal? Value, string? Note = null);
 
 public sealed record ReviewData(string ReviewCode, string Title, DateOnly AsOfDate, IReadOnlyList<ReviewFigure> Figures, IReadOnlyList<ChartWidget> Charts, IReadOnlyList<ReviewList> Lists,
-    IReadOnlyList<ReviewAction> Commands, string Basis, Guid? PropertyId = null);
+    IReadOnlyList<ReviewAction> Commands, string Basis, Guid? PropertyId = null, ReviewPicker? Picker = null);
+
+/// <summary>One choice that changes what a whole page shows, sent back as a query value of the same name.</summary>
+public sealed record ReviewPicker(string Key, string Label, string Selected, IReadOnlyList<ReviewOption> Options);
 
 /// <summary><c>PropertyId</c> is the page's property filter, <c>RowRef</c> the row acted on (absent for a page command), <c>Values</c> the action's inputs by field key.</summary>
 public sealed record ReviewActionRequest(Guid? PropertyId, string? RowRef, IReadOnlyDictionary<string, string?>? Values);

@@ -37,6 +37,7 @@ public sealed class EmptyReviewFacts : IReviewFactsReader
     public Task<ControlFacts> ControlAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ControlFacts([], [], []));
     public Task<SupplyChainFacts> SupplyChainAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new SupplyChainFacts([], [], [], [], [], [], []));
     public Task<IReadOnlyList<UnfilledBedsRow>> UnfilledBedsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult<IReadOnlyList<UnfilledBedsRow>>([]);
+    public Task<IReadOnlyList<BenchmarkRow>> BenchmarkAsync(ReviewScope scope, string measureCode, CancellationToken ct) => Task.FromResult<IReadOnlyList<BenchmarkRow>>([]);
     public Task<CampusSignalFacts> CampusSignalAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new CampusSignalFacts([], [], [], [], [], [], [], [], []));
     public Task<OpeningFacts> OpeningsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new OpeningFacts([], [], []));
     public Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new MoveDayFacts([], []));
