@@ -28,19 +28,36 @@ public static class ResidentNoticeRules
 
     public static readonly IReadOnlyList<NoticeTemplate> Templates =
     [
-        T("ENTRY", "Entry", "Someone needs to come in", "Staff or a repairer will need to enter.", "MAINTENANCE", ("WHEN", "When"), ("WHY", "Why"), ("WHO", "Who will come")),
-        T("OUTAGE", "Outage", "A service will be off", "A service will be interrupted.", "MAINTENANCE", ("WHAT", "What is off"), ("WHEN", "From and until"), ("MEANWHILE", "What to do meanwhile")),
-        T("MOVEIN", "Move-in", "About your move-in", "Please read this before you move in.", "MOVE_IN", ("WHAT", "What changes"), ("WHEN", "When"), ("DO", "What to do")),
-        T("DEPOSIT", "Deposit", "About your deposit", "This is about your deposit.", "PAYMENT", ("WHAT", "What happens"), ("WHEN", "By when"), ("DO", "What to do")),
-        T("RENEWAL", "Renewal", "About your renewal", "This is about renewing your lease.", "RENEWAL", ("WHAT", "What is offered"), ("WHEN", "Answer by"), ("DO", "How to answer")),
-        T("INCIDENT", "Incident", "An incident at your building", "Something is affecting your building. In an emergency call the emergency services first.", "SAFETY", ("WHAT", "What is happening"), ("DO", "What to do"), ("NEXT", "When you will hear more")),
+        T("ENTRY", "Entry", "Someone needs to come in", "Staff or a repairer will need to enter.", "SERVICE", ("WHEN", "When"), ("WHY", "Why"), ("WHO", "Who will come")),
+        T("OUTAGE", "Outage", "A service will be off", "A service will be interrupted.", "SERVICE", ("WHAT", "What is off"), ("WHEN", "From and until"), ("MEANWHILE", "What to do meanwhile")),
+        T("MOVEIN", "Move-in", "About your move-in", "Please read this before you move in.", "SERVICE", ("WHAT", "What changes"), ("WHEN", "When"), ("DO", "What to do")),
+        T("DEPOSIT", "Deposit", "About your deposit", "This is about your deposit.", "ACTION", ("WHAT", "What happens"), ("WHEN", "By when"), ("DO", "What to do")),
+        T("RENEWAL", "Renewal", "About your renewal", "This is about renewing your lease.", "ACTION", ("WHAT", "What is offered"), ("WHEN", "Answer by"), ("DO", "How to answer")),
+        T("INCIDENT", "Incident", "An incident at your building", "Something is affecting your building. In an emergency call the emergency services first.", "URGENT", ("WHAT", "What is happening"), ("DO", "What to do"), ("NEXT", "When you will hear more")),
     ];
 
     public static NoticeTemplate? Find(string? code) => Templates.FirstOrDefault(t => t.Code == code);
 
+    /// <summary>The template code a resident update is stored under.</summary>
+    public static string TouchpointCode(string code) => "COMPOSED_" + code;
+
     /// <summary>The text a resident reads: the opening, then each part under its label.</summary>
     public static string Compose(NoticeTemplate template, IReadOnlyDictionary<string, string> parts) =>
         string.Join(" ", new[] { template.Opening }.Concat(template.Parts.Select(p => $"{p.Label}: {parts[p.Code].Trim().TrimEnd('.')}.")));
+
+    /// <summary>The residents a notice reaches: a place or a lease phase, inside one property.</summary>
+    public static IReadOnlyList<AudienceMember> Receivers(IEnumerable<AudienceMember> property, string kind, string? code)
+    {
+        var c = code?.Trim() ?? "";
+        bool Same(string a) => string.Equals(a, c, StringComparison.OrdinalIgnoreCase);
+        return property.Where(m => kind switch
+        {
+            ResidentAudiences.Unit => Same(m.UnitCode),
+            ResidentAudiences.Building => Same(m.BuildingCode),
+            ResidentAudiences.Phase => Same(m.Stage),
+            _ => true,
+        }).ToList();
+    }
 
     public static string? Problem(string? templateCode, string? audienceKind, string? audienceCode, IReadOnlyDictionary<string, string>? parts, bool familyCopy)
     {
