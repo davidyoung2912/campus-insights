@@ -26,11 +26,6 @@
 .mk-nav__link { display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-4); border-radius: var(--radius-button); color: var(--text); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .mk-nav__link:hover { background: var(--sky-tint); }
 .mk-nav__link[aria-current='page'] { background: var(--primary); color: var(--on-primary); }
-/* What's Next stands apart from the other sections: a yellow ring (dark text on yellow, the same in every theme) and its own hover. */
-.mk-nav__link--next { background: #fff3b0; color: #1f1a00; box-shadow: 0 0 0 2px #f2c200; transition: box-shadow 0.15s, background-color 0.15s, transform 0.15s; }
-.mk-nav__link--next:hover { background: #ffe066; box-shadow: 0 0 0 3px #f2c200, 0 0 12px 2px rgba(242, 194, 0, 0.55); transform: translateY(-1px); }
-.mk-nav__link--next[aria-current='page'] { background: #ffd43b; color: #1f1a00; box-shadow: 0 0 0 3px #b58900; }
-@media (prefers-reduced-motion: reduce) { .mk-nav__link--next, .mk-nav__link--next:hover { transition: none; transform: none; } }
 /* Phones: the menu folds into one button (PhoneMenu), so it can stay at the top; opened, every page link shows, four across with the icon above the words. */
 @media (max-width: 40rem) {
   .mk-nav .phone-menu__toggle { margin: var(--space-1) var(--space-3); width: calc(100% - 2 * var(--space-3)); }
@@ -426,3 +421,5 @@
 .mk-agent dl { margin: 0; display: grid; gap: var(--space-1); }
 .mk-agent dt { color: var(--text-muted); font-size: var(--fs-caption); font-weight: 700; }
 .mk-agent dd { margin: 0 0 var(--space-2); }
+
+

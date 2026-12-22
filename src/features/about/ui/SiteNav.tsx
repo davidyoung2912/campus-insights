@@ -9,7 +9,7 @@ import { Compass, Info, type LucideIcon } from '../../../shared/ui/icons'
 
 
 const navItem = (site: SiteConfig, icons: Readonly<Record<string, LucideIcon>>) => (p: SitePage) => (
-  <li key={p.path}><NavLink to={p.href ?? sitePath(site, p.path)} end={p.path !== 'next'} className={p.path === 'next' ? 'mk-nav__link mk-nav__link--next' : 'mk-nav__link'}>{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{titleCase(p.label)}</NavLink></li>
+  <li key={p.path}><NavLink to={p.href ?? sitePath(site, p.path)} end={p.path !== 'next'} className="mk-nav__link">{createElement(icons[p.path] ?? Info, { 'aria-hidden': true, focusable: 'false', className: 'btn__icon' })}{titleCase(p.label)}</NavLink></li>
 )
 
 /** The page links and the "For technical readers" row. The Campus One launcher draws the same bar above its cards, so the two always agree. */

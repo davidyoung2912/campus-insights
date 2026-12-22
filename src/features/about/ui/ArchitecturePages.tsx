@@ -9,6 +9,7 @@ import {
   type ArchBlock, type ArchIcon, type ArchPart, type Fig,
 } from '../domain/architecture'
 import { Band, Checklist, FaqList, Hero, SiteTable, StepList } from './Blocks'
+import { appByName, bySection } from '../domain/appGroups'
 import { ErdDiagram, DeviceDiagram, LayerDiagram } from './ArchDiagrams'
 import { HERO_LOGOS } from './heroLogos'
 import { Tabs, type Tab } from './Tabs'
@@ -219,8 +220,13 @@ function Overview() {
       <Band id="arch-numbers" tone="warm" title="By the numbers" lead="Counted from the code, not estimated. A test fails if any figure here runs ahead of what is built.">
         <Figures figs={OVERVIEW_FIGURES} />
       </Band>
-      <Band id="arch-apps" title="One platform, many apps" lead="Staff, residents, families, vendors, prospects and partners each get an app of their own, built on the same data and the same rules. Five more apps are proposed and shown as previews.">
-        <SiteTable caption={PLATFORM_APPS.caption} head={PLATFORM_APPS.head} rows={PLATFORM_APPS.rows} />
+      <Band id="arch-apps" title="One platform, many apps" lead="Staff, residents, families, vendors, prospects and partners each get an app of their own, built on the same data and the same rules. Eleven apps in all: six working, and five proposed and shown as previews.">
+        {bySection(PLATFORM_APPS.rows, (r) => appByName(r[0]!)).map((g) => (
+          <div key={g.id}>
+            <h3 className="mk-h3">{g.title}</h3>
+            <SiteTable caption={PLATFORM_APPS.caption + ': ' + g.title} head={PLATFORM_APPS.head} rows={g.items} />
+          </div>
+        ))}
         <ul className="mk-grid mk-grid--3">{PLATFORM_RULES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
       <Band id="arch-request" tone="warm" title="What happens when you open a screen" lead="Eight steps, usually in well under a second.">

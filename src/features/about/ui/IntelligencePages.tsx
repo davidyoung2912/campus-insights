@@ -9,6 +9,7 @@ import { MYCROFT_AUTONOMY } from '../domain/engines'
 import { INSIGHTS_SITE, sitePath } from '../domain/siteConfig'
 import { DetailsView, NextView } from './EnginePages'
 import { Band, Checklist, Hero, PointGrid, SiteTable, StepList } from './Blocks'
+import { appByName, bySection } from '../domain/appGroups'
 import { HERO_LOGOS } from './heroLogos'
 
 const SignIn = () => <div className="row"><LinkButton icon={LogIn} to="/sign-in" className="mk-hero__btn">Try it in the demo</LinkButton></div>
@@ -40,8 +41,13 @@ export function BuiltOverview() {
           ))}
         </ul>
       </Band>
-      <Band id="in-apps" title="Across six apps, with care in proportion" lead="The more a person is exposed to the product, the more of it runs on rules they could read. A model is used in one place only.">
-        <SiteTable caption="What each kind does in each app today" head={['App', 'Procedural', 'Fixed knowledge', 'Generative']} rows={APP_INTELLIGENCE.map((a) => [a.app, a.procedural, a.fixed, a.generative])} />
+      <Band id="in-apps" title="Across eleven apps, with care in proportion" lead="The more a person is exposed to the product, the more of it runs on rules they could read. A model is used in one place only.">
+        {bySection(APP_INTELLIGENCE, (a) => appByName(a.app)).map((g) => (
+          <div key={g.id}>
+            <h3 className="mk-h3">{g.title}</h3>
+            <SiteTable caption={'What each kind does in each app today: ' + g.title} head={['App', 'Procedural', 'Fixed knowledge', 'Generative']} rows={g.items.map((a) => [a.app, a.procedural, a.fixed, a.generative])} />
+          </div>
+        ))}
         <h3 className="mk-h3">Protections written as code</h3>
         <ul className="mk-grid mk-grid--3">{APP_PROTECTIONS.slice(0, 6).map((t) => <li key={t.title} className="mk-tile"><h4>{t.title}</h4><p>{t.text}</p></li>)}</ul>
       </Band>

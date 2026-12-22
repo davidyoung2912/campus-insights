@@ -1,10 +1,13 @@
 import { Link } from 'react-router'
 import { LAUNCHER_ACCENTS, PRODUCTS } from '../../../../shared/product/product'
 import { LinkButton } from '../../../../shared/ui/Button'
-import { Compass, Layers, LogIn, Rocket, Users } from '../../../../shared/ui/icons'
+import { Compass, Handshake, House, Layers, LogIn, Rocket, Users, type LucideIcon } from '../../../../shared/ui/icons'
 import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, SiteTable, StepList } from '../../ui/Blocks'
+import { Tabs } from '../../ui/Tabs'
+import { bySection } from '../../domain/appGroups'
 import { NextView } from '../../ui/EnginePages'
+import { VisionLadder } from './VisionLadder'
 import oneLogo from '../../../../assets/logos/campus-one-logo.webp'
 import { PRODUCT_LOGOS } from '../../../../shared/product/productLogos'
 import { HERO_LOGOS } from '../../ui/heroLogos'
@@ -12,6 +15,8 @@ import whatsNext from '../../../../assets/logos/whats-next-logo.webp'
 import {
   PLATFORM_RULES, SIX_FACES, SUITE_APPS, SUITE_FIGURES, SUITE_FUTURE, SUITE_LEDE, SUITE_NAME, SUITE_NEXT, SUITE_PILLARS, SUITE_PROMISES, SUITE_STORY, type SuiteApp,
 } from '../domain/content'
+
+const SECTION_ICONS: Readonly<Record<string, LucideIcon>> = { team: Users, residents: House, partners: Handshake }
 
 const Badge = ({ src }: { src: string }) => <img src={src} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />
 
@@ -51,8 +56,13 @@ export function SuiteOverview({ page }: { page: SitePage }) {
       <Band id="suite-pillars" title="One community. Every experience." lead="Three ideas behind every app.">
         <ul className="mk-grid mk-grid--3">{SUITE_PILLARS.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
-      <Band id="suite-apps" tone="warm" title="An app for each person in the story" lead="Each has its own address, its own colours and its own sign-in, and each shows its audience only what it needs. Capital, Projects, Talent, Marketplace and Safety are proposed: their pages are placeholders.">
-        <ul className="mk-grid mk-grid--3">{SUITE_APPS.map((a) => <AppCard key={a.id} app={a} />)}</ul>
+      <Band id="suite-apps" tone="warm" title="An app for each person in the story" lead="Each has its own address, its own colours and its own sign-in, and each shows its audience only what it needs. Eleven apps: six working, and Projects, Talent, Safety, Marketplace and Capital proposed, with placeholder pages.">
+        {bySection(SUITE_APPS, (a) => a.id).map((g) => (
+          <div key={g.id}>
+            <h3 className="mk-h3">{g.title}</h3>
+            <ul className="mk-grid mk-grid--3">{g.items.map((a) => <AppCard key={a.id} app={a} />)}</ul>
+          </div>
+        ))}
         <div className="row"><LinkButton icon={Users} to="/one/apps" variant="secondary">See what each one does</LinkButton></div>
       </Band>
       <Band id="suite-story" title="One lease year, seen from every side" lead="The same building, met by seven different people in turn. Each step names the app and says only what it does today.">
@@ -79,23 +89,27 @@ export function SuiteApps({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<Badge src={HERO_LOGOS.product} />} />
-      {SUITE_APPS.map((a, i) => {
-        const p = PRODUCTS[a.id]
-        return (
-          <Band key={a.id} id={'app-' + a.id} tone={i % 2 === 0 ? undefined : 'warm'} title={p.name} logo={PRODUCT_LOGOS[a.id].small} logoTo={p.signInPath} logoLabel={`Sign in to ${p.shortName}`} lead={p.tagline.toUpperCase() + '\n' + p.slogan}>
-            <p className="mk-tag">{p.audience}</p>
-            <p className="mk-lead">{a.role}</p>
-            <h3 className="mk-h3">What it does today</h3>
-            <Checklist items={a.today} />
-            {a.next.length > 0 && <><h3 className="mk-h3">Still ahead</h3><Checklist items={a.next} /></>}
-            <p className="mk-quote">{p.closing}</p>
-            <div className="row">
-              <LinkButton icon={Compass} to={p.aboutPath} variant="secondary">About {p.shortName}</LinkButton>
-              <LinkButton icon={LogIn} to={p.signInPath}>Sign in to {p.shortName}</LinkButton>
-            </div>
-          </Band>
-        )
-      })}
+      <Tabs page label="Apps by who uses them" tabs={bySection(SUITE_APPS, (a) => a.id).map((g) => ({ label: g.title, icon: SECTION_ICONS[g.id] ?? Users, content: (
+        <>
+            {g.items.map((a, i) => {
+              const p = PRODUCTS[a.id]
+              return (
+                <Band key={a.id} id={'app-' + a.id} tone={i % 2 === 0 ? undefined : 'warm'} title={p.name} logo={PRODUCT_LOGOS[a.id].small} logoTo={p.signInPath} logoLabel={`Sign in to ${p.shortName}`} lead={p.tagline.toUpperCase() + '\n' + p.slogan}>
+                  <p className="mk-tag">{p.audience}</p>
+                  <p className="mk-lead">{a.role}</p>
+                  <h3 className="mk-h3">What it does today</h3>
+                  <Checklist items={a.today} />
+                  {a.next.length > 0 && <><h3 className="mk-h3">Still ahead</h3><Checklist items={a.next} /></>}
+                  <p className="mk-quote">{p.closing}</p>
+                  <div className="row">
+                    <LinkButton icon={Compass} to={p.aboutPath} variant="secondary">About {p.shortName}</LinkButton>
+                    <LinkButton icon={LogIn} to={p.signInPath}>Sign in to {p.shortName}</LinkButton>
+                  </div>
+                </Band>
+              )
+            })}
+        </>
+      ) }))} />
     </>
   )
 }
@@ -113,10 +127,10 @@ export function SuitePlatform({ page }: { page: SitePage }) {
         <ul className="mk-grid mk-grid--3">{SIX_FACES.map((t) => <li key={t.title} className="mk-tile"><h3>{t.title}</h3><p>{t.text}</p></li>)}</ul>
       </Band>
       <Band id="plat-see" title="Who sees what, in plain words" lead="A starting point, enforced by the server. Hiding a button is never the control.">
-        <SiteTable caption="What each audience may see" head={['', 'Resident', 'Guarantor or payer', 'Vendor', 'Prospect', 'Partner']} rows={[
-          ['Their own lease and account', 'Yes', 'Only what their relationship covers', 'Never', 'Never', 'Never'],
-          ['Work orders and repairs', 'Their own requests', 'Never', 'Only jobs assigned to them', 'Never', 'Approved summaries only'],
-          ['Availability and rent', 'Never', 'Never', 'Never', 'With the date it was checked', 'Counts as agreed, never under five beds'],
+        <SiteTable caption="What each audience may see" head={['', 'Prospect', 'Resident', 'Guarantor or payer', 'Vendor', 'Partner']} rows={[
+          ['Their own lease and account', 'Never', 'Yes', 'Only what their relationship covers', 'Never', 'Never'],
+          ['Work orders and repairs', 'Never', 'Their own requests', 'Never', 'Only jobs assigned to them', 'Approved summaries only'],
+          ['Availability and rent', 'With the date it was checked', 'Never', 'Never', 'Never', 'Counts as agreed, never under five beds'],
           ['Internal findings and analysis', 'Never', 'Never', 'Never', 'Never', 'Only approved reports'],
         ]} />
       </Band>
@@ -135,6 +149,7 @@ export function SuiteNext({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="presenting" kicker={SUITE_NAME} art={<Badge src={whatsNext} />} />
+      <VisionLadder here="next" links={{ today: '/one', vision: '/one/north-star' }} />
       <NextView name="Suite" planned={SUITE_NEXT} plannedLead="What the suite still has to deliver, each labelled for how much exists today." future={SUITE_FUTURE} futureLead="Directions the suite could take, each keeping the promises above." />
     </>
   )

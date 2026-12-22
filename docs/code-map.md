@@ -159,3 +159,15 @@ Each card is `shared/ui/PersonaCard.tsx`: the card signs in, and its Details but
 ## Two helpers: Winston and Hudson
 
 The team's apps (Insights, Projects, Talent, Safety) have Winston the owl; the apps for residents and partners (Leasing, Living, Family, Marketplace, Crew, Connect, Capital) have Hudson the dog. `PRODUCTS[id].companion` and `helperName` decide (`shared/product/product.ts`, checked against the "Our Team" section). Outside Insights the helper is `shared/helper/Helper{Sheet,Buttons,IntroCards}.tsx` (fixed help text, no server call), named for the product; `Companion` and the About pages' pose art follow it. Insights' assistant stays in `features/assistant`.
+
+## North Star About pages
+
+Source: `docs/CampusOne_North_Star_Future_Operating_System_Vision.md`. A vision, none of it built.
+
+- Words: `src/features/about/suite/domain/vision.ts`. Pages: `suite/ui/VisionPages.tsx` (`/one/north-star`, `<app>/about/north-star`); `suite/ui/VisionLadder.tsx` (Today, What's Next, North Star) is also on each working app's What's Next.
+- Last entry of the main menu row, styled like the others; no "Next" link after it. The five proposed apps have none.
+- The main page has a sub-page bar (`Tabs page`): Overview, The network, The big bets, Stories, Path and trust. App pages are single pages.
+- Section 1 of the document (operating network, outcomes, operating graph, time) is on the main page (`VISION_NETWORK`).
+- Left out on purpose: company and competitor names, business model, ownership, executive questions, scorecard, month ranges. The five further concepts (section 12) are a short "Further out" list (`VISION_FURTHER`).
+- Renamed from the document: "Autonomous Readiness" is "Coordinated Readiness".
+- Gate: `src/gates/aboutVision.test.ts`.

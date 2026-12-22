@@ -9,7 +9,8 @@ describe('About site sections', () => {
     const technical = SITE_PAGES.filter((p) => p.group === 'technical')
     expect(technical.map((p) => p.path)).toEqual(['architecture', 'entrata', 'trust', 'security', 'status'])
     expect(SITE_PAGES.slice(-technical.length)).toEqual(technical)
-    expect(SITE_PAGES.at(-technical.length - 1)?.path).toBe('demo')
+    // The tour, then the North Star (a vision), end the main menu.
+    expect(SITE_PAGES.slice(-technical.length - 2, -technical.length).map((p) => p.path)).toEqual(['demo', 'north-star'])
   })
 
   it('tours only real demonstration accounts', () => {

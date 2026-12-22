@@ -17,6 +17,7 @@ import { SITE_PAGES, type SitePage } from '../domain/content'
 import { BUILD_LABELS, CONCEPTS, NEXT_HUB, buildCounts, conceptFor, nextConcept, previousConcept, type Build, type Capability, type Concept } from '../domain/next'
 import { Band, Checklist, Hero, SiteTable } from './Blocks'
 import { Tabs } from './Tabs'
+import { VisionLadder } from '../suite/ui/VisionLadder'
 import { TryAs } from './TryAs'
 
 const LOGOS: Record<Concept['logo'], string> = { market, agentic, asset, development, partnerships, strategy }
@@ -76,6 +77,7 @@ export function NextHub({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="presenting" kicker="Campus Insights" art={<img src={whatsNext} alt="" width={240} height={240} className="mk-hero__art mk-hero__art--logo" />} />
+      <VisionLadder here="next" links={{ today: '/about', vision: '/about/north-star' }} />
       <Band id="nx-intro" title="Six ideas, one connected cycle" lead={h.intro}>
         <BuildKey />
       </Band>

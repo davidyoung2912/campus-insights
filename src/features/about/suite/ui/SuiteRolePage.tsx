@@ -1,7 +1,8 @@
 import { Link } from 'react-router'
 import { LinkButton } from '../../../../shared/ui/Button'
 import { Layers, LogIn } from '../../../../shared/ui/icons'
-import { PRODUCTS, type ProductId } from '../../../../shared/product/product'
+import { APP_SECTIONS, CHOOSE_ORDER, PRODUCTS, type ProductId } from '../../../../shared/product/product'
+import { sectionSlug } from '../../domain/appGroups'
 import type { SitePage } from '../../domain/content'
 import { Band, Checklist, Hero, StepList } from '../../ui/Blocks'
 import oneLogo from '../../../../assets/logos/campus-one-logo.webp'
@@ -27,7 +28,7 @@ export function SuiteRolePage({ id, page }: { id: ProductId; page: SitePage }) {
       </Band>
       <Band id="suite-with" tone="warm" title="How it works with the others" lead="The apps are separate places for separate people. These are the ways they meet, and none of them copies one audience’s data to another.">
         <ul className="mk-grid mk-grid--3">
-          {role.with.map((w) => <li key={w.app} className="mk-tile"><h3><Link to={'/one/apps#app-' + w.app}>{PRODUCTS[w.app as ProductId].name}</Link></h3><p>{w.text}</p></li>)}
+          {[...role.with].sort((a, b) => CHOOSE_ORDER.indexOf(a.app) - CHOOSE_ORDER.indexOf(b.app)).map((w) => <li key={w.app} className="mk-tile"><h3><Link to={'/one/apps?view=' + sectionSlug(APP_SECTIONS.find((s) => s.apps.includes(w.app))!.title) + '#app-' + w.app}>{PRODUCTS[w.app as ProductId].name}</Link></h3><p>{w.text}</p></li>)}
         </ul>
       </Band>
       <Band id="suite-without" title="And without it" lead={role.without}><p className="mk-quote">{app.closing}</p></Band>

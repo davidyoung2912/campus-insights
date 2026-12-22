@@ -12,9 +12,9 @@ describe('the Campus One About site', () => {
     expect(SUITE_APPS.map((a) => a.id)).toEqual(LAUNCHER_CARDS.map((c) => c.id))
     expect([...CHOOSE_ORDER].sort()).toEqual([...PRODUCT_IDS].sort())
   })
-  it('has Overview, Intelligence, two middle pages and What’s Next, then the other Campus Insights technical pages unchanged', () => {
+  it('has Overview, Intelligence, two middle pages, What’s Next and the North Star, then the other Campus Insights technical pages unchanged', () => {
     const own = SUITE_PAGES.filter((p) => !p.group)
-    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'The Apps', 'One Platform', "What's Next"])
+    expect(own.map((p) => p.label)).toEqual(['Overview', 'Intelligence', 'The Apps', 'One Platform', "What's Next", 'North Star'])
     const tech = SUITE_PAGES.filter((p) => p.group === 'technical')
     expect(tech.map((p) => p.path)).toEqual(SITE_PAGES.filter((p) => p.group === 'technical').map((p) => p.path))
     for (const p of [...own, ...tech]) expect(p.href).toBeUndefined() // drawn inside the Campus One frame at /one/<path>, so /about is untouched

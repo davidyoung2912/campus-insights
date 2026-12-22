@@ -3,6 +3,7 @@ import type { SiteConfig } from '../../domain/siteConfig'
 import { PRODUCTS } from '../../../../shared/product/product'
 import { intelligenceAppPage } from '../../domain/agents'
 import { LIVING_PLAN } from '../../domain/agents/living'
+import { visionAppPage } from '../../suite/domain/vision'
 
 /**
  * The words of the Campus Living About site (/living/about), as data so a gate (src/gates/livingAbout.test.ts) can keep the claims in step with the code. It describes only what
@@ -20,6 +21,7 @@ export const LIVING_SITE_PAGES: readonly SitePage[] = [
   { path: 'guarantors', label: 'Parents and guarantors', title: 'What a guarantor will be able to see', summary: 'Planned, and described here only as a plan.' },
   { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },
   { path: 'try', label: 'Try it', title: 'Meet six residents', summary: 'One resident for each phase of a lease. Pick one and look around.' },
+  visionAppPage('Campus Living'),
   { path: 'architecture', label: 'Architecture', title: 'How it is built', summary: 'One platform, one API and one database, with an address space, install and audience of its own.', group: 'technical' },
   { path: 'trust', label: 'Trust', title: 'Words you can rely on', summary: 'What each page says is what it does. A page that is not built says so, and a notice is never taken as agreement.', group: 'technical' },
   { path: 'privacy', label: 'Privacy', title: 'Your information is yours', summary: 'What is kept, who can see it and what never leaves the app.', group: 'technical' },

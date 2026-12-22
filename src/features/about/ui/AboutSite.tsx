@@ -13,13 +13,14 @@ import { Story, Value } from './ValuePages'
 import { SiteLayout } from './SiteLayout'
 import { ConceptPage, NextHub } from './NextPages'
 import { SuiteRolePage } from '../suite/ui/SuiteRolePage'
+import { VisionAppPage } from '../suite/ui/VisionPages'
 
 /** Its own chunk: only this page needs the chart code. */
 const ChartGallery = lazy(() => import('./ChartGallery'))
 const Charts = ({ page }: { page: SitePage }) => <Suspense fallback={<p className="mk-wrap mk-band" role="status">Loading charts</p>}><ChartGallery page={page} /></Suspense>
 
 const PAGES: Readonly<Record<string, (p: { page: SitePage }) => React.JSX.Element>> = {
-  '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, ecosystem: Ecosystem, roles: Roles, architecture: Architecture, intelligence: Intelligence, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo,
+  '': Overview, 'campus-one': ({ page }) => <SuiteRolePage id="insights" page={page} />, story: Story, product: Product, value: Value, tools: Tools, mycroft: Mycroft, charts: Charts, together: Teamwork, next: NextHub, ecosystem: Ecosystem, roles: Roles, architecture: Architecture, intelligence: Intelligence, entrata: Entrata, trust: Trust, assistant: Assistant, security: Security, status: Status, demo: Demo, 'north-star': ({ page }) => <VisionAppPage id="insights" page={page} />,
 }
 
 /**

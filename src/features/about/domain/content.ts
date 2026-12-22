@@ -4,6 +4,7 @@
  * portfolio, universities, people and figures are all synthetic.
  */
 
+import { visionAppPage } from '../suite/domain/vision'
 import { DEMO_ACCOUNT_GROUPS, type DemoAccountGroup } from '../../../shared/auth/demoAccounts'
 
 export type IconName =
@@ -25,7 +26,7 @@ export interface SitePage {
 export const SITE_PAGES: readonly SitePage[] = [
   { path: '', label: 'Overview', title: 'Student-housing operating intelligence', summary: 'What Campus Insights is and why it is different.' },
   { path: 'intelligence', label: 'Intelligence', title: 'Intelligence that works for you', summary: 'Software intelligence that notices, explains and prepares, so people spend their time deciding. Every step is checked, explained and yours to approve.' },
-  { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other five apps do becomes something a team can see, decide and act on.' },
+  { path: 'campus-one', label: 'Campus One', title: 'Campus Insights in Campus One', summary: 'The control room: where everything the other apps do becomes something a team can see, decide and act on.' },
   { path: 'story', label: 'Story', title: 'One problem, followed to the end', summary: 'A property falls behind. Watch it get noticed, understood, fixed and checked.' },
   { path: 'product', label: 'Products', title: 'See it, then do something about it', summary: 'Leasing, pricing, collections, finance, operations and risk: the figures, the work and the decisions in one place.' },
   { path: 'tools', label: 'Tools', title: 'The right instrument, already filled in', summary: 'Thirty-six tools that work from the page you are on.' },
@@ -34,10 +35,11 @@ export const SITE_PAGES: readonly SitePage[] = [
   { path: 'assistant', label: 'Winston', title: 'Winston is on every page', summary: 'He explains, guides and prepares the next step. Answers use only what you can see, and nothing changes until you confirm.' },
   { path: 'together', label: 'Teamwork', title: 'Work that moves between people', summary: 'Hand-offs, approvals, meetings, decisions and snapshots, tied to the records they are about.' },
   { path: 'roles', label: 'Roles', title: 'A workspace for every role', summary: 'Sixteen roles, each with a home built for the decisions they make.' },
-  { path: 'ecosystem', label: 'Ecosystem', title: 'One platform, a home for everyone involved', summary: 'Insights for the team, Living for residents, and Family, Crew, Leasing and Connect for the people around them, each labelled for what is built today.' },
+  { path: 'ecosystem', label: 'Ecosystem', title: 'One platform, a home for everyone involved', summary: 'Eleven apps for our team, residents and families, and partners: six working and five proposed, each labelled for what is built today.' },
   { path: 'next', label: "What's Next", title: 'Where it goes next', summary: 'Six proposed concepts, each labelled for what the demonstration can do today and what is still an idea.' },
   { path: 'value', label: 'Value', title: 'What is it worth to you?', summary: 'Your beds, your rent, your assumptions. See the arithmetic.' },
   { path: 'demo', label: 'Try it', title: 'See it for yourself', summary: 'A guided tour of the live demonstration, and things to try.' },
+  visionAppPage('Campus Insights'),
   { path: 'architecture', label: 'Architecture', title: 'How it is built', summary: 'The database, the API and the screens, from a one-page picture down to the tables, the routes and the breakpoints.', group: 'technical' },
   { path: 'entrata', label: 'Entrata', title: 'Better with Entrata', summary: 'How Campus Insights is planned to work alongside Entrata: every data route, a considerate connection, and Entrata staying the system of record.', group: 'technical' },
   { path: 'trust', label: 'Trust', title: 'Numbers you can defend', summary: 'One definition per measure, honest gaps and a label on every figure.', group: 'technical' },

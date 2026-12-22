@@ -202,7 +202,7 @@ export const ERDS: readonly Erd[] = [
 
 export const OVERVIEW_FIGURES: readonly Fig[] = [
   { value: '356', label: 'SQL tables', note: 'in seven schemas, plus a semantic layer of views and functions' },
-  { value: '11', label: 'apps', note: 'Insights, Living, Family, Crew, Leasing and Connect, on one platform' },
+  { value: '11', label: 'apps', note: 'six working and five proposed, on one platform' },
   { value: '12', label: 'access domains', note: 'so each audience can reach only its own endpoints' },
   { value: '500+', label: 'foreign keys', note: 'every one a BIGINT pointing at a BIGINT' },
   { value: '500+', label: 'API operations', note: 'one OpenAPI 3.1 contract' },
@@ -274,7 +274,7 @@ export const DB_FIGURES: readonly Fig[] = [
   { value: '6', label: 'semantic views' },
   { value: '3', label: 'immutability triggers' },
   { value: '85+', label: 'tables with a public GUID' },
-  { value: '50', label: 'seed scripts', note: 'one synthetic enterprise, six apps' },
+  { value: '50', label: 'seed scripts', note: 'one synthetic enterprise behind the six working apps' },
 ]
 
 export const KEY_RULES: DetailTable = {
@@ -651,7 +651,7 @@ export const SIX_FACES: readonly Tile[] = [
   { title: 'Its own install', text: 'Each app has its own manifest and address space, so it installs on a phone as itself and opens straight into the right place.' },
   { title: 'A companion', text: 'The team’s apps have Winston the owl and the apps for residents and partners have Hudson, so a tip or an empty state sounds like the app you are in.' },
   { title: 'Honest about what is built', text: 'A page that is not finished says Preview or Planned, and a hand-off to a system we do not connect to is labelled simulated.' },
-  { title: 'A shell for the rest', text: 'Family, Crew, Leasing and Connect share one generic shell, and each app’s tabs, pages and demonstration profiles are data, so adding a page is adding an entry.' },
+  { title: 'A shell for the rest', text: 'Leasing, Family, Crew, Connect and the five proposed apps share one generic shell, and each app’s tabs, pages and demonstration profiles are data, so adding a page is adding an entry.' },
 ]
 
 /* ============================== The page, as parts ============================== */
@@ -792,8 +792,8 @@ export const UX_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'design', label: 'Design system', icon: 'palette', blocks: [
     { kind: 'table', table: DESIGN_ROWS },
-    { kind: 'tiles', title: 'One system, six faces', lead: 'The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.', tiles: SIX_FACES },
-    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '6', label: 'app colours' }, { value: '18', label: 'owl poses' }, { value: '25', label: 'chart views' }, { value: '13', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
+    { kind: 'tiles', title: 'One system, eleven faces', lead: 'The apps look related because they are built from the same parts, and different because each audience should know at a glance where it is.', tiles: SIX_FACES },
+    { kind: 'stats', title: 'Look and feel', stats: [{ value: '3', label: 'themes' }, { value: '5', label: 'colour areas' }, { value: '11', label: 'app colours' }, { value: '18', label: 'owl poses' }, { value: '25', label: 'chart views' }, { value: '13', label: 'stylesheets' }, { value: '0', label: 'CSS frameworks' }] },
   ] },
   { id: 'a11y', label: 'Accessibility', icon: 'check', blocks: [
     { kind: 'checks', title: 'Built to WCAG 2.2 AA, and tested', items: A11Y },
@@ -806,6 +806,6 @@ export const UX_PARTS: readonly ArchPart[] = [
   ] },
   { id: 'screens', label: 'Screens', icon: 'table', blocks: [
     { kind: 'table', table: SCREEN_GROUPS },
-    note('Ten more apps share this code base, five working against this API and five proposed previews, all chosen on a launcher page before sign-in. Each has its own address, colours and install, and a test keeps Campus Living’s client from ever calling an Insights endpoint.'),
+    note('Eleven apps share this code base: Campus Insights and ten more, five working against this API and five proposed previews, all chosen on a launcher page before sign-in. Each has its own address, colours and install, and a test keeps Campus Living’s client from ever calling an Insights endpoint.'),
   ] },
 ]

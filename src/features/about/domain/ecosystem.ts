@@ -43,12 +43,12 @@ export const ECOSYSTEM_RULES: readonly string[] = [
 /** A few rows of who may see what, in plain words (a starting point from the proposal, to be confirmed with the owners of each data set). */
 export const ECOSYSTEM_ACCESS = {
   caption: 'What each audience may see, in plain words',
-  head: ['', 'Family', 'Crew', 'Leasing', 'Connect'],
+  head: ['', 'Leasing', 'Family', 'Crew', 'Connect'],
   rows: [
-    ['Resident account and ledger', 'Only the charges their relationship covers', 'Never', 'Never', 'Never'],
-    ['Work orders', 'Never', 'Only jobs assigned to them', 'Never', 'Approved summaries only'],
-    ['Lease documents', 'Only a document they are a party to', 'Never', 'Never', 'Never'],
-    ['Availability and pricing', 'Never', 'Never', 'With the time it was checked', 'Aggregate, as agreed'],
+    ['Resident account and ledger', 'Never', 'Only the charges their relationship covers', 'Never', 'Never'],
+    ['Work orders', 'Never', 'Never', 'Only jobs assigned to them', 'Approved summaries only'],
+    ['Lease documents', 'Never', 'Only a document they are a party to', 'Never', 'Never'],
+    ['Availability and pricing', 'With the time it was checked', 'Never', 'Never', 'Aggregate, as agreed'],
     ['Internal findings and analysis', 'Never', 'Never', 'Never', 'Only published, approved reports'],
   ],
 } as const

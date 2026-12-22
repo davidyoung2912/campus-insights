@@ -1,4 +1,5 @@
 import type { Capability } from './next'
+import { appByName, bySection } from './appGroups'
 import type { Point } from './content'
 import { MONITORS, MYCROFT_AUTONOMY, MYCROFT_HUMAN, REGISTERED_MONITORS, WINSTON_TOOLS, type DetailBlock, type DetailTable, type Tile } from './engines'
 import { TWO_PEOPLE } from './latest'
@@ -41,7 +42,7 @@ export const INTELLIGENCE_FIGURES: readonly Figure[] = [
   { value: '100+', label: 'certified measures', note: 'one definition each, one calculation each' },
   { value: '28', label: 'playbooks', note: 'written by people, never by a model' },
   { value: '60+', label: 'pages with built-in help', note: 'Winston knows where you are' },
-  { value: '1', label: 'place a model is used', note: 'Winston, in Campus Insights; none of the other five apps calls one' },
+  { value: '1', label: 'place a model is used', note: 'Winston, in Campus Insights; none of the other ten apps calls one' },
   { value: '2', label: 'people for the weighty decisions', note: 'enforced by the server, not by policy' },
   { value: '0', label: 'things it does on its own', note: 'it prepares; a person confirms' },
 ]
@@ -60,11 +61,16 @@ export interface AppIntelligence { app: string; procedural: string; fixed: strin
 /** What each kind of intelligence does in each app today. Describes only what is built; src/gates/aboutEngines.test.ts checks the generative column against the code. */
 export const APP_INTELLIGENCE: readonly AppIntelligence[] = [
   { app: 'Campus Insights', procedural: `Every measure, ${MONITORS.length} monitors, baseline forecasts with backtests, trust gates, outcome checks.`, fixed: 'Definitions, playbooks, page help, the registry of destinations.', generative: 'Winston explains, answers and drafts, through nine fixed read-only tools.' },
+  { app: 'Campus Projects', procedural: 'Not built: a proposed app.', fixed: 'Introductions and placeholder pages only.', generative: 'None.' },
+  { app: 'Campus Talent', procedural: 'Not built: a proposed app.', fixed: 'Introductions and placeholder pages only.', generative: 'None.' },
+  { app: 'Campus Safety', procedural: 'Not built: a proposed app.', fixed: 'Introductions and placeholder pages only.', generative: 'None.' },
   { app: 'Campus Leasing', procedural: 'Open beds and their status, how recent the count is, the lead-to-tour funnel, the bookable tour times worked out from the property’s windows.', fixed: 'Fourteen approved answers, none allowed to promise anything, and the consent wording.', generative: 'None. The prospect assistant is a named place, not a built feature.' },
   { app: 'Campus Living', procedural: 'The lease-phase engine that decides what a resident sees, touchpoint states, move-in progress, the chore rota, bill shares that always add to the bill.', fixed: 'Notice and acknowledgement wording by version, the packing catalogue, the fixed topics of a household agreement.', generative: 'None. Hudson answers from fixed help text here, not from a model.' },
   { app: 'Campus Family', procedural: 'What each relationship may see, the status of a task or a charge, which notices an emergency contact receives.', fixed: 'Checklist items and notice categories.', generative: 'None.' },
+  { app: 'Campus Marketplace', procedural: 'Not built: a proposed app.', fixed: 'Introductions and placeholder pages only.', generative: 'None.' },
   { app: 'Campus Crew', procedural: 'Seven performance measures, a rule for who may work a job, what is missing before hand-over, readiness of a turn, and seven monitors that Mycroft runs over the property’s view of crew work.', fixed: 'Checklist items, fixed reasons for a decline, a return or a rejection, sample pictures.', generative: 'None.' },
   { app: 'Campus Connect', procedural: 'The agreed scorecard, with a count under five never shown and a missing figure called No data rather than zero, obligation timing, review standing.', fixed: 'Definitions and source notes for each measure, fixed reasons for returning evidence.', generative: 'None.' },
+  { app: 'Campus Capital', procedural: 'Not built: a proposed app.', fixed: 'Introductions and placeholder pages only.', generative: 'None.' },
 ]
 
 export const APP_PROTECTIONS: readonly Tile[] = [
@@ -196,10 +202,10 @@ export const INTELLIGENCE_DETAILS: readonly DetailBlock[] = [
     'Takes you to the right page and the right section, from a registry that respects your permissions.',
     'Follows a conversation, and a follow-up question keeps only the last standalone question and property.',
   ], note: 'The full account is on the Winston page.' },
-  { id: 'in-apps', title: 'Across all six apps', lead: 'Intelligence is not only in the analytics product. Every app uses the procedural and fixed kinds; the generative kind is used in exactly one place, on purpose.', table: {
+  { id: 'in-apps', title: 'Across all eleven apps', lead: 'Intelligence is not only in the analytics product. The six working apps use the procedural and fixed kinds, the five proposed apps are not built yet, and the generative kind is used in exactly one place, on purpose.', table: {
     caption: 'What each kind does in each app today',
-    head: ['App', 'Procedural', 'Fixed knowledge', 'Generative'],
-    rows: APP_INTELLIGENCE.map((a) => [a.app, a.procedural, a.fixed, a.generative]),
+    head: ['Group', 'App', 'Procedural', 'Fixed knowledge', 'Generative'],
+    rows: bySection(APP_INTELLIGENCE, (a) => appByName(a.app)).flatMap((g) => g.items.map((a) => [g.title, a.app, a.procedural, a.fixed, a.generative])),
   }, paragraphs: [
     'This is deliberate. Residents, families, vendors, prospects and partners are the people the product should be most careful with, so the parts of the product that face them run on rules that can be read, tested and explained, and a test keeps a model out of them.',
     'It also means those apps work the same with the model off, with no key, or during an outage.',
@@ -220,7 +226,7 @@ export const INTELLIGENCE_DETAILS: readonly DetailBlock[] = [
   ], table: DATA_TABLE, items: DATA_PROMISES },
   { id: 'in-proof', title: 'How we know it is working', lead: 'Trust is earned by checking, and the checks are part of the product.', tiles: PROOF },
   { id: 'in-faq', title: 'Questions people ask', faq: [
-    { q: 'Does a model talk to residents, families, vendors or prospects?', a: 'No. Winston is available to the staff of Campus Insights only. The other five apps run on rules and approved text, and a guard test fails the build if a model call appears in them.' },
+    { q: 'Does a model talk to residents, families, vendors or prospects?', a: 'No. Winston is available to the staff of Campus Insights only. The other five working apps run on rules and approved text, and a guard test fails the build if a model call appears in them.' },
     { q: 'Will it replace people?', a: 'No. It takes the searching, the cross-checking and the first draft, and leaves the judgement, the approval and the relationships with people. Its design stops at preparing a step.' },
     { q: 'Can it change my data?', a: 'No. Its tools only read. A change goes through a proposal that you review and confirm, and then through the same endpoint, with the same permission check, as if you had made it yourself.' },
     { q: 'What if the model gets it wrong?', a: 'The numbers do not come from the model: they come from the fixed tools and are shown in a table beside the words. Wording that adds anything is refused. And you decide what happens next.' },

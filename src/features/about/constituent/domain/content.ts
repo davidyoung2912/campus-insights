@@ -1,6 +1,7 @@
 import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { EXTENDED_OVERVIEWS, EXTENDED_TECHNICAL } from './extended'
 import { suiteRolePage } from '../../suite/domain/role'
+import { isVisionApp, visionAppPage } from '../../suite/domain/vision'
 import { APP_PLANS, intelligenceAppPage } from '../../domain/agents'
 import type { SitePage } from '../../domain/content'
 import type { SiteConfig } from '../../domain/siteConfig'
@@ -175,6 +176,7 @@ export function constituentPages(id: AppId): readonly SitePage[] {
     ...PRODUCT_PAGES[id].map(({ path, label, title, summary }) => ({ path, label, title, summary })),
     { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea is labelled Built, Partly built or Proposed against what the demonstration does today.' },
     { path: 'try', label: 'Try it', title: 'Meet the people', summary: 'Each fictional person, what they see and what they never see.' },
+    ...(isVisionApp(id) ? [visionAppPage(p.name)] : []),
     ...technical,
   ]
 }

@@ -4,6 +4,7 @@ import { constituentPages, constituentSite } from './content'
 import { ALL_APPS as APPS } from '../../../constituent/domain/allApps'
 import { PRODUCT_PAGES, TRY_PEOPLE } from './pages'
 import { PRODUCT_LOGOS } from '../../ui/heroLogos'
+import { isVisionApp } from '../../suite/domain/vision'
 
 const REAL = /Entrata|Yardi|RealPage|University of|State University|FERPA/i
 
@@ -13,7 +14,8 @@ describe('Campus Family, Crew, Leasing and Connect product pages', () => {
       expect(PRODUCT_PAGES[id], id).toHaveLength(4)
       const paths = constituentPages(id).map((p) => p.path)
       expect(new Set(paths).size).toBe(paths.length)
-      expect(paths.slice(-6, -4)).toEqual(['next', 'try'])
+      const own = paths.slice(0, -4)
+      expect(own.slice(isVisionApp(id) ? -3 : -2)).toEqual(isVisionApp(id) ? ['next', 'try', 'north-star'] : ['next', 'try'])
       expect(paths.slice(-4)).toEqual(['architecture', 'trust', 'security', 'status'])
       expect(constituentSite(id).endPath).toBe('try')
       expect(constituentSite(id).basePath).toBe(PRODUCTS[id].aboutPath)

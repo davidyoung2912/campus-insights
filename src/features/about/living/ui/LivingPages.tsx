@@ -183,7 +183,7 @@ export function Architecture({ page }: { page: SitePage }) {
   return (
     <>
       <Hero page={page} pose="checklist" kicker="Architecture" />
-      <Band id="platform" title="One platform, six products" lead={`${living.name} shares its API, database and design system with the other Campus apps, and keeps its own address, install and audience.`}>
+      <Band id="platform" title="One platform, eleven apps" lead={`${living.name} shares its API, database and design system with the other Campus apps, and keeps its own address, install and audience.`}>
         <ul className="mk-grid">
           <li className="mk-tile"><h3>One API</h3><p>A C# REST API under /api/v1. Every read and write goes through it, and each route checks the permission and the scope of the person asking.</p></li>
           <li className="mk-tile"><h3>One database</h3><p>SQL Server, reached only through hand-written, parameterized queries. Public identifiers are used in routes; internal keys never leave the server.</p></li>

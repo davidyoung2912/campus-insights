@@ -4,6 +4,7 @@ import { APP_PLANS } from '../../domain/agents'
 import type { SitePage } from '../../domain/content'
 import { AppLinks, Cards } from '../../ui/AgentViews'
 import { Band, Checklist, FaqList, Hero, SiteTable, StepList } from '../../ui/Blocks'
+import { bySection } from '../../domain/appGroups'
 import { HERO_LOGOS } from '../../ui/heroLogos'
 import { BuiltDetails, BuiltNext, BuiltOverview } from '../../ui/IntelligencePages'
 import { Tabs } from '../../ui/Tabs'
@@ -53,9 +54,14 @@ function Apps() {
   return (
     <>
       <Band id="si-apps" title="Tailored to each app" lead="Each app has its own people and its own risks, so each has its own agents. Open one to read them in full.">
-        <SiteTable caption="What intelligence is for in each app, and its agents" head={['App', 'What it is for', 'Proposed agents']} rows={CHOOSE_ORDER.map((id) => [PRODUCTS[id].name, APP_PLANS[id].headline, APP_PLANS[id].agents.map((a) => a.name).join(', ')])} />
-        <h3 className="mk-h3">Read each app’s proposal</h3>
-        <AppLinks ids={CHOOSE_ORDER} />
+        {bySection(CHOOSE_ORDER, (id) => id).map((g) => (
+          <div key={g.id}>
+            <h3 className="mk-h3">{g.title}</h3>
+            <SiteTable caption={'What intelligence is for in each app, and its agents: ' + g.title} head={['App', 'What it is for', 'Proposed agents']} rows={g.items.map((id) => [PRODUCTS[id].name, APP_PLANS[id].headline, APP_PLANS[id].agents.map((a) => a.name).join(', ')])} />
+            <p>Read each proposal:</p>
+            <AppLinks ids={g.items} />
+          </div>
+        ))}
       </Band>
       <Band id="si-journeys" tone="warm" title="Journeys no single app could do" lead="This is where a connected suite earns its keep. Each hand-off is a tracked step, not agents chatting to one another.">
         <ul className="mk-grid mk-grid--3">{SUITE_JOURNEYS.map((j) => <li key={j.title} className="mk-tile"><h3>{j.title}</h3><p>{j.text}</p><ol>{j.steps.map((s) => <li key={s}>{s}</li>)}</ol></li>)}</ul>

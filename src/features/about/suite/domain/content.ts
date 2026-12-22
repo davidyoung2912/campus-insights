@@ -1,4 +1,5 @@
 import { CHOOSE_ORDER, PRODUCTS, SUITE_PATH, type ProductId } from '../../../../shared/product/product'
+import { visionPage } from './vision'
 import type { SitePage } from '../../domain/content'
 import { SITE_PAGES, SYNTHETIC_NOTE } from '../../domain/content'
 import type { Build, Capability } from '../../domain/next'
@@ -25,11 +26,12 @@ const TECHNICAL: readonly SitePage[] = SITE_PAGES.filter((p) => p.group === 'tec
 const INTELLIGENCE: SitePage = { path: 'intelligence', label: 'Intelligence', title: 'Intelligence across one community', summary: 'Why Campus One adds intelligence, the principles it keeps, and how each app’s version is shaped for the people who use it.' }
 
 export const SUITE_PAGES: readonly SitePage[] = [
-  { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: six working apps and five proposed ones, so each person gets an app of their own and every app tells the same truth.' },
+  { path: '', label: 'Overview', title: 'One platform. Multiple experiences. Every stakeholder.', summary: 'Campus One is one platform for student housing: eleven apps, six working and five proposed, so each person gets an app of their own and every app tells the same truth.' },
   INTELLIGENCE,
-  { path: 'apps', label: 'The Apps', title: 'An app for each person in the story', summary: 'Six working apps and five proposed ones: who each is for, what it does today and what comes next.' },
+  { path: 'apps', label: 'The Apps', title: 'An app for each person in the story', summary: 'Eleven apps, six working and five proposed: who each is for, what it does today and what comes next.' },
   { path: 'platform', label: 'One Platform', title: 'Many experiences, one foundation', summary: 'Shared data, shared definitions and shared rules, with a hard wall between audiences, so each app can be simple and all of them can be trusted.' },
   { path: 'next', label: "What's Next", title: 'What is built, and what comes after', summary: 'Every idea for the suite is labelled Built, Partly built or Proposed against what the demonstration does today.' },
+  visionPage,
   ...TECHNICAL,
 ]
 
@@ -140,7 +142,7 @@ export const SUITE_NEXT: readonly Capability[] = [
   cap('O3', 'Notices that are actually delivered', 'Partly built', 'Notices, reminders and tour reminders reach people by the channel they chose.', ['Choices per audience, with emergencies never switchable off', 'A delivery log a person can read'], 'Choices, quiet hours and a delivery log are worked out and shown; nothing is sent.', 'Real delivery, and reminder and expiry jobs.'),
   cap('O4', 'Partner results linked to project and asset performance', 'Partly built', 'Show a partner how the agreement’s obligations connect to the project and the asset it serves.', ['Obligations, evidence and scorecards are already there', 'A link from partner performance to project and asset results'], 'Agreements, scorecards, obligations and the evidence room are built.', 'The link between partner performance and project or asset results.'),
   cap('O5', 'One sign-in, several apps', 'Proposed', 'A person who plays more than one part, such as a guarantor who is also a prospect, should not need to juggle accounts.', ['One account that switches between its relationships', 'No mixing of what each relationship may see'], 'Each app has its own sign-in, and a person belongs to one access domain.', 'Switching between apps from one sign-in.'),
-  cap('O6', 'An assistant in the other apps', 'Proposed', 'A bounded assistant for the people who are not staff, with the same limits: fixed read-only tools, their own scope and a person confirming.', ['Only after approval for each audience', 'Never over another audience’s data'], 'Winston is for Campus Insights staff only. The other five apps run on rules and approved text.', 'Any assistant outside Campus Insights.'),
+  cap('O6', 'An assistant in the other apps', 'Proposed', 'A bounded assistant for the people who are not staff, with the same limits: fixed read-only tools, their own scope and a person confirming.', ['Only after approval for each audience', 'Never over another audience’s data'], 'Winston is for Campus Insights staff only. The other five working apps run on rules and approved text.', 'Any assistant outside Campus Insights.'),
 ]
 
 export const SUITE_FUTURE: readonly Capability[] = [

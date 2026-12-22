@@ -2,6 +2,9 @@ import { Link } from 'react-router'
 import { BadgeCheck, Gauge, Lightbulb } from '../../../../shared/ui/icons'
 import type { LucideIcon } from '../../../../shared/ui/icons'
 import { Band, Checklist, Hero } from '../../ui/Blocks'
+import { PRODUCTS } from '../../../../shared/product/product'
+import { VisionLadder } from '../../suite/ui/VisionLadder'
+import { isVisionApp, VISION_PATH } from '../../suite/domain/vision'
 import type { SitePage } from '../../domain/content'
 import { BUILD_LABELS, buildCounts, NEXT_PLANS, type Build, type NextProduct } from '../domain/next'
 
@@ -23,6 +26,7 @@ export function NextPlanPage({ id, page, statusPath, logo }: { id: NextProduct; 
       <Hero page={page} pose="idea" kicker="What's Next" logo={logo}>
         <p className="mk-hero__body">{plan.summary}</p>
       </Hero>
+      {isVisionApp(id) && <VisionLadder here="next" links={{ today: PRODUCTS[id].aboutPath, vision: PRODUCTS[id].aboutPath + '/' + VISION_PATH }} />}
       <Band id="key" title="How to read this page" lead={plan.principle}>
         <dl className="mk-key">
           <div><dt><BuildBadge status="Built" /></dt><dd>You can open it in the demonstration today, on synthetic data.</dd></div>

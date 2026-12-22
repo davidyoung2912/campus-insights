@@ -2,7 +2,7 @@ import { Route, Routes } from 'react-router'
 import { useProduct } from '../../../../shared/product/useProduct'
 import { PRODUCTS, type AppId } from '../../../../shared/product/product'
 import { NotFound } from '../../../../shared/ui/NotFound'
-import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, Sparkles, type LucideIcon } from '../../../../shared/ui/icons'
+import { Compass, Gauge, LayoutGrid, House, Layers, Lightbulb, ShieldCheck, BadgeCheck, BookOpen, CalendarDays, ClipboardCheck, Handshake, HardHat, KeyRound, MapPin, Search, Users, Wallet, Wrench, FileText, MessageSquare, Truck, DoorOpen, Sparkles, Star, type LucideIcon } from '../../../../shared/ui/icons'
 import { SiteLayout } from '../../ui/SiteLayout'
 import { AppIntelligencePage } from '../../ui/AgentViews'
 import { constituentSite } from '../domain/content'
@@ -11,9 +11,11 @@ import { Architecture, Overview, Security, Status, Trust } from './ConstituentPa
 import { NextPlanPage } from './NextPlanPage'
 import { ProductPage, Try } from './ProductPages'
 import { SuiteRolePage } from '../../suite/ui/SuiteRolePage'
+import { VisionAppPage } from '../../suite/ui/VisionPages'
+import { isVisionApp } from '../../suite/domain/vision'
 
 const ICONS: Readonly<Record<string, LucideIcon>> = {
-  '': House, intelligence: Sparkles, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,
+  '': House, 'north-star': Star, intelligence: Sparkles, 'campus-one': LayoutGrid, architecture: Layers, trust: BadgeCheck, security: ShieldCheck, status: Gauge, next: Lightbulb, try: Compass,
   relationships: Users, tasks: ClipboardCheck, money: Wallet, movein: KeyRound,
   queue: Truck, field: Wrench, review: HardHat, scorecards: Gauge,
   browse: Search, tours: MapPin, ask: MessageSquare, apply: FileText,
@@ -38,6 +40,7 @@ export default function ConstituentAboutSite() {
       {PRODUCT_PAGES[id].map((p) => <Route key={p.path} path={p.path} element={wrap(p.path, <ProductPage id={id} page={page(p.path)} />)} />)}
       <Route path="next" element={wrap('next', <NextPlanPage id={id} page={page('next')} statusPath={`${PRODUCTS[id].aboutPath}/status`} />)} />
       <Route path="try" element={wrap('try', <Try id={id} page={page('try')} />)} />
+      {isVisionApp(id) && <Route path="north-star" element={wrap('north-star', <VisionAppPage id={id} page={page('north-star')} />)} />}
       <Route path="architecture" element={wrap('architecture', <Architecture id={id} page={page('architecture')} />)} />
       <Route path="trust" element={wrap('trust', <Trust id={id} page={page('trust')} />)} />
       <Route path="security" element={wrap('security', <Security id={id} page={page('security')} />)} />

@@ -32,7 +32,7 @@ export const suiteRolePage = (id: ProductId, name: string): { path: string; labe
 export const SUITE_ROLES: Readonly<Record<ProductId, SuiteRole>> = {
   ...EXTENDED_ROLES,
   insights: {
-    line: 'The control room: where everything the other five apps do becomes something a team can see, decide and act on.',
+    line: 'The control room: where everything the other apps do becomes something a team can see, decide and act on.',
     detail: 'Sixteen fictional properties, 11,000 beds and nine campuses sit behind one warehouse. Leasing, occupancy, finance, facilities, partnerships and development each have a dashboard for the role that owns it, and every figure shows its definition, how fresh it is, and whether it is final or provisional.',
     part: 'Campus Insights is the one place where the whole of student housing is measured, in one set of definitions. Every other app is a way for someone to take part; Insights is how the people responsible for the portfolio see what is happening and what to do about it.',
     gives: [

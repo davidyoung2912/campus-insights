@@ -9,6 +9,7 @@ import { INSIGHTS_SITE, sitePath, type SiteConfig } from '../domain/siteConfig'
 import { ArrowRight, LogIn, Compass, type LucideIcon } from '../../../shared/ui/icons'
 import { SiteNav } from './SiteNav'
 import { SITE_ICONS } from './siteIcons'
+import { VISION_PATH } from '../suite/domain/vision'
 
 /** The frame of the About site: skip link, brand and page links, the page, and a footer with the call to action and the synthetic-data note. */
 export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_ICONS, hideNext = false }: { page: SitePage; children: ReactNode; /** A page with its own pager (a What's Next concept) hides the shared one. */ hideNext?: boolean; site?: SiteConfig; icons?: Readonly<Record<string, LucideIcon>> }) {
@@ -39,7 +40,8 @@ export function SiteLayout({ page, children, site = INSIGHTS_SITE, icons = SITE_
     watch.observe(el)
     return () => { watch.disconnect(); document.documentElement.style.removeProperty('--sticky-top') }
   }, [])
-  const next = hideNext ? null : nextPage(page.path, site.pages, site.endPath)
+  // The North Star is the far end of the menu: it leads nowhere further.
+  const next = hideNext || page.path === VISION_PATH ? null : nextPage(page.path, site.pages, site.endPath)
   const cta = session ? site.signedIn : site.signIn
   return (
     <div className="mk">
