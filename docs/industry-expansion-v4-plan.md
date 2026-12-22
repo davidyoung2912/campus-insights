@@ -16,7 +16,7 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 | V4j | E30 Controls and internal audit | `controls` | built; front end checked, C# and SQL not run |
 | V4k | E31 Stores, turn materials, equipment and warranties | `supplychain` | built; front end checked, C# and SQL not run |
 | V4l | E32 Campus intelligence | `campus` | built; front end checked, C# and SQL not run |
-| V4m | Exception rules; screens in other apps | | to do |
+| V4m | Exception rules; screens in other apps | | built; front end checked, C# and SQL not run |
 | V4n | Deep pass: tools, Winston entries, introductions, demo lines, hub events | | to do, after your database step, `dotnet` run and a look |
 
 ## Summary
@@ -57,4 +57,7 @@ None blocking. Parent decision 3 (include conduct and accommodations as process 
 
 ## Changed from the plan
 
-Nothing yet.
+- V4m rules: nine count rules (seed `106-v4-rules.sql`), three on (internet below contract, fobs live after move-out, urgent work waiting on a part). No rule reads the conduct, accommodation or control tables.
+- V4m other apps: a Living resident can ask for an accommodation, report a lockout or a lost fob; a Crew technician records a used part or a door repair; the public listing shows mandatory monthly fees.
+- Deferred: the conduct notice to a resident, front desk lockout entry and the leasing manager's fee waiver proposal. The Community Assistant concern log and Connect liaison dates already exist.
+- Seed numbers passed 99, so the two seed checks sort file names numerically, and the seed check now understands table variables.
