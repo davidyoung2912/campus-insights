@@ -4,19 +4,19 @@ Parent plan: `docs/industry-expansion-plan.md` (sections 3.4, 4, 5 and 9). This 
 
 | Part | Domain | Review code | Status |
 |---|---|---|---|
-| V4a | E17 Fees and price disclosure | `fees` | built; front end checked, C# and SQL not run |
-| V4b | E18 Resident requests and response | `requests` | built; front end checked, C# and SQL not run |
-| V4c | E19 Community programmes | `programmes` | built; front end checked, C# and SQL not run |
-| V4d | E20 Reputation and public reviews | `reputation` | built; front end checked, C# and SQL not run |
-| V4e | E21 Conduct and community standards | `conduct` | built; front end checked, C# and SQL not run |
-| V4f | E22 Accommodation requests | `accommodations` | built; front end checked, C# and SQL not run |
-| V4g | E23 Internet and building technology | `network` | built; front end checked, C# and SQL not run |
-| V4h | E24 Access, keys and site security | `access` | built; front end checked, C# and SQL not run |
-| V4i | E29 Head office and shared services | `sharedservices` | built; front end checked, C# and SQL not run |
-| V4j | E30 Controls and internal audit | `controls` | built; front end checked, C# and SQL not run |
-| V4k | E31 Stores, turn materials, equipment and warranties | `supplychain` | built; front end checked, C# and SQL not run |
-| V4l | E32 Campus intelligence | `campus` | built; front end checked, C# and SQL not run |
-| V4m | Exception rules; screens in other apps | | built; front end checked, C# and SQL not run |
+| V4a | E17 Fees and price disclosure | `fees` | built; builds and passes (reported by the user) |
+| V4b | E18 Resident requests and response | `requests` | built; builds and passes (reported by the user) |
+| V4c | E19 Community programmes | `programmes` | built; builds and passes (reported by the user) |
+| V4d | E20 Reputation and public reviews | `reputation` | built; builds and passes (reported by the user) |
+| V4e | E21 Conduct and community standards | `conduct` | built; builds and passes (reported by the user) |
+| V4f | E22 Accommodation requests | `accommodations` | built; builds and passes (reported by the user) |
+| V4g | E23 Internet and building technology | `network` | built; builds and passes (reported by the user) |
+| V4h | E24 Access, keys and site security | `access` | built; builds and passes (reported by the user) |
+| V4i | E29 Head office and shared services | `sharedservices` | built; builds and passes (reported by the user) |
+| V4j | E30 Controls and internal audit | `controls` | built; builds and passes (reported by the user) |
+| V4k | E31 Stores, turn materials, equipment and warranties | `supplychain` | built; builds and passes (reported by the user) |
+| V4l | E32 Campus intelligence | `campus` | built; builds and passes (reported by the user) |
+| V4m | Exception rules; screens in other apps | | built; builds and passes (reported by the user) |
 | V4n | Deep pass: tools, Winston entries, introductions, demo lines, hub events | | to do, after your database step, `dotnet` run and a look |
 
 ## Summary
