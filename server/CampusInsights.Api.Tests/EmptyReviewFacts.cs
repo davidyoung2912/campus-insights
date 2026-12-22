@@ -19,6 +19,7 @@ public sealed class EmptyReviewFacts : IReviewFactsReader
     public Task<ShortStayFacts> ShortStaysAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ShortStayFacts([]));
     public Task<TaxFacts> TaxAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new TaxFacts([]));
     public Task<CashFacts> CashAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new CashFacts([], [], [], []));
+    public Task<DealFacts> DealsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new DealFacts([], [], [], []));
     public Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new MoveDayFacts([], []));
     public Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ContractFacts([], [], [], [], [], []));
     public Task<UtilityFacts> UtilitiesAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new UtilityFacts([], [], [], []));

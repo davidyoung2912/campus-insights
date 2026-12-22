@@ -2059,3 +2059,15 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 | Projection with no history | no weeks | none |
 | Interest, uncapped | 1,000,000 at 5% plus 1 point | 60,000 |
 | Interest, capped | plus 2 points, cap 5.5% | 55,000 |
+
+## 94. Acquisitions and disposals (V3c, E11)
+
+`DealReviewTests`. Starting values (income ±5%, cap rate ±0.5 point, campus limit 25%) are untuned.
+
+| Measure | Inputs | Expected |
+|---|---|---|
+| Price per bed | 40,000,000 over 400 | 100,000 |
+| Value, income up 5% | 20,000,000 at 6% | 21,000,000 |
+| Value, cap rate up 0.5 point | the same | 18,461,538 |
+| Index to portfolio | 500 against 400; no portfolio | 125; UNAVAILABLE |
+| Campus share | 200 held and 100 target, 900 held in all | 30% |

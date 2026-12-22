@@ -10,7 +10,7 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
-  { value: '21', label: 'working reviews' },
+  { value: '22', label: 'working reviews' },
   { value: '42', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
@@ -84,6 +84,7 @@ export const REVIEW_CARDS: readonly ReviewCard[] = [
   { code: 'close', icon: 'badge', title: 'Budget and close', see: 'Month close, variances to explain and next year’s budget.', act: ['Complete close tasks', 'Explain a variance', 'Submit, review and approve a budget, three people'] },
   { code: 'tax', icon: 'finance', title: 'Property tax', see: 'Each assessment, the bill that follows, the budget gap and the appeal window.', act: ['Log a notice', 'Propose an appeal for a second person', 'Update the accrual'] },
   { code: 'cash', icon: 'finance', title: 'Cash and reserves', see: 'Cash by entity, the weeks ahead, reserves against requirement and rate cover.', act: ['Request a reserve draw', 'Record a transfer for a second person', 'Start a hedge renewal'] },
+  { code: 'deals', icon: 'asset', title: 'Acquisitions and disposals', see: 'Each target and disposal, its price per bed, what other assumptions do to it and what is unchecked.', act: ['Add a deal and advance its stage', 'Assign diligence', 'Submit to the committee for a second person'] },
   { code: 'people', icon: 'users', title: 'Staffing', see: 'Vacancies, overtime and workload by role, never by name.', act: ['Open a requisition', 'Ask for and approve overtime', 'Plan seasonal staffing'] },
   { code: 'risk', icon: 'shield', title: 'Risk and insurance', see: 'Incidents, inspections, policies and the risk register.', act: ['Add a corrective action', 'Close it with an evidence reference', 'Start a policy renewal'] },
 ]

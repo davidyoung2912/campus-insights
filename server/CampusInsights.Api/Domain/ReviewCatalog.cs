@@ -64,6 +64,7 @@ public static class ReviewCatalog
         new("risk", "Risk and insurance", "Incidents, inspections, policies and the risk register", PermissionCodes.RiskRead),
         new("tax", "Property tax", "Assessments, bills against budget and appeal deadlines", PermissionCodes.FinanceRead),
         new("cash", "Cash and reserves", "Weekly cash, reserve requirements and rate hedges", PermissionCodes.FinanceRead),
+        new("deals", "Acquisitions and disposals", "The pipeline, underwriting, diligence and committee decisions", PermissionCodes.DealsRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -272,6 +273,14 @@ public static class ReviewCatalog
         About("cash", "start-hedge", "Start hedge renewal", PermissionCodes.PlanWork, "HEDGE_RENEWAL", ReviewStatus.Open, Date("targetDate", "Cover needed by")),
         Move("cash", "close-hedge", "Mark covered", PermissionCodes.PlanWork, "HEDGE_RENEWAL", Open, ReviewStatus.Done, Text("note", "Reference")),
         About("cash", "explain-week", "Explain the week", PermissionCodes.PlanWork, "CASH_MISS", ReviewStatus.Done, Text("note", "Why it fell short")),
+
+        Create("deals", "add-deal", "Add a deal", PermissionCodes.DealsWork, "DEAL_IDEA", ReviewStatus.Open, Text("title", "Deal name"), Number("amount", "Asking price", 0, 500000000), Number("secondAmount", "Beds", 1, 5000)),
+        Move("deals", "close-deal-idea", "Mark screened", PermissionCodes.DealsWork, "DEAL_IDEA", Open, ReviewStatus.Done, Text("note", "What was decided")),
+        About("deals", "advance-stage", "Record a stage move", PermissionCodes.DealsWork, "DEAL_STAGE", ReviewStatus.Done, Choice("choice", "Moved to", "UNDERWRITING", "DILIGENCE", "COMMITTEE", "CLOSED", "DROPPED")) with { KeepSubject = false },
+        About("deals", "assign-diligence", "Assign diligence", PermissionCodes.DealsWork, "DILIGENCE_TASK", ReviewStatus.Open, Text("title", "Who and what"), Date("targetDate", "Due by")),
+        Move("deals", "close-diligence", "Mark checked", PermissionCodes.DealsWork, "DILIGENCE_TASK", Open, ReviewStatus.Done, Text("note", "Evidence reference")),
+        About("deals", "submit-committee", "Submit to committee", PermissionCodes.DealsWork, "DEAL_DECISION", ReviewStatus.Pending, Text("note", "What is recommended")),
+        .. Decision("deals", "deal", PermissionCodes.DealsApprove, "DEAL_DECISION"),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

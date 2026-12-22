@@ -342,6 +342,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/84-v3-deals.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

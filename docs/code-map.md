@@ -287,3 +287,4 @@ V2i to V2k (`addons`, `shortstays`, `movedays`): `dw.FactAddOnInventory|FactAddO
 - Expansion V2 rules: ten count kinds in `ExceptionRules.cs`, seed 76 (three on).
 - Expansion V3a (E9 property tax): review `tax` (`Metrics/TaxReviews.cs`, `Data/ReviewStore.Tax.cs`, `dw.FactTaxAssessment`, seed 82; fixtures section 92). Plan `industry-expansion-v3-plan.md`.
 - Expansion V3b (E10 cash): review `cash` (`Metrics/CashReviews.cs`, `Data/ReviewStore.Cash.cs`, `dw.FactCashWeek`, `FactReserve`, `FactRateHedge`, seed 83; fixtures section 93). The thirteen weeks are a CONTROL chart, since FAN is not a widget chart kind.
+- Expansion V3c (E11 deals): review `deals` (`Metrics/DealReviews.cs`, `Data/ReviewStore.Deals.cs`, `dw.FactDeal*`, `FactComparableSale`, seed 84 with `DEALS.*`; fixtures section 94). A deal is anchored to a property, so records keep the usual scope.

@@ -131,3 +131,5 @@ All synthetic. New facts are read-only to the API; what a person records is an `
 Property tax (`dw.FactTaxAssessment`) holds assessed values, rates and appeal dates per property: no payment detail and no tax identifier.
 
 Cash, reserves and hedges (`dw.FactCashWeek`, `dw.FactReserve`, `dw.FactRateHedge`): weekly totals and caps against a property and owning entity. No account number, bank or payment instruction, and the app moves no money.
+
+Deals (`dw.FactDeal`, `FactDealStage`, `FactDealDiligence`, `FactComparableSale`) are restricted: their own permissions (`DEALS.READ|WORK|APPROVE`), fictional targets, no counterparty or person. Scoped by an anchor property.

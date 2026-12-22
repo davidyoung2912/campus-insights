@@ -88,6 +88,10 @@ IF SCHEMA_ID(N'slacksim') IS NOT NULL EXEC(N'DROP SCHEMA slacksim');
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS dw.FactComparableSale;
+DROP TABLE IF EXISTS dw.FactDealDiligence;
+DROP TABLE IF EXISTS dw.FactDealStage;
+DROP TABLE IF EXISTS dw.FactDeal;
 DROP TABLE IF EXISTS dw.FactRateHedge;
 DROP TABLE IF EXISTS dw.FactReserve;
 DROP TABLE IF EXISTS dw.FactCashWeek;

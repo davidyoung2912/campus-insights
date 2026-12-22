@@ -5320,5 +5320,29 @@ IF OBJECT_ID(N'dw.FactRateHedge',N'U') IS NULL CREATE TABLE dw.FactRateHedge(
  CONSTRAINT FK_RateHedge_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
  CONSTRAINT CK_RateHedge_Dates CHECK(ExpiryDate>StartDate));
 GO
+/* ACQUISITIONS AND DISPOSALS (industry expansion V3c, E11). Fictional targets and disposals, the stages they reached, diligence and comparable sales. Each deal is anchored to a property
+   for scope. Read-only to the API; what is decided is an app.ReviewRecord. */
+IF OBJECT_ID(N'dw.FactDeal',N'U') IS NULL CREATE TABLE dw.FactDeal(
+ DealKey BIGINT IDENTITY PRIMARY KEY, DealCode NVARCHAR(20) NOT NULL, DealName NVARCHAR(120) NOT NULL, DirectionCode NVARCHAR(12) NOT NULL, CampusKey BIGINT NOT NULL, AnchorPropertyKey BIGINT NOT NULL,
+ Beds INT NOT NULL, Price DECIMAL(19,4) NOT NULL, CapRate DECIMAL(9,6) NOT NULL, DecisionDate DATE NULL, PlanX DECIMAL(5,2) NOT NULL, PlanY DECIMAL(5,2) NOT NULL,
+ CONSTRAINT UQ_Deal_Code UNIQUE(DealCode),
+ CONSTRAINT FK_Deal_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey),
+ CONSTRAINT FK_Deal_Property FOREIGN KEY(AnchorPropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Deal_Direction CHECK(DirectionCode IN(N'ACQUISITION',N'DISPOSAL')),
+ CONSTRAINT CK_Deal_Size CHECK(Beds>0 AND Price>=0 AND CapRate>0));
+IF OBJECT_ID(N'dw.FactDealStage',N'U') IS NULL CREATE TABLE dw.FactDealStage(
+ DealStageKey BIGINT IDENTITY PRIMARY KEY, DealKey BIGINT NOT NULL, StageCode NVARCHAR(14) NOT NULL, EnteredDate DATE NOT NULL,
+ CONSTRAINT UQ_DealStage UNIQUE(DealKey,StageCode),
+ CONSTRAINT FK_DealStage_Deal FOREIGN KEY(DealKey) REFERENCES dw.FactDeal(DealKey),
+ CONSTRAINT CK_DealStage_Code CHECK(StageCode IN(N'SCREENING',N'UNDERWRITING',N'DILIGENCE',N'COMMITTEE',N'CLOSED',N'DROPPED')));
+IF OBJECT_ID(N'dw.FactDealDiligence',N'U') IS NULL CREATE TABLE dw.FactDealDiligence(
+ DealDiligenceKey BIGINT IDENTITY PRIMARY KEY, DealKey BIGINT NOT NULL, ItemCode NVARCHAR(16) NOT NULL, Title NVARCHAR(120) NOT NULL, OpenedDate DATE NOT NULL, DueDate DATE NOT NULL, CompletedDate DATE NULL,
+ CONSTRAINT UQ_DealDiligence UNIQUE(DealKey,ItemCode),
+ CONSTRAINT FK_DealDiligence_Deal FOREIGN KEY(DealKey) REFERENCES dw.FactDeal(DealKey));
+IF OBJECT_ID(N'dw.FactComparableSale',N'U') IS NULL CREATE TABLE dw.FactComparableSale(
+ ComparableSaleKey BIGINT IDENTITY PRIMARY KEY, SaleCode NVARCHAR(20) NOT NULL, CampusKey BIGINT NOT NULL, SaleDate DATE NOT NULL, Beds INT NOT NULL, Price DECIMAL(19,4) NOT NULL, CapRate DECIMAL(9,6) NOT NULL,
+ CONSTRAINT UQ_ComparableSale_Code UNIQUE(SaleCode),
+ CONSTRAINT FK_ComparableSale_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+GO
 SET NOEXEC OFF;
 GO

@@ -77,6 +77,7 @@ public interface IReviewFactsReader
     Task<ShortStayFacts> ShortStaysAsync(ReviewScope scope, CancellationToken ct);
     Task<TaxFacts> TaxAsync(ReviewScope scope, CancellationToken ct);
     Task<CashFacts> CashAsync(ReviewScope scope, CancellationToken ct);
+    Task<DealFacts> DealsAsync(ReviewScope scope, CancellationToken ct);
     Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct);
     Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct);
     Task<UtilityFacts> UtilitiesAsync(ReviewScope scope, CancellationToken ct);
