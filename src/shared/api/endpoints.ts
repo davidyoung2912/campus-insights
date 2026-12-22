@@ -1,7 +1,7 @@
 import { http } from '../auth/instance'
 import type { MycroftConfiguration, MycroftDeliveryData, MycroftReplayResult, MycroftAdminFindingDetail, MycroftRuleDetail, WinstonBriefingAdmin, WinstonEvaluationData, DemoResetStatusData, MycroftResetResult, MycroftActivityList, MycroftActivitySummary, MycroftAdminFinding, MycroftChangeFeed, MycroftFindingDetail, MycroftFindingSummary, MycroftChartMarkers, Recommendation, MycroftRebaselineResult, MycroftRuleSummary, SimulatorOverview, SimulatorRunData, SimulatorRunRequest, WinstonAdminOverview } from './types'
 import type {
-  ActionAssignee, ActionComment, ActionOutcome, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
+  DutyWho, ExceptionOwnership, ResponsibilityOverview, ResponsibilitySetRequest, ActionAssignee, ActionComment, ActionOutcome, ActionCreateRequest, ActionItem, ActionUpdateRequest, DashboardData, Envelope, ExceptionCreateRequest, ExceptionDetail, ExceptionSummary, ExceptionUpdateRequest,
   CollectionsForecastData, DevelopmentComparisonData, ProjectGatesData, PartnershipsData, PartnerPackData, PartnerIssueData, CommitmentsData, PartnerOutcomesData, RecipientData, DeliveryData, MeetingPackData, MeetingPackRequest, AnnotationData, AnnotationCreateRequest, MetricDefinition, SearchData, PropertyStructureData, LifecycleChangeRequest, TargetProposalRequest, AccessDomainData, AccessReviewData, DelegationCreateRequest, DelegationData, PersonData,
   UserPreferences, KpiDetailData, InventoryMixData, AiAnswerData, AiCatalogueData, WinstonPagesData, WinstonBriefingData, WinstonStarterData, WinstonProposalRequest, ProposalPreviewData, ProposalOutcomeRequest, WinstonUseData, ChartLoopData, AssumptionListData, CertificationCalendarData, DataGovernanceData, DatasetGovernanceUpdateRequest, GlossaryData, LineageData, MappingCreateRequest, MappingListData, ScorecardData, ServiceNoticeCreateRequest, ServiceNoticeData, SourceContract, ExceptionRuleData, ExceptionRuleRunData, ExceptionRuleUpdateRequest, DataHealthData, DataOpsChangeData, DataOpsScenario, MycroftEvent, MycroftOverview, MycroftQuarantineItem, MycroftSource, DataQualityResultData, MetricCertificationData, PipelineRunData, CreateForecastVersionRequest, ExportJob, FilterContextData, ForecastAnalysisData, ForecastVersionData, ForecastVersionDetailData, OccupancyForecastData, PaceForecastData, ForecastAccuracyData, ScenarioData, ScenarioRequest, ScenarioSummary, WidgetLibraryData, ServerToolList, ToolRunRequest, ToolResultData, RenewalSummaryData, RenewalIntentionsData, RentRealizationData, Notification, Page, ReportDefinition, ReportSchedule, SavedView, UserContext, WorkspaceData,
 } from './types'
@@ -277,3 +277,13 @@ export const decideProjectGate = (projectId: string, gateId: string, approve: bo
 /** Collections forecast (Phase 16 part E7, requirement REV-005). */
 export const getCollectionsForecast = (filters: Record<string, string>, horizon?: number, signal?: AbortSignal) =>
   http.get<Envelope<CollectionsForecastData>>('/analytics/finance/collections-forecast', { query: horizon ? { ...filters, horizon: String(horizon) } : filters, signal })
+
+/** Who answers for what, and who owns each exception (collaboration C0). */
+export const getResponsibilities = (signal?: AbortSignal) => http.get<Envelope<ResponsibilityOverview>>('/responsibilities', { signal })
+export const setResponsibility = (body: ResponsibilitySetRequest) => http.put<Envelope<ResponsibilityOverview>>('/responsibilities', body)
+export const getWhoHandles = (propertyId: string, signal?: AbortSignal) => http.get<Envelope<DutyWho[]>>('/responsibilities/who', { query: { propertyId }, signal })
+export const listResponsibilityPeople = (scopeType: string, scopeId: string, signal?: AbortSignal) => http.get<Envelope<ActionAssignee[]>>('/responsibilities/people', { query: { scopeType, scopeId }, signal })
+export const getExceptionOwnership = (id: string, signal?: AbortSignal) => http.get<Envelope<ExceptionOwnership>>(`/exceptions/${id}/ownership`, { signal })
+export const acknowledgeException = (id: string) => http.post<Envelope<ExceptionOwnership>>(`/exceptions/${id}/ownership/acknowledge`)
+export const returnException = (id: string, reason: string) => http.post<Envelope<ExceptionOwnership>>(`/exceptions/${id}/ownership/not-mine`, { reason })
+export const assignException = (id: string, userId: string, reason?: string) => http.post<Envelope<ExceptionOwnership>>(`/exceptions/${id}/ownership/assign`, { userId, reason })

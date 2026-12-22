@@ -16,7 +16,7 @@ import { Splash } from '../shared/ui/Splash'
 import { ScrollHints } from '../shared/ui/ScrollHints'
 import { ToolsDrawerContext } from '../shared/tools/toolsSlot'
 import { EverydayToolsDrawer } from './EverydayTools'
-import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare } from './screens'
+import { About, LivingAbout, PersonaIntro, Analysis, DataHealth, Mycroft, MycroftEvents, MycroftFindings, Finding, MycroftActivity, MycroftSimulator, MycroftConfig, MycroftDelivery, MycroftRule, MycroftFindingAdmin, WinstonAdmin, Governance, Reference, Access, PropertyStructure, SearchPage, Meetings, Assistant, Asset, Development, Facilities, CrewReview, Investor, Legal, Partnerships, Finance, FinanceProperty, Marketing, Procurement, Home, Me, MeSettings, Performance, Property, Reports, WidgetGallery, Work, Responsibilities, Pricing, Collections, Turns, Maintenance, Approvals, Snapshots, WorkAction, WorkException, Kpi, Alerts, ResidentComms, Reviews, Review, Team, Decisions, PageCollections, Following, Weekly, ExportCentre, ReportBuilder, Packs, Compare } from './screens'
 import { HomeAfterSignIn } from './HomeAfterSignIn'
 import { IntroGate } from './IntroGate'
 import { Shell } from './shell/Shell'
@@ -116,6 +116,7 @@ export default function App() {
                 <Route path="me/access" element={<Access />} />
                 <Route path="me/governance" element={<Governance />} />
                 <Route path="me/glossary" element={<Reference />} />
+                <Route path="me/responsibilities" element={<Responsibilities />} />
                 {WidgetGallery && <Route path="dev/widgets" element={<WidgetGallery />} />}
                 <Route path="me" element={<Me />} />
                 <Route path="me/settings" element={<MeSettings />} />

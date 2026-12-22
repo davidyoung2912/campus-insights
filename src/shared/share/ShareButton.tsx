@@ -25,10 +25,10 @@ export function ShareButton() {
   )
 }
 
-function ShareDialog({ route, onClose }: { route: string; onClose: () => void }) {
+export function ShareDialog({ route, to = '', onClose }: { route: string; to?: string; onClose: () => void }) {
   const { owner } = useWorkspace()
   const people = useQuery({ queryKey: queryKeys.work(owner, 'share-recipients'), queryFn: ({ signal }) => listShareRecipients(signal) })
-  const [userId, setUserId] = useState('')
+  const [userId, setUserId] = useState(to)
   const [note, setNote] = useState('')
   const send = useMutation({ mutationFn: () => sharePage({ userId, route, note: note.trim() || undefined }) })
   return (

@@ -13,6 +13,7 @@ import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileDownload } from '../../../shared/ui/FileDownload'
 import { Download, RefreshCw, Send } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { WhoHandlesButton } from '../../../shared/responsibility/WhoHandles'
 import { PageLoading } from '../../../shared/ui/Skeleton'
 import { useReportFigures } from '../../../shared/tools/useReportFigures'
 import { ChartWidget } from '../../../shared/widgets/ui/ChartWidget'
@@ -68,6 +69,7 @@ export default function ReviewScreen() {
             <FileDownload icon={Download} label="Download as Excel" fileName={`${reviewCode}-review-${data.asOfDate}.xlsx`} fetchFile={() => getReviewWorkbook(reviewCode, propertyId)} />
           )}
           <ShareButton />
+          {propertyId && <WhoHandlesButton propertyId={propertyId} askRoute={`/reviews/${reviewCode}`} />}
         </div>
       </div>
       {picked && (

@@ -147,6 +147,14 @@ export const TIP_CATALOGUE: Readonly<Record<string, readonly string[]>> = {
     'You see a snapshot only if you may see every property it covers.',
     'A draft can be discarded by the person who kept it.',
   ],
+  '/me/responsibilities': [
+    'Each duty has a person and, ideally, a backup who stands in.',
+    'A property with nobody of its own for a duty uses its region, then the organization.',
+    'Being named never gives access. Only people who can already see the place can be named.',
+    'The gaps list shows duties with nobody, or nobody behind them. Fill those first.',
+    'Changing a name moves no open exception. Reassign it from the exception itself.',
+    'A regional manager can change a region and its properties; the operations lead can change everything.',
+  ],
   '/me/team': [
     'The team page is one place for a property’s or a region’s shared work.',
     'Choose a region, then a property, to narrow what is listed.',

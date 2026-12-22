@@ -34,6 +34,7 @@ export default function MeScreen() {
     { code: 'snapshots', to: '/me/snapshots', label: 'Snapshots', icon: Images, text: 'Figures kept as they were on the day, to share or compare later.' },
     { code: 'exports', to: '/me/exports', label: 'Export centre', icon: Download, text: 'Files, printable packs and calendars.' },
     { code: 'collections', to: '/me/collections', label: 'Collections', icon: FolderOpen, text: 'Pages gathered for a topic, and shared views.' },
+    has('PORTFOLIO.READ') && { code: 'responsibilities', to: '/me/responsibilities', label: 'Responsibilities', icon: Users, text: 'Who answers for each duty, and where nobody does.' },
     has('PORTFOLIO.READ') && { code: 'team', to: '/me/team', label: 'Team page', icon: Users, text: 'Open work, notes and recent decisions for your team.' },
     has('PORTFOLIO.READ') && { code: 'weekly', to: '/me/weekly', label: 'Weekly review', icon: CalendarCheck, text: 'The week on one page.' },
     has('PORTFOLIO.READ') && { code: 'decisions', to: '/me/decisions', label: 'Decision register', icon: ClipboardCheck, text: 'What was decided, by whom and when.' },

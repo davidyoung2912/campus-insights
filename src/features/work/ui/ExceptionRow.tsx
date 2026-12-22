@@ -11,6 +11,7 @@ export function ExceptionRow({ e, now }: { e: ExceptionSummary; now: number }) {
         <LevelBadge code={e.severityCode} />
         <StatusBadge code={e.statusCode} />
         {e.propertyName && <span>{e.propertyName}</span>}
+        {e.ownerName ? <span>Owner: {e.ownerName}</span> : (e.statusCode === 'OPEN' || e.statusCode === 'IN_PROGRESS') && <span className="badge badge--watch">No owner</span>}
         {e.detectedAtUtc && <span className="muted">Found {formatAge(e.detectedAtUtc, now)}</span>}
         {isNumber(e.estimatedExposure) && <span>Exposure {formatValue(e.estimatedExposure, 'CURRENCY')}</span>}
       </p>

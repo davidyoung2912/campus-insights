@@ -42,6 +42,7 @@ export const MycroftRule = screen(() => import('../features/mycroft/ui/MycroftRu
 export const MycroftFindingAdmin = screen(() => import('../features/mycroft/ui/MycroftFindingAdminScreen'))
 export const WinstonAdmin = screen(() => import('../features/mycroft/ui/WinstonAdminScreen'))
 export const Governance = screen(() => import('../features/governance/ui/GovernanceScreen'))
+export const Responsibilities = screen(() => import('../features/responsibility/ui/ResponsibilityScreen'))
 export const Reference = screen(() => import('../features/governance/ui/ReferenceScreen'))
 export const Access = screen(() => import('../features/access/ui/AccessScreen'))
 export const PropertyStructure = screen(() => import('../features/portfolio/ui/PropertyStructureScreen'))

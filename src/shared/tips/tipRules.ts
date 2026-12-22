@@ -54,6 +54,7 @@ export const TIP_ROUTES: readonly string[] = [
   '/me/governance',
   '/me/glossary',
   '/me/team',
+  '/me/responsibilities',
   '/me/decisions',
   '/me/collections',
   '/me/following',

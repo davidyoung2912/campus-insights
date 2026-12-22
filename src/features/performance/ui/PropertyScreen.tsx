@@ -4,6 +4,7 @@ import { Building2 } from '../../../shared/ui/icons'
 import { NotFound } from '../../../shared/ui/NotFound'
 import { FoundByMycroft } from '../../../shared/mycroft/FoundByMycroft'
 import { PageHeader } from '../../../shared/ui/PageHeader'
+import { WhoHandlesButton } from '../../../shared/responsibility/WhoHandles'
 import { useWorkspace } from '../../../shared/workspace/useWorkspace'
 import { useDashboard } from '../../../shared/widgets/hooks/useDashboard'
 import { isPropertyId } from '../logic/pages'
@@ -34,6 +35,7 @@ function PropertyDetail({ propertyId }: { propertyId: string }) {
           <PinButton propertyId={propertyId} />
           <FollowButton target={{ kindCode: 'PROPERTY', propertyId }} label="this property" />
           <FoundByMycroft propertyId={propertyId} />
+          <WhoHandlesButton propertyId={propertyId} askRoute={`/performance/properties/${propertyId}`} />
         </div>
         <TrendWindow months={trendMonths} onChange={setTrendMonths} />
         <DashboardBody result={result} label="the property detail" sectionScope={propertyId} extras={{ occupancy: <InventoryMixCard propertyId={propertyId} /> }} />

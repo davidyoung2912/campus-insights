@@ -8,7 +8,7 @@ import { Card } from '../ui/Card'
 import { PageLoading } from '../ui/Skeleton'
 import { SwipeItem } from '../ui/SwipeItem'
 import { formatAge } from '../widgets/logic/format'
-import { notificationLink } from './notificationLink'
+import { actionNeeded, notificationLink } from './notificationLink'
 import { useMarkRead, useNotifications } from './useNotifications'
 import { RotateCcw, ArrowRight, CheckCheck } from '../ui/icons'
 
@@ -40,6 +40,7 @@ export function NotificationList() {
                 <p className="item__title">{n.title}{!n.isRead && <span className="badge badge--info" style={{ marginInlineStart: 'var(--space-2)' }}>New</span>}</p>
                 <p>{n.summary}</p>
                 <p className="item__meta">
+                  {actionNeeded(n.typeCode) ? <span className="badge badge--watch">Action needed</span> : <span className="muted">For information</span>}
                   <span className="muted">{formatAge(n.createdAtUtc, query.dataUpdatedAt)}</span>
                   {link && <Link className="btn btn--secondary btn--small" to={link.to} aria-label={`${link.label}: ${n.summary}`}><ArrowRight aria-hidden="true" focusable="false" className="btn__icon" />{titleCase(link.label)}</Link>}
                 </p>
