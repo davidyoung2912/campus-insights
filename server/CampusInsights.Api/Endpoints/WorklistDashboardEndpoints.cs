@@ -28,6 +28,50 @@ public static class WorklistDashboardEndpoints
             => Run(q, http, current, reference, clock, ct, s.BoardAsync, WorklistDashboardBuilder.Turns))
             .RequirePermission(PermissionCodes.OperationsRead).WithName("getTurnsDashboard").WithTags(tag);
 
+        v1.MapGet("/dashboards/leads", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("leads", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.LeasingRead).WithName("getLeadsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/renewals", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("renewals", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.LeasingRead).WithName("getRenewalsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/assurance", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("assurance", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.FinanceRead).WithName("getAssuranceDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/screening", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("screening", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.ScreeningRead).WithName("getScreeningDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/changes", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("changes", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.LeasingRead).WithName("getChangesDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/assignments", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("assignments", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.OperationsRead).WithName("getAssignmentsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/deposits", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("deposits", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.PortfolioRead).WithName("getDepositsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/payments", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("payments", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.FinanceRead).WithName("getPaymentsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/addons", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("addons", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.PortfolioRead).WithName("getAddOnsDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/shortstays", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("shortstays", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.LeasingRead).WithName("getShortStaysDashboard").WithTags(tag);
+
+        v1.MapGet("/dashboards/movedays", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("movedays", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.OperationsRead).WithName("getMoveDaysDashboard").WithTags(tag);
+
         v1.MapGet("/dashboards/contracts", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("contracts", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.FinanceRead).WithName("getContractsDashboard").WithTags(tag);

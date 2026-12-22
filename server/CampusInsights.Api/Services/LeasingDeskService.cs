@@ -13,6 +13,8 @@ public interface ILeasingDeskService
     Task<DeskLeadCard> MatchAsync(UserRecord user, Guid leadId, DeskMatchRequest request, CancellationToken ct);
     Task<DeskLeadCard> InteractionAsync(UserRecord user, Guid leadId, DeskInteractionRequest request, CancellationToken ct);
     Task<DeskLeadCard> NextStepAsync(UserRecord user, Guid leadId, DeskNextStepRequest request, CancellationToken ct);
+    /// <summary>Records why a lead did not go ahead, for the Insights lead desk.</summary>
+    Task LostAsync(UserRecord user, Guid leadId, LeadLostRequest request, CancellationToken ct);
     Task<DeskLeadCard> StepDoneAsync(UserRecord user, Guid leadId, DeskStepDoneRequest request, CancellationToken ct);
     Task<DeskShareCard> ShareCardAsync(UserRecord user, Guid leadId, string? planCode, CancellationToken ct);
     Task<DeskLeadCard> ShareAsync(UserRecord user, Guid leadId, DeskShareRequest request, CancellationToken ct);
@@ -29,7 +31,7 @@ public interface ILeasingDeskService
 /// LSG13. The leasing consultant's pages: one lead per person and property over the public records at their assigned properties, who owns it, what to do next, contacts recorded (never sent), tours,
 /// hand-offs and their own quality measures. A lead outside their properties does not exist for them. Changes are audited with codes and public ids only, never an address, a name or a note.
 /// </summary>
-public sealed class LeasingDeskService(ILeasingDeskStore store, ILeasingPublicStore publicStore, ILeasingPublicService publicPages, IAuditLog audit, IClock clock) : ILeasingDeskService
+public sealed class LeasingDeskService(ILeasingDeskStore store, ILeasingPublicStore publicStore, ILeasingPublicService publicPages, IAuditLog audit, IClock clock, IAskStore asks) : ILeasingDeskService
 {
     private const string InboxNote = "One lead is one person at one property, gathered from public inquiries, tours, questions and applications at your assigned properties. The demonstration lead record is the source.";
     private const string CardNote = "Contacts you record are saved here and never sent. Screening detail and the reasons for a decision stay in the application system.";
@@ -114,6 +116,15 @@ public sealed class LeasingDeskService(ILeasingDeskStore store, ILeasingPublicSt
         var id = Guid.NewGuid();
         if (await store.AddInteractionAsync(new NewDeskInteraction(user.Id, c.PropertyKey, c.Email, id, requestId, channel, direction, category, note, clock.UtcNow), ct))
             await Audit(user, "LEASING_DESK_CONTACT", id, new { channel, direction, category }, ct);
+    }
+
+    public async Task LostAsync(UserRecord user, Guid leadId, LeadLostRequest r, CancellationToken ct)
+    {
+        var c = Find(R.Cases(await Load(user, ct)), leadId);
+        if (r.Reason is null || !AskCatalog.LossReasons.Contains(r.Reason)) throw Field("reason", "Say why.");
+        var ask = new NewAsk("leads", "LEAD_LOSS", c.PropertyKey, null, c.Id.ToString(), $"Lead lost at {c.PropertyName}", null, null, r.Reason, null, user.Id, clock.Today, clock.UtcNow);
+        if (!await asks.AddAsync(ask, ct)) throw ApiException.Conflict("A reason is already recorded for this lead.");
+        await Audit(user, "LEASING_DESK_LOST", c.Id, new { reason = r.Reason }, ct);
     }
 
     public async Task<DeskLeadCard> NextStepAsync(UserRecord user, Guid leadId, DeskNextStepRequest r, CancellationToken ct)

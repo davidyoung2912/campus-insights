@@ -1,3 +1,5 @@
+import { useMutation } from '@tanstack/react-query'
+import { recordLostLead } from '../../../shared/api/askEndpoints'
 import { useState, type ReactNode } from 'react'
 import { useSearchParams } from 'react-router'
 import { isApiError } from '../../../shared/api/errors'
@@ -7,7 +9,7 @@ import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
 import { Card } from '../../../shared/ui/Card'
 import { Field, SelectField } from '../../../shared/ui/Field'
-import { CalendarPlus, Check, CircleSlash, Eye, RefreshCw, Save, Send, UserPlus } from '../../../shared/ui/icons'
+import { Ban, CalendarPlus, Check, CircleSlash, Eye, RefreshCw, Save, Send, UserPlus } from '../../../shared/ui/icons'
 import { newId } from '../../../shared/data/newId'
 import { Skeleton } from '../../../shared/ui/Skeleton'
 import { formatDay } from '../domain/familyTasks'
@@ -224,8 +226,31 @@ function StepForms({ card }: { card: DeskLeadCard }) {
   )
 }
 
+const LOSS_REASONS = [
+  { value: 'PRICE', label: 'Price' }, { value: 'LOCATION', label: 'Location' }, { value: 'NO_REPLY', label: 'No reply from them' },
+  { value: 'CHOSE_ELSEWHERE', label: 'Chose somewhere else' }, { value: 'PLANS_CHANGED', label: 'Plans changed' }, { value: 'NO_AVAILABILITY', label: 'Nothing available' },
+]
+
+/** Why a lead did not go ahead. The Insights lead desk counts these. */
+function LostForm({ card }: { card: DeskLeadCard }) {
+  const [reason, setReason] = useState('PRICE')
+  const send = useMutation({ mutationFn: () => recordLostLead(card.lead.id, reason) })
+  return (
+    <Card labelledBy="dl-h">
+      <h2 id="dl-h">Did not go ahead?</h2>
+      {send.isSuccess ? <p role="status">Recorded.</p> : (
+        <div className="form-flow">
+          <SelectField label="Why" value={reason} options={LOSS_REASONS} onChange={setReason} />
+          <Button icon={Ban} variant="secondary" disabled={send.isPending} onClick={() => send.mutate()}>Record reason</Button>
+          <Failed error={send.error} />
+        </div>
+      )}
+    </Card>
+  )
+}
+
 export function DeskNextStepPage() {
-  return <ForLead>{(c) => <StepForms card={c} />}</ForLead>
+  return <ForLead>{(c) => <><StepForms card={c} /><LostForm key={c.lead.id} card={c} /></>}</ForLead>
 }
 
 function OwnerForm({ inbox }: { inbox: DeskInbox }) {

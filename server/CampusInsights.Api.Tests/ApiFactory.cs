@@ -234,6 +234,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>
             services.AddSingleton<ITouchpointStore>(Touchpoints);
             services.RemoveAll<IMoveInStore>();
             services.AddSingleton<IMoveInStore>(MoveIn);
+            services.RemoveAll<IAskStore>();
+            services.AddSingleton<IAskStore, EmptyAskStore>();
             services.RemoveAll<IDailyStore>();
             services.AddSingleton<IDailyStore>(Daily);
             services.RemoveAll<ICommunityStore>();

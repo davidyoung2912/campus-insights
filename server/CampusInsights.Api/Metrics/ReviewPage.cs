@@ -5,7 +5,12 @@ using CampusInsights.Api.Domain;
 namespace CampusInsights.Api.Metrics;
 
 /// <summary>What a row on a built page may be used for. It stays on the server: the browser sends back only the row key.</summary>
-public sealed record ReviewTarget(Guid? RecordId, string? SubjectCode, Guid? PropertyId, Guid? ProjectId, string Title, IReadOnlySet<string> Actions, decimal? Amount = null);
+public sealed record ReviewTarget(Guid? RecordId, string? SubjectCode, Guid? PropertyId, Guid? ProjectId, string Title, IReadOnlySet<string> Actions, decimal? Amount = null)
+{
+    /// <summary>What each list's row carried, when one code is in more than one list.</summary>
+    public IReadOnlyDictionary<string, decimal?> Amounts { get; init; } = new Dictionary<string, decimal?>();
+    public decimal? AmountFor(string actionCode) => Amounts.TryGetValue(actionCode, out var amount) ? amount : Amount;
+}
 
 public sealed record BuiltReview(ReviewData Data, IReadOnlyDictionary<string, ReviewTarget> Targets);
 
@@ -106,11 +111,24 @@ public sealed class ReviewPage(ReviewDefinition definition, DateOnly asOf, IRead
                 if (rule.KeepSubject && records.Any(r => r.KindCode == rule.Kind && r.SubjectCode == line.Key && ReviewStatus.IsLive(r.StatusCode))) continue;
                 if (Offer(rule) is { } action) offered.Add(action);
             }
-            if (offered.Count > 0)
-                _targets[line.Key] = new ReviewTarget(null, line.Key, line.PropertyId, line.ProjectId, line.Title, offered.Select(a => a.ActionCode).ToHashSet(StringComparer.Ordinal), line.Amount);
+            if (offered.Count > 0) Target(line, offered);
             rows.Add(new ReviewListRow(line.Key, Cells(line.Cells), offered, Queues: QueuesAbout(line.Key, offered.Count > 0)));
         }
         _lists.Add(new ReviewList(key, title, Columns(columns), rows, empty, all.Count));
+    }
+
+    /// <summary>The same code can be a row in two lists; it keeps the buttons of both.</summary>
+    private void Target(ReviewLine line, List<ReviewAction> offered)
+    {
+        var earlier = _targets.GetValueOrDefault(line.Key);
+        var actions = new HashSet<string>(earlier?.Actions ?? new HashSet<string>(), StringComparer.Ordinal);
+        var amounts = new Dictionary<string, decimal?>(earlier?.Amounts ?? new Dictionary<string, decimal?>(), StringComparer.Ordinal);
+        foreach (var action in offered)
+        {
+            actions.Add(action.ActionCode);
+            amounts[action.ActionCode] = line.Amount;
+        }
+        _targets[line.Key] = new ReviewTarget(null, line.Key, line.PropertyId, line.ProjectId, line.Title, actions, line.Amount) { Amounts = amounts };
     }
 
     /// <summary>A list of managed records of the given kinds, waiting ones first. <paramref name="allow"/> can hold an action back (an approval limit, say).</summary>

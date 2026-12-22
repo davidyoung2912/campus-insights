@@ -65,6 +65,17 @@ public interface IReviewFactsReader
     Task<IReadOnlyList<ReviewPropertyRow>> PropertiesAsync(ReviewScope scope, CancellationToken ct);
     Task<IReadOnlyList<ReviewRecordRow>> RecordsAsync(ReviewScope scope, string reviewCode, CancellationToken ct);
 
+    Task<LeadDeskFacts> LeadsAsync(ReviewScope scope, CancellationToken ct);
+    Task<RenewalDeskFacts> RenewalsAsync(ReviewScope scope, CancellationToken ct);
+    Task<AssuranceFacts> AssuranceAsync(ReviewScope scope, CancellationToken ct);
+    Task<ScreeningFacts> ScreeningAsync(ReviewScope scope, CancellationToken ct);
+    Task<ChangeFacts> ChangesAsync(ReviewScope scope, CancellationToken ct);
+    Task<AssignmentFacts> AssignmentsAsync(ReviewScope scope, CancellationToken ct);
+    Task<DepositFacts> DepositsAsync(ReviewScope scope, CancellationToken ct);
+    Task<PaymentFacts> PaymentsAsync(ReviewScope scope, CancellationToken ct);
+    Task<AddOnFacts> AddOnsAsync(ReviewScope scope, CancellationToken ct);
+    Task<ShortStayFacts> ShortStaysAsync(ReviewScope scope, CancellationToken ct);
+    Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct);
     Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct);
     Task<UtilityFacts> UtilitiesAsync(ReviewScope scope, CancellationToken ct);
     Task<MarketFacts> MarketAsync(ReviewScope scope, CancellationToken ct);

@@ -15,6 +15,7 @@ import { authProvider } from '../../../shared/auth/instance'
 import { ConnectAgreements } from './ConnectAgreements'
 import { CrewCompany } from './CrewCompany'
 import { FamilyNotifications } from './FamilyNotifications'
+import { LeasingGroupEnquiryCard } from './LeasingGroupEnquiry'
 import { LeasingPreferencesCard, LeasingVerifyCard } from './LeasingProspect'
 
 /** Me: the relationship in plain words, the page's plan, display settings and the account controls (sign in as someone else, sign out). */
@@ -47,7 +48,7 @@ export default function ConstituentMe() {
         {app.id === 'family' && signedIn && (profile.code === 'guarantor' || profile.code === 'payer' || profile.code === 'emergency') && <FamilyNotifications />}
         {app.id === 'crew' && signedIn && <CrewCompany />}
         {app.id === 'connect' && signedIn && <ConnectAgreements />}
-        {app.id === 'leasing' && signedIn && (profile.code === 'verified' || profile.code === 'applicant') && <><LeasingVerifyCard /><LeasingPreferencesCard /></>}
+        {app.id === 'leasing' && signedIn && (profile.code === 'verified' || profile.code === 'applicant') && <><LeasingVerifyCard /><LeasingPreferencesCard /><LeasingGroupEnquiryCard /></>}
         <Banner kind="info" title={signedIn ? 'Signed in' : preview ? 'Preview' : 'Visitor'}><p>{preview ? `You are looking around as ${profile.name}. There are no accounts yet; sign out to try another persona.` : signedIn ? `You are signed in as ${profile.name}. Which pages you see follows your relationship. Sign in as someone else to see the difference.` : `You are browsing as ${profile.name}. Sign in to save choices.`}</p></Banner>
         <div className="button-stack">
           <Button variant="primary" icon={LogOut} onClick={() => void leave()}>{signedIn || preview ? 'Sign out' : 'Leave'}</Button>

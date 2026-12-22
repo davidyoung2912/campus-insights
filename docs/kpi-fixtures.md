@@ -1923,3 +1923,95 @@ NOI growth by property is AST-001 for one property: (current - prior) / prior, o
 |---|---|---|
 | Claim bins, largest 5,000 | five bins of 1,000; the top value joins the last | 1, 2, 1, 1, 3 |
 | Fewer than 8 claims | too few | no chart |
+
+## 81. Lead desk (industry expansion V2a, E25)
+
+Window: prospects whose first inquiry is in the 91 days to the as-of date. Starting values, untuned: reply target 24 hours, reply bars 3 hours wide.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Replied to | Leads with a reply, application or lease, over inquiries | UNAVAILABLE with no inquiries |
+| Median hours to first reply | Middle whole hour over leads with a reply | (1 h x2, 3 h x1, 10 h x2) = 3; (1, 3) = 2 |
+| Reply bars | Equal 3 hour bars from zero, empty ones kept | (0 h x2, 2 h x1, 7 h x4) = 3, 0, 4 |
+| Waiting past target | No reply, not lost, asked at least one day before the as-of date | |
+
+## 82. Renewal desk (V2b, E26)
+
+This year's fall leases; last year's read as of a year earlier. Starting values, untuned: offer rule 3% above the rent now, unanswered curve 60 days in steps of 5.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Offer price | Rent now x 1.03, whole amount | 700 = 721 |
+| Offered | Offered beds over expiring beds | |
+| Accepted | Accepted beds over offered beds | |
+| Beds at risk | Declined, or no answer by the deadline | |
+| Still unanswered | Offers at least 60 days old, share with no answer by each step | 4 offers, answers at day 5 and 12: 1, 0.75 at day 5, 0.5 at day 60 |
+
+## 83. Revenue assurance (V2c, E28)
+
+This year's fall leases, months due to the as-of date.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Not billed as contracted | Months with no bill, short bills, concession applied past the contract | 700 + 50 + (200 - 100) = 850 |
+| Clean | No missed money and cover on file, over leases checked | A lease without cover is not clean |
+
+## 84. Screening and guarantors (V2d, E1)
+
+Applications in the 91 days to the as-of date. Starting values, untuned: box minimum 5, band three standard errors.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Median days to clear | Applications with every check finished | (1,2,3,4,5) = 3; quarter of (1,2,3,4) = 1.75 |
+| Expected band | Overall share plus or minus 3 standard errors, within 0 and 1 | 10% of 100 = 1% to 19% |
+
+## 85. Lease changes (V2e, E2)
+
+This fall's and next fall's signed leases. Starting values, untuned: arrivals due within 60 days, in-place curve 84 days in weeks.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Lost before move-in | Cancelled and no-show beds over next fall's signed beds | |
+| Still in place | Leases signed at least 84 days ago, share not cancelled by each week | Same rule as the unanswered curve (section 82) |
+
+## 86. Room assignment (V2f, E3)
+
+Bed leases for next fall; sharing and change requests for this fall.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Proposed bed | Longest signed first: plan signed for, then a matching unit, then an empty unit, then any | Early riser joins the early riser's unit; the other takes the empty unit |
+| Matched unit | Two or more placed, all with the same early and quiet answers | |
+
+## 87. Security deposits (V2g, E4)
+
+Move-outs in the 12 months to the as-of date. Starting values, untuned: warning 7 days, return bins 5 days, demonstration deadline 30 days.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Returned late or overdue | Returned after the deadline, or still open past it, over move-outs | |
+| Refunded | Held less deductions (never below zero), returned deposits only | |
+
+## V2 exception rules
+
+Ten count rules (seed 76), thresholds untuned. On: leads unanswered (above 5), rent unbilled (above 5), deposits overdue (above 0). The rest are seeded off.
+
+## 88. Payments and cash timing (V2h, E5)
+
+This fall's rent payments due to the as-of date. Starting values, untuned: grace 5 days, autopay target 60%.
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Paid late or unpaid | Paid (or still unpaid) more than 5 days after due, over payments due | |
+| On autopay | Autopay payments over payments due | |
+
+## 89. Add-ons, short stays and move-in days (V2i to V2k, E6 to E8)
+
+| Figure | Rule | Fixture |
+|---|---|---|
+| Add-on revenue | Billed items only, at the property's monthly price | |
+| Stay value | Beds x nights x nightly rate | 10 x 14 x 40 = 5,600 |
+| Turn conflict | Leaves on or after 1 August | 15 June no, 1 August yes |
+| Slot over capacity | Booked above the slot's capacity | |
+
+Starting values, untuned: inventory use target 90%, readiness good at 95% and watch at 80%.

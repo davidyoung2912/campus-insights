@@ -1715,6 +1715,8 @@ A built report can be saved with `POST /reports` (definition `{"dashboard":"buil
 
 Also added in this run: `GET /partnerships/{id}/outcomes` (`PARTNER.READ`; money only with `FINANCE.READ`), and `GET /dashboards/contracts|utilities|market|experience|capital|close|people|risk` (the review's own permission) for the Home board.
 
+Industry expansion V2 adds reviews behind the same two routes (`GET /reviews/{code}`, `POST /reviews/{code}/actions/{actionCode}`) and a Home dashboard for each: `leads` (`LEASING.READ`; `ask-follow-up` and `close-follow-up` need `ACTIONS.WRITE`; `GET /dashboards/leads`). `addons` (`PORTFOLIO.READ`), `shortstays` (`LEASING.READ`) and `movedays` (`OPERATIONS.READ`), with a dashboard each. `payments` (`FINANCE.READ`; work needs `COLLECTIONS.WORK`, plan approval `COLLECTIONS.APPROVE`). `deposits` (`PORTFOLIO.READ`; statements and disputes need `ACTIONS.WRITE`, approval `COLLECTIONS.APPROVE`). `assignments` (`OPERATIONS.READ`; actions need `ACTIONS.WRITE`). `changes` (`LEASING.READ`; work needs `PRICING.PROPOSE`, waivers `PRICING.APPROVE`). `screening` (`SCREENING.READ`, its own permissions `SCREENING.WORK` and `SCREENING.APPROVE`). `assurance` (`FINANCE.READ`; requests need `COLLECTIONS.WORK`, approvals `COLLECTIONS.APPROVE`). `renewals` (`LEASING.READ`; offers, responses and releases need `PRICING.PROPOSE`, price exceptions `PRICING.APPROVE`).
+
 ### Resident communications (CL7)
 
 Staff side of Campus Living. Scope is applied in SQL through `app.fnAllowedProperty`; residents appear as account and unit codes only.
@@ -1950,3 +1952,6 @@ Staff only. A case belongs to one property and grants nothing: each linked recor
 
 `PATCH` of an action to BLOCKED is refused (409) when it has no open blocker.
 
+### Entries from other apps (industry expansion V2l)
+
+`GET` and `POST /living/asks` (`LIVING.USE`): what a resident can ask of the office and what they have asked. `POST /leasing/me/group-enquiry` (`LEASING.USE`): a group or short-stay enquiry about a listed property. `POST /leasing/team/leads/{leadId}/lost` (`LEASINGTEAM.LEADS`): why a lead did not go ahead. Each files a record on the matching Insights review.

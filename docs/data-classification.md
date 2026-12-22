@@ -103,3 +103,13 @@ A snapshot stores the rows of one dashboard table as they were (property names a
 - On the device only, per user: the time of the last visit, the pinned compare properties (public ids) and kept report-builder choices. Pack commentary is typed into the page for printing and is not stored.
 
 - Resident communications (`app.ResidentBroadcast`, CL7) record who on staff sent which catalogue template to which audience (kind and code, a property and a size), who approved it and when. They hold no resident name and no free text; audit entries carry codes and counts only. Not cached by the service worker.
+
+## Industry expansion V2 data
+
+All synthetic. Contact history and lost reasons (`dw.FactLeadContact`, `dw.FactLeadLoss`) hold codes and times against a prospect code: no names, addresses, phone numbers or message text. Read-only to the API, scoped by property, never cached by the service worker.
+
+Screening (`dw.FactApplicationCheck`) is restricted: its own permissions (`SCREENING.READ|WORK|APPROVE`), result and flag codes only, no document, score, income figure or personal detail.
+
+### V2 entries from other apps (V2l)
+
+Residents' asks (arrival, cancellation, roommate preferences, room change, add-ons), prospects' group enquiries and the desk's lost-lead reasons are `app.ReviewRecord` rows. A resident sees only their own; staff see those of properties in their scope. Notes and organisation names are not written to the audit log. All synthetic.

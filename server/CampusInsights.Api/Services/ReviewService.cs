@@ -99,7 +99,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
         {
             var record = new NewReviewRecord(rule.Review, rule.Kind,
                 target is null ? values.PropertyId : target.ProjectId is null ? target.PropertyId : null, target?.ProjectId,
-                rule.KeepSubject ? target?.SubjectCode : null, TitleFor(rule, target, values), values with { Amount = values.Amount ?? target?.Amount }, rule.To);
+                rule.KeepSubject ? target?.SubjectCode : null, TitleFor(rule, target, values), values with { Amount = values.Amount ?? target?.AmountFor(rule.ActionCode) }, rule.To);
             if (!await store.InsertAsync(scope, record, ct)) throw Gone();
         }
 
@@ -185,6 +185,17 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
 
         var built = reviewCode switch
         {
+            "leads" => LeasingWorkReviews.Leads(page, await store.LeadsAsync(scope, ct)),
+            "renewals" => LeasingWorkReviews.Renewals(page, await store.RenewalsAsync(scope, ct)),
+            "assurance" => RevenueReviews.Assurance(page, await store.AssuranceAsync(scope, ct)),
+            "screening" => ScreeningReviews.Screening(page, await store.ScreeningAsync(scope, ct)),
+            "changes" => LeaseChangeReviews.Changes(page, await store.ChangesAsync(scope, ct)),
+            "assignments" => AssignmentReviews.Assignments(page, await store.AssignmentsAsync(scope, ct)),
+            "deposits" => DepositReviews.Deposits(page, await store.DepositsAsync(scope, ct)),
+            "payments" => PaymentReviews.Payments(page, await store.PaymentsAsync(scope, ct)),
+            "addons" => ResidenceReviews.AddOns(page, await store.AddOnsAsync(scope, ct)),
+            "shortstays" => ResidenceReviews.ShortStays(page, await store.ShortStaysAsync(scope, ct)),
+            "movedays" => ResidenceReviews.MoveDays(page, await store.MoveDaysAsync(scope, ct)),
             "contracts" => SupplyReviews.Contracts(page, await store.ContractsAsync(scope, ct)),
             "utilities" => SupplyReviews.Utilities(page, await store.UtilitiesAsync(scope, ct)),
             "market" => GrowthReviews.Market(page, await store.MarketAsync(scope, ct)),

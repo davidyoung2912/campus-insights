@@ -246,3 +246,16 @@ Plan `collaboration-c3-plan.md`. Tables `app.CaseFile`, `.CaseLink`, `.CaseParti
 Server: `Domain/CaseRules.cs` (stages, templates, blocker chain, question checks; tests `CaseRulesTests.cs`); `Data/{Case,Blocker,FigureQuestion}Store.cs`; `Services/{Case,Blocker,FigureQuestion}Service.cs`; `Endpoints/CaseEndpoints.cs` (`/cases`, `/blockers`, `/figure-questions`). Case conversations are thread subject `CASE`. Inbox sources in `InboxStore.SourceSql`. `ActionService` refuses BLOCKED without an open blocker.
 Client: `features/work/ui/{CasesSection,CaseScreen,NewCaseDialog,CasesCard,BlockerCard}.tsx` (`/work?tab=cases`, `/work/cases/:caseId`), `features/work/logic/cases.ts`, `shared/ask/AskFigure.tsx`, `shared/api/caseEndpoints.ts`.
 Rules: a case grants nothing, so every link is asked of `IThreadStore.SubjectAsync` and its permission; a new linkable type needs `CaseRules.LinkTypes`, the `CK_CaseLink_Type` check and a status in `CaseStore.StatusAsync`. Causes, notes, questions and answers never go into the audit log.
+
+Expansion V2 (industry plan; checkpoint `docs/industry-expansion-v2-plan.md`). V2a lead desk (review `leads`): `dw.FactLeadContact|FactLeadLoss`, seed 65, `Data/ReviewStore.Leads.cs`, `Metrics/LeasingWorkReviews.cs`; review areas and search in `features/reviews/logic/reviewAreas.ts`; a review shows four charts, then "More views". Fixtures: `docs/kpi-fixtures.md` section 81.
+V2b renewal desk (`renewals`): `dw.FactRenewalOffer`, seed 66, `ReviewStore.Renewals.cs`; fixtures section 82.
+V2c revenue assurance (`assurance`): `dw.FactLeaseBilling|FactLeaseCover`, seed 67, `ReviewStore.Assurance.cs`, `Metrics/RevenueReviews.cs`; fixtures section 83.
+V2d screening (`screening`, permissions `SCREENING.*` in seed 68): `dw.FactApplicationCheck`, `ReviewStore.Screening.cs`, `Metrics/ScreeningReviews.cs`; fixtures section 84.
+V2e lease changes (`changes`): `dw.FactLeaseChange|FactArrivalConfirmation`, seed 69, `ReviewStore.Changes.cs`, `Metrics/LeaseChangeReviews.cs`; fixtures section 85.
+V2f room assignment (`assignments`): `dw.FactResidentPreference|FactRoomAssignment|FactRoomChangeRequest`, seed 70, `ReviewStore.Assignments.cs`, `Metrics/AssignmentReviews.cs` (matching rule); fixtures section 86.
+V2g security deposits (`deposits`): `dw.FactDeposit|FactDepositDeduction`, seed 71, `ReviewStore.Deposits.cs`, `Metrics/DepositReviews.cs`; statements are `app.ReviewRecord` with lines; fixtures section 87.
+V2h payments (`payments`): `dw.FactRentPayment|FactAidDisbursement`, seed 72, `ReviewStore.Payments.cs`, `Metrics/PaymentReviews.cs`; fixtures section 88.
+V2i to V2k (`addons`, `shortstays`, `movedays`): `dw.FactAddOnInventory|FactAddOnUse|FactShortStay|FactArrivalSlot|FactArrival`, seeds 73 to 75, `ReviewStore.Residence.cs`, `Metrics/ResidenceReviews.cs`; fixtures section 89.
+
+- Expansion V2l (other apps): `Domain/AskCatalog.cs`, `Data/AskStore.cs`, `Services/AskService.cs`, `Endpoints/AskEndpoints.cs` (`/living/asks`, `/leasing/me/group-enquiry`, `/leasing/team/leads/{leadId}/lost`); UI `LivingAsks.tsx`, `LeasingGroupEnquiry.tsx`, `LostForm` in `LeasingDesk.tsx`. A new resident ask needs a catalogue entry and a close action in `ReviewCatalog` (`AskCatalogTests`).
+- Expansion V2 rules: ten count kinds in `ExceptionRules.cs`, seed 76 (three on).

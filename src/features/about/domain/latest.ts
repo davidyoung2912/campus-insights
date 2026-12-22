@@ -10,8 +10,8 @@ import type { Beat } from './sections'
 
 export const PROOF: readonly Stat[] = [
   { value: '36', label: 'tools beside the page' },
-  { value: '8', label: 'working reviews' },
-  { value: '32', label: 'kinds of warning rule' },
+  { value: '19', label: 'working reviews' },
+  { value: '42', label: 'kinds of warning rule' },
   { value: '20', label: 'steps Winston can prepare' },
   { value: '45', label: 'chart views' },
 ]
@@ -20,7 +20,7 @@ export interface Door { to: string; title: string; text: string }
 
 export const NEW_DOORS: readonly Door[] = [
   { to: '/about/story', title: 'Follow one problem to the end', text: 'A property falls behind. Seven steps from the warning to the result.' },
-  { to: '/about/product', title: 'Work the business, not just watch it', text: 'Set a rate, chase a balance, move a unit turn along, approve a purchase. Eight reviews and four operating pages.' },
+  { to: '/about/product', title: 'Work the business, not just watch it', text: 'Set a rate, chase a balance, move a unit turn along, approve a purchase. Reviews and four operating pages.' },
   { to: '/about/tools', title: 'Tools that read the page', text: 'Thirty-six instruments that start from what is on screen and show their working.' },
   { to: '/about/assistant', title: 'Winston on every page', text: 'Explains a figure, walks you through a screen and prepares the next step for you to confirm.' },
   { to: '/about/together', title: 'Work that moves between people', text: 'Hand-offs, approvals, meeting mode, decisions and snapshots, all tied to the records they are about.' },
@@ -65,6 +65,17 @@ export const SPOTLIGHTS: readonly Spotlight[] = [
 export interface ReviewCard { code: string; icon: Point['icon']; title: string; see: string; act: readonly string[] }
 
 export const REVIEW_CARDS: readonly ReviewCard[] = [
+  { code: 'leads', icon: 'marketing', title: 'Lead desk', see: 'Inquiries, how fast they are answered, what is waiting and why leads are lost.', act: ['Ask a property for follow-up', 'See who has waited longest', 'Mark a follow-up done'] },
+  { code: 'renewals', icon: 'users', title: 'Renewal desk', see: 'Every expiring lease, its offer, the answer and the beds at risk.', act: ['Send an offer record', 'Propose another price for a second person', 'Release a declined bed'] },
+  { code: 'assurance', icon: 'finance', title: 'Revenue assurance', see: 'Each lease against what was billed, its concession and its cover.', act: ['Ask to back-bill or write off, with approval', 'End a concession that ran on', 'Record a cover certificate'] },
+  { code: 'screening', icon: 'shield', title: 'Screening and guarantors', see: 'Checks on applications as codes: what is open, slow or flagged. Nobody is scored.', act: ['Ask for a document and record a result', 'Escalate a suspect document', 'Ask for a guarantor exception, approved by someone else'] },
+  { code: 'changes', icon: 'users', title: 'Lease changes', see: 'Signed leases that fall through or move, what was recovered and who has not confirmed.', act: ['Confirm an arrival or record a cancellation', 'Offer a re-let or reopen the bed', 'Ask for a fee waiver, approved by someone else'] },
+  { code: 'assignments', icon: 'users', title: 'Room assignment', see: 'Who has no bed yet, part-filled units and requests to move.', act: ['Accept a proposed bed', 'Hold a unit', 'Approve a room change'] },
+  { code: 'deposits', icon: 'finance', title: 'Security deposits', see: 'Deposits after move-out: deadlines, deductions, late returns and disputes.', act: ['Build a statement, approved by someone else', 'Record the refund', 'Open and resolve a dispute'] },
+  { code: 'payments', icon: 'finance', title: 'Payments and cash timing', see: 'How rent is paid, what comes back, autopay take-up and cash around aid days.', act: ['Start an autopay drive', 'Apply or waive a returned-payment fee', 'Set a plan around an aid day, approved by someone else'] },
+  { code: 'addons', icon: 'finance', title: 'Add-on revenue', see: 'Parking, pets, furniture and storage: held, unbilled and waited for.', act: ['Send an unbilled item for billing', 'Give a space to someone waiting', 'Propose a price, approved by someone else'] },
+  { code: 'shortstays', icon: 'users', title: 'Summer and short stays', see: 'Summer, intern and conference enquiries, held blocks and turn conflicts.', act: ['Log and quote an enquiry', 'Ask to approve a group block', 'Flag a conflict with the turn'] },
+  { code: 'movedays', icon: 'users', title: 'Move-in days', see: 'Arrival slots, queues, faults and readiness for move-in.', act: ['Open slots and plan staffing', 'Move a booking or record a condition check', 'Raise a fault to maintenance'] },
   { code: 'contracts', icon: 'finance', title: 'Contracts and purchasing', see: 'Spend against budget, contracts ending and invoices to check.', act: ['Request and approve a purchase', 'Start a renewal or tender', 'Catch an invoice billed twice'] },
   { code: 'utilities', icon: 'data', title: 'Utilities', see: 'Consumption against an expected band, weather and last year.', act: ['Open an investigation', 'Record the fix and expected saving', 'Approve overage billing'] },
   { code: 'market', icon: 'chart', title: 'Market and demand', see: 'Enrolment, new supply and beds per student by campus.', act: ['Log a rent survey', 'Watch new supply', 'Feed an assumption into a forecast scenario'] },

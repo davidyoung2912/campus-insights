@@ -266,6 +266,54 @@
       "kind": "seed"
     },
     {
+      "file": "seed/65-v2-leads.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/66-v2-renewals.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/67-v2-assurance.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/68-v2-screening.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/69-v2-changes.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/70-v2-assignments.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/71-v2-deposits.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/72-v2-payments.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/73-v2-addons.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/74-v2-shortstays.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/75-v2-movedays.sql",
+      "kind": "seed"
+    },
+    {
+      "file": "seed/76-v2-rules.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

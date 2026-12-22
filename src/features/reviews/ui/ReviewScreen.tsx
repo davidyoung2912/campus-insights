@@ -11,7 +11,7 @@ import { Button } from '../../../shared/ui/Button'
 import { Dialog } from '../../../shared/ui/Dialog'
 import { Field, SelectField } from '../../../shared/ui/Field'
 import { FileDownload } from '../../../shared/ui/FileDownload'
-import { Download, List, ListChecks, RefreshCw, Send } from '../../../shared/ui/icons'
+import { ChartColumn, Download, List, ListChecks, RefreshCw, Send } from '../../../shared/ui/icons'
 import { PageHeader } from '../../../shared/ui/PageHeader'
 import { WhoHandlesButton } from '../../../shared/responsibility/WhoHandles'
 import { PageLoading } from '../../../shared/ui/Skeleton'
@@ -116,9 +116,13 @@ export default function ReviewScreen() {
   )
 }
 
+/** Charts shown before the rest are asked for. */
+const FIRST_CHARTS = 4
+
 function Body({ data, pick, handlers }: { data: ReviewData; pick: (p: Picked) => void; handlers: ListHandlers }) {
   const [queue, setQueue] = useState<string | null>(null)
   const [label, setLabel] = useState<string | null>(null)
+  const [moreViews, setMoreViews] = useState(false)
   const queues = queueCounts(data.lists)
   const labels = pickable(data.lists, data.charts.flatMap((c) => c.series.flatMap((s) => s.points.map((p) => p.label ?? String(p.x)))))
   const choose = (next: string) => setLabel(labels.find((l) => sameLabel(l, next)) ?? null)
@@ -143,8 +147,11 @@ function Body({ data, pick, handlers }: { data: ReviewData; pick: (p: Picked) =>
       )}
       {data.lists.map((list) => <ReviewListCard key={list.key} list={list} queue={queue} label={label} {...handlers} />)}
       <ChartPickContext value={choose}>
-        {data.charts.map((chart) => <ChartWidget key={chart.title} chart={chart} headingLevel={2} />)}
+        {data.charts.slice(0, moreViews ? undefined : FIRST_CHARTS).map((chart) => <ChartWidget key={chart.title} chart={chart} headingLevel={2} />)}
       </ChartPickContext>
+      {data.charts.length > FIRST_CHARTS && (
+        <Button icon={ChartColumn} variant="secondary" aria-expanded={moreViews} onClick={() => setMoreViews(!moreViews)}>{moreViews ? 'Fewer views' : `More views (${data.charts.length - FIRST_CHARTS})`}</Button>
+      )}
       <p className="muted">{data.basis} As of {data.asOfDate}.</p>
     </>
   )

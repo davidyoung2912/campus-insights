@@ -62,10 +62,23 @@ public static class ExceptionRules
     public const string ResidentLowPulsesAbove = "RESIDENT_LOW_PULSES_ABOVE";
     public const string ResidentUrgentUnansweredAbove = "RESIDENT_URGENT_UNANSWERED_ABOVE";
 
+    // Industry expansion V2: the revenue and protection reviews.
+    public const string LeadsUnansweredAbove = "LEADS_UNANSWERED_ABOVE";
+    public const string RenewalsLapsedAbove = "RENEWALS_LAPSED_ABOVE";
+    public const string RentUnbilledAbove = "RENT_UNBILLED_ABOVE";
+    public const string ChecksStaleAbove = "CHECKS_STALE_ABOVE";
+    public const string ArrivalsUnconfirmedAbove = "ARRIVALS_UNCONFIRMED_ABOVE";
+    public const string DepositsOverdueAbove = "DEPOSITS_OVERDUE_ABOVE";
+    public const string PaymentsReturnedAbove = "PAYMENTS_RETURNED_ABOVE";
+    public const string AddOnsUnbilledAbove = "ADDONS_UNBILLED_ABOVE";
+    public const string StayConflictsAbove = "STAY_CONFLICTS_ABOVE";
+    public const string ArrivalSlotsOverAbove = "ARRIVAL_SLOTS_OVER_ABOVE";
+
     public static readonly IReadOnlyList<string> Kinds = [OccupancyBelow, PastDueAbove, OverdueWorkOrdersAbove, DatasetStatusAtLeast, TurnsAtRiskAbove, PreventiveOverdueAbove, BrokenPromisesAbove,
         VendorUninsuredAbove, CovenantHeadroomBelow, InspectionsOverdueAbove, VacantPositionsAbove,
         BudgetCommittedAbove, ContractsUnreviewedAbove, DuplicateInvoicesAbove, NewSupplyAbove, EnrolmentChangeBelow, NoTourSpendAbove, ScoreDropAbove, DebtMaturingAbove, PlansNotSellingAbove, PlansSoldEarlyAbove, ConcessionOverCapAbove, CollectionRateBelow, RollTo60Above, TurnsStuckAbove, TurnFailuresAbove, RepeatFailuresAbove, UrgentElectricalAbove,
-        ResidentRequestsOverdueAbove, ResidentDisputesAbove, ResidentLowPulsesAbove, ResidentUrgentUnansweredAbove];
+        ResidentRequestsOverdueAbove, ResidentDisputesAbove, ResidentLowPulsesAbove, ResidentUrgentUnansweredAbove,
+        LeadsUnansweredAbove, RenewalsLapsedAbove, RentUnbilledAbove, ChecksStaleAbove, ArrivalsUnconfirmedAbove, DepositsOverdueAbove, PaymentsReturnedAbove, AddOnsUnbilledAbove, StayConflictsAbove, ArrivalSlotsOverAbove];
 
     /// <summary>The first day of the month the as-of date falls in: the period an exception is about and the unit of deduplication.</summary>
     public static DateOnly PeriodOf(DateOnly asOf) => new(asOf.Year, asOf.Month, 1);
@@ -149,6 +162,16 @@ public static class ExceptionRules
         ResidentDisputesAbove => $"Residents disputing what they were asked to confirm at {propertyName}",
         ResidentLowPulsesAbove => $"Low resident ratings after an interaction at {propertyName}",
         ResidentUrgentUnansweredAbove => $"Urgent resident items with no answer at {propertyName}",
+        LeadsUnansweredAbove => $"Leads waiting for a reply at {propertyName}",
+        RenewalsLapsedAbove => $"Renewal offers lapsing at {propertyName}",
+        RentUnbilledAbove => $"Rent not billed at {propertyName}",
+        ChecksStaleAbove => $"Screening checks waiting at {propertyName}",
+        ArrivalsUnconfirmedAbove => $"Arrivals not confirmed at {propertyName}",
+        DepositsOverdueAbove => $"Deposits past their return date at {propertyName}",
+        PaymentsReturnedAbove => $"Payments coming back at {propertyName}",
+        AddOnsUnbilledAbove => $"Add-ons not billed at {propertyName}",
+        StayConflictsAbove => $"Short stays running into the turn at {propertyName}",
+        ArrivalSlotsOverAbove => $"Arrival slots over capacity at {propertyName}",
         _ => rule.RuleName,
     };
 
@@ -190,6 +213,16 @@ public static class ExceptionRules
             ResidentDisputesAbove => $"{v} acknowledgements are disputed and still open, waiting on staff, above the rule threshold of {t} ({rule.RuleCode}).",
             ResidentLowPulsesAbove => $"{v} resident ratings of {ResidentCommsParameters.LowPulseRating} or lower in the last {ResidentCommsParameters.LowPulseWindowDays} days, above the rule threshold of {t} ({rule.RuleCode}).",
             ResidentUrgentUnansweredAbove => $"{v} urgent items have gone {ResidentCommsParameters.UrgentUnansweredDays} days or more without an answer, above the rule threshold of {t} ({rule.RuleCode}).",
+            LeadsUnansweredAbove => $"{v} leads have had no reply for a day or more, above the rule threshold of {t} ({rule.RuleCode}).",
+            RenewalsLapsedAbove => $"{v} renewal offers passed their deadline in the last 60 days with no answer, above the rule threshold of {t} ({rule.RuleCode}).",
+            RentUnbilledAbove => $"{v} of this fall's rent charges have no bill, above the rule threshold of {t} ({rule.RuleCode}).",
+            ChecksStaleAbove => $"{v} screening checks have been open more than 14 days, above the rule threshold of {t} ({rule.RuleCode}).",
+            ArrivalsUnconfirmedAbove => $"{v} leases starting within 60 days have no confirmed arrival, above the rule threshold of {t} ({rule.RuleCode}).",
+            DepositsOverdueAbove => $"{v} deposits are past the date they were due back, above the rule threshold of {t} ({rule.RuleCode}).",
+            PaymentsReturnedAbove => $"{v} payments were returned in the last 30 days, above the rule threshold of {t} ({rule.RuleCode}).",
+            AddOnsUnbilledAbove => $"{v} add-ons are in use and not billed, above the rule threshold of {t} ({rule.RuleCode}).",
+            StayConflictsAbove => $"{v} held short stays have not left when the August turn starts, above the rule threshold of {t} ({rule.RuleCode}).",
+            ArrivalSlotsOverAbove => $"{v} arrival slots have more booked than they hold, above the rule threshold of {t} ({rule.RuleCode}).",
             _ => rule.RuleName,
         };
     }
@@ -198,7 +231,7 @@ public static class ExceptionRules
     public static string? ThresholdProblem(string kind, decimal threshold) => kind switch
     {
         OccupancyBelow or PastDueAbove => threshold is < 0 or > 100 ? "Use a percentage from 0 to 100." : null,
-        OverdueWorkOrdersAbove or TurnsAtRiskAbove or PreventiveOverdueAbove or BrokenPromisesAbove or VendorUninsuredAbove or InspectionsOverdueAbove or VacantPositionsAbove or ContractsUnreviewedAbove or DuplicateInvoicesAbove or NewSupplyAbove or PlansNotSellingAbove or PlansSoldEarlyAbove or ConcessionOverCapAbove or TurnsStuckAbove or RepeatFailuresAbove or UrgentElectricalAbove or ResidentRequestsOverdueAbove or ResidentDisputesAbove or ResidentLowPulsesAbove or ResidentUrgentUnansweredAbove => threshold < 0 || threshold != decimal.Truncate(threshold) || threshold > 100_000 ? "Use a whole number from 0 to 100000." : null,
+        OverdueWorkOrdersAbove or TurnsAtRiskAbove or PreventiveOverdueAbove or BrokenPromisesAbove or VendorUninsuredAbove or InspectionsOverdueAbove or VacantPositionsAbove or ContractsUnreviewedAbove or DuplicateInvoicesAbove or NewSupplyAbove or PlansNotSellingAbove or PlansSoldEarlyAbove or ConcessionOverCapAbove or TurnsStuckAbove or RepeatFailuresAbove or UrgentElectricalAbove or ResidentRequestsOverdueAbove or ResidentDisputesAbove or ResidentLowPulsesAbove or ResidentUrgentUnansweredAbove or LeadsUnansweredAbove or RenewalsLapsedAbove or RentUnbilledAbove or ChecksStaleAbove or ArrivalsUnconfirmedAbove or DepositsOverdueAbove or PaymentsReturnedAbove or AddOnsUnbilledAbove or StayConflictsAbove or ArrivalSlotsOverAbove => threshold < 0 || threshold != decimal.Truncate(threshold) || threshold > 100_000 ? "Use a whole number from 0 to 100000." : null,
         CovenantHeadroomBelow => threshold is < 0 or > 5 ? "Use a cover margin from 0 to 5." : null,
         DatasetStatusAtLeast => threshold is < 1 or > 4 || threshold != decimal.Truncate(threshold) ? "Use a status rank from 1 (uncertified) to 4 (unavailable)." : null,
         BudgetCommittedAbove => Between(threshold, 0, 500),

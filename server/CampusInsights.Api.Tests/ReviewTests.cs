@@ -122,7 +122,7 @@ public class ReviewTests
             Assert.NotNull(ReviewCatalog.Find(rule.Review));
             Assert.All(rule.Fields, f => Assert.Contains(f.Key, (string[])["title", "note", "amount", "secondAmount", "thirdAmount", "fourthAmount", "fifthAmount", "targetDate", "choice"]));
             if (rule.SecondPerson) Assert.Equal(ReviewMode.Transition, rule.Mode);
-            if (rule.Mode == ReviewMode.Transition) Assert.Contains(ReviewCatalog.Actions, a => a.Review == rule.Review && a.Kind == rule.Kind && a.Mode != ReviewMode.Transition);
+            if (rule.Mode == ReviewMode.Transition) Assert.True(AskCatalog.Find(rule.Kind) is not null || ReviewCatalog.Actions.Any(a => a.Review == rule.Review && a.Kind == rule.Kind && a.Mode != ReviewMode.Transition), rule.ActionCode);
         }
         Assert.Equal(ReviewCatalog.Actions.Count, ReviewCatalog.Actions.Select(a => (a.Review, a.ActionCode)).Distinct().Count());
     }

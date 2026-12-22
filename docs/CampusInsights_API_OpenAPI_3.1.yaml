@@ -1454,6 +1454,358 @@ paths:
         schema:
           type: string
           format: uuid
+  /api/v1/dashboards/leads:
+    get:
+      summary: "Get the Lead desk review as Home widgets"
+      operationId: getLeadsDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/renewals:
+    get:
+      summary: "Get the Renewal desk review as Home widgets"
+      operationId: getRenewalsDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/assurance:
+    get:
+      summary: "Get the Revenue assurance review as Home widgets"
+      operationId: getAssuranceDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/screening:
+    get:
+      summary: "Get the Screening and guarantors review as Home widgets"
+      operationId: getScreeningDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - SCREENING.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/changes:
+    get:
+      summary: "Get the Lease changes review as Home widgets"
+      operationId: getChangesDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/assignments:
+    get:
+      summary: "Get the Room assignment review as Home widgets"
+      operationId: getAssignmentsDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/deposits:
+    get:
+      summary: "Get the Security deposits review as Home widgets"
+      operationId: getDepositsDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/payments:
+    get:
+      summary: "Get the Payments and cash timing review as Home widgets"
+      operationId: getPaymentsDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - FINANCE.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/addons:
+    get:
+      summary: "Get the Add-on revenue review as Home widgets"
+      operationId: getAddOnsDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/shortstays:
+    get:
+      summary: "Get the Summer and short stays review as Home widgets"
+      operationId: getShortStaysDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
+  /api/v1/dashboards/movedays:
+    get:
+      summary: "Get the Move-in days review as Home widgets"
+      operationId: getMoveDaysDashboard
+      tags:
+      - Dashboards
+      description: "The review's headline figures and first chart. propertyId applies."
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - OPERATIONS.READ
+      parameters:
+      - $ref: '#/components/parameters/asOfDate'
+      - name: propertyId
+        in: query
+        schema:
+          type: string
+          format: uuid
   /api/v1/dashboards/contracts:
     get:
       summary: "Get the Contracts and purchasing review as Home widgets"
@@ -20036,6 +20388,126 @@ paths:
         '503': *id002
       x-required-permissions:
       - LIVING.USE
+  /api/v1/living/asks:
+    get:
+      summary: "What the resident can ask of the office, and what they have asked"
+      operationId: getLivingAsks
+      tags:
+      - "Campus Living"
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentAsksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+      security:
+      - bearerAuth: []
+    post:
+      summary: "Ask the office for something"
+      operationId: createLivingAsk
+      tags:
+      - "Campus Living"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAskRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ResidentAsksDataEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVING.USE
+      security:
+      - bearerAuth: []
+  /api/v1/leasing/me/group-enquiry:
+    post:
+      summary: "Send a group or short-stay enquiry"
+      operationId: createLeasingGroupEnquiry
+      tags:
+      - "Campus Leasing"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateGroupEnquiryRequest'
+      responses:
+        '204':
+          description: Recorded.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASING.USE
+      security:
+      - bearerAuth: []
+  /api/v1/leasing/team/leads/{leadId}/lost:
+    post:
+      summary: "Record why a lead did not go ahead"
+      operationId: setLeasingDeskLeadLost
+      tags:
+      - "Campus Leasing"
+      parameters:
+      - name: leadId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeadLostRequest'
+      responses:
+        '204':
+          description: Recorded.
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASINGTEAM.LEADS
+      security:
+      - bearerAuth: []
   /api/v1/living/arrival/booking:
     post:
       summary: "Book an arrival slot"
@@ -26711,6 +27183,65 @@ components:
         minimum: 1
         maximum: 6
   schemas:
+    AskChoiceData:
+      type: object
+      required: [code, label]
+      properties:
+        code: { type: string }
+        label: { type: string }
+    AskKindData:
+      type: object
+      required: [code, label, choices]
+      properties:
+        code: { type: string }
+        label: { type: string }
+        choices: { type: array, items: { $ref: '#/components/schemas/AskChoiceData' } }
+    AskData:
+      type: object
+      required: [label, status, askedOn]
+      properties:
+        label: { type: string }
+        choice: { type: [string, 'null'] }
+        note: { type: [string, 'null'] }
+        status: { type: string }
+        askedOn: { type: string, format: date }
+    ResidentAsksData:
+      type: object
+      required: [kinds, asks]
+      properties:
+        kinds: { type: array, items: { $ref: '#/components/schemas/AskKindData' } }
+        asks: { type: array, items: { $ref: '#/components/schemas/AskData' } }
+    CreateAskRequest:
+      type: object
+      required: [kind]
+      properties:
+        kind: { type: string }
+        choice: { type: [string, 'null'] }
+        note: { type: [string, 'null'], maxLength: 300 }
+    CreateGroupEnquiryRequest:
+      type: object
+      required: [propertyId, organisation, beds, arrivalDate]
+      properties:
+        propertyId: { type: string, format: uuid }
+        organisation: { type: string, maxLength: 100 }
+        beds: { type: integer, minimum: 1, maximum: 500 }
+        arrivalDate: { type: string, format: date }
+    LeadLostRequest:
+      type: object
+      required: [reason]
+      properties:
+        reason: { type: string }
+    ResidentAsksDataEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/ResidentAsksData'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
     CasePerson:
       type: object
       properties:

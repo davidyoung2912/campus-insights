@@ -33,6 +33,9 @@ public static class PermissionCodes
     public const string CollectionsWork = "COLLECTIONS.WORK";
     public const string CollectionsApprove = "COLLECTIONS.APPROVE";
     public const string TurnsWork = "TURNS.WORK";
+    public const string ScreeningRead = "SCREENING.READ";
+    public const string ScreeningWork = "SCREENING.WORK";
+    public const string ScreeningApprove = "SCREENING.APPROVE";
     public const string SupplyWork = "SUPPLY.WORK";
     public const string SupplyApprove = "SUPPLY.APPROVE";
     public const string MarketWork = "MARKET.WORK";

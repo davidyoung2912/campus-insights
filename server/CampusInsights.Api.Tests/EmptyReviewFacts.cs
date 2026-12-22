@@ -7,6 +7,17 @@ public sealed class EmptyReviewFacts : IReviewFactsReader
 {
     public Task<IReadOnlyList<ReviewPropertyRow>> PropertiesAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult<IReadOnlyList<ReviewPropertyRow>>([]);
     public Task<IReadOnlyList<ReviewRecordRow>> RecordsAsync(ReviewScope scope, string reviewCode, CancellationToken ct) => Task.FromResult<IReadOnlyList<ReviewRecordRow>>([]);
+    public Task<LeadDeskFacts> LeadsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new LeadDeskFacts([], [], [], [], []));
+    public Task<RenewalDeskFacts> RenewalsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new RenewalDeskFacts([]));
+    public Task<AssuranceFacts> AssuranceAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new AssuranceFacts([], []));
+    public Task<ScreeningFacts> ScreeningAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ScreeningFacts([]));
+    public Task<ChangeFacts> ChangesAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ChangeFacts([]));
+    public Task<AssignmentFacts> AssignmentsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new AssignmentFacts([], [], [], []));
+    public Task<DepositFacts> DepositsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new DepositFacts([], [], []));
+    public Task<PaymentFacts> PaymentsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new PaymentFacts([], [], [], [], []));
+    public Task<AddOnFacts> AddOnsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new AddOnFacts([], [], []));
+    public Task<ShortStayFacts> ShortStaysAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ShortStayFacts([]));
+    public Task<MoveDayFacts> MoveDaysAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new MoveDayFacts([], []));
     public Task<ContractFacts> ContractsAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new ContractFacts([], [], [], [], [], []));
     public Task<UtilityFacts> UtilitiesAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new UtilityFacts([], [], [], []));
     public Task<MarketFacts> MarketAsync(ReviewScope scope, CancellationToken ct) => Task.FromResult(new MarketFacts([], [], []));

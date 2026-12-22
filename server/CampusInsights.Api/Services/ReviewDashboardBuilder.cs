@@ -8,6 +8,17 @@ public static class ReviewDashboardBuilder
 {
     private static (string Figures, string Chart) Keys(string reviewCode) => reviewCode switch
     {
+        "leads" => ("leads-figures", "leads-chart"),
+        "renewals" => ("renewals-figures", "renewals-chart"),
+        "assurance" => ("assurance-figures", "assurance-chart"),
+        "screening" => ("screening-figures", "screening-chart"),
+        "changes" => ("changes-figures", "changes-chart"),
+        "assignments" => ("assignments-figures", "assignments-chart"),
+        "deposits" => ("deposits-figures", "deposits-chart"),
+        "payments" => ("payments-figures", "payments-chart"),
+        "addons" => ("addons-figures", "addons-chart"),
+        "shortstays" => ("shortstays-figures", "shortstays-chart"),
+        "movedays" => ("movedays-figures", "movedays-chart"),
         "contracts" => ("contracts-figures", "contracts-chart"),
         "utilities" => ("utilities-figures", "utilities-chart"),
         "market" => ("market-figures", "market-chart"),

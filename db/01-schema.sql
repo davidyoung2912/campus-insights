@@ -755,7 +755,7 @@ IF OBJECT_ID(N'ops.ExceptionRule',N'U') IS NULL CREATE TABLE ops.ExceptionRule(
  ExceptionTypeCode NVARCHAR(40) NOT NULL, MetricCode NVARCHAR(40) NULL, DatasetCode NVARCHAR(80) NULL, SeverityCode NVARCHAR(20) NOT NULL,
  ThresholdValue DECIMAL(19,4) NOT NULL, IsEnabled BIT NOT NULL DEFAULT(1), UpdatedAtUtc DATETIME2(3) NOT NULL DEFAULT SYSUTCDATETIME(),
  CONSTRAINT UQ_ExceptionRule_Code UNIQUE(RuleCode),
- CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE',N'VENDOR_UNINSURED_ABOVE',N'COVENANT_HEADROOM_BELOW',N'INSPECTIONS_OVERDUE_ABOVE',N'VACANT_POSITIONS_ABOVE',N'BUDGET_COMMITTED_ABOVE',N'CONTRACTS_UNREVIEWED_ABOVE',N'DUPLICATE_INVOICES_ABOVE',N'NEW_SUPPLY_ABOVE',N'ENROLMENT_CHANGE_BELOW',N'NO_TOUR_SPEND_ABOVE',N'SCORE_DROP_ABOVE',N'DEBT_MATURING_ABOVE',N'PLANS_NOT_SELLING_ABOVE',N'PLANS_SOLD_EARLY_ABOVE',N'CONCESSION_OVER_CAP_ABOVE',N'COLLECTION_RATE_BELOW',N'ROLL_TO_60_ABOVE',N'TURNS_STUCK_ABOVE',N'TURN_FAILURES_ABOVE',N'REPEAT_FAILURES_ABOVE',N'URGENT_ELECTRICAL_ABOVE',N'RESIDENT_REQUESTS_OVERDUE_ABOVE',N'RESIDENT_DISPUTES_ABOVE',N'RESIDENT_LOW_PULSES_ABOVE',N'RESIDENT_URGENT_UNANSWERED_ABOVE')),
+ CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE',N'VENDOR_UNINSURED_ABOVE',N'COVENANT_HEADROOM_BELOW',N'INSPECTIONS_OVERDUE_ABOVE',N'VACANT_POSITIONS_ABOVE',N'BUDGET_COMMITTED_ABOVE',N'CONTRACTS_UNREVIEWED_ABOVE',N'DUPLICATE_INVOICES_ABOVE',N'NEW_SUPPLY_ABOVE',N'ENROLMENT_CHANGE_BELOW',N'NO_TOUR_SPEND_ABOVE',N'SCORE_DROP_ABOVE',N'DEBT_MATURING_ABOVE',N'PLANS_NOT_SELLING_ABOVE',N'PLANS_SOLD_EARLY_ABOVE',N'CONCESSION_OVER_CAP_ABOVE',N'COLLECTION_RATE_BELOW',N'ROLL_TO_60_ABOVE',N'TURNS_STUCK_ABOVE',N'TURN_FAILURES_ABOVE',N'REPEAT_FAILURES_ABOVE',N'URGENT_ELECTRICAL_ABOVE',N'RESIDENT_REQUESTS_OVERDUE_ABOVE',N'RESIDENT_DISPUTES_ABOVE',N'RESIDENT_LOW_PULSES_ABOVE',N'RESIDENT_URGENT_UNANSWERED_ABOVE',N'LEADS_UNANSWERED_ABOVE',N'RENEWALS_LAPSED_ABOVE',N'RENT_UNBILLED_ABOVE',N'CHECKS_STALE_ABOVE',N'ARRIVALS_UNCONFIRMED_ABOVE',N'DEPOSITS_OVERDUE_ABOVE',N'PAYMENTS_RETURNED_ABOVE',N'ADDONS_UNBILLED_ABOVE',N'STAY_CONFLICTS_ABOVE',N'ARRIVAL_SLOTS_OVER_ABOVE')),
  CONSTRAINT CK_ExceptionRule_Severity CHECK(SeverityCode IN(N'LOW',N'MEDIUM',N'HIGH',N'CRITICAL')));
 GO
 IF OBJECT_ID(N'app.Exception',N'U') IS NULL CREATE TABLE app.Exception(
@@ -2621,11 +2621,11 @@ IF OBJECT_ID(N'app.PreventiveTask',N'U') IS NULL CREATE TABLE app.PreventiveTask
  CONSTRAINT FK_Preventive_User FOREIGN KEY(CompletedByUserKey) REFERENCES app.AppUser(AppUserKey));
 GO
 /* The exception rule kinds grew with this batch (and again with Campus Living CL7). An existing database has the older CHECK: replace it once. */
-IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind' AND definition NOT LIKE N'%RESIDENT_URGENT_UNANSWERED_ABOVE%')
+IF EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind' AND definition NOT LIKE N'%ARRIVAL_SLOTS_OVER_ABOVE%')
  ALTER TABLE ops.ExceptionRule DROP CONSTRAINT CK_ExceptionRule_Kind;
 GO
 IF NOT EXISTS(SELECT 1 FROM sys.check_constraints WHERE name=N'CK_ExceptionRule_Kind')
- ALTER TABLE ops.ExceptionRule ADD CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE',N'VENDOR_UNINSURED_ABOVE',N'COVENANT_HEADROOM_BELOW',N'INSPECTIONS_OVERDUE_ABOVE',N'VACANT_POSITIONS_ABOVE',N'BUDGET_COMMITTED_ABOVE',N'CONTRACTS_UNREVIEWED_ABOVE',N'DUPLICATE_INVOICES_ABOVE',N'NEW_SUPPLY_ABOVE',N'ENROLMENT_CHANGE_BELOW',N'NO_TOUR_SPEND_ABOVE',N'SCORE_DROP_ABOVE',N'DEBT_MATURING_ABOVE',N'PLANS_NOT_SELLING_ABOVE',N'PLANS_SOLD_EARLY_ABOVE',N'CONCESSION_OVER_CAP_ABOVE',N'COLLECTION_RATE_BELOW',N'ROLL_TO_60_ABOVE',N'TURNS_STUCK_ABOVE',N'TURN_FAILURES_ABOVE',N'REPEAT_FAILURES_ABOVE',N'URGENT_ELECTRICAL_ABOVE',N'RESIDENT_REQUESTS_OVERDUE_ABOVE',N'RESIDENT_DISPUTES_ABOVE',N'RESIDENT_LOW_PULSES_ABOVE',N'RESIDENT_URGENT_UNANSWERED_ABOVE'));
+ ALTER TABLE ops.ExceptionRule ADD CONSTRAINT CK_ExceptionRule_Kind CHECK(RuleKindCode IN(N'OCCUPANCY_BELOW',N'PAST_DUE_ABOVE',N'OVERDUE_WORK_ORDERS_ABOVE',N'DATASET_STATUS_AT_LEAST',N'TURNS_AT_RISK_ABOVE',N'PREVENTIVE_OVERDUE_ABOVE',N'BROKEN_PROMISES_ABOVE',N'VENDOR_UNINSURED_ABOVE',N'COVENANT_HEADROOM_BELOW',N'INSPECTIONS_OVERDUE_ABOVE',N'VACANT_POSITIONS_ABOVE',N'BUDGET_COMMITTED_ABOVE',N'CONTRACTS_UNREVIEWED_ABOVE',N'DUPLICATE_INVOICES_ABOVE',N'NEW_SUPPLY_ABOVE',N'ENROLMENT_CHANGE_BELOW',N'NO_TOUR_SPEND_ABOVE',N'SCORE_DROP_ABOVE',N'DEBT_MATURING_ABOVE',N'PLANS_NOT_SELLING_ABOVE',N'PLANS_SOLD_EARLY_ABOVE',N'CONCESSION_OVER_CAP_ABOVE',N'COLLECTION_RATE_BELOW',N'ROLL_TO_60_ABOVE',N'TURNS_STUCK_ABOVE',N'TURN_FAILURES_ABOVE',N'REPEAT_FAILURES_ABOVE',N'URGENT_ELECTRICAL_ABOVE',N'RESIDENT_REQUESTS_OVERDUE_ABOVE',N'RESIDENT_DISPUTES_ABOVE',N'RESIDENT_LOW_PULSES_ABOVE',N'RESIDENT_URGENT_UNANSWERED_ABOVE',N'LEADS_UNANSWERED_ABOVE',N'RENEWALS_LAPSED_ABOVE',N'RENT_UNBILLED_ABOVE',N'CHECKS_STALE_ABOVE',N'ARRIVALS_UNCONFIRMED_ABOVE',N'DEPOSITS_OVERDUE_ABOVE',N'PAYMENTS_RETURNED_ABOVE',N'ADDONS_UNBILLED_ABOVE',N'STAY_CONFLICTS_ABOVE',N'ARRIVAL_SLOTS_OVER_ABOVE'));
 GO
 /* ACTION FOLLOW-THROUGH (expansion batch 2, B3). A measure on an action, team queues, hand-offs the receiver accepts, requests for information and frozen table snapshots. */
 IF OBJECT_ID(N'app.ActionMeasure',N'U') IS NULL CREATE TABLE app.ActionMeasure(
@@ -4957,6 +4957,165 @@ IF OBJECT_ID(N'app.FigureQuestionTarget',N'U') IS NULL CREATE TABLE app.FigureQu
  CONSTRAINT UQ_FigureQuestionTarget UNIQUE(FigureQuestionKey,AppUserKey),
  CONSTRAINT FK_FigureQuestionTarget_Question FOREIGN KEY(FigureQuestionKey) REFERENCES app.FigureQuestion(FigureQuestionKey),
  CONSTRAINT FK_FigureQuestionTarget_User FOREIGN KEY(AppUserKey) REFERENCES app.AppUser(AppUserKey));
+GO
+/* LEAD DESK (industry expansion V2a, E25). Contact history and lost reasons over the warehouse prospects: codes only, no names or message text. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactLeadContact',N'U') IS NULL CREATE TABLE dw.FactLeadContact(
+ LeadContactKey BIGINT IDENTITY PRIMARY KEY, ProspectKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ContactAtUtc DATETIME2(3) NOT NULL,
+ DirectionCode NVARCHAR(3) NOT NULL, ChannelCode NVARCHAR(12) NOT NULL, OutcomeCode NVARCHAR(12) NOT NULL,
+ CONSTRAINT FK_LeadContact_Prospect FOREIGN KEY(ProspectKey) REFERENCES dw.FactProspect(ProspectKey),
+ CONSTRAINT FK_LeadContact_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeadContact_Direction CHECK(DirectionCode IN(N'IN',N'OUT')),
+ CONSTRAINT CK_LeadContact_Channel CHECK(ChannelCode IN(N'EMAIL',N'PHONE',N'TEXT',N'IN_PERSON')),
+ CONSTRAINT CK_LeadContact_Outcome CHECK(OutcomeCode IN(N'INQUIRY',N'REACHED',N'NO_ANSWER',N'MESSAGE_LEFT')));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_LeadContact_Prospect' AND object_id=OBJECT_ID(N'dw.FactLeadContact')) CREATE INDEX IX_LeadContact_Prospect ON dw.FactLeadContact(ProspectKey,ContactAtUtc) INCLUDE(DirectionCode);
+IF OBJECT_ID(N'dw.FactLeadLoss',N'U') IS NULL CREATE TABLE dw.FactLeadLoss(
+ LeadLossKey BIGINT IDENTITY PRIMARY KEY, ProspectKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, LostDate DATE NOT NULL, ReasonCode NVARCHAR(20) NOT NULL,
+ CONSTRAINT UQ_LeadLoss_Prospect UNIQUE(ProspectKey),
+ CONSTRAINT FK_LeadLoss_Prospect FOREIGN KEY(ProspectKey) REFERENCES dw.FactProspect(ProspectKey),
+ CONSTRAINT FK_LeadLoss_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeadLoss_Reason CHECK(ReasonCode IN(N'PRICE',N'LOCATION',N'NO_REPLY',N'CHOSE_ELSEWHERE',N'PLANS_CHANGED',N'NO_AVAILABILITY')));
+GO
+/* RENEWAL DESK (industry expansion V2b, E26). The sales history of renewal offers, one to a lease. Read-only to the API: offers and answers people record are app.ReviewRecord. */
+IF OBJECT_ID(N'dw.FactRenewalOffer',N'U') IS NULL CREATE TABLE dw.FactRenewalOffer(
+ RenewalOfferKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, OfferDate DATE NOT NULL, DeadlineDate DATE NOT NULL,
+ OfferedMonthlyRent DECIMAL(19,4) NOT NULL, ResponseCode NVARCHAR(10) NULL, ResponseDate DATE NULL, CounterMonthlyRent DECIMAL(19,4) NULL,
+ CONSTRAINT UQ_RenewalOffer_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_RenewalOffer_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_RenewalOffer_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_RenewalOffer_Amounts CHECK(OfferedMonthlyRent>0 AND (CounterMonthlyRent IS NULL OR CounterMonthlyRent>0)),
+ CONSTRAINT CK_RenewalOffer_Response CHECK((ResponseCode IS NULL AND ResponseDate IS NULL) OR (ResponseCode IN(N'ACCEPTED',N'DECLINED') AND ResponseDate>=OfferDate)));
+GO
+/* REVENUE ASSURANCE (industry expansion V2c, E28). What billing actually posted for each lease and month, to check against the contract schedule, and the resident liability
+   cover on file. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactLeaseBilling',N'U') IS NULL CREATE TABLE dw.FactLeaseBilling(
+ LeaseBillingKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ChargeDate DATE NOT NULL,
+ BilledRent DECIMAL(19,4) NOT NULL, BilledConcession DECIMAL(19,4) NOT NULL DEFAULT(0), CorrectedDate DATE NULL, CorrectedAmount DECIMAL(19,4) NULL,
+ CONSTRAINT UQ_LeaseBilling_Grain UNIQUE(LeaseKey,ChargeDate),
+ CONSTRAINT FK_LeaseBilling_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_LeaseBilling_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeaseBilling_Amounts CHECK(BilledRent>=0 AND BilledConcession>=0),
+ CONSTRAINT CK_LeaseBilling_Corrected CHECK((CorrectedDate IS NULL AND CorrectedAmount IS NULL) OR (CorrectedDate IS NOT NULL AND CorrectedAmount>0)));
+IF OBJECT_ID(N'dw.FactLeaseCover',N'U') IS NULL CREATE TABLE dw.FactLeaseCover(
+ LeaseCoverKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ProvidedDate DATE NOT NULL, ExpiryDate DATE NOT NULL,
+ CONSTRAINT UQ_LeaseCover_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_LeaseCover_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_LeaseCover_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeaseCover_Dates CHECK(ExpiryDate>=ProvidedDate));
+GO
+/* SCREENING AND GUARANTORS (industry expansion V2d, E1). Checks a person made on an application, as codes: no document, score or personal detail. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactApplicationCheck',N'U') IS NULL CREATE TABLE dw.FactApplicationCheck(
+ ApplicationCheckKey BIGINT IDENTITY PRIMARY KEY, ApplicationKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, CheckTypeCode NVARCHAR(20) NOT NULL,
+ RequestedDate DATE NOT NULL, CompletedDate DATE NULL, ResultCode NVARCHAR(12) NULL, FlagCode NVARCHAR(20) NULL,
+ CONSTRAINT UQ_ApplicationCheck_Type UNIQUE(ApplicationKey,CheckTypeCode),
+ CONSTRAINT FK_ApplicationCheck_Application FOREIGN KEY(ApplicationKey) REFERENCES dw.FactApplication(ApplicationKey),
+ CONSTRAINT FK_ApplicationCheck_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ApplicationCheck_Type CHECK(CheckTypeCode IN(N'IDENTITY',N'INCOME',N'RENTAL_HISTORY',N'GUARANTOR')),
+ CONSTRAINT CK_ApplicationCheck_Result CHECK(ResultCode IS NULL OR ResultCode IN(N'VERIFIED',N'NEEDS_MORE',N'FLAGGED')),
+ CONSTRAINT CK_ApplicationCheck_Flag CHECK(FlagCode IS NULL OR FlagCode IN(N'NAME_MISMATCH',N'EXPIRED_DOCUMENT',N'ALTERED_DOCUMENT',N'UNREADABLE',N'INCOMPLETE')));
+GO
+/* LEASE CHANGES (industry expansion V2e, E2). What happened to a signed lease, with a coded reason, and who has said they are coming. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactLeaseChange',N'U') IS NULL CREATE TABLE dw.FactLeaseChange(
+ LeaseChangeKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ChangeTypeCode NVARCHAR(12) NOT NULL, ReasonCode NVARCHAR(20) NOT NULL,
+ ChangeDate DATE NOT NULL, ReletDate DATE NULL, RecoveredAmount DECIMAL(19,4) NULL,
+ CONSTRAINT UQ_LeaseChange_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_LeaseChange_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_LeaseChange_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_LeaseChange_Type CHECK(ChangeTypeCode IN(N'CANCELLATION',N'NO_SHOW',N'TRANSFER',N'EARLY_END')),
+ CONSTRAINT CK_LeaseChange_Reason CHECK(ReasonCode IN(N'FOUND_ELSEWHERE',N'PRICE',N'SCHOOL_PLANS',N'FINANCES',N'ROOMMATES',N'NOT_ADMITTED',N'UNIT_ISSUE',N'OTHER')),
+ CONSTRAINT CK_LeaseChange_Relet CHECK((ReletDate IS NULL AND RecoveredAmount IS NULL) OR (ReletDate>=ChangeDate AND RecoveredAmount>=0)));
+IF OBJECT_ID(N'dw.FactArrivalConfirmation',N'U') IS NULL CREATE TABLE dw.FactArrivalConfirmation(
+ ArrivalConfirmationKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, ConfirmedDate DATE NOT NULL,
+ CONSTRAINT UQ_ArrivalConfirmation_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_ArrivalConfirmation_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_ArrivalConfirmation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+GO
+/* ROOM ASSIGNMENT (industry expansion V2f, E3). Which bed a signed resident has, two coded living preferences and requests to change room. No protected characteristic is
+   held or used. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactResidentPreference',N'U') IS NULL CREATE TABLE dw.FactResidentPreference(
+ ResidentPreferenceKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, EarlyRiser BIT NOT NULL, PrefersQuiet BIT NOT NULL,
+ CONSTRAINT UQ_ResidentPreference_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_ResidentPreference_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_ResidentPreference_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey));
+IF OBJECT_ID(N'dw.FactRoomAssignment',N'U') IS NULL CREATE TABLE dw.FactRoomAssignment(
+ RoomAssignmentKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, BedKey BIGINT NOT NULL, AssignedDate DATE NOT NULL,
+ CONSTRAINT UQ_RoomAssignment_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_RoomAssignment_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_RoomAssignment_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_RoomAssignment_Bed FOREIGN KEY(BedKey) REFERENCES dw.DimBed(BedKey));
+IF OBJECT_ID(N'dw.FactRoomChangeRequest',N'U') IS NULL CREATE TABLE dw.FactRoomChangeRequest(
+ RoomChangeRequestKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, RequestedDate DATE NOT NULL, ReasonCode NVARCHAR(16) NOT NULL,
+ CONSTRAINT UQ_RoomChangeRequest_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_RoomChangeRequest_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_RoomChangeRequest_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_RoomChangeRequest_Reason CHECK(ReasonCode IN(N'ROOMMATE',N'NOISE',N'SCHEDULE',N'ROOM',N'FRIENDS')));
+GO
+/* SECURITY DEPOSITS (industry expansion V2g, E4). The history of deposits at move-out. The statements people build are app.ReviewRecord with its lines; Campus Living's own
+   residents stay in app.ResidentDeposit. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactDeposit',N'U') IS NULL CREATE TABLE dw.FactDeposit(
+ DepositKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, HeldAmount DECIMAL(19,4) NOT NULL, MoveOutDate DATE NOT NULL,
+ DeadlineDate DATE NOT NULL, ReturnedDate DATE NULL, DisputedDate DATE NULL,
+ CONSTRAINT UQ_Deposit_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_Deposit_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_Deposit_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Deposit_Amount CHECK(HeldAmount>=0),
+ CONSTRAINT CK_Deposit_Dates CHECK(DeadlineDate>=MoveOutDate AND (ReturnedDate IS NULL OR ReturnedDate>=MoveOutDate)));
+IF OBJECT_ID(N'dw.FactDepositDeduction',N'U') IS NULL CREATE TABLE dw.FactDepositDeduction(
+ DepositDeductionKey BIGINT IDENTITY PRIMARY KEY, DepositKey BIGINT NOT NULL, DeductionTypeCode NVARCHAR(16) NOT NULL, DeductionAmount DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_DepositDeduction_Type UNIQUE(DepositKey,DeductionTypeCode),
+ CONSTRAINT FK_DepositDeduction_Deposit FOREIGN KEY(DepositKey) REFERENCES dw.FactDeposit(DepositKey),
+ CONSTRAINT CK_DepositDeduction_Type CHECK(DeductionTypeCode IN(N'CLEANING',N'DAMAGE',N'PAINT',N'KEYS',N'UNPAID_RENT')),
+ CONSTRAINT CK_DepositDeduction_Amount CHECK(DeductionAmount>0));
+GO
+/* PAYMENTS AND CASH TIMING (industry expansion V2h, E5). How each month's rent was paid, what came back, and when financial aid reaches each campus. No card or bank
+   detail is held. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactRentPayment',N'U') IS NULL CREATE TABLE dw.FactRentPayment(
+ RentPaymentKey BIGINT IDENTITY PRIMARY KEY, LeaseKey BIGINT NOT NULL, PropertyKey BIGINT NOT NULL, DueDate DATE NOT NULL, PaidDate DATE NULL, PaymentAmount DECIMAL(19,4) NOT NULL,
+ MethodCode NVARCHAR(12) NOT NULL, IsAutopay BIT NOT NULL, ReturnedAtUtc DATETIME2(3) NULL, ProcessingCost DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_RentPayment_Grain UNIQUE(LeaseKey,DueDate),
+ CONSTRAINT FK_RentPayment_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT FK_RentPayment_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_RentPayment_Method CHECK(MethodCode IN(N'BANK',N'CARD',N'CHECK',N'MONEY_ORDER')),
+ CONSTRAINT CK_RentPayment_Amounts CHECK(PaymentAmount>0 AND ProcessingCost>=0));
+IF OBJECT_ID(N'dw.FactAidDisbursement',N'U') IS NULL CREATE TABLE dw.FactAidDisbursement(
+ AidDisbursementKey BIGINT IDENTITY PRIMARY KEY, CampusKey BIGINT NOT NULL, DisbursementDate DATE NOT NULL,
+ CONSTRAINT UQ_AidDisbursement UNIQUE(CampusKey,DisbursementDate),
+ CONSTRAINT FK_AidDisbursement_Campus FOREIGN KEY(CampusKey) REFERENCES dw.DimCampus(CampusKey));
+GO
+/* ADD-ON REVENUE (industry expansion V2i, E6). What each property can let besides beds, who holds it, whether it is billed and who is waiting. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactAddOnInventory',N'U') IS NULL CREATE TABLE dw.FactAddOnInventory(
+ AddOnInventoryKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, Capacity INT NOT NULL, MonthlyPrice DECIMAL(19,4) NOT NULL,
+ CONSTRAINT UQ_AddOnInventory UNIQUE(PropertyKey,KindCode),
+ CONSTRAINT FK_AddOnInventory_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_AddOnInventory_Kind CHECK(KindCode IN(N'PARKING',N'PET',N'FURNITURE',N'STORAGE')),
+ CONSTRAINT CK_AddOnInventory_Values CHECK(Capacity>=0 AND MonthlyPrice>0));
+IF OBJECT_ID(N'dw.FactAddOnUse',N'U') IS NULL CREATE TABLE dw.FactAddOnUse(
+ AddOnUseKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, LeaseKey BIGINT NOT NULL, KindCode NVARCHAR(12) NOT NULL, StartDate DATE NOT NULL, IsBilled BIT NOT NULL,
+ IsWaiting BIT NOT NULL DEFAULT(0),
+ CONSTRAINT UQ_AddOnUse UNIQUE(LeaseKey,KindCode),
+ CONSTRAINT FK_AddOnUse_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_AddOnUse_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT CK_AddOnUse_Kind CHECK(KindCode IN(N'PARKING',N'PET',N'FURNITURE',N'STORAGE')));
+/* SHORT STAYS (V2j, E7). Summer, intern, conference and partner enquiries and blocks. */
+IF OBJECT_ID(N'dw.FactShortStay',N'U') IS NULL CREATE TABLE dw.FactShortStay(
+ ShortStayKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, BookingCode NVARCHAR(40) NOT NULL, SegmentCode NVARCHAR(12) NOT NULL, Beds INT NOT NULL,
+ NightlyRate DECIMAL(19,4) NOT NULL, ArrivalDate DATE NOT NULL, DepartureDate DATE NOT NULL, EnquiryDate DATE NOT NULL, QuotedDate DATE NULL, HeldDate DATE NULL, ConfirmedDate DATE NULL,
+ CONSTRAINT UQ_ShortStay_Code UNIQUE(BookingCode),
+ CONSTRAINT FK_ShortStay_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ShortStay_Segment CHECK(SegmentCode IN(N'INTERN',N'CONFERENCE',N'SUMMER',N'PARTNER')),
+ CONSTRAINT CK_ShortStay_Values CHECK(Beds>0 AND NightlyRate>0 AND DepartureDate>ArrivalDate));
+/* MOVE-IN DAYS (V2k, E8). Arrival slots and who booked them, with what happened on the day. */
+IF OBJECT_ID(N'dw.FactArrivalSlot',N'U') IS NULL CREATE TABLE dw.FactArrivalSlot(
+ ArrivalSlotKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, SlotStart DATETIME2(0) NOT NULL, Capacity INT NOT NULL, StaffCount INT NOT NULL,
+ CONSTRAINT UQ_ArrivalSlot UNIQUE(PropertyKey,SlotStart),
+ CONSTRAINT FK_ArrivalSlot_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ArrivalSlot_Values CHECK(Capacity>0 AND StaffCount>0));
+IF OBJECT_ID(N'dw.FactArrival',N'U') IS NULL CREATE TABLE dw.FactArrival(
+ ArrivalKey BIGINT IDENTITY PRIMARY KEY, PropertyKey BIGINT NOT NULL, LeaseKey BIGINT NOT NULL, SlotStart DATETIME2(0) NOT NULL, BookedDate DATE NOT NULL,
+ ArrivedDate DATE NULL, QueueMinutes INT NULL, IssueCode NVARCHAR(16) NULL,
+ CONSTRAINT UQ_Arrival_Lease UNIQUE(LeaseKey),
+ CONSTRAINT FK_Arrival_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_Arrival_Lease FOREIGN KEY(LeaseKey) REFERENCES dw.FactLeaseAgreement(LeaseKey),
+ CONSTRAINT CK_Arrival_Issue CHECK(IssueCode IS NULL OR IssueCode IN(N'CLEANING',N'DAMAGE',N'KEY_FOB',N'INTERNET',N'APPLIANCE',N'FURNITURE')));
 GO
 SET NOEXEC OFF;
 GO

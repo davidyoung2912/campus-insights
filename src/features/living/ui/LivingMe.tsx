@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { LivingAsks } from './LivingAsks'
 import { useNavigate } from 'react-router'
 import { useQueryClient } from '@tanstack/react-query'
 import { advanceDemoPhase } from '../../../shared/api/livingEndpoints'
@@ -70,6 +71,7 @@ export default function LivingMe() {
             <div role="status" aria-live="polite">{wasReset && <p>This device is back to its defaults, so each phase introduction will show again. Your lease on the server is unchanged.</p>}</div>
           </Card>
         )}
+        <LivingAsks />
         <div className="button-stack">
           <Button variant="primary" icon={LogOut} onClick={() => void signOut()}>Sign out</Button>
           <hr className="button-stack__rule" />

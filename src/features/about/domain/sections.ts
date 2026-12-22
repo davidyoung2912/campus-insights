@@ -337,7 +337,7 @@ export const BUILD_PHASES: readonly Beat[] = [
   { title: 'Charts that lead to action', text: 'Findings and next steps under the charts, recommendations from playbooks, outcome checks and a shared insight card.' },
   { title: 'Campus Living', text: 'A second app for residents, with a lease-phase engine, notices and acknowledgements, resident messages, and pre-arrival and move-in.' },
   { title: 'Home, alerts and sections', text: 'A board of widgets, quick tasks, one alerts page, and long pages folded into sections you can jump between.' },
-  { title: 'Working the business', text: 'Pricing, collections, turns, maintenance, eight reviews, teamwork, exports and a movable demonstration date.' },
+  { title: 'Working the business', text: 'Pricing, collections, turns, maintenance, reviews, teamwork, exports and a movable demonstration date.' },
 ]
 
 /* ---------- Demo ---------- */

@@ -95,7 +95,7 @@ public static class WinstonPageCatalogue
             ["The list holds only what you may decide.", "Open an item to decide it on its own page."]),
         P("reviews", "Reviews", "/reviews", None, null,
             ["How do I use this list?"],
-            ["Each review looks into one area: contracts, utilities, market, campaigns, capital, close, staffing or risk.", "Only the reviews your role may open are listed."]),
+            ["Each review looks into one area, such as leads, contracts, utilities, capital or risk.", "Only the reviews your role may open are listed."]),
         P("review", "Review", "/reviews/:reviewCode", None, null,
             ["How do I decide a request here?", "How do I use this?"],
             ["Headline figures, then lists with the actions you may take, then charts.", "A request is decided by someone other than the person who asked.", "Choose a property in the context bar to narrow the review."]),

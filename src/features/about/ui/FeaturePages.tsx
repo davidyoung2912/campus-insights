@@ -36,7 +36,7 @@ export function Product({ page }: { page: SitePage }) {
               {SPOTLIGHTS.map((s) => <SpotlightRow key={s.id} spotlight={s} pose={POSES[s.id] ?? 'winston'} />)}
             </>
           ) },
-          { label: 'Eight reviews', icon: ClipboardCheck, content: (
+          { label: 'Reviews', icon: ClipboardCheck, content: (
             <>
               <p className="mk-lead">Each review is figures, charts and lists whose rows offer actions. You are offered only what your role may do, and the person who asks is never the one who approves.</p>
               <ul className="mk-grid mk-grid--3">

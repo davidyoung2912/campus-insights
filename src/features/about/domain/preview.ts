@@ -83,6 +83,9 @@ export const RULE_GROUPS: readonly { title: string; rules: readonly { kind: stri
     { kind: 'RESIDENT_REQUESTS_OVERDUE_ABOVE', text: 'A request to a resident past its due date' }, { kind: 'RESIDENT_DISPUTES_ABOVE', text: 'A resident disputing what they were asked to confirm' },
     { kind: 'RESIDENT_LOW_PULSES_ABOVE', text: 'A low rating after an interaction' }, { kind: 'RESIDENT_URGENT_UNANSWERED_ABOVE', text: 'An urgent resident item with no answer' },
   ] },
+  { title: 'Revenue and protection', rules: [
+    { kind: 'LEADS_UNANSWERED_ABOVE', text: 'A lead with no reply' }, { kind: 'RENEWALS_LAPSED_ABOVE', text: 'Renewal offers passing their deadline' }, { kind: 'RENT_UNBILLED_ABOVE', text: 'A rent charge with no bill' }, { kind: 'CHECKS_STALE_ABOVE', text: 'A screening check open for two weeks' }, { kind: 'ARRIVALS_UNCONFIRMED_ABOVE', text: 'Arrivals not confirmed close to move-in' }, { kind: 'DEPOSITS_OVERDUE_ABOVE', text: 'A deposit past its return date' }, { kind: 'PAYMENTS_RETURNED_ABOVE', text: 'Returned rent payments' }, { kind: 'ADDONS_UNBILLED_ABOVE', text: 'An add-on in use and not billed' }, { kind: 'STAY_CONFLICTS_ABOVE', text: 'A short stay held into the turn' }, { kind: 'ARRIVAL_SLOTS_OVER_ABOVE', text: 'A move-in slot over capacity' },
+  ] },
   { title: 'Safety, suppliers, people and data', rules: [
     { kind: 'INSPECTIONS_OVERDUE_ABOVE', text: 'A safety inspection past its due date' }, { kind: 'VENDOR_UNINSURED_ABOVE', text: 'A vendor contract without current insurance' }, { kind: 'CONTRACTS_UNREVIEWED_ABOVE', text: 'A contract ending with no renewal started' },
     { kind: 'VACANT_POSITIONS_ABOVE', text: 'Two or more positions vacant' }, { kind: 'DATASET_STATUS_AT_LEAST', text: 'A data feed partial, stale or unavailable' },

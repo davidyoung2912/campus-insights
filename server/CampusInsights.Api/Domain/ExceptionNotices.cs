@@ -49,6 +49,16 @@ public static class ExceptionNotices
         ExceptionRules.TurnFailuresAbove => ["FACILITIES", "REGIONAL_MANAGER"],
         ExceptionRules.RepeatFailuresAbove => ["FACILITIES", "ASSET_MANAGER"],
         ExceptionRules.UrgentElectricalAbove => ["FACILITIES", "LEGAL_RISK", "PROPERTY_MANAGER"],
+        ExceptionRules.LeadsUnansweredAbove => ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+        ExceptionRules.RenewalsLapsedAbove => ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+        ExceptionRules.RentUnbilledAbove => ["FINANCE", "PROPERTY_MANAGER"],
+        ExceptionRules.ChecksStaleAbove => ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+        ExceptionRules.ArrivalsUnconfirmedAbove => ["LEASING_MANAGER", "PROPERTY_MANAGER"],
+        ExceptionRules.DepositsOverdueAbove => ["FINANCE", "PROPERTY_MANAGER", "LEGAL_RISK"],
+        ExceptionRules.PaymentsReturnedAbove => ["FINANCE", "PROPERTY_MANAGER"],
+        ExceptionRules.AddOnsUnbilledAbove => ["FINANCE", "PROPERTY_MANAGER"],
+        ExceptionRules.StayConflictsAbove => ["LEASING_MANAGER", "FACILITIES"],
+        ExceptionRules.ArrivalSlotsOverAbove => ["PROPERTY_MANAGER", "FACILITIES"],
         _ => [],
     };
 

@@ -249,6 +249,77 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db, ICommHub h
                          GROUP BY w.PropertyKey, w.UnitKey, w.CategoryCode HAVING COUNT(*) >= 3) y
                     GROUP BY y.PropertyKey
                     """, args, ct);
+            case ExceptionRules.LeadsUnansweredAbove:
+                return await Observed(c, """
+                    SELECT p.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactProspect p JOIN dw.DimDate d ON d.DateKey = p.FirstInquiryDateKey
+                    WHERE d.DateValue > DATEADD(DAY, -90, @asOfDate) AND d.DateValue < @asOfDate
+                      AND EXISTS(SELECT 1 FROM dw.FactLeadContact c WHERE c.ProspectKey = p.ProspectKey AND c.DirectionCode = N'IN')
+                      AND NOT EXISTS(SELECT 1 FROM dw.FactLeadContact c WHERE c.ProspectKey = p.ProspectKey AND c.DirectionCode = N'OUT' AND c.ContactAtUtc < DATEADD(DAY, 1, CONVERT(datetime2, @asOfDate)))
+                      AND NOT EXISTS(SELECT 1 FROM dw.FactLeadLoss x WHERE x.ProspectKey = p.ProspectKey AND x.LostDate <= @asOfDate)
+                    GROUP BY p.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.RenewalsLapsedAbove:
+                return await Observed(c, """
+                    SELECT o.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactRenewalOffer o
+                    WHERE o.DeadlineDate < @asOfDate AND o.DeadlineDate > DATEADD(DAY, -60, @asOfDate) AND (o.ResponseDate IS NULL OR o.ResponseDate > @asOfDate)
+                    GROUP BY o.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.RentUnbilledAbove:
+                return await Observed(c, """
+                    SELECT l.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(c.ChargeAmount) AS Exposure FROM dw.FactLeaseAgreement l
+                    JOIN dw.DimAcademicTerm t ON t.AcademicTermKey = l.AcademicTermKey AND t.TermTypeCode = N'FALL' AND t.StartDate <= @asOfDate AND t.StartDate > DATEADD(YEAR, -1, @asOfDate)
+                    JOIN dw.FactLeaseChargeSchedule c ON c.LeaseKey = l.LeaseKey AND c.ChargeTypeCode = N'BASE_RENT'
+                    JOIN dw.DimDate d ON d.DateKey = c.ChargeDateKey AND d.DateValue <= @asOfDate
+                    WHERE l.LeaseStatusCode <> N'CANCELLED' AND NOT EXISTS(SELECT 1 FROM dw.FactLeaseBilling b WHERE b.LeaseKey = l.LeaseKey AND b.ChargeDate = d.DateValue)
+                    GROUP BY l.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ChecksStaleAbove:
+                return await Observed(c, """
+                    SELECT k.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactApplicationCheck k
+                    WHERE k.RequestedDate < DATEADD(DAY, -14, @asOfDate) AND (k.CompletedDate IS NULL OR k.CompletedDate > @asOfDate)
+                    GROUP BY k.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ArrivalsUnconfirmedAbove:
+                return await Observed(c, """
+                    SELECT l.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactLeaseAgreement l
+                    JOIN dw.DimDate x ON x.DateKey = l.ExecutedDateKey AND x.DateValue <= @asOfDate
+                    JOIN dw.DimDate s ON s.DateKey = l.LeaseStartDateKey AND s.DateValue > @asOfDate AND s.DateValue <= DATEADD(DAY, 60, @asOfDate)
+                    WHERE NOT EXISTS(SELECT 1 FROM dw.FactArrivalConfirmation a WHERE a.LeaseKey = l.LeaseKey AND a.ConfirmedDate <= @asOfDate)
+                      AND NOT EXISTS(SELECT 1 FROM dw.FactLeaseChange g WHERE g.LeaseKey = l.LeaseKey AND g.ChangeDate <= @asOfDate AND g.ChangeTypeCode <> N'TRANSFER')
+                    GROUP BY l.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.DepositsOverdueAbove:
+                return await Observed(c, """
+                    SELECT x.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(x.HeldAmount) AS Exposure FROM dw.FactDeposit x
+                    WHERE x.DeadlineDate < @asOfDate AND (x.ReturnedDate IS NULL OR x.ReturnedDate > @asOfDate)
+                    GROUP BY x.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.PaymentsReturnedAbove:
+                return await Observed(c, """
+                    SELECT x.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(x.PaymentAmount) AS Exposure FROM dw.FactRentPayment x
+                    WHERE x.ReturnedAtUtc >= DATEADD(DAY, -30, CONVERT(datetime2, @asOfDate)) AND x.ReturnedAtUtc < DATEADD(DAY, 1, CONVERT(datetime2, @asOfDate))
+                    GROUP BY x.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.AddOnsUnbilledAbove:
+                return await Observed(c, """
+                    SELECT u.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, SUM(i.MonthlyPrice) AS Exposure FROM dw.FactAddOnUse u
+                    JOIN dw.FactAddOnInventory i ON i.PropertyKey = u.PropertyKey AND i.KindCode = u.KindCode
+                    WHERE u.IsBilled = 0 AND u.IsWaiting = 0 AND u.StartDate <= @asOfDate
+                    GROUP BY u.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.StayConflictsAbove:
+                return await Observed(c, """
+                    SELECT s.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactShortStay s
+                    WHERE s.HeldDate <= @asOfDate AND s.ArrivalDate > @asOfDate AND s.DepartureDate >= DATEFROMPARTS(YEAR(s.ArrivalDate), 8, 1)
+                    GROUP BY s.PropertyKey
+                    """, args, ct);
+            case ExceptionRules.ArrivalSlotsOverAbove:
+                return await Observed(c, """
+                    SELECT s.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactArrivalSlot s
+                    WHERE s.SlotStart >= CONVERT(datetime2, @asOfDate)
+                      AND (SELECT COUNT(*) FROM dw.FactArrival a WHERE a.PropertyKey = s.PropertyKey AND a.SlotStart = s.SlotStart AND a.BookedDate <= @asOfDate) > s.Capacity
+                    GROUP BY s.PropertyKey
+                    """, args, ct);
             case ExceptionRules.UrgentElectricalAbove:
                 return await Observed(c, """
                     SELECT w.PropertyKey, COUNT(*) AS Numerator, NULL AS Denominator, NULL AS Exposure FROM dw.FactWorkOrder w
