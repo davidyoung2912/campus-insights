@@ -241,7 +241,7 @@ public sealed class SlackInteractive(ISlackInteractiveStore store, ISlackInbound
     }
 
     /// <summary>A code matches exactly and wins; otherwise any part of the name or code.</summary>
-    private async Task<IReadOnlyList<SlackPlace>> MatchAsync(UserRecord user, string words, CancellationToken ct)
+    private async Task<IReadOnlyList<SlackPropertyPlace>> MatchAsync(UserRecord user, string words, CancellationToken ct)
     {
         if (words.Trim().Length < 2) return [];
         var places = await store.PlacesAsync(user.Id, clock.UtcNow, ct);
@@ -275,6 +275,6 @@ public sealed class SlackInteractive(ISlackInteractiveStore store, ISlackInbound
 
     private static ApiException Field(string field, string problem) => ApiException.Invalid(errors: new Dictionary<string, string[]> { [field] = [problem] });
 
-    private Task AuditAsync(UserRecord user, string type, object metadata, AuditOutcome outcome, CancellationToken ct)
+    private Task AuditAsync(UserRecord user, string type, object metadata, string outcome, CancellationToken ct)
         => audit.WriteAsync(user.ExternalSubject, type, "SLACK", null, outcome, metadata, ct);
 }

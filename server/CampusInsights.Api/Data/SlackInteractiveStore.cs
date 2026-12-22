@@ -4,7 +4,7 @@ using Dapper;
 namespace CampusInsights.Api.Data;
 
 /// <summary>A property a person can see, as a command or a modal offers it.</summary>
-public sealed record SlackPlace(Guid Id, string Code, string Name);
+public sealed record SlackPropertyPlace(Guid Id, string Code, string Name);
 
 /// <summary>What the only-you line under a link preview says: nothing but where the record is and how it stands.</summary>
 public sealed record SlackSubjectLine(string? PropertyName, string Status);
@@ -16,7 +16,7 @@ public interface ISlackInteractiveStore
     Task<bool> ClaimAsync(string kind, string dedup, DateTime nowUtc, CancellationToken ct);
     /// <summary>Gives a claim back, when a form was refused and will be sent again.</summary>
     Task ReleaseAsync(string dedup, CancellationToken ct);
-    Task<IReadOnlyList<SlackPlace>> PlacesAsync(long userKey, DateTime nowUtc, CancellationToken ct);
+    Task<IReadOnlyList<SlackPropertyPlace>> PlacesAsync(long userKey, DateTime nowUtc, CancellationToken ct);
     Task<SlackSubjectLine?> SubjectLineAsync(string subjectType, Guid subjectId, CancellationToken ct);
     /// <summary>Archives channels whose time is up and nothing is waiting to be sent to (strategy 10.2).</summary>
     Task<IReadOnlyList<(long BindingKey, string ChannelRef)>> ExpiredAsync(DateTime nowUtc, CancellationToken ct);
@@ -24,7 +24,7 @@ public interface ISlackInteractiveStore
     /// <summary>The property's code, or null for a property that is not there.</summary>
     Task<string?> PropertyCodeAsync(Guid propertyId, CancellationToken ct);
     Task<bool> ChannelNameTakenAsync(string name, CancellationToken ct);
-    Task<IReadOnlyList<SlackPlace>> AllPropertiesAsync(CancellationToken ct);
+    Task<IReadOnlyList<SlackPropertyPlace>> AllPropertiesAsync(CancellationToken ct);
     Task AddTurnBindingAsync(string channelRef, string name, Guid propertyId, long ownerKey, DateTime expiresAtUtc, DateTime nowUtc, CancellationToken ct);
 }
 
@@ -45,10 +45,10 @@ public sealed class DapperSlackInteractiveStore(IDbConnectionFactory db) : ISlac
         await c.ExecuteAsync(new CommandDefinition("DELETE comm.SlackInbox WHERE DedupText = @dedup AND PayloadJson = N'{}'", new { dedup }, cancellationToken: ct));
     }
 
-    public async Task<IReadOnlyList<SlackPlace>> PlacesAsync(long userKey, DateTime nowUtc, CancellationToken ct)
+    public async Task<IReadOnlyList<SlackPropertyPlace>> PlacesAsync(long userKey, DateTime nowUtc, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        return (await c.QueryAsync<SlackPlace>(new CommandDefinition("""
+        return (await c.QueryAsync<SlackPropertyPlace>(new CommandDefinition("""
             SELECT p.PublicId AS Id, p.PropertyCode AS Code, p.PropertyName AS Name
             FROM app.fnAllowedProperty(@userKey, @nowUtc) a JOIN dw.DimProperty p ON p.PropertyKey = a.PropertyKey WHERE p.IsActive = 1 ORDER BY p.PropertyName
             """, new { userKey, nowUtc }, cancellationToken: ct))).ToList();
@@ -100,10 +100,10 @@ public sealed class DapperSlackInteractiveStore(IDbConnectionFactory db) : ISlac
             "SELECT COUNT(*) FROM comm.SlackChannelBinding WHERE ChannelName = @name AND StatusCode = N'ACTIVE'", new { name }, cancellationToken: ct)) > 0;
     }
 
-    public async Task<IReadOnlyList<SlackPlace>> AllPropertiesAsync(CancellationToken ct)
+    public async Task<IReadOnlyList<SlackPropertyPlace>> AllPropertiesAsync(CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        return (await c.QueryAsync<SlackPlace>(new CommandDefinition(
+        return (await c.QueryAsync<SlackPropertyPlace>(new CommandDefinition(
             "SELECT PublicId AS Id, PropertyCode AS Code, PropertyName AS Name FROM dw.DimProperty WHERE IsActive = 1 ORDER BY PropertyName", cancellationToken: ct))).ToList();
     }
 
