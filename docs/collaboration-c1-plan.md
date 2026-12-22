@@ -9,7 +9,14 @@ Parent plan: `docs/collaboration-requirements-plan.md` (section 9, row C1; requi
 | C1c | Inbox API: four lanes, row actions, remind, cover, preferences, delivery activity, measures (MYW-01..08, HUB-07) | built (not compiled; C# tests not run) |
 | C1d | `/hubs/live` and the change cursor (LIV-01..03) | built (not compiled; C# tests not run) |
 | C1e | Screens: inbox, preferences, cover, coverage of targets | built (not checked in a browser; C# catalogue entry not compiled) |
-| C1f | Living and Leasing staff inboxes, constituent Updates list, cross-app hand-off (MYW-09, 10, RSP-08) | not started |
+| C1f1 | Cross-app hand-off and Living and Leasing staff inboxes (RSP-08, MYW-09) | built (not compiled; SQL not run; not checked in a browser) |
+| C1f2 | Constituent Updates lists (MYW-10) | built (not checked in a browser) |
+
+### C1f split (checkpoint)
+
+- **C1f1 (RSP-08, MYW-09):** table `app.DutyHandoff`. Any staff app sends an item to a duty at one of the sender's properties; it goes to the first person the responsibility map names (refused when nobody is named). States SENT, ACCEPTED, DONE, RETURNED. The sender sees the state and who has it, never the other app's screens. Routes: `/handoffs` (Insights), `/living/team/inbox` and `/leasing/team/inbox`, one service. The two team inboxes reuse `InboxRules` over that audience's own records.
+- Only Insights staff can hold a duty (`app.fnDutyCandidates` needs `PORTFOLIO.READ`), so Living and Leasing staff send and follow hand-offs but do not receive them.
+- **C1f2 (MYW-10):** an Updates list for each constituent app without one (Family, Crew, Leasing prospect, Connect, Household). Living already has Updates.
 
 ## Summary
 
@@ -58,6 +65,13 @@ None. Working hours and time zone are starting values.
 - C1d: `GET /me/changes` is open to every audience (`RequireAnyAudience`), the one exception to the product wall; it returns only the caller's rows.
 - C1d: hints cover what the hub publishes (a new notice). A row that changes without a notice is picked up on the next normal read.
 - C1d: no schema change.
+
+## C1f as built
+
+- Hand-offs go only to Insights staff (only they can hold a duty), so the team apps send and follow them. Nobody named for a team refuses the send rather than leaving an ownerless item.
+- The team inbox is a card on the team Home, not a new tab; rows open the app's own page. No snooze or remind there.
+- MYW-10 has no server change: each list is made in `features/constituent/domain/updates.ts` from what that app already loads for the person. Family shows tasks (guarantor), Crew jobs, Connect agreements, Household own tasks, Leasing the application or hand-off. Family supporter, delegate, payer and emergency contact, and Leasing supporter, have no list.
+- One demonstration hand-off is in seed 61.
 
 ## C1e as built
 

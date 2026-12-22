@@ -23,6 +23,13 @@ public static class InboxSources
     public const string GivenAction = "GIVEN_ACTION";
     public const string AssignedException = "ASSIGNED_EXCEPTION";
     public const string MyApprovalRequest = "MY_APPROVAL_REQUEST";
+    public const string DutyForMe = "DUTY_FOR_ME";
+    public const string DutySent = "DUTY_SENT";
+    public const string DutyResult = "DUTY_RESULT";
+    public const string TeamDuty = "TEAM_DUTY";
+    public const string DeskHandoff = "DESK_HANDOFF";
+    public const string LeadNext = "LEAD_NEXT";
+    public const string TourException = "TOUR_EXCEPTION";
 }
 
 public static class InboxRowActions
@@ -37,6 +44,7 @@ public static class InboxRowActions
     public const string Remind = "REMIND";
     public const string MarkRead = "MARK_READ";
     public const string Open = "OPEN";
+    public const string Done = "DONE";
 }
 
 /// <summary>A live record that may be a row. <see cref="OtherUserKey"/> (who it waits on) stays inside the server.</summary>
@@ -59,6 +67,10 @@ public sealed class InboxSource
     public int WaitingCount { get; set; }
     public string? WithName { get; set; }
     public long? OtherUserKey { get; set; }
+    /// <summary>A hand-off's duty code, state and returned reason.</summary>
+    public string? DutyCode { get; set; }
+    public string? StatusCode { get; set; }
+    public string? Note { get; set; }
     public string Route { get; set; } = "";
 }
 
@@ -157,8 +169,10 @@ public static class InboxRules
         var lane = s.SourceCode switch
         {
             InboxSources.AskedQuestion or InboxSources.OfferedHandoff or InboxSources.GivenAction or InboxSources.AssignedException or InboxSources.MyApprovalRequest => InboxLanes.Waiting,
+            InboxSources.DutySent => InboxLanes.Waiting,
+            InboxSources.DutyResult => InboxLanes.Info,
             InboxSources.HelpingAction => InboxLanes.ComingUp,
-            InboxSources.MyAction when s.DueDate > today.AddDays(ComingUpDays) => InboxLanes.ComingUp,
+            InboxSources.MyAction or InboxSources.TeamDuty or InboxSources.LeadNext when s.DueDate > today.AddDays(ComingUpDays) => InboxLanes.ComingUp,
             _ => InboxLanes.NeedsMe,
         };
 
@@ -177,6 +191,15 @@ public static class InboxRules
             case InboxSources.HandoffForMe: actions.AddRange([InboxRowActions.Approve, InboxRowActions.Return]); snooze = false; break;
             case InboxSources.ApprovalForMe: actions.Add(InboxRowActions.Open); snooze = false; break;
             case InboxSources.FindingForMe: actions.Add(InboxRowActions.Acknowledge); break;
+            case InboxSources.DutyForMe:
+                actions.AddRange([s.StatusCode == DutyHandoffRules.Accepted ? InboxRowActions.Done : InboxRowActions.Acknowledge, InboxRowActions.Return]);
+                snooze = false;
+                break;
+            case InboxSources.DutySent or InboxSources.DutyResult: snooze = false; break;
+            case InboxSources.TeamDuty or InboxSources.DeskHandoff or InboxSources.LeadNext or InboxSources.TourException:
+                actions.Add(InboxRowActions.Open);
+                snooze = false;
+                break;
             default:
                 snooze = false;
                 if (s.OtherUserKey is not null && !remindedToday.Contains(RemindKey(s.RowId ?? s.SubjectId))) actions.Add(InboxRowActions.Remind);
@@ -187,13 +210,18 @@ public static class InboxRules
         var reason = s.SourceCode switch
         {
             InboxSources.MyException => s.Acknowledged ? "You own this exception" : dueAt is null ? "Yours to acknowledge" : dueAt < nowUtc ? "Response time missed" : $"Acknowledge by {dueAt:d MMM HH:mm} UTC",
-            InboxSources.MyAction => s.DueDate is not { } due ? "Assigned to you" : due < today ? $"Overdue since {due:d MMM}" : due == today ? "Due today" : $"Due {due:d MMM}",
+            InboxSources.MyAction or InboxSources.TeamDuty or InboxSources.LeadNext => s.DueDate is not { } due ? "Assigned to you" : due < today ? $"Overdue since {due:d MMM}" : due == today ? "Due today" : $"Due {due:d MMM}",
             InboxSources.HelpingAction => "You are helping",
             InboxSources.QuestionForMe => $"{s.WithName} asked you",
             InboxSources.HandoffForMe => $"{s.WithName} wants to hand this to you",
             InboxSources.ApprovalForMe => $"{s.WithName} asked for approval",
             InboxSources.FindingForMe => "A finding for you to act on",
             InboxSources.MyApprovalRequest => "Waiting for an approver",
+            InboxSources.DutyForMe => s.StatusCode == DutyHandoffRules.Accepted ? $"You accepted this from {s.WithName}" : $"{s.WithName} passed this to {ResponsibilityRules.Label(s.DutyCode ?? "")}",
+            InboxSources.DutySent => s.StatusCode == DutyHandoffRules.Accepted ? $"{s.WithName} is working on it" : $"Sent to {s.WithName} ({ResponsibilityRules.Label(s.DutyCode ?? "")}), not yet accepted",
+            InboxSources.DutyResult => s.StatusCode == DutyHandoffRules.Done ? $"{s.WithName} marked it done" : $"Returned by {s.WithName}: {s.Note}",
+            InboxSources.DeskHandoff => $"Shift handoff from {s.WithName}",
+            InboxSources.TourException => "A tour problem you own",
             _ => $"With {s.WithName} since {s.SinceUtc:d MMM}",
         };
         return new InboxRow(lane, s.SourceCode, s.SubjectType, s.SubjectId, s.RowId ?? s.SubjectId, s.Title, s.Place, s.Severity, s.DueDate, dueAt, s.SinceUtc,

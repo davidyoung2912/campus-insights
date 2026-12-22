@@ -209,6 +209,8 @@ Page tips in the constituent frame (front end only, not checked in a browser): a
 - C1e screens: `features/work/ui/{InboxSection,NoticesScreen,WhoWasTold}.tsx` (Work opens on Inbox; `/me/notices`), `features/responsibility/ui/WorkMeasuresCard.tsx`, rules in `features/work/logic/{inbox,noticeSettings}.ts` and `features/responsibility/logic/measures.ts`, calls in `shared/api/inboxEndpoints.ts`.
 - C1d live: `Live/{LiveHub,LiveHintWorker}.cs` (`/hubs/live`), `Domain/LiveFeed.cs` (hint, `LiveCursor`), `Data/CommChangeStore.cs`, `Services/LiveService.cs`, `GET /me/changes` (`RequireAnyAudience`: the one route every audience shares, own rows only). Client `shared/live/`, mounted in the staff `Shell` only; the constituent frames connect in C1f. Tests `LiveHubTests.cs`.
 - Database: schema `comm` (Event, Delivery, Preference, StaffSetting, ChangeFeed, Switch), `app.Absence`, `app.Mute`; `seed/61-communication.sql`.
+- C1f1 hand-off and team inboxes: `app.DutyHandoff`; `Domain/DutyHandoffRules.cs`, `Data/DutyHandoffStore.cs`, `Services/DutyHandoffService.cs`; `/duty-handoffs` (Insights), `/living/team/inbox` and `/leasing/team/inbox` (in `InboxEndpoints.cs`); team sources in `InboxStore.TeamSourcesAsync`. Client `shared/handoffs/`, `features/constituent/ui/TeamInbox.tsx` (card on the team Home); `useLiveChanges` connects the team frames.
+- C1f2 constituent Updates: `features/constituent/domain/updates.ts`, `ui/ConstituentUpdates.tsx` (Home card; built from each app's existing reads, no endpoint).
 
 ## Collaboration C0: responsibility, exception owners, sharing and notices
 

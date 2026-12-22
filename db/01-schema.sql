@@ -4718,3 +4718,20 @@ IF OBJECT_ID(N'app.Mute',N'U') IS NULL CREATE TABLE app.Mute(
 GO
 SET NOEXEC OFF;
 GO
+GO
+/* CROSS-APP HAND-OFF (collaboration C1f, RSP-08). Any staff app passes an item to a duty at a property; it goes to the person the responsibility map names. The sender sees the
+   state only. Responsibility never grants access: the recipient is chosen by app.fnDutyCandidates among people who already see the property. */
+IF OBJECT_ID(N'app.DutyHandoff',N'U') IS NULL CREATE TABLE app.DutyHandoff(
+ DutyHandoffKey BIGINT IDENTITY PRIMARY KEY, PublicId UNIQUEIDENTIFIER NOT NULL DEFAULT NEWID(), PropertyKey BIGINT NOT NULL, DutyCode NVARCHAR(20) NOT NULL, SourceAppCode NVARCHAR(16) NOT NULL,
+ BodyText NVARCHAR(300) NOT NULL, FromUserKey BIGINT NOT NULL, ToUserKey BIGINT NOT NULL, StatusCode NVARCHAR(10) NOT NULL DEFAULT N'SENT', ReplyText NVARCHAR(300) NULL,
+ CreatedAtUtc DATETIME2(3) NOT NULL, UpdatedAtUtc DATETIME2(3) NOT NULL,
+ CONSTRAINT UQ_DutyHandoff_PublicId UNIQUE(PublicId),
+ CONSTRAINT FK_DutyHandoff_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT FK_DutyHandoff_From FOREIGN KEY(FromUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT FK_DutyHandoff_To FOREIGN KEY(ToUserKey) REFERENCES app.AppUser(AppUserKey),
+ CONSTRAINT CK_DutyHandoff_App CHECK(SourceAppCode IN(N'INSIGHTS',N'LIVING_TEAM',N'LEASING_TEAM')),
+ CONSTRAINT CK_DutyHandoff_Status CHECK(StatusCode IN(N'SENT',N'ACCEPTED',N'DONE',N'RETURNED')),
+ CONSTRAINT CK_DutyHandoff_Other CHECK(ToUserKey<>FromUserKey));
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DutyHandoff_To' AND object_id=OBJECT_ID(N'app.DutyHandoff')) CREATE INDEX IX_DutyHandoff_To ON app.DutyHandoff(ToUserKey,StatusCode);
+IF NOT EXISTS(SELECT 1 FROM sys.indexes WHERE name=N'IX_DutyHandoff_From' AND object_id=OBJECT_ID(N'app.DutyHandoff')) CREATE INDEX IX_DutyHandoff_From ON app.DutyHandoff(FromUserKey,UpdatedAtUtc);
+GO

@@ -9,6 +9,8 @@ namespace CampusInsights.Api.Services;
 public interface IInboxService
 {
     Task<InboxData> InboxAsync(UserRecord user, CancellationToken ct);
+    /// <summary>The same lanes for a Living or Leasing team member, over that app's records only (MYW-09).</summary>
+    Task<InboxData> TeamInboxAsync(UserRecord user, string app, CancellationToken ct);
     Task<InboxSummaryData> SummaryAsync(UserRecord user, string? kind, CancellationToken ct);
     Task<InboxData> SnoozeAsync(UserRecord user, SnoozeRequest request, CancellationToken ct);
     Task<InboxData> UnsnoozeAsync(UserRecord user, string subjectType, Guid subjectId, CancellationToken ct);
@@ -36,6 +38,14 @@ public sealed class InboxService(IInboxStore store, ICollaborationService collab
     public async Task<InboxData> InboxAsync(UserRecord user, CancellationToken ct)
     {
         var (lists, _) = await BuildAsync(user, ct);
+        return new InboxData(lists.NeedsMe, lists.Waiting, lists.ComingUp, lists.Info, lists.Snoozed);
+    }
+
+    public async Task<InboxData> TeamInboxAsync(UserRecord user, string app, CancellationToken ct)
+    {
+        var desk = (await access.PermissionsAsync(ct)).Contains(PermissionCodes.LivingDeskUse);
+        var sources = await store.TeamSourcesAsync(user.Id, clock.UtcNow, clock.Today, app, desk, ct);
+        var lists = InboxRules.Build(sources, [], [], new HashSet<string>(), false, clock.Today, clock.UtcNow);
         return new InboxData(lists.NeedsMe, lists.Waiting, lists.ComingUp, lists.Info, lists.Snoozed);
     }
 

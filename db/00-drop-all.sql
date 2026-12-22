@@ -79,6 +79,7 @@ DROP FUNCTION IF EXISTS app.fnDutyCandidates;
 GO
 
 /* Tables, children before the tables they reference */
+DROP TABLE IF EXISTS app.DutyHandoff;
 DROP TABLE IF EXISTS app.Mute;
 DROP TABLE IF EXISTS app.Absence;
 DROP TABLE IF EXISTS comm.Switch;

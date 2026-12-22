@@ -11,6 +11,10 @@ describe('inbox rules', () => {
     expect(rowActions(row('MY_EXCEPTION', ['ACKNOWLEDGE', 'RETURN'])).map((a) => a.key)).toEqual(['acknowledge', 'returnException'])
     expect(rowActions(row('FINDING_FOR_ME', ['ACKNOWLEDGE'])).map((a) => a.key)).toEqual(['acknowledgeFinding'])
   })
+  it('uses the hand-off calls for work passed to a duty', () => {
+    expect(rowActions(row('DUTY_FOR_ME', ['ACKNOWLEDGE', 'RETURN'])).map((a) => a.key)).toEqual(['acceptDuty', 'returnDuty'])
+    expect(rowActions(row('DUTY_FOR_ME', ['DONE', 'RETURN'])).map((a) => a.key)).toEqual(['finishDuty', 'returnDuty'])
+  })
   it('drops an action it does not know', () => expect(rowActions(row('MY_ACTION', ['NEW_THING']))).toEqual([]))
   it('follows only addresses inside the app', () => {
     expect(inAppRoute('/work/actions/1')).toBe('/work/actions/1')

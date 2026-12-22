@@ -242,6 +242,8 @@ services.AddScoped<IResponsibilityStore, DapperResponsibilityStore>();
 services.AddScoped<IResponsibilityService, ResponsibilityService>();
 services.AddScoped<IInboxStore, DapperInboxStore>();
 services.AddScoped<IInboxService, InboxService>();
+services.AddScoped<IDutyHandoffStore, DapperDutyHandoffStore>();
+services.AddScoped<IDutyHandoffService, DutyHandoffService>();
 services.AddScoped<ICommChangeStore, DapperCommChangeStore>();
 services.AddScoped<ILiveService, LiveService>();
 if (builder.Configuration.GetValue("Jobs:LiveHintsEnabled", true)) services.AddHostedService<CampusInsights.Api.Live.LiveHintWorker>();

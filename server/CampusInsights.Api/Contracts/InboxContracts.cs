@@ -30,3 +30,9 @@ public sealed record CoverSummaryData(IReadOnlyList<CoveredItemData> Items);
 /// <summary>HUB-07: who was told, when, how and with what result. Never the message text.</summary>
 public sealed record DeliveryActivityData(string Name, string EventLabel, DateTime OccurredAtUtc, string ChannelCode, string OutcomeCode, bool Simulated, string ReasonCode);
 public sealed record CommMeasuresData(int Days, IReadOnlyList<CommMeasure> Measures);
+
+public sealed record HandoffPropertyData(Guid PropertyId, string Name);
+public sealed record HandoffDutyData(string DutyCode, string Label);
+public sealed record HandoffOptionsData(IReadOnlyList<HandoffPropertyData> Properties, IReadOnlyList<HandoffDutyData> Duties);
+public sealed record DutyHandoffRequest(Guid PropertyId, string? DutyCode, string? Text);
+public sealed record DutyHandoffReturnRequest(string? Reason);

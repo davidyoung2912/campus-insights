@@ -55,6 +55,8 @@ public static class CommCatalog
         E("ACTION_HANDOFF", "An action is being handed to you", "ACTION", Attention.ByDate),
         E("HANDOFF_ACCEPTED", "Your hand-off was accepted", "ACTION", Attention.Info),
         E("HANDOFF_RETURNED", "Your hand-off was returned", "ACTION", Attention.ByDate),
+        E("DUTY_HANDOFF", "Work passed to your duty", "HANDOFF", Attention.ByDate, Redaction.InAppOnly),
+        E("DUTY_HANDOFF_UPDATE", "Work you passed on changed", "HANDOFF", Attention.Info, Redaction.InAppOnly),
         E("MYCROFT_FINDING", "A finding for you", "FINDING", Attention.ByDate, source: Mycroft),
         E("NOTE_MENTION", "You were mentioned in a note", "NOTE", Attention.ByDate, Redaction.InAppOnly),
         E("NOTE_REPLY", "A reply to your note", "NOTE", Attention.Info, Redaction.InAppOnly),

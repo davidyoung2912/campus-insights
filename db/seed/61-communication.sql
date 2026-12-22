@@ -52,6 +52,13 @@ BEGIN TRY
  WHERE NOT EXISTS(SELECT 1 FROM comm.Preference x WHERE x.AppUserKey=u.AppUserKey AND x.KindCode=N'*' AND x.ChannelCode=N'EMAIL');
  INSERT INTO comm.StaffSetting(AppUserKey,QuietStartMinute,QuietEndMinute)
  SELECT u.AppUserKey,1320,420 FROM app.AppUser u WHERE u.ExternalSubject=N'demo.pm.e001' AND NOT EXISTS(SELECT 1 FROM comm.StaffSetting x WHERE x.AppUserKey=u.AppUserKey);
+
+ /* C1f: the E-001 front desk passes a maintenance item to whoever is named for it, and it waits to be accepted. Skipped when nobody is named. */
+ INSERT INTO app.DutyHandoff(PropertyKey,DutyCode,SourceAppCode,BodyText,FromUserKey,ToUserKey,CreatedAtUtc,UpdatedAtUtc)
+ SELECT p.PropertyKey,N'MAINTENANCE',N'LIVING_TEAM',N'The lobby door closer is slamming, and two residents have mentioned it at the desk.',u.AppUserKey,c.AppUserKey,'2026-12-22T09:15:00','2026-12-22T09:15:00'
+ FROM dw.DimProperty p JOIN app.AppUser u ON u.ExternalSubject=N'demo.living.desk'
+ CROSS APPLY(SELECT TOP(1) AppUserKey FROM app.fnDutyCandidates(p.PropertyKey,N'MAINTENANCE','2026-12-22T09:15:00') ORDER BY CandidateRank) c
+ WHERE p.PropertyCode=N'E-001' AND NOT EXISTS(SELECT 1 FROM app.DutyHandoff x WHERE x.FromUserKey=u.AppUserKey);
  COMMIT TRANSACTION;
  PRINT 'Campus Insights communication hub seed (C1) done.';
 END TRY

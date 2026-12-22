@@ -1872,6 +1872,11 @@ The inbox is built from live records. Acting on a row uses the record's own endp
 | `DELETE /api/v1/me/inbox/snoozes/{subjectType}/{subjectId}` | PORTFOLIO.READ | Wake a snoozed row |
 | `POST /api/v1/me/inbox/reminders` | PORTFOLIO.READ | Remind the person a row waits on |
 | `POST /api/v1/me/inbox/read` | PORTFOLIO.READ | Mark notices read |
+| `GET /api/v1/duty-handoffs/options` | PORTFOLIO.READ | Where I can pass work |
+| `POST /api/v1/duty-handoffs` | PORTFOLIO.READ | Pass work to a team |
+| `POST /api/v1/duty-handoffs/{handoffId}/accept`, `/done`, `/return` | PORTFOLIO.READ | Act on work passed to me |
+| `GET /api/v1/living/team/inbox`, `/handoff-options`, `POST .../inbox/handoffs` | LIVINGTEAM.USE | Living team inbox and hand-off |
+| `GET /api/v1/leasing/team/inbox`, `/handoff-options`, `POST .../inbox/handoffs` | LEASINGTEAM.USE | Leasing team inbox and hand-off |
 | `GET /api/v1/communications/preferences` | PORTFOLIO.READ | Get my notice choices |
 | `PUT /api/v1/communications/preferences` | PORTFOLIO.READ | Save my notice choices |
 | `POST /api/v1/communications/mutes` | PORTFOLIO.READ | Mute a record or place |

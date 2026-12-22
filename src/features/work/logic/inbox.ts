@@ -14,17 +14,18 @@ export const LANES: readonly { key: LaneKey; label: string; field: keyof Inbox; 
 export const laneFrom = (value: string | null): LaneKey => LANES.find((l) => l.key === value)?.key ?? 'me'
 
 /** One action as a button. `key` says which call the screen makes; `open` goes to the record. */
-export type RowActionKey = 'acknowledge' | 'acknowledgeFinding' | 'answer' | 'acceptHandoff' | 'returnHandoff' | 'returnException' | 'handOff' | 'snooze' | 'unsnooze' | 'remind' | 'read' | 'open'
+export type RowActionKey = 'acknowledge' | 'acknowledgeFinding' | 'acceptDuty' | 'finishDuty' | 'returnDuty' | 'answer' | 'acceptHandoff' | 'returnHandoff' | 'returnException' | 'handOff' | 'snooze' | 'unsnooze' | 'remind' | 'read' | 'open'
 export interface RowAction { key: RowActionKey; label: string }
 
 export function rowActions(row: InboxRow): RowAction[] {
   const out: RowAction[] = []
   for (const code of row.actions) {
     switch (code) {
-      case 'ACKNOWLEDGE': out.push({ key: row.sourceCode === 'FINDING_FOR_ME' ? 'acknowledgeFinding' : 'acknowledge', label: 'Acknowledge' }); break
+      case 'ACKNOWLEDGE': out.push(row.sourceCode === 'DUTY_FOR_ME' ? { key: 'acceptDuty', label: 'Accept' } : { key: row.sourceCode === 'FINDING_FOR_ME' ? 'acknowledgeFinding' : 'acknowledge', label: 'Acknowledge' }); break
+      case 'DONE': out.push({ key: 'finishDuty', label: 'Done' }); break
       case 'ANSWER': out.push({ key: 'answer', label: 'Answer' }); break
       case 'APPROVE': out.push({ key: 'acceptHandoff', label: 'Accept' }); break
-      case 'RETURN': out.push(row.sourceCode === 'HANDOFF_FOR_ME' ? { key: 'returnHandoff', label: 'Return' } : { key: 'returnException', label: 'Not mine' }); break
+      case 'RETURN': out.push(row.sourceCode === 'DUTY_FOR_ME' ? { key: 'returnDuty', label: 'Return' } : row.sourceCode === 'HANDOFF_FOR_ME' ? { key: 'returnHandoff', label: 'Return' } : { key: 'returnException', label: 'Not mine' }); break
       case 'HAND_OFF': out.push({ key: 'handOff', label: 'Hand off' }); break
       case 'SNOOZE': out.push({ key: 'snooze', label: 'Snooze' }); break
       case 'UNSNOOZE': out.push({ key: 'unsnooze', label: 'Wake' }); break
@@ -36,8 +37,7 @@ export function rowActions(row: InboxRow): RowAction[] {
   return out
 }
 
-/** Only an address inside the app is followed. */
-export const inAppRoute = (route: string | null | undefined): string | null => (route && route.startsWith('/') && !route.startsWith('//') ? route : null)
+export { inAppRoute } from '../../../shared/handoffs/handoff'
 
 export const rowKey = (row: InboxRow): string => `${row.sourceCode}:${row.rowId ?? row.subjectId ?? row.title}:${row.sinceUtc}`
 

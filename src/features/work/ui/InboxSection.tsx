@@ -3,8 +3,9 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router'
 import { acknowledgeException, acknowledgeMycroftFinding, returnException } from '../../../shared/api/endpoints'
 import { answerRequest, decideHandoff } from '../../../shared/api/expansionEndpoints'
-import { getInbox, markInboxRead, sendInboxReminder, snoozeInboxRow, unsnoozeInboxRow } from '../../../shared/api/inboxEndpoints'
+import { acceptDutyHandoff, finishDutyHandoff, getHandoffOptions, getInbox, markInboxRead, returnDutyHandoff, sendDutyHandoff, sendInboxReminder, snoozeInboxRow, unsnoozeInboxRow } from '../../../shared/api/inboxEndpoints'
 import { queryKeys } from '../../../shared/api/queryKeys'
+import { HandoffDialog } from '../../../shared/handoffs/HandoffDialog'
 import type { InboxRow } from '../../../shared/api/types'
 import { Banner } from '../../../shared/ui/Banner'
 import { Button, LinkButton } from '../../../shared/ui/Button'
@@ -22,10 +23,10 @@ import { LevelBadge, QueryGate } from './WorkParts'
 const LANE_ICONS: Record<LaneKey, LucideIcon> = { me: CircleUser, waiting: Users, coming: CalendarClock, info: Info, snoozed: BellOff }
 const ACTION_ICONS: Record<RowActionKey, LucideIcon> = {
   acknowledge: CheckCheck, acknowledgeFinding: CheckCheck, answer: MessageSquare, acceptHandoff: Check, returnHandoff: RotateCcw, returnException: RotateCcw,
-  handOff: Users, snooze: AlarmClock, unsnooze: Bell, remind: Send, read: Check, open: ArrowRight,
+  acceptDuty: Check, finishDuty: CheckCheck, returnDuty: RotateCcw, handOff: Users, snooze: AlarmClock, unsnooze: Bell, remind: Send, read: Check, open: ArrowRight,
 }
 
-type Asking = { kind: 'answer' | 'returnException' | 'snooze'; row: InboxRow }
+type Asking = { kind: 'answer' | 'returnException' | 'returnDuty' | 'snooze'; row: InboxRow }
 
 /** One inbox: what needs me, what I wait on, what is coming and what is only news. Each row is acted on where it is; the server decides what it offers. */
 export function InboxSection() {
@@ -35,6 +36,7 @@ export function InboxSection() {
   const query = useQuery({ queryKey: queryKeys.work(owner, 'inbox'), queryFn: ({ signal }) => getInbox(signal) })
   const [asking, setAsking] = useState<Asking | null>(null)
   const [told, setTold] = useState('')
+  const [passing, setPassing] = useState(false)
   const run = useWorkMutation((call: () => Promise<unknown>) => call())
   const gate = <QueryGate query={query} label="your inbox" />
   if (query.isPending || query.isError) return gate
@@ -46,7 +48,9 @@ export function InboxSection() {
     setTold('')
     const subject = row.subjectId ?? ''
     const item = row.rowId ?? subject
-    if (key === 'answer' || key === 'returnException' || key === 'snooze') setAsking({ kind: key, row })
+    if (key === 'answer' || key === 'returnException' || key === 'returnDuty' || key === 'snooze') setAsking({ kind: key, row })
+    else if (key === 'acceptDuty') run.mutate(() => acceptDutyHandoff(item))
+    else if (key === 'finishDuty') run.mutate(() => finishDutyHandoff(item))
     else if (key === 'acknowledge') run.mutate(() => acknowledgeException(subject))
     else if (key === 'acknowledgeFinding') run.mutate(() => acknowledgeMycroftFinding(subject))
     else if (key === 'acceptHandoff' || key === 'returnHandoff') run.mutate(() => decideHandoff(item, key === 'acceptHandoff'))
@@ -65,6 +69,7 @@ export function InboxSection() {
             </Link>
           ))}
         </nav>
+        <Button icon={Send} variant="secondary" onClick={() => { setTold(''); setPassing(true) }}>Pass to a team</Button>
         <LinkButton icon={Settings} variant="secondary" to="/me/notices">Notices and cover</LinkButton>
         {lane === 'info' && unreadIds(rows).length > 0 && <Button icon={CheckCheck} variant="secondary" disabled={run.isPending} onClick={() => run.mutate(() => markInboxRead(unreadIds(rows)))}>Mark all read</Button>}
       </div>
@@ -96,6 +101,7 @@ export function InboxSection() {
           </ul>
         </section>
       )}
+      {passing && <HandoffDialog queryKey={queryKeys.work(owner, 'handoff-options')} load={getHandoffOptions} send={(body) => run.mutateAsync(() => sendDutyHandoff(body))} onSent={() => setTold('Sent. It is under Waiting on others.')} onClose={() => setPassing(false)} />}
       {asking?.kind === 'snooze' && <SnoozeDialog row={asking.row} onClose={() => setAsking(null)} />}
       {asking && asking.kind !== 'snooze' && <TextDialog kind={asking.kind} row={asking.row} onClose={() => setAsking(null)} />}
     </>
@@ -116,13 +122,13 @@ function SnoozeDialog({ row, onClose }: { row: InboxRow; onClose: () => void }) 
   )
 }
 
-function TextDialog({ kind, row, onClose }: { kind: 'answer' | 'returnException'; row: InboxRow; onClose: () => void }) {
+function TextDialog({ kind, row, onClose }: { kind: 'answer' | 'returnException' | 'returnDuty'; row: InboxRow; onClose: () => void }) {
   const [text, setText] = useState('')
   const answering = kind === 'answer'
-  const save = useWorkMutation((): Promise<unknown> => answering ? answerRequest(row.rowId ?? '', text.trim()) : returnException(row.subjectId ?? '', text.trim()))
+  const save = useWorkMutation((): Promise<unknown> => answering ? answerRequest(row.rowId ?? '', text.trim()) : kind === 'returnDuty' ? returnDutyHandoff(row.rowId ?? '', text.trim()) : returnException(row.subjectId ?? '', text.trim()))
   const ready = answering ? text.trim() !== '' : reasonOk(text)
   return (
-    <Dialog title={answering ? 'Answer' : 'Not mine'} subtext={row.title} icon={answering ? MessageSquare : RotateCcw} onClose={onClose}>
+    <Dialog title={answering ? 'Answer' : kind === 'returnDuty' ? 'Return' : 'Not mine'} subtext={row.title} icon={answering ? MessageSquare : RotateCcw} onClose={onClose}>
       <form className="form-flow" onSubmit={(e) => { e.preventDefault(); if (ready) save.mutate(undefined, { onSuccess: onClose }) }}>
         <Field label={answering ? 'Your answer' : 'Why'} hint={answering ? 'No resident names.' : 'At least 5 characters. No resident names.'} maxLength={300} value={text} onChange={(e) => setText(e.target.value)} />
         <Button icon={Send} type="submit" disabled={!ready || save.isPending}>Send</Button>

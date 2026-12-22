@@ -22,6 +22,27 @@ public sealed class InboxRulesTests
         InboxRules.Build(sources, notices ?? [], snoozes ?? [], reminded ?? [], true, Today, Now);
 
     [Fact]
+    public void Passed_on_work_is_acted_on_by_the_receiver_and_only_watched_by_the_sender()
+    {
+        var mine = Source(InboxSources.DutyForMe);
+        mine.StatusCode = DutyHandoffRules.Sent;
+        var sent = Source(InboxSources.DutySent);
+        var result = Source(InboxSources.DutyResult);
+        var lists = Build([mine, sent, result]);
+        Assert.Equal(new[] { InboxRowActions.Acknowledge, InboxRowActions.Return }, Assert.Single(lists.NeedsMe).Actions);
+        Assert.Empty(Assert.Single(lists.Waiting).Actions);
+        Assert.Empty(Assert.Single(lists.Info).Actions);
+    }
+
+    [Theory]
+    [InlineData(DutyHandoffRules.Sent, DutyHandoffRules.Accept, DutyHandoffRules.Accepted)]
+    [InlineData(DutyHandoffRules.Accepted, DutyHandoffRules.Finish, DutyHandoffRules.Done)]
+    [InlineData(DutyHandoffRules.Accepted, DutyHandoffRules.Return, DutyHandoffRules.Returned)]
+    [InlineData(DutyHandoffRules.Sent, DutyHandoffRules.Finish, null)]
+    [InlineData(DutyHandoffRules.Done, DutyHandoffRules.Return, null)]
+    public void A_hand_off_moves_only_along_its_open_steps(string from, string action, string? to) => Assert.Equal(to, DutyHandoffRules.Next(from, action));
+
+    [Fact]
     public void Every_item_lands_in_exactly_one_lane()
     {
         var lists = Build(

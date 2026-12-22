@@ -54,6 +54,37 @@ public static class InboxEndpoints
         v1.MapGet("/communications/measures", (int? days, HttpContext http, ICurrentUser cu, IInboxService s, IClock clock, CancellationToken ct)
             => Reply(http, cu, clock, u => s.MeasuresAsync(u, days, ct), ct)).RequirePermission(manage).WithName("getCommMeasures").WithTags(tag);
 
+        // Cross-app hand-off (RSP-08). Each audience has its own routes: a person of one app never reaches another's.
+        v1.MapGet("/duty-handoffs/options", (HttpContext http, ICurrentUser cu, IDutyHandoffService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.OptionsAsync(u, ct), ct)).RequirePermission(read).WithName("getHandoffOptions").WithTags(tag);
+        v1.MapPost("/duty-handoffs", (DutyHandoffRequest body, HttpContext http, ICurrentUser cu, IDutyHandoffService s, IInboxService inbox, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, async u => { await s.SendAsync(u, DutyHandoffRules.Insights, body, ct); return await inbox.InboxAsync(u, ct); }, ct))
+            .RequirePermission(read).WithName("sendDutyHandoff").WithTags(tag);
+        v1.MapPost("/duty-handoffs/{handoffId:guid}/accept", (Guid handoffId, HttpContext http, ICurrentUser cu, IDutyHandoffService s, IInboxService inbox, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, async u => { await s.RespondAsync(u, handoffId, DutyHandoffRules.Accept, null, ct); return await inbox.InboxAsync(u, ct); }, ct))
+            .RequirePermission(read).WithName("acceptDutyHandoff").WithTags(tag);
+        v1.MapPost("/duty-handoffs/{handoffId:guid}/done", (Guid handoffId, HttpContext http, ICurrentUser cu, IDutyHandoffService s, IInboxService inbox, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, async u => { await s.RespondAsync(u, handoffId, DutyHandoffRules.Finish, null, ct); return await inbox.InboxAsync(u, ct); }, ct))
+            .RequirePermission(read).WithName("finishDutyHandoff").WithTags(tag);
+        v1.MapPost("/duty-handoffs/{handoffId:guid}/return", (Guid handoffId, DutyHandoffReturnRequest body, HttpContext http, ICurrentUser cu, IDutyHandoffService s, IInboxService inbox, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, async u => { await s.RespondAsync(u, handoffId, DutyHandoffRules.Return, body.Reason, ct); return await inbox.InboxAsync(u, ct); }, ct))
+            .RequirePermission(read).WithName("returnDutyHandoff").WithTags(tag);
+
+        v1.MapGet("/living/team/inbox", (HttpContext http, ICurrentUser cu, IInboxService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.TeamInboxAsync(u, DutyHandoffRules.LivingTeam, ct), ct)).RequirePermission(PermissionCodes.LivingTeamUse).WithName("getLivingTeamInbox").WithTags(tag);
+        v1.MapGet("/living/team/inbox/handoff-options", (HttpContext http, ICurrentUser cu, IDutyHandoffService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.OptionsAsync(u, ct), ct)).RequirePermission(PermissionCodes.LivingTeamUse).WithName("getLivingTeamHandoffOptions").WithTags(tag);
+        v1.MapPost("/living/team/inbox/handoffs", (DutyHandoffRequest body, HttpContext http, ICurrentUser cu, IDutyHandoffService s, IInboxService inbox, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, async u => { await s.SendAsync(u, DutyHandoffRules.LivingTeam, body, ct); return await inbox.TeamInboxAsync(u, DutyHandoffRules.LivingTeam, ct); }, ct))
+            .RequirePermission(PermissionCodes.LivingTeamUse).WithName("sendLivingTeamHandoff").WithTags(tag);
+        v1.MapGet("/leasing/team/inbox", (HttpContext http, ICurrentUser cu, IInboxService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.TeamInboxAsync(u, DutyHandoffRules.LeasingTeam, ct), ct)).RequirePermission(PermissionCodes.LeasingTeamUse).WithName("getLeasingTeamInbox").WithTags(tag);
+        v1.MapGet("/leasing/team/inbox/handoff-options", (HttpContext http, ICurrentUser cu, IDutyHandoffService s, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, u => s.OptionsAsync(u, ct), ct)).RequirePermission(PermissionCodes.LeasingTeamUse).WithName("getLeasingTeamHandoffOptions").WithTags(tag);
+        v1.MapPost("/leasing/team/inbox/handoffs", (DutyHandoffRequest body, HttpContext http, ICurrentUser cu, IDutyHandoffService s, IInboxService inbox, IClock clock, CancellationToken ct)
+            => Reply(http, cu, clock, async u => { await s.SendAsync(u, DutyHandoffRules.LeasingTeam, body, ct); return await inbox.TeamInboxAsync(u, DutyHandoffRules.LeasingTeam, ct); }, ct))
+            .RequirePermission(PermissionCodes.LeasingTeamUse).WithName("sendLeasingTeamHandoff").WithTags(tag);
+
         return v1;
     }
 }

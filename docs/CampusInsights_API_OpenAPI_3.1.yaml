@@ -23592,6 +23592,326 @@ paths:
         '503': *id002
       x-required-permissions:
       - PORTFOLIO.READ
+  /api/v1/duty-handoffs/options:
+    get:
+      summary: Where I can pass work
+      operationId: getHandoffOptions
+      tags:
+      - Inbox
+      description: My properties and the teams work can be passed to.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoffOptionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/duty-handoffs:
+    post:
+      summary: Pass work to a team
+      operationId: sendDutyHandoff
+      tags:
+      - Inbox
+      description: Goes to the person the responsibility map names; refused (409) when nobody is named.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DutyHandoffRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/duty-handoffs/{handoffId}/accept:
+    post:
+      summary: Accept work passed to me
+      operationId: acceptDutyHandoff
+      tags:
+      - Inbox
+      description: Only the person it was passed to.
+      parameters:
+      - name: handoffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/duty-handoffs/{handoffId}/done:
+    post:
+      summary: Finish work passed to me
+      operationId: finishDutyHandoff
+      tags:
+      - Inbox
+      description: After accepting it.
+      parameters:
+      - name: handoffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/duty-handoffs/{handoffId}/return:
+    post:
+      summary: Return work passed to me
+      operationId: returnDutyHandoff
+      tags:
+      - Inbox
+      description: With a reason the sender sees.
+      parameters:
+      - name: handoffId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DutyHandoffReturnRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - PORTFOLIO.READ
+  /api/v1/living/team/inbox:
+    get:
+      summary: Get my team inbox
+      operationId: getLivingTeamInbox
+      tags:
+      - Campus Living
+      description: The same four lanes over this app’s own records and the work I passed on.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGTEAM.USE
+  /api/v1/living/team/inbox/handoff-options:
+    get:
+      summary: Where I can pass work
+      operationId: getLivingTeamHandoffOptions
+      tags:
+      - Campus Living
+      description: My properties and the teams work can be passed to.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoffOptionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGTEAM.USE
+  /api/v1/living/team/inbox/handoffs:
+    post:
+      summary: Pass work to a team
+      operationId: sendLivingTeamHandoff
+      tags:
+      - Campus Living
+      description: Goes to the person the responsibility map names; I then see its state only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DutyHandoffRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LIVINGTEAM.USE
+  /api/v1/leasing/team/inbox:
+    get:
+      summary: Get my team inbox
+      operationId: getLeasingTeamInbox
+      tags:
+      - Campus Leasing
+      description: The same four lanes over this app’s own records and the work I passed on.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASINGTEAM.USE
+  /api/v1/leasing/team/inbox/handoff-options:
+    get:
+      summary: Where I can pass work
+      operationId: getLeasingTeamHandoffOptions
+      tags:
+      - Campus Leasing
+      description: My properties and the teams work can be passed to.
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HandoffOptionsEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASINGTEAM.USE
+  /api/v1/leasing/team/inbox/handoffs:
+    post:
+      summary: Pass work to a team
+      operationId: sendLeasingTeamHandoff
+      tags:
+      - Campus Leasing
+      description: Goes to the person the responsibility map names; I then see its state only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DutyHandoffRequest'
+      responses:
+        '200':
+          description: Successful response.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InboxEnvelope'
+        '400': *id003
+        '401': *id004
+        '403': *id005
+        '404': *id006
+        '409': *id007
+        '422': *id008
+        '429': *id009
+        '500': *id001
+        '503': *id002
+      x-required-permissions:
+      - LEASINGTEAM.USE
   /api/v1/communications/preferences:
     get:
       summary: Get my notice choices
@@ -24866,6 +25186,82 @@ components:
       required:
       - days
       - measures
+      additionalProperties: false
+    HandoffProperty:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        name:
+          type: string
+      required:
+      - propertyId
+      - name
+      additionalProperties: false
+    HandoffDuty:
+      type: object
+      properties:
+        dutyCode:
+          type: string
+        label:
+          type: string
+      required:
+      - dutyCode
+      - label
+      additionalProperties: false
+    HandoffOptions:
+      type: object
+      properties:
+        properties:
+          type: array
+          items:
+            $ref: '#/components/schemas/HandoffProperty'
+        duties:
+          type: array
+          items:
+            $ref: '#/components/schemas/HandoffDuty'
+      required:
+      - properties
+      - duties
+      additionalProperties: false
+    HandoffOptionsEnvelope:
+      type: object
+      properties:
+        data:
+          $ref: '#/components/schemas/HandoffOptions'
+        meta:
+          $ref: '#/components/schemas/ResponseMeta'
+      required:
+      - data
+      - meta
+      additionalProperties: false
+    DutyHandoffRequest:
+      type: object
+      properties:
+        propertyId:
+          type: string
+          format: uuid
+        dutyCode:
+          type: string
+        text:
+          type: string
+          minLength: 10
+          maxLength: 300
+      required:
+      - propertyId
+      - dutyCode
+      - text
+      additionalProperties: false
+    DutyHandoffReturnRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 5
+          maxLength: 300
+      required:
+      - reason
       additionalProperties: false
     InboxEnvelope:
       type: object

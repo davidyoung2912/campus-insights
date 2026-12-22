@@ -12,6 +12,8 @@ public enum CoverResult { Ok, InvalidPerson, Overlap }
 public interface IInboxStore
 {
     Task<InboxFacts> FactsAsync(long userKey, DateTime now, DateOnly today, CancellationToken ct);
+    /// <summary>The rows of a Campus Living or Leasing team member (MYW-09): their own work in that app and what they passed on. Nothing from Campus Insights.</summary>
+    Task<IReadOnlyList<InboxSource>> TeamSourcesAsync(long userKey, DateTime now, DateOnly today, string app, bool desk, CancellationToken ct);
     Task SnoozeAsync(long userKey, DateTime now, string subjectType, Guid subjectId, DateTime untilUtc, CancellationToken ct);
     Task UnsnoozeAsync(long userKey, string subjectType, Guid subjectId, CancellationToken ct);
     /// <summary>Publishes the reminder. False when this item was already reminded today.</summary>
@@ -102,11 +104,77 @@ public sealed class DapperInboxStore(IDbConnectionFactory db, ICommHub hub) : II
         ) v
         """;
 
+    // What the caller passed to a duty, and where it has got to (RSP-08). Both staff sides read this.
+    private const string DutySentSql = $"""
+        SELECT CASE WHEN h.StatusCode IN(N'SENT', N'ACCEPTED') THEN N'DUTY_SENT' ELSE N'DUTY_RESULT' END AS SourceCode, N'HANDOFF' AS SubjectType, h.PublicId AS SubjectId, h.PublicId AS RowId,
+               h.BodyText AS Title, p.PropertyName AS Place, CAST(NULL AS NVARCHAR(20)) AS Severity, CAST(NULL AS DATE) AS DueDate, CASE WHEN h.StatusCode IN(N'SENT', N'ACCEPTED') THEN h.CreatedAtUtc ELSE h.UpdatedAtUtc END AS SinceUtc,
+               o.DisplayName AS WithName, h.DutyCode, h.StatusCode, h.ReplyText AS Note, @route AS Route
+        FROM app.DutyHandoff h JOIN dw.DimProperty p ON p.PropertyKey = h.PropertyKey JOIN app.AppUser o ON o.AppUserKey = h.ToUserKey
+        WHERE h.FromUserKey = @userKey AND h.PropertyKey IN {Allowed} AND (h.StatusCode IN(N'SENT', N'ACCEPTED') OR h.UpdatedAtUtc > @resultsFrom)
+        """;
+
+    private const string DutyForMeSql = $"""
+        SELECT N'DUTY_FOR_ME' AS SourceCode, N'HANDOFF' AS SubjectType, h.PublicId AS SubjectId, h.PublicId AS RowId, h.BodyText AS Title, p.PropertyName AS Place, h.CreatedAtUtc AS SinceUtc,
+               1 AS WaitingCount, o.DisplayName AS WithName, h.DutyCode, h.StatusCode, N'/work' AS Route
+        FROM app.DutyHandoff h JOIN dw.DimProperty p ON p.PropertyKey = h.PropertyKey JOIN app.AppUser o ON o.AppUserKey = h.FromUserKey
+        WHERE h.ToUserKey = @userKey AND h.StatusCode IN(N'SENT', N'ACCEPTED') AND h.PropertyKey IN {Allowed}
+        """;
+
+    private const string LivingSql = $"""
+        SELECT N'TEAM_DUTY' AS SourceCode, N'DUTY' AS SubjectType, d.PublicId AS SubjectId, d.PublicId AS RowId, d.Title, p.PropertyName AS Place,
+               COALESCE(d.DueDate, DATEADD(DAY, d.OffsetDays, @today)) AS DueDate, CAST(COALESCE(d.DueDate, DATEADD(DAY, d.OffsetDays, @today)) AS DATETIME2(3)) AS SinceUtc, N'/living/team/shift' AS Route
+        FROM app.StaffDuty d JOIN dw.DimProperty p ON p.PropertyKey = d.PropertyKey
+        WHERE d.AssigneeUserKey = @userKey AND d.StateCode = N'OPEN' AND d.PropertyKey IN {Allowed}
+        """;
+
+    private const string DeskSql = $"""
+        SELECT N'DESK_HANDOFF' AS SourceCode, N'DESK_HANDOFF' AS SubjectType, h.PublicId AS SubjectId, h.PublicId AS RowId, h.BodyText AS Title, p.PropertyName AS Place,
+               CASE h.PriorityCode WHEN N'HIGH' THEN N'HIGH' END AS Severity, h.CreatedAtUtc AS SinceUtc, o.DisplayName AS WithName, N'/living/team/log' AS Route
+        FROM app.DeskHandoff h JOIN dw.DimProperty p ON p.PropertyKey = h.PropertyKey JOIN app.AppUser o ON o.AppUserKey = h.FromUserKey
+        WHERE h.AcknowledgedAtUtc IS NULL AND h.FromUserKey <> @userKey AND h.PropertyKey IN {Allowed}
+        """;
+
+    private const string LeasingSql = $"""
+        SELECT N'LEAD_NEXT' AS SourceCode, N'LEAD' AS SubjectType, l.PublicId AS SubjectId, l.PublicId AS RowId,
+               CASE w.NextCode WHEN N'TOUR_FOLLOWUP' THEN N'Follow up a tour' WHEN N'PRICING_QUESTION' THEN N'Answer a pricing question' WHEN N'GUARANTOR_INVITE' THEN N'Invite a guarantor'
+                    WHEN N'APPLICATION_REMINDER' THEN N'Remind about an application' ELSE N'Call back' END + N': ' + l.GivenName AS Title,
+               p.PropertyName AS Place, w.NextDueOn AS DueDate, w.UpdatedAtUtc AS SinceUtc, N'/leasing/followup' AS Route
+        FROM app.LeasingLeadWork w JOIN dw.DimProperty p ON p.PropertyKey = w.PropertyKey
+        CROSS APPLY(SELECT TOP (1) x.PublicId, x.GivenName FROM app.LeasingLead x WHERE x.PropertyKey = w.PropertyKey AND x.Email = w.Email ORDER BY x.LeasingLeadKey DESC) l
+        WHERE w.OwnerUserKey = @userKey AND w.NextCode IS NOT NULL AND w.PropertyKey IN {Allowed}
+        """;
+
+    private const string TourSql = $"""
+        SELECT N'TOUR_EXCEPTION' AS SourceCode, N'TOUR' AS SubjectType, x.PublicId AS SubjectId, x.PublicId AS RowId,
+               N'Tour problem: ' + LOWER(REPLACE(x.ReasonCode, N'_', N' ')) AS Title, p.PropertyName AS Place, x.CreatedAtUtc AS SinceUtc, N'/leasing/today' AS Route
+        FROM app.LeasingTourException x JOIN app.LeasingTourBooking b ON b.LeasingTourBookingKey = x.LeasingTourBookingKey JOIN dw.DimProperty p ON p.PropertyKey = b.PropertyKey
+        WHERE x.OwnerUserKey = @userKey AND x.ClosedAtUtc IS NULL AND b.PropertyKey IN {Allowed}
+        """;
+
+    public async Task<IReadOnlyList<InboxSource>> TeamSourcesAsync(long userKey, DateTime now, DateOnly today, string app, bool desk, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var args = new { userKey, now, today, route = DutyHandoffRules.SenderRoute(app), resultsFrom = now.AddDays(-DutyHandoffRules.ResultDays) };
+        var queries = new List<string> { DutySentSql };
+        if (app == DutyHandoffRules.LivingTeam)
+        {
+            queries.Add(LivingSql);
+            if (desk) queries.Add(DeskSql);
+        }
+        else queries.AddRange([LeasingSql, TourSql]);
+        var sources = new List<InboxSource>();
+        foreach (var sql in queries) sources.AddRange(await c.QueryAsync<InboxSource>(new CommandDefinition(sql, args, cancellationToken: ct)));
+        foreach (var s in sources) s.SinceUtc = Utc(s.SinceUtc);
+        return sources;
+    }
+
     public async Task<InboxFacts> FactsAsync(long userKey, DateTime now, DateOnly today, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        var args = new { userKey, now, remind = $"REMIND:{userKey}:{today:yyyyMMdd}:%" };
+        var args = new { userKey, now, remind = $"REMIND:{userKey}:{today:yyyyMMdd}:%", route = DutyHandoffRules.SenderRoute(DutyHandoffRules.Insights), resultsFrom = now.AddDays(-DutyHandoffRules.ResultDays) };
         var sources = (await c.QueryAsync<InboxSource>(new CommandDefinition(SourceSql, args, cancellationToken: ct))).ToList();
+        sources.AddRange(await c.QueryAsync<InboxSource>(new CommandDefinition(DutyForMeSql, args, cancellationToken: ct)));
+        sources.AddRange(await c.QueryAsync<InboxSource>(new CommandDefinition(DutySentSql, args, cancellationToken: ct)));
         foreach (var s in sources)
         {
             s.SinceUtc = Utc(s.SinceUtc);

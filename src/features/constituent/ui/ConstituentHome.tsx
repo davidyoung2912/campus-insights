@@ -11,6 +11,8 @@ import { LeasingPropertyPage, LeasingSearchPage } from './LeasingBrowse'
 import { LeasingComparePage, LeasingPricingPage } from './LeasingCompare'
 import { PagePlan } from './PagePlan'
 import { SubNav } from './SubNav'
+import TeamInbox from './TeamInbox'
+import ConstituentUpdates from './ConstituentUpdates'
 
 function BrowsePage({ page }: { page: string }) {
   if (page === 'property') return <LeasingPropertyPage />
@@ -24,7 +26,9 @@ function BrowsePage({ page }: { page: string }) {
  * visible). When the app's Home has more than one page (Campus Leasing's Browse, Campus Connect's Overview) its sub-navigation and the current page's plan follow.
  */
 export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
-  const { app, profile, me } = useConstituent()
+  const { app, profile, me, signedIn } = useConstituent()
+  // The two staff apps drawn by this frame: Campus Living's team and Campus Leasing's team.
+  const team = !signedIn ? null : app.base === '/living/team' ? 'living' : app.id === 'leasing' && profile.team ? 'leasing' : null
   const home = homeTab(app, profile)
   const pages = pagesFor(profile, home)
   const current = pages.find((p) => p.key === pageKey) ?? pages[0]
@@ -34,6 +38,7 @@ export default function ConstituentHome({ pageKey }: { pageKey?: string }) {
     <>
       <PageHeader title={home.label} subtext={profile.homeIntro ?? app.homeIntro} icon={constituentTabIcon(app.id, 'home')} tipId={current && tipKey(app, profile.code, 'home', current.key)} />
       <div className="page">
+        {team ? <TeamInbox app={team} /> : <ConstituentUpdates />}
         <Card labelledBy="cs-rel-h">
           <h2 id="cs-rel-h">{profile.name}</h2>
           <p>{profile.story}</p>
