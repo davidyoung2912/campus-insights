@@ -32,6 +32,8 @@ public static class ResponsibilityRules
     public const string Reassigned = "REASSIGNED";
     public const string Returned = "RETURNED";
     public const string NotMine = "NOT_MINE";
+    public const string Escalated = "ESCALATED";
+    public const string Missed = "MISSED";
 
     public const int MinReasonLength = 5;
     public const int MaxReasonLength = 300;

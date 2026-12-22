@@ -97,7 +97,7 @@ public interface IMycroftFindingReader
 /// <summary>What an assignment did. <c>Outcome</c> is OK, FORBIDDEN (the person cannot hand this on) or NOT_IN_AUDIENCE (the assignee cannot see the finding). <c>AssigneeName</c> is for the audit trail.</summary>
 public sealed record AssignOutcome(string Outcome, string State, string? AssigneeName = null);
 
-public sealed class DapperMycroftFindingReader(IDbConnectionFactory db) : IMycroftFindingReader
+public sealed class DapperMycroftFindingReader(IDbConnectionFactory db, ICommHub hub) : IMycroftFindingReader
 {
     public static readonly string[] ClosedStates = ["RECOVERED", "RESOLVED"];
 
@@ -325,14 +325,11 @@ public sealed class DapperMycroftFindingReader(IDbConnectionFactory db) : IMycro
             }
 
             // The assignee is told in the bell and the feed; everyone else in the audience only sees that it changed.
-            var notificationKey = await c.ExecuteScalarAsync<long>(new CommandDefinition("""
-                INSERT app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, RelatedEntityPublicId, CreatedAtUtc)
-                OUTPUT inserted.AppNotificationKey
-                VALUES(@assignee, N'MYCROFT_FINDING', LEFT(@title, 160), N'This finding was handed to you.', @findingId, @nowUtc)
-                """, new { assignee = who.Key, title = "Assigned to you: " + f.TitleText, findingId, nowUtc }, tx, cancellationToken: ct));
-            await c.ExecuteAsync(new CommandDefinition("""
-                INSERT mycroft.NotificationDelivery(FindingKey, AppUserKey, ChannelCode, AppNotificationKey, StatusCode, CreatedAtUtc, DeliveredAtUtc) VALUES(@key, @assignee, N'BELL', @notificationKey, N'DELIVERED', @nowUtc, @nowUtc)
-                """, new { key = f.FindingKey, assignee = who.Key, notificationKey, nowUtc }, tx, cancellationToken: ct));
+            var bell = await hub.PublishAsync(c, tx, new CommMessage("MYCROFT_FINDING", [who.Key], "Assigned to you: " + f.TitleText, "This finding was handed to you.", nowUtc) { SubjectId = findingId, ActorUserKey = userKey }, ct);
+            foreach (var (told, notificationKey) in bell)
+                await c.ExecuteAsync(new CommandDefinition("""
+                    INSERT mycroft.NotificationDelivery(FindingKey, AppUserKey, ChannelCode, AppNotificationKey, StatusCode, CreatedAtUtc, DeliveredAtUtc) VALUES(@key, @told, N'BELL', @notificationKey, N'DELIVERED', @nowUtc, @nowUtc)
+                    """, new { key = f.FindingKey, told, notificationKey, nowUtc }, tx, cancellationToken: ct));
             await c.ExecuteAsync(new CommandDefinition("""
                 INSERT mycroft.ChangeFeed(AppUserKey, KindCode, EntityPublicId, CreatedAtUtc)
                 SELECT a.AppUserKey, CASE WHEN a.AppUserKey = @assignee THEN N'FINDING_ASSIGNED' ELSE N'FINDING_UPDATED' END, @findingId, @nowUtc

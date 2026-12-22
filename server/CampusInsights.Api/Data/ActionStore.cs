@@ -115,7 +115,7 @@ public interface IActionStore
     Task<NotificationRow?> MarkNotificationReadAsync(long userKey, DateTime now, Guid notificationId, CancellationToken ct);
 }
 
-public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
+public sealed class DapperActionStore(IDbConnectionFactory db, ICommHub hub) : IActionStore
 {
     // Internal keys read inside this class only; they are never returned from it.
     private sealed class ExceptionKeys { public long ExceptionKey { get; set; } public long PropertyKey { get; set; } }
@@ -293,7 +293,7 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
 
         if (reportKey is not null)
             await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.ActionReportLink(ActionItemKey, ReportDefinitionKey, LinkedAtUtc) SELECT a.ActionItemKey, @reportKey, @now FROM app.ActionItem a WHERE a.PublicId = @id", new { reportKey, now, id }, tx, cancellationToken: ct));
-        if (assigneeKey is not null && assigneeKey != userKey) await NotifyAsync(c, tx, assigneeKey.Value, "ACTION_ASSIGNED", "An action was assigned to you", n.Title, id, now, ct);
+        if (assigneeKey is not null && assigneeKey != userKey) await NotifyAsync(c, tx, assigneeKey.Value, "ACTION_ASSIGNED", "An action was assigned to you", n.Title, id, propertyKey, now, ct);
         await tx.CommitAsync(ct);
         return (WriteResult.Ok, id);
     }
@@ -340,7 +340,7 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
                 new { key = current.ActionItemKey, userKey, newAssignee, now }, tx, cancellationToken: ct));
 
         if (newAssignee is not null && newAssignee != current.AssigneeKey && newAssignee != userKey)
-            await NotifyAsync(c, tx, newAssignee.Value, "ACTION_ASSIGNED", "An action was assigned to you", ch.Title ?? current.Title, actionId, now, ct);
+            await NotifyAsync(c, tx, newAssignee.Value, "ACTION_ASSIGNED", "An action was assigned to you", ch.Title ?? current.Title, actionId, current.PropertyKey, now, ct);
         await tx.CommitAsync(ct);
         return WriteResult.Ok;
     }
@@ -364,7 +364,7 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
             """, new { key = action.ActionItemKey, userKey, text, now, actionId }, tx, cancellationToken: ct));
 
         foreach (var other in new long?[] { action.AssigneeKey, action.CreatorKey }.Where(k => k is not null && k != userKey).Select(k => k!.Value).Distinct())
-            await NotifyAsync(c, tx, other, "ACTION_COMMENT", "New comment on an action", action.Title, actionId, now, ct);
+            await NotifyAsync(c, tx, other, "ACTION_COMMENT", "New comment on an action", action.Title, actionId, action.PropertyKey, now, ct);
         await tx.CommitAsync(ct);
         return row;
     }
@@ -437,9 +437,6 @@ public sealed class DapperActionStore(IDbConnectionFactory db) : IActionStore
               AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = @propertyKey)
             """, new { assigneeId, propertyKey, now }, tx, cancellationToken: ct));
 
-    private static Task NotifyAsync(System.Data.Common.DbConnection c, System.Data.Common.DbTransaction tx, long toUserKey, string type, string title, string summary, Guid actionId, DateTime now, CancellationToken ct)
-        => c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            VALUES(@toUserKey, @type, @title, LEFT(@summary, 500), N'/actions/' + CONVERT(NVARCHAR(36), @actionId), @actionId, @now)
-            """, new { toUserKey, type, title, summary, actionId, now }, tx, cancellationToken: ct));
+    private Task NotifyAsync(System.Data.Common.DbConnection c, System.Data.Common.DbTransaction tx, long toUserKey, string type, string title, string summary, Guid actionId, long? propertyKey, DateTime now, CancellationToken ct)
+        => hub.PublishAsync(c, tx, new CommMessage(type, [toUserKey], title, summary, now) { SubjectId = actionId, PropertyKey = propertyKey, Route = $"/actions/{actionId:D}" }, ct);
 }

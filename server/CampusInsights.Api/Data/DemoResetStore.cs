@@ -105,6 +105,8 @@ public sealed class DapperDemoResetStore(IDbConnectionFactory db) : IDemoResetSt
         async Task<int> Run(string sql) => await c.ExecuteAsync(new CommandDefinition(sql, transaction: tx, cancellationToken: ct));
         // Children before parents. The bell items Mycroft made are removed with the deliveries that point at them.
         await Run("DELETE FROM mycroft.NotificationDelivery");
+        await Run("DELETE d FROM comm.Delivery d JOIN comm.Event e ON e.EventKey = d.EventKey WHERE e.SourceAppCode = N'MYCROFT'");
+        await Run("DELETE FROM comm.Event WHERE SourceAppCode = N'MYCROFT'");
         await Run("DELETE FROM app.AppNotification WHERE NotificationTypeCode = N'MYCROFT_FINDING'");
         await Run("DELETE FROM mycroft.FindingNarrative");
         await Run("DELETE FROM mycroft.AiRun");

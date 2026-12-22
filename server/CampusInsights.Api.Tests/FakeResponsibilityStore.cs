@@ -15,6 +15,7 @@ public sealed class FakeResponsibilityStore : IResponsibilityStore
     private Task<OwnershipResult> Write() { Writes++; return Task.FromResult(Result); }
 
     public Task<IReadOnlyDictionary<Guid, long>> RouteUnownedAsync(DateTime now, CancellationToken ct) { Routed++; return Task.FromResult<IReadOnlyDictionary<Guid, long>>(new Dictionary<Guid, long>()); }
+    public Task<int> SweepMissedAsync(DateTime now, CancellationToken ct) => Task.FromResult(0);
     public Task<OwnershipRow?> OwnershipAsync(long userKey, DateTime now, Guid exceptionId, CancellationToken ct) => Task.FromResult(Ownership);
     public Task<IReadOnlyList<AssignmentHistoryRow>> HistoryAsync(Guid exceptionId, CancellationToken ct) => Task.FromResult<IReadOnlyList<AssignmentHistoryRow>>([]);
     public Task<OwnershipResult> AcknowledgeAsync(long userKey, DateTime now, Guid exceptionId, CancellationToken ct) => Write();

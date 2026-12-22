@@ -59,7 +59,7 @@ public interface IFollowThroughStore
     Task<bool> DecideSnapshotAsync(long userKey, DateTime now, Guid snapshotId, bool approve, CancellationToken ct);
 }
 
-public sealed class DapperFollowThroughStore(IDbConnectionFactory db) : IFollowThroughStore
+public sealed class DapperFollowThroughStore(IDbConnectionFactory db, ICommHub hub) : IFollowThroughStore
 {
     private const string ActionSql = """
         SELECT a.ActionItemKey, a.PropertyKey, a.Title, a.AssignedToUserKey AS AssigneeKey, a.CreatedByUserKey AS CreatorKey, a.StatusCode FROM app.ActionItem a
@@ -78,15 +78,12 @@ public sealed class DapperFollowThroughStore(IDbConnectionFactory db) : IFollowT
             """, new { personId, propertyKey, now }, tx, cancellationToken: ct));
 
     /// <summary>The history line and, for someone else, the notification.</summary>
-    private static async Task RecordAsync(DbConnection c, DbTransaction tx, long actionKey, Guid actionId, long userKey, string code, string? detail, long? tell, string title, string summary, DateTime now, CancellationToken ct)
+    private async Task RecordAsync(DbConnection c, DbTransaction tx, long actionKey, Guid actionId, long userKey, string code, string? detail, long? tell, string title, string summary, DateTime now, CancellationToken ct)
     {
         await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.ActionActivity(ActionItemKey, AppUserKey, ActivityCode, Detail, CreatedAtUtc) VALUES(@actionKey, @userKey, @code, LEFT(@detail, 300), @now)",
             new { actionKey, userKey, code, detail, now }, tx, cancellationToken: ct));
         if (tell is { } to && to != userKey)
-            await c.ExecuteAsync(new CommandDefinition("""
-                INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-                VALUES(@to, @code, @title, LEFT(@summary, 500), N'/work/actions/' + CONVERT(NVARCHAR(36), @actionId), @actionId, @now)
-                """, new { to, code, title, summary, actionId, now }, tx, cancellationToken: ct));
+            await hub.PublishAsync(c, tx, new CommMessage(code, [to], title, summary, now) { SubjectId = actionId, Route = $"/work/actions/{actionId:D}", ActorUserKey = userKey }, ct);
     }
 
     public async Task<FollowSheet?> SheetAsync(long userKey, DateTime now, Guid actionId, CancellationToken ct)

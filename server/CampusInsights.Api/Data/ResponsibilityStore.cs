@@ -70,6 +70,8 @@ public interface IResponsibilityStore
 {
     /// <summary>Gives every open exception that has no owner to the next person in line, and tells them. Returns who got which.</summary>
     Task<IReadOnlyDictionary<Guid, long>> RouteUnownedAsync(DateTime now, CancellationToken ct);
+    /// <summary>Passes on every open, unacknowledged exception whose response time has passed (RSP-05). Returns how many were past it.</summary>
+    Task<int> SweepMissedAsync(DateTime now, CancellationToken ct);
     Task<OwnershipRow?> OwnershipAsync(long userKey, DateTime now, Guid exceptionId, CancellationToken ct);
     Task<IReadOnlyList<AssignmentHistoryRow>> HistoryAsync(Guid exceptionId, CancellationToken ct);
     Task<OwnershipResult> AcknowledgeAsync(long userKey, DateTime now, Guid exceptionId, CancellationToken ct);
@@ -88,7 +90,7 @@ public interface IResponsibilityStore
     Task<bool> SetAsync(long userKey, DateTime now, string scopeType, Guid scopeId, string dutyCode, Guid? primaryUserId, Guid? backupUserId, CancellationToken ct);
 }
 
-public sealed class DapperResponsibilityStore(IDbConnectionFactory db) : IResponsibilityStore
+public sealed class DapperResponsibilityStore(IDbConnectionFactory db, ICommHub hub) : IResponsibilityStore
 {
     private sealed class Unowned
     {
@@ -152,6 +154,52 @@ public sealed class DapperResponsibilityStore(IDbConnectionFactory db) : IRespon
         }
         await tx.CommitAsync(ct);
         return routed;
+    }
+
+    private sealed class Waiting
+    {
+        public long AssignmentKey { get; set; }
+        public long ExceptionKey { get; set; }
+        public long OwnerKey { get; set; }
+        public string DutyCode { get; set; } = "";
+        public DateTime AssignedAtUtc { get; set; }
+        public Guid ExceptionId { get; set; }
+        public long PropertyKey { get; set; }
+        public string SeverityCode { get; set; } = "";
+        public string Title { get; set; } = "";
+    }
+
+    public async Task<int> SweepMissedAsync(DateTime now, CancellationToken ct)
+    {
+        await using var c = await db.OpenAsync(ct);
+        var waiting = (await c.QueryAsync<Waiting>(new CommandDefinition("""
+            SELECT a.ExceptionAssignmentKey AS AssignmentKey, a.ExceptionKey, a.OwnerUserKey AS OwnerKey, a.DutyCode, a.AssignedAtUtc,
+                   e.PublicId AS ExceptionId, e.PropertyKey, e.SeverityCode, e.Title
+            FROM app.ExceptionAssignment a JOIN app.Exception e ON e.ExceptionKey = a.ExceptionKey
+            WHERE a.EndedAtUtc IS NULL AND a.AcknowledgedAtUtc IS NULL AND e.StatusCode IN(N'OPEN', N'IN_PROGRESS')
+            """, cancellationToken: ct))).ToList();
+
+        var missed = 0;
+        foreach (var w in waiting.Where(w => ResponseTargets.IsMissed(ResponseTargets.DueAt(w.SeverityCode, w.AssignedAtUtc), null, now)))
+        {
+            missed++;
+            await using var tx = await c.BeginTransactionAsync(ct);
+            var passedOver = new HashSet<long>(await DeclinedAsync(c, tx, w.ExceptionKey, ct)) { w.OwnerKey };
+            var next = ResponsibilityRules.NextOwner(await CandidatesAsync(c, tx, w.PropertyKey, w.DutyCode, now, ct), passedOver);
+            if (next is { } to)
+            {
+                await EndAsync(c, tx, w.AssignmentKey, ResponsibilityRules.Missed, now, ct);
+                await InsertAsync(c, tx, w.ExceptionKey, to, w.DutyCode, ResponsibilityRules.Escalated, null, null, now, ct);
+            }
+            // With nobody left the owner keeps it and is told once; otherwise the new owner is told, once per assignment.
+            await hub.PublishAsync(c, tx, new CommMessage("EXCEPTION_OVERDUE", [next ?? w.OwnerKey], "An exception missed its response time", w.Title, now)
+            {
+                SubjectId = w.ExceptionId, PropertyKey = w.PropertyKey, Severity = w.SeverityCode, Route = $"/work/exceptions/{w.ExceptionId:D}",
+                DedupText = $"OVERDUE:{w.AssignmentKey}",
+            }, ct);
+            await tx.CommitAsync(ct);
+        }
+        return missed;
     }
 
     public async Task<OwnershipRow?> OwnershipAsync(long userKey, DateTime now, Guid exceptionId, CancellationToken ct)
@@ -346,7 +394,7 @@ public sealed class DapperResponsibilityStore(IDbConnectionFactory db) : IRespon
             new { propertyKey, duty, now }, tx, cancellationToken: ct))).ToList();
 
     private static async Task<IReadOnlySet<long>> DeclinedAsync(DbConnection c, DbTransaction tx, long exceptionKey, CancellationToken ct)
-        => (await c.QueryAsync<long>(new CommandDefinition("SELECT OwnerUserKey FROM app.ExceptionAssignment WHERE ExceptionKey = @exceptionKey AND EndCode = N'NOT_MINE'",
+        => (await c.QueryAsync<long>(new CommandDefinition("SELECT OwnerUserKey FROM app.ExceptionAssignment WHERE ExceptionKey = @exceptionKey AND EndCode IN(N'NOT_MINE', N'MISSED')",
             new { exceptionKey }, tx, cancellationToken: ct))).ToHashSet();
 
     private static Task<Current?> CurrentAsync(DbConnection c, DbTransaction? tx, long userKey, DateTime now, Guid exceptionId, CancellationToken ct)
@@ -370,9 +418,13 @@ public sealed class DapperResponsibilityStore(IDbConnectionFactory db) : IRespon
             VALUES(@exceptionKey, @ownerKey, @duty, @source, @reason, @byKey, @now)
             """, new { exceptionKey, ownerKey, duty, source, reason, byKey, now }, tx, cancellationToken: ct));
 
-    private static Task NotifyOwnerAsync(DbConnection c, DbTransaction tx, long toUserKey, Guid exceptionId, string title, DateTime now, CancellationToken ct)
-        => c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            VALUES(@toUserKey, N'EXCEPTION_OWNER', N'You own an exception', LEFT(@title, 500), N'/work/exceptions/' + CONVERT(NVARCHAR(36), @exceptionId), @exceptionId, @now)
-            """, new { toUserKey, exceptionId, title, now }, tx, cancellationToken: ct));
+    private async Task NotifyOwnerAsync(DbConnection c, DbTransaction tx, long toUserKey, Guid exceptionId, string title, DateTime now, CancellationToken ct)
+    {
+        var e = await c.QuerySingleAsync<(long PropertyKey, string SeverityCode)>(new CommandDefinition(
+            "SELECT PropertyKey, SeverityCode FROM app.Exception WHERE PublicId = @exceptionId", new { exceptionId }, tx, cancellationToken: ct));
+        await hub.PublishAsync(c, tx, new CommMessage("EXCEPTION_OWNER", [toUserKey], "You own an exception", title, now)
+        {
+            SubjectId = exceptionId, PropertyKey = e.PropertyKey, Severity = e.SeverityCode, Route = $"/work/exceptions/{exceptionId:D}",
+        }, ct);
+    }
 }

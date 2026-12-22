@@ -56,6 +56,7 @@ services.AddScoped<IMycroftChangeStore, DapperMycroftChangeStore>();
 services.AddSingleton<RequestMetrics>();
 services.AddSingleton<DemoDate>();
 services.AddSingleton<IClock, SystemClock>();
+services.AddSingleton<ICommHub, CommHub>();
 services.AddSingleton<IDbConnectionFactory>(new SqlConnectionFactory(connectionString));
 services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
 services.AddSingleton<ITokenService, TokenService>();

@@ -201,6 +201,12 @@ Source: `docs/CampusOne_North_Star_Future_Operating_System_Vision.md`. A vision,
 
 Page tips in the constituent frame (front end only, not checked in a browser): at least six for every tab page, Me, All sections and Display settings of every app it draws, keyed by `domain/constituentApps/tipKey.ts` and passed to `PageHeader` (`tipId`), so a locked page and the introduction show none. Words: `src/shared/tips/suiteTips.ts` (Winston: Projects, Talent, Safety) and `src/shared/tips/apps/` (Hudson: one file per app, `frame.ts` for settings and sections), loaded on demand by `TipCard`. `src/gates/suiteTips.test.ts` keeps them in step with the app definitions. Resident Campus Living tips stay in `shared/tips/livingTips.ts`, keyed by address.
 
+## Collaboration C1: communication hub
+
+- Plan and status: `collaboration-c1-plan.md`.
+- Server: `Domain/{CommCatalog,CommRouting,ResponseTargets}.cs`; `Data/CommHub.cs` is the only writer of bell rows (`gates/commCatalog.test.ts`). A new notice needs a catalogue entry. Missed response times: `ResponsibilityStore.SweepMissedAsync`, run by `ExceptionRuleRunner`.
+- Database: schema `comm` (Event, Delivery, Preference, StaffSetting, ChangeFeed, Switch), `app.Absence`, `app.Mute`; `seed/61-communication.sql`.
+
 ## Collaboration C0: responsibility, exception owners, sharing and notices
 
 - Plan and status: `collaboration-c0-plan.md`.

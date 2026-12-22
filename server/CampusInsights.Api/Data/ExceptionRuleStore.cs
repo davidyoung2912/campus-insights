@@ -33,7 +33,7 @@ public interface IExceptionRuleStore
     Task NotifyAsync(IReadOnlyList<ExceptionNotice> notices, DateTime now, CancellationToken ct);
 }
 
-public sealed class DapperExceptionRuleStore(IDbConnectionFactory db) : IExceptionRuleStore
+public sealed class DapperExceptionRuleStore(IDbConnectionFactory db, ICommHub hub) : IExceptionRuleStore
 {
     public async Task<IReadOnlyList<ExceptionRuleRow>> RulesAsync(CancellationToken ct)
     {
@@ -404,9 +404,9 @@ public sealed class DapperExceptionRuleStore(IDbConnectionFactory db) : IExcepti
     {
         if (notices.Count == 0) return;
         await using var c = await db.OpenAsync(ct);
-        await c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            VALUES(@UserKey, @TypeCode, LEFT(@Title, 160), LEFT(@Summary, 500), @Route, @RelatedId, @now)
-            """, notices.Select(n => new { n.UserKey, n.TypeCode, n.Title, n.Summary, n.Route, n.RelatedId, now }), cancellationToken: ct));
+        await using var tx = await c.BeginTransactionAsync(ct);
+        foreach (var n in notices)
+            await hub.PublishAsync(c, tx, new CommMessage(n.TypeCode, [n.UserKey], n.Title, n.Summary, now) { SubjectId = n.RelatedId, Route = n.Route }, ct);
+        await tx.CommitAsync(ct);
     }
 }

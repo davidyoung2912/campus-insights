@@ -76,7 +76,7 @@ public interface IPropertyStructureStore
     Task<StructureResult> DecideTargetAsync(long userKey, DateTime now, Guid propertyId, Guid targetId, bool approve, string? note, CancellationToken ct);
 }
 
-public sealed class DapperPropertyStructureStore(IDbConnectionFactory db) : IPropertyStructureStore
+public sealed class DapperPropertyStructureStore(IDbConnectionFactory db, ICommHub hub) : IPropertyStructureStore
 {
     private const string InScope = "SELECT p.PropertyKey FROM dw.DimProperty p JOIN app.fnAllowedProperty(@userKey, @now) a ON a.PropertyKey = p.PropertyKey WHERE p.PublicId = @propertyId";
 
@@ -168,10 +168,10 @@ public sealed class DapperPropertyStructureStore(IDbConnectionFactory db) : IPro
             await c.ExecuteAsync(new CommandDefinition("UPDATE dw.PropertyAnnualTarget SET StatusCode = N'SUPERSEDED' WHERE PropertyKey = @pk AND AcademicYearKey = @year AND MetricCode = @metric AND StatusCode = N'APPROVED'", new { pk, year = t.Value.Year, metric = t.Value.Metric }, tx, cancellationToken: ct));
         await c.ExecuteAsync(new CommandDefinition("UPDATE dw.PropertyAnnualTarget SET StatusCode = @status, DecidedByUserKey = @userKey, DecidedAtUtc = @now, DecisionNote = @note WHERE PropertyAnnualTargetKey = @key",
             new { status = approve ? "APPROVED" : "REJECTED", userKey, now, note, key = t.Value.Key }, tx, cancellationToken: ct));
-        await c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            VALUES(@proposer, N'TARGET_DECISION', @title, LEFT(@summary, 500), N'/me', @targetId, @now)
-            """, new { proposer = t.Value.Proposer, title = approve ? "Annual target approved" : "Annual target rejected", summary = $"{t.Value.Metric} target was {(approve ? "approved" : "rejected")}.", targetId, now }, tx, cancellationToken: ct));
+        await hub.PublishAsync(c, tx, new CommMessage("TARGET_DECISION", [t.Value.Proposer], approve ? "Annual target approved" : "Annual target rejected", $"{t.Value.Metric} target was {(approve ? "approved" : "rejected")}.", now)
+        {
+            SubjectId = targetId, PropertyKey = pk, Route = "/me", ActorUserKey = userKey,
+        }, ct);
         await tx.CommitAsync(ct);
         return StructureResult.Ok;
     }

@@ -29,6 +29,9 @@ public sealed class ExceptionRuleRunner(IServiceScopeFactory scopes, ILogger<Exc
                 var escalated = await scope.ServiceProvider.GetRequiredService<ICollaborationStore>().EscalateOverdueAsync(clock.UtcNow,
                     clock.Today.AddDays(-CollaborationRules.AutoEscalateDays), CollaborationRules.EscalationRoles, CollaborationRules.AutoEscalateReason, stoppingToken);
                 if (escalated > 0) log.LogInformation("Escalated {Count} overdue actions", escalated);
+                // Passes on exceptions whose owner has not answered in time (RSP-05).
+                var missed = await scope.ServiceProvider.GetRequiredService<IResponsibilityStore>().SweepMissedAsync(clock.UtcNow, stoppingToken);
+                if (missed > 0) log.LogInformation("{Count} exceptions are past their response time", missed);
                 // And tells people what changed in the things they follow.
                 var told = await scope.ServiceProvider.GetRequiredService<ITeamworkService>().RunFollowsAsync(stoppingToken);
                 if (told > 0) log.LogInformation("Sent {Count} follow notices", told);

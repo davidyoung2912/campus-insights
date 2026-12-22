@@ -59,7 +59,7 @@ public interface ITeamworkStore
     Task<IReadOnlyList<WinRow>> WinCandidatesAsync(long userKey, DateTime now, DateTime since, CancellationToken ct);
 }
 
-public sealed class DapperTeamworkStore(IDbConnectionFactory db) : ITeamworkStore
+public sealed class DapperTeamworkStore(IDbConnectionFactory db, ICommHub hub) : ITeamworkStore
 {
     private sealed class ActionKeys { public long ActionItemKey { get; set; } public long PropertyKey { get; set; } }
 
@@ -104,14 +104,15 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db) : ITeamworkStor
         if (note.PropertyKey is { } property)
         {
             var route = $"/me/team?propertyId={note.PropertyId:D}&note={annotationId:D}";
-            await c.ExecuteAsync(new CommandDefinition("""
-                INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, CreatedAtUtc)
-                SELECT u.AppUserKey, CASE WHEN u.PublicId IN @mentions THEN N'NOTE_MENTION' ELSE N'NOTE_REPLY' END,
-                       CASE WHEN u.PublicId IN @mentions THEN N'You were mentioned on a note' ELSE N'Your note has a reply' END, N'Open the team page to read it.', @route, @now
+            var told = (await c.QueryAsync<(long UserKey, bool Mentioned)>(new CommandDefinition("""
+                SELECT u.AppUserKey AS UserKey, CAST(CASE WHEN u.PublicId IN @mentions THEN 1 ELSE 0 END AS BIT) AS Mentioned
                 FROM app.AppUser u
                 WHERE u.AppUserKey <> @userKey AND u.UserStatusCode = N'ACTIVE' AND (u.AppUserKey = @author OR u.PublicId IN @mentions)
                   AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = @property)
-                """, new { userKey, now, author = note.AuthorUserKey, mentions = mentions.Count == 0 ? new[] { Guid.Empty } : mentions.ToArray(), route, property }, cancellationToken: ct));
+                """, new { userKey, now, author = note.AuthorUserKey, mentions = mentions.Count == 0 ? new[] { Guid.Empty } : mentions.ToArray(), property }, cancellationToken: ct))).ToList();
+            foreach (var group in told.GroupBy(x => x.Mentioned))
+                await hub.PublishAsync(c, null, new CommMessage(group.Key ? "NOTE_MENTION" : "NOTE_REPLY", group.Select(x => x.UserKey).ToList(),
+                    group.Key ? "You were mentioned on a note" : "Your note has a reply", "Open the team page to read it.", now) { PropertyKey = property, Route = route, ActorUserKey = userKey }, ct);
         }
         return true;
     }
@@ -335,10 +336,7 @@ public sealed class DapperTeamworkStore(IDbConnectionFactory db) : ITeamworkStor
     public async Task NotifyAsync(long userKey, string title, string summary, string route, Guid? relatedId, DateTime now, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        await c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            VALUES(@userKey, CASE WHEN @relatedId IS NULL THEN N'FOLLOW_PROPERTY' ELSE N'FOLLOW_ACTION' END, LEFT(@title, 160), LEFT(@summary, 500), @route, @relatedId, @now)
-            """, new { userKey, title, summary, route, relatedId, now }, cancellationToken: ct));
+        await hub.PublishAsync(c, null, new CommMessage(relatedId is null ? "FOLLOW_PROPERTY" : "FOLLOW_ACTION", [userKey], title, summary, now) { SubjectId = relatedId, Route = route }, ct);
     }
 
     public async Task<IReadOnlyList<SinceItemData>> NowYoursAsync(long userKey, DateTime now, DateTime since, CancellationToken ct)

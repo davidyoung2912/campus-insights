@@ -126,7 +126,7 @@ public sealed class DapperSavedViewStore(IDbConnectionFactory db) : ISavedViewSt
     }
 }
 
-public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
+public sealed class DapperReportStore(IDbConnectionFactory db, ICommHub hub, CampusInsights.Api.Domain.IClock clock) : IReportStore
 {
     private const string ReportColumns = "r.PublicId AS ReportId, r.ReportCode, r.ReportName, r.ModuleCode, r.DefinitionJson, r.AudienceCode, r.ApprovalStatusCode, r.CreatedAtUtc";
 
@@ -265,8 +265,7 @@ public sealed class DapperReportStore(IDbConnectionFactory db) : IReportStore
     public async Task NotifyAsync(long userKey, string type, string title, string summary, string route, Guid relatedId, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        await c.ExecuteAsync(new CommandDefinition("INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId) VALUES(@userKey, @type, @title, LEFT(@summary, 500), @route, @relatedId)",
-            new { userKey, type, title, summary, route, relatedId }, cancellationToken: ct));
+        await hub.PublishAsync(c, null, new CommMessage(type, [userKey], title, summary, clock.UtcNow) { SubjectId = relatedId, Route = route }, ct);
     }
 
     public async Task<JobRow?> CreateJobAsync(long userKey, Guid reportId, string exportType, string requestJson, CancellationToken ct)

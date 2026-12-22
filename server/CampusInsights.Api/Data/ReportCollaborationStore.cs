@@ -75,7 +75,7 @@ public interface IReportCollabStore
     Task<CollabResult> SetCoveredAsync(long userKey, Guid packId, IReadOnlyList<int> positions, DateOnly day, CancellationToken ct);
 }
 
-public sealed class DapperReportCollabStore(IDbConnectionFactory db) : IReportCollabStore
+public sealed class DapperReportCollabStore(IDbConnectionFactory db, ICommHub hub) : IReportCollabStore
 {
     private static DateTime Utc(DateTime t) => DateTime.SpecifyKind(t, DateTimeKind.Utc);
 
@@ -153,10 +153,10 @@ public sealed class DapperReportCollabStore(IDbConnectionFactory db) : IReportCo
         if (r.Value.Status != "REQUESTED") return CollabResult.Conflict;
         if (!ReportCollaboration.MayApproveRecipient(deciderKey, r.Value.Requester, r.Value.Recipient)) return CollabResult.SelfDecision;
         await c.ExecuteAsync(new CommandDefinition("UPDATE app.ReportRecipient SET StatusCode = N'APPROVED', ApprovedByUserKey = @deciderKey, ApprovedAtUtc = @now WHERE ReportRecipientKey = @key", new { deciderKey, now, key = r.Value.Key }, tx, cancellationToken: ct));
-        await c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            VALUES(@recipient, N'REPORT_SHARED', N'A scheduled report will be sent to you', LEFT(@summary, 500), N'/me/reports', @recipientId, @now)
-            """, new { recipient = r.Value.Recipient, summary = $"“{r.Value.Name}” will be delivered to you in the app each time it runs.", recipientId, now }, tx, cancellationToken: ct));
+        await hub.PublishAsync(c, tx, new CommMessage("REPORT_SHARED", [r.Value.Recipient], "A scheduled report will be sent to you", $"“{r.Value.Name}” will be delivered to you in the app each time it runs.", now)
+        {
+            SubjectId = recipientId, Route = "/me/reports", ActorUserKey = deciderKey,
+        }, ct);
         await tx.CommitAsync(ct);
         return CollabResult.Ok;
     }

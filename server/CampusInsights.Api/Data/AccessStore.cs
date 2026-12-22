@@ -79,7 +79,7 @@ public interface IAccessStore
     Task<IReadOnlyList<PersonRow>> PeopleAsync(long userKey, CancellationToken ct);
 }
 
-public sealed class DapperAccessStore(IDbConnectionFactory db) : IAccessStore
+public sealed class DapperAccessStore(IDbConnectionFactory db, ICommHub hub) : IAccessStore
 {
     private static DateTime Utc(DateTime t) => DateTime.SpecifyKind(t, DateTimeKind.Utc);
 
@@ -209,11 +209,7 @@ public sealed class DapperAccessStore(IDbConnectionFactory db) : IAccessStore
 
         var title = approve ? "Temporary access approved" : "Temporary access request declined";
         var summary = $"{d.ScopeName}, until {d.ExpiresAtUtc:yyyy-MM-dd}";
-        foreach (var to in new[] { d.RequesterKey, d.DelegateKey }.Distinct())
-            await c.ExecuteAsync(new CommandDefinition("""
-                INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-                VALUES(@to, N'ACCESS_DELEGATION', @title, LEFT(@summary, 500), N'/me', @id, @now)
-                """, new { to, title, summary, id, now }, tx, cancellationToken: ct));
+        await hub.PublishAsync(c, tx, new CommMessage("ACCESS_DELEGATION", [d.RequesterKey, d.DelegateKey], title, summary, now) { SubjectId = id, Route = "/me", ActorUserKey = deciderKey }, ct);
         await tx.CommitAsync(ct);
         return AccessResult.Ok;
     }

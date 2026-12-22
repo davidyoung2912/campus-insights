@@ -37,7 +37,7 @@ public interface ICollaborationStore
     Task<IReadOnlyList<ApprovalRow>> ApprovalsAsync(long userKey, DateTime now, bool rates, bool writeOffs, bool reports, bool gates, CancellationToken ct);
 }
 
-public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollaborationStore
+public sealed class DapperCollaborationStore(IDbConnectionFactory db, ICommHub hub) : ICollaborationStore
 {
     private sealed class ActionRef
     {
@@ -65,11 +65,8 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
             INSERT INTO app.ActionActivity(ActionItemKey, AppUserKey, ActivityCode, Detail, CreatedAtUtc) VALUES(@actionKey, @userKey, @code, LEFT(@detail, 300), @now)
             """, new { actionKey, userKey, code, detail, now }, tx, cancellationToken: ct));
 
-    private static Task NotifyAsync(DbConnection c, DbTransaction? tx, long toUserKey, string type, string title, string summary, Guid actionId, DateTime now, CancellationToken ct)
-        => c.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            VALUES(@toUserKey, @type, @title, LEFT(@summary, 500), N'/work/actions/' + CONVERT(NVARCHAR(36), @actionId), @actionId, @now)
-            """, new { toUserKey, type, title, summary, actionId, now }, tx, cancellationToken: ct));
+    private Task NotifyAsync(DbConnection c, DbTransaction? tx, long toUserKey, string type, string title, string summary, Guid actionId, long? propertyKey, DateTime now, CancellationToken ct)
+        => hub.PublishAsync(c, tx, new CommMessage(type, [toUserKey], title, summary, now) { SubjectId = actionId, PropertyKey = propertyKey, Route = $"/work/actions/{actionId:D}" }, ct);
 
     public async Task<ActionCollaborationData?> GetAsync(long userKey, DateTime now, Guid actionId, CancellationToken ct)
     {
@@ -122,7 +119,7 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
             """, new { key = a.ActionItemKey, person, role, now }, tx, cancellationToken: ct));
         await ActivityAsync(c, tx, a.ActionItemKey, userKey, "PARTICIPANT_ADDED", role, now, ct);
         if (person != userKey)
-            await NotifyAsync(c, tx, person.Value, "ACTION_SHARED", role == "HELPER" ? "You were added to help with an action" : "You are now watching an action", a.Title, actionId, now, ct);
+            await NotifyAsync(c, tx, person.Value, "ACTION_SHARED", role == "HELPER" ? "You were added to help with an action" : "You are now watching an action", a.Title, actionId, a.PropertyKey, now, ct);
         await tx.CommitAsync(ct);
         return ActionCollabResult.Ok;
     }
@@ -186,7 +183,7 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
               AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = @propertyKey)
             """, new { now, userKey, roleCodes, propertyKey = a.PropertyKey }, tx, cancellationToken: ct))).ToList();
         foreach (var person in people)
-            await NotifyAsync(c, tx, person, "ACTION_ESCALATED", $"An action was escalated: {reasonText}", a.Title, actionId, now, ct);
+            await NotifyAsync(c, tx, person, "ACTION_ESCALATED", $"An action was escalated: {reasonText}", a.Title, actionId, a.PropertyKey, now, ct);
         await ActivityAsync(c, tx, a.ActionItemKey, userKey, "ESCALATED", reasonText, now, ct);
         await tx.CommitAsync(ct);
         return people.Count;
@@ -197,7 +194,7 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
         await using var c = await db.OpenAsync(ct);
         await using var tx = await c.BeginTransactionAsync(ct);
         // The history row is what stops a second escalation, so it is written first and the notices follow only the rows just written.
-        var count = await c.ExecuteScalarAsync<int>(new CommandDefinition("""
+        using var found = await c.QueryMultipleAsync(new CommandDefinition("""
             DECLARE @done TABLE(ActionItemKey BIGINT NOT NULL);
             INSERT INTO app.ActionActivity(ActionItemKey, AppUserKey, ActivityCode, Detail, CreatedAtUtc)
             OUTPUT inserted.ActionItemKey INTO @done
@@ -205,17 +202,23 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
             WHERE a.StatusCode NOT IN(N'COMPLETED', N'CANCELLED') AND a.DueDate < @dueBefore AND a.PropertyKey IS NOT NULL
               AND NOT EXISTS(SELECT 1 FROM app.ActionActivity x WHERE x.ActionItemKey = a.ActionItemKey AND x.ActivityCode = N'ESCALATED' AND x.Detail = @reasonText);
 
-            INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, RelatedEntityPublicId, CreatedAtUtc)
-            SELECT DISTINCT u.AppUserKey, N'ACTION_ESCALATED', LEFT(N'An action was escalated: ' + @reasonText, 160), LEFT(a.Title, 500), N'/work/actions/' + CONVERT(NVARCHAR(36), a.PublicId), a.PublicId, @now
+            SELECT COUNT(*) FROM @done;
+
+            SELECT DISTINCT a.PublicId AS ActionId, a.Title, a.PropertyKey, u.AppUserKey AS UserKey
             FROM @done d JOIN app.ActionItem a ON a.ActionItemKey = d.ActionItemKey
             CROSS JOIN app.AppUser u
             JOIN app.UserRole ur ON ur.AppUserKey = u.AppUserKey AND ur.EffectiveStartUtc <= @now AND (ur.EffectiveEndUtc IS NULL OR ur.EffectiveEndUtc > @now)
             JOIN app.Role r ON r.RoleKey = ur.RoleKey
             WHERE u.UserStatusCode = N'ACTIVE' AND r.RoleCode IN @roleCodes
               AND EXISTS(SELECT 1 FROM app.fnAllowedProperty(u.AppUserKey, @now) al WHERE al.PropertyKey = a.PropertyKey);
-
-            SELECT COUNT(*) FROM @done;
             """, new { now, dueBefore, roleCodes, reasonText }, tx, cancellationToken: ct));
+        var count = await found.ReadSingleAsync<int>();
+        var due = (await found.ReadAsync<(Guid ActionId, string Title, long PropertyKey, long UserKey)>()).ToList();
+        foreach (var action in due.GroupBy(x => (x.ActionId, x.Title, x.PropertyKey)))
+            await hub.PublishAsync(c, tx, new CommMessage("ACTION_ESCALATED", action.Select(x => x.UserKey).ToList(), $"An action was escalated: {reasonText}", action.Key.Title, now)
+            {
+                SubjectId = action.Key.ActionId, PropertyKey = action.Key.PropertyKey, Route = $"/work/actions/{action.Key.ActionId:D}",
+            }, ct);
         await tx.CommitAsync(ct);
         return count;
     }
@@ -230,7 +233,7 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
         {
             var person = await PersonAsync(c, tx, id, a.PropertyKey, now, ct);
             if (person is null) return ActionCollabResult.InvalidPerson;
-            if (person != userKey) await NotifyAsync(c, tx, person.Value, "ACTION_MENTION", "You were mentioned on an action", a.Title, actionId, now, ct);
+            if (person != userKey) await NotifyAsync(c, tx, person.Value, "ACTION_MENTION", "You were mentioned on an action", a.Title, actionId, a.PropertyKey, now, ct);
         }
         await tx.CommitAsync(ct);
         return ActionCollabResult.Ok;
@@ -254,15 +257,13 @@ public sealed class DapperCollaborationStore(IDbConnectionFactory db) : ICollabo
     public async Task<string?> ShareAsync(long userKey, DateTime now, Guid personId, string route, string? note, CancellationToken ct)
     {
         await using var c = await db.OpenAsync(ct);
-        return await c.QuerySingleOrDefaultAsync<string>(new CommandDefinition("""
-            DECLARE @to BIGINT, @name NVARCHAR(200), @from NVARCHAR(200);
-            SELECT @to = u.AppUserKey, @name = u.DisplayName, @from = me.DisplayName FROM app.AppUser u JOIN app.AppUser me ON me.AppUserKey = @userKey
-            WHERE u.PublicId = @personId AND u.UserStatusCode = N'ACTIVE' AND u.AppUserKey <> @userKey AND u.AccessDomainCode = me.AccessDomainCode;
-            IF @to IS NOT NULL
-              INSERT INTO app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, TargetRoute, CreatedAtUtc)
-              VALUES(@to, N'SHARED_PAGE', LEFT(@from + N' sent you a page', 160), LEFT(COALESCE(@note, N'You see it with your own access.'), 500), @route, @now);
-            SELECT @name;
-            """, new { userKey, now, personId, route, note }, cancellationToken: ct));
+        var to = await c.QuerySingleOrDefaultAsync<(long Key, string Name, string From)?>(new CommandDefinition("""
+            SELECT u.AppUserKey AS [Key], u.DisplayName AS Name, me.DisplayName AS [From] FROM app.AppUser u JOIN app.AppUser me ON me.AppUserKey = @userKey
+            WHERE u.PublicId = @personId AND u.UserStatusCode = N'ACTIVE' AND u.AppUserKey <> @userKey AND u.AccessDomainCode = me.AccessDomainCode
+            """, new { userKey, personId }, cancellationToken: ct));
+        if (to is null) return null;
+        await hub.PublishAsync(c, null, new CommMessage("SHARED_PAGE", [to.Value.Key], $"{to.Value.From} sent you a page", note ?? "You see it with your own access.", now) { Route = route, ActorUserKey = userKey }, ct);
+        return to.Value.Name;
     }
 
     public async Task<IReadOnlyList<ApprovalRow>> ApprovalsAsync(long userKey, DateTime now, bool rates, bool writeOffs, bool reports, bool gates, CancellationToken ct)

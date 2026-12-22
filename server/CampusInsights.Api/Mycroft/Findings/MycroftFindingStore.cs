@@ -8,7 +8,7 @@ namespace CampusInsights.Api.Mycroft.Findings;
 /// Findings in the database (plan 6.3, 6.4, 6.7). Every write of a finding is one transaction: the finding, its evidence, its history, the audience and the bell items, so a person is never
 /// told about a finding that is not there, and a finding never exists without the history that says why. Hand-written, parameterized SQL.
 /// </summary>
-public sealed class DapperMycroftFindingStore(IDbConnectionFactory db) : IMycroftFindingStore
+public sealed class DapperMycroftFindingStore(IDbConnectionFactory db, ICommHub hub) : IMycroftFindingStore
 {
     public const string NotificationType = "MYCROFT_FINDING";
 
@@ -163,20 +163,18 @@ public sealed class DapperMycroftFindingStore(IDbConnectionFactory db) : IMycrof
             }
 
             var notified = 0;
-            if (ch.Notify)
-                foreach (var userKey in added)
+            if (ch.Notify && added.Count > 0)
+            {
+                var bell = await hub.PublishAsync(c, tx, new CommMessage(NotificationType, added, ch.Title, ch.Summary, ch.NowUtc) { SubjectId = publicId }, ct);
+                foreach (var (userKey, notificationKey) in bell)
                 {
-                    var notificationKey = await c.ExecuteScalarAsync<long>(new CommandDefinition("""
-                        INSERT app.AppNotification(AppUserKey, NotificationTypeCode, Title, Summary, RelatedEntityPublicId, CreatedAtUtc)
-                        OUTPUT inserted.AppNotificationKey
-                        VALUES(@userKey, @type, LEFT(@Title, 160), LEFT(@Summary, 500), @publicId, @NowUtc)
-                        """, new { userKey, type = NotificationType, ch.Title, ch.Summary, publicId, ch.NowUtc }, tx, cancellationToken: ct));
                     await c.ExecuteAsync(new CommandDefinition("""
                         INSERT mycroft.NotificationDelivery(FindingKey, AppUserKey, ChannelCode, AppNotificationKey, StatusCode, CreatedAtUtc, DeliveredAtUtc)
                         VALUES(@key, @userKey, N'BELL', @notificationKey, N'DELIVERED', @NowUtc, @NowUtc)
                         """, new { key, userKey, notificationKey, ch.NowUtc }, tx, cancellationToken: ct));
                     notified++;
                 }
+            }
 
             // The change cursor (plan 5.4): each person in the audience learns that this finding changed, by public id and kind only.
             foreach (var userKey in added)
