@@ -37,6 +37,7 @@ public static class ReviewDashboardBuilder
         "condition" => ("condition-figures", "condition-chart"),
         "fees" => ("fees-figures", "fees-chart"),
         "requests" => ("requests-figures", "requests-chart"),
+        "programmes" => ("programmes-figures", "programmes-chart"),
         "openings" => ("openings-figures", "openings-chart"),
         _ => throw new ArgumentOutOfRangeException(nameof(reviewCode), reviewCode, null),
     };

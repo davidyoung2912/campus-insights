@@ -390,6 +390,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/96-v4-programmes.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

@@ -5589,5 +5589,13 @@ IF OBJECT_ID(N'dw.FactServiceRequest',N'U') IS NULL CREATE TABLE dw.FactServiceR
  CONSTRAINT CK_ServiceRequest_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'ANSWERED',N'WORK_ORDER',N'ESCALATED',N'NO_REPLY')),
  CONSTRAINT CK_ServiceRequest_Times CHECK((FirstReplyAtUtc IS NULL OR FirstReplyAtUtc>=OpenedAtUtc) AND (ClosedAtUtc IS NULL OR ClosedAtUtc>=OpenedAtUtc)));
 GO
+/* COMMUNITY PROGRAMMES (industry expansion V4c, E19). Planned and held events with counts and cost. No resident is named. Read-only to the API. */
+IF OBJECT_ID(N'dw.FactProgrammeEvent',N'U') IS NULL CREATE TABLE dw.FactProgrammeEvent(
+ ProgrammeEventKey BIGINT IDENTITY PRIMARY KEY, EventCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(10) NOT NULL, EventDate DATE NOT NULL,
+ PlannedCost DECIMAL(19,4) NOT NULL, ActualCost DECIMAL(19,4) NULL, Attendance INT NULL, AssistantHours INT NOT NULL,
+ CONSTRAINT UQ_ProgrammeEvent_Code UNIQUE(EventCode),
+ CONSTRAINT FK_ProgrammeEvent_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_ProgrammeEvent_Type CHECK(TypeCode IN(N'SOCIAL',N'WELCOME',N'ACADEMIC',N'WELLBEING',N'SERVICE')));
+GO
 SET NOEXEC OFF;
 GO

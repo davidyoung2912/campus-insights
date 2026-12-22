@@ -2052,3 +2052,5 @@ Conversations use `/threads` with subject `INCIDENT`. Starting values (untuned):
 `fees` (`PORTFOLIO.READ`; `GET /dashboards/fees`): proposals, retirements and waivers need `COLLECTIONS.WORK` and are decided by a second person with `COLLECTIONS.APPROVE`; listing checks and corrections need `MARKET.WORK`.
 
 `requests` (`OPERATIONS.READ`; `GET /dashboards/requests`): every action needs `ACTIONS.WRITE`.
+
+`programmes` (`PORTFOLIO.READ`; `GET /dashboards/programmes`): planning and records need `ACTIONS.WRITE`; a budget is approved by a second person with `SUPPLY.APPROVE`.

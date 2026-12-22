@@ -2144,3 +2144,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 104. Resident requests and response (V4b)
 
 `RequestReviewTests`, as of 1 December 2026: opened 14:00 and unanswered has waited 10 hours, past the 8 hour target (untuned); answered at 17:00 has waited 3.
+
+## 105. Community programmes (V4c)
+
+`ProgrammeReviewTests`: 14 attendees at a paid event is few (limit 15, untuned); a property with no August event has one gap as of 1 December 2026.

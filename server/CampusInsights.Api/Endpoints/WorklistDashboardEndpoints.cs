@@ -109,6 +109,9 @@ public static class WorklistDashboardEndpoints
         v1.MapGet("/dashboards/requests", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("requests", q, http, current, s, clock, ct))
             .RequirePermission(PermissionCodes.OperationsRead).WithName("getRequestDashboard").WithTags(tag);
+        v1.MapGet("/dashboards/programmes", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
+            => Review("programmes", q, http, current, s, clock, ct))
+            .RequirePermission(PermissionCodes.PortfolioRead).WithName("getProgrammeDashboard").WithTags(tag);
 
         v1.MapGet("/dashboards/openings", ([AsParameters] AnalyticsQuery q, HttpContext http, ICurrentUser current, IReviewService s, IClock clock, CancellationToken ct)
             => Review("openings", q, http, current, s, clock, ct))

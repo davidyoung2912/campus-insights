@@ -159,3 +159,5 @@ Hand-offs about deals, fee disputes and rate hedges stay in the app and post not
 Fees and listings (`dw.FactFee`, `FactListingCheck`, `FactDisclosureRule`): prices and counts by property. No resident is named. Disclosure rules are fictional.
 
 Service requests (`dw.FactServiceRequest`): topic, channel and times. No resident and no message text.
+
+Programmes (`dw.FactProgrammeEvent`): counts and cost by event. No resident is named.
