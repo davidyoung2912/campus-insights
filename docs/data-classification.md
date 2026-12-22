@@ -165,3 +165,5 @@ Programmes (`dw.FactProgrammeEvent`): counts and cost by event. No resident is n
 Public reviews (`dw.FactPublicReview`, `FactReviewTheme`): invented star ratings and theme codes. No review text and no reviewer.
 
 Conduct (`dw.FactConductCase`): restricted. Codes by building; no resident, narrative or health information. Counts only above one property. Sends nothing to Slack.
+
+Accommodation requests (`dw.FactAccommodation`): restricted. Type, stage, dates and outcome code only; no diagnosis, document or reason. Sends nothing to Slack.

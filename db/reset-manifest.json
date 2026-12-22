@@ -402,6 +402,10 @@
       "kind": "seed"
     },
     {
+      "file": "seed/99-v4-accommodations.sql",
+      "kind": "seed"
+    },
+    {
       "file": "02-verify.sql",
       "kind": "verify"
     },

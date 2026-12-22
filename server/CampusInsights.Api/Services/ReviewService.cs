@@ -217,6 +217,7 @@ public sealed class ReviewService(IReviewStore store, IAccessService access, IAu
             "programmes" => ProgrammeReviews.Programme(page, await store.ProgrammeAsync(scope, ct)),
             "reputation" => ReputationReviews.Reputation(page, await store.ReputationAsync(scope, ct)),
             "conduct" => ConductReviews.Conduct(page, await store.ConductAsync(scope, ct)),
+            "accommodations" => AccommodationReviews.Accommodation(page, await store.AccommodationAsync(scope, ct)),
             "openings" => OpeningReviews.Openings(page, await store.OpeningsAsync(scope, ct)),
             _ => throw ApiException.NotFound(),
         };

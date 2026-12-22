@@ -5619,5 +5619,14 @@ IF OBJECT_ID(N'dw.FactConductCase',N'U') IS NULL CREATE TABLE dw.FactConductCase
  CONSTRAINT CK_ConductCase_Type CHECK(TypeCode IN(N'QUIET_HOURS',N'GUESTS',N'PETS',N'SMOKING',N'PARKING',N'TRASH',N'COMMON_AREA')),
  CONSTRAINT CK_ConductCase_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'REMINDER',N'WARNING',N'FEE',N'NO_ACTION')));
 GO
+/* ACCOMMODATION REQUESTS (industry expansion V4f, E22). Type, stage, dates and outcome code only: no diagnosis, document or reason. Restricted; read-only to the API. */
+IF OBJECT_ID(N'dw.FactAccommodation',N'U') IS NULL CREATE TABLE dw.FactAccommodation(
+ AccommodationKey BIGINT IDENTITY PRIMARY KEY, RequestCode NVARCHAR(30) NOT NULL, PropertyKey BIGINT NOT NULL, TypeCode NVARCHAR(14) NOT NULL, ReceivedDate DATE NOT NULL, AcknowledgedDate DATE NULL,
+ DecidedDate DATE NULL, OutcomeCode NVARCHAR(12) NULL, DoneDate DATE NULL, MoveInDate DATE NULL,
+ CONSTRAINT UQ_Accommodation_Code UNIQUE(RequestCode),
+ CONSTRAINT FK_Accommodation_Property FOREIGN KEY(PropertyKey) REFERENCES dw.DimProperty(PropertyKey),
+ CONSTRAINT CK_Accommodation_Type CHECK(TypeCode IN(N'ANIMAL',N'ACCESSIBLE_UNIT',N'ADAPTATION',N'PARKING',N'COMMUNICATION')),
+ CONSTRAINT CK_Accommodation_Outcome CHECK(OutcomeCode IS NULL OR OutcomeCode IN(N'APPROVED',N'ALTERNATIVE',N'DECLINED',N'WITHDRAWN')));
+GO
 SET NOEXEC OFF;
 GO

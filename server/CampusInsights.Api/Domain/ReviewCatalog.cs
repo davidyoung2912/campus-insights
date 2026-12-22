@@ -76,6 +76,7 @@ public static class ReviewCatalog
         new("programmes", "Community programmes", "Events planned and held, what they cost and how many came", PermissionCodes.PortfolioRead),
         new("reputation", "Reputation and public reviews", "Ratings by channel, what reviews praise and criticise and what is unanswered", PermissionCodes.LeasingRead),
         new("conduct", "Conduct and community standards", "Coded violations, notices, outcomes and follow-ups by building", PermissionCodes.ConductRead),
+        new("accommodations", "Accommodation requests", "Where each request is, what is due and what was recorded", PermissionCodes.AccommodationRead),
     ];
 
     private static ReviewField Text(string key, string label, bool required = true) => new(key, label, "TEXT", required);
@@ -381,6 +382,14 @@ public static class ReviewCatalog
         About("conduct", "set-follow-up", "Set a follow-up", PermissionCodes.ConductWork, "CONDUCT_FOLLOW_UP", ReviewStatus.Open, Date("targetDate", "Follow up on")),
         Move("conduct", "close-follow-up", "Mark followed up", PermissionCodes.ConductWork, "CONDUCT_FOLLOW_UP", Open, ReviewStatus.Done),
         About("conduct", "close-case", "Close with an outcome", PermissionCodes.ConductWork, "CONDUCT_CLOSE", ReviewStatus.Done, Choice("choice", "Outcome", "REMINDER", "WARNING", "FEE", "NO_ACTION")),
+
+        About("accommodations", "acknowledge-request", "Acknowledge", PermissionCodes.AccommodationWork, "ACCOMMODATION_ACK", ReviewStatus.Done),
+        About("accommodations", "ask-information", "Ask for information", PermissionCodes.AccommodationWork, "ACCOMMODATION_INFO", ReviewStatus.Open, Date("targetDate", "Answer by")),
+        Move("accommodations", "close-information", "Mark received", PermissionCodes.AccommodationWork, "ACCOMMODATION_INFO", Open, ReviewStatus.Done),
+        About("accommodations", "record-decision", "Record a decision", PermissionCodes.AccommodationWork, "ACCOMMODATION_DECISION", ReviewStatus.Pending, Choice("choice", "Decision", "APPROVED", "ALTERNATIVE", "DECLINED")),
+        .. Decision("accommodations", "accommodation", PermissionCodes.AccommodationDecide, "ACCOMMODATION_DECISION"),
+        About("accommodations", "schedule-adjustment", "Schedule the adjustment", PermissionCodes.AccommodationWork, "ADJUSTMENT_DATE", ReviewStatus.Open, Date("targetDate", "Done by")),
+        Move("accommodations", "close-adjustment", "Mark done", PermissionCodes.AccommodationWork, "ADJUSTMENT_DATE", Open, ReviewStatus.Done),
     ];
 
     public static ReviewDefinition? Find(string? code) => All.FirstOrDefault(r => r.Code == code);

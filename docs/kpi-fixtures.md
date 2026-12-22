@@ -2156,3 +2156,7 @@ Starting values, untuned: see `collaboration-c5-plan.md`.
 ## 107. Conduct and community standards (V4e)
 
 `ConductReviewTests`, as of 1 December 2026: an open case due 30 November is overdue; due 1 December, or closed, is not. A cluster is 12 cases in thirty days (untuned).
+
+## 108. Accommodation requests (V4f)
+
+`AccommodationReviewTests`: received 1 November is due to be acknowledged 4 November, decided by 15 November; approved on 10 November it is due 1 December, or by an earlier move-in. Limits are untuned.

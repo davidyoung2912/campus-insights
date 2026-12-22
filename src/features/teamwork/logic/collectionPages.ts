@@ -30,6 +30,7 @@ export const COLLECTION_PAGES: readonly { route: string; title: string }[] = [
   { route: '/reviews/programmes', title: 'Community programmes review' },
   { route: '/reviews/reputation', title: 'Reputation and public reviews review' },
   { route: '/reviews/conduct', title: 'Conduct and community standards review' },
+  { route: '/reviews/accommodations', title: 'Accommodation requests review' },
   { route: '/reviews/condition', title: 'Furniture, pests and water review' },
   { route: '/reviews/licences', title: 'Licences and rules review' },
   { route: '/reviews/energy', title: 'Energy and sustainability review' },
